@@ -18,6 +18,8 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { useForgeApi, describeError } from './useForge';
 import { shortDate } from './forgeConfig';
 import { checkEin, checkReceiptPrefix } from './forgeOrgRules';
+import { ForgeIntakeSetup } from './ForgeIntakeSetup';
+import { intakeReleased } from './forgeSoftware';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -222,6 +224,11 @@ export function ForgeSetupPage() {
           </span>
         </label>
       </Card>
+
+      {/* Phase 3 (D6): the intake switch and the website form's key. Saved on
+          their own buttons, not by Save above — turning intake on is a
+          decision, not a field. */}
+      {intakeReleased && <ForgeIntakeSetup />}
 
       <Card title="Taking donations">
         {payment && (

@@ -7,7 +7,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { FORGE_ENTITIES, money, moneyExact, shortDate } from './forgeConfig';
 import { searchKindLabel, searchPlaceholder, truncatedSearchNotice, type NamesOf } from './forgeSearch';
 import { describeError, useDebounced, useForgeApi } from './useForge';
-import { phase2Enabled, screenRoute } from './forgeSoftware';
+import { intakeReleased, phase2Enabled, screenRoute } from './forgeSoftware';
 import { useForgeLabels } from './forgeCustomize';
 
 /* The dashboard is mostly stat tiles, and a tile is a number with a link — it
@@ -136,6 +136,17 @@ export function ForgeOverviewPage() {
 
       {s && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Intake (Phase 3, D6): only once the organisation has turned it on —
+              the API sends no count until then — and it opens the New chip. */}
+          {intakeReleased && data?.intake && (
+            <StatTile
+              label="New intake requests"
+              value={data.intake.new_requests.toLocaleString()}
+              hint={data.intake.new_requests === 1 ? 'Waiting for someone to review it' : 'Waiting for someone to review them'}
+              tone={data.intake.new_requests > 0 ? 'warn' : 'default'}
+              to={`${R('intake')}?status=new`}
+            />
+          )}
           {/* Each tile is named the way the organisation names that record type (Phase 3, D4). */}
           <StatTile label={names('clients').plural} value={s.clients.toLocaleString()} to={R('clients')} />
           <StatTile label={`Active ${names('assistance').plural.toLowerCase()}`} value={s.active_assistance.toLocaleString()} hint={money(s.total_assistance_value) + ' awarded all time'} to={R('assistance')} />

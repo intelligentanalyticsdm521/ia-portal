@@ -20,7 +20,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'entity';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'entity' | 'intake';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -39,6 +39,13 @@ export interface ForgeScreen {
    * VITE_FORGE_HESTIA_PHASE2=1, which flips on the same deploy as the API.
    */
   unreleased?: boolean;
+  /**
+   * A screen an organisation turns on for itself (Organization Setup), and
+   * that is OFF until an administrator does. It is left out of the menu until
+   * the organisation's setting is known to be on, so a release that ships it
+   * changes nothing an organisation sees until it chooses to.
+   */
+  optIn?: 'intake';
 }
 
 export interface ForgeSoftware {
@@ -61,6 +68,11 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       'Case management and fundraising for non-profits — who you serve, what they receive, and where the money comes from.',
     screens: [
       { path: '', label: 'Overview', kind: 'overview' },
+      /* Requests for help, before anyone is a client (Phase 3, D6). Needs
+         forge-api's intake routes and migrations 016-017, which are not on
+         production, so it rides the unreleased switch; and each organisation
+         turns it on for itself in Organization Setup (optIn). */
+      { path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake' },
       /* "Needs attention" lived here until 2026-09-27. It was the queue for one
          thing only — the services whose assistance link the migration could not
          confirm — and MS Moments worked it to zero (verified: 0 flagged rows of
@@ -132,6 +144,13 @@ export const configurationEnabled = PHASE2_ON;
 export const accessEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
+/** Intake (Phase 3, D6): its API ships with Phase 2's, so the Portal never asks for it before then. */
+export const intakeReleased = PHASE2_ON;
+
+/** The menu keys of screens an organisation turns on for itself (see `optIn`). */
+export const OPT_IN_NAV_KEYS: ReadonlySet<string> = new Set(
+  FORGE_SOFTWARE.flatMap((sw) => sw.screens.filter((sc) => sc.optIn).map((sc) => `forge_${sw.slug}_${sc.path || 'overview'}`)),
+);
 
 export const softwareBySlug = (slug: string): ForgeSoftware | null =>
   FORGE_SOFTWARE.find((s) => s.slug === slug) ?? null;

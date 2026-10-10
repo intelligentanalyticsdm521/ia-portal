@@ -46,6 +46,15 @@ export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts
     case 'merged_into':
       return to ? lowerFirst(to) : 'merged this record into another and archived it';
     case 'review_cleared': return 'confirmed this record and cleared "Needs review"';
+    /* Intake (Phase 3, D6). A request's steps, and the client it became. */
+    case 'received': return 'sent in this request';
+    case 'review_started': return 'started reviewing this request';
+    case 'accepted': return to ? `accepted this request and created ${to}` : 'accepted this request';
+    case 'declined': return empty(to) ? 'declined this request' : `declined this request: ${to}`;
+    case 'withdrawn': return 'marked this request withdrawn';
+    case 'created_from_intake': return to ? `created this record from ${to}` : 'created this record from an intake request';
+    case 'intake_key_created': return to ? `made the website form's key (${to})` : "made the website form's key";
+    case 'intake_key_replaced': return to ? `replaced the website form's key (now ${to})` : "replaced the website form's key";
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

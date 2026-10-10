@@ -21,7 +21,7 @@
  * it: those rules live under .arion-page, which carries ARION's whole design
  * system and would restyle the cards inside this modal.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IadmModal } from '../../components/IadmModal';
 import { Link } from 'react-router-dom';
 import {
@@ -47,7 +47,7 @@ import { configurationEnabled } from './forgeSoftware';
 type Row = Record<string, unknown>;
 
 export function ForgeRecordModal({
-  entity, recordId, onClose, onChanged, onOpenRecord, notice,
+  entity, recordId, onClose, onChanged, onOpenRecord, notice, overviewTop, canEditRow,
 }: {
   entity: EntityKey;
   recordId: string;
@@ -58,6 +58,12 @@ export function ForgeRecordModal({
   onOpenRecord?: (id: number) => void;
   /** Said at the top when the record opens: what happened to its person when it was created. */
   notice?: string | null;
+  /** Drawn at the top of the Overview tab — an intake request's steps (Start
+   *  reviewing, Accept, Decline, Withdraw). `reload` re-reads this record and
+   *  tells the list underneath. */
+  overviewTop?: (row: Row, reload: () => void) => ReactNode;
+  /** Whether this record can be edited at all (a decided intake request cannot). Default: yes. */
+  canEditRow?: (row: Row) => boolean;
 }) {
   /* In the organisation's own words (Phase 3, D4): the eyebrow, the tabs that
      name other record types, the "New …" buttons and the empty states. */
@@ -270,13 +276,15 @@ export function ForgeRecordModal({
         z={60}
         headerActions={canWrite ? (
           <>
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
-            >
-              Edit
-            </button>
+            {(!row || !canEditRow || canEditRow(row)) && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
+              >
+                Edit
+              </button>
+            )}
             {row && canMerge && !archived && (
               <button
                 type="button"
@@ -344,6 +352,7 @@ export function ForgeRecordModal({
             <>
               {tab === 'overview' && (
                 <>
+                  {overviewTop?.(row, () => { setRefreshKey((k) => k + 1); onChanged?.(); })}
                   {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner
                       reason={row.review_reason as string | null}
