@@ -212,3 +212,19 @@ export function receiptPdfNotice(
   if (msg.done) return { text: msg.done, tone: 'ok' };
   return null;
 }
+
+/**
+ * Whether the Reports screen shows its download buttons, and whether they can
+ * be pressed. Nothing appears until a report has loaded (a button that
+ * appears under the cursor while the page loads gets the click meant for
+ * something else); after that the buttons stay put and are held while the next
+ * report runs, while the result on screen is for another report, or when it
+ * has no rows.
+ */
+export function reportDownloadsState(input: {
+  result: { key: string; rowCount: number } | null; active: string | null; running: boolean;
+}): { show: boolean; disabled: boolean } {
+  const { result, active, running } = input;
+  if (!result) return { show: false, disabled: true };
+  return { show: true, disabled: running || result.key !== active || result.rowCount === 0 };
+}

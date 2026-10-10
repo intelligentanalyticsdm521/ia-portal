@@ -15,6 +15,8 @@
 //   · fileNameFromDisposition keeps path characters         -> "a downloaded file is named by the API, never a path"
 //   · downloadNotice drops the row-limit sentence           -> "one notice per download, in its own words"
 //   · receiptPdfNotice ignores where the button was          -> "a receipt's PDF notice is said once …"
+//   · reportDownloadsState shows the buttons before a load,  -> "the download buttons appear only once …"
+//     or lets them be pressed while a report runs
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -116,4 +118,18 @@ test("a receipt's PDF notice is said once, beside the button pressed, never whil
   assert.deepEqual(receiptPdfNotice({ id: 7, place: "row", error: "This acknowledgement hasn't been issued, so it has no receipt number to print." }, 7, "row"),
     { text: "This acknowledgement hasn't been issued, so it has no receipt number to print.", tone: "error" });
   assert.equal(receiptPdfNotice(null, 7, "row"), null);
+});
+
+test("the download buttons appear only once a report has loaded, then hold still", async () => {
+  const { reportDownloadsState } = await import("../src/pages/forge/forgeReportFormat.ts");
+  assert.deepEqual(reportDownloadsState({ result: null, active: "gift-size", running: true }), { show: false, disabled: true },
+    "nothing under the cursor while the first report loads");
+  const loaded = { key: "gift-size", rowCount: 4 };
+  assert.deepEqual(reportDownloadsState({ result: loaded, active: "gift-size", running: false }), { show: true, disabled: false });
+  assert.deepEqual(reportDownloadsState({ result: loaded, active: "gift-size", running: true }), { show: true, disabled: true },
+    "held, not hidden, while it runs again");
+  assert.deepEqual(reportDownloadsState({ result: loaded, active: "donor-summary", running: false }), { show: true, disabled: true },
+    "the result on screen is another report's");
+  assert.deepEqual(reportDownloadsState({ result: { key: "gift-size", rowCount: 0 }, active: "gift-size", running: false }), { show: true, disabled: true },
+    "no rows, nothing to download");
 });

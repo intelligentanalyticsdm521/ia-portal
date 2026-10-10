@@ -17,7 +17,7 @@ import {
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeReportDownloads } from './ForgeReportDownloads';
 import {
-  isNumericColumn, reportCellText, reportColumns, type ReportColumn,
+  isNumericColumn, reportCellText, reportColumns, reportDownloadsState, type ReportColumn,
 } from './forgeReportFormat';
 import { useForgeApi, describeError } from './useForge';
 
@@ -95,6 +95,7 @@ export function ForgeReportsPage() {
 
   const columns = useMemo(() => (result ? reportColumns(result) : []), [result]);
   const activeReport = catalogue.find((r) => r.key === active);
+  const downloads = reportDownloadsState({ result, active, running });
 
   return (
     <ForgeLayout
@@ -103,7 +104,7 @@ export function ForgeReportsPage() {
       loading={loading}
       loadingLabel="Loading reports…"
       error={error}
-      actions={result ? (
+      actions={result && downloads.show ? (
         /* Only once a report has loaded (nothing appears under the cursor
            while the page loads), and held still while the next one runs.
            The files are made by the API from the same run, with the
@@ -112,7 +113,7 @@ export function ForgeReportsPage() {
           reportKey={result.key}
           filters={filters}
           subject="this report"
-          disabled={running || result.key !== active || result.data.length === 0}
+          disabled={downloads.disabled}
         />
       ) : undefined}
     >
