@@ -35,18 +35,22 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { EntityForm } from './ForgeEntityPage';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 import { useForgeCustomFields, useForgeLabels } from './forgeCustomize';
-import { readCustomValues, showCustomValue } from './forgeCustomizeCore';
+import { readCustomValues, reviewCandidates, showCustomValue } from './forgeCustomizeCore';
+import { ForgePersonMerge } from './ForgePersonMerge';
+import { configurationEnabled } from './forgeSoftware';
 
 type Row = Record<string, unknown>;
 
 export function ForgeRecordModal({
-  entity, recordId, onClose, onChanged,
+  entity, recordId, onClose, onChanged, onOpenRecord,
 }: {
   entity: EntityKey;
   recordId: string;
   onClose: () => void;
   /** Told when this record was written, so the list underneath can refetch. */
   onChanged?: () => void;
+  /** Open another record of the same type — after a merge that kept the OTHER record. */
+  onOpenRecord?: (id: number) => void;
 }) {
   /* In the organisation's own words (Phase 3, D4): the eyebrow, the tabs that
      name other record types, the "New …" buttons and the empty states. */
@@ -56,6 +60,9 @@ export function ForgeRecordModal({
   const { lookups } = useForgeLookups();
   /* Your own fields (Phase 3, D3), shown on the Overview after HESTIA's own. */
   const customDefs = useForgeCustomFields()[entity] ?? [];
+  /* Person merge (Phase 3, D5): People only, an explicit action, never automatic. */
+  const [merging, setMerging] = useState<{ otherId?: number } | null>(null);
+  const canMerge = entity === 'people' && configurationEnabled;
 
   const [row, setRow] = useState<Row | null>(null);
   const [related, setRelated] = useState<Record<string, Row[]>>({});
@@ -123,9 +130,9 @@ export function ForgeRecordModal({
      behind it. Guarding here rather than in IadmModal keeps every other call
      site untouched. */
   const closeUnlessNested = useCallback(() => {
-    if (editing || creating || editingChild) return;
+    if (editing || creating || editingChild || merging) return;
     onClose();
-  }, [onClose, editing, creating, editingChild]);
+  }, [onClose, editing, creating, editingChild, merging]);
 
   const saveRecord = useCallback(async (values: Row) => {
     await withParams((p) => updateEntityRow(p, entity, recordId, values));
@@ -245,6 +252,15 @@ export function ForgeRecordModal({
             >
               Edit
             </button>
+            {row && canMerge && !archived && (
+              <button
+                type="button"
+                onClick={() => setMerging({})}
+                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
+              >
+                Merge…
+              </button>
+            )}
             {row && (
               <button
                 type="button"
@@ -300,6 +316,10 @@ export function ForgeRecordModal({
                       entity={entity}
                       recordId={recordId}
                       onResolved={() => setRefreshKey((k) => k + 1)}
+                      /* A flagged person names who they might be; settling that
+                         is a merge, offered right here beside the reason. */
+                      candidates={canMerge && !archived ? reviewCandidates(row.review_candidates_json, Number(recordId)) : []}
+                      onMerge={(otherId) => setMerging({ otherId })}
                     />
                   )}
                   <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -464,6 +484,20 @@ export function ForgeRecordModal({
           onSave={saveChild}
         />
       )}
+      {merging && row && (
+        <ForgePersonMerge
+          personId={Number(recordId)}
+          personName={String(row.full_name ?? '')}
+          initialOtherId={merging.otherId}
+          onClose={() => setMerging(null)}
+          onMerged={(keptId) => {
+            setMerging(null);
+            onChanged?.();
+            if (keptId !== Number(recordId)) onOpenRecord?.(keptId);
+            else setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
       {creating && (
         <EntityForm
           key={`new-${creating.entity}`}
@@ -488,8 +522,13 @@ export function ForgeRecordModal({
  * against the record rather than living in someone's memory.
  */
 function NeedsReviewBanner({
-  reason, entity, recordId, onResolved,
-}: { reason: string | null; entity: EntityKey; recordId: string; onResolved: () => void }) {
+  reason, entity, recordId, onResolved, candidates = [], onMerge,
+}: {
+  reason: string | null; entity: EntityKey; recordId: string; onResolved: () => void;
+  /** Who a flagged person might be — each gets a "Merge with …" button. */
+  candidates?: Array<{ id: number; name: string }>;
+  onMerge?: (otherId: number) => void;
+}) {
   const { withParams } = useForgeApi();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -523,9 +562,14 @@ function NeedsReviewBanner({
             records the decision in Notes.
           </p>
         </div>
-        <Button onClick={markReviewed} disabled={busy}>
-          {busy ? 'Saving…' : 'Mark reviewed'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onMerge && candidates.map((c) => (
+            <Button key={c.id} onClick={() => onMerge(c.id)}>Merge with {c.name} (#{c.id})…</Button>
+          ))}
+          <Button onClick={markReviewed} disabled={busy}>
+            {busy ? 'Saving…' : 'Mark reviewed'}
+          </Button>
+        </div>
       </div>
       {err && <p className="mt-2 text-sm text-red-700">{err}</p>}
     </div>

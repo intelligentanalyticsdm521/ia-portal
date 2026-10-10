@@ -524,6 +524,8 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           /* Editing or archiving from inside the record used to leave the list
              behind it showing the values it had before. */
           onChanged={refresh}
+          /* After a merge that kept the OTHER record, open that one. */
+          onOpenRecord={openRecord}
         />
       )}
 

@@ -223,7 +223,7 @@ test("a refusal's own sentence is what the person sees; anything else gets the f
 test("the new screens use plain words — no codes, columns or 'tenant'", () => {
   // "null" is not in the list: the word scanner reads `useState<T | null>(null)` as screen text.
   const banned = /\btenant\b|custom_json|type_key|entity_key|person_id|lookup_type|lookup_value|_id\b|undefined|\(4\d\d\)/i;
-  for (const rel of ["src/pages/forge/ForgeCustomizePage.tsx"]) {
+  for (const rel of ["src/pages/forge/ForgeCustomizePage.tsx", "src/pages/forge/ForgePersonMerge.tsx"]) {
     const bad = screenWords(read(rel))
       // The scanner also catches code that sits between an arrow's '>' and the next tag; that is not screen text.
       .filter((w) => !/===|\?\?|;\s*$/.test(w))
@@ -238,4 +238,6 @@ test("every refusal on the Customize and merge screens is shown beside the contr
   assert.match(page, /const \[said, setSaid\] = useState<Record<number, \{ text: string; bad: boolean \}>>/);
   assert.match(page, /\{said\[v\.id\] && <p className=/, "a value's refusal sits under that value");
   assert.match(page, /\{said\[0\] && <span/, "the add box's refusal sits beside Add");
+  const merge = read("src/pages/forge/ForgePersonMerge.tsx");
+  assert.match(merge, /<span className="text-sm text-red-600" role="alert">\{err\}<\/span>/, "beside Preview / Merge");
 });
