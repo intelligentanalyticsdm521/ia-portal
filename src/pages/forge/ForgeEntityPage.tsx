@@ -40,6 +40,9 @@ import { programReportsEnabled } from './forgeSoftware';
 
 const PAGE_SIZE = 25;
 
+/** How long a newly shown "Save anyway" ignores presses: longer than a double-click. */
+const CONFIRM_HOLD_MS = 600;
+
 export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; detailBase?: string }) {
   /* In the organisation's own words (Phase 3, D4): a renamed record type's
      heading, "New …" button, search box and empty list all follow the name. */
@@ -713,6 +716,16 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
      changing any value takes the question back, because it was about the old
      one. */
   const [confirm, setConfirm] = useState<string | null>(null);
+  /* "Save anyway" appears where the button just pressed was, so a double-click
+     on Create would answer the question unread. It is held for a moment when
+     it appears (found clicking, 10 Oct 2026). */
+  const [confirmHeld, setConfirmHeld] = useState(false);
+  useEffect(() => {
+    if (!confirm) return undefined;
+    setConfirmHeld(true);
+    const t = setTimeout(() => setConfirmHeld(false), CONFIRM_HOLD_MS);
+    return () => clearTimeout(t);
+  }, [confirm]);
   /* The yearly-limit warning (stream P, D13) under an award's or a payment's
      form: a warning, never a block. */
   const capWarning = useCapWarning(cfg.key, values, row ? (row[cfg.pk] as string | number) : null);
@@ -772,7 +785,7 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
           <span className={`text-sm ${confirm ? 'text-amber-800' : 'text-red-600'}`}>{err}</span>
           <div className="flex gap-2">
             <Button onClick={onCancel}>Cancel</Button>
-            <Button variant="primary" onClick={submit} disabled={saving}>
+            <Button variant="primary" onClick={submit} disabled={saving || (Boolean(confirm) && confirmHeld)}>
               {saving ? 'Saving…' : confirm ? 'Save anyway' : row ? 'Save changes' : `Create ${cfg.singular}`}
             </Button>
           </div>

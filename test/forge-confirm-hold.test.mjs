@@ -1,0 +1,20 @@
+// FORGE / HESTIA — a question's "Save anyway" can't be answered by the second
+// half of a double-click (10 Oct 2026, lead).
+//
+// Found clicking a payment past its award: "Save anyway" appears exactly where
+// "Create Payment" was, so a double-click on Create answered the question
+// unread. The record form holds the button for CONFIRM_HOLD_MS when it appears.
+//
+// MUTATION-TESTED: the hold removed from the button's disabled -> red.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const src = fs.readFileSync(new URL("../src/pages/forge/ForgeEntityPage.tsx", import.meta.url), "utf8");
+
+test("a newly shown Save anyway ignores presses for longer than a double-click", () => {
+  const ms = Number((src.match(/const CONFIRM_HOLD_MS = (\d+);/) ?? [])[1]);
+  assert.ok(ms >= 400 && ms <= 1000, `held ${ms} ms: longer than a double-click, short enough not to feel stuck`);
+  assert.match(src, /disabled=\{saving \|\| \(Boolean\(confirm\) && confirmHeld\)\}/);
+  assert.match(src, /if \(!confirm\) return undefined;\s*setConfirmHeld\(true\);/, "held every time a question appears");
+});
