@@ -449,6 +449,10 @@ export interface ReportResult<T = Record<string, unknown>> {
 export const listReports = (p: ForgeParams) =>
   request<{ data: ReportSummary[] }>(p, '/forge/reports').then((r) => r.data);
 
+/** An older report's filters as dropdowns of what it holds, in words (a program report's come with the catalogue). */
+export const reportFilters = (p: ForgeParams, key: string) =>
+  request<{ data: ReportFilterDef[] }>(p, `/forge/reports/${key}/filters`).then((r) => r.data);
+
 export const runReport = <T = Record<string, unknown>>(
   p: ForgeParams,
   key: string,

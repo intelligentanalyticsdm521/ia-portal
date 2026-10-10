@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  listReports, runReport, type ReportFilterDef, type ReportResult, type ReportSummary,
+  listReports, reportFilters, runReport, type ReportFilterDef, type ReportResult, type ReportSummary,
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeReportDownloads } from './ForgeReportDownloads';
@@ -56,8 +56,8 @@ function renderCell(col: ReportColumn, value: unknown) {
 
 const FILTER_LABEL: Record<string, string> = {
   fiscalYear: 'Fiscal year', fiscalQuarter: 'Quarter', taxYear: 'Tax year',
-  calendarYear: 'Year', personId: 'Person ID', campaignId: 'Campaign ID',
-  fundId: 'Fund ID', status: 'Status', lapseStatus: 'Lapse status',
+  calendarYear: 'Year', personId: 'Donor', campaignId: 'Campaign',
+  fundId: 'Fund', status: 'Status', lapseStatus: 'Lapse status',
   restriction: 'Restriction', stage: 'Stage', lineKind: 'Revenue or expense',
 };
 /** `countyName` -> "County name", for a filter this screen has no word for yet. */
@@ -134,6 +134,12 @@ export function ForgeReportsPage() {
      role) says why in the report's own card, beside the list it was picked
      from — not at the top of the page. */
   const [runError, setRunError] = useState<string | null>(null);
+  /* An older report's filters, as the API describes them once it is picked
+     (GET /forge/reports/:key/filters): dropdowns of what the report holds, in
+     words. They were boxes that wanted a stored code or an ID number, so
+     typing "Awarded, not received" as the table shows it found nothing
+     (found clicking, 10 Oct 2026). */
+  const [olderDefs, setOlderDefs] = useState<Record<string, ReportFilterDef[]>>({});
 
   /* Picking a report sets its filters to that report's defaults in the same
      step, so it runs once, with the dates and choices the screen shows. */
@@ -199,7 +205,32 @@ export function ForgeReportsPage() {
   const columns = useMemo(() => (result ? reportColumns(result) : []), [result]);
 
   const activeReport = catalogue.find((r) => r.key === active);
-  const defs = activeReport?.filterDefs;
+  /* Until an older report's filters arrive, each is a dropdown holding only
+     "Any", in its place: nothing moves when the choices fill in. */
+  const waitingDefs = useMemo<ReportFilterDef[]>(() => (activeReport?.filters ?? []).map((f) => ({
+    key: f, label: filterLabel(f), type: 'choice', choices: [{ value: '', label: 'Any' }], default: null,
+  })), [activeReport]);
+  const defs = activeReport?.filterDefs ?? (active ? olderDefs[active] ?? waitingDefs : undefined);
+
+  useEffect(() => {
+    if (!ready || !activeReport || activeReport.filterDefs || !activeReport.filters.length) return;
+    if (olderDefs[activeReport.key]) return;
+    const key = activeReport.key;
+    let cancelled = false;
+    withParams((p) => reportFilters(p, key))
+      .then((d) => { if (!cancelled) setOlderDefs((cur) => ({ ...cur, [key]: d })); })
+      .catch((err) => {
+        /* Choices that could not be read leave boxes to type in, as before. */
+        if (!cancelled) {
+          setOlderDefs((cur) => ({
+            ...cur,
+            [key]: activeReport.filters.map((f) => ({ key: f, label: filterLabel(f), type: 'text', emptyLabel: 'Any', default: null })),
+          }));
+        }
+        console.error(err);
+      });
+    return () => { cancelled = true; };
+  }, [ready, withParams, activeReport, olderDefs]);
   const totals = result ? totalCells(result) : null;
   /* The files are made by the API from the same run, with the report's own
      checks; the buttons are held while a report runs, while the one shown is
@@ -292,24 +323,7 @@ export function ForgeReportsPage() {
                     <Button onClick={() => setFilters(initialFilters(defs))}>Back to the defaults</Button>
                   )}
                 </div>
-              ) : activeReport.filters.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  {activeReport.filters.map((f) => (
-                    <label key={f} className="text-xs font-medium text-slate-600">
-                      <span className="mb-1 block">{filterLabel(f)}</span>
-                      <input
-                        className="w-40 rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900"
-                        value={filters[f] ?? ''}
-                        placeholder="Any"
-                        onChange={(e) => setFilters((cur) => ({ ...cur, [f]: e.target.value }))}
-                      />
-                    </label>
-                  ))}
-                  {Object.values(filters).some(Boolean) && (
-                    <Button onClick={() => setFilters({})}>Clear filters</Button>
-                  )}
-                </div>
-              )}
+              ) : null}
             </Card>
           )}
 

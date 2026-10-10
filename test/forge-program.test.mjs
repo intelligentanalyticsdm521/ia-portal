@@ -254,6 +254,17 @@ test("choosing another report clears the last one's rows at once", async () => {
   assert.match(src, /\{running \|\| \(active && !result && !runError\) \? \(\s*<div className="py-8 text-center text-sm text-slate-500">Running…<\/div>/);
 });
 
+test("an older report's filters are dropdowns of what it holds, from the API, never a box wanting a code or an ID", async () => {
+  // Found clicking, 10 Oct 2026: typing "Awarded, not received" into the
+  // Grant pipeline's Stage box found nothing; Donor wanted a person's ID.
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReportsPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /withParams\(\(p\) => reportFilters\(p, key\)\)/);
+  assert.match(src, /const defs = activeReport\?\.filterDefs \?\? \(active \? olderDefs\[active\] \?\? waitingDefs : undefined\);/);
+  assert.match(src, /type: 'choice', choices: \[\{ value: '', label: 'Any' \}\], default: null/, "waiting: Any only, in its place");
+  assert.doesNotMatch(src, /Clear filters|onChange=\{\(e\) => setFilters\(\(cur\) => \(\{ \.\.\.cur, \[f\]: e\.target\.value \}\)\)\}/, "the old typed boxes are gone");
+  assert.match(src, /personId: 'Donor', campaignId: 'Campaign',\s*fundId: 'Fund'/);
+});
+
 test("the one-pager says its heading once on screen and once on paper", async () => {
   const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeBoardSummaryPage.tsx", import.meta.url), "utf8");
   assert.match(src, /@media screen \{\s*#forge-board-sheet \.forge-print-only \{ display: none; \}/);
