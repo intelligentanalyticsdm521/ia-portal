@@ -293,6 +293,8 @@ export interface MyAccess {
     self: boolean; read: boolean; write: boolean; import: boolean;
     manage_access: boolean; manage_organisation: boolean;
     record_board_decision: boolean; see_sensitive: boolean;
+    /** Change the organisation's own dropdown lists, fields and record names (administrators). */
+    configure?: boolean;
   };
   /** Staff limited to the clients assigned to them. */
   restrictedToAssigned: boolean;

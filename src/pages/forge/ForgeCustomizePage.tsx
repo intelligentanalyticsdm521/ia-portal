@@ -13,6 +13,11 @@
  *
  * Every refusal is the API's own sentence, shown beside the control that was
  * pressed — never "(400)", never a code.
+ *
+ * An administrator's screen (scope D3). Anyone else can look — the lists, the
+ * fields and the names — but every control that would change them is
+ * disabled, with a sentence at the top saying who can (forgeAccess
+ * configureNotice). The API refuses them either way.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Lock } from 'lucide-react';
@@ -27,7 +32,8 @@ import { FORGE_ENTITIES, humanizeValue } from './forgeConfig';
 import { FORGE_SOFTWARE, visibleScreens } from './forgeSoftware';
 import { publishCustomFields, publishLabels, useForgeLabels } from './forgeCustomize';
 import { KIND_WORDS, moveItem, suggestPlural, usedOnWords } from './forgeCustomizeCore';
-import { describeError, useForgeApi } from './useForge';
+import { describeError, useForgeAccess, useForgeApi } from './useForge';
+import { configureAllowed, configureNotice } from './forgeAccess';
 
 type Tab = 'lists' | 'fields' | 'names';
 
@@ -42,6 +48,12 @@ const SCREEN_ENTITIES: EntityKey[] = FORGE_SOFTWARE
 
 export function ForgeCustomizePage() {
   const [tab, setTab] = useState<Tab>('lists');
+  const access = useForgeAccess();
+  /* Disabled until access says otherwise: a fieldset switches off every input
+     and button inside it, so nothing that changes the organisation's lists,
+     fields or names can be pressed by someone who may not. */
+  const readOnly = !configureAllowed(access);
+  const notice = configureNotice(access);
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: 'lists', label: 'Dropdown lists' },
     { key: 'fields', label: 'Your own fields' },
@@ -66,16 +78,19 @@ export function ForgeCustomizePage() {
           </button>
         ))}
       </div>
-      {tab === 'lists' && <ListsTab />}
-      {tab === 'fields' && <FieldsTab />}
-      {tab === 'names' && <NamesTab />}
+      {notice && (
+        <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700" role="note">{notice}</p>
+      )}
+      {tab === 'lists' && <ListsTab readOnly={readOnly} />}
+      {tab === 'fields' && <FieldsTab readOnly={readOnly} />}
+      {tab === 'names' && <NamesTab readOnly={readOnly} />}
     </ForgeLayout>
   );
 }
 
 /* =============================================================== lists */
 
-function ListsTab() {
+function ListsTab({ readOnly }: { readOnly: boolean }) {
   const { ready, withParams } = useForgeApi();
   const { overrides } = useForgeLabels();
   const [lists, setLists] = useState<ConfigList[] | null>(null);
@@ -131,7 +146,7 @@ function ListsTab() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 border-t border-slate-100 pt-4">
+        <fieldset disabled={readOnly} className="mt-4 min-w-0 border-t border-slate-100 pt-4">
           <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
             New list of your own
             <input className={`${inputCls} mt-1`} value={newList} placeholder="e.g. Shirt sizes"
@@ -142,14 +157,14 @@ function ListsTab() {
             {newListErr && <span className="text-xs text-red-600" role="alert">{newListErr}</span>}
           </div>
           <p className="mt-2 text-xs text-slate-500">A list of your own is used by a dropdown field of your own.</p>
-        </div>
+        </fieldset>
       </Card>
-      {list ? <ListEditor key={list.type_key} list={list} onChanged={load} /> : <Card><EmptyState>Pick a list.</EmptyState></Card>}
+      {list ? <ListEditor key={list.type_key} list={list} onChanged={load} readOnly={readOnly} /> : <Card><EmptyState>Pick a list.</EmptyState></Card>}
     </div>
   );
 }
 
-function ListEditor({ list, onChanged }: { list: ConfigList; onChanged: () => Promise<void> }) {
+function ListEditor({ list, onChanged, readOnly }: { list: ConfigList; onChanged: () => Promise<void>; readOnly: boolean }) {
   const { withParams } = useForgeApi();
   const { overrides } = useForgeLabels();
   const live = list.values.filter((v) => !v.archived);
@@ -211,7 +226,7 @@ function ListEditor({ list, onChanged }: { list: ConfigList; onChanged: () => Pr
 
   return (
     <Card title={list.name}>
-      <div className="space-y-5">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-5">
         <div className="text-sm text-slate-600">
           {where && <p>Used on: {where}.</p>}
           {fieldsUsing && <p>Your own fields using it: {fieldsUsing}.</p>}
@@ -314,14 +329,14 @@ function ListEditor({ list, onChanged }: { list: ConfigList; onChanged: () => Pr
             </ul>
           </div>
         )}
-      </div>
+      </fieldset>
     </Card>
   );
 }
 
 /* ============================================================== fields */
 
-function FieldsTab() {
+function FieldsTab({ readOnly }: { readOnly: boolean }) {
   const { ready, withParams, tenantId } = useForgeApi();
   const { names } = useForgeLabels();
   const [entities, setEntities] = useState<EntityKey[]>([]);
@@ -388,6 +403,7 @@ function FieldsTab() {
           </select>
         </label>
 
+        <fieldset disabled={readOnly} className="min-w-0 space-y-5">
         {!fields ? <EmptyState>Loading…</EmptyState> : live.length === 0 ? (
           <EmptyState>No fields of your own on {recordWord.plural.toLowerCase()} yet.</EmptyState>
         ) : (
@@ -497,6 +513,7 @@ function FieldsTab() {
             </ul>
           </div>
         )}
+        </fieldset>
       </div>
     </Card>
   );
@@ -504,7 +521,7 @@ function FieldsTab() {
 
 /* =============================================================== names */
 
-function NamesTab() {
+function NamesTab({ readOnly }: { readOnly: boolean }) {
   const { withParams, tenantId } = useForgeApi();
   const { names } = useForgeLabels();
   const [drafts, setDrafts] = useState<Partial<Record<EntityKey, { singular: string; plural: string }>>>({});
@@ -535,7 +552,7 @@ function NamesTab() {
         Call each kind of record what your organisation calls it. The singular is used on buttons and on a
         single record (“New Participant”); the plural on the menu, headings and lists (“Participants”).
       </p>
-      <div className="divide-y divide-slate-100">
+      <fieldset disabled={readOnly} className="min-w-0 divide-y divide-slate-100">
         {rows.map(({ key, current, def }) => {
           const d = drafts[key] ?? current;
           const renamed = current.singular !== def.singular || current.plural !== def.plural;
@@ -571,7 +588,7 @@ function NamesTab() {
             </div>
           );
         })}
-      </div>
+      </fieldset>
     </Card>
   );
 }

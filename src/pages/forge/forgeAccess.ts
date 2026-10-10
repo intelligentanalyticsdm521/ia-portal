@@ -31,6 +31,16 @@ export function describeForgeError(err: unknown, what: string): string {
 export const writeAllowed = (a: MyAccess | null) => (a ? a.can.write : true);
 export const importAllowed = (a: MyAccess | null) => (a ? a.can.import : true);
 export const manageAccessAllowed = (a: MyAccess | null) => Boolean(a?.can.manage_access);
+/* Customize (lists, fields, record names) is an administrator's screen, like
+   Roles: it does not open for changes on a guess while access is loading, and
+   the API refuses anyone else whatever this says. */
+export const configureAllowed = (a: MyAccess | null) => Boolean(a?.can.configure);
+
+/** Said above Customize to someone who can look at the lists, fields and names but not change them. */
+export function configureNotice(a: MyAccess | null): string | null {
+  if (!a || configureAllowed(a)) return null;
+  return `Only an administrator can change your organisation's dropdown lists, fields and record names. Your role is ${a.roleLabel}; you can look at them here, and if something needs changing, ask an administrator in your organisation.`;
+}
 
 /** Said above a list or a record when this person can look but not change. */
 export function viewOnlyNotice(a: MyAccess | null): string | null {

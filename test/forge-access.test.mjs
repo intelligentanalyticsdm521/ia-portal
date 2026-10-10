@@ -24,8 +24,9 @@
 //   memberCell returns the raw id                -> "Assigned to shows a name, never an id"
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
-  caseloadNotice, describeForgeError, importAllowed, manageAccessAllowed, memberCell,
+  caseloadNotice, configureAllowed, configureNotice, describeForgeError, importAllowed, manageAccessAllowed, memberCell,
   ROLE_HELP, ROLE_ORDER, viewOnlyNotice, withMine, writeAllowed,
 } from "../src/pages/forge/forgeAccess.ts";
 import {
@@ -42,7 +43,8 @@ const access = (role, extra = {}) => {
   const labels = { admin: "Administrator", staff: "Staff", board: "Board member", read_only: "Read only" };
   return {
     role, roleLabel: labels[role], roleSource: "assigned", roleSourceLabel: null,
-    can: { self: true, read: true, manage_organisation: role === "admin", record_board_decision: false, see_sensitive: false, ...can },
+    can: { self: true, read: true, manage_organisation: role === "admin", configure: role === "admin",
+      record_board_decision: false, see_sensitive: false, ...can },
     restrictedToAssigned: false, userId: "U1", ...extra,
   };
 };
@@ -143,6 +145,39 @@ test("Assigned to shows a name, never an id", () => {
   assert.notEqual(gone, id);
   assert.doesNotMatch(gone, /[0-9A-F]{8}-/i);
   assert.match(gone, /no longer in your organisation/);
+});
+
+test("Customize changes are offered to administrators only, and everyone else is told why", () => {
+  // Fixer, 2026-10-10: forge-api gives `configure` to administrators alone.
+  assert.equal(configureAllowed(access("admin")), true);
+  for (const role of ["staff", "board", "read_only"]) {
+    const a = access(role);
+    assert.equal(configureAllowed(a), false, role);
+    const n = configureNotice(a);
+    assert.match(n, /Only an administrator can change your organisation's dropdown lists, fields and record names/);
+    assert.match(n, new RegExp(a.roleLabel));
+    assert.match(n, /\bask an administrator\b/);
+    assert.doesNotMatch(n, CODE_WORDS);
+  }
+  assert.equal(configureNotice(access("admin")), null);
+  assert.equal(configureAllowed(null), false, "not opened for changes on a guess");
+  assert.equal(configureNotice(null), null, "and nothing is said until access is known");
+  // An answer without the capability at all is not a yes.
+  assert.equal(configureAllowed(access("admin", { can: { write: true } })), false);
+});
+
+test("the Customize screen puts every changing control behind the administrator check", () => {
+  /* Wiring, read from the screen's source: the React screen itself is clicked
+     in the browser pane. A fieldset disabled by `readOnly` switches off every
+     input and button inside it. */
+  const src = fs.readFileSync(new URL("../src/pages/forge/ForgeCustomizePage.tsx", import.meta.url), "utf8");
+  assert.match(src, /const readOnly = !configureAllowed\(access\)/);
+  for (const tab of ["ListsTab", "FieldsTab", "NamesTab"]) {
+    assert.match(src, new RegExp(`<${tab} readOnly=\{readOnly\} />`), `${tab} is told`);
+  }
+  assert.match(src, /<ListEditor [^>]*readOnly=\{readOnly\}/);
+  assert.equal((src.match(/<fieldset disabled=\{readOnly\}/g) ?? []).length, 4,
+    "the new-list box, the list editor, the fields and the names");
 });
 
 test("the role picker offers four roles in plain words, and not volunteer", () => {
