@@ -66,3 +66,11 @@ test("the review banner never claims a record came from the migration", () => {
   assert.doesNotMatch(words.replace(/\{\/\*[\s\S]*?\*\/\}/g, ""), /migration/i, "the shown words say nothing about a migration");
   assert.match(words, /then mark it\s+reviewed/);
 });
+
+test("after an edit the record says Saved., and the notice it opened with goes", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /const r = await withParams\(\(p\) => updateEntityRow\(p, entity, recordId, values\)\);\s*setSaved\(true\);/);
+  assert.match(modal, /\{\(editNote \?\? \(saved \? null : notice\)\) && \(/, "the opening notice is not shown once saved");
+  assert.match(modal, /\{saved && !editNote && \(/);
+  assert.match(modal, /useEffect\(\(\) => \{ setSaved\(false\); setEditNote\(null\); \}, \[entity, recordId\]\);/, "another record starts clean");
+});

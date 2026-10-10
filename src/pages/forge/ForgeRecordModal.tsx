@@ -178,8 +178,14 @@ export function ForgeRecordModal({
 
   /* An edit that could not be copied to the person says so (forgePersonOutcome.ts). */
   const [editNote, setEditNote] = useState<string | null>(null);
+  /* After an edit the record says "Saved." — the notice it opened with
+     ("Accepted. ... is now a client.") was about the step before and stayed
+     up after the edit, as if nothing had been saved (clicked, 10 Oct). */
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { setSaved(false); setEditNote(null); }, [entity, recordId]);
   const saveRecord = useCallback(async (values: Row) => {
     const r = await withParams((p) => updateEntityRow(p, entity, recordId, values));
+    setSaved(true);
     setEditNote(personOutcomeNotice(r?.person, cfg.singular.toLowerCase()));
     setEditing(false);
     setRefreshKey((k) => k + 1);
@@ -377,8 +383,11 @@ export function ForgeRecordModal({
         {/* Body */}
         <div className="px-6 py-5">
           {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-          {(editNote ?? notice) && (
+          {(editNote ?? (saved ? null : notice)) && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{editNote ?? notice}</div>
+          )}
+          {saved && !editNote && (
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Saved.</div>
           )}
           {readOnlyNote && !loading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{readOnlyNote}</div>
