@@ -155,7 +155,11 @@ export function ForgeEntityPicker({
       return k === cfg.pk ? `#${String(v)}` : String(v);
     })
     .filter(Boolean)
-    .join(' · ');
+    .join(' · ')
+    /* Nothing else to tell it apart (no phone, town or county): its number.
+       Three clients named "Moss Testcase" were three identical lines
+       (clicked, 10 Oct). */
+    || (r[cfg.pk] != null ? `#${String(r[cfg.pk])}` : '');
   const selected = useMemo(
     () => rows.find((r) => String(r[cfg.pk]) === String(value ?? '')) ?? selectedRow ?? undefined,
     [rows, value, cfg.pk, selectedRow]

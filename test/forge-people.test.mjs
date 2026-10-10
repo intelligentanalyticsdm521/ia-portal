@@ -345,3 +345,8 @@ test("a picker narrowed to another client drops the old client's records at once
   const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
   assert.match(picker, /useEffect\(\(\) => \{ setRows\(\[\]\); \}, \[filterKey, entity\]\);/);
 });
+
+test("a picker line with nothing else to show gives the record's number, so same-named records can be told apart", () => {
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /\.join\(' · '\)\s*\/\*[\s\S]*?\*\/\s*\|\| \(r\[cfg\.pk\] != null \? `#\$\{String\(r\[cfg\.pk\]\)\}` : ''\);/);
+});

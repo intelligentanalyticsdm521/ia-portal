@@ -135,7 +135,10 @@ export function problemLine(p: BoardProblem, waitingWord = 'Pending Approval'): 
     case 'undecided': return `${p.award} has no decision yet.`;
     case 'amount_changed':
       return `The amount of ${p.award} changed from ${dollars(p.from)} to ${dollars(p.to)} after going on this review.`;
-    case 'client_changed': return `${p.award} was moved to another client after going on this review.`;
+    case 'client_changed':
+      return p.award_ref && p.now_client
+        ? `${p.award_ref} was moved to another client (now ${p.now_client}) after going on this review.`
+        : `${p.award} was moved to another client after going on this review.`;
     default: return `${p.award} changed after going on this review.`;
   }
 }

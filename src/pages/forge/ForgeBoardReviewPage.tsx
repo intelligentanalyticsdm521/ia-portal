@@ -248,6 +248,9 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
     try {
       await fn();
       setStepMsg({ saved });
+      /* The rows' own "Saved: Approved, $300.00." belonged to the stage before;
+         after Mark decided it sat in the Note column (clicked, 10 Oct). */
+      setRowMsg({});
       await load();
       return true;
     } catch (e) {

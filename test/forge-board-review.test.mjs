@@ -13,6 +13,8 @@
 //   · parseAmount accepts letters                                           -> "the amount approved is a number of dollars, or blank"
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   STAGE_LABELS, appliedNotice, decisionLine, parseAmount, planHeadline, planLine, problemLine, problemsAdvice, progressLine, reviewActions,
   stageHelp, waitingOn,
@@ -124,6 +126,9 @@ test("every reason Apply refuses has its own sentence, and the advice fits the p
     "The amount of BR-TEST-2 for Wren Doortest changed from $750.00 to $800.00 after going on this review.");
   assert.equal(problemLine({ item_id: 1, award, reason: "client_changed" }),
     "BR-TEST-2 for Wren Doortest was moved to another client after going on this review.");
+  assert.equal(problemLine({ item_id: 1, award: "BR-TEST-3 for Moss Testcase", reason: "client_changed", award_ref: "BR-TEST-3", now_client: "Moss Testcase" }),
+    "BR-TEST-3 was moved to another client (now Moss Testcase) after going on this review.",
+    "the new client is named as the new one (clicked, 10 Oct)");
   assert.equal(problemLine({ item_id: 1, award, reason: "status_changed", current_status: "Active" }),
     "BR-TEST-2 for Wren Doortest is now “Active”, not “Pending Approval”.");
   assert.equal(problemLine({ item_id: 1, award, reason: "archived" }), "BR-TEST-2 for Wren Doortest was archived after going on this review.");
@@ -141,4 +146,9 @@ test("after Apply the notice says how many awards changed, not the stage line ag
   assert.equal(appliedNotice([{ changes: true }, { changes: false }]), "Saved. 1 award was changed.");
   assert.equal(appliedNotice([]), "Saved. No award needed changing.");
   assert.notEqual(appliedNotice([{ changes: true }]), stageHelp("applied"));
+});
+
+test("a review step clears the rows' saved messages from the stage before", () => {
+  const page = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeBoardReviewPage.tsx"), "utf8");
+  assert.match(page, /setStepMsg\(\{ saved \}\);[\s\S]{0,200}?setRowMsg\(\{\}\);/);
 });

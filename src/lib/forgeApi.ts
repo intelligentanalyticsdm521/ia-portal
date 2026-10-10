@@ -966,6 +966,9 @@ export interface BoardProblem {
   /** amount_changed: the amount when it went on the review, and now. */
   from?: number | null;
   to?: number | null;
+  /** client_changed: the award's reference and the client it is with now (the old one is not named). */
+  award_ref?: string | null;
+  now_client?: string | null;
 }
 
 export interface BoardReviewDetail {
