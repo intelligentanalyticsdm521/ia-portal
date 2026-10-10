@@ -32,6 +32,9 @@ type Place = 'form' | 'card' | number;
 const toneClass = (t: Notice['tone']) => (t === 'ok' ? 'text-slate-600' : t === 'warn' ? 'text-amber-700' : 'text-red-600');
 const select = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900';
 
+/** How long a newly shown "Yes, stop it" ignores presses: longer than a double-click. */
+const STOP_HOLD_MS = 600;
+
 export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLabel, describeFilters }: {
   reportKey: string;
   reportTitle: string;
@@ -56,6 +59,16 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
   const [form, setForm] = useState<ScheduleForm | null>(null);
   const [busy, setBusy] = useState<Place | null>(null);
   const [stopping, setStopping] = useState<number | null>(null);
+  /* "Yes, stop it" appears where "Stop" was, so a double-click on Stop would
+     answer the question unread. It is held for a moment when it appears
+     (found clicking, 10 Oct 2026; the record form's "Save anyway" too). */
+  const [stopHeld, setStopHeld] = useState(false);
+  useEffect(() => {
+    if (stopping === null) return undefined;
+    setStopHeld(true);
+    const t = setTimeout(() => setStopHeld(false), STOP_HOLD_MS);
+    return () => clearTimeout(t);
+  }, [stopping]);
   const [notice, setNotice] = useState<{ place: Place; notice: Notice } | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -241,7 +254,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
                     {stopping === s.report_schedule_id ? (
                       <>
                         <span className="text-xs text-slate-600">Stop sending this?</span>
-                        <Button size="sm" variant="danger" onClick={() => stop(s.report_schedule_id)} disabled={busy !== null}>Yes, stop it</Button>
+                        <Button size="sm" variant="danger" onClick={() => stop(s.report_schedule_id)} disabled={busy !== null || stopHeld}>Yes, stop it</Button>
                         <Button size="sm" onClick={() => setStopping(null)} disabled={busy !== null}>Keep it</Button>
                       </>
                     ) : (

@@ -18,3 +18,11 @@ test("a newly shown Save anyway ignores presses for longer than a double-click",
   assert.match(src, /disabled=\{saving \|\| \(Boolean\(confirm\) && confirmHeld\)\}/);
   assert.match(src, /if \(!confirm\) return undefined;\s*setConfirmHeld\(true\);/, "held every time a question appears");
 });
+
+test("a schedule's newly shown Yes, stop it ignores presses for longer than a double-click", () => {
+  const sched = fs.readFileSync(new URL("../src/pages/forge/ForgeReportSchedules.tsx", import.meta.url), "utf8");
+  const ms = Number((sched.match(/const STOP_HOLD_MS = (\d+);/) ?? [])[1]);
+  assert.ok(ms >= 400 && ms <= 1000, `held ${ms} ms`);
+  assert.match(sched, /disabled=\{busy !== null \|\| stopHeld\}>Yes, stop it</);
+  assert.match(sched, /if \(stopping === null\) return undefined;\s*setStopHeld\(true\);/);
+});
