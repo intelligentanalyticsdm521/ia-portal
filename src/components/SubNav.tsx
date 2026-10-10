@@ -17,7 +17,8 @@ import {
 import { useProductTier } from "../hooks/useProductTier";
 import { useNavAddons } from "../hooks/useNavAddons";
 import { useAppState } from "../app/AppState";
-import { FORGE_SOFTWARE, OPT_IN_NAV_KEYS, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { FORGE_SOFTWARE, optInShown, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { useForgeIntake } from "../pages/forge/forgeIntake";
 import { intakeShown } from "../pages/forge/forgeIntakeCore";
@@ -1287,6 +1288,12 @@ export function SubNav({ config }: SubNavProps) {
     productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
   );
   const intakeOn = intakeShown(forgeIntake.settings);
+  /* Board review (D11) is in the menu only once an administrator turns it on
+     under Customize → Features. Same rule: FORGE nav, owners only. */
+  const forgeFeatures = useForgeFeatures(
+    productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
+  );
+  const optInOn = { intake: intakeOn, board_review: featureOn(forgeFeatures.features, "board_review") };
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1334,7 +1341,7 @@ export function SubNav({ config }: SubNavProps) {
       ...g,
       items: g.items
         .filter((it) => !it.hidden && !it.merged)
-        .filter((it) => productKey !== "forge" || intakeOn || !OPT_IN_NAV_KEYS.has(it.key))
+        .filter((it) => productKey !== "forge" || optInShown(it.key, optInOn))
         .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))
         .map((it) =>
           FEATURE_GATING_ENABLED && (productLocked || !isVisible(it, visCtx))

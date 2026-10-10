@@ -45,8 +45,11 @@ export interface ForgeScreen {
    * the organisation's setting is known to be on, so a release that ships it
    * changes nothing an organisation sees until it chooses to.
    */
-  optIn?: 'intake';
+  optIn?: OptInKey;
 }
+
+/** What turns an opt-in screen on: Intake on Organization Setup, Board review under Customize → Features. */
+export type OptInKey = 'intake' | 'board_review';
 
 export interface ForgeSoftware {
   slug: string;
@@ -103,9 +106,11 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       /* Phase 3 (D11): put a batch of assistance in front of the board, record
          its decisions, apply them in one step. Needs forge-api's board-review
          routes and migrations 022-024, so it rides the unreleased switch; and
-         even then it does nothing for an organisation until an administrator
-         turns board review on (Customize → Features) — the screen says so. */
-      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true },
+         it is not in the menu until an administrator turns board review on
+         (Customize → Features), so a release changes no organisation's menu
+         (Wave 2 verifier, 10 Oct). Opened by its address while off, the screen
+         says it is off. */
+      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review' },
 
       // Obligations and reporting.
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
@@ -168,10 +173,20 @@ export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
 /** Intake (Phase 3, D6): its API ships with Phase 2's, so the Portal never asks for it before then. */
 export const intakeReleased = PHASE2_ON;
 
-/** The menu keys of screens an organisation turns on for itself (see `optIn`). */
-export const OPT_IN_NAV_KEYS: ReadonlySet<string> = new Set(
-  FORGE_SOFTWARE.flatMap((sw) => sw.screens.filter((sc) => sc.optIn).map((sc) => `forge_${sw.slug}_${sc.path || 'overview'}`)),
+/** The menu key of each screen an organisation turns on for itself, and what turns it on (see `optIn`). */
+export const OPT_IN_NAV: ReadonlyMap<string, OptInKey> = new Map(
+  FORGE_SOFTWARE.flatMap((sw) => sw.screens.flatMap((sc) => (sc.optIn
+    ? [[`forge_${sw.slug}_${sc.path || 'overview'}`, sc.optIn] as [string, OptInKey]] : []))),
 );
+
+/**
+ * Is this menu item shown? Every item but an opt-in screen is; an opt-in
+ * screen only once its switch is known to be on (unknown, or unreadable, is off).
+ */
+export const optInShown = (navKey: string, on: Partial<Record<OptInKey, boolean>>): boolean => {
+  const k = OPT_IN_NAV.get(navKey);
+  return !k || on[k] === true;
+};
 
 export const softwareBySlug = (slug: string): ForgeSoftware | null =>
   FORGE_SOFTWARE.find((s) => s.slug === slug) ?? null;

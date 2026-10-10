@@ -804,7 +804,7 @@ export const moveIntakeRequest = (
 /* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
 
 /** Features an organisation's administrator turns on. Off until then. */
-export type FeatureKey = 'documents' | 'board_review';
+export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes';
 
 export interface FeatureState {
   key: FeatureKey;

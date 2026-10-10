@@ -36,11 +36,11 @@ export function publishFeatures(tenantId: string, features: FeatureSet) {
  * false until the answer is in; until then — and if it cannot be read —
  * every feature reads as off, so nothing is offered that might be refused.
  */
-export function useForgeFeatures(): { features: FeatureSet; loaded: boolean; failed: boolean } {
+export function useForgeFeatures(load = true): { features: FeatureSet; loaded: boolean; failed: boolean } {
   const { ready, withParams, tenantId } = useForgeApi();
   const s = useSyncExternalStore(subscribe, snapshot);
   useEffect(() => {
-    if (!recordsEnabled || !ready || !tenantId) return;
+    if (!load || !recordsEnabled || !ready || !tenantId) return;
     if (state.tenant === tenantId || inflight === tenantId) return;
     inflight = tenantId;
     withParams(getFeatures)
@@ -51,7 +51,7 @@ export function useForgeFeatures(): { features: FeatureSet; loaded: boolean; fai
         listeners.forEach((l) => l());
       })
       .finally(() => { if (inflight === tenantId) inflight = null; });
-  }, [ready, withParams, tenantId]);
+  }, [load, ready, withParams, tenantId]);
   const mine = Boolean(s.tenant && s.tenant === tenantId);
   return { features: mine ? s.features : EMPTY, loaded: mine, failed: s.failed === tenantId };
 }

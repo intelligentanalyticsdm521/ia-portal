@@ -209,7 +209,7 @@ test("the screens are wired to the switches, the release and the review filter",
   assert.match(page, /withReview\(withMine\(/);
   assert.match(page, /cfg\.reviewFilter && isFlagged\(row\) && <Pill tone="amber">Needs review<\/Pill>/);
   assert.match(block("people"), /reviewFilter: 'Needs review'/);
-  assert.match(block("services"), /reviewFilter: 'Needs review'/);
+  assert.doesNotMatch(block("services"), /reviewFilter:/, "Services' review queue was taken out on 27 Sep");
   const setup = read("src/pages/forge/ForgeSetupPage.tsx");
   assert.match(setup, /const \{ collect_demographics: _demographics, record_service_units: _units, \.\.\.details \} = settings;/,
     "the page's Save never writes back a switch it read when it opened");
@@ -224,4 +224,77 @@ test("an outcome's result uses the one 'choice' shape the form and the list read
   assert.match(block("outcomes"), /f\('result', 'Result', 'choice', \{ options: RESULT_CHOICES, required: true \}\)/);
   assert.doesNotMatch(cfg, /\bchoices\??: /, "no field or type still uses the shape nothing reads");
   assert.match(read("src/pages/forge/ForgeEntityPage.tsx"), /const offered = \(field\.options \?\? \[\]\)\.filter\(\(o\) => !o\.formHidden\);/);
+});
+
+/* ------------------------------------------------------------------------
+   Wave 2 verifier, 10 Oct: volunteer hours and outcomes are features an
+   administrator turns on (Customize → Features); a choice field's History
+   says its words; Services has no "Needs review" filter; the date-of-birth
+   help says who sees the date. */
+
+const VOLS = {
+  key: "volunteers", title: "Volunteers", singular: "Volunteer", subtitle: "", pk: "volunteer_id", primaryField: "name",
+  related: [{ entity: "volunteer_hours", foreignKey: "volunteer_id", title: "Hours", feature: "volunteer_hours" }],
+  fields: [fd("name"), fd("hours_total", { inForm: false, feature: "volunteer_hours" })],
+};
+const CLIENTS_WITH_TABS = {
+  ...CLIENT,
+  related: [
+    { entity: "assistance", foreignKey: "client_id", title: "Assistance" },
+    { entity: "outcomes", foreignKey: "client_id", title: "Outcomes", feature: "outcomes" },
+  ],
+};
+
+test("volunteer hours and outcomes: their tabs and the Hours column are there only while the feature is on", () => {
+  const seeAll = { seeSensitive: true };
+  const off = applyOrgFeatures(VOLS, FEATURES_OFF, seeAll);
+  assert.deepEqual(off.related, [], "no Hours tab while it is off — and unknown counts as off");
+  assert.deepEqual(keys(off), ["name"], "no Hours column");
+  const on = applyOrgFeatures(VOLS, { ...FEATURES_OFF, volunteer_hours: true }, seeAll);
+  assert.equal(on, VOLS, "on: the configuration as it is");
+  const clientsOff = applyOrgFeatures(CLIENTS_WITH_TABS, { ...FEATURES_OFF, volunteer_hours: true }, seeAll);
+  assert.deepEqual(clientsOff.related.map((r) => r.title), ["Assistance"], "each tab answers to its own feature");
+  const clientsOn = applyOrgFeatures(CLIENTS_WITH_TABS, { ...FEATURES_OFF, outcomes: true }, seeAll);
+  assert.deepEqual(clientsOn.related.map((r) => r.title), ["Assistance", "Outcomes"]);
+});
+
+test("the real configuration tags the Hours tab, the Hours column and the Outcomes tab, and every screen applies them", () => {
+  const cfg = read("src/pages/forge/forgeConfig.ts");
+  assert.match(cfg, /title: 'Outcomes', archive: true,\s*newDefaults: \(\) => \(\{ measured_on: todayIso\(\) \}\), release: 'people', feature: 'outcomes' \}/);
+  assert.match(cfg, /summarize: \(rows\) => hoursSummary\(rows\), release: 'people',\s*feature: 'volunteer_hours',/);
+  assert.match(cfg, /f\('hours_total', 'Hours', 'number', \{ inForm: false, release: 'people', feature: 'volunteer_hours' \}\)/);
+  const custom = read("src/pages/forge/forgeCustomize.ts");
+  assert.match(custom, /\(\) => \(\{ \.\.\.forms, volunteer_hours: hoursOn, outcomes: outcomesOn \}\)/);
+  assert.match(custom, /const hoursOn = featureOn\(admin, 'volunteer_hours'\);/);
+  assert.match(custom, /const outcomesOn = featureOn\(admin, 'outcomes'\);/);
+  const overview = read("src/pages/forge/ForgeOverviewPage.tsx");
+  assert.match(overview, /\{pp && hoursOn && \(\s*<StatTile\s*label="Volunteer hours this year"/, "the Overview tile too");
+  assert.match(overview, /const hoursOn = featureOn\(features, 'volunteer_hours'\);/);
+});
+
+test("Services has no Needs review filter (its queue was taken out on 27 Sep); People keeps it", () => {
+  const cfg = read("src/pages/forge/forgeConfig.ts");
+  const block = (k) => cfg.slice(cfg.indexOf(`\n  ${k}: {`), cfg.indexOf("\n  },\n", cfg.indexOf(`\n  ${k}: {`)));
+  assert.doesNotMatch(block("services"), /reviewFilter:/);
+  assert.match(block("people"), /reviewFilter: 'Needs review'/);
+});
+
+test("History of a choice field says its words, never the stored value", () => {
+  const RESULT = [{ value: "improved", label: "Improved" }, { value: "not_achieved", label: "Not achieved" }];
+  const words = (v) => RESULT.find((o) => o.value === v)?.label ?? v;
+  const row = (old_value, new_value) => ({ action: "updated", field_name: "result", old_value, new_value });
+  assert.equal(describeActivity(row("improved", "not_achieved"), "Result", { words }), "changed Result from Improved to Not achieved");
+  assert.equal(describeActivity(row(null, "not_achieved"), "Result", { words }), "set Result to Not achieved");
+  assert.equal(describeActivity(row("not_achieved", null), "Result", { words }), "cleared Result (was Not achieved)");
+  assert.equal(describeActivity(row("gone_value", "improved"), "Result", { words }), "changed Result from gone_value to Improved",
+    "a value no longer offered is shown as stored rather than dropped");
+  const modal = read("src/pages/forge/ForgeRecordModal.tsx");
+  assert.match(modal, /const words = fdef\?\.type === 'choice' && fdef\.options/);
+  assert.match(modal, /describeActivity\(a, fdef\?\.label, \{ hideValues: idValued, words \}\)/);
+});
+
+test("the date-of-birth help says staff and administrators see the date itself", () => {
+  const help = FORM_SWITCHES.find((s) => s.key === "collect_demographics").help;
+  assert.match(help, /Board members and read-only members never see them\./);
+  assert.match(help, /staff and administrators see the date itself on the edit form, in History and in exports\./);
 });

@@ -603,11 +603,13 @@ export function ForgeRecordModal({
                          says who changed it and when, never the ids. */
                       const fdef = cfg.fields.find((f) => f.key === a.field_name);
                       const idValued = fdef?.type === 'member';
+                      const words = fdef?.type === 'choice' && fdef.options
+                        ? (v: string) => fdef.options?.find((o) => o.value === v)?.label ?? v : undefined;
                       return (
                         <li key={a.activity_id} className="flex flex-wrap gap-x-2 text-slate-600">
                           <span className="text-slate-400">{new Date(a.occurred_at).toLocaleString()}</span>
                           <span className="font-medium text-slate-800">{a.actor ?? 'system'}</span>
-                          <span>{describeActivity(a, fdef?.label, { hideValues: idValued })}</span>
+                          <span>{describeActivity(a, fdef?.label, { hideValues: idValued, words })}</span>
                         </li>
                       );
                     })}

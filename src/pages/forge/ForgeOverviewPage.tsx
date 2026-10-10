@@ -9,6 +9,7 @@ import { searchKindLabel, searchPlaceholder, truncatedSearchNotice, type NamesOf
 import { describeError, useDebounced, useForgeApi } from './useForge';
 import { intakeReleased, peopleRecordsEnabled, phase2Enabled, screenRoute } from './forgeSoftware';
 import { useForgeLabels } from './forgeCustomize';
+import { featureOn, useForgeFeatures } from './forgeFeatures';
 
 /* The dashboard is mostly stat tiles, and a tile is a number with a link — it
    has nothing to export that the screen it links to does not hold. The two
@@ -40,6 +41,9 @@ const RECENT_APPLICATION_COLUMNS = [
 export function ForgeOverviewPage() {
   const { ready, withParams } = useForgeApi();
   const { names } = useForgeLabels();
+  /* "Volunteer hours this year" only while the organisation has hours on. */
+  const { features } = useForgeFeatures();
+  const hoursOn = featureOn(features, 'volunteer_hours');
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +161,7 @@ export function ForgeOverviewPage() {
           <StatTile label={names('providers').plural} value={s.providers.toLocaleString()} to={R('providers')} />
           <StatTile label={names('funders').plural} value={s.funders.toLocaleString()} to={R('funders')} />
           <StatTile label={names('volunteers').plural} value={s.volunteers.toLocaleString()} to={R('volunteers')} />
-          {pp && (
+          {pp && hoursOn && (
             <StatTile
               label="Volunteer hours this year"
               value={pp.volunteer_hours_this_year.toLocaleString(undefined, { maximumFractionDigits: 2 })}

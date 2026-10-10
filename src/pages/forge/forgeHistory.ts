@@ -26,10 +26,15 @@ const FUND_IDS = /^\d+:[\d.]+(, \d+:[\d.]+)*$/;
  * form; `hideValues` is for a field whose values are ids (Assigned to), where
  * the line says what changed but never shows the ids.
  */
-export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts: { hideValues?: boolean } = {}): string {
+export function describeActivity(
+  a: HistoryRow, fieldLabel?: string | null, opts: { hideValues?: boolean; words?: (v: string) => string } = {},
+): string {
   const label = fieldLabel || (a.field_name ? a.field_name.replace(/_/g, ' ') : '');
-  const from = a.old_value;
-  const to = a.new_value;
+  /* A 'choice' field stores a value (not_achieved) and shows its words (Not
+     achieved); the History says the words too (Wave 2 verifier, 10 Oct). */
+  const say = (v: string | null) => (v === null || v === undefined || v === '' || !opts.words ? v : opts.words(v));
+  const from = a.action === 'updated' ? say(a.old_value) : a.old_value;
+  const to = a.action === 'updated' ? say(a.new_value) : a.new_value;
   switch (a.action) {
     case 'created':
       if (to === 'imported') return 'added this record from an import';

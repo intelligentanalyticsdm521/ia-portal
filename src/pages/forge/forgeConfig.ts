@@ -74,11 +74,12 @@ export interface FieldDef {
   /** Left off the record's Overview (a date of birth, shown there as an age band). */
   inRecord?: boolean;
   /**
-   * Asked only when the organisation has turned this on (Organization Setup):
-   * 'demographics' (Collect demographics) or 'units' (Record units of
-   * service). Both OFF by default — forgePeople.applyOrgFeatures.
+   * Shown only when the organisation has turned this on: 'demographics'
+   * (Collect demographics) or 'units' (Record units of service) on
+   * Organization Setup, or 'volunteer_hours' under Customize → Features. All
+   * OFF by default — forgePeople.applyOrgFeatures.
    */
-  feature?: 'demographics' | 'units';
+  feature?: 'demographics' | 'units' | 'volunteer_hours';
   /** The API never sends this to board or read-only; their screens leave it out. */
   sensitive?: boolean;
   /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
@@ -106,6 +107,8 @@ export interface RelatedDef {
   summarize?: (rows: Array<Record<string, unknown>>) => string;
   /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
   release?: 'people';
+  /** Shown only while the organisation has this feature on (Customize → Features). */
+  feature?: 'volunteer_hours' | 'outcomes';
 }
 
 export interface EntityConfig {
@@ -171,7 +174,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       { entity: 'services', foreignKey: 'client_id', title: 'Services' },
       /* What changed for this client (Phase 3, D9). */
       { entity: 'outcomes', foreignKey: 'client_id', title: 'Outcomes', archive: true,
-        newDefaults: () => ({ measured_on: todayIso() }), release: 'people' },
+        newDefaults: () => ({ measured_on: todayIso() }), release: 'people', feature: 'outcomes' },
     ],
     detailRoute: (id) => `${screenRoute('hestia', 'clients')}?record=${id}`,
     mineFilter: 'My clients',
@@ -269,7 +272,9 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'client_name',
     detailRoute: (id) => `${screenRoute('hestia', 'services')}?record=${id}`,
     clientRecord: true,
-    reviewFilter: 'Needs review',
+    /* No "Needs review" filter here: the services queue it would bring back
+       was worked to zero and taken out on 2026-09-27 (forgeSoftware.ts). The
+       flag stays on the record. (Wave 2 verifier, 10 Oct.) */
     fields: [
       /* The most detailed of the three, deliberately. Assistance says what was
          committed; this says what is actually being delivered, by whom, and how
@@ -409,6 +414,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     related: [{
       entity: 'volunteer_hours', foreignKey: 'volunteer_id', title: 'Hours', archive: true, addLabel: 'Add hours',
       newDefaults: () => ({ worked_on: todayIso() }), summarize: (rows) => hoursSummary(rows), release: 'people',
+      feature: 'volunteer_hours',
     }],
     fields: [
       f('name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
@@ -416,7 +422,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('phone', 'Phone'),
       f('email', 'Email'),
       /* All the hours this volunteer has given; archived entries do not count. */
-      f('hours_total', 'Hours', 'number', { inForm: false, release: 'people' }),
+      f('hours_total', 'Hours', 'number', { inForm: false, release: 'people', feature: 'volunteer_hours' }),
     ],
   },
 

@@ -158,7 +158,12 @@ test("the menu leaves Intake out until the organisation turns it on", () => {
   assert.ok(sw.indexOf("path: 'intake'") < sw.indexOf("path: 'clients'"), "right after Overview");
   const nav = stripComments(read("src/components/SubNav.tsx"));
   assert.match(nav, /const intakeOn = intakeShown\(forgeIntake\.settings\);/);
-  assert.match(nav, /\.filter\(\(it\) => productKey !== "forge" \|\| intakeOn \|\| !OPT_IN_NAV_KEYS\.has\(it\.key\)\)/);
+  assert.match(nav, /const optInOn = \{ intake: intakeOn, board_review: featureOn\(forgeFeatures\.features, "board_review"\) \};/);
+  assert.match(nav, /\.filter\(\(it\) => productKey !== "forge" \|\| optInShown\(it\.key, optInOn\)\)/);
+  /* Each opt-in screen answers to its OWN switch, and unknown is off. */
+  assert.match(sw, /return !k \|\| on\[k\] === true;/);
+  assert.match(sw, /\{ path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review' \}/,
+    "Board review is in the menu only once an administrator turns it on (Wave 2 verifier, 10 Oct)");
   const overview = stripComments(read("src/pages/forge/ForgeOverviewPage.tsx"));
   assert.match(overview, /\{intakeReleased && data\?\.intake && \(/, "the tile only when the API sends a count (intake on)");
   assert.match(overview, /label="New intake requests"/);

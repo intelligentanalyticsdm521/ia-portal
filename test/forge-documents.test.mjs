@@ -81,7 +81,15 @@ test("turning a feature on or off says what happened", () => {
     "Saved. Board review is on, under Board review in the HESTIA menu.");
   assert.match(featureSavedNotice("documents", "Documents", false), /^Saved\. Documents are off\. Nothing was deleted/);
   assert.match(featureSavedNotice("board_review", "Board review", false), /^Saved\. Board review is off\./);
-  for (const k of ["documents", "board_review"]) {
+  /* Volunteer hours and outcomes became features on 10 Oct (Wave 2 verifier):
+     both plural, so "are". */
+  assert.equal(featureSavedNotice("volunteer_hours", "Volunteer hours", true),
+    "Saved. Volunteer hours are on: each volunteer has an Hours tab, and the Overview shows the hours given this year.");
+  assert.equal(featureSavedNotice("outcomes", "Outcomes", true), "Saved. Outcomes are on: each client has an Outcomes tab.");
+  assert.match(featureSavedNotice("volunteer_hours", "Volunteer hours", false), /^Saved\. Volunteer hours are off\. Nothing was deleted/);
+  assert.match(featureSavedNotice("outcomes", "Outcomes", false), /^Saved\. Outcomes are off\. Nothing was deleted/);
+  assert.equal(OFF_MEANS.board_review, "While it is off, Board review is not in the HESTIA menu.");
+  for (const k of ["documents", "board_review", "volunteer_hours", "outcomes"]) {
     assert.ok(OFF_MEANS[k]);
     assert.doesNotMatch(OFF_MEANS[k], CODE_WORDS);
   }

@@ -14,7 +14,7 @@
  * Pure: only type imports, no React, no import.meta.env, so the rules are
  * tested directly (test/forge-people.test.mjs).
  */
-import type { EntityConfig, FieldDef } from './forgeConfig';
+import type { EntityConfig, FieldDef, RelatedDef } from './forgeConfig';
 
 /* ------------------------------------------------------------- the switches */
 
@@ -37,7 +37,8 @@ export const FORM_SWITCHES: Array<{ key: FormSwitchKey; label: string; help: str
     label: 'Collect demographics',
     help: 'The client form asks for date of birth, gender, race and ethnicity, veteran status, household size, '
       + 'household income and primary language. Every one is optional. Board members and read-only members never '
-      + 'see them, and a date of birth is shown as an age band, like 35-44.',
+      + 'see them. The record and the list show a date of birth as an age band, like 35-44; staff and administrators '
+      + 'see the date itself on the edit form, in History and in exports.',
   },
   {
     key: 'record_service_units',
@@ -75,16 +76,27 @@ export function featuresFromSettings(settings: Record<string, unknown> | null | 
  * viewer able to see everything, the configuration is returned AS IT IS.
  */
 export function applyOrgFeatures(
-  cfg: EntityConfig, features: OrgFeatures, viewer: { seeSensitive: boolean },
+  cfg: EntityConfig, features: OrgFeatures & Partial<Record<AdminFeature, boolean>>, viewer: { seeSensitive: boolean },
 ): EntityConfig {
   const keep = (f: FieldDef) => {
-    if (f.feature && !features[f.feature]) return false;
+    if (f.feature && features[f.feature] !== true) return false;
     if (f.sensitive && !viewer.seeSensitive) return false;
     return true;
   };
-  if (cfg.fields.every(keep)) return cfg;
-  return { ...cfg, fields: cfg.fields.filter(keep) };
+  /* A tab tagged with an administrator's feature (volunteer hours, outcomes)
+     is there only while it is on — unknown counts as off. */
+  const keepTab = (r: RelatedDef) => !r.feature || features[r.feature] === true;
+  const related = cfg.related;
+  if (cfg.fields.every(keep) && (!related || related.every(keepTab))) return cfg;
+  return {
+    ...cfg,
+    fields: cfg.fields.filter(keep),
+    ...(related ? { related: related.filter(keepTab) } : {}),
+  };
 }
+
+/** The features under Customize → Features that hide a tab or a column. */
+export type AdminFeature = 'volunteer_hours' | 'outcomes';
 
 /**
  * The record configuration as the RELEASE allows it. Hours, outcomes,

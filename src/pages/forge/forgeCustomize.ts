@@ -22,6 +22,7 @@ import { FORGE_ENTITIES, type EntityConfig } from './forgeConfig';
 import { FORGE_SOFTWARE, configurationEnabled, peopleRecordsEnabled } from './forgeSoftware';
 import { FEATURES_OFF, applyOrgFeatures, featuresFromSettings, type OrgFeatures } from './forgePeople';
 import { useForgeAccess } from './useForge';
+import { featureOn, useForgeFeatures } from './forgeFeatures';
 import {
   namesFor, navLabelFor, overridesFromServer, relabelConfig, type EntityNames, type NameOverrides,
 } from './forgeCustomizeCore';
@@ -135,7 +136,15 @@ export function useForgeOrgFeatures(): OrgFeatures {
  */
 export function useForgeConfig() {
   const { config: named } = useForgeLabels();
-  const features = useForgeOrgFeatures();
+  const forms = useForgeOrgFeatures();
+  /* Volunteer hours and outcomes (Customize → Features): their tabs and the
+     Hours column are there only while the organisation has them on. */
+  const { features: admin } = useForgeFeatures();
+  const hoursOn = featureOn(admin, 'volunteer_hours');
+  const outcomesOn = featureOn(admin, 'outcomes');
+  const features = useMemo(
+    () => ({ ...forms, volunteer_hours: hoursOn, outcomes: outcomesOn }), [forms, hoursOn, outcomesOn],
+  );
   const access = useForgeAccess();
   /* While access is loading (or before the access release) the viewer is
      treated as able to see everything: the API strips what they may not see

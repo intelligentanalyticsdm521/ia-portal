@@ -59,7 +59,7 @@ test("a gift's funds read as fund names; the old id form never shows", () => {
 
 test("the History tab prints the sentence, never the codes", () => {
   const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
-  assert.match(modal, /describeActivity\(a, fdef\?\.label, \{ hideValues: idValued \}\)/);
+  assert.match(modal, /describeActivity\(a, fdef\?\.label, \{ hideValues: idValued, words \}\)/);
   assert.doesNotMatch(modal, /\{a\.action\}/, "the raw action code is not printed");
   assert.doesNotMatch(modal, />from \{a\.old_value\}/, "no bare from/to around a sentence");
 });
