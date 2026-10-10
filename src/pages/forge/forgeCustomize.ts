@@ -142,8 +142,11 @@ export function useForgeConfig() {
   const { features: admin } = useForgeFeatures();
   const hoursOn = featureOn(admin, 'volunteer_hours');
   const outcomesOn = featureOn(admin, 'outcomes');
+  /* Payments on assistance (stream P, D14): the award's Payments tab. */
+  const paymentsOn = featureOn(admin, 'assistance_payments');
   const features = useMemo(
-    () => ({ ...forms, volunteer_hours: hoursOn, outcomes: outcomesOn }), [forms, hoursOn, outcomesOn],
+    () => ({ ...forms, volunteer_hours: hoursOn, outcomes: outcomesOn, assistance_payments: paymentsOn }),
+    [forms, hoursOn, outcomesOn, paymentsOn],
   );
   const access = useForgeAccess();
   /* While access is loading (or before the access release) the viewer is

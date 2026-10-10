@@ -24,11 +24,13 @@ export interface OrgFeatures {
   demographics: boolean;
   /** "Record units of service": the service form asks how many, and of what. */
   units: boolean;
+  /** "Track funder reports sent" (stream P, D15): the Funding Applications form asks when each report was sent. */
+  funder_reports: boolean;
 }
 
-export const FEATURES_OFF: OrgFeatures = { demographics: false, units: false };
+export const FEATURES_OFF: OrgFeatures = { demographics: false, units: false, funder_reports: false };
 
-export type FormSwitchKey = 'collect_demographics' | 'record_service_units';
+export type FormSwitchKey = 'collect_demographics' | 'record_service_units' | 'track_funder_reports';
 
 /** The two switches on Organization Setup, in the words that page shows. */
 export const FORM_SWITCHES: Array<{ key: FormSwitchKey; label: string; help: string }> = [
@@ -45,6 +47,12 @@ export const FORM_SWITCHES: Array<{ key: FormSwitchKey; label: string; help: str
     label: 'Record units of service',
     help: 'The service form asks how many were delivered, and of what — hours, visits, sessions. Optional.',
   },
+  {
+    key: 'track_funder_reports',
+    label: 'Track funder reports sent',
+    help: 'The Funding Applications form asks the date each report was sent to the funder. A report marked sent '
+      + 'is no longer listed as due. Without it, a report counts as due until its date passes.',
+  },
 ];
 
 /** What a switch says once it has saved. */
@@ -53,6 +61,11 @@ export function switchSavedText(key: FormSwitchKey, on: boolean): string {
     return on
       ? 'Saved. The client form now asks for demographics.'
       : 'Saved. The client form no longer asks for demographics. Anything already recorded is kept.';
+  }
+  if (key === 'track_funder_reports') {
+    return on
+      ? 'Saved. The Funding Applications form now asks when each report was sent.'
+      : 'Saved. The Funding Applications form no longer asks when reports were sent. Dates already recorded are kept.';
   }
   return on
     ? 'Saved. The service form now asks for units of service.'
@@ -64,6 +77,7 @@ export function featuresFromSettings(settings: Record<string, unknown> | null | 
   return {
     demographics: settings?.collect_demographics === true,
     units: settings?.record_service_units === true,
+    funder_reports: settings?.track_funder_reports === true,
   };
 }
 
@@ -96,7 +110,7 @@ export function applyOrgFeatures(
 }
 
 /** The features under Customize → Features that hide a tab or a column. */
-export type AdminFeature = 'volunteer_hours' | 'outcomes';
+export type AdminFeature = 'volunteer_hours' | 'outcomes' | 'assistance_payments';
 
 /**
  * The record configuration as the RELEASE allows it. Hours, outcomes,

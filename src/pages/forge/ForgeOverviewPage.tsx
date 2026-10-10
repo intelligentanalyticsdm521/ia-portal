@@ -246,7 +246,7 @@ export function ForgeOverviewPage() {
               label="Grant reports due"
               value={fr.grant_reports_due.toLocaleString()}
               tone={fr.grant_reports_due > 0 ? 'warn' : 'default'}
-              hint="Due today or in the next 60 days"
+              hint="Due today or in the next 30 days, not yet sent"
             to={R('applications')}
               />
             <StatTile

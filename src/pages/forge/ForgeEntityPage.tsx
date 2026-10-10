@@ -9,7 +9,7 @@ import { IadmModal } from '../../components/IadmModal';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import {
-  archiveEntityRow, createEntityRow, exportEntity, listEntity, updateEntityRow,
+  archiveEntityRow, checkAssistanceCap, createEntityRow, exportEntity, listEntity, updateEntityRow,
   type EntityKey, type ListResult,
 } from '../../lib/forgeApi';
 import { Button, Card, EmptyState, ForgeLayout, Pill, statusTone } from './ForgeLayout';
@@ -35,6 +35,8 @@ import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { noticeFromState } from './forgeIntakeCore';
 import { isFlagged, withDependentsCleared, withReview } from './forgePeople';
+import { capQuery, capWarningText, confirmCodeOf } from './forgeProgram';
+import { programReportsEnabled } from './forgeSoftware';
 
 const PAGE_SIZE = 25;
 
@@ -706,6 +708,14 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
   });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  /* The API asked rather than refused (stream P: a payment beyond its award).
+     The button becomes "Save anyway" and the next save answers the question;
+     changing any value takes the question back, because it was about the old
+     one. */
+  const [confirm, setConfirm] = useState<string | null>(null);
+  /* The yearly-limit warning (stream P, D13) under an award's or a payment's
+     form: a warning, never a block. */
+  const capWarning = useCapWarning(cfg.key, values, row ? (row[cfg.pk] as string | number) : null);
 
   // Re-seed if `row` ever changes under a surviving instance. Belt and braces
   // alongside the key above — a blank edit form is not a cosmetic bug, it is a
@@ -727,9 +737,11 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
     if (missingOwn) { setErr(`${missingOwn} is required.`); return; }
     setSaving(true); setErr(null);
     try {
-      const body = customDefs.length ? { ...values, custom: customPayload(customDefs, custom) } : values;
+      const base = customDefs.length ? { ...values, custom: customPayload(customDefs, custom) } : values;
+      const body = confirm ? { ...base, confirm } : base;
       await onSave(body, row ? (row[cfg.pk] as string | number) : undefined);
     } catch (e) {
+      setConfirm(confirmCodeOf(e));
       setErr(describeError(e, `this ${cfg.singular.toLowerCase()}`));
       console.error(e);
     } finally { setSaving(false); }
@@ -757,11 +769,11 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
         <div className="flex w-full items-center justify-between gap-3">
           {/* The validation message belongs beside the button that triggers it,
               not above the fold of a scrolling field grid. */}
-          <span className="text-sm text-red-600">{err}</span>
+          <span className={`text-sm ${confirm ? 'text-amber-800' : 'text-red-600'}`}>{err}</span>
           <div className="flex gap-2">
             <Button onClick={onCancel}>Cancel</Button>
             <Button variant="primary" onClick={submit} disabled={saving}>
-              {saving ? 'Saving…' : row ? 'Save changes' : `Create ${cfg.singular}`}
+              {saving ? 'Saving…' : confirm ? 'Save anyway' : row ? 'Save changes' : `Create ${cfg.singular}`}
             </Button>
           </div>
         </div>
@@ -775,9 +787,17 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
             value={values[field.key]}
             formValues={values}
             lookups={lookups}
-            onChange={(v) => setValues((s) => withDependentsCleared(formFields, { ...s, [field.key]: v }, field.key, s[field.key]))}
+            onChange={(v) => {
+              setValues((s) => withDependentsCleared(formFields, { ...s, [field.key]: v }, field.key, s[field.key]));
+              if (confirm) { setConfirm(null); setErr(null); }
+            }}
           />
         ))}
+        {capWarning && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2 lg:col-span-3">
+            {capWarning}
+          </div>
+        )}
         {customDefs.map((def) => (
           <CustomFormField
             key={`custom-${def.key}`}
@@ -793,6 +813,31 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
 }
 
 const NO_FIELDS: CustomFieldDef[] = [];
+
+/**
+ * The yearly-limit warning for the form being filled in (stream P, D13), or
+ * null. Asks the API once the client (or award), the amount and the date have
+ * stopped changing for a moment; anything the API cannot answer leaves the
+ * form as it was — the warning is advice, and saving never waits for it.
+ */
+function useCapWarning(entity: string, values: Record<string, unknown>, editingId: string | number | null): string | null {
+  const { ready, withParams } = useForgeApi();
+  const query = programReportsEnabled ? capQuery(entity, values, editingId) : null;
+  const key = query ? JSON.stringify(query) : '';
+  const settled = useDebounced(key, 400);
+  const [warning, setWarning] = useState<{ key: string; text: string | null }>({ key: '', text: null });
+  useEffect(() => {
+    if (!ready || !settled) return undefined;
+    let cancelled = false;
+    withParams((p) => checkAssistanceCap(p, JSON.parse(settled) as Record<string, string>))
+      .then((c) => { if (!cancelled) setWarning({ key: settled, text: capWarningText(c) }); })
+      .catch((e) => { if (!cancelled) setWarning({ key: settled, text: null }); console.error(e); });
+    return () => { cancelled = true; };
+  }, [ready, withParams, settled]);
+  /* Only the answer for what the form holds now: a stale warning for an
+     amount already changed would be wrong. */
+  return warning.key && warning.key === key ? warning.text : null;
+}
 
 /** One field this organisation added, drawn like HESTIA's own. */
 function CustomFormField({ def, value, lookups, onChange }: {

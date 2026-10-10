@@ -13,6 +13,7 @@ import { INTAKE_SOURCE_OPTIONS, INTAKE_STATUS_OPTIONS } from './forgeIntakeCore'
 import {
   RESULT_CHOICES, ageBand, hoursSummary, releasePeopleFeatures, todayIso,
 } from './forgePeople';
+import { paymentsSummary } from './forgeProgram';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
@@ -80,13 +81,16 @@ export interface FieldDef {
    * Shown only when the organisation has turned this on: 'demographics'
    * (Collect demographics) or 'units' (Record units of service) on
    * Organization Setup, or 'volunteer_hours' under Customize → Features. All
-   * OFF by default — forgePeople.applyOrgFeatures.
+   * OFF by default — forgePeople.applyOrgFeatures. 'funder_reports' is "Track
+   * funder reports sent" on Organization Setup (stream P, D15).
    */
-  feature?: 'demographics' | 'units' | 'volunteer_hours';
+  feature?: 'demographics' | 'units' | 'volunteer_hours' | 'funder_reports';
+  /** Money shown to the cent ($249.99), not rounded to the dollar: a payment (stream P). */
+  cents?: boolean;
   /** The API never sends this to board or read-only; their screens leave it out. */
   sensitive?: boolean;
-  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
-  release?: 'people';
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
+  release?: 'people' | 'program';
   /**
    * For type 'entity': limit the picker to records whose `column` equals this
    * form's own `from` field — an outcome's Assistance offers only that
@@ -108,10 +112,10 @@ export interface RelatedDef {
   newDefaults?: () => Record<string, unknown>;
   /** One sentence above the rows: a total (a volunteer's hours). */
   summarize?: (rows: Array<Record<string, unknown>>) => string;
-  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
-  release?: 'people';
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
+  release?: 'people' | 'program';
   /** Shown only while the organisation has this feature on (Customize → Features). */
-  feature?: 'volunteer_hours' | 'outcomes';
+  feature?: 'volunteer_hours' | 'outcomes' | 'assistance_payments';
 }
 
 export interface EntityConfig {
@@ -247,7 +251,14 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'client_name',
     pickerSubtitle: ['award_ref', 'value_amount', 'start_date'],
     pickerChosen: ['award_ref'],
-    related: [{ entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' }],
+    related: [
+      { entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' },
+      /* What was actually paid against this award (Phase 3, stream P: D14).
+         Only while the organisation has "Payments on assistance" on. */
+      { entity: 'assistance_payments', foreignKey: 'assistance_id', title: 'Payments', archive: true, addLabel: 'Add payment',
+        newDefaults: () => ({ paid_on: todayIso() }), summarize: (rows) => paymentsSummary(rows), release: 'program',
+        feature: 'assistance_payments' },
+    ],
     detailRoute: (id) => `${screenRoute('hestia', 'assistance')}?record=${id}`,
     clientRecord: true,
     fields: [
@@ -406,6 +417,10 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       // The date that is a DEADLINE stays in the grid; the two that merely
       // record when something already happened move to the record.
       f('reporting_due_date', 'Reporting due', 'date'),
+      /* When the report went to the funder (Phase 3, stream P: D15). On the
+         form only once an administrator turns on "Track funder reports sent";
+         a report marked sent is no longer due. */
+      f('report_submitted_on', 'Report sent', 'date', { inList: false, feature: 'funder_reports' }),
       f('decision_date', 'Decided', 'date', { inList: false }),
       f('money_received_date', 'Received', 'date', { inList: false }),
       f('stipulations', 'Stipulations', 'longtext', { inList: false }),
@@ -471,6 +486,25 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_id', 'Assistance', 'entity', {
         entity: 'assistance', displayKey: 'assistance_reference', pickerFilter: { column: 'client_id', from: 'client_id' },
       }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
+    ],
+  },
+
+  /* ---------- Phase 3, stream P: money paid out against an award (D14) ----------
+     A tab on the assistance record, no screen of its own. */
+  assistance_payments: {
+    key: 'assistance_payments',
+    title: 'Payments',
+    singular: 'Payment',
+    subtitle: 'Money paid out against an assistance award.',
+    pk: 'assistance_payment_id',
+    primaryField: 'paid_on',
+    clientRecord: true,
+    fields: [
+      f('assistance_id', 'Assistance', 'entity', { entity: 'assistance', displayKey: 'award_reference', required: true }),
+      f('paid_on', 'Date paid', 'date', { required: true }),
+      f('amount', 'Amount', 'money', { required: true, cents: true }),
+      f('method', 'How it was paid', 'lookup', { lookup: 'assistance_payment_method', maxW: 'max-w-[160px]' }),
       f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
     ],
   },
@@ -749,7 +783,7 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
   }
   const v = row[field.key];
   if (v === null || v === undefined || v === '') return '—';
-  if (field.type === 'money') return money(v);
+  if (field.type === 'money') return field.cents ? moneyExact(v) : money(v);
   if (field.type === 'percent') return `${Math.round(Number(v))}%`;
   if (field.type === 'date') return shortDate(v);
   /* A dropdown value reads as words: "In kind", never "in_kind" (10 Oct 2026). */

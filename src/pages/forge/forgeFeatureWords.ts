@@ -13,10 +13,11 @@ export const OFF_MEANS: Record<FeatureKey, string> = {
   board_review: 'While it is off, Board review is not in the HESTIA menu.',
   volunteer_hours: 'While it is off, volunteers have no Hours tab or Hours column and the Overview shows no hours.',
   outcomes: 'While it is off, clients have no Outcomes tab.',
+  assistance_payments: 'While it is off, assistance awards have no Payments tab, and the reports and the board summary say payments are not being recorded.',
 };
 
 /* "Documents are off", "Outcomes are off"; "Board review is off". */
-const PLURAL: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['documents', 'volunteer_hours', 'outcomes']);
+const PLURAL: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['documents', 'volunteer_hours', 'outcomes', 'assistance_payments']);
 
 /** The sentence after a switch is saved: never silent, and honest about what happened. */
 export function featureSavedNotice(key: FeatureKey, label: string, on: boolean, added: string[] = []): string {
@@ -31,6 +32,9 @@ export function featureSavedNotice(key: FeatureKey, label: string, on: boolean, 
   }
   if (key === 'outcomes') {
     return 'Saved. Outcomes are on: each client has an Outcomes tab.';
+  }
+  if (key === 'assistance_payments') {
+    return 'Saved. Payments on assistance are on: each assistance award has a Payments tab, and Reports can show what was committed against what was paid.';
   }
   if (key === 'board_review') {
     const words = added.map((w) => `“${w}”`);

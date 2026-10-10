@@ -46,7 +46,9 @@ export type EntityKey =
   // Phase 3 — requests for help, before anyone is a client (D6).
   | 'intake'
   // Phase 3, stream V — a volunteer's hours and a client's outcomes (tabs, no screen of their own).
-  | 'volunteer_hours' | 'outcomes';
+  | 'volunteer_hours' | 'outcomes'
+  // Phase 3, stream P — payments made against an assistance award (a tab on the award, D14).
+  | 'assistance_payments';
 
 /** The headline a list screen leads with — what this screen IS, in numbers. */
 export interface ListSummary {
@@ -387,7 +389,26 @@ export interface ReportSummary {
   group: string;
   description: string;
   filters: string[];
+  /** Phase 3 stream P: what each filter is (its words, choices and default). Absent on the older reports. */
+  filterDefs?: ReportFilterDef[];
 }
+
+/** One way to narrow a program report (stream P), as the API describes it. */
+export interface ReportFilterDef {
+  key: string;
+  label: string;
+  type: 'choice' | 'date' | 'text' | 'lookup';
+  /** For 'lookup': the organisation's own list it picks from. */
+  lookup?: string;
+  /** What a blank means, in words ("Every status"). */
+  emptyLabel?: string;
+  choices?: Array<{ value: string | number; label: string }>;
+  default: string | number | null;
+}
+
+/** How a report column is written: money as $1,234.00, a date as Oct 10, 2026, a count as 1,234. */
+export type ReportColumnKind = 'text' | 'count' | 'money' | 'date' | 'number';
+export interface ReportColumnDef { key: string; label: string; kind: ReportColumnKind }
 
 export interface ReportResult<T = Record<string, unknown>> {
   key: string;
@@ -400,6 +421,18 @@ export interface ReportResult<T = Record<string, unknown>> {
   truncated: boolean;
   columns: string[];
   data: T[];
+  /* Phase 3 stream P (the program reports) — absent on the older reports. */
+  columnDefs?: ReportColumnDef[];
+  /** The total line, worked out from the rows shown; null when a total would mislead. */
+  totals?: { label: string; values: Record<string, unknown> } | null;
+  /** Sentences above the table (a count of different people, which is not a sum of the rows). */
+  summary?: string[];
+  /** What was counted and what was not — the status basis of every money total among them. */
+  basis?: string[];
+  /** The one sentence to show when there are no rows. */
+  emptyMessage?: string;
+  /** The values the report ran with, defaults filled in. */
+  params?: Record<string, string | number | null>;
 }
 
 export const listReports = (p: ForgeParams) =>
@@ -410,6 +443,49 @@ export const runReport = <T = Record<string, unknown>>(
   key: string,
   filters: Record<string, string | number | undefined> = {}
 ) => request<ReportResult<T>>(p, `/forge/reports/${key}${qs(filters)}`);
+
+/* ---------------- Phase 3 stream P: the board one-pager and the yearly limit ---------------- */
+
+export interface BoardLine { label: string; value: string | number; kind: ReportColumnKind }
+export interface BoardSection {
+  key: string;
+  title: string;
+  lines?: BoardLine[];
+  table?: { columnDefs: ReportColumnDef[]; rows: Array<Record<string, unknown>> };
+  /** The organisation has this turned off: said instead of figures. */
+  off?: string;
+  /** Nothing to list. */
+  empty?: string;
+}
+export interface BoardSummary {
+  title: string;
+  asOf: string;
+  generatedAt: string;
+  period: { start: string; end: string; label: string };
+  sections: BoardSection[];
+  basis: string[];
+}
+
+export const getBoardSummary = (p: ForgeParams) =>
+  request<{ data: BoardSummary }>(p, '/forge/board-summary').then((r) => r.data);
+
+/** The yearly-limit check behind the Assistance form's warning (and the payment form's). */
+export interface CapCheck {
+  applies: boolean;
+  reason?: 'off' | 'counts_other';
+  counts?: 'awarded' | 'paid';
+  year_label?: string;
+  yearly_limit?: number;
+  used_before?: number;
+  after?: number;
+  over?: boolean;
+  /** The warning to show, or null when the amount stays within the limit. */
+  message?: string | null;
+  basis?: string;
+}
+
+export const checkAssistanceCap = (p: ForgeParams, query: Record<string, string | number | undefined>) =>
+  request<{ data: CapCheck }>(p, `/forge/assistance/cap-check${qs(query)}`).then((r) => r.data);
 
 /* ---------------- Phase 2: receipting ---------------- */
 
@@ -480,6 +556,13 @@ export interface OrgSettings {
   collect_demographics?: boolean;
   /** "Record units of service": the service form asks how many, and of what. OFF by default. */
   record_service_units?: boolean;
+  /* Phase 3 stream P (D13): the yearly assistance limit. OFF by default. */
+  assistance_cap_on?: boolean;
+  assistance_cap_amount?: number;
+  assistance_cap_year?: 'calendar' | 'fiscal';
+  assistance_cap_counts?: 'awarded' | 'paid';
+  /** "Track funder reports sent" (D15): the Funding Applications form asks when each report was sent. OFF by default. */
+  track_funder_reports?: boolean;
 }
 
 export const getOrgSettings = (p: ForgeParams) =>
@@ -807,7 +890,7 @@ export const moveIntakeRequest = (
 /* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
 
 /** Features an organisation's administrator turns on. Off until then. */
-export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes';
+export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes' | 'assistance_payments';
 
 export interface FeatureState {
   key: FeatureKey;
