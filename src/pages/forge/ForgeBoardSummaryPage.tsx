@@ -29,6 +29,11 @@ const PRINT_CSS = `
   #forge-board-sheet, #forge-board-sheet * { visibility: visible !important; }
   #forge-board-sheet { position: absolute; left: 0; top: 0; width: 100%; }
   #forge-board-sheet .forge-no-print { display: none !important; }
+}
+/* The sheet's own heading is for the paper: on screen the page header already
+   says it, and saying it twice read as two pages (clicked, 10 Oct 2026). */
+@media screen {
+  #forge-board-sheet .forge-print-only { display: none; }
 }`;
 
 function Section({ s }: { s: BoardSection }) {
@@ -112,7 +117,7 @@ export function ForgeBoardSummaryPage() {
       {summary && (
         <Card>
           <div id="forge-board-sheet" className="space-y-5">
-            <div>
+            <div className="forge-print-only">
               <h2 className="text-lg font-semibold text-slate-900">{summary.title}</h2>
               <p className="text-sm text-slate-600">{summary.period.label}</p>
             </div>

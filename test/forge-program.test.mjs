@@ -249,3 +249,9 @@ test("choosing another report clears the last one's rows at once", async () => {
   assert.match(choose, /setResult\(null\);/);
   assert.match(choose, /setRunError\(null\);/);
 });
+
+test("the one-pager says its heading once on screen and once on paper", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeBoardSummaryPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /@media screen \{\s*#forge-board-sheet \.forge-print-only \{ display: none; \}/);
+  assert.match(src, /<div className="forge-print-only">\s*<h2/);
+});
