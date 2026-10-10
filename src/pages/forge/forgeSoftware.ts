@@ -20,7 +20,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'entity';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'entity';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -83,7 +83,11 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       { path: 'pledges', label: 'Pledges', kind: 'entity', entity: 'pledges', unreleased: true },
       { path: 'recurring', label: 'Recurring Gifts', kind: 'entity', entity: 'recurring', unreleased: true },
       { path: 'funders', label: 'Funders', kind: 'entity', entity: 'funders' },
-      { path: 'applications', label: 'Grant Applications', kind: 'entity', entity: 'applications' },
+      /* ONE name for this screen (Phase 3, D4): "Funding Applications", as in
+         the service catalogue and forge-api's registry. It said "Grant
+         Applications" here — and in MS Moments' old system a "grant" was money
+         going OUT to a client, the opposite direction. */
+      { path: 'applications', label: 'Funding Applications', kind: 'entity', entity: 'applications' },
 
       // Obligations and reporting.
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
@@ -93,6 +97,10 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          migrations 010-011, which are not on production, so it rides the
          unreleased switch until the release decides its own. */
       { path: 'roles', label: 'Roles', kind: 'roles', unreleased: true },
+      /* Phase 3 (D3, D4): your own dropdown lists and fields, and what you call
+         each record type. Its API and tables (migrations 013-015) ship with
+         Phase 2's, so it sits behind the same switch. */
+      { path: 'customize', label: 'Customize', kind: 'customize', unreleased: true },
     ],
   },
 ];
@@ -107,6 +115,11 @@ const PHASE2_ON = String(import.meta.env.VITE_FORGE_HESTIA_PHASE2 ?? '') === '1'
   * API happened not to return that data. Depending on an absence is not a
   * release gate; this is. */
 export const phase2Enabled = PHASE2_ON;
+/** Phase 3 configuration (your own lists, fields, record names, person merge)
+  * needs migrations 013-015, which ship with Phase 2's. Until then the Portal
+  * never asks the API for them — production's API has no such routes — and
+  * every screen keeps its own default names. */
+export const configurationEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 

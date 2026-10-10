@@ -17,6 +17,7 @@ import { IadmModal } from '../../components/IadmModal';
 import { commitImport, type EntityKey, type ImportResult, type ImportRow } from '../../lib/forgeApi';
 import { Button } from './ForgeLayout';
 import { FORGE_ENTITIES, humanizeValue, type FieldDef } from './forgeConfig';
+import { useEntityConfig } from './forgeCustomize';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 
 const START_ROWS = 5;
@@ -31,7 +32,8 @@ export function ForgeBulkAddModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const cfg = FORGE_ENTITIES[entity];
+  /* In the organisation's own words (Phase 3, D4). */
+  const cfg = useEntityConfig(entity);
   const { withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
 

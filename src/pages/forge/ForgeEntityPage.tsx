@@ -27,11 +27,18 @@ import {
   caseloadNotice, importAllowed, viewOnlyNotice, withMine, writeAllowed,
 } from './forgeAccess';
 import { describeError, useDebounced, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
+import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
+import {
+  customPayload, missingRequired, readCustomValues, type CustomValues,
+} from './forgeCustomizeCore';
+import type { CustomFieldDef } from '../../lib/forgeApi';
 
 const PAGE_SIZE = 25;
 
 export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; detailBase?: string }) {
-  const cfg = FORGE_ENTITIES[entity];
+  /* In the organisation's own words (Phase 3, D4): a renamed record type's
+     heading, "New …" button, search box and empty list all follow the name. */
+  const cfg = useEntityConfig(entity);
   /** Link for a foreign-key cell — the referenced record's own page. */
   const fkHref = (f: FieldDef, row: Record<string, unknown>) => {
     if (f.type !== 'entity' || !f.entity) return null;
@@ -574,6 +581,8 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           /* Editing or archiving from inside the record used to leave the list
              behind it showing the values it had before. */
           onChanged={refresh}
+          /* After a merge that kept the OTHER record, open that one. */
+          onOpenRecord={openRecord}
         />
       )}
 
@@ -624,6 +633,20 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
   onSave: (values: Record<string, unknown>, id?: string | number) => Promise<void>;
 }) {
   const formFields = cfg.fields.filter((f) => f.inForm);
+  /* Your own fields (Phase 3, D3), drawn after HESTIA's own and sent as
+     `custom`, which the API checks and stores in the record's custom_json. */
+  const customDefs: CustomFieldDef[] = useForgeCustomFields()[cfg.key] ?? NO_FIELDS;
+  const [custom, setCustom] = useState<CustomValues>(() => readCustomValues(row?.custom_json, customDefs));
+  /* The definitions can arrive after the form opens; seed any field the form
+     has not seen yet without touching what has been typed. */
+  useEffect(() => {
+    const stored = readCustomValues(row?.custom_json, customDefs);
+    setCustom((cur) => {
+      const next = { ...cur };
+      for (const d of customDefs) if (!(d.key in next)) next[d.key] = stored[d.key];
+      return next;
+    });
+  }, [customDefs, row]);
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const init: Record<string, unknown> = {};
     for (const f of formFields) {
@@ -651,9 +674,12 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
   const submit = async () => {
     const missing = formFields.find((f) => f.required && !String(values[f.key] ?? '').trim());
     if (missing) { setErr(`${missing.label} is required.`); return; }
+    const missingOwn = missingRequired(customDefs, custom);
+    if (missingOwn) { setErr(`${missingOwn} is required.`); return; }
     setSaving(true); setErr(null);
     try {
-      await onSave(values, row ? (row[cfg.pk] as string | number) : undefined);
+      const body = customDefs.length ? { ...values, custom: customPayload(customDefs, custom) } : values;
+      await onSave(body, row ? (row[cfg.pk] as string | number) : undefined);
     } catch (e) {
       setErr(describeError(e, `this ${cfg.singular.toLowerCase()}`));
       console.error(e);
@@ -702,8 +728,64 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
             onChange={(v) => setValues((s) => ({ ...s, [field.key]: v }))}
           />
         ))}
+        {customDefs.map((def) => (
+          <CustomFormField
+            key={`custom-${def.key}`}
+            def={def}
+            value={custom[def.key] ?? ''}
+            lookups={lookups}
+            onChange={(v) => setCustom((s) => ({ ...s, [def.key]: v }))}
+          />
+        ))}
       </div>
     </IadmModal>
+  );
+}
+
+const NO_FIELDS: CustomFieldDef[] = [];
+
+/** One field this organisation added, drawn like HESTIA's own. */
+function CustomFormField({ def, value, lookups, onChange }: {
+  def: CustomFieldDef;
+  value: string;
+  lookups: Record<string, { label: string; values: Array<{ id: number; value: string }> }>;
+  onChange: (v: string) => void;
+}) {
+  const label = (
+    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      {def.label}{def.required && <span className="text-red-500"> *</span>}
+    </span>
+  );
+  const cls = 'mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm';
+  if (def.type === 'lookup' || def.type === 'bool') {
+    const options = def.type === 'bool'
+      ? [{ id: 1, value: 'yes', text: 'Yes' }, { id: 2, value: 'no', text: 'No' }]
+      : (lookups[def.list ?? '']?.values ?? []).map((v) => ({ ...v, text: humanizeValue(v.value) }));
+    return (
+      <label>
+        {label}
+        <select className={cls} value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">—</option>
+          {/* Kept visible when the list no longer offers it, so an unrelated
+              edit does not silently blank it — the same rule as HESTIA's own dropdowns. */}
+          {value && def.type === 'lookup' && !options.some((o) => o.value === value) && (
+            <option value={value}>{humanizeValue(value)} (not in list)</option>
+          )}
+          {options.map((o) => <option key={o.id} value={o.value}>{o.text}</option>)}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <label>
+      {label}
+      <input
+        className={cls}
+        type={def.type === 'number' ? 'number' : def.type === 'date' ? 'date' : 'text'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
   );
 }
 

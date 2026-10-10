@@ -20,6 +20,7 @@ import { ForgeReceiptsPage } from './ForgeReceiptsPage';
 import { ForgeReportsPage } from './ForgeReportsPage';
 import { ForgeSetupPage } from './ForgeSetupPage';
 import { ForgeRolesPage } from './ForgeRolesPage';
+import { ForgeCustomizePage } from './ForgeCustomizePage';
 import { ForgePage } from './ForgePage';
 import { Card, ForgeLayout } from './ForgeLayout';
 import { softwareBySlug, softwareRoot, visibleScreens } from './forgeSoftware';
@@ -80,6 +81,7 @@ export function ForgeSoftwareRouter() {
       case 'receipts': return <ForgeReceiptsPage />;
       case 'setup': return <ForgeSetupPage />;
       case 'roles': return <ForgeRolesPage />;
+      case 'customize': return <ForgeCustomizePage />;
       /* KEYED BY ENTITY, so moving between screens REMOUNTS the list instead of
          reusing one instance. Without the key, React reconciled Clients and
          Providers into the same component and none of its state was cleared:
