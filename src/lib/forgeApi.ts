@@ -7,10 +7,17 @@
 
 export class ForgeApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** The API's own sentence for a refusal ("Fill in the amount, then save
+   *  again."), when it sent one. Written for a person; safe to show as is. */
+  userMessage?: string;
+  /** The field a refusal is about, when the API named one. */
+  field?: string;
+  constructor(status: number, message: string, extra: { userMessage?: string; field?: string } = {}) {
     super(message);
     this.name = 'ForgeApiError';
     this.status = status;
+    this.userMessage = extra.userMessage;
+    this.field = extra.field;
   }
 }
 
@@ -90,7 +97,10 @@ export interface FundraisingSnapshot {
 
 export interface DashboardResponse {
   stats: DashboardStats;
-  fundraising?: FundraisingSnapshot;
+  /** null when this database has no fundraising tables (production today). */
+  fundraising?: FundraisingSnapshot | null;
+  /** The fundraising figures failed to load; the program numbers did not. */
+  fundraisingUnavailable?: boolean;
   servicesByType: Array<{ provider_type: string; n: number }>;
   recentApplications: Array<{
     application_id: string | number;
@@ -107,6 +117,9 @@ export interface NoteRow {
   note_id: number;
   body: string | null;
   note_date: string | null;
+  /** JSON. Notes carried over from the old volunteer system keep the event
+   *  date, campaign and shift here (see forgeNotes.ts). */
+  custom_json?: string | null;
   created_by: string | null;
   created_at: string;
   updated_by: string | null;
@@ -145,17 +158,24 @@ async function request<T>(
     headers: {
       Authorization: `Bearer ${params.bearerToken}`,
       'Content-Type': 'application/json',
-      'x-tenant-id': params.tenantId,
+      /* x-tenant-key is the platform convention every other client sends
+         (arionApi, platformApi). forge-api reads it first and still accepts
+         the x-tenant-id this used to send, so this is no flag-day. */
+      'x-tenant-key': params.tenantId,
     },
     body: init?.body ? JSON.stringify(init.body) : undefined,
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let userMessage: string | undefined;
+    let field: string | undefined;
     try {
       const j = await res.json();
       detail = j?.error || j?.details || detail;
+      if (typeof j?.message === 'string' && j.message.trim()) userMessage = j.message;
+      if (typeof j?.field === 'string') field = j.field;
     } catch { /* keep statusText */ }
-    throw new ForgeApiError(res.status, detail);
+    throw new ForgeApiError(res.status, detail, { userMessage, field });
   }
   return res.json() as Promise<T>;
 }
@@ -236,6 +256,12 @@ export const updateEntityRow = (p: ForgeParams, entity: EntityKey, id: string | 
 
 export const archiveEntityRow = (p: ForgeParams, entity: EntityKey, id: string | number, restore = false) =>
   request<{ ok: boolean }>(p, `/forge/${entity}/${id}${restore ? '?restore=true' : ''}`, { method: 'DELETE' });
+
+/** Clear a record's review flag and record the decision in its notes — one
+ *  act on the server, so the note can never claim a flag was cleared when it
+ *  was not. 409 = it was already cleared. */
+export const markReviewed = (p: ForgeParams, entity: EntityKey, id: string | number) =>
+  request<{ ok: boolean; note_id: number }>(p, `/forge/${entity}/${id}/mark-reviewed`, { method: 'POST' });
 
 export const getClientOverview = (p: ForgeParams, id: string | number) =>
   request<{ data: ClientOverview }>(p, `/forge/clients/${id}/overview`).then((r) => r.data);
@@ -449,7 +475,14 @@ export const createFinancialImport = (
   }
 ) => request<{ import_id: number; lines: number }>(p, '/forge/financial-imports', { method: 'POST', body });
 
+export interface SearchHit { entity: EntityKey; id: number; label: string; detail: string }
+export interface SearchResult {
+  hits: SearchHit[];
+  /** The groups the API cut at its per-group cap. The list is partial for
+   *  these, and the screen must say so rather than look complete. */
+  truncated: EntityKey[];
+}
+
 export const globalSearch = (p: ForgeParams, q: string) =>
-  request<{ data: Array<{ entity: EntityKey; id: number; label: string; detail: string }> }>(
-    p, `/forge/search${qs({ q })}`
-  ).then((r) => r.data);
+  request<{ data: SearchHit[]; truncated?: EntityKey[] }>(p, `/forge/search${qs({ q })}`)
+    .then((r): SearchResult => ({ hits: r.data, truncated: r.truncated ?? [] }));

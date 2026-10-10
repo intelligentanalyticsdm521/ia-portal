@@ -1,0 +1,30 @@
+/**
+ * forgeSearch.ts — the words around the Overview's "Find anyone" results.
+ * Pure (no React, no app state), so it is tested.
+ */
+
+/** What each kind of hit is called on screen. The API's group keys are plural
+ *  route names ("clients"); a person reads "Client". */
+const KIND: Record<string, { one: string; many: string }> = {
+  clients: { one: 'Client', many: 'clients' },
+  providers: { one: 'Provider', many: 'providers' },
+  funders: { one: 'Funder', many: 'funders' },
+  volunteers: { one: 'Volunteer', many: 'volunteers' },
+};
+
+export const searchKindLabel = (entity: string) => KIND[entity]?.one ?? 'Record';
+
+const joinWords = (words: string[]) =>
+  words.length <= 1 ? words.join('')
+    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+
+/**
+ * The search caps each group at `cap` rows and says which groups it cut. Say
+ * so on the screen: a list of 25 clients that is really 25 of 40 reads as
+ * "everyone called Smith", and nobody looks further.
+ */
+export function truncatedSearchNotice(truncated: readonly string[] | null | undefined, cap = 25): string | null {
+  if (!truncated || !truncated.length) return null;
+  const groups = truncated.map((k) => KIND[k]?.many ?? 'records');
+  return `Showing the first ${cap} ${joinWords(groups)}. Type more of the name to narrow the search.`;
+}

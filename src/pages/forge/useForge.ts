@@ -9,6 +9,7 @@ import { useAccessToken } from '../../auth/useAccessToken';
 import {
   ForgeApiError, getLookups, type ForgeParams, type LookupSets,
 } from '../../lib/forgeApi';
+import { describeError } from './forgeErrors';
 
 export function useForgeApi() {
   const { activeTenantId } = useAppState();
@@ -32,14 +33,9 @@ export function useForgeApi() {
   return useMemo(() => ({ ready, withParams, tenantId: activeTenantId }), [ready, withParams, activeTenantId]);
 }
 
-export function describeError(err: unknown, what: string) {
-  if (err instanceof ForgeApiError) {
-    if (err.status === 403) return `You do not have access to ${what}.`;
-    if (err.status === 404) return `${what} was not found.`;
-    return `Unable to load ${what} (${err.status}).`;
-  }
-  return `Unable to load ${what}.`;
-}
+/* Lives in forgeErrors.ts (pure, so it can be tested); re-exported here so
+   every screen keeps importing it from where it always has. */
+export { describeError } from './forgeErrors';
 
 /** Lookups are small and shared across every screen — fetched once per mount. */
 export function useForgeLookups() {
