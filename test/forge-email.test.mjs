@@ -46,6 +46,10 @@ test("a ticked email that was sent meanwhile is unticked", () => {
 
 test("after Send, one notice: what went, and what did not and why", () => {
   const names = new Map([[1, "Robin Vale"], [2, "Kim Ode"], [3, "Ash Lee"]]);
+  /* forge-api's words when the donor's address was corrected after the email was added (lib/outbound.js). */
+  assert.deepEqual(sendNotice([{ id: 1, result: "failed", reason: "not_sent",
+    message: "Not sent: the address on their record is now robin@new.example, not robin@old.example. Discard this one and add the acknowledgement again, so it goes to the new address." }], names),
+  { text: "Not sent to Robin Vale: the address on their record is now robin@new.example, not robin@old.example. Discard this one and add the acknowledgement again, so it goes to the new address.", tone: "error" });
   assert.deepEqual(sendNotice([{ id: 1, result: "sent", outbox_result: "queued" }], names),
     { text: "Sent the acknowledgement for Robin Vale to the mail service. It goes out within a few minutes.", tone: "ok" });
   assert.deepEqual(sendNotice([{ id: 1, result: "sent", outbox_result: "queued" }, { id: 2, result: "sent", outbox_result: "duplicate" }], names),
