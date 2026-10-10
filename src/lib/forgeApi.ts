@@ -551,6 +551,9 @@ export interface ReceiptGenerateResult {
   preview: boolean;
   generated: number;
   skipped: number;
+  /** Phase 3 (D18): set only while "Email acknowledgements to donors" is on —
+   *  what this run put in Waiting to send, and who could not be (no address). */
+  email?: { queued: number; skipped: OutboundSkip[]; failed?: boolean; message?: string } | null;
   receipts: Array<{
     receipt_id?: number;
     receipt_no?: string;
@@ -618,6 +621,8 @@ export interface OrgSettings {
   assistance_cap_counts?: 'awarded' | 'paid';
   /** "Track funder reports sent" (D15): the Funding Applications form asks when each report was sent. OFF by default. */
   track_funder_reports?: boolean;
+  /** The organisation's clock (an IANA name), for scheduled report emails. Empty = Central time. */
+  time_zone?: string | null;
 }
 
 export const getOrgSettings = (p: ForgeParams) =>
@@ -945,7 +950,8 @@ export const moveIntakeRequest = (
 /* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
 
 /** Features an organisation's administrator turns on. Off until then. */
-export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes' | 'assistance_payments';
+export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes' | 'assistance_payments'
+  | 'donor_email' | 'report_email';
 
 export interface FeatureState {
   key: FeatureKey;
@@ -1179,3 +1185,121 @@ export const applyBoardReview = (p: ForgeParams, id: number) =>
 
 export const archiveBoardReview = (p: ForgeParams, id: number) =>
   request<{ data: { is_archived: boolean } }>(p, `/forge/board-reviews/${id}/archive`, { method: 'POST' }).then((r) => r.data);
+
+/* ---------------- Phase 3 (stream E): email ---------------- */
+
+/** An acknowledgement email waiting for a person to press Send, or one that was sent or discarded. */
+export interface OutboundRow {
+  outbound_review_id: number;
+  outbound_key: string;
+  kind: 'donor_acknowledgement';
+  receipt_id: number | null;
+  person_id: number;
+  to_name: string | null;
+  to_address: string;
+  subject: string;
+  attachment_name: string | null;
+  /** waiting | sending (someone is sending it right now) | sent | discarded */
+  stage: 'waiting' | 'sending' | 'sent' | 'discarded';
+  outbox_result: 'queued' | 'suppressed' | 'duplicate' | null;
+  last_error: string | null;
+  sent_at: string | null;
+  sent_by: string | null;
+  discarded_at: string | null;
+  discarded_by: string | null;
+  created_at: string;
+  created_by: string | null;
+  receipt_no: string | null;
+  receipt_kind: 'per_gift' | 'year_end' | null;
+  tax_year: number | null;
+  total_amount: number | null;
+  donor_name: string | null;
+  /** Sent ones only: what became of it, in a sentence. */
+  mail?: string;
+  /** "View" only: the email's words, exactly as they go. */
+  body_text?: string;
+}
+
+export interface OutboundSkip {
+  receipt_id: number;
+  receipt_no: string | null;
+  donor_name: string | null;
+  reason: 'not_found' | 'not_issued' | 'no_address' | 'bad_address' | 'already_waiting' | 'already_sent';
+  message: string;
+}
+
+export interface OutboundResult {
+  id: number;
+  result: 'sent' | 'refused' | 'failed' | 'discarded';
+  reason?: string;
+  message?: string;
+  to?: string;
+  outbox_result?: 'queued' | 'suppressed' | 'duplicate';
+}
+
+export const listOutbound = (p: ForgeParams, stage: 'waiting' | 'sent' | 'discarded' = 'waiting') =>
+  request<{ data: OutboundRow[] }>(p, `/forge/outbound${qs({ stage })}`).then((r) => r.data);
+
+export const getOutbound = (p: ForgeParams, id: number) =>
+  request<{ data: OutboundRow }>(p, `/forge/outbound/${id}`).then((r) => r.data);
+
+/** Put issued acknowledgements in Waiting to send. Sends nothing. */
+export const queueAcknowledgementEmails = (p: ForgeParams, receiptIds: number[]) =>
+  request<{ data: { queued: Array<{ outbound_review_id: number; receipt_id: number; receipt_no: string; to: string }>; skipped: OutboundSkip[] } }>(
+    p, '/forge/outbound/acknowledgements', { method: 'POST', body: { receiptIds } },
+  ).then((r) => r.data);
+
+/** SEND — the only call that emails anyone outside the organisation. */
+export const sendOutbound = (p: ForgeParams, ids: number[]) =>
+  request<{ data: OutboundResult[] }>(p, '/forge/outbound/send', { method: 'POST', body: { ids } }).then((r) => r.data);
+
+export const discardOutbound = (p: ForgeParams, ids: number[]) =>
+  request<{ data: OutboundResult[] }>(p, '/forge/outbound/discard', { method: 'POST', body: { ids } }).then((r) => r.data);
+
+export type ScheduleFormat = 'xlsx' | 'pdf' | 'csv';
+export type ScheduleCadence = 'weekly' | 'monthly' | 'quarterly';
+
+export interface ReportScheduleInput {
+  report_key: string;
+  filters: Record<string, string>;
+  file_format: ScheduleFormat;
+  cadence: ScheduleCadence;
+  day_of_week: number | null;
+  day_of_month: number | null;
+  send_hour: number;
+  /** Members of the organisation, by user id. Anyone else is refused. */
+  recipients: string[];
+}
+
+export interface ReportSchedule extends Omit<ReportScheduleInput, 'recipients'> {
+  report_schedule_id: number;
+  report_title: string | null;
+  time_zone: string;
+  time_zone_words: string;
+  /** "Every Monday at 8 AM Central time". */
+  when_words: string;
+  next_run_at: string | null;
+  next_run_words: string | null;
+  recipients: Array<{ user_id: string; name: string | null; still_member: boolean }>;
+  created_at: string;
+  created_by: string | null;
+  last_run: { outcome: ReportRunOutcome; summary: string; started_at: string; started_words: string; trigger: 'schedule' | 'run_now' } | null;
+}
+
+export type ReportRunOutcome = 'running' | 'sent' | 'partly_sent' | 'not_sent' | 'failed';
+
+export const listReportSchedules = (p: ForgeParams, reportKey?: string) =>
+  request<{ data: ReportSchedule[] }>(p, `/forge/report-schedules${qs({ report: reportKey })}`).then((r) => r.data);
+
+export const createReportSchedule = (p: ForgeParams, body: ReportScheduleInput) =>
+  request<{ data: { report_schedule_id: number; next_run_at: string; next_run_words: string; when_words: string } }>(
+    p, '/forge/report-schedules', { method: 'POST', body },
+  ).then((r) => r.data);
+
+export const stopReportSchedule = (p: ForgeParams, id: number) =>
+  request<{ data: { stopped: boolean } }>(p, `/forge/report-schedules/${id}`, { method: 'DELETE' }).then((r) => r.data);
+
+export const runReportScheduleNow = (p: ForgeParams, id: number) =>
+  request<{ data: { report_run_id: number; outcome: ReportRunOutcome; summary: string } }>(
+    p, `/forge/report-schedules/${id}/run`, { method: 'POST' },
+  ).then((r) => r.data);

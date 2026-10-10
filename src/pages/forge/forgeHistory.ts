@@ -106,6 +106,24 @@ export function describeActivity(
     /* Archiving and bringing back a payment are said on its award too (lead, 10 Oct 2026). */
     case 'payment_archived': return to ? `archived a payment of ${to}` : 'archived a payment';
     case 'payment_restored': return to ? `brought back a payment of ${to}` : 'brought back a payment';
+    /* Email (Phase 3, D18), on the donor: field_name is the acknowledgement's
+       number, the value the address it went (or would go) to. */
+    case 'acknowledgement_queued': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return to ? `put ${which} in Waiting to send, for ${to}` : `put ${which} in Waiting to send`;
+    }
+    case 'acknowledgement_emailed': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return to ? `emailed ${which} to ${to}` : `emailed ${which}`;
+    }
+    case 'acknowledgement_not_sent': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return `pressed Send on ${which}, but it was not sent: this person's email preferences don't allow it`;
+    }
+    case 'acknowledgement_discarded':
+      return a.field_name ? `discarded the email for acknowledgement ${a.field_name} without sending it` : 'discarded an acknowledgement email without sending it';
+    /* A scheduled report's run (on the schedule): the value is what it did. */
+    case 'report_emailed': return to ? `ran the scheduled email: ${lowerFirst(to)}` : 'ran the scheduled email';
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

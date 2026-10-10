@@ -1,0 +1,230 @@
+/**
+ * forgeEmail.ts — what HESTIA's email screens say and when their buttons show
+ * (Phase 3, stream E, scope D18/D19). Pure, so every sentence and rule is
+ * tested (test/forge-email.test.mjs).
+ *
+ *   Waiting to send   donor acknowledgements wait here until a person presses
+ *                     Send; the notices after Send, Discard and "Add to
+ *                     Waiting to send", one per action, in their own words
+ *   Scheduled emails  a report emailed every week, month or quarter to people
+ *                     in the organisation: the form's rules (the API checks
+ *                     the same, and refuses anyone outside the organisation),
+ *                     the schedule as a sentence, and the notices after Save,
+ *                     Run now and Stop
+ *   Organization Setup  the time zone a schedule's hour is on
+ */
+import type {
+  OutboundResult, OutboundRow, OutboundSkip, ReceiptGenerateResult, ReportRunOutcome,
+  ScheduleCadence, ScheduleFormat,
+} from '../../lib/forgeApi';
+
+export type Notice = { text: string; tone: 'ok' | 'warn' | 'error' };
+
+const joinAnd = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/* ============================================================ Waiting to send */
+
+/**
+ * Action buttons render only once the list they act on has loaded (a click
+ * meant for one button must never land on another that appeared under the
+ * cursor), only for a role that can send, and are held while a send runs.
+ */
+export function queueButtons({ loaded, canWrite, busy, checked }: {
+  loaded: boolean; canWrite: boolean; busy: boolean; checked: number;
+}): { show: boolean; sendChecked: boolean; discardChecked: boolean; rowsDisabled: boolean } {
+  const show = loaded && canWrite;
+  return { show, sendChecked: show && !busy && checked > 0, discardChecked: show && !busy && checked > 0, rowsDisabled: busy };
+}
+
+/** The ticked ids still on the list after it reloads; anything sent or gone is unticked. */
+export function keepChecked(checked: ReadonlySet<number>, rows: ReadonlyArray<Pick<OutboundRow, 'outbound_review_id' | 'stage'>>): Set<number> {
+  const waiting = new Set(rows.filter((r) => r.stage === 'waiting').map((r) => r.outbound_review_id));
+  return new Set([...checked].filter((id) => waiting.has(id)));
+}
+
+const who = (names: Map<number, string>, id: number) => names.get(id) || 'this donor';
+
+/**
+ * The one notice after Send (one row or every ticked one). `names` maps a row
+ * to its donor's name. "Sent" means handed to the mail service; a donor who
+ * unsubscribed is "not sent", with the reason the API gave.
+ */
+export function sendNotice(results: OutboundResult[], names: Map<number, string>): Notice {
+  const handed = results.filter((r) => r.result === 'sent' && r.outbox_result !== 'suppressed');
+  const missed = results.filter((r) => !(r.result === 'sent' && r.outbox_result !== 'suppressed'));
+  const parts: string[] = [];
+  if (handed.length === 1) {
+    parts.push(`Sent the acknowledgement for ${who(names, handed[0].id)} to the mail service. It goes out within a few minutes.`);
+  } else if (handed.length > 1) {
+    parts.push(`Sent ${handed.length} acknowledgements to the mail service. They go out within a few minutes.`);
+  }
+  for (const r of missed) {
+    const why = String(r.message ?? 'It was not sent.').replace(/^Not sent: /, '');
+    parts.push(`Not sent to ${who(names, r.id)}: ${why.charAt(0).toLowerCase()}${why.slice(1)}`);
+  }
+  if (!parts.length) return { text: 'Nothing was ticked, so nothing was sent.', tone: 'warn' };
+  return { text: parts.join(' '), tone: missed.length === 0 ? 'ok' : handed.length ? 'warn' : 'error' };
+}
+
+export function discardNotice(results: OutboundResult[], names: Map<number, string>): Notice {
+  const done = results.filter((r) => r.result === 'discarded');
+  const not = results.filter((r) => r.result !== 'discarded');
+  const parts: string[] = [];
+  if (done.length === 1) parts.push(`Discarded the email for ${who(names, done[0].id)}. It was not sent.`);
+  else if (done.length > 1) parts.push(`Discarded ${done.length} emails. None of them was sent.`);
+  for (const r of not) parts.push(`${who(names, r.id)}: ${r.message ?? 'not discarded.'}`);
+  return { text: parts.join(' ') || 'Nothing was ticked, so nothing was discarded.', tone: not.length ? 'warn' : 'ok' };
+}
+
+/** After "Add to Waiting to send" on one issued acknowledgement. */
+export function queuedNotice(r: { queued: Array<{ to: string }>; skipped: OutboundSkip[] }): Notice {
+  if (r.queued.length) return { text: `Added to Waiting to send, for ${r.queued[0].to}. Nothing is sent until someone presses Send.`, tone: 'ok' };
+  return { text: r.skipped[0]?.message ?? 'It could not be added.', tone: r.skipped[0]?.reason === 'already_waiting' ? 'warn' : 'error' };
+}
+
+/**
+ * The one notice after Issue. Without email it is the old sentence; with email
+ * on, it also says what now waits to be sent and who could not be emailed.
+ */
+export function issueNotice(r: Pick<ReceiptGenerateResult, 'generated' | 'skipped' | 'email'>, year: number): string {
+  if (r.generated === 0) return `Nothing new to issue for ${year}.`;
+  const base = `Issued ${plural(r.generated, 'receipt')}${r.skipped ? `, skipped ${r.skipped} already receipted` : ''}.`;
+  const e = r.email;
+  if (!e) return base;
+  if (e.failed) return `${base} ${e.message ?? ''}`.trim();
+  const noAddress = e.skipped.filter((s) => s.reason === 'no_address' || s.reason === 'bad_address');
+  const parts = [base];
+  if (e.queued) parts.push(`${e.queued === 1 ? '1 is' : `${e.queued} are`} waiting to send, under Waiting to send.`);
+  if (noAddress.length) {
+    const names = noAddress.map((s) => s.donor_name || 'a donor');
+    parts.push(`${joinAnd(names)} ${noAddress.length === 1 ? 'has' : 'have'} no usable email address: download ${noAddress.length === 1 ? 'that' : 'those'} PDF${noAddress.length === 1 ? '' : 's'} and post ${noAddress.length === 1 ? 'it' : 'them'}.`);
+  }
+  return parts.join(' ');
+}
+
+/** "Per gift" / "Annual statement" — what kind of acknowledgement a row carries. */
+export const ackKindWords = (k: OutboundRow['receipt_kind']) => (k === 'year_end' ? 'Annual statement' : 'Per gift');
+
+/* ============================================================ Scheduled emails */
+
+export const FORMAT_CHOICES: Array<{ value: ScheduleFormat; label: string }> = [
+  { value: 'xlsx', label: 'Excel' }, { value: 'pdf', label: 'PDF' }, { value: 'csv', label: 'CSV' },
+];
+export const CADENCE_CHOICES: Array<{ value: ScheduleCadence; label: string }> = [
+  { value: 'weekly', label: 'Every week' }, { value: 'monthly', label: 'Every month' }, { value: 'quarterly', label: 'Every quarter' },
+];
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** 1 -> "1st", 22 -> "22nd", 13 -> "13th". */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+}
+
+/** 8 -> "8 AM", 0 -> "12 AM (midnight)", 12 -> "12 PM (noon)". */
+export function hourWords(h: number): string {
+  if (h === 0) return '12 AM (midnight)';
+  if (h === 12) return '12 PM (noon)';
+  return h < 12 ? `${h} AM` : `${h - 12} PM`;
+}
+
+export const HOUR_CHOICES = Array.from({ length: 24 }, (_, h) => ({ value: h, label: hourWords(h) }));
+export const MONTH_DAY_CHOICES = Array.from({ length: 28 }, (_, i) => ({ value: i + 1, label: ordinal(i + 1) }));
+
+/** The time zones Organization Setup offers, in words. Empty = the default, Central time. */
+export const TIME_ZONES: Array<{ value: string; label: string }> = [
+  { value: 'America/New_York', label: 'Eastern time' },
+  { value: 'America/Chicago', label: 'Central time' },
+  { value: 'America/Denver', label: 'Mountain time' },
+  { value: 'America/Phoenix', label: 'Arizona time (no daylight saving)' },
+  { value: 'America/Los_Angeles', label: 'Pacific time' },
+  { value: 'America/Anchorage', label: 'Alaska time' },
+  { value: 'Pacific/Honolulu', label: 'Hawaii time' },
+];
+
+/** "Central time"; an unfamiliar zone by its own name; nothing set is Central time. */
+export function zoneWords(tz: string | null | undefined): string {
+  if (!tz) return 'Central time';
+  const known = TIME_ZONES.find((z) => z.value === tz);
+  return known ? known.label.replace(/ \(.*\)$/, '') : tz.replace(/_/g, ' ');
+}
+
+export function quarterMonths(fiscalStartMonth = 1): number[] {
+  const s = fiscalStartMonth >= 1 && fiscalStartMonth <= 12 ? fiscalStartMonth : 1;
+  return [0, 3, 6, 9].map((k) => ((s - 1 + k) % 12) + 1).sort((a, b) => a - b);
+}
+
+export interface ScheduleForm {
+  file_format: ScheduleFormat;
+  cadence: ScheduleCadence;
+  day_of_week: number;
+  day_of_month: number;
+  /** '' until a time is chosen. */
+  send_hour: number | '';
+  recipients: string[];
+}
+
+export const emptyScheduleForm = (): ScheduleForm => ({
+  file_format: 'xlsx', cadence: 'monthly', day_of_week: 1, day_of_month: 1, send_hour: 8, recipients: [],
+});
+
+/** The form as a sentence, the same words the API uses: "Every Monday at 8 AM Central time". */
+export function describeScheduleForm(f: Pick<ScheduleForm, 'cadence' | 'day_of_week' | 'day_of_month' | 'send_hour'>, tz?: string | null, fiscalStartMonth = 1): string {
+  const at = f.send_hour === '' ? '' : ` at ${hourWords(Number(f.send_hour))} ${zoneWords(tz)}`;
+  if (f.cadence === 'weekly') return `Every ${WEEKDAYS[f.day_of_week - 1] ?? 'week'}${at}`;
+  if (f.cadence === 'quarterly') return `On the ${ordinal(f.day_of_month)} of ${joinAnd(quarterMonths(fiscalStartMonth).map((m) => MONTHS[m - 1]))}${at}`;
+  return `On the ${ordinal(f.day_of_month)} of every month${at}`;
+}
+
+/** What is wrong with the form before it is sent, said beside Save: { field, message } or null. */
+export function checkScheduleForm(f: ScheduleForm): { field: keyof ScheduleForm; message: string } | null {
+  if (!f.recipients.length) return { field: 'recipients', message: 'Tick at least one person to send it to, then save again.' };
+  if (f.send_hour === '') return { field: 'send_hour', message: 'Choose the time of day it goes out, then save again.' };
+  if (f.cadence === 'weekly' && !(f.day_of_week >= 1 && f.day_of_week <= 7)) return { field: 'day_of_week', message: 'Choose the day of the week it goes out, then save again.' };
+  if (f.cadence !== 'weekly' && !(f.day_of_month >= 1 && f.day_of_month <= 28)) return { field: 'day_of_month', message: 'Choose a day from the 1st to the 28th, then save again.' };
+  return null;
+}
+
+/** The body the API is sent: only the day that applies to the cadence. */
+export function scheduleBody(reportKey: string, filters: Record<string, string>, f: ScheduleForm) {
+  const kept = Object.fromEntries(Object.entries(filters).filter(([, v]) => String(v ?? '').trim() !== ''));
+  return {
+    report_key: reportKey,
+    filters: kept,
+    file_format: f.file_format,
+    cadence: f.cadence,
+    day_of_week: f.cadence === 'weekly' ? f.day_of_week : null,
+    day_of_month: f.cadence === 'weekly' ? null : f.day_of_month,
+    send_hour: Number(f.send_hour),
+    recipients: [...new Set(f.recipients)],
+  };
+}
+
+/** "Filters: Year 2026 · Status Active", or that it sends every row. */
+export function scheduleFiltersWords(filters: Record<string, string>, label: (k: string) => string): string {
+  const kept = Object.entries(filters).filter(([, v]) => String(v ?? '').trim() !== '');
+  return kept.length ? `With the filters: ${kept.map(([k, v]) => `${label(k)} ${v}`).join(' · ')}` : 'No filters: every row.';
+}
+
+export const scheduleSavedNotice = (r: { next_run_words: string }): Notice =>
+  ({ text: `Saved. The first email goes ${r.next_run_words}.`, tone: 'ok' });
+
+export function runNowNotice(r: { outcome: ReportRunOutcome; summary: string }): Notice {
+  return { text: r.summary, tone: r.outcome === 'sent' ? 'ok' : r.outcome === 'partly_sent' ? 'warn' : 'error' };
+}
+
+export const stoppedNotice = (): Notice => ({ text: 'Stopped. Nothing more will be sent on this schedule; what it sent stays on record.', tone: 'ok' });
+
+/** "Last sent Oct 12, 2026 at 8:00 AM Central time: Sent to Avery Rasmussen." */
+export function lastRunWords(last: { summary: string; started_words: string; trigger: 'schedule' | 'run_now' } | null): string {
+  if (!last) return 'Not sent yet.';
+  return `${last.trigger === 'run_now' ? 'Last run by hand' : 'Last run'} ${last.started_words}: ${last.summary}`;
+}
+
+/** "Avery Rasmussen and Dana Gallagher"; someone who left is said so. */
+export function recipientsWords(people: Array<{ name: string | null; still_member: boolean }>): string {
+  return joinAnd(people.map((p) => (p.still_member ? (p.name || 'someone') : 'someone no longer in your organisation (skipped)')));
+}

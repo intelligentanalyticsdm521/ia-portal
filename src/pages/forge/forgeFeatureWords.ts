@@ -14,6 +14,8 @@ export const OFF_MEANS: Record<FeatureKey, string> = {
   volunteer_hours: 'While it is off, volunteers have no Hours tab or Hours column and the Overview shows no hours.',
   outcomes: 'While it is off, clients have no Outcomes tab.',
   assistance_payments: 'While it is off, assistance awards have no Payments tab, and the reports and the board summary say payments are not being recorded.',
+  donor_email: 'While it is off, nothing is emailed to donors and Acknowledgements has no Waiting to send list.',
+  report_email: 'While it is off, no report is emailed and the Reports screen has no Scheduled emails.',
 };
 
 /* "Documents are off", "Outcomes are off"; "Board review is off". */
@@ -21,6 +23,17 @@ const PLURAL: ReadonlySet<FeatureKey> = new Set<FeatureKey>(['documents', 'volun
 
 /** The sentence after a switch is saved: never silent, and honest about what happened. */
 export function featureSavedNotice(key: FeatureKey, label: string, on: boolean, added: string[] = []): string {
+  /* The two email switches say what happens to what is already there. */
+  if (key === 'donor_email') {
+    return on
+      ? 'Saved. Emailing acknowledgements is on: an acknowledgement issued to a donor with an email address now waits under Acknowledgements, Waiting to send, until someone presses Send.'
+      : 'Saved. Emailing acknowledgements is off. Anything waiting to send stays in the list, unsent, until it is turned back on.';
+  }
+  if (key === 'report_email') {
+    return on
+      ? 'Saved. Scheduled report emails are on: any report on the Reports screen can now be emailed on a schedule, under Scheduled emails.'
+      : 'Saved. Scheduled report emails are off. Your schedules are kept, and nothing is sent until it is turned back on.';
+  }
   if (!on) {
     return `Saved. ${label} ${PLURAL.has(key) ? 'are' : 'is'} off. Nothing was deleted: turning it back on brings everything back as it was.`;
   }
