@@ -74,3 +74,8 @@ test("after an edit the record says Saved., and the notice it opened with goes",
   assert.match(modal, /\{saved && !editNote && \(/);
   assert.match(modal, /useEffect\(\(\) => \{ setSaved\(false\); setEditNote\(null\); \}, \[entity, recordId\]\);/, "another record starts clean");
 });
+
+test("a step taken on the record clears an earlier edit's Saved., so only one notice shows", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /overviewTop\?\.\(row, \(\) => \{ setSaved\(false\); setEditNote\(null\); setRefreshKey/);
+});

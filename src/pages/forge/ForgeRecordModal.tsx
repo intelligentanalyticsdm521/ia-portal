@@ -403,7 +403,10 @@ export function ForgeRecordModal({
             <>
               {tab === 'overview' && (
                 <>
-                  {overviewTop?.(row, () => { setRefreshKey((k) => k + 1); onChanged?.(); })}
+                  {/* A step taken here (an intake request's Start reviewing) says
+                      its own "Saved. ..."; an earlier edit's "Saved." goes, or
+                      both showed at once (clicked, 10 Oct). */}
+                  {overviewTop?.(row, () => { setSaved(false); setEditNote(null); setRefreshKey((k) => k + 1); onChanged?.(); })}
                   {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner
                       reason={row.review_reason as string | null}
