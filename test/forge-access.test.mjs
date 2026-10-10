@@ -172,12 +172,14 @@ test("the Customize screen puts every changing control behind the administrator 
      input and button inside it. */
   const src = fs.readFileSync(new URL("../src/pages/forge/ForgeCustomizePage.tsx", import.meta.url), "utf8");
   assert.match(src, /const readOnly = !configureAllowed\(access\)/);
-  for (const tab of ["ListsTab", "FieldsTab", "NamesTab"]) {
+  for (const tab of ["ListsTab", "FieldsTab", "NamesTab", "FeaturesTab"]) {
     assert.match(src, new RegExp(`<${tab} readOnly=\{readOnly\} />`), `${tab} is told`);
   }
   assert.match(src, /<ListEditor [^>]*readOnly=\{readOnly\}/);
-  assert.equal((src.match(/<fieldset disabled=\{readOnly\}/g) ?? []).length, 4,
-    "the new-list box, the list editor, the fields and the names");
+  /* Stream B (2026-10-10) added the fifth: the Features switches (Documents,
+     Board review), an administrator's call like the rest. */
+  assert.equal((src.match(/<fieldset disabled=\{readOnly\}/g) ?? []).length, 5,
+    "the new-list box, the list editor, the fields, the names and the features");
 });
 
 test("with the access release off, Clients has no Assigned to and no My clients", () => {

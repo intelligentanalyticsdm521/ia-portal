@@ -55,6 +55,28 @@ export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts
     case 'created_from_intake': return to ? `created this record from ${to}` : 'created this record from an intake request';
     case 'intake_key_created': return to ? `made the website form's key (${to})` : "made the website form's key";
     case 'intake_key_replaced': return to ? `replaced the website form's key (now ${to})` : "replaced the website form's key";
+    /* Documents on a record (Phase 3, D10): the file's name is the value. */
+    case 'document_added': return to ? `added the document “${to}”` : 'added a document';
+    case 'document_archived': return to ? `archived the document “${to}”` : 'archived a document';
+    case 'document_restored': return to ? `brought back the document “${to}”` : 'brought back a document';
+    /* Board review (Phase 3, D11). On an award: the decision Apply wrote, and
+       the review it came from (field_name holds the review's title). */
+    case 'board_decision':
+      return a.field_name
+        ? `applied the board's decision from “${a.field_name}”: ${to ?? 'no decision'}`
+        : `applied the board's decision: ${to ?? 'no decision'}`;
+    /* On a review: the awards, the board's decisions and each step. An award
+       is named "A-12 for Robin Vale" (the value, or field_name on a decision). */
+    case 'award_added': return to ? `put ${to} on this review` : 'put an award on this review';
+    case 'award_removed': return to ? `took ${to} off this review` : 'took an award off this review';
+    case 'review_opened': return "opened this review for the board's decisions";
+    case 'decision_recorded':
+      if (!a.field_name) return `recorded a decision: ${to ?? 'none'}`;
+      return empty(from)
+        ? `recorded the board's decision on ${a.field_name}: ${to}`
+        : `changed the board's decision on ${a.field_name} from ${from} to ${to}`;
+    case 'review_decided': return to ? `marked this review decided (${to})` : 'marked this review decided';
+    case 'review_applied': return to ? `applied the board's decisions to the awards (${to})` : "applied the board's decisions to the awards";
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

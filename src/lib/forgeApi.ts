@@ -801,3 +801,234 @@ export const moveIntakeRequest = (
 ) => request<IntakeStepResult>(p, `/forge/intake/${id}/status`, {
   method: 'POST', body: reason === undefined ? { status } : { status, reason },
 });
+/* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
+
+/** Features an organisation's administrator turns on. Off until then. */
+export type FeatureKey = 'documents' | 'board_review';
+
+export interface FeatureState {
+  key: FeatureKey;
+  label: string;
+  /** What it does, in words, for the Customize screen. */
+  description: string;
+  on: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+export type FeatureSet = Partial<Record<FeatureKey, FeatureState>>;
+
+export const getFeatures = (p: ForgeParams) =>
+  request<{ data: FeatureSet }>(p, '/forge/features').then((r) => r.data);
+
+/** `added`: what turning it on put in place (board review's status words). */
+export const setFeature = (p: ForgeParams, key: FeatureKey, on: boolean) =>
+  request<{ data: FeatureState & { added: string[] } }>(p, `/forge/features/${key}`, { method: 'PUT', body: { on } })
+    .then((r) => r.data);
+
+/**
+ * A call whose body or answer is a FILE rather than JSON (a document upload or
+ * download). Same headers and the same refusal handling as `request`: a
+ * refusal's sentence lands on ForgeApiError.userMessage.
+ */
+async function fileRequest(
+  params: ForgeParams, path: string, init: { method?: string; body?: Blob; headers?: Record<string, string> } = {},
+): Promise<Response> {
+  const res = await fetch(`${params.baseUrl}${path}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${params.bearerToken}`,
+      'x-tenant-key': params.tenantId,
+      ...(init.headers ?? {}),
+    },
+    body: init.body,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    let userMessage: string | null = null;
+    let code: string | undefined;
+    try {
+      const j = await res.json();
+      detail = j?.error || j?.details || detail;
+      if (typeof j?.message === 'string' && j.message.trim()) {
+        userMessage = j.message;
+        code = typeof j?.error === 'string' && j.error ? j.error : 'refused';
+      }
+    } catch { /* keep statusText */ }
+    throw new ForgeApiError(res.status, detail, { userMessage, code });
+  }
+  return res;
+}
+
+export interface DocumentRow {
+  document_id: number;
+  entity_key: EntityKey;
+  record_id: number;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  uploaded_at: string;
+  is_archived: boolean;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export const listDocuments = (p: ForgeParams, entity: EntityKey, id: string | number, includeArchived = false) =>
+  request<{ data: DocumentRow[] }>(p, `/forge/${entity}/${id}/documents${includeArchived ? '?archived=1' : ''}`)
+    .then((r) => r.data);
+
+/** The file is the body; its name travels URL-encoded in x-file-name. */
+export const uploadDocument = async (p: ForgeParams, entity: EntityKey, id: string | number, file: File) => {
+  const res = await fileRequest(p, `/forge/${entity}/${id}/documents`, {
+    method: 'POST',
+    body: file,
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-file-name': encodeURIComponent(file.name),
+    },
+  });
+  return ((await res.json()) as { data: DocumentRow }).data;
+};
+
+/** The file itself, streamed through the API. Never a public link. */
+export const downloadDocument = async (p: ForgeParams, documentId: number) =>
+  (await fileRequest(p, `/forge/documents/${documentId}/download`)).blob();
+
+export const setDocumentArchived = (p: ForgeParams, documentId: number, archived: boolean) =>
+  request<{ data: DocumentRow }>(p, `/forge/documents/${documentId}/${archived ? 'archive' : 'restore'}`, { method: 'POST' })
+    .then((r) => r.data);
+
+export type BoardStage = 'draft' | 'open' | 'decided' | 'applied';
+export type BoardDecision = 'approved' | 'declined' | 'deferred';
+
+export interface BoardReviewSummary {
+  board_review_id: number;
+  title: string;
+  meeting_on: string | null;
+  stage: BoardStage;
+  stage_label: string;
+  is_archived: boolean;
+  item_count: number;
+  decided_count: number;
+  approved_total?: number | null;
+  opened_at: string | null;
+  opened_by: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  applied_at: string | null;
+  applied_by: string | null;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export interface BoardReviewItem {
+  item_id: number;
+  assistance_id: number;
+  award_ref: string;
+  client_id: number;
+  client_name: string | null;
+  status_when_added: string | null;
+  amount_when_added: number | null;
+  /** The award as it stands now. */
+  current_status: string | null;
+  current_amount: number | null;
+  award_archived: boolean;
+  decision: BoardDecision | null;
+  amount_approved: number | null;
+  note: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+/** One award as Apply will leave it. */
+export interface BoardPlanLine {
+  item_id: number;
+  assistance_id: number;
+  award_ref: string;
+  client_name: string | null;
+  decision: BoardDecision | null;
+  from_status: string | null;
+  to_status: string | null;
+  from_amount: number | null;
+  to_amount: number | null;
+  changes: boolean;
+}
+
+export interface BoardProblem {
+  item_id: number;
+  award: string;
+  reason: 'undecided' | 'archived' | 'status_changed';
+  current_status?: string | null;
+}
+
+export interface BoardReviewDetail {
+  review: BoardReviewSummary;
+  items: BoardReviewItem[];
+  /** Awards on this review for clients not assigned to you (a limited caseload). */
+  hidden_items: number;
+  /** The assistance status words board review reads and writes. */
+  words: { waiting: string; approved: string; declined: string };
+  /** What Apply will do, once the review is decided. */
+  plan: BoardPlanLine[] | null;
+  problems: BoardProblem[];
+  activity: ActivityRow[];
+}
+
+export interface WaitingAward {
+  assistance_id: number;
+  award_ref: string;
+  client_id: number;
+  client_name: string | null;
+  status: string | null;
+  value_amount: number | null;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export const listBoardReviews = (p: ForgeParams, includeArchived = false) =>
+  request<{ data: BoardReviewSummary[] }>(p, `/forge/board-reviews${includeArchived ? '?archived=1' : ''}`).then((r) => r.data);
+
+export const getBoardReview = (p: ForgeParams, id: number) =>
+  request<{ data: BoardReviewDetail }>(p, `/forge/board-reviews/${id}`).then((r) => r.data);
+
+export const createBoardReview = (p: ForgeParams, body: { title: string; meeting_on?: string | null }) =>
+  request<{ data: { board_review_id: number } }>(p, '/forge/board-reviews', { method: 'POST', body }).then((r) => r.data);
+
+export const updateBoardReview = (p: ForgeParams, id: number, body: { title?: string; meeting_on?: string | null }) =>
+  request<{ data: { changed: number } }>(p, `/forge/board-reviews/${id}`, { method: 'PATCH', body }).then((r) => r.data);
+
+export const listWaitingAwards = (p: ForgeParams) =>
+  request<{ data: WaitingAward[] }>(p, '/forge/board-reviews/waiting-awards').then((r) => r.data);
+
+export const addBoardReviewAwards = (p: ForgeParams, id: number, assistanceIds: number[]) =>
+  request<{ data: { added: number } }>(p, `/forge/board-reviews/${id}/items`, { method: 'POST', body: { assistance_ids: assistanceIds } })
+    .then((r) => r.data);
+
+export const removeBoardReviewAward = (p: ForgeParams, id: number, itemId: number) =>
+  request<{ data: { removed: number } }>(p, `/forge/board-reviews/${id}/items/${itemId}`, { method: 'DELETE' }).then((r) => r.data);
+
+export const openBoardReview = (p: ForgeParams, id: number) =>
+  request<{ data: { stage: BoardStage } }>(p, `/forge/board-reviews/${id}/open`, { method: 'POST' }).then((r) => r.data);
+
+/** The board's decision on one award — the one thing a board member can change. */
+export const recordBoardDecision = (
+  p: ForgeParams, id: number, itemId: number,
+  body: { decision: BoardDecision; amount_approved?: number | null; note?: string | null },
+) => request<{ data: { item_id: number; decision: BoardDecision; amount_approved: number | null; note: string | null } }>(
+  p, `/forge/board-reviews/${id}/items/${itemId}/decision`, { method: 'PUT', body },
+).then((r) => r.data);
+
+export const markBoardReviewDecided = (p: ForgeParams, id: number) =>
+  request<{ data: { stage: BoardStage } }>(p, `/forge/board-reviews/${id}/decided`, { method: 'POST' }).then((r) => r.data);
+
+export const applyBoardReview = (p: ForgeParams, id: number) =>
+  request<{ data: { stage: BoardStage; summary: string; applied: BoardPlanLine[] } }>(
+    p, `/forge/board-reviews/${id}/apply`, { method: 'POST' },
+  ).then((r) => r.data);
+
+export const archiveBoardReview = (p: ForgeParams, id: number) =>
+  request<{ data: { is_archived: boolean } }>(p, `/forge/board-reviews/${id}/archive`, { method: 'POST' }).then((r) => r.data);

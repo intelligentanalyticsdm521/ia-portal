@@ -63,3 +63,35 @@ test("the History tab prints the sentence, never the codes", () => {
   assert.doesNotMatch(modal, /\{a\.action\}/, "the raw action code is not printed");
   assert.doesNotMatch(modal, />from \{a\.old_value\}/, "no bare from/to around a sentence");
 });
+
+/* Phase 3, stream B: documents on a record (D10) and board review (D11).
+   MUTATION-TESTED: 'board_decision' falls through to the default wording -> "a board decision applied to an award says where it came from";
+   'document_added' falls through -> "documents and board-review steps read as sentences". */
+test("documents and board-review steps read as sentences", () => {
+  assert.equal(describeActivity(row("document_added", null, null, "Signed lease.pdf")), "added the document “Signed lease.pdf”");
+  assert.equal(describeActivity(row("document_archived", null, null, "Signed lease.pdf")), "archived the document “Signed lease.pdf”");
+  assert.equal(describeActivity(row("document_restored", null, null, "Signed lease.pdf")), "brought back the document “Signed lease.pdf”");
+  assert.equal(describeActivity(row("award_added", null, null, "A-12 for Robin Vale")), "put A-12 for Robin Vale on this review");
+  assert.equal(describeActivity(row("award_removed", null, null, "A-12 for Robin Vale")), "took A-12 for Robin Vale off this review");
+  assert.equal(describeActivity(row("review_opened", null, null, "4")), "opened this review for the board's decisions");
+  assert.equal(describeActivity(row("decision_recorded", "A-12 for Robin Vale", null, "Approved, $2,000.00")),
+    "recorded the board's decision on A-12 for Robin Vale: Approved, $2,000.00");
+  assert.equal(describeActivity(row("decision_recorded", "A-12 for Robin Vale", "Approved, $1,800.00", "Declined")),
+    "changed the board's decision on A-12 for Robin Vale from Approved, $1,800.00 to Declined");
+  assert.equal(describeActivity(row("review_decided", null, null, "2 approved, 1 declined, 1 deferred")),
+    "marked this review decided (2 approved, 1 declined, 1 deferred)");
+  assert.equal(describeActivity(row("review_applied", null, null, "2 approved, 1 declined, 1 deferred")),
+    "applied the board's decisions to the awards (2 approved, 1 declined, 1 deferred)");
+  assert.equal(describeActivity(row("updated", "title", "October", "October meeting")), "changed title from October to October meeting");
+  for (const a of ["document_added", "document_archived", "document_restored", "award_added", "award_removed", "review_opened",
+    "decision_recorded", "review_decided", "review_applied", "board_decision"]) {
+    assert.doesNotMatch(describeActivity(row(a, "A-1 for X", null, "Y")), /_/, `${a} never shows its code`);
+  }
+});
+
+test("a board decision applied to an award says where it came from", () => {
+  assert.equal(describeActivity(row("board_decision", "October board meeting", null, "Approved, $2,000.00")),
+    "applied the board's decision from “October board meeting”: Approved, $2,000.00");
+  assert.equal(describeActivity(row("board_decision", null, null, "Deferred")), "applied the board's decision: Deferred");
+  assert.equal(describeActivity(row("updated", "value_amount", "2500", "2000"), "Value"), "changed Value from 2500 to 2000");
+});

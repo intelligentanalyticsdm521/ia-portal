@@ -20,7 +20,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'entity' | 'intake';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'board_review' | 'entity' | 'intake';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -100,6 +100,12 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          Applications" here — and in MS Moments' old system a "grant" was money
          going OUT to a client, the opposite direction. */
       { path: 'applications', label: 'Funding Applications', kind: 'entity', entity: 'applications' },
+      /* Phase 3 (D11): put a batch of assistance in front of the board, record
+         its decisions, apply them in one step. Needs forge-api's board-review
+         routes and migrations 022-024, so it rides the unreleased switch; and
+         even then it does nothing for an organisation until an administrator
+         turns board review on (Customize → Features) — the screen says so. */
+      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true },
 
       // Obligations and reporting.
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
@@ -150,6 +156,13 @@ export const accessEnabled = PHASE2_ON;
   * turns this on no screen shows them or asks for them. One name, so the
   * release can split it from Phase 2's switch with a one-line change. */
 export const peopleRecordsEnabled = PHASE2_ON;
+/** Phase 3 records (D10 documents, D11 board review) and the features switch
+  * that turns them on per organisation: forge-api routes and migrations
+  * 022-024, not on production. Until the release turns this on no screen asks
+  * for them, the Documents tab never appears and Board review is not in the
+  * nav. After it, each is still OFF for an organisation until one of its
+  * administrators turns it on. */
+export const recordsEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 /** Intake (Phase 3, D6): its API ships with Phase 2's, so the Portal never asks for it before then. */

@@ -44,6 +44,9 @@ import { resultTone } from './forgePeople';
 import type { RelatedDef } from './forgeConfig';
 import { readCustomValues, reviewCandidates, showCustomValue } from './forgeCustomizeCore';
 import { ForgePersonMerge } from './ForgePersonMerge';
+import { ForgeDocumentsTab } from './ForgeDocumentsTab';
+import { hasDocuments } from './forgeDocuments';
+import { featureOn, useForgeFeatures } from './forgeFeatures';
 import { configurationEnabled } from './forgeSoftware';
 
 type Row = Record<string, unknown>;
@@ -87,6 +90,13 @@ export function ForgeRecordModal({
   /* Person merge (Phase 3, D5): People only, an explicit action, never automatic. */
   const [merging, setMerging] = useState<{ otherId?: number } | null>(null);
   const canMerge = entity === 'people' && configurationEnabled && canWrite;
+  /* Documents (Phase 3, D10): a tab on clients, assistance, funders, funding
+     applications and volunteers — only once an administrator has turned
+     Documents on for the organisation. Its count is known once it is opened. */
+  const { features } = useForgeFeatures();
+  const showDocuments = hasDocuments(entity) && featureOn(features, 'documents');
+  const [docCount, setDocCount] = useState<number | null>(null);
+  useEffect(() => { setDocCount(null); }, [entity, recordId]);
 
   const [row, setRow] = useState<Row | null>(null);
   const [related, setRelated] = useState<Record<string, Row[]>>({});
@@ -274,6 +284,7 @@ export function ForgeRecordModal({
     { key: 'overview', label: 'Overview' },
     ...relatedDefs.map((d) => ({ key: d.entity, label: `${d.title} (${(related[d.entity] ?? []).length})` })),
     ...(cfg.designations ? [{ key: 'designations', label: 'Funds' }] : []),
+    ...(showDocuments ? [{ key: 'documents', label: docCount === null ? 'Documents' : `Documents (${docCount})` }] : []),
     { key: 'notes', label: `Notes (${notes.length})` },
     { key: 'history', label: `History (${activity.length})` },
   ];
@@ -533,6 +544,15 @@ export function ForgeRecordModal({
                   </div>
                 );
               })}
+
+              {tab === 'documents' && showDocuments && (
+                <ForgeDocumentsTab
+                  entity={entity}
+                  recordId={recordId}
+                  canWrite={canWrite}
+                  onCountChange={setDocCount}
+                />
+              )}
 
               {tab === 'designations' && cfg.designations && (
                 <ForgeDesignationsTab

@@ -24,18 +24,20 @@ import { ArrowDown, ArrowUp, Lock } from 'lucide-react';
 import {
   addListValue, createConfigList, createCustomField, getConfigFields, getConfigLists, getCustomFields,
   getValueUsage, renameConfigList, renameListValue, reorderCustomFields, reorderListValues, resetLabel,
-  saveLabel, setCustomFieldArchived, setListValueArchived, updateCustomField,
-  type ConfigList, type CustomFieldDef, type CustomFieldKind, type EntityKey,
+  saveLabel, setCustomFieldArchived, setListValueArchived, updateCustomField, getFeatures, setFeature,
+  type ConfigList, type CustomFieldDef, type CustomFieldKind, type EntityKey, type FeatureKey, type FeatureSet,
 } from '../../lib/forgeApi';
+import { publishFeatures } from './forgeFeatures';
+import { OFF_MEANS, featureSavedNotice } from './forgeFeatureWords';
 import { Button, Card, EmptyState, ForgeLayout, Pill } from './ForgeLayout';
 import { FORGE_ENTITIES, humanizeValue } from './forgeConfig';
-import { FORGE_SOFTWARE, visibleScreens } from './forgeSoftware';
+import { FORGE_SOFTWARE, recordsEnabled, visibleScreens } from './forgeSoftware';
 import { publishCustomFields, publishLabels, useForgeLabels } from './forgeCustomize';
 import { KIND_WORDS, moveItem, suggestPlural, usedOnWords } from './forgeCustomizeCore';
 import { describeError, useForgeAccess, useForgeApi } from './useForge';
 import { configureAllowed, configureNotice } from './forgeAccess';
 
-type Tab = 'lists' | 'fields' | 'names';
+type Tab = 'lists' | 'fields' | 'names' | 'features';
 
 const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm';
 
@@ -58,6 +60,9 @@ export function ForgeCustomizePage() {
     { key: 'lists', label: 'Dropdown lists' },
     { key: 'fields', label: 'Your own fields' },
     { key: 'names', label: 'Record names' },
+    /* Documents and Board review: off until an administrator turns them on
+       (Phase 3, stream B). Only once the release carries their API. */
+    ...(recordsEnabled ? [{ key: 'features' as Tab, label: 'Features' }] : []),
   ];
   return (
     <ForgeLayout
@@ -84,6 +89,7 @@ export function ForgeCustomizePage() {
       {tab === 'lists' && <ListsTab readOnly={readOnly} />}
       {tab === 'fields' && <FieldsTab readOnly={readOnly} />}
       {tab === 'names' && <NamesTab readOnly={readOnly} />}
+      {tab === 'features' && recordsEnabled && <FeaturesTab readOnly={readOnly} />}
     </ForgeLayout>
   );
 }
@@ -585,6 +591,87 @@ function NamesTab({ readOnly }: { readOnly: boolean }) {
                 <span className="text-slate-500">{renamed ? `Default: ${def.singular} / ${def.plural}` : 'Default name'}</span>
                 {said[key] && <span className={`ml-3 ${said[key]!.bad ? 'text-red-600' : 'text-emerald-700'}`} role="status">{said[key]!.text}</span>}
               </div>
+            </div>
+          );
+        })}
+      </fieldset>
+    </Card>
+  );
+}
+
+/* ============================================================ features */
+
+/**
+ * Documents and Board review are OFF for an organisation until an
+ * administrator turns them on here (Phase 3, stream B). Each saves the moment
+ * it is ticked, and says what happened beside its switch.
+ */
+function FeaturesTab({ readOnly }: { readOnly: boolean }) {
+  const { ready, withParams, tenantId } = useForgeApi();
+  const [features, setFeatures] = useState<FeatureSet | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [said, setSaid] = useState<Partial<Record<FeatureKey, { text: string; bad?: boolean }>>>({});
+  const [busy, setBusy] = useState<FeatureKey | null>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    withParams(getFeatures)
+      .then((f) => { setFeatures(f); setLoadErr(null); })
+      .catch((e) => { setLoadErr(describeError(e, 'the features list')); console.error(e); });
+  }, [ready, withParams]);
+
+  const turn = async (key: FeatureKey, on: boolean) => {
+    setBusy(key);
+    setSaid((s) => ({ ...s, [key]: undefined }));
+    try {
+      const r = await withParams((p) => setFeature(p, key, on));
+      const next = { ...(features ?? {}), [key]: { ...r } };
+      setFeatures(next);
+      if (tenantId) publishFeatures(tenantId, next);
+      setSaid((s) => ({ ...s, [key]: { text: featureSavedNotice(key, r.label, r.on, r.added) } }));
+    } catch (e) {
+      setSaid((s) => ({ ...s, [key]: { text: describeError(e, 'this feature'), bad: true } }));
+      console.error(e);
+    } finally { setBusy(null); }
+  };
+
+  if (loadErr) return <Card><p className="text-sm text-red-600">{loadErr}</p></Card>;
+  if (!features) return <Card><EmptyState>Loading features…</EmptyState></Card>;
+  const keys = Object.keys(features) as FeatureKey[];
+  return (
+    <Card title="Features">
+      <p className="mb-4 text-sm text-slate-600">
+        New parts of HESTIA start switched off, so nothing changes for your organisation until an administrator
+        decides it should. Each switch saves as soon as you change it.
+      </p>
+      <fieldset disabled={readOnly} className="space-y-5">
+        {keys.map((key) => {
+          const f = features[key];
+          if (!f) return null;
+          return (
+            <div key={key}>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={f.on}
+                  disabled={busy !== null}
+                  onChange={(e) => turn(key, e.target.checked)}
+                />
+                <span>
+                  <span className="block text-sm font-medium text-slate-900">{f.label}{f.on ? ' — on' : ' — off'}</span>
+                  <span className="mt-0.5 block text-sm text-slate-600">{f.description} {f.on ? '' : OFF_MEANS[key]}</span>
+                  {f.updated_by && (
+                    <span className="mt-0.5 block text-xs text-slate-500">Last changed by {f.updated_by}</span>
+                  )}
+                </span>
+              </label>
+              {busy === key && <p className="ml-7 mt-1 text-xs text-slate-500">Saving…</p>}
+              {said[key] && (
+                <p className={`ml-7 mt-1 text-sm ${said[key]!.bad ? 'text-red-600' : 'text-emerald-700'}`} role="status">
+                  {said[key]!.text}
+                </p>
+              )}
             </div>
           );
         })}
