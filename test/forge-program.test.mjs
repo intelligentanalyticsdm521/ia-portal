@@ -242,3 +242,10 @@ test("the report header never shows the last report's count while the next one r
   assert.equal((src.match(/<select className=\{CHOICE_CONTROL\}/g) ?? []).length, 2);
   assert.match(src, /CHOICE_CONTROL = CONTROL\.replace\('w-44', 'w-auto min-w-\[11rem\] max-w-full'\)/);
 });
+
+test("choosing another report clears the last one's rows at once", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReportsPage.tsx", import.meta.url), "utf8");
+  const choose = src.slice(src.indexOf("const choose = useCallback"), src.indexOf("}, []);", src.indexOf("const choose = useCallback")));
+  assert.match(choose, /setResult\(null\);/);
+  assert.match(choose, /setRunError\(null\);/);
+});

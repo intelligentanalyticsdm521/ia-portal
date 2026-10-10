@@ -178,6 +178,10 @@ export function ForgeReportsPage() {
   const choose = useCallback((key: string | null, list: ReportSummary[]) => {
     setActive(key);
     setFilters(initialFilters(list.find((r) => r.key === key)?.filterDefs));
+    /* Another report's rows never sit under this one's title, not even for
+       the frame before its run starts (found clicking, 10 Oct 2026). */
+    setResult(null);
+    setRunError(null);
   }, []);
 
   /* A report picked far down the list opened out of sight, at the top of the
