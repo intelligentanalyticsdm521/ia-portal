@@ -322,9 +322,12 @@ export function ForgeRecordModal({
         subtitle={row && Boolean(row.is_archived) ? 'Archived' : undefined}
         size="info"
         z={60}
-        headerActions={canWrite ? (
+        /* No buttons until the record has loaded. Edit alone showed while it
+           loaded and Archive then appeared exactly where Edit had been, so a
+           click meant for Edit archived the record (clicked, 10 Oct). */
+        headerActions={canWrite && row ? (
           <>
-            {(!row || !canEditRow || canEditRow(row)) && (
+            {(!canEditRow || canEditRow(row)) && (
               <button
                 type="button"
                 onClick={() => setEditing(true)}

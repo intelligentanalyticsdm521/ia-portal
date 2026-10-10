@@ -11,6 +11,8 @@
 //   · summarizeSplit ignoring a fund listed twice -> "a split saves only when it adds up, once per fund, every line above zero"
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { noteEventDate } from "../src/pages/forge/forgeNotes.ts";
 import { nextUnusedFund, summarizeSplit, toDesignationPayload } from "../src/pages/forge/forgeDesignations.ts";
 
@@ -70,4 +72,10 @@ test("a gift's Funds tab offers nothing to press to someone who can only look", 
   assert.match(tab, /\{canWrite && \(\s*<Button variant="danger"[\s\S]{0,140}Remove/);
   assert.match(tab, /disabled=\{!canWrite\}/);
   assert.match(tab, /readOnly=\{!canWrite\}/);
+});
+
+test("the record's header buttons appear only once it has loaded, so Archive never lands where Edit was", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /headerActions=\{canWrite && row \? \(/);
+  assert.doesNotMatch(modal, /\(!row \|\| !canEditRow \|\| canEditRow\(row\)\)/, "Edit is not offered before the record is there");
 });
