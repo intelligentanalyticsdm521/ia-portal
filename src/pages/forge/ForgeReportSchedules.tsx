@@ -24,7 +24,7 @@ import { memberLabel, writeAllowed } from './forgeAccess';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
 import {
   CADENCE_CHOICES, FORMAT_CHOICES, HOUR_CHOICES, MONTH_DAY_CHOICES, WEEKDAYS, checkScheduleForm, describeScheduleForm,
-  emptyScheduleForm, lastRunWords, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords, scheduleSavedNotice,
+  emptyScheduleForm, lastRunWords, recipientChoices, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords, scheduleSavedNotice,
   stoppedNotice, type Notice, type ScheduleForm,
 } from './forgeEmail';
 
@@ -200,7 +200,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
               : !membersLoaded ? <p className="text-xs text-slate-500">Loading the people in your organisation…</p>
                 : (
                   <div className="grid gap-1 sm:grid-cols-2">
-                    {members.map((m) => (
+                    {recipientChoices(members).map((m) => (
                       <label key={m.user_id} className="flex items-center gap-2 text-sm text-slate-700">
                         <input type="checkbox" checked={form.recipients.includes(m.user_id)} onChange={() => toggleRecipient(m.user_id)} />
                         {memberLabel(m)}

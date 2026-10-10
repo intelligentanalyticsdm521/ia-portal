@@ -331,7 +331,11 @@ export interface MyAccess {
   userId: string | null;
 }
 
-export interface OrgMember { user_id: string; full_name: string | null; email: string | null }
+export interface OrgMember {
+  user_id: string; full_name: string | null; email: string | null;
+  /** false: an administrator turned this person's HESTIA access off (they can't sign in to it). */
+  hestia_access?: boolean;
+}
 
 export interface AccessUser extends OrgMember {
   role: HestiaRole;
@@ -1304,7 +1308,7 @@ export interface ReportSchedule extends Omit<ReportScheduleInput, 'recipients'> 
   when_words: string;
   next_run_at: string | null;
   next_run_words: string | null;
-  recipients: Array<{ user_id: string; name: string | null; still_member: boolean }>;
+  recipients: Array<{ user_id: string; name: string | null; still_member: boolean; hestia_access?: boolean }>;
   created_at: string;
   created_by: string | null;
   /** summary is null while a run is in progress (or stopped part way). */

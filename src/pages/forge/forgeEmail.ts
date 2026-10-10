@@ -278,7 +278,24 @@ export function lastRunWords(
   return `${last.trigger === 'run_now' ? 'Last run by hand' : 'Last run'} ${last.started_words}: ${last.summary}`;
 }
 
-/** "Avery Rasmussen and Dana Gallagher"; someone who left is said so. */
-export function recipientsWords(people: Array<{ name: string | null; still_member: boolean }>): string {
-  return joinAnd(people.map((p) => (p.still_member ? (p.name || 'someone') : 'someone no longer in your organisation (skipped)')));
+/**
+ * "Avery Rasmussen and Dana Gallagher"; someone who left, or whose HESTIA
+ * access an administrator turned off, is said so (the API skips them).
+ */
+export function recipientsWords(people: Array<{ name: string | null; still_member: boolean; hestia_access?: boolean }>): string {
+  return joinAnd(people.map((p) => {
+    if (!p.still_member) return 'someone no longer in your organisation (skipped)';
+    const name = p.name || 'someone';
+    return p.hestia_access === false ? `${name} (HESTIA access turned off: skipped)` : name;
+  }));
+}
+
+/**
+ * Who a schedule can be sent to: the organisation's members, less anyone
+ * whose HESTIA access an administrator turned off (the API refuses them by
+ * name; the list does not offer them). A list that does not say is offered
+ * as it is, and the API decides.
+ */
+export function recipientChoices<M extends { hestia_access?: boolean }>(members: M[]): M[] {
+  return members.filter((m) => m.hestia_access !== false);
 }

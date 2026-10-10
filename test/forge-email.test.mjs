@@ -16,7 +16,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   checkScheduleForm, describeScheduleForm, discardNotice, emptyScheduleForm, hourWords, issueNotice, keepChecked,
-  lastRunWords, ordinal, queueButtons, queuedNotice, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords,
+  lastRunWords, ordinal, queueButtons, queuedNotice, recipientChoices, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords,
   scheduleSavedNotice, sendNotice, zoneWords,
 } from "../src/pages/forge/forgeEmail.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
@@ -138,6 +138,21 @@ test("each schedule's notices and lines are words", () => {
 });
 
 const act = (action, field_name = null, old_value = null, new_value = null) => ({ action, field_name, old_value, new_value });
+
+test("a member whose HESTIA access was turned off is not offered as a recipient, and a schedule naming them says so", () => {
+  const members = [
+    { user_id: "A", full_name: "Avery Rasmussen", email: "avery@example.org", hestia_access: true },
+    { user_id: "S", full_name: "Sage Whitfield", email: "sage@example.org", hestia_access: false },
+    { user_id: "D", full_name: "Dana Gallagher", email: "dana@example.org" },
+  ];
+  assert.deepEqual(recipientChoices(members).map((m) => m.user_id), ["A", "D"],
+    "the API refuses Sage by name if asked; the list does not offer them (an older list that does not say is offered, and the API decides)");
+  assert.equal(recipientsWords([
+    { name: "Avery Rasmussen", still_member: true, hestia_access: true },
+    { name: "Sage Whitfield", still_member: true, hestia_access: false },
+  ]), "Avery Rasmussen and Sage Whitfield (HESTIA access turned off: skipped)");
+  assert.equal(recipientsWords([{ name: "Dana Gallagher", still_member: true }]), "Dana Gallagher", "a card from an older API reads as before");
+});
 
 test("a donor's History says what happened to their acknowledgement", () => {
   assert.equal(describeActivity(act("acknowledgement_queued", "HHF-2026-00012", null, "robin@example.org")),
