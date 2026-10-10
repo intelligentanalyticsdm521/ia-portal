@@ -226,3 +226,11 @@ test("a payment recorded reads as a sentence on the award's History", () => {
   assert.equal(describeActivity(on("payment_restored", "$500.00 on Oct 10, 2026 by Check")),
     "brought back a payment of $500.00 on Oct 10, 2026 by Check");
 });
+
+test("a wide report scrolls inside its card, never the whole page", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReportsPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /<div ref=\{reportTop\} className="min-w-0 scroll-mt-20 space-y-4">/, "the report column may shrink, and is where a picked report scrolls to");
+  assert.match(src, /onClick=\{\(\) => \{ choose\(r\.key, catalogue\); reveal\(\); \}\}/, "picking a report from the list brings it into view");
+  assert.match(src, /overflow-x-auto/, "and its table scrolls inside the card");
+  assert.match(src, /lg:sticky lg:top-20 lg:max-h-\[calc\(100vh-6rem\)\] lg:self-start lg:overflow-y-auto/, "the list stays put on a wide screen");
+});

@@ -12,7 +12,7 @@
  * sentence to show when there is nothing. The older reports send none of
  * that and are drawn as before. The board one-pager is opened from here.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   listReports, runReport, type ReportFilterDef, type ReportResult, type ReportSummary,
@@ -177,6 +177,18 @@ export function ForgeReportsPage() {
     setFilters(initialFilters(list.find((r) => r.key === key)?.filterDefs));
   }, []);
 
+  /* A report picked far down the list opened out of sight, at the top of the
+     page, and the column beside the list stayed blank (found clicking, 10 Oct
+     2026). Picking one now brings its card into view when it is above the
+     screen; the first report on arrival is left where it is. */
+  const reportTop = useRef<HTMLDivElement | null>(null);
+  const reveal = useCallback(() => {
+    requestAnimationFrame(() => {
+      const el = reportTop.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
@@ -259,7 +271,9 @@ export function ForgeReportsPage() {
       )}
     >
       <div className="grid gap-6 lg:grid-cols-[16rem,1fr]">
-        <div className="space-y-4">
+        {/* On a wide screen the list stays put, with its own scroll: picking a
+            report never moves the list under the pointer (10 Oct 2026). */}
+        <div className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
           {/* The board one-pager (stream P, D16): its own printable page. */}
           {programReportsEnabled && (
             <Card title="For the board">
@@ -278,7 +292,7 @@ export function ForgeReportsPage() {
                   <li key={r.key}>
                     <button
                       type="button"
-                      onClick={() => choose(r.key, catalogue)}
+                      onClick={() => { choose(r.key, catalogue); reveal(); }}
                       className={`w-full rounded-lg px-2 py-1.5 text-left text-sm transition ${
                         active === r.key
                           ? 'bg-slate-900 font-medium text-white'
@@ -294,7 +308,10 @@ export function ForgeReportsPage() {
           ))}
         </div>
 
-        <div className="space-y-4">
+        {/* min-w-0: a grid column will not shrink below its content without it,
+            so a wide report pushed the whole page sideways at 1280px instead of
+            scrolling inside its own card (found clicking, 10 Oct 2026). */}
+        <div ref={reportTop} className="min-w-0 scroll-mt-20 space-y-4">
           {activeReport && (
             <Card>
               <h2 className="text-base font-semibold text-slate-900">{activeReport.title}</h2>
