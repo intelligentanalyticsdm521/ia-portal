@@ -82,6 +82,9 @@ export function describeActivity(
         : `changed the board's decision on ${a.field_name} from ${from} to ${to}`;
     case 'review_decided': return to ? `marked this review decided (${to})` : 'marked this review decided';
     case 'review_applied': return to ? `applied the board's decisions to the awards (${to})` : "applied the board's decisions to the awards";
+    /* Payments on assistance (Phase 3, stream P: D14). On the award: the
+       payment in words, "$500.00 on Oct 10, 2026 by Check". */
+    case 'payment_added': return to ? `recorded a payment of ${to}` : 'recorded a payment';
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

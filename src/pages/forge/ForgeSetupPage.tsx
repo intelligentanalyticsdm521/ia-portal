@@ -19,9 +19,10 @@ import { useForgeAccess, useForgeApi, describeError } from './useForge';
 import { shortDate } from './forgeConfig';
 import { checkEin, checkReceiptPrefix } from './forgeOrgRules';
 import { ForgeIntakeSetup } from './ForgeIntakeSetup';
-import { intakeReleased, peopleRecordsEnabled } from './forgeSoftware';
+import { intakeReleased, peopleRecordsEnabled, programReportsEnabled } from './forgeSoftware';
 import { publishOrgFeatures } from './forgeCustomize';
 import { FORM_SWITCHES, switchSavedText, type FormSwitchKey } from './forgePeople';
+import { capChanged, capDraftFrom, capPayload, capSavedText, type CapDraft } from './forgeProgram';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -119,7 +120,13 @@ export function ForgeSetupPage() {
       /* The two form switches save themselves, the moment they are clicked
          (below). Sending them again from here would put back whatever this
          page read when it opened. */
-      const { collect_demographics: _demographics, record_service_units: _units, ...details } = settings;
+      /* ...nor the funder-reports switch, nor the yearly limit, which has its
+         own card and its own Save (stream P). */
+      const {
+        collect_demographics: _demographics, record_service_units: _units, track_funder_reports: _reports,
+        assistance_cap_on: _capOn, assistance_cap_amount: _capAmount, assistance_cap_year: _capYear,
+        assistance_cap_counts: _capCounts, ...details
+      } = settings;
       const r = await withParams((p) => saveOrgSettings(p, details));
       setSettings(r.data);
       setConfigured(true);
@@ -199,6 +206,21 @@ export function ForgeSetupPage() {
             ...cur,
             collect_demographics: saved.collect_demographics,
             record_service_units: saved.record_service_units,
+            track_funder_reports: saved.track_funder_reports,
+          }))}
+        />
+      )}
+
+      {/* The yearly assistance limit (stream P, D13): OFF until turned on here. */}
+      {programReportsEnabled && !loading && (
+        <AssistanceLimitCard
+          settings={settings}
+          onSaved={(saved) => setSettings((cur) => ({
+            ...cur,
+            assistance_cap_on: saved.assistance_cap_on,
+            assistance_cap_amount: saved.assistance_cap_amount,
+            assistance_cap_year: saved.assistance_cap_year,
+            assistance_cap_counts: saved.assistance_cap_counts,
           }))}
         />
       )}
@@ -430,6 +452,94 @@ function FormSwitches({ settings, onSaved }: {
             </div>
           );
         })}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The yearly assistance limit (Phase 3, stream P: D13). OFF by default: no
+ * Assistance form warns until an administrator turns it on here. Its four
+ * settings save together, on their own button, and say what the limit now is.
+ * The defaults are the scope's: $2,500 per client, per calendar year, counting
+ * assistance awarded — MS Moments' own answer changes these, not the code.
+ */
+function AssistanceLimitCard({ settings, onSaved }: {
+  settings: Partial<OrgSettings>;
+  onSaved: (saved: OrgSettings) => void;
+}) {
+  const { withParams } = useForgeApi();
+  const access = useForgeAccess();
+  const canChange = access ? access.can.manage_organisation : true;
+  const [draft, setDraft] = useState<CapDraft>(() => capDraftFrom(settings as Record<string, unknown>));
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; bad: boolean } | null>(null);
+  const edit = (patch: Partial<CapDraft>) => { setDraft((d) => ({ ...d, ...patch })); setSaid(null); };
+  const changed = capChanged(draft, settings as Record<string, unknown>);
+
+  const save = async () => {
+    setBusy(true);
+    setSaid(null);
+    try {
+      const r = await withParams((p) => saveOrgSettings(p, capPayload(draft) as unknown as Partial<OrgSettings>));
+      onSaved(r.data);
+      setDraft(capDraftFrom(r.data as unknown as Record<string, unknown>));
+      setSaid({ text: capSavedText(r.data as unknown as Record<string, unknown>), bad: false });
+    } catch (err) {
+      setSaid({ text: describeError(err, 'the yearly limit'), bad: true });
+      console.error(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const select = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50';
+  return (
+    <Card title="Yearly assistance limit">
+      {!canChange && (
+        <p className="mb-3 text-sm text-slate-600">
+          Only an administrator can change this. If it needs changing, ask an administrator in your organisation.
+        </p>
+      )}
+      <label className="flex items-start gap-3">
+        <input type="checkbox" className="mt-1" checked={draft.on} disabled={!canChange || busy}
+          onChange={(e) => edit({ on: e.target.checked })} />
+        <span>
+          <span className="block text-sm font-medium text-slate-900">Warn when assistance goes past a yearly limit</span>
+          <span className="mt-0.5 block text-sm text-slate-600">
+            The Assistance form shows a warning when an award would take a client past the limit for the year, and
+            Reports lists the clients near, at or over it. It is a warning, never a block.
+          </span>
+        </span>
+      </label>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <Field label="Limit per client" value={draft.amount} onChange={(v) => edit({ amount: v })}
+          hint="Dollars, like 2500.00." />
+        <label>
+          <span className="mb-1 block text-xs font-medium text-slate-600">Over each</span>
+          <select className={select} value={draft.year} disabled={!canChange || busy}
+            onChange={(e) => edit({ year: e.target.value as CapDraft['year'] })}>
+            <option value="calendar">Calendar year (January to December)</option>
+            <option value="fiscal">Fiscal year (set below)</option>
+          </select>
+        </label>
+        <label>
+          <span className="mb-1 block text-xs font-medium text-slate-600">Counting</span>
+          <select className={select} value={draft.counts} disabled={!canChange || busy}
+            onChange={(e) => edit({ counts: e.target.value as CapDraft['counts'] })}>
+            <option value="awarded">Assistance awarded</option>
+            <option value="paid">Payments made</option>
+          </select>
+        </label>
+      </div>
+      <p className="mt-3 text-xs text-slate-500">
+        Every award counts, whatever its status. The limit is per client: HESTIA does not group clients into households yet.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="primary" onClick={save} disabled={!canChange || busy || !changed}>
+          {busy ? 'Saving…' : 'Save the limit'}
+        </Button>
+        {said && <span className={`text-sm ${said.bad ? 'text-red-700' : 'text-emerald-700'}`}>{said.text}</span>}
       </div>
     </Card>
   );

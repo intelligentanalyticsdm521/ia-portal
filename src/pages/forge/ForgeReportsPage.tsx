@@ -4,16 +4,28 @@
  * One page, not fourteen. The API describes each report and which filters it
  * accepts, so this screen renders whatever the backend offers; adding a report
  * server-side makes it appear here with no frontend change.
+ *
+ * Phase 3 stream P (the program reports, scope D12-D16) also describes each
+ * filter (a choice, a date, a list, a county typed in, with its default) and
+ * each column (its heading and whether it is money, a date or a count), and
+ * sends a total line, the sentences that say what was counted, and the one
+ * sentence to show when there is nothing. The older reports send none of
+ * that and are drawn as before. The board one-pager is opened from here.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  listReports, runReport, type ReportResult, type ReportSummary,
+  listReports, runReport, type ReportFilterDef, type ReportResult, type ReportSummary,
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
-import { useForgeApi, describeError } from './useForge';
-import { moneyExact, shortDate } from './forgeConfig';
+import { useForgeApi, useForgeLookups, describeError } from './useForge';
+import { humanizeValue, moneyExact, shortDate } from './forgeConfig';
+import {
+  filtersAtDefaults, initialFilters, isTotalRow, programColumns, programCsvRows, reportCellText, rightAligned, totalCells,
+} from './forgeProgram';
+import { programReportsEnabled, screenRoute } from './forgeSoftware';
 
 /**
  * How to render a column, decided by ORDERED rules rather than one regex.
@@ -95,8 +107,57 @@ const FILTER_LABEL: Record<string, string> = {
   restriction: 'Restriction', stage: 'Stage', lineKind: 'Revenue or expense',
 };
 
+const CONTROL = 'w-44 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900';
+
+/** One program-report filter, drawn by what it is: a choice, a date, one of your lists, or words. */
+function FilterControl({ def, value, onChange, lookups }: {
+  def: ReportFilterDef;
+  value: string;
+  onChange: (v: string) => void;
+  lookups: Record<string, { values: Array<{ id: number; value: string }> }>;
+}) {
+  if (def.type === 'choice') {
+    return (
+      <select className={CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
+        {(def.choices ?? []).map((c) => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
+      </select>
+    );
+  }
+  if (def.type === 'lookup') {
+    const options = lookups[def.lookup ?? '']?.values ?? [];
+    return (
+      <select className={CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{def.emptyLabel ?? 'Any'}</option>
+        {value && !options.some((o) => o.value === value) && <option value={value}>{humanizeValue(value)}</option>}
+        {options.map((o) => <option key={o.id} value={o.value}>{humanizeValue(o.value)}</option>)}
+      </select>
+    );
+  }
+  if (def.type === 'text') return <TypedFilter def={def} value={value} onChange={onChange} />;
+  return (
+    <input className={CONTROL} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+  );
+}
+
+/* Words typed in (a county) run the report once the typing stops, not on
+   every key: each run replaces the table, and a table that reloads under the
+   cursor letter by letter is the screen moving while it is used. */
+function TypedFilter({ def, value, onChange }: { def: ReportFilterDef; value: string; onChange: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); }, [value]);
+  useEffect(() => {
+    if (text === value) return undefined;
+    const t = setTimeout(() => onChange(text), 400);
+    return () => clearTimeout(t);
+  }, [text, value, onChange]);
+  return (
+    <input className={CONTROL} type="text" value={text} placeholder={def.emptyLabel ?? 'Any'} onChange={(e) => setText(e.target.value)} />
+  );
+}
+
 export function ForgeReportsPage() {
   const { ready, withParams } = useForgeApi();
+  const { lookups } = useForgeLookups();
   const [catalogue, setCatalogue] = useState<ReportSummary[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -104,6 +165,17 @@ export function ForgeReportsPage() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* A report that refuses (its feature is off, demographics are not for this
+     role) says why in the report's own card, beside the list it was picked
+     from — not at the top of the page. */
+  const [runError, setRunError] = useState<string | null>(null);
+
+  /* Picking a report sets its filters to that report's defaults in the same
+     step, so it runs once, with the dates and choices the screen shows. */
+  const choose = useCallback((key: string | null, list: ReportSummary[]) => {
+    setActive(key);
+    setFilters(initialFilters(list.find((r) => r.key === key)?.filterDefs));
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -112,23 +184,21 @@ export function ForgeReportsPage() {
       .then((r) => {
         if (cancelled) return;
         setCatalogue(r);
-        setActive((cur) => cur ?? r[0]?.key ?? null);
+        choose(r[0]?.key ?? null, r);
       })
       .catch((err) => { if (!cancelled) setError(describeError(err, 'the report list')); console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [ready, withParams]);
-
-  useEffect(() => { setFilters({}); }, [active]);
+  }, [ready, withParams, choose]);
 
   useEffect(() => {
     if (!ready || !active) return;
     let cancelled = false;
     setRunning(true);
-    setError(null);
+    setRunError(null);
     withParams((p) => runReport(p, active, filters))
       .then((r) => { if (!cancelled) setResult(r); })
-      .catch((err) => { if (!cancelled) { setError(describeError(err, 'this report')); setResult(null); } console.error(err); })
+      .catch((err) => { if (!cancelled) { setRunError(describeError(err, 'this report')); setResult(null); } console.error(err); })
       .finally(() => { if (!cancelled) setRunning(false); });
     return () => { cancelled = true; };
   }, [ready, withParams, active, filters]);
@@ -142,6 +212,8 @@ export function ForgeReportsPage() {
     return [...out.entries()];
   }, [catalogue]);
 
+  const program = programColumns(result);
+
   /* Built in the browser from what is already on screen, so what a board member
      receives is exactly what the staff member saw — the same column names, the
      same formatting, and no tenant_id, which the table hides.
@@ -152,6 +224,11 @@ export function ForgeReportsPage() {
      organization, so it was the worst place to keep those three. */
   const exportCsv = useCallback(async () => {
     if (!result) return;
+    if (programColumns(result)) {
+      const { columns, rows } = programCsvRows(result);
+      downloadCsv(csvFilename(result.title), toCsvText(columns, rows, (row, col) => row[col.key] ?? ''));
+      return;
+    }
     const columns = result.columns
       .filter((c) => c !== 'tenant_id')
       .map((c) => ({ key: c, label: humanize(c) }));
@@ -162,6 +239,8 @@ export function ForgeReportsPage() {
   }, [result]);
 
   const activeReport = catalogue.find((r) => r.key === active);
+  const defs = activeReport?.filterDefs;
+  const totals = result ? totalCells(result) : null;
 
   return (
     <ForgeLayout
@@ -181,6 +260,17 @@ export function ForgeReportsPage() {
     >
       <div className="grid gap-6 lg:grid-cols-[16rem,1fr]">
         <div className="space-y-4">
+          {/* The board one-pager (stream P, D16): its own printable page. */}
+          {programReportsEnabled && (
+            <Card title="For the board">
+              <Link
+                to={screenRoute('hestia', 'board-summary')}
+                className="block rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Board summary (one page, printable)
+              </Link>
+            </Card>
+          )}
           {grouped.map(([group, reports]) => (
             <Card key={group} title={group}>
               <ul className="-mx-2 space-y-0.5">
@@ -188,7 +278,7 @@ export function ForgeReportsPage() {
                   <li key={r.key}>
                     <button
                       type="button"
-                      onClick={() => setActive(r.key)}
+                      onClick={() => choose(r.key, catalogue)}
                       className={`w-full rounded-lg px-2 py-1.5 text-left text-sm transition ${
                         active === r.key
                           ? 'bg-slate-900 font-medium text-white'
@@ -210,7 +300,24 @@ export function ForgeReportsPage() {
               <h2 className="text-base font-semibold text-slate-900">{activeReport.title}</h2>
               <p className="mt-1 text-sm text-slate-600">{activeReport.description}</p>
 
-              {activeReport.filters.length > 0 && (
+              {defs && defs.length > 0 ? (
+                <div className="mt-4 flex flex-wrap items-end gap-3">
+                  {defs.map((d) => (
+                    <label key={d.key} className="text-xs font-medium text-slate-600">
+                      <span className="mb-1 block">{d.label}</span>
+                      <FilterControl
+                        def={d}
+                        value={filters[d.key] ?? ''}
+                        lookups={lookups}
+                        onChange={(v) => setFilters((cur) => ({ ...cur, [d.key]: v }))}
+                      />
+                    </label>
+                  ))}
+                  {!filtersAtDefaults(defs, filters) && (
+                    <Button onClick={() => setFilters(initialFilters(defs))}>Back to the defaults</Button>
+                  )}
+                </div>
+              ) : activeReport.filters.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-end gap-3">
                   {activeReport.filters.map((f) => (
                     <label key={f} className="text-xs font-medium text-slate-600">
@@ -232,7 +339,8 @@ export function ForgeReportsPage() {
           )}
 
           <Card
-            title={result ? `${result.rowCount.toLocaleString()} row${result.rowCount === 1 ? '' : 's'}` : undefined}
+            /* A count only when there are rows: an empty report says so once, below. */
+            title={result && result.rowCount > 0 ? `${result.rowCount.toLocaleString()} row${result.rowCount === 1 ? '' : 's'}` : undefined}
             action={result ? (
               <span className="text-xs text-slate-500">
                 Generated {new Date(result.generatedAt).toLocaleString()}
@@ -247,42 +355,77 @@ export function ForgeReportsPage() {
             )}
             {running ? (
               <div className="py-8 text-center text-sm text-slate-500">Running…</div>
+            ) : runError ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{runError}</div>
             ) : !result || result.data.length === 0 ? (
-              <EmptyState>No rows for this report yet.</EmptyState>
+              <EmptyState>{result?.emptyMessage ?? 'No rows for this report yet.'}</EmptyState>
             ) : (
-              <div className="-mx-5 overflow-x-auto px-5">
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                      {result.columns.filter((c) => c !== 'tenant_id').map((c) => (
-                        <th
-                          key={c}
-                          className={`whitespace-nowrap py-2 pr-4 font-semibold ${
-                            numeric(c, result.data) ? 'text-right' : ''
-                          }`}
-                        >
-                          {humanize(c)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {result.data.map((row, i) => (
-                      <tr key={i} className="hover:bg-slate-50">
-                        {result.columns.filter((c) => c !== 'tenant_id').map((c) => (
-                          <td
+              <>
+                {(result.summary ?? []).map((s) => (
+                  <p key={s} className="mb-3 text-sm text-slate-700">{s}</p>
+                ))}
+                <div className="-mx-5 overflow-x-auto px-5">
+                  <table className="min-w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                        {program ? program.map((c) => (
+                          <th key={c.key} className={`whitespace-nowrap py-2 pr-4 font-semibold ${rightAligned(c.kind) ? 'text-right' : ''}`}>
+                            {c.label}
+                          </th>
+                        )) : result.columns.filter((c) => c !== 'tenant_id').map((c) => (
+                          <th
                             key={c}
-                            className={`whitespace-nowrap py-2 pr-4 text-slate-700 ${
-                              numeric(c, result.data) ? 'text-right tabular-nums' : ''
+                            className={`whitespace-nowrap py-2 pr-4 font-semibold ${
+                              numeric(c, result.data) ? 'text-right' : ''
                             }`}
                           >
-                            {renderCell(c, row[c])}
-                          </td>
+                            {humanize(c)}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {result.data.map((row, i) => (
+                        <tr key={i} className={`hover:bg-slate-50 ${program && isTotalRow(row) ? 'font-semibold' : ''}`}>
+                          {program ? program.map((c) => (
+                            <td key={c.key} className={`whitespace-nowrap py-2 pr-4 text-slate-700 ${rightAligned(c.kind) ? 'text-right tabular-nums' : ''}`}>
+                              {reportCellText(c.kind, row[c.key]) || <span className="text-slate-400">—</span>}
+                            </td>
+                          )) : result.columns.filter((c) => c !== 'tenant_id').map((c) => (
+                            <td
+                              key={c}
+                              className={`whitespace-nowrap py-2 pr-4 text-slate-700 ${
+                                numeric(c, result.data) ? 'text-right tabular-nums' : ''
+                              }`}
+                            >
+                              {renderCell(c, row[c])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                    {program && totals && (
+                      <tfoot>
+                        <tr className="border-t-2 border-slate-300 font-semibold text-slate-900">
+                          {program.map((c, i) => (
+                            <td key={c.key} className={`whitespace-nowrap py-2 pr-4 ${rightAligned(c.kind) ? 'text-right tabular-nums' : ''}`}>
+                              {totals[i]}
+                            </td>
+                          ))}
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+              </>
+            )}
+            {/* What was counted, and what was not: the status basis of every money total among it. */}
+            {!running && !runError && result?.basis && result.basis.length > 0 && (
+              <div className="mt-4 border-t border-slate-100 pt-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">How this is counted</h3>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
+                  {result.basis.map((b) => <li key={b}>{b}</li>)}
+                </ul>
               </div>
             )}
           </Card>

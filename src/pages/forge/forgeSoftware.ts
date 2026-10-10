@@ -20,7 +20,8 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'board_review' | 'entity' | 'intake';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'board_review' | 'entity' | 'intake'
+  | 'board_summary';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -115,6 +116,10 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       // Obligations and reporting.
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
       { path: 'reports', label: 'Reports', kind: 'reports', unreleased: true },
+      /* The board one-pager (Phase 3, stream P: D16): a printable page, opened
+         from Reports — not a menu item of its own, so the release adds nothing
+         to any organisation's menu. Needs forge-api's /board-summary. */
+      { path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true },
       { path: 'setup', label: 'Organization Setup', kind: 'setup', unreleased: true },
       /* Who can do what (Phase 3, D1/D2). Needs forge-api's roles routes and
          migrations 010-011, which are not on production, so it rides the
@@ -168,6 +173,14 @@ export const peopleRecordsEnabled = PHASE2_ON;
   * nav. After it, each is still OFF for an organisation until one of its
   * administrators turns it on. */
 export const recordsEnabled = PHASE2_ON;
+/** Phase 3 stream P: the program reports' filters and totals, the board
+  * one-pager, an award's Payments tab, the yearly-limit warning on the
+  * Assistance form and "Report sent" on Funding Applications. forge-api
+  * routes and migrations 025-027, not on production; each is still OFF for an
+  * organisation (Payments on assistance under Customize; the yearly limit and
+  * Track funder reports sent on Organization Setup) until an administrator
+  * turns it on. One name, so the release can split it with a one-line change. */
+export const programReportsEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 /** Intake (Phase 3, D6): its API ships with Phase 2's, so the Portal never asks for it before then. */

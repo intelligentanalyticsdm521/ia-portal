@@ -54,11 +54,12 @@ const formKeys = (cfg) => cfg.fields.filter((f) => f.inForm).map((f) => f.key);
 
 test("the switches are on only when the organisation's settings say true", () => {
   assert.deepEqual(featuresFromSettings(null), FEATURES_OFF);
-  assert.deepEqual(featuresFromSettings({}), { demographics: false, units: false });
-  assert.deepEqual(featuresFromSettings({ collect_demographics: true }), { demographics: true, units: false });
+  /* funder_reports: stream P's "Track funder reports sent" (D15), the third switch. */
+  assert.deepEqual(featuresFromSettings({}), { demographics: false, units: false, funder_reports: false });
+  assert.deepEqual(featuresFromSettings({ collect_demographics: true }), { demographics: true, units: false, funder_reports: false });
   assert.deepEqual(featuresFromSettings({ collect_demographics: 1, record_service_units: "true" }), FEATURES_OFF,
     "anything but a plain true is off");
-  assert.deepEqual(featuresFromSettings({ record_service_units: true }), { demographics: false, units: true });
+  assert.deepEqual(featuresFromSettings({ record_service_units: true }), { demographics: false, units: true, funder_reports: false });
 });
 
 test("with both switches OFF the form is exactly as before", () => {
@@ -148,7 +149,7 @@ test("Needs review asks the list for exactly the flagged rows, and marks them", 
 });
 
 test("the two switches say what they do, and what saving did", () => {
-  assert.deepEqual(FORM_SWITCHES.map((s) => s.label), ["Collect demographics", "Record units of service"]);
+  assert.deepEqual(FORM_SWITCHES.map((s) => s.label), ["Collect demographics", "Record units of service", "Track funder reports sent"]);
   assert.match(FORM_SWITCHES[0].help, /Board members and read-only members never see them/);
   assert.match(switchSavedText("collect_demographics", true), /^Saved\. The client form now asks for demographics/);
   assert.match(switchSavedText("collect_demographics", false), /Anything already recorded is kept/);
@@ -212,8 +213,8 @@ test("the screens are wired to the switches, the release and the review filter",
   assert.match(block("people"), /reviewFilter: 'Needs review'/);
   assert.doesNotMatch(block("services"), /reviewFilter:/, "Services' review queue was taken out on 27 Sep");
   const setup = read("src/pages/forge/ForgeSetupPage.tsx");
-  assert.match(setup, /const \{ collect_demographics: _demographics, record_service_units: _units, \.\.\.details \} = settings;/,
-    "the page's Save never writes back a switch it read when it opened");
+  assert.match(setup, /const \{\s*collect_demographics: _demographics, record_service_units: _units, track_funder_reports: _reports,[\s\S]*?\.\.\.details\s*\} = settings;/,
+    "the page's Save never writes back a switch it read when it opened (stream P's funder-reports switch and limit too)");
   const overview = read("src/pages/forge/ForgeOverviewPage.tsx");
   assert.match(overview, /to=\{`\$\{R\('people'\)\}\?needs_review=1`\}/, "People to review opens exactly those rows");
 });
@@ -265,7 +266,7 @@ test("the real configuration tags the Hours tab, the Hours column and the Outcom
   assert.match(cfg, /summarize: \(rows\) => hoursSummary\(rows\), release: 'people',\s*feature: 'volunteer_hours',/);
   assert.match(cfg, /f\('hours_total', 'Hours', 'number', \{ inForm: false, release: 'people', feature: 'volunteer_hours' \}\)/);
   const custom = read("src/pages/forge/forgeCustomize.ts");
-  assert.match(custom, /\(\) => \(\{ \.\.\.forms, volunteer_hours: hoursOn, outcomes: outcomesOn \}\)/);
+  assert.match(custom, /\(\) => \(\{ \.\.\.forms, volunteer_hours: hoursOn, outcomes: outcomesOn, assistance_payments: paymentsOn \}\)/);
   assert.match(custom, /const hoursOn = featureOn\(admin, 'volunteer_hours'\);/);
   assert.match(custom, /const outcomesOn = featureOn\(admin, 'outcomes'\);/);
   const overview = read("src/pages/forge/ForgeOverviewPage.tsx");
