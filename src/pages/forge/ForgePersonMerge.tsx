@@ -115,6 +115,7 @@ export function ForgePersonMerge({
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">The other record</span>
               <ForgeEntityPicker
                 entity="people"
+                excludeId={personId}
                 value={otherId ?? ''}
                 onChange={(v) => { const n = Number(v); setOtherId(Number.isFinite(n) && n > 0 ? n : null); setErr(null); }}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm"

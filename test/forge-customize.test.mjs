@@ -267,3 +267,12 @@ test('"My clients" follows a renamed record type', () => {
   assert.equal(relabelConfig(withMine.clients, withMine, acronym).mineFilter, "My TANF families", "an acronym keeps its capitals");
   assert.equal(relabelConfig(withMine.clients, withMine, {}).mineFilter, "My clients", "no rename, no change");
 });
+
+test("the merge picker tells look-alikes apart and never offers the record you are on", () => {
+  const cfg = read("src/pages/forge/forgeConfig.ts");
+  assert.match(cfg, /pickerSubtitle: \['email', 'phone', 'city', 'person_id'\]/, "people show email, phone, town and the record number");
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /k === cfg\.pk \? `#\$\{String\(v\)\}`/, "the record number reads #20613");
+  assert.match(picker, /rows\.filter\(\(r\) => String\(r\[cfg\.pk\]\) !== String\(excludeId\)\)/);
+  assert.match(read("src/pages/forge/ForgePersonMerge.tsx"), /excludeId=\{personId\}/);
+});

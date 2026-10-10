@@ -338,6 +338,11 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'full_name',
     related: [{ entity: 'donations', foreignKey: 'person_id', title: 'Donations' }, { entity: 'pledges', foreignKey: 'person_id', title: 'Pledges' }],
     detailRoute: (id) => `${screenRoute('hestia', 'people')}?record=${id}`,
+    /* Three people called Wren Mergetest were three identical lines in the
+       merge picker, the one screen whose whole job is telling look-alikes
+       apart (click test, 2026-10-10). The record number tells apart even two
+       with no email, phone or town. */
+    pickerSubtitle: ['email', 'phone', 'city', 'person_id'],
     fields: [
       f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
       f('organization', 'Organization'),

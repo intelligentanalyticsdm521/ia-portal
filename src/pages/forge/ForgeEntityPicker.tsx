@@ -36,8 +36,12 @@ import { useForgeApi } from './useForge';
 type Row = Record<string, unknown>;
 
 export function ForgeEntityPicker({
-  entity, value, onChange, className,
-}: { entity: EntityKey; value: unknown; onChange: (v: unknown) => void; className?: string }) {
+  entity, value, onChange, className, excludeId,
+}: {
+  entity: EntityKey; value: unknown; onChange: (v: unknown) => void; className?: string;
+  /** A record not to offer — the merge dialog's own record, which cannot be merged with itself. */
+  excludeId?: unknown;
+}) {
   /* In the organisation's own words (Phase 3, D4). */
   const cfg = useEntityConfig(entity);
   const { ready, withParams } = useForgeApi();
@@ -121,7 +125,8 @@ export function ForgeEntityPicker({
     .map((k) => {
       const f = cfg.fields.find((x) => x.key === k);
       const v = f ? cellValue(r, f) : r[k];
-      return v == null || v === '' || v === '—' ? null : String(v);
+      if (v == null || v === '' || v === '—') return null;
+      return k === cfg.pk ? `#${String(v)}` : String(v);
     })
     .filter(Boolean)
     .join(' · ');
@@ -134,7 +139,7 @@ export function ForgeEntityPicker({
      again here would re-introduce the same bug in miniature: the API searches
      more fields than the display label, so a row matched on city or contact
      would be dropped for not containing the typed text in its NAME. */
-  const matches = rows;
+  const matches = excludeId == null ? rows : rows.filter((r) => String(r[cfg.pk]) !== String(excludeId));
 
   return (
     <div ref={boxRef} className="relative">
