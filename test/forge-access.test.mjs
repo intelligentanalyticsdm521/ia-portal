@@ -226,3 +226,22 @@ test("the role picker offers four roles in plain words, and not volunteer", () =
     assert.doesNotMatch(ROLE_HELP[r], CODE_WORDS);
   }
 });
+
+test("a staff member who sees only their clients is told the tiles count the whole organisation", async () => {
+  const { summaryScopeNote } = await import("../src/pages/forge/forgeAccess.ts");
+  assert.equal(summaryScopeNote({ restrictedToAssigned: true }, true), "These counts are for the whole organisation, not only your clients.");
+  assert.equal(summaryScopeNote({ restrictedToAssigned: false }, true), null, "everyone else sees the tiles as they are");
+  assert.equal(summaryScopeNote({ restrictedToAssigned: true }, false), null, "no tiles, no line");
+  assert.equal(summaryScopeNote(null, true), null);
+});
+
+test("a restricted staff member's new client form opens assigned to them", async () => {
+  const { newRecordInitial } = await import("../src/pages/forge/forgeAccess.ts");
+  const fields = [{ key: "full_name" }, { key: "assigned_user_id" }];
+  assert.deepEqual(newRecordInitial({ restrictedToAssigned: true, userId: "3771ffe9-465f-42cf-868f-ab5f713bebff" }, fields),
+    { assigned_user_id: "3771FFE9-465F-42CF-868F-AB5F713BEBFF" }, "upper case, as the member list's values are");
+  assert.equal(newRecordInitial({ restrictedToAssigned: false, userId: "x" }, fields), undefined);
+  assert.equal(newRecordInitial({ restrictedToAssigned: true, userId: "x" }, [{ key: "full_name" }]), undefined, "a record with no Assigned to");
+  const page = (await import("node:fs")).readFileSync("src/pages/forge/ForgeEntityPage.tsx", "utf8");
+  assert.match(page, /initial=\{editing \? undefined : newRecordInitial\(access, cfg\.fields\)\}/);
+});

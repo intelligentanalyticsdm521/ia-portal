@@ -54,6 +54,31 @@ export function caseloadNotice(a: MyAccess | null, isClientRecord: boolean): str
   return 'You see the clients assigned to you, and their records. An administrator can assign you more.';
 }
 
+/**
+ * The headline tiles count the whole organisation on purpose (they are the
+ * screen's identity). For a staff member who sees only their own clients they
+ * sat beside "1 client" reading "People served 23" (click test, 2026-10-10),
+ * so the screen says whose numbers they are.
+ */
+export function summaryScopeNote(a: MyAccess | null, hasSummary: boolean): string | null {
+  if (!a?.restrictedToAssigned || !hasSummary) return null;
+  return 'These counts are for the whole organisation, not only your clients.';
+}
+
+/**
+ * A new client made by a staff member who sees only their own clients is
+ * assigned to them by the API, or they would lose it on save. The form used
+ * to open on "Unassigned" and save as theirs (click test, 2026-10-10); it now
+ * opens on what will be saved.
+ */
+export function newRecordInitial(
+  a: MyAccess | null, fields: Array<{ key: string }>,
+): Record<string, unknown> | undefined {
+  if (!a?.restrictedToAssigned || !a.userId) return undefined;
+  if (!fields.some((f) => f.key === 'assigned_user_id')) return undefined;
+  return { assigned_user_id: String(a.userId).toUpperCase() };
+}
+
 /** "My clients" is a filter on the list and the export alike. */
 export function withMine<T extends Record<string, unknown>>(query: T, mine: boolean): T & { mine?: number } {
   return mine ? { ...query, mine: 1 } : query;

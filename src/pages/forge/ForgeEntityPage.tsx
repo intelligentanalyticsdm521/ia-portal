@@ -24,7 +24,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { ForgeRecordModal } from './ForgeRecordModal';
 import { ForgeMemberPicker } from './ForgeMemberPicker';
 import {
-  caseloadNotice, importAllowed, viewOnlyNotice, withMine, writeAllowed,
+  caseloadNotice, importAllowed, newRecordInitial, summaryScopeNote, viewOnlyNotice, withMine, writeAllowed,
 } from './forgeAccess';
 import { describeError, useDebounced, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
@@ -417,6 +417,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           })}
         </div>
       )}
+      {summaryScopeNote(access, Boolean(result?.summary?.tiles.length)) && (
+        <p className="-mt-2 text-xs text-slate-500">{summaryScopeNote(access, true)}</p>
+      )}
 
       {notice && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -605,6 +608,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           key={editing ? `edit-${String(editing[cfg.pk])}` : 'new'}
           cfg={cfg}
           row={editing}
+          initial={editing ? undefined : newRecordInitial(access, cfg.fields)}
           lookups={lookups}
           onCancel={() => { setCreating(false); setEditing(null); }}
           onSave={save}
