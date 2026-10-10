@@ -1,0 +1,154 @@
+// HESTIA roles in the Portal (Phase 3, scope D1 and D2), 2026-10-10.
+//
+// forge-api ENFORCES who can do what; the Portal only mirrors it. What is
+// pinned here is the mirroring that would mislead a person if it were wrong:
+//
+//   the refusal's own words   when the API says "Your role (Board member) can
+//                             look at records but not change them…", the screen
+//                             shows THAT, not "You do not have access to this
+//                             client." — and the sentence survives the trip
+//                             through request()
+//   today's behaviour first   while the role is unknown, buttons stay as they
+//                             are today: every member without a role is an
+//                             administrator, and the API is the gate anyway
+//   a name, never an id       "Assigned to" never shows a 36-character id
+//   "My clients"              is a filter on the list and the export alike
+//
+// The React screens (Roles, the list, the record) are covered by tsc and by a
+// click-through in the browser pane, not here.
+//
+// MUTATION-TESTED (each broken on purpose; the assertion that caught it):
+//   describeForgeError ignores userMessage      -> "a refusal is shown in the API's own words"
+//   request() stops reading `message`            -> "the sentence survives the trip through request()"
+//   writeAllowed(null) -> false                  -> "while the role is unknown, nothing changes"
+//   memberCell returns the raw id                -> "Assigned to shows a name, never an id"
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import {
+  caseloadNotice, describeForgeError, importAllowed, manageAccessAllowed, memberCell,
+  ROLE_HELP, ROLE_ORDER, viewOnlyNotice, withMine, writeAllowed,
+} from "../src/pages/forge/forgeAccess.ts";
+import {
+  ForgeApiError, getMyAccess, saveAccessSettings, setUserRole,
+} from "../src/lib/forgeApi.ts";
+
+const access = (role, extra = {}) => {
+  const can = {
+    admin: { write: true, import: true, manage_access: true },
+    staff: { write: true, import: true, manage_access: false },
+    board: { write: false, import: false, manage_access: false, record_board_decision: true },
+    read_only: { write: false, import: false, manage_access: false },
+  }[role];
+  const labels = { admin: "Administrator", staff: "Staff", board: "Board member", read_only: "Read only" };
+  return {
+    role, roleLabel: labels[role], roleSource: "assigned", roleSourceLabel: null,
+    can: { self: true, read: true, manage_organisation: role === "admin", record_board_decision: false, see_sensitive: false, ...can },
+    restrictedToAssigned: false, userId: "U1", ...extra,
+  };
+};
+
+/** Nothing a person reads may be a code. */
+const CODE_WORDS = /not_permitted|read_only|manage_access|tenant|\b403\b|undefined|null/;
+
+test("a refusal is shown in the API's own words", () => {
+  const said = "Your role (Board member) can look at records but not change them. If this needs changing, ask a staff member or an administrator.";
+  assert.equal(describeForgeError(new ForgeApiError(403, "not_permitted", said), "this client"), said);
+  // No sentence from the API: the generic words, as before.
+  assert.equal(describeForgeError(new ForgeApiError(403, "not_permitted"), "this client"), "You do not have access to this client.");
+  assert.equal(describeForgeError(new ForgeApiError(404, "not_found"), "this client"), "this client was not found.");
+  assert.equal(describeForgeError(new Error("boom"), "this client"), "Unable to load this client.");
+});
+
+const realFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = realFetch; });
+const P = { baseUrl: "http://api.test", bearerToken: "t", tenantId: "T" };
+
+test("the sentence survives the trip through request()", async () => {
+  const said = "Only an administrator can change who can do what. Ask an administrator in your organisation.";
+  globalThis.fetch = async () => ({ ok: false, status: 403, statusText: "Forbidden",
+    json: async () => ({ error: "not_permitted", capability: "manage_access", message: said }) });
+  await assert.rejects(setUserRole(P, "U2", "staff"), (err) => {
+    assert.ok(err instanceof ForgeApiError);
+    assert.equal(err.status, 403);
+    assert.equal(err.userMessage, said);
+    assert.equal(describeForgeError(err, "this role"), said);
+    return true;
+  });
+  // An error body with no sentence leaves userMessage empty, never "undefined".
+  globalThis.fetch = async () => ({ ok: false, status: 500, statusText: "Server Error", json: async () => ({ error: "internal_error" }) });
+  await assert.rejects(getMyAccess(P), (err) => err.userMessage === null);
+});
+
+test("the role calls go where the API expects them", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
+    return { ok: true, json: async () => ({ data: {} }) };
+  };
+  await getMyAccess(P);
+  await setUserRole(P, "AB-12", "board");
+  await saveAccessSettings(P, { restrict_staff_to_assigned: true });
+  assert.deepEqual(calls, [
+    { url: "http://api.test/forge/me/access", method: "GET", body: undefined },
+    { url: "http://api.test/forge/access/users/AB-12", method: "PUT", body: { role: "board" } },
+    { url: "http://api.test/forge/access/settings", method: "PUT", body: { restrict_staff_to_assigned: true } },
+  ]);
+});
+
+test("while the role is unknown, nothing changes", () => {
+  assert.equal(writeAllowed(null), true);
+  assert.equal(importAllowed(null), true);
+  assert.equal(viewOnlyNotice(null), null);
+  assert.equal(manageAccessAllowed(null), false, "but the Roles screen does not open on a guess");
+});
+
+test("board and read-only are not offered writes, and are told why in words", () => {
+  for (const role of ["board", "read_only"]) {
+    const a = access(role);
+    assert.equal(writeAllowed(a), false);
+    assert.equal(importAllowed(a), false);
+    const n = viewOnlyNotice(a);
+    assert.match(n, new RegExp(a.roleLabel));
+    assert.match(n, /\bask\b/);
+    assert.doesNotMatch(n, CODE_WORDS);
+  }
+  for (const role of ["admin", "staff"]) {
+    assert.equal(writeAllowed(access(role)), true);
+    assert.equal(viewOnlyNotice(access(role)), null);
+  }
+  assert.equal(manageAccessAllowed(access("admin")), true);
+  assert.equal(manageAccessAllowed(access("staff")), false);
+});
+
+test("the caseload notice appears only on client records, only when the limit is on", () => {
+  const limited = access("staff", { restrictedToAssigned: true });
+  assert.match(caseloadNotice(limited, true), /assigned to you/);
+  assert.equal(caseloadNotice(limited, false), null, "providers are nobody's caseload");
+  assert.equal(caseloadNotice(access("staff"), true), null);
+});
+
+test("My clients is the same filter on the list and the export", () => {
+  const base = { q: "Ann", page: 2 };
+  assert.deepEqual(withMine(base, true), { q: "Ann", page: 2, mine: 1 });
+  assert.deepEqual(withMine(base, false), base);
+  assert.equal("mine" in withMine(base, false), false);
+});
+
+test("Assigned to shows a name, never an id", () => {
+  const id = "3771FFE9-465F-42CF-868F-AB5F713BEBFF";
+  assert.equal(memberCell({ a: id, a_name: "Hayden Thorne" }, "a", "a_name"), "Hayden Thorne");
+  assert.equal(memberCell({ a: null }, "a", "a_name"), "Unassigned");
+  assert.equal(memberCell({ a: "" }, "a", "a_name"), "Unassigned");
+  const gone = memberCell({ a: id, a_name: null }, "a", "a_name");
+  assert.notEqual(gone, id);
+  assert.doesNotMatch(gone, /[0-9A-F]{8}-/i);
+  assert.match(gone, /no longer in your organisation/);
+});
+
+test("the role picker offers four roles in plain words, and not volunteer", () => {
+  assert.deepEqual(ROLE_ORDER, ["admin", "staff", "board", "read_only"]);
+  for (const r of ROLE_ORDER) {
+    assert.ok(ROLE_HELP[r] && ROLE_HELP[r].length > 15);
+    assert.doesNotMatch(ROLE_HELP[r], CODE_WORDS);
+  }
+});

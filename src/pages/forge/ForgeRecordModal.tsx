@@ -33,7 +33,8 @@ import { FORGE_ENTITIES, cellValue, humanizeValue, shortDate } from './forgeConf
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { EntityForm } from './ForgeEntityPage';
-import { describeError, useForgeApi, useForgeLookups } from './useForge';
+import { describeError, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
+import { viewOnlyNotice, writeAllowed } from './forgeAccess';
 
 type Row = Record<string, unknown>;
 
@@ -49,6 +50,12 @@ export function ForgeRecordModal({
   const cfg = FORGE_ENTITIES[entity];
   const { ready, withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
+  /* Board and read-only members open the same record and see the same tabs;
+     what they are not offered is Edit, Archive, New and Add note — which the
+     API refuses them anyway (Phase 3). */
+  const access = useForgeAccess();
+  const canWrite = writeAllowed(access);
+  const readOnlyNote = viewOnlyNotice(access);
 
   const [row, setRow] = useState<Row | null>(null);
   const [related, setRelated] = useState<Record<string, Row[]>>({});
@@ -229,7 +236,7 @@ export function ForgeRecordModal({
         subtitle={row && Boolean(row.is_archived) ? 'Archived' : undefined}
         size="info"
         z={60}
-        headerActions={
+        headerActions={canWrite ? (
           <>
             <button
               type="button"
@@ -249,7 +256,7 @@ export function ForgeRecordModal({
               </button>
             )}
           </>
-        }
+        ) : undefined}
       >
         {/* Tabs — same shape as the platform's .ptab row, written in Tailwind
             so this modal doesn't inherit ARION's page-level design system.
@@ -279,6 +286,9 @@ export function ForgeRecordModal({
         {/* Body */}
         <div className="px-6 py-5">
           {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          {readOnlyNote && !loading && (
+            <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{readOnlyNote}</div>
+          )}
           {loading ? (
             <div className="py-10 text-center text-sm text-slate-500">Loading {cfg.singular.toLowerCase()}…</div>
           ) : !row ? (
@@ -287,7 +297,7 @@ export function ForgeRecordModal({
             <>
               {tab === 'overview' && (
                 <>
-                  {Boolean(row.needs_review) && (
+                  {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner
                       reason={row.review_reason as string | null}
                       entity={entity}
@@ -336,9 +346,11 @@ export function ForgeRecordModal({
                         onExport={() => exportChild(def)}
                         onError={setError}
                       />
-                      <Button onClick={() => setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId } })}>
-                        New {rcfg.singular}
-                      </Button>
+                      {canWrite && (
+                        <Button onClick={() => setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId } })}>
+                          New {rcfg.singular}
+                        </Button>
+                      )}
                     </div>
                     {rows.length === 0 ? <EmptyState>No {def.title.toLowerCase()} recorded.</EmptyState> : (
                       /* The TABLE scrolls sideways, not the modal body. Without
@@ -351,13 +363,13 @@ export function ForgeRecordModal({
                           <thead>
                             <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                               {cols.map((f) => <th key={f.key} className="whitespace-nowrap py-2 pr-4 font-semibold">{f.label}</th>)}
-                              <th className="py-2 pr-2 text-right font-semibold">Actions</th>
+                              {canWrite && <th className="py-2 pr-2 text-right font-semibold">Actions</th>}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {rows.map((r) => (
-                              <tr key={String(r[rcfg.pk])} className="cursor-pointer hover:bg-slate-50"
-                                  onClick={(e) => { if (!(e.target as HTMLElement).closest('button,a')) setEditingChild({ entity: def.entity, row: r }); }}>
+                              <tr key={String(r[rcfg.pk])} className={canWrite ? 'cursor-pointer hover:bg-slate-50' : ''}
+                                  onClick={(e) => { if (canWrite && !(e.target as HTMLElement).closest('button,a')) setEditingChild({ entity: def.entity, row: r }); }}>
                                 {cols.map((f) => (
                                   <td key={f.key} className="whitespace-nowrap py-2 pr-4 text-slate-700">
                                     {f.type === 'lookup' && f.lookup?.includes('status') && r[f.key]
@@ -365,9 +377,11 @@ export function ForgeRecordModal({
                                       : cellValue(r, f)}
                                   </td>
                                 ))}
-                                <td className="whitespace-nowrap py-2 pr-2 text-right">
-                                  <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>
-                                </td>
+                                {canWrite && (
+                                  <td className="whitespace-nowrap py-2 pr-2 text-right">
+                                    <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>
+                                  </td>
+                                )}
                               </tr>
                             ))}
                           </tbody>
@@ -380,7 +394,7 @@ export function ForgeRecordModal({
 
               {tab === 'notes' && (
                 <>
-                  <div className="mb-4 flex gap-2">
+                  {canWrite && <div className="mb-4 flex gap-2">
                     <input
                       className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
                       placeholder="Add a note…"
@@ -388,7 +402,7 @@ export function ForgeRecordModal({
                       onChange={(e) => setNoteText(e.target.value)}
                     />
                     <Button variant="primary" onClick={submitNote} disabled={!noteText.trim()}>Add note</Button>
-                  </div>
+                  </div>}
                   {notes.length === 0 ? <EmptyState>No notes yet.</EmptyState> : (
                     <ul className="space-y-3">
                       {notes.map((n) => (
@@ -405,15 +419,21 @@ export function ForgeRecordModal({
               {tab === 'history' && (
                 activity.length === 0 ? <EmptyState>No changes recorded yet.</EmptyState> : (
                   <ul className="space-y-2 text-sm">
-                    {activity.map((a) => (
-                      <li key={a.activity_id} className="flex flex-wrap gap-x-2 text-slate-600">
-                        <span className="text-slate-400">{new Date(a.occurred_at).toLocaleString()}</span>
-                        <span className="font-medium text-slate-800">{a.actor ?? 'system'}</span>
-                        <span>{a.action}{a.field_name ? ` ${a.field_name}` : ''}</span>
-                        {a.old_value !== null && <span className="text-slate-400">from {a.old_value}</span>}
-                        {a.new_value !== null && <span>to {a.new_value}</span>}
-                      </li>
-                    ))}
+                    {activity.map((a) => {
+                      /* "Assigned to" is stored as a person's id; the history
+                         says who changed it and when, never the ids. */
+                      const fdef = cfg.fields.find((f) => f.key === a.field_name);
+                      const idValued = fdef?.type === 'member';
+                      return (
+                        <li key={a.activity_id} className="flex flex-wrap gap-x-2 text-slate-600">
+                          <span className="text-slate-400">{new Date(a.occurred_at).toLocaleString()}</span>
+                          <span className="font-medium text-slate-800">{a.actor ?? 'system'}</span>
+                          <span>{a.action}{a.field_name ? ` ${fdef ? fdef.label : a.field_name}` : ''}</span>
+                          {!idValued && a.old_value !== null && <span className="text-slate-400">from {a.old_value}</span>}
+                          {!idValued && a.new_value !== null && <span>to {a.new_value}</span>}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )
               )}

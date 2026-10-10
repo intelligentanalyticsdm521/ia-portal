@@ -55,7 +55,9 @@ export function ForgeImportModal({
      record it is. */
   const targets = useMemo(() => ([
     { key: cfg.pk, label: `${cfg.singular} id (updates an existing record)` },
-    ...cfg.fields.map((f) => ({ key: f.key, label: f.label })),
+    /* Not "Assigned to": a spreadsheet cannot assign a client (the API names
+       that column back as ignored), so it is not offered as a target. */
+    ...cfg.fields.filter((f) => f.type !== 'member').map((f) => ({ key: f.key, label: f.label })),
   ]), [cfg]);
 
   const reset = useCallback(() => {

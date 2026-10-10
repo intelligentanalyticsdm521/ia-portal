@@ -20,7 +20,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'entity';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'entity';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -89,6 +89,10 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },
       { path: 'reports', label: 'Reports', kind: 'reports', unreleased: true },
       { path: 'setup', label: 'Organization Setup', kind: 'setup', unreleased: true },
+      /* Who can do what (Phase 3, D1/D2). Needs forge-api's roles routes and
+         migrations 010-011, which are not on production, so it rides the
+         unreleased switch until the release decides its own. */
+      { path: 'roles', label: 'Roles', kind: 'roles', unreleased: true },
     ],
   },
 ];

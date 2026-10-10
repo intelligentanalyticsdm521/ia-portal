@@ -7,10 +7,18 @@
 
 export class ForgeApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /**
+   * The sentence the API wrote for a person to read, when it wrote one — a
+   * refusal ("Your role (Board member) can look at records but not change
+   * them…") or a rule ("That person isn't a member of your organisation…").
+   * `message` stays the machine code for logs; screens show this.
+   */
+  userMessage: string | null;
+  constructor(status: number, message: string, userMessage: string | null = null) {
     super(message);
     this.name = 'ForgeApiError';
     this.status = status;
+    this.userMessage = userMessage;
   }
 }
 
@@ -151,11 +159,13 @@ async function request<T>(
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let userMessage: string | null = null;
     try {
       const j = await res.json();
       detail = j?.error || j?.details || detail;
+      userMessage = typeof j?.message === 'string' && j.message.trim() ? j.message : null;
     } catch { /* keep statusText */ }
-    throw new ForgeApiError(res.status, detail);
+    throw new ForgeApiError(res.status, detail, userMessage);
   }
   return res.json() as Promise<T>;
 }
@@ -236,6 +246,65 @@ export const updateEntityRow = (p: ForgeParams, entity: EntityKey, id: string | 
 
 export const archiveEntityRow = (p: ForgeParams, entity: EntityKey, id: string | number, restore = false) =>
   request<{ ok: boolean }>(p, `/forge/${entity}/${id}${restore ? '?restore=true' : ''}`, { method: 'DELETE' });
+
+/* ---------------- Phase 3: who can do what ---------------- */
+
+/** Mirrors lib/access.js in forge-api. The API enforces; screens only mirror. */
+export type HestiaRole = 'admin' | 'staff' | 'board' | 'read_only' | 'volunteer';
+
+export interface MyAccess {
+  role: HestiaRole;
+  roleLabel: string;
+  roleSource: 'assigned' | 'default' | 'account' | 'support';
+  roleSourceLabel: string | null;
+  can: {
+    self: boolean; read: boolean; write: boolean; import: boolean;
+    manage_access: boolean; manage_organisation: boolean;
+    record_board_decision: boolean; see_sensitive: boolean;
+  };
+  /** Staff limited to the clients assigned to them. */
+  restrictedToAssigned: boolean;
+  userId: string | null;
+}
+
+export interface OrgMember { user_id: string; full_name: string | null; email: string | null }
+
+export interface AccessUser extends OrgMember {
+  role: HestiaRole;
+  role_label: string;
+  source: MyAccess['roleSource'];
+  source_label: string | null;
+  /** The account owner made this person read-only everywhere; HESTIA cannot lift it. */
+  locked: boolean;
+  is_me: boolean;
+}
+
+export interface AccessSettings {
+  restrict_staff_to_assigned: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+export const getMyAccess = (p: ForgeParams) =>
+  request<{ data: MyAccess }>(p, '/forge/me/access').then((r) => r.data);
+
+export const listOrgMembers = (p: ForgeParams) =>
+  request<{ data: OrgMember[] }>(p, '/forge/members').then((r) => r.data);
+
+export const listAccessUsers = (p: ForgeParams) =>
+  request<{
+    data: AccessUser[];
+    roles: Array<{ key: HestiaRole; label: string }>;
+    settings: AccessSettings;
+  }>(p, '/forge/access/users');
+
+export const setUserRole = (p: ForgeParams, userId: string, role: HestiaRole) =>
+  request<{ data: { user_id: string; role: HestiaRole; role_label: string; source: MyAccess['roleSource']; source_label: string | null } }>(
+    p, `/forge/access/users/${encodeURIComponent(userId)}`, { method: 'PUT', body: { role } }
+  ).then((r) => r.data);
+
+export const saveAccessSettings = (p: ForgeParams, body: { restrict_staff_to_assigned: boolean }) =>
+  request<{ data: AccessSettings }>(p, '/forge/access/settings', { method: 'PUT', body }).then((r) => r.data);
 
 export const getClientOverview = (p: ForgeParams, id: string | number) =>
   request<{ data: ClientOverview }>(p, `/forge/clients/${id}/overview`).then((r) => r.data);
