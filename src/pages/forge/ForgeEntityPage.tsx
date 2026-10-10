@@ -29,7 +29,7 @@ import {
 import { describeError, useDebounced, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
 import {
-  customPayload, missingRequired, readCustomValues, type CustomValues,
+  customPayload, missingRequired, ownFieldCells, readCustomValues, type CustomValues,
 } from './forgeCustomizeCore';
 import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
@@ -42,6 +42,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   /* In the organisation's own words (Phase 3, D4): a renamed record type's
      heading, "New …" button, search box and empty list all follow the name. */
   const cfg = useEntityConfig(entity);
+  /* Your own fields (D3) go into the CSV export under their own labels, so a
+     file exported, edited and imported again carries them back (10 Oct 2026). */
+  const ownDefs: CustomFieldDef[] = useForgeCustomFields()[entity] ?? NO_FIELDS;
   /** Link for a foreign-key cell — the referenced record's own page. */
   const fkHref = (f: FieldDef, row: Record<string, unknown>) => {
     if (f.type !== 'entity' || !f.entity) return null;
@@ -215,7 +218,10 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
         label: f.label,
         cell: (row: Record<string, unknown>) => (f.type === 'money' ? moneyExact(row[f.key]) : cellValue(row, f)),
       }];
-    });
+    }).concat(ownFieldCells(null, ownDefs).map(({ label }, i) => ({
+      label,
+      cell: (row: Record<string, unknown>) => ownFieldCells(row.custom_json, ownDefs)[i].value,
+    })));
     downloadCsv(
       csvFilename(cfg.title),
       toCsvText(columns, r.data, (row, col) => csvBlankIfDash(col.cell(row)))
@@ -229,7 +235,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
         } Narrow the list with the search box or a filter to get the rest.`
         : null
     );
-  }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine, reviewOnly]);
+  }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine, reviewOnly, ownDefs]);
 
   const save = useCallback(async (values: Record<string, unknown>, id?: string | number) => {
     /* SHOW THE USER THE RECORD THEY JUST MADE.

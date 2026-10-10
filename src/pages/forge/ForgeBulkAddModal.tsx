@@ -17,7 +17,8 @@ import { IadmModal } from '../../components/IadmModal';
 import { commitImport, type EntityKey, type ImportResult, type ImportRow } from '../../lib/forgeApi';
 import { Button } from './ForgeLayout';
 import { FORGE_ENTITIES, humanizeValue, type FieldDef } from './forgeConfig';
-import { useEntityConfig } from './forgeCustomize';
+import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
+import { ownFieldGridColumns } from './forgeCustomizeCore';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 
 const START_ROWS = 5;
@@ -36,13 +37,17 @@ export function ForgeBulkAddModal({
   const cfg = useEntityConfig(entity);
   const { withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
+  const ownDefs = useForgeCustomFields()[entity];
 
   /* The fields the form would show, minus the ones a single cell cannot hold.
      Required fields first so the column you must fill is the one you land in. */
   const columns: FieldDef[] = useMemo(() => {
     const usable = cfg.fields.filter((f) => f.inForm !== false && GRID_TYPES.has(f.type));
-    return [...usable].sort((a, b) => Number(Boolean(b.required)) - Number(Boolean(a.required))).slice(0, 7);
-  }, [cfg]);
+    /* Your own fields (D3) too, as "custom:<key>" columns the API checks with
+       the form's rules; a required one sorts to the front with the others. */
+    const own = ownFieldGridColumns(ownDefs ?? []) as FieldDef[];
+    return [...usable, ...own].sort((a, b) => Number(Boolean(b.required)) - Number(Boolean(a.required))).slice(0, 7);
+  }, [cfg, ownDefs]);
 
   const blank = useCallback(() => columns.map(() => ''), [columns]);
   const [rows, setRows] = useState<string[][]>(() => Array.from({ length: START_ROWS }, () => columns.map(() => '')));

@@ -276,3 +276,42 @@ test("the merge picker tells look-alikes apart and never offers the record you a
   assert.match(picker, /rows\.filter\(\(r\) => String\(r\[cfg\.pk\]\) !== String\(excludeId\)\)/);
   assert.match(read("src/pages/forge/ForgePersonMerge.tsx"), /excludeId=\{personId\}/);
 });
+
+/* ── your own fields in Import, Bulk add and the CSV export (10 Oct 2026) ── */
+{
+  const { ownFieldTargets, ownFieldGridColumns, ownFieldCells, OWN_FIELD_PREFIX } = await import("../src/pages/forge/forgeCustomizeCore.ts");
+  const def = (key, label, type, extra = {}) => ({ id: 1, entity: "clients", key, label, type, list: null, list_name: null, required: false, archived: false, order: 0, ...extra });
+  const DEFS = [
+    def("pref_lang", "Preferred language", "text", { required: true }),
+    def("visits", "Visits", "number"),
+    def("met_on", "Met on", "date"),
+    def("veteran", "Served", "bool"),
+    def("source", "Heard about us", "lookup", { list: "heard_about_us" }),
+    def("old", "Old field", "text", { archived: true }),
+  ];
+
+  test("own fields are offered to Import as custom:<key>, archived ones never", () => {
+    assert.equal(OWN_FIELD_PREFIX, "custom:");
+    assert.deepEqual(ownFieldTargets(DEFS).map((t) => [t.key, t.label]), [
+      ["custom:pref_lang", "Preferred language"], ["custom:visits", "Visits"], ["custom:met_on", "Met on"],
+      ["custom:veteran", "Served"], ["custom:source", "Heard about us"],
+    ]);
+  });
+
+  test("Bulk add gets a typed column per own field; yes/no is typed as words", () => {
+    const cols = ownFieldGridColumns(DEFS);
+    assert.deepEqual(cols.map((c) => [c.key, c.type, c.lookup ?? null, Boolean(c.required)]), [
+      ["custom:pref_lang", "text", null, true], ["custom:visits", "number", null, false], ["custom:met_on", "date", null, false],
+      ["custom:veteran", "text", null, false], ["custom:source", "lookup", "heard_about_us", false],
+    ]);
+  });
+
+  test("the CSV export carries own fields in the form's words, blank when unset", () => {
+    const json = JSON.stringify({ fields: { pref_lang: "Spanish", visits: 3, veteran: true } });
+    assert.deepEqual(ownFieldCells(json, DEFS), [
+      { label: "Preferred language", value: "Spanish" }, { label: "Visits", value: "3" }, { label: "Met on", value: "" },
+      { label: "Served", value: "yes" }, { label: "Heard about us", value: "" },
+    ]);
+    assert.deepEqual(ownFieldCells(null, DEFS).map((c) => c.value), ["", "", "", "", ""]);
+  });
+}

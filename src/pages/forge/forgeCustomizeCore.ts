@@ -112,6 +112,38 @@ export function readCustomValues(customJson: unknown, defs: CustomFieldDef[]): C
   return out;
 }
 
+/* ── your own fields in Import, Bulk add and the CSV export (10 Oct 2026) ──
+   The API takes them as "custom:<key>" columns and runs each row through the
+   same rules a typed save uses (forge-api lib/importRows.js). Archived fields
+   are never offered: their stored values stay, nothing new is written. */
+export const OWN_FIELD_PREFIX = 'custom:';
+
+/** What an Import column can be mapped to, beyond the record type's own fields. */
+export function ownFieldTargets(defs: CustomFieldDef[]): { key: string; label: string }[] {
+  return defs.filter((d) => !d.archived).map((d) => ({ key: `${OWN_FIELD_PREFIX}${d.key}`, label: d.label }));
+}
+
+/** Bulk add's grid columns for your own fields. A yes/no is typed as yes or no. */
+export function ownFieldGridColumns(defs: CustomFieldDef[]): {
+  key: string; label: string; type: 'text' | 'number' | 'date' | 'lookup'; lookup?: string; required: boolean; inForm: true;
+}[] {
+  return defs.filter((d) => !d.archived).map((d) => ({
+    key: `${OWN_FIELD_PREFIX}${d.key}`,
+    label: d.label,
+    type: d.type === 'number' || d.type === 'date' ? d.type : d.type === 'lookup' && d.list ? 'lookup' : 'text',
+    ...(d.type === 'lookup' && d.list ? { lookup: d.list } : {}),
+    required: Boolean(d.required),
+    inForm: true,
+  }));
+}
+
+/** One record's own fields for the CSV export, under their labels, in the form's words. */
+export function ownFieldCells(customJson: unknown, defs: CustomFieldDef[]): { label: string; value: string }[] {
+  const live = defs.filter((d) => !d.archived);
+  const values = readCustomValues(customJson, live);
+  return live.map((d) => ({ label: d.label, value: values[d.key] ?? '' }));
+}
+
 /**
  * The `custom` object the API takes. Every field on the form is sent — an
  * emptied field is sent as '' so the API removes it — and a yes/no goes as a
