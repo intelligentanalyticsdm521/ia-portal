@@ -8,6 +8,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 import { accessEnabled, peopleRecordsEnabled, screenRoute } from './forgeSoftware';
 import { memberCell, releaseAccessFeatures } from './forgeAccess';
+import { humanizeValue, lookupCell, statesNoDeductible } from './forgeValues';
 import { INTAKE_SOURCE_OPTIONS, INTAKE_STATUS_OPTIONS } from './forgeIntakeCore';
 import {
   RESULT_CHOICES, ageBand, hoursSummary, releasePeopleFeatures, todayIso,
@@ -46,6 +47,8 @@ export interface FieldDef {
   inList?: boolean;
   inForm?: boolean;
   required?: boolean;
+  /** A value that must not be stated for this row: the list, the record and the CSV show a dash / an empty cell. */
+  blankWhen?: (row: Record<string, unknown>) => boolean;
   /**
    * A MAX width for the cell, not a width. Every list cell used to be
    * `whitespace-nowrap`, so each column was sized to its longest value and no
@@ -522,7 +525,9 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('amount', 'Amount', 'money', { required: true }),
       // Read-only in the form: the database computes it, so a form that let
       // someone type it would be offering to be wrong.
-      f('deductible_amount', 'Deductible', 'money', { inForm: false }),
+      /* For donated property the donor determines the value: no deductible
+         figure is stated for an in-kind gift (10 Oct 2026). */
+      f('deductible_amount', 'Deductible', 'money', { inForm: false, blankWhen: statesNoDeductible }),
       f('campaign_id', 'Campaign', 'entity', { entity: 'campaigns', displayKey: 'campaign_name', maxW: 'max-w-[160px]' }),
       /* How the GIFT was paid: its own list since 10 Oct 2026. payment_method is
          how a SERVICE is paid (MS Moments' own list on production). */
@@ -672,22 +677,9 @@ export const FORGE_ENTITIES = releasePeopleFeatures(
   releaseAccessFeatures(ALL_ENTITIES, accessEnabled), peopleRecordsEnabled,
 );
 
-/**
- * Lookup values are stored lower_snake_case so that a value picked in the UI is
- * byte-identical to the value every report and every CHECK constraint tests
- * against. That is right for storage and wrong for a dropdown, so the label —
- * and only the label — is turned back into English here.
- */
-const ACRONYMS: Record<string, string> = { ach: 'ACH', ein: 'EIN', sms: 'SMS' };
-
-export const humanizeValue = (v: string) => {
-  // Only touch values that are clearly machine identifiers. A value someone
-  // typed themselves ("Bathroom modification", "Approved") is left exactly as
-  // they typed it — this is a display nicety, not an editor.
-  if (!/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(v)) return v;
-  if (ACRONYMS[v]) return ACRONYMS[v];
-  return v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-};
+/* Lookup words (lower_snake codes read as English) live in forgeValues.ts,
+   where they are tested; re-exported so every screen keeps its import. */
+export { humanizeValue };
 
 /* Built once, not per cell. Constructing an Intl formatter is expensive enough
    to be the whole cost of a large render: an export of a few thousand rows
@@ -726,6 +718,7 @@ export const shortDate = (v: unknown) => {
 };
 
 export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
+  if (field.blankWhen?.(row)) return '—';
   if (field.type === 'entity' && field.displayKey) return (row[field.displayKey] as string) || '—';
   if (field.type === 'member') return memberCell(row, field.key, field.displayKey);
   /* A period is ONE fact. Start and End were two columns and two headers to say
@@ -759,6 +752,8 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
   if (field.type === 'money') return money(v);
   if (field.type === 'percent') return `${Math.round(Number(v))}%`;
   if (field.type === 'date') return shortDate(v);
+  /* A dropdown value reads as words: "In kind", never "in_kind" (10 Oct 2026). */
+  if (field.type === 'lookup') return lookupCell(v);
   return String(v);
 };
 

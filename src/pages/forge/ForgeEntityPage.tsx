@@ -216,7 +216,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
       if (coveredByPeriod.has(f.key)) return [];
       return [{
         label: f.label,
-        cell: (row: Record<string, unknown>) => (f.type === 'money' ? moneyExact(row[f.key]) : cellValue(row, f)),
+        cell: (row: Record<string, unknown>) => (f.blankWhen?.(row) ? '—' : f.type === 'money' ? moneyExact(row[f.key]) : cellValue(row, f)),
       }];
     }).concat(ownFieldCells(null, ownDefs).map(({ label }, i) => ({
       label,
