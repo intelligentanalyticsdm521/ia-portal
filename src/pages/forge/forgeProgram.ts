@@ -220,3 +220,43 @@ export function capSavedText(saved: Record<string, unknown>): string {
   return `Saved. The yearly limit is on: ${moneyText(Number(d.amount))} per client per ${year}, counting ${what}. `
     + (d.counts === 'paid' ? 'A payment form warns when a payment would go past it.' : 'The Assistance form warns when an award would go past it.');
 }
+
+/* ------------------------------------- scheduled emails (stream E, merged) */
+
+/**
+ * The filters a scheduled email of a program report keeps (stream E's
+ * Scheduled emails, merged at integration, 10 Oct 2026): only those moved
+ * off their defaults. A default is worked out again on every send ("From" the
+ * first of this year, "To" today), so a schedule saved at the defaults keeps
+ * reporting the current period, never the day it was saved. A report that
+ * describes no filters (the older reports) keeps every filter on the screen.
+ */
+export function scheduleFilters(
+  defs: ReportFilterDef[] | undefined, filters: Record<string, string>,
+): Record<string, string> {
+  if (!defs?.length) return filters;
+  const start = initialFilters(defs);
+  return Object.fromEntries(Object.entries(filters).filter(([k, v]) => (v ?? '') !== '' && (v ?? '') !== (start[k] ?? '')));
+}
+
+/**
+ * What a scheduled program report's filters say, in words: the ones it keeps
+ * by their labels and values ("Count by Quarter · From Jan 1, 2025"), and that
+ * the rest start where the report starts them on the day each email is made.
+ */
+export function programScheduleFiltersWords(defs: ReportFilterDef[], kept: Record<string, string>): string {
+  const words = Object.entries(kept ?? {})
+    .filter(([, v]) => String(v ?? '').trim() !== '')
+    .map(([k, v]) => {
+      const d = defs.find((x) => x.key === k);
+      if (!d) return null;
+      const value = d.type === 'choice' ? (d.choices?.find((c) => String(c.value) === String(v))?.label ?? String(v))
+        : d.type === 'date' ? (dayText(v) || String(v))
+          : String(v);
+      return `${d.label} ${value}`;
+    })
+    .filter((x): x is string => Boolean(x));
+  return words.length
+    ? `With the filters: ${words.join(' · ')}. The others start where the report starts them, on the day each email is made.`
+    : "With the report's starting filters, worked out on the day each email is made.";
+}

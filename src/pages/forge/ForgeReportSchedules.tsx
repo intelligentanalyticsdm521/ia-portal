@@ -32,13 +32,17 @@ type Place = 'form' | 'card' | number;
 const toneClass = (t: Notice['tone']) => (t === 'ok' ? 'text-slate-600' : t === 'warn' ? 'text-amber-700' : 'text-red-600');
 const select = 'rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900';
 
-export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLabel }: {
+export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLabel, describeFilters }: {
   reportKey: string;
   reportTitle: string;
   /** The filters on the screen now; a new schedule keeps them. */
   filters: Record<string, string>;
   filterLabel: (key: string) => string;
+  /** A report's own words for a schedule's filters (a program report's,
+   *  forgeProgram.programScheduleFiltersWords); otherwise "With the filters: …". */
+  describeFilters?: (filters: Record<string, string>) => string;
 }) {
+  const filterWords = (f: Record<string, string>) => (describeFilters ? describeFilters(f) : scheduleFiltersWords(f, filterLabel));
   const { ready, withParams } = useForgeApi();
   const canWrite = writeAllowed(useForgeAccess());
   const { features, loaded: featuresLoaded } = useForgeFeatures();
@@ -188,7 +192,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
             </label>
           </div>
           <p className="mt-3 text-sm text-slate-700">
-            {describeScheduleForm(form, clock.tz, clock.fiscal)}. {scheduleFiltersWords(filters, filterLabel)}
+            {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(filters)}
           </p>
           <fieldset className="mt-3">
             <legend className="mb-1 text-xs font-medium text-slate-600">Who gets it</legend>
@@ -229,7 +233,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
                     {s.when_words} · {FORMAT_CHOICES.find((c) => c.value === s.file_format)?.label ?? s.file_format}
                   </div>
                   <div className="text-slate-600">To {recipientsWords(s.recipients)}</div>
-                  <div className="text-xs text-slate-500">{scheduleFiltersWords(s.filters, filterLabel)}</div>
+                  <div className="text-xs text-slate-500">{filterWords(s.filters)}</div>
                   <div className="text-xs text-slate-500">{s.next_run_words ? `Next: ${s.next_run_words}.` : ''} {lastRunWords(s.last_run)}</div>
                 </div>
                 {canWrite && (

@@ -34,7 +34,8 @@ import {
 import { useForgeApi, useForgeLookups, describeError } from './useForge';
 import { humanizeValue } from './forgeConfig';
 import {
-  filtersAtDefaults, initialFilters, isTotalRow, programColumns, reportCellText as programCellText, rightAligned, totalCells,
+  filtersAtDefaults, initialFilters, isTotalRow, programColumns, programScheduleFiltersWords, reportCellText as programCellText,
+  rightAligned, scheduleFilters, totalCells,
 } from './forgeProgram';
 import { programReportsEnabled, screenRoute } from './forgeSoftware';
 
@@ -204,6 +205,12 @@ export function ForgeReportsPage() {
      checks; the buttons are held while a report runs, while the one shown is
      another report's, when it refused, or when it has no rows. */
   const downloads = heldDownloadsState({ result, lastLoaded, active, running });
+  /* A scheduled email of a program report keeps only the filters moved off
+     their defaults, which are worked out again on every send (merged at
+     integration: stream E's schedules, stream P's filters). */
+  const kept = useMemo(() => scheduleFilters(defs, filters), [defs, filters]);
+  const describeKept = useMemo(
+    () => (defs?.length ? (f: Record<string, string>) => programScheduleFiltersWords(defs, f) : undefined), [defs]);
 
   return (
     <ForgeLayout
@@ -313,8 +320,9 @@ export function ForgeReportsPage() {
             <ForgeReportSchedules
               reportKey={activeReport.key}
               reportTitle={activeReport.title}
-              filters={filters}
+              filters={kept}
               filterLabel={filterLabel}
+              describeFilters={describeKept}
             />
           )}
 

@@ -14,7 +14,9 @@
 // runner cannot load, so the wiring into it is pinned from its source.
 //
 // MUTATION-TESTED — see the stream P report (each guard broken, this file
-// run, the catching test named there).
+// run, the catching test named there). Added at integration (10 Oct 2026),
+// each red then restored: scheduleFilters keeping the defaults; a choice
+// said by its stored value; a date said as stored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +24,7 @@ import path from "node:path";
 import {
   boardLineText, capChanged, capDraftFrom, capPayload, capQuery, capSavedText, capWarningText, confirmCodeOf,
   dayText, filtersAtDefaults, initialFilters, isTotalRow, moneyText, paymentsSummary, programColumns, programCsvRows,
-  reportCellText, rightAligned, totalCells,
+  programScheduleFiltersWords, reportCellText, rightAligned, scheduleFilters, totalCells,
 } from "../src/pages/forge/forgeProgram.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
 import { OFF_MEANS, featureSavedNotice } from "../src/pages/forge/forgeFeatureWords.ts";
@@ -254,4 +256,31 @@ test("the one-pager says its heading once on screen and once on paper", async ()
   const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeBoardSummaryPage.tsx", import.meta.url), "utf8");
   assert.match(src, /@media screen \{\s*#forge-board-sheet \.forge-print-only \{ display: none; \}/);
   assert.match(src, /<div className="forge-print-only">\s*<h2/);
+});
+
+/* Stream E's scheduled emails of a program report (merged at integration,
+   10 Oct 2026): a filter left at its default is not stored, so "From" and
+   "To" move with the date on every send; what is kept reads as words. */
+test("a scheduled program report keeps only the filters moved off their defaults, said in words", () => {
+  const defs = [
+    { key: "period", label: "Count by", type: "choice", default: "month",
+      choices: [{ value: "month", label: "Month" }, { value: "quarter", label: "Quarter" }, { value: "fiscal_year", label: "Fiscal year" }] },
+    { key: "from", label: "From", type: "date", default: "2026-01-01" },
+    { key: "to", label: "To", type: "date", default: "2026-10-10" },
+    { key: "county", label: "County", type: "text", default: null, emptyLabel: "Every county" },
+  ];
+  const atDefaults = { period: "month", from: "2026-01-01", to: "2026-10-10", county: "" };
+  assert.deepEqual(scheduleFilters(defs, atDefaults), {}, "nothing stored at the defaults");
+  assert.equal(programScheduleFiltersWords(defs, {}), "With the report's starting filters, worked out on the day each email is made.");
+
+  const moved = { period: "fiscal_year", from: "2025-01-01", to: "2026-10-10", county: "Polk" };
+  const kept = scheduleFilters(defs, moved);
+  assert.deepEqual(kept, { period: "fiscal_year", from: "2025-01-01", county: "Polk" }, "the moved ones only; To stays today's");
+  const words = programScheduleFiltersWords(defs, kept);
+  assert.equal(words, "With the filters: Count by Fiscal year · From Jan 1, 2025 · County Polk. "
+    + "The others start where the report starts them, on the day each email is made.");
+  assert.doesNotMatch(words, /fiscal_year|2025-01-01|undefined|null/, "words, never a stored code or date");
+
+  /* An older report describes no filters: every filter on the screen is kept, as before. */
+  assert.deepEqual(scheduleFilters(undefined, { stage: "received" }), { stage: "received" });
 });
