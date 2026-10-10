@@ -29,6 +29,10 @@ export interface SubNavItem extends VisibilityRules {
   key: string;
   label: string;
   route: string;
+  /** Highlight only on this exact route, not on the pages under it. A
+   *  software's Overview lives at the root its other screens sit under, so
+   *  without this it stayed highlighted on every screen (2026-10-10). */
+  end?: boolean;
   /** Renders a padlock ICON only — see navVisibility.ts for actual gating. */
   gated?: boolean;
   intelligence?: boolean; // (legacy) — no longer changes the label color; harmless if set.
@@ -723,6 +727,7 @@ const FORGE_NAV: SubNavConfig = {
           key: `forge_${sw.slug}_${sc.path || "overview"}`,
           label: sc.label,
           route: screenRoute(sw.slug, sc.path),
+          end: !sc.path,
         })),
     })),
     // Integrations belongs to the FORGE LINE, not to any one build, so it is
@@ -1540,6 +1545,7 @@ export function SubNav({ config }: SubNavProps) {
                       ) : (
                       <NavLink
                         to={item.route}
+                        end={item.end}
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
                             isActive
