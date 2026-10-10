@@ -4,6 +4,7 @@
  * Mirrors the arionApi/platformApi shape: caller supplies baseUrl, bearer token
  * and tenantId; nothing here reads app state directly.
  */
+import type { PersonOutcome } from '../pages/forge/forgePersonOutcome';
 
 export class ForgeApiError extends Error {
   status: number;
@@ -264,11 +265,13 @@ export const commitImport = (p: ForgeParams, entity: EntityKey, rows: ImportRow[
 export const getEntityRow = <T = Record<string, unknown>>(p: ForgeParams, entity: EntityKey, id: string | number) =>
   request<{ data: T }>(p, `/forge/${entity}/${id}`).then((r) => r.data);
 
+/* `person` says what happened to the person behind a client or volunteer
+   (forgePersonOutcome.ts); absent for other record types. */
 export const createEntityRow = (p: ForgeParams, entity: EntityKey, body: Record<string, unknown>) =>
-  request<{ data: Record<string, number> }>(p, `/forge/${entity}`, { method: 'POST', body });
+  request<{ data: Record<string, number>; person?: PersonOutcome }>(p, `/forge/${entity}`, { method: 'POST', body });
 
 export const updateEntityRow = (p: ForgeParams, entity: EntityKey, id: string | number, body: Record<string, unknown>) =>
-  request<{ ok: boolean }>(p, `/forge/${entity}/${id}`, { method: 'PATCH', body });
+  request<{ ok: boolean; person?: PersonOutcome }>(p, `/forge/${entity}/${id}`, { method: 'PATCH', body });
 
 export const archiveEntityRow = (p: ForgeParams, entity: EntityKey, id: string | number, restore = false) =>
   request<{ ok: boolean }>(p, `/forge/${entity}/${id}${restore ? '?restore=true' : ''}`, { method: 'DELETE' });

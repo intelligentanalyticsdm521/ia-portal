@@ -31,7 +31,11 @@ export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts
   const from = a.old_value;
   const to = a.new_value;
   switch (a.action) {
-    case 'created': return to === 'imported' ? 'added this record from an import' : 'created this record';
+    case 'created':
+      if (to === 'imported') return 'added this record from an import';
+      return to ? `created this record for ${to}` : 'created this record';
+    /* A client or volunteer joined to this person when it was saved. */
+    case 'linked': return to ? `linked ${to} to this record` : 'linked a record to this one';
     case 'archived': return 'archived this record';
     case 'restored': return 'restored this record';
     case 'note_added': return 'added a note';

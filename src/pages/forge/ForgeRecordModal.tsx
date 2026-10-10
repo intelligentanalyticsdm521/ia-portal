@@ -36,6 +36,7 @@ import { EntityForm } from './ForgeEntityPage';
 import { ForgeDesignationsTab } from './ForgeDesignationsTab';
 import { noteEventDate } from './forgeNotes';
 import { describeActivity } from './forgeHistory';
+import { personOutcomeNotice } from './forgePersonOutcome';
 import { describeError, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { viewOnlyNotice, writeAllowed } from './forgeAccess';
 import { useForgeCustomFields, useForgeLabels } from './forgeCustomize';
@@ -46,7 +47,7 @@ import { configurationEnabled } from './forgeSoftware';
 type Row = Record<string, unknown>;
 
 export function ForgeRecordModal({
-  entity, recordId, onClose, onChanged, onOpenRecord,
+  entity, recordId, onClose, onChanged, onOpenRecord, notice,
 }: {
   entity: EntityKey;
   recordId: string;
@@ -55,6 +56,8 @@ export function ForgeRecordModal({
   onChanged?: () => void;
   /** Open another record of the same type — after a merge that kept the OTHER record. */
   onOpenRecord?: (id: number) => void;
+  /** Said at the top when the record opens: what happened to its person when it was created. */
+  notice?: string | null;
 }) {
   /* In the organisation's own words (Phase 3, D4): the eyebrow, the tabs that
      name other record types, the "New …" buttons and the empty states. */
@@ -148,12 +151,15 @@ export function ForgeRecordModal({
     onClose();
   }, [onClose, editing, creating, editingChild, merging]);
 
+  /* An edit that could not be copied to the person says so (forgePersonOutcome.ts). */
+  const [editNote, setEditNote] = useState<string | null>(null);
   const saveRecord = useCallback(async (values: Row) => {
-    await withParams((p) => updateEntityRow(p, entity, recordId, values));
+    const r = await withParams((p) => updateEntityRow(p, entity, recordId, values));
+    setEditNote(personOutcomeNotice(r?.person, cfg.singular.toLowerCase()));
     setEditing(false);
     setRefreshKey((k) => k + 1);
     onChanged?.();
-  }, [withParams, entity, recordId, onChanged]);
+  }, [withParams, entity, recordId, onChanged, cfg.singular]);
 
   const saveChild = useCallback(async (values: Row) => {
     if (!editingChild) return;
@@ -321,6 +327,9 @@ export function ForgeRecordModal({
         {/* Body */}
         <div className="px-6 py-5">
           {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+          {(editNote ?? notice) && (
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{editNote ?? notice}</div>
+          )}
           {readOnlyNote && !loading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{readOnlyNote}</div>
           )}
@@ -610,9 +619,12 @@ function NeedsReviewBanner({
             {reason ?? 'No reason was recorded.'}
           </p>
           <p className="mt-1 text-xs text-amber-700">
-            Flagged during the migration from the old system. Check the details are right,
-            correct anything that is not, then mark it reviewed — that clears the flag and
-            records the decision in Notes.
+            {/* The reason above says why. This used to open "Flagged during the
+                migration from the old system", which is untrue of every record
+                flagged since: a client saved today beside a same-name person said it
+                too (2026-10-10). */}
+            Check the details are right, correct anything that is not, then mark it
+            reviewed — that clears the flag and records the decision in Notes.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

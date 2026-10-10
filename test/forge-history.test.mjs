@@ -27,6 +27,9 @@ test("codes never reach the screen", () => {
   assert.equal(describeActivity(row("review_cleared", "needs_review", "1", "0")), 'confirmed this record and cleared "Needs review"');
   assert.equal(describeActivity(row("created")), "created this record");
   assert.equal(describeActivity(row("created", null, null, "imported")), "added this record from an import");
+  assert.equal(describeActivity(row("created", null, null, "client #20666")), "created this record for client #20666",
+    "a person made by saving a client says which client");
+  assert.equal(describeActivity(row("linked", null, null, "volunteer #12")), "linked volunteer #12 to this record");
   assert.equal(describeActivity(row("note_added")), "added a note");
   assert.equal(describeActivity(row("archived")), "archived this record");
   assert.equal(describeActivity(row("something_new", "some_field")), "something new some field");

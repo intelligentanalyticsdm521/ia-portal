@@ -32,6 +32,7 @@ import {
   customPayload, missingRequired, readCustomValues, type CustomValues,
 } from './forgeCustomizeCore';
 import type { CustomFieldDef } from '../../lib/forgeApi';
+import { personOutcomeNotice } from './forgePersonOutcome';
 
 const PAGE_SIZE = 25;
 
@@ -108,6 +109,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   /* Said out loud after an export that could not hold everything — see below.
      Not an error: the file downloaded and is correct as far as it goes. */
   const [notice, setNotice] = useState<string | null>(null);
+  /* What happened to the person behind the record just created, said on that
+     record when it opens (forgePersonOutcome.ts). */
+  const [personNote, setPersonNote] = useState<{ id: string; text: string } | null>(null);
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -231,13 +235,16 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     const created = await withParams(async (p) => {
       if (id) { await updateEntityRow(p, entity, id, values); return null; }
       const r = await createEntityRow(p, entity, values);
-      return r?.data?.[cfg.pk] ?? null;
+      const newId = r?.data?.[cfg.pk] ?? null;
+      const said = personOutcomeNotice(r?.person, cfg.singular.toLowerCase());
+      setPersonNote(newId != null && said ? { id: String(newId), text: said } : null);
+      return newId;
     });
     setCreating(false);
     setEditing(null);
     refresh();
     if (created != null) openRecord(created);
-  }, [withParams, entity, refresh, cfg.pk, openRecord]);
+  }, [withParams, entity, refresh, cfg.pk, cfg.singular, openRecord]);
 
   const toggleArchive = useCallback(async (row: Record<string, unknown>) => {
     const id = row[cfg.pk] as string | number;
@@ -583,6 +590,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           onChanged={refresh}
           /* After a merge that kept the OTHER record, open that one. */
           onOpenRecord={openRecord}
+          notice={personNote && personNote.id === openRecordId ? personNote.text : null}
         />
       )}
 
