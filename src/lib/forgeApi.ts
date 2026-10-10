@@ -1307,7 +1307,8 @@ export interface ReportSchedule extends Omit<ReportScheduleInput, 'recipients'> 
   recipients: Array<{ user_id: string; name: string | null; still_member: boolean }>;
   created_at: string;
   created_by: string | null;
-  last_run: { outcome: ReportRunOutcome; summary: string; started_at: string; started_words: string; trigger: 'schedule' | 'run_now' } | null;
+  /** summary is null while a run is in progress (or stopped part way). */
+  last_run: { outcome: ReportRunOutcome; summary: string | null; started_at: string; started_words: string; trigger: 'schedule' | 'run_now' } | null;
 }
 
 export type ReportRunOutcome = 'running' | 'sent' | 'partly_sent' | 'not_sent' | 'failed';

@@ -124,6 +124,13 @@ test("each schedule's notices and lines are words", () => {
   assert.equal(lastRunWords(null), "Not sent yet.");
   assert.equal(lastRunWords({ summary: "Sent to Avery Rasmussen.", started_words: "Oct 12, 2026 at 8:00 AM Central time", trigger: "schedule" }),
     "Last run Oct 12, 2026 at 8:00 AM Central time: Sent to Avery Rasmussen.");
+  const started = "2026-10-12T13:00:00Z";
+  const running = { outcome: "running", summary: null, started_words: "Oct 12, 2026 at 8:00 AM Central time", started_at: started, trigger: "schedule" };
+  assert.equal(lastRunWords(running, new Date("2026-10-12T13:02:00Z")), "Sending now (started Oct 12, 2026 at 8:00 AM Central time).",
+    "a run in progress has no result yet: never \"null\"");
+  assert.equal(lastRunWords(running, new Date("2026-10-12T13:30:00Z")),
+    "A send started Oct 12, 2026 at 8:00 AM Central time didn't finish, so some people on the list may not have had it.");
+  for (const now of [new Date("2026-10-12T13:02:00Z"), new Date("2026-10-12T13:30:00Z")]) assert.doesNotMatch(lastRunWords(running, now), PLAIN);
   assert.equal(recipientsWords([{ name: "Avery Rasmussen", still_member: true }, { name: null, still_member: false }]),
     "Avery Rasmussen and someone no longer in your organisation (skipped)");
   assert.equal(scheduleFiltersWords({ calendarYear: "2026", status: "" }, (k) => (k === "calendarYear" ? "Year" : k)), "With the filters: Year 2026");
