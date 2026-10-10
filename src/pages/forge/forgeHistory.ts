@@ -82,6 +82,24 @@ export function describeActivity(
         : `changed the board's decision on ${a.field_name} from ${from} to ${to}`;
     case 'review_decided': return to ? `marked this review decided (${to})` : 'marked this review decided';
     case 'review_applied': return to ? `applied the board's decisions to the awards (${to})` : "applied the board's decisions to the awards";
+    /* Email (Phase 3, D18), on the donor: field_name is the acknowledgement's
+       number, the value the address it went (or would go) to. */
+    case 'acknowledgement_queued': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return to ? `put ${which} in Waiting to send, for ${to}` : `put ${which} in Waiting to send`;
+    }
+    case 'acknowledgement_emailed': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return to ? `emailed ${which} to ${to}` : `emailed ${which}`;
+    }
+    case 'acknowledgement_not_sent': {
+      const which = a.field_name ? `acknowledgement ${a.field_name}` : 'an acknowledgement';
+      return `pressed Send on ${which}, but it was not sent: this person's email preferences don't allow it`;
+    }
+    case 'acknowledgement_discarded':
+      return a.field_name ? `discarded the email for acknowledgement ${a.field_name} without sending it` : 'discarded an acknowledgement email without sending it';
+    /* A scheduled report's run (on the schedule): the value is what it did. */
+    case 'report_emailed': return to ? `ran the scheduled email: ${lowerFirst(to)}` : 'ran the scheduled email';
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

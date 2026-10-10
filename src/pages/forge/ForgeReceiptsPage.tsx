@@ -8,15 +8,19 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  downloadReceiptPdf, generateReceipts, getReceipt, listReceipts, runReport,
+  downloadReceiptPdf, generateReceipts, getReceipt, listReceipts, queueAcknowledgementEmails, runReport,
   type ReceiptGenerateResult, type ReceiptRow,
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadBlob, downloadCsv, toCsvText } from './forgeCsv';
-import { useForgeApi, describeError } from './useForge';
+import { useForgeAccess, useForgeApi, describeError } from './useForge';
 import { moneyExact, shortDate } from './forgeConfig';
 import { receiptPdfNotice, type ReceiptPdfMessage } from './forgeReportFormat';
+import { ForgeOutboundQueue } from './ForgeOutboundQueue';
+import { featureOn, useForgeFeatures } from './forgeFeatures';
+import { issueNotice, queuedNotice, type Notice } from './forgeEmail';
+import { writeAllowed } from './forgeAccess';
 
 interface DueRow {
   donation_id: number;
@@ -103,6 +107,13 @@ export function ForgeReceiptsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  /* Email (Phase 3, D18): while the organisation has "Email acknowledgements
+     to donors" on, an issued acknowledgement can be put in Waiting to send
+     (the card below). One notice per press, on that receipt's row. */
+  const { features } = useForgeFeatures();
+  const emailOn = featureOn(features, 'donor_email');
+  const canWrite = writeAllowed(useForgeAccess());
+  const [queueMsg, setQueueMsg] = useState<{ id: number; notice: Notice; busy?: boolean } | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -134,6 +145,7 @@ export function ForgeReceiptsPage() {
     setError(null);
     setNotice(null);
     setPdfMsg(null);
+    setQueueMsg(null);
     try {
       const r = await withParams((p) => generateReceipts(p, { taxYear: year, kind, preview: asPreview }));
       if (asPreview) {
@@ -141,11 +153,9 @@ export function ForgeReceiptsPage() {
         if (r.receipts.length === 0) setNotice(`Nothing outstanding for ${year}.`);
       } else {
         setPreview(null);
-        setNotice(
-          r.generated === 0
-            ? `Nothing new to issue for ${year}.`
-            : `Issued ${r.generated} receipt${r.generated === 1 ? '' : 's'}${r.skipped ? `, skipped ${r.skipped} already receipted` : ''}.`
-        );
+        /* One sentence: what was issued and, with emailing on, what now
+           waits to send and who has no address (forgeEmail.issueNotice). */
+        setNotice(issueNotice(r, year));
         setRefresh((k) => k + 1);
       }
     } catch (err) {
@@ -172,6 +182,7 @@ export function ForgeReceiptsPage() {
      that receipt's row; the next click clears the last. */
   const downloadPdf = useCallback(async (r: { receipt_id: number; receipt_no: string }, place: 'row' | 'card') => {
     const id = r.receipt_id;
+    setQueueMsg(null);
     setPdfMsg({ id, place, busy: true });
     try {
       const file = await withParams((p) => downloadReceiptPdf(p, id, r.receipt_no));
@@ -179,6 +190,19 @@ export function ForgeReceiptsPage() {
       setPdfMsg({ id, place, done: `Downloaded ${file.fileName}.` });
     } catch (err) {
       setPdfMsg({ id, place, error: describeError(err, `acknowledgement ${r.receipt_no} as a PDF`) });
+      console.error(err);
+    }
+  }, [withParams]);
+  /* Put one issued acknowledgement in Waiting to send (it sends nothing). */
+  const queueEmail = useCallback(async (r: ReceiptRow) => {
+    setPdfMsg(null);
+    setQueueMsg({ id: r.receipt_id, notice: { text: 'Adding…', tone: 'ok' }, busy: true });
+    try {
+      const out = await withParams((p) => queueAcknowledgementEmails(p, [r.receipt_id]));
+      setQueueMsg({ id: r.receipt_id, notice: queuedNotice(out) });
+      if (out.queued.length) setRefresh((k) => k + 1);
+    } catch (err) {
+      setQueueMsg({ id: r.receipt_id, notice: { text: describeError(err, `acknowledgement ${r.receipt_no}`), tone: 'error' } });
       console.error(err);
     }
   }, [withParams]);
@@ -263,6 +287,10 @@ export function ForgeReceiptsPage() {
         </p>
         {notice && <div className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{notice}</div>}
       </Card>
+
+      {/* Emails waiting for a person to press Send (shown only while the
+          organisation has emailing acknowledgements on). */}
+      <ForgeOutboundQueue refreshKey={refresh} />
 
       {preview && preview.receipts.length > 0 && (
         <Card title={`Preview — ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
@@ -391,7 +419,20 @@ export function ForgeReceiptsPage() {
                             {pdfBusy(r.receipt_id) ? 'Preparing…' : 'PDF'}
                           </Button>
                         )}
+                        {emailOn && canWrite && r.issued_at && r.donor_email && (
+                          <Button onClick={() => queueEmail(r)} disabled={Boolean(queueMsg?.busy && queueMsg.id === r.receipt_id)}>
+                            Add to Waiting to send
+                          </Button>
+                        )}
                       </div>
+                      {queueMsg?.id === r.receipt_id && !queueMsg.busy && (
+                        <p
+                          role={queueMsg.notice.tone === 'error' ? 'alert' : 'status'}
+                          className={`mt-1 max-w-xs whitespace-normal text-right text-xs ${queueMsg.notice.tone === 'error' ? 'text-red-600' : queueMsg.notice.tone === 'warn' ? 'text-amber-700' : 'text-slate-600'}`}
+                        >
+                          {queueMsg.notice.text}
+                        </p>
+                      )}
                       {pdfNote(r.receipt_id, 'row') && (
                         <p
                           role={pdfNote(r.receipt_id, 'row')?.tone === 'error' ? 'alert' : 'status'}

@@ -22,6 +22,7 @@ import { ForgeIntakeSetup } from './ForgeIntakeSetup';
 import { intakeReleased, peopleRecordsEnabled } from './forgeSoftware';
 import { publishOrgFeatures } from './forgeCustomize';
 import { FORM_SWITCHES, switchSavedText, type FormSwitchKey } from './forgePeople';
+import { TIME_ZONES } from './forgeEmail';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -219,6 +220,22 @@ export function ForgeSetupPage() {
           Every fundraising and financial report groups by this. Tax receipting always uses the
           calendar year regardless, because the IRS does.
         </p>
+        {/* The organisation's clock (Phase 3, D19): a scheduled report email
+            goes out at its hour here. Nothing set is Central time. */}
+        <label className="mt-4 block max-w-sm">
+          <span className="mb-1 block text-xs font-medium text-slate-600">Time zone</span>
+          <select
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+            value={settings.time_zone || 'America/Chicago'}
+            onChange={(e) => set('time_zone', e.target.value)}
+          >
+            {settings.time_zone && !TIME_ZONES.some((z) => z.value === settings.time_zone) && (
+              <option value={settings.time_zone}>{settings.time_zone.replace(/_/g, ' ')}</option>
+            )}
+            {TIME_ZONES.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
+          </select>
+        </label>
+        <p className="mt-2 text-xs text-slate-500">Scheduled report emails go out at their hour on this clock.</p>
       </Card>
 
       <Card title="Receipt wording">

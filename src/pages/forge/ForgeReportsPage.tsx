@@ -16,6 +16,7 @@ import {
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeReportDownloads } from './ForgeReportDownloads';
+import { ForgeReportSchedules } from './ForgeReportSchedules';
 import {
   isNumericColumn, reportCellText, reportColumns, reportDownloadsState, type ReportColumn,
 } from './forgeReportFormat';
@@ -167,6 +168,18 @@ export function ForgeReportsPage() {
                 </div>
               )}
             </Card>
+          )}
+
+          {/* Email this report on a schedule (Phase 3, D19): only while the
+              organisation has scheduled report emails on. Above the table, so
+              the rows arriving below never move its buttons. */}
+          {activeReport && (
+            <ForgeReportSchedules
+              reportKey={activeReport.key}
+              reportTitle={activeReport.title}
+              filters={filters}
+              filterLabel={filterLabel}
+            />
           )}
 
           <Card
