@@ -234,3 +234,11 @@ test("a wide report scrolls inside its card, never the whole page", async () => 
   assert.match(src, /overflow-x-auto/, "and its table scrolls inside the card");
   assert.match(src, /lg:sticky lg:top-20 lg:max-h-\[calc\(100vh-6rem\)\] lg:self-start lg:overflow-y-auto/, "the list stays put on a wide screen");
 });
+
+test("the report header never shows the last report's count while the next one runs; dropdowns fit their words", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReportsPage.tsx", import.meta.url), "utf8");
+  assert.match(src, /title=\{!running && result && result\.rowCount > 0/);
+  assert.match(src, /action=\{!running && result \?/);
+  assert.equal((src.match(/<select className=\{CHOICE_CONTROL\}/g) ?? []).length, 2);
+  assert.match(src, /CHOICE_CONTROL = CONTROL\.replace\('w-44', 'w-auto min-w-\[11rem\] max-w-full'\)/);
+});

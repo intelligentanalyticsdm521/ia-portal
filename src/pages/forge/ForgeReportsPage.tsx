@@ -108,6 +108,9 @@ const FILTER_LABEL: Record<string, string> = {
 };
 
 const CONTROL = 'w-44 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900';
+/* A dropdown is as wide as its longest choice: "Near, at or over the limit"
+   was cut to "Near, at or over the li" (found clicking, 10 Oct 2026). */
+const CHOICE_CONTROL = CONTROL.replace('w-44', 'w-auto min-w-[11rem] max-w-full');
 
 /** One program-report filter, drawn by what it is: a choice, a date, one of your lists, or words. */
 function FilterControl({ def, value, onChange, lookups }: {
@@ -118,7 +121,7 @@ function FilterControl({ def, value, onChange, lookups }: {
 }) {
   if (def.type === 'choice') {
     return (
-      <select className={CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={CHOICE_CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
         {(def.choices ?? []).map((c) => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
       </select>
     );
@@ -126,7 +129,7 @@ function FilterControl({ def, value, onChange, lookups }: {
   if (def.type === 'lookup') {
     const options = lookups[def.lookup ?? '']?.values ?? [];
     return (
-      <select className={CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className={CHOICE_CONTROL} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{def.emptyLabel ?? 'Any'}</option>
         {value && !options.some((o) => o.value === value) && <option value={value}>{humanizeValue(value)}</option>}
         {options.map((o) => <option key={o.id} value={o.value}>{humanizeValue(o.value)}</option>)}
@@ -357,8 +360,10 @@ export function ForgeReportsPage() {
 
           <Card
             /* A count only when there are rows: an empty report says so once, below. */
-            title={result && result.rowCount > 0 ? `${result.rowCount.toLocaleString()} row${result.rowCount === 1 ? '' : 's'}` : undefined}
-            action={result ? (
+            /* Not while the next run is going: the count and time of the
+               report before it read as this one's (found clicking, 10 Oct 2026). */
+            title={!running && result && result.rowCount > 0 ? `${result.rowCount.toLocaleString()} row${result.rowCount === 1 ? '' : 's'}` : undefined}
+            action={!running && result ? (
               <span className="text-xs text-slate-500">
                 Generated {new Date(result.generatedAt).toLocaleString()}
               </span>
