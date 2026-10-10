@@ -108,6 +108,8 @@ export function ForgeReceiptsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  /* Waiting to send re-reads on either: a reload of everything, or an Add. */
+  const [queueKey, setQueueKey] = useState(0);
   /* Email (Phase 3, D18): while the organisation has "Email acknowledgements
      to donors" on, an issued acknowledgement can be put in Waiting to send
      (the card below). One notice per press, on that receipt's row. */
@@ -119,7 +121,10 @@ export function ForgeReceiptsPage() {
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
-    setLoading(true);
+    /* Only the first load blanks the page ("Loading…"): a reload after Issue
+       or Add replaced the whole page and left the reader at its top, away
+       from the button they pressed and its notice (found clicking, 10 Oct
+       2026). Later reads update the lists in place. */
     Promise.all([
       /* The report route's own default caps at 1,000 rows. That is a sensible
          default for a screen and the wrong one for an obligation: an
@@ -214,7 +219,8 @@ export function ForgeReceiptsPage() {
     try {
       const out = await withParams((p) => queueAcknowledgementEmails(p, [r.receipt_id]));
       setQueueMsg({ id: r.receipt_id, notice: queuedNotice(out) });
-      if (out.queued.length) setRefresh((k) => k + 1);
+      /* Re-read only Waiting to send and the Issued list. */
+      if (out.queued.length) { setQueueKey((k) => k + 1); setIssuedReload((k) => k + 1); }
     } catch (err) {
       setQueueMsg({ id: r.receipt_id, notice: { text: describeError(err, `acknowledgement ${r.receipt_no}`), tone: 'error' } });
       console.error(err);
@@ -304,7 +310,7 @@ export function ForgeReceiptsPage() {
 
       {/* Emails waiting for a person to press Send (shown only while the
           organisation has emailing acknowledgements on). */}
-      <ForgeOutboundQueue refreshKey={refresh} onChanged={issuedChanged} />
+      <ForgeOutboundQueue refreshKey={refresh + queueKey} onChanged={issuedChanged} />
 
       {preview && preview.receipts.length > 0 && (
         <Card title={`Preview — ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>

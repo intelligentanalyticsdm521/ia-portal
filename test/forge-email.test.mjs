@@ -186,7 +186,11 @@ test("the Issued row draws its email left of View and PDF, and donated property 
   assert.ok(row.indexOf("Add to Waiting to send") < row.indexOf(">View</Button>"), "the email comes before View");
   assert.match(src, /r\.has_cash_gift === 0\s*\? <span className="text-slate-400" title="No value is stated for donated property">—<\/span>/);
   assert.match(src, /label: 'Deductible', value: \(r: ReceiptRow\) => \(r\.has_cash_gift === 0 \? '' :/);
-  assert.match(src, /<ForgeOutboundQueue refreshKey=\{refresh\} onChanged=\{issuedChanged\} \/>/);
+  assert.match(src, /<ForgeOutboundQueue refreshKey=\{refresh \+ queueKey\} onChanged=\{issuedChanged\} \/>/);
+  // An Add re-reads the queue and the Issued list, never the whole page (it jumped to the top).
+  assert.match(src, /if \(out\.queued\.length\) \{ setQueueKey\(\(k\) => k \+ 1\); setIssuedReload\(\(k\) => k \+ 1\); \}/);
+  const load = src.slice(src.indexOf("Only the first load blanks the page"), src.indexOf("withParams((p) => listReceipts(p)),"));
+  assert.doesNotMatch(load, /setLoading\(true\)/, "a reload never blanks the page");
   // It fits the card at 1280px: the kind under the number, small buttons, the label on one line.
   assert.doesNotMatch(src, /<th className="py-2 pr-4 font-semibold">Kind<\/th>/);
   assert.match(src, /<span className="whitespace-nowrap">Add to Waiting to send<\/span>/);
