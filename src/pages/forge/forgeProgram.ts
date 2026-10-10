@@ -93,6 +93,45 @@ export function filtersAtDefaults(defs: ReportFilterDef[] | undefined, values: R
 export const boardLineText = (line: BoardLine): string =>
   reportCellText(line.kind, line.value) || (line.kind === 'money' ? '$0.00' : line.kind === 'count' ? '0' : '');
 
+/**
+ * The one-pager's buttons: none while it loads (a button that appears as a
+ * page loads moves under the cursor), then Download PDF beside Print.
+ */
+export function boardActions(summary: unknown): { print: boolean; downloadPdf: boolean } {
+  const ready = Boolean(summary);
+  return { print: ready, downloadPdf: ready };
+}
+
+/** The reader's time zone, for "Generated …" in a file the API makes and the date in its name. */
+export function readerTimeZone(): string | undefined {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch { return undefined; }
+}
+
+/**
+ * "Oct 10, 2026 at 4:35 PM": a moment, on the reader's clock (or in
+ * `timeZone`), in the words the screens use for a day. '' for anything that
+ * is not a moment. A zone the browser does not know falls back to its own.
+ */
+export function momentText(v: unknown, timeZone?: string): string {
+  if (v === null || v === undefined || v === '') return '';
+  const d = v instanceof Date ? v : new Date(String(v));
+  if (Number.isNaN(d.getTime())) return '';
+  const format = (zone: string | undefined) => {
+    const z = zone ? { timeZone: zone } : {};
+    const day = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', ...z }).format(d);
+    const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', ...z }).format(d);
+    /* Newer browsers put a narrow no-break space before AM/PM. */
+    return `${day} at ${time}`.replace(/[\u202f\u00a0]/g, ' ');
+  };
+  try { return format(timeZone); } catch { return format(undefined); }
+}
+
+/** "Prepared Oct 10, 2026 at 4:35 PM." under the one-pager; nothing when the moment is missing. */
+export function boardPreparedText(generatedAt: unknown, timeZone?: string): string {
+  const m = momentText(generatedAt, timeZone);
+  return m ? `Prepared ${m}.` : '';
+}
+
 /* -------------------------------------------------------------- payments */
 
 /**

@@ -22,8 +22,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  boardLineText, capChanged, capDraftFrom, capPayload, capQuery, capSavedText, capWarningText, confirmCodeOf,
-  dayText, filtersAtDefaults, initialFilters, isTotalRow, moneyText, paymentsSummary, programColumns, programCsvRows,
+  boardActions, boardLineText, boardPreparedText, capChanged, capDraftFrom, capPayload, capQuery, capSavedText, capWarningText, confirmCodeOf,
+  dayText, filtersAtDefaults, initialFilters, isTotalRow, momentText, moneyText, paymentsSummary, programColumns, programCsvRows,
   programScheduleFiltersWords, reportCellText, rightAligned, scheduleFilters, totalCells,
 } from "../src/pages/forge/forgeProgram.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
@@ -117,10 +117,32 @@ test("the one-pager page draws the API's sentences once and offers Print only on
   const page = src("src/pages/forge/ForgeBoardSummaryPage.tsx");
   assert.match(page, /\{s\.off && <p[^>]*>\{s\.off\}<\/p>\}/, "a feature that is off is said in words");
   assert.match(page, /\{!s\.off && s\.empty && /, "the empty sentence is not said on top of the off one");
-  assert.match(page, /actions=\{summary \? \(/, "no buttons until the summary has loaded");
+  assert.match(page, /actions=\{actions\.print \? \(/, "no buttons until the summary has loaded");
   const sw = src("src/pages/forge/forgeSoftware.ts");
   assert.match(sw, /\{ path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true \}/,
     "opened from Reports, not added to anyone's menu, and only with the release");
+});
+
+test("the one-pager offers Download PDF beside Print, and neither until it has loaded", () => {
+  assert.deepEqual(boardActions(null), { print: false, downloadPdf: false }, "nothing to press while it loads");
+  assert.deepEqual(boardActions({ title: "Board summary" }), { print: true, downloadPdf: true });
+  const page = src("src/pages/forge/ForgeBoardSummaryPage.tsx");
+  assert.match(page, /const actions = boardActions\(summary\)/, "the page draws its buttons from the rule");
+  assert.match(page, /downloadBoardSummaryPdf\(p, readerTimeZone\(\)\)/, "the PDF comes from the API, made in the reader's zone");
+  const api = src("src/lib/forgeApi.ts");
+  assert.match(api, /`\/forge\/board-summary\/pdf\$\{/, "the API's PDF route");
+});
+
+test("Prepared reads as a moment in words, never the browser's 10/10/2026, 4:35:12 PM", () => {
+  assert.equal(momentText("2026-10-10T21:35:12Z", "America/Chicago"), "Oct 10, 2026 at 4:35 PM");
+  assert.equal(momentText("2026-01-05T15:00:00Z", "America/New_York"), "Jan 5, 2026 at 10:00 AM");
+  assert.equal(momentText("not a date"), "");
+  assert.equal(momentText(null), "");
+  assert.equal(boardPreparedText("2026-10-10T21:35:12Z", "America/Chicago"), "Prepared Oct 10, 2026 at 4:35 PM.");
+  assert.equal(boardPreparedText(""), "", "nothing said rather than a broken sentence");
+  assert.equal(momentText("2026-10-10T21:35:12Z", "Mars/Olympus_Mons").length > 0, true, "an unknown zone falls back to the reader's clock");
+  const page = src("src/pages/forge/ForgeBoardSummaryPage.tsx");
+  assert.doesNotMatch(page, /toLocaleString\(\)/, "the page uses the shared wording");
 });
 
 /* ----------------------------------------------------------- payments */

@@ -484,6 +484,21 @@ export interface BoardSummary {
 export const getBoardSummary = (p: ForgeParams) =>
   request<{ data: BoardSummary }>(p, '/forge/board-summary').then((r) => r.data);
 
+/**
+ * The board one-pager as a PDF (scope D16), drawn by the API from the same
+ * figures and sentences as the page. `timeZone` is the reader's, for
+ * "Generated …" and the date in the file name.
+ */
+export const downloadBoardSummaryPdf = async (p: ForgeParams, timeZone?: string): Promise<DownloadedFile> => {
+  const res = await fileRequest(p, `/forge/board-summary/pdf${timeZone ? `?tz=${encodeURIComponent(timeZone)}` : ''}`);
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get('Content-Disposition'), 'board-summary.pdf'),
+    rows: null,
+    truncated: false,
+  };
+};
+
 /** The yearly-limit check behind the Assistance form's warning (and the payment form's). */
 export interface CapCheck {
   applies: boolean;

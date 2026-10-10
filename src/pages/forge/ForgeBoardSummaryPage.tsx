@@ -8,18 +8,24 @@
  * A section whose feature the organisation has turned off says so in words —
  * it never shows a zero as if it were real.
  *
- * Printing: the browser's own Print (which also saves a PDF). Everything but
- * the sheet is hidden on paper. SEAM FOR STREAM X: a "Download PDF" button
- * belongs beside Print once X's renderer draws the same sections.
+ * Printing: the browser's own Print. Everything but the sheet is hidden on
+ * paper. Download PDF beside it asks the API for the same sections as a PDF
+ * file (GET /forge/board-summary/pdf), made in the reader's time zone; what it
+ * did, or why it could not, is said once under the page's heading.
  *
  * Board members and read-only members open it: it holds no demographic field.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getBoardSummary, type BoardSection, type BoardSummary } from '../../lib/forgeApi';
+import { downloadBoardSummaryPdf, getBoardSummary, type BoardSection, type BoardSummary } from '../../lib/forgeApi';
 import { Button, Card, ForgeLayout } from './ForgeLayout';
+import { ForgeExportButton } from './ForgeExportButton';
 import { describeError, useForgeApi } from './useForge';
-import { boardLineText, reportCellText, rightAligned } from './forgeProgram';
+import {
+  boardActions, boardLineText, boardPreparedText, readerTimeZone, reportCellText, rightAligned,
+} from './forgeProgram';
+import { downloadBlob } from './forgeCsv';
+import { downloadNotice } from './forgeReportFormat';
 import { screenRoute } from './forgeSoftware';
 
 /* On paper only the sheet: the menu, the header card and the buttons stay on screen. */
@@ -84,6 +90,8 @@ export function ForgeBoardSummaryPage() {
   const [summary, setSummary] = useState<BoardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /* What the last Download PDF did, or why it could not: said once, cleared by the next press. */
+  const [pdfNotice, setPdfNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -95,6 +103,15 @@ export function ForgeBoardSummaryPage() {
     return () => { cancelled = true; };
   }, [ready, withParams]);
 
+  const downloadPdf = useCallback(async () => {
+    setPdfNotice(null);
+    const file = await withParams((p) => downloadBoardSummaryPdf(p, readerTimeZone()));
+    downloadBlob(file.fileName, file.blob);
+    setPdfNotice({ text: downloadNotice(file.fileName, null, false), tone: 'ok' });
+  }, [withParams]);
+
+  const actions = boardActions(summary);
+
   return (
     <ForgeLayout
       title="Board summary"
@@ -104,16 +121,30 @@ export function ForgeBoardSummaryPage() {
       error={error}
       /* Nothing to press until there is something to print (clicked, 10 Oct:
          buttons that appear as a page loads move under the cursor). */
-      actions={summary ? (
+      actions={actions.print ? (
         <>
           <Link to={screenRoute('hestia', 'reports')} className="text-sm font-medium text-slate-600 underline underline-offset-2">
             Back to Reports
           </Link>
-          <Button variant="primary" onClick={() => window.print()}>Print</Button>
+          {actions.downloadPdf && (
+            <ForgeExportButton
+              label="Download PDF"
+              subject="the board summary as a PDF"
+              onExport={downloadPdf}
+              onError={(text) => setPdfNotice({ text, tone: 'error' })}
+            />
+          )}
+          <Button variant="primary" onClick={() => { setPdfNotice(null); window.print(); }}>Print</Button>
         </>
       ) : undefined}
     >
       <style>{PRINT_CSS}</style>
+      {pdfNotice && (
+        <p role={pdfNotice.tone === 'error' ? 'alert' : 'status'}
+          className={`text-right text-xs ${pdfNotice.tone === 'error' ? 'text-red-600' : 'text-slate-600'}`}>
+          {pdfNotice.text}
+        </p>
+      )}
       {summary && (
         <Card>
           <div id="forge-board-sheet" className="space-y-5">
@@ -129,7 +160,7 @@ export function ForgeBoardSummaryPage() {
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
                 {summary.basis.map((b) => <li key={b}>{b}</li>)}
               </ul>
-              <p className="mt-3 text-xs text-slate-400">Prepared {new Date(summary.generatedAt).toLocaleString()}.</p>
+              <p className="mt-3 text-xs text-slate-400">{boardPreparedText(summary.generatedAt)}</p>
             </div>
           </div>
         </Card>
