@@ -4,89 +4,37 @@
  * One page, not fourteen. The API describes each report and which filters it
  * accepts, so this screen renders whatever the backend offers; adding a report
  * server-side makes it appear here with no frontend change.
+ *
+ * The API also describes each report's COLUMNS (heading, kind, a code list's
+ * labels — forgeReportFormat.ts), and makes the CSV, Excel and PDF files from
+ * that same description, so the table and every file read the same: "Total
+ * Awarded", "$1,234.00", "Oct 10, 2026", "Awaiting decision", "Yes".
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   listReports, runReport, type ReportResult, type ReportSummary,
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
-import { ForgeExportButton } from './ForgeExportButton';
-import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
+import { ForgeReportDownloads } from './ForgeReportDownloads';
+import {
+  isNumericColumn, reportCellText, reportColumns, type ReportColumn,
+} from './forgeReportFormat';
 import { useForgeApi, describeError } from './useForge';
-import { moneyExact, shortDate } from './forgeConfig';
-
-/**
- * How to render a column, decided by ORDERED rules rather than one regex.
- *
- * A single "does the name contain a money word" test gets two things wrong
- * that a reader notices immediately: it renders a fiscal year as "2,027",
- * and it misses average_gift / largest_gift, which are money but contain no
- * money word. Order matters here — identifiers and years are checked before
- * anything else, and counts before money.
- */
-type CellKind = 'plainInt' | 'count' | 'percent' | 'money' | 'date' | 'text';
-
-function kindOf(column: string): CellKind {
-  // Years, quarters and identifiers are numbers that must never be grouped.
-  if (/(^|_)(year|quarter|month|id|bps)$/i.test(column)) return 'plainInt';
-  if (/_count$|^gift_count$|_served$|^donor_count$/i.test(column)) return 'count';
-  if (/(percent|ratio)/i.test(column)) return 'percent';
-  if (/(_on|_date|acknowledge_by)$/i.test(column)) return 'date';
-  if (/(amount|total|raised|goal|cost|value|balance|outstanding|paid|deductible|fee|award|_gift$|per_dollar)/i.test(column)) return 'money';
-  return 'text';
-}
-
-const humanize = (s: string) =>
-  s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    .replace(/\bFy\b/g, 'FY').replace(/\bRoi\b/g, 'ROI').replace(/\bIrs\b/g, 'IRS')
-    .replace(/\bLybunt\b/g, 'LYBUNT').replace(/\bSybunt\b/g, 'SYBUNT');
 
 /** The three columns whose values are a state, drawn as a pill rather than text. */
 const PILL_COLUMNS = new Set(['lapse_status', 'pipeline_stage', 'restriction_class']);
 
-/**
- * The TEXT of a report cell. The table draws it and the CSV writes it, so the
- * decision is made once here — otherwise the two drift and a board member's
- * spreadsheet says `with_donor_restriction` where the screen said "With donor
- * restriction", or 2027 where the screen said FY2027.
- */
-function cellText(column: string, value: unknown): string {
-  if (value === null || value === undefined || value === '') return '';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (PILL_COLUMNS.has(column)) {
-    const s = String(value);
-    return s === 'LYBUNT' || s === 'SYBUNT' ? s : humanize(s);
-  }
-  switch (kindOf(column)) {
-    case 'plainInt': return String(value);
-    case 'count': return Number(value).toLocaleString();
-    case 'percent': return `${Number(value).toFixed(1)}%`;
-    case 'date': return shortDate(value);
-    case 'money': return Number.isNaN(Number(value)) ? String(value) : moneyExact(value);
-    default: {
-      if (typeof value === 'number') return value.toLocaleString();
-      const s = String(value);
-      // Values stored as lower_snake_case are machine identifiers. A board
-      // report should say "With donor restriction", not the column value.
-      return /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(s) ? humanize(s) : s;
-    }
-  }
-}
-
-function renderCell(column: string, value: unknown) {
-  if (value === null || value === undefined || value === '') return <span className="text-slate-400">—</span>;
-  if (PILL_COLUMNS.has(column)) {
+function renderCell(col: ReportColumn, value: unknown) {
+  const text = reportCellText(col, value);
+  if (text === '') return <span className="text-slate-400">—</span>;
+  if (PILL_COLUMNS.has(col.key)) {
     const tone = value === 'current' || value === 'received' ? 'green'
       : value === 'LYBUNT' || value === 'awaiting_decision' || value === 'awarded_not_received' ? 'amber'
         : value === 'SYBUNT' ? 'red' : 'slate';
-    return <Pill tone={tone}>{cellText(column, value)}</Pill>;
+    return <Pill tone={tone}>{text}</Pill>;
   }
-  return cellText(column, value);
+  return text;
 }
-
-/** Numeric columns are right-aligned so a reader can compare down a column. */
-const numeric = (column: string, rows: Array<Record<string, unknown>>) =>
-  rows.length > 0 && rows.every((r) => r[column] === null || typeof r[column] === 'number');
 
 const FILTER_LABEL: Record<string, string> = {
   fiscalYear: 'Fiscal year', fiscalQuarter: 'Quarter', taxYear: 'Tax year',
@@ -94,6 +42,9 @@ const FILTER_LABEL: Record<string, string> = {
   fundId: 'Fund ID', status: 'Status', lapseStatus: 'Lapse status',
   restriction: 'Restriction', stage: 'Stage', lineKind: 'Revenue or expense',
 };
+/** `countyName` -> "County name", for a filter this screen has no word for yet. */
+const filterLabel = (f: string) => FILTER_LABEL[f]
+  ?? f.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 export function ForgeReportsPage() {
   const { ready, withParams } = useForgeApi();
@@ -142,25 +93,7 @@ export function ForgeReportsPage() {
     return [...out.entries()];
   }, [catalogue]);
 
-  /* Built in the browser from what is already on screen, so what a board member
-     receives is exactly what the staff member saw — the same column names, the
-     same formatting, and no tenant_id, which the table hides.
-     The writer itself is now the shared one every FORGE screen uses. The copy
-     that lived here wrote no byte-order mark (accented donor names arrived in
-     Excel mangled), broke lines with LF, and did nothing about a value starting
-     with `=` — a report is the file most likely to be forwarded outside the
-     organization, so it was the worst place to keep those three. */
-  const exportCsv = useCallback(async () => {
-    if (!result) return;
-    const columns = result.columns
-      .filter((c) => c !== 'tenant_id')
-      .map((c) => ({ key: c, label: humanize(c) }));
-    downloadCsv(
-      csvFilename(result.key),
-      toCsvText(columns, result.data, (row, col) => csvBlankIfDash(cellText(col.key, row[col.key])))
-    );
-  }, [result]);
-
+  const columns = useMemo(() => (result ? reportColumns(result) : []), [result]);
   const activeReport = catalogue.find((r) => r.key === active);
 
   return (
@@ -170,14 +103,18 @@ export function ForgeReportsPage() {
       loading={loading}
       loadingLabel="Loading reports…"
       error={error}
-      actions={(
-        <ForgeExportButton
+      actions={result ? (
+        /* Only once a report has loaded (nothing appears under the cursor
+           while the page loads), and held still while the next one runs.
+           The files are made by the API from the same run, with the
+           report's own checks; see ForgeReportDownloads. */
+        <ForgeReportDownloads
+          reportKey={result.key}
+          filters={filters}
           subject="this report"
-          disabled={!result || result.data.length === 0}
-          onExport={exportCsv}
-          onError={setError}
+          disabled={running || result.key !== active || result.data.length === 0}
         />
-      )}
+      ) : undefined}
     >
       <div className="grid gap-6 lg:grid-cols-[16rem,1fr]">
         <div className="space-y-4">
@@ -214,7 +151,7 @@ export function ForgeReportsPage() {
                 <div className="mt-4 flex flex-wrap items-end gap-3">
                   {activeReport.filters.map((f) => (
                     <label key={f} className="text-xs font-medium text-slate-600">
-                      <span className="mb-1 block">{FILTER_LABEL[f] ?? humanize(f)}</span>
+                      <span className="mb-1 block">{filterLabel(f)}</span>
                       <input
                         className="w-40 rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900"
                         value={filters[f] ?? ''}
@@ -245,6 +182,13 @@ export function ForgeReportsPage() {
                 This report hit the row limit and is showing a partial result. Narrow it with a filter.
               </div>
             )}
+            {/* What every copy of this report says about itself (the basis
+                of its totals), on the screen as in the files. */}
+            {result && !running && (result.notes ?? []).length > 0 && (
+              <div className="mb-3 space-y-1 text-xs text-slate-600">
+                {(result.notes ?? []).map((n) => <p key={n}>{n}</p>)}
+              </div>
+            )}
             {running ? (
               <div className="py-8 text-center text-sm text-slate-500">Running…</div>
             ) : !result || result.data.length === 0 ? (
@@ -254,14 +198,12 @@ export function ForgeReportsPage() {
                 <table className="min-w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                      {result.columns.filter((c) => c !== 'tenant_id').map((c) => (
+                      {columns.map((c) => (
                         <th
-                          key={c}
-                          className={`whitespace-nowrap py-2 pr-4 font-semibold ${
-                            numeric(c, result.data) ? 'text-right' : ''
-                          }`}
+                          key={c.key}
+                          className={`whitespace-nowrap py-2 pr-4 font-semibold ${isNumericColumn(c) ? 'text-right' : ''}`}
                         >
-                          {humanize(c)}
+                          {c.label}
                         </th>
                       ))}
                     </tr>
@@ -269,14 +211,14 @@ export function ForgeReportsPage() {
                   <tbody className="divide-y divide-slate-100">
                     {result.data.map((row, i) => (
                       <tr key={i} className="hover:bg-slate-50">
-                        {result.columns.filter((c) => c !== 'tenant_id').map((c) => (
+                        {columns.map((c) => (
                           <td
-                            key={c}
+                            key={c.key}
                             className={`whitespace-nowrap py-2 pr-4 text-slate-700 ${
-                              numeric(c, result.data) ? 'text-right tabular-nums' : ''
+                              isNumericColumn(c) ? 'text-right tabular-nums' : ''
                             }`}
                           >
-                            {renderCell(c, row[c])}
+                            {renderCell(c, (row as Record<string, unknown>)[c.key])}
                           </td>
                         ))}
                       </tr>

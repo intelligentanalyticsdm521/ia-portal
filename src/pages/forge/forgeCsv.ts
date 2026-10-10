@@ -86,7 +86,15 @@ export function toCsvText<C extends CsvColumnLike, R>(
 
 /** Hand the text to the browser as a file the person chose to receive. */
 export function downloadCsv(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  downloadBlob(filename, new Blob([text], { type: 'text/csv;charset=utf-8' }));
+}
+
+/**
+ * Hand any file to the browser — a CSV built here, or an Excel file or PDF
+ * the API made (a report export, a receipt).
+ */
+export function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
