@@ -126,6 +126,12 @@ export interface EntityConfig {
    * At eight fixture rows every client was distinct and it looked fine.
    */
   pickerSubtitle?: string[];
+  /**
+   * Fields added to the name once a record is CHOSEN, so a closed picker says
+   * which one: an award is labelled by its client, and a client with two
+   * awards read "Anneliese Brandt" either way (clicked, 10 Oct).
+   */
+  pickerChosen?: string[];
   detailRoute?: (id: string | number) => string;
   /**
    * The label of a "mine" filter (?mine=1) the API offers on this list — the
@@ -237,6 +243,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'assistance_id',
     primaryField: 'client_name',
     pickerSubtitle: ['award_ref', 'value_amount', 'start_date'],
+    pickerChosen: ['award_ref'],
     related: [{ entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' }],
     detailRoute: (id) => `${screenRoute('hestia', 'assistance')}?record=${id}`,
     clientRecord: true,

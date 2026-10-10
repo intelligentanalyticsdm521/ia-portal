@@ -34,7 +34,7 @@ import {
 import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { noticeFromState } from './forgeIntakeCore';
-import { isFlagged, withReview } from './forgePeople';
+import { isFlagged, withDependentsCleared, withReview } from './forgePeople';
 
 const PAGE_SIZE = 25;
 
@@ -769,7 +769,7 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
             value={values[field.key]}
             formValues={values}
             lookups={lookups}
-            onChange={(v) => setValues((s) => ({ ...s, [field.key]: v }))}
+            onChange={(v) => setValues((s) => withDependentsCleared(formFields, { ...s, [field.key]: v }, field.key, s[field.key]))}
           />
         ))}
         {customDefs.map((def) => (

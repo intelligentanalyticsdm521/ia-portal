@@ -225,3 +225,18 @@ export const isFlagged = (row: Record<string, unknown>) => row.needs_review === 
 export function withReview<T extends Record<string, unknown>>(query: T, on: boolean): T & { needs_review?: number } {
   return on ? { ...query, needs_review: 1 } : query;
 }
+
+/**
+ * A picker narrowed by another field (an outcome's Assistance offers only its
+ * Client's awards) is emptied when that field changes: the award chosen for
+ * the old client is not one of the new client's, and the save was refused
+ * for it (clicked, 10 Oct).
+ */
+export function withDependentsCleared(
+  fields: FieldDef[], next: Record<string, unknown>, changed: string, before: unknown,
+): Record<string, unknown> {
+  if (String(next[changed] ?? '') === String(before ?? '')) return next;
+  const out = { ...next };
+  for (const f of fields) if (f.pickerFilter?.from === changed) out[f.key] = '';
+  return out;
+}

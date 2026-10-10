@@ -58,6 +58,15 @@ export function ForgeEntityPicker({
   const boxRef = useRef<HTMLDivElement>(null);
   /* A stable key for the filter, so a new object each render does not refetch. */
   const filterKey = JSON.stringify(filter ?? {});
+  /* A new narrowing (another client) throws the old list away at once: the
+     previous client's awards stayed on offer until the new ones arrived, one
+     click from choosing another client's award (clicked, 10 Oct). */
+  useEffect(() => { setRows([]); }, [filterKey, entity]);
+  /* "No matches" only once the server has answered THIS search: the list
+     said it for a moment on opening, before the request had even gone out
+     (clicked, 10 Oct). */
+  const askKey = `${entity}|${filterKey}|${query.trim()}`;
+  const [answered, setAnswered] = useState<string | null>(null);
 
   /* Debounced so typing does not fire a request per keystroke, but the search
      itself is the server's job — see the note at the top of this file. */
@@ -94,12 +103,13 @@ export function ForgeEntityPicker({
           if (cancelled) return;
           setRows(all);
           setTruncated(total > all.length);
+          setAnswered(askKey);
         })
         .catch((e) => console.error(e))
         .finally(() => { if (!cancelled) setLoading(false); });
     }, query ? 200 : 0);
     return () => { cancelled = true; clearTimeout(handle); };
-  }, [ready, withParams, entity, query, open, filterKey]);
+  }, [ready, withParams, entity, query, open, filterKey, askKey]);
 
   /* The selected record may not be in the current search results — you picked
      it, then typed something else, or the form opened with it pre-filled. Fetch
@@ -128,6 +138,12 @@ export function ForgeEntityPicker({
   }, []);
 
   const labelOf = (r: Row) => String(r[cfg.primaryField] ?? r[cfg.pk] ?? '');
+  /* The closed box: the name, plus what tells this record from the others
+     with the same name (an award's reference). */
+  const chosenLabelOf = (r: Row) => [labelOf(r), ...(cfg.pickerChosen ?? []).map((k) => {
+    const v = r[k];
+    return v == null || v === '' ? null : String(v);
+  })].filter(Boolean).join(' · ');
   /* Two records may share a label and still be different records — a client with
      four awards, or two clients genuinely called the same thing. A picker whose
      options cannot be told apart is not a picker. */
@@ -155,7 +171,7 @@ export function ForgeEntityPicker({
     <div ref={boxRef} className="relative">
       <input
         className={className}
-        value={open ? query : (selected ? labelOf(selected) : (value && selectedFailed ? `#${String(value)}` : ''))}
+        value={open ? query : (selected ? chosenLabelOf(selected) : (value && selectedFailed ? `#${String(value)}` : ''))}
         placeholder={loading || (value && !selected && !selectedFailed) ? 'Loading…' : `Search ${cfg.title.toLowerCase()}…`}
         onFocus={() => { setOpen(true); setQuery(''); }}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
@@ -175,7 +191,7 @@ export function ForgeEntityPicker({
         <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
           {matches.length === 0 ? (
             <li className="px-3 py-2 text-sm text-slate-500">
-              {loading ? 'Loading…' : 'No matches'}
+              {loading || answered !== askKey ? 'Loading…' : 'No matches'}
             </li>
           ) : (<>
             {matches.length > 20 && (

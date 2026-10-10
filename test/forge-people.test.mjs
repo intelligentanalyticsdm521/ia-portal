@@ -25,6 +25,7 @@ import path from "node:path";
 import {
   FEATURES_OFF, FORM_SWITCHES, RESULT_CHOICES, ageBand, applyOrgFeatures, choiceLabel, featuresFromSettings,
   formatHours, hoursSummary, isFlagged, releasePeopleFeatures, resultTone, switchSavedText, withReview,
+  withDependentsCleared,
 } from "../src/pages/forge/forgePeople.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
 
@@ -308,4 +309,39 @@ test("a pre-filled picker says Loading… while it fetches the name, and the num
   const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
   assert.match(picker, /value && selectedFailed \? `#\$\{String\(value\)\}` : ''/);
   assert.match(picker, /placeholder=\{loading \|\| \(value && !selected && !selectedFailed\) \? 'Loading…'/);
+});
+
+test("a chosen award says which one: the client's name and the award's reference", () => {
+  const cfg = read("src/pages/forge/forgeConfig.ts");
+  assert.match(cfg, /pickerSubtitle: \['award_ref', 'value_amount', 'start_date'\],\s*pickerChosen: \['award_ref'\],/);
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /value=\{open \? query : \(selected \? chosenLabelOf\(selected\)/);
+  assert.match(picker, /\.filter\(Boolean\)\.join\(' · '\)/);
+});
+
+test("changing an outcome's Client empties its Assistance, which was narrowed to the old client", () => {
+  const FIELDS = [
+    fd("client_id", { type: "entity" }), fd("result"),
+    fd("assistance_id", { type: "entity", pickerFilter: { column: "client_id", from: "client_id" } }),
+  ];
+  const before = { client_id: 18, result: "improved", assistance_id: 77 };
+  assert.deepEqual(withDependentsCleared(FIELDS, { ...before, client_id: 20034 }, "client_id", 18),
+    { client_id: 20034, result: "improved", assistance_id: "" }, "a new client: the old client's award is gone");
+  assert.deepEqual(withDependentsCleared(FIELDS, { ...before, result: "declined" }, "result", "improved"),
+    { ...before, result: "declined" }, "another field: nothing cleared");
+  assert.deepEqual(withDependentsCleared(FIELDS, { ...before }, "client_id", "18"), before, "the same client again: kept");
+  const page = read("src/pages/forge/ForgeEntityPage.tsx");
+  assert.match(page, /setValues\(\(s\) => withDependentsCleared\(formFields, \{ \.\.\.s, \[field\.key\]: v \}, field\.key, s\[field\.key\]\)\)/);
+});
+
+test("an opened picker says Loading… until the server answers this search, never No matches first", () => {
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /const askKey = `\$\{entity\}\|\$\{filterKey\}\|\$\{query\.trim\(\)\}`;/);
+  assert.match(picker, /setAnswered\(askKey\);/);
+  assert.match(picker, /\{loading \|\| answered !== askKey \? 'Loading…' : 'No matches'\}/);
+})
+
+test("a picker narrowed to another client drops the old client's records at once", () => {
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /useEffect\(\(\) => \{ setRows\(\[\]\); \}, \[filterKey, entity\]\);/);
 });
