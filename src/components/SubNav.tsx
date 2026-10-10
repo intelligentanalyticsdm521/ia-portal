@@ -17,8 +17,10 @@ import {
 import { useProductTier } from "../hooks/useProductTier";
 import { useNavAddons } from "../hooks/useNavAddons";
 import { useAppState } from "../app/AppState";
-import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { FORGE_SOFTWARE, OPT_IN_NAV_KEYS, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
+import { useForgeIntake } from "../pages/forge/forgeIntake";
+import { intakeShown } from "../pages/forge/forgeIntakeCore";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
@@ -1277,6 +1279,14 @@ export function SubNav({ config }: SubNavProps) {
   const forgeNames = useForgeLabels(
     productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
   );
+  /* HESTIA Phase 3 (D6): Intake is a screen each organisation turns on for
+     itself, and it is off until an administrator does. Its menu item stays
+     out until the organisation's setting is known to be on. Same rule as the
+     names above: asked only on the FORGE nav, only for an owner. */
+  const forgeIntake = useForgeIntake(
+    productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
+  );
+  const intakeOn = intakeShown(forgeIntake.settings);
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1324,6 +1334,7 @@ export function SubNav({ config }: SubNavProps) {
       ...g,
       items: g.items
         .filter((it) => !it.hidden && !it.merged)
+        .filter((it) => productKey !== "forge" || intakeOn || !OPT_IN_NAV_KEYS.has(it.key))
         .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))
         .map((it) =>
           FEATURE_GATING_ENABLED && (productLocked || !isVisible(it, visCtx))

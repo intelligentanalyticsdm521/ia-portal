@@ -42,7 +42,9 @@ export type EntityKey =
   | 'clients' | 'providers' | 'assistance' | 'services'
   | 'funders' | 'applications' | 'volunteers' | 'relationships'
   // Phase 2 — the constituent record and the fundraising ledger.
-  | 'people' | 'funds' | 'campaigns' | 'donations' | 'pledges' | 'recurring';
+  | 'people' | 'funds' | 'campaigns' | 'donations' | 'pledges' | 'recurring'
+  // Phase 3 — requests for help, before anyone is a client (D6).
+  | 'intake';
 
 /** The headline a list screen leads with — what this screen IS, in numbers. */
 export interface ListSummary {
@@ -108,6 +110,8 @@ export interface FundraisingSnapshot {
 
 export interface DashboardResponse {
   stats: DashboardStats;
+  /** Phase 3 intake: null (and no tile) while the organisation has intake off. */
+  intake?: { new_requests: number } | null;
   /** null when this database has no fundraising tables (production today). */
   fundraising?: FundraisingSnapshot | null;
   /** The fundraising figures failed to load; the program numbers did not. */
@@ -732,3 +736,51 @@ export const mergePeople = (p: ForgeParams, keepId: number, mergeId: number, tok
   request<{ data: MergeResult }>(p, '/forge/people/merge', {
     method: 'POST', body: { keep_id: keepId, merge_id: mergeId, token },
   }).then((r) => r.data);
+
+/* ---------------- Phase 3: intake (D6) ---------------- */
+
+export type IntakeStatus = 'new' | 'reviewing' | 'accepted' | 'declined' | 'withdrawn';
+
+export interface IntakeSettings {
+  enabled: boolean;
+  /** Administrators only; null for everyone else. Never the key itself. */
+  key: { set: boolean; hint: string | null; set_at: string | null; set_by: string | null } | null;
+}
+
+export type IntakeCounts = Record<IntakeStatus, number>;
+
+/** What a step answers. An accept also carries the client it made and what happened to its person. */
+export interface IntakeStepResult {
+  data: {
+    intake_request_id: number;
+    full_name: string;
+    status: IntakeStatus;
+    client_id: number | null;
+    decline_reason: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+    client?: { client_id: number; full_name: string; assigned_user_id: string | null; missing_fields: string[] };
+  };
+  person?: PersonOutcome;
+}
+
+export const getIntakeSettings = (p: ForgeParams) =>
+  request<{ data: IntakeSettings }>(p, '/forge/intake/settings').then((r) => r.data);
+
+export const saveIntakeSettings = (p: ForgeParams, enabled: boolean) =>
+  request<{ data: IntakeSettings }>(p, '/forge/intake/settings', { method: 'PUT', body: { enabled } }).then((r) => r.data);
+
+/** Makes (or replaces) the website form's key. The ONLY time the key is ever returned. */
+export const makeIntakeKey = (p: ForgeParams) =>
+  request<{ data: { key: string; hint: string; set_at: string; set_by: string } }>(p, '/forge/intake/key', { method: 'POST' })
+    .then((r) => r.data);
+
+export const getIntakeCounts = (p: ForgeParams) =>
+  request<{ data: IntakeCounts }>(p, '/forge/intake/counts').then((r) => r.data);
+
+/** Start reviewing, accept, decline (with a reason) or withdraw. */
+export const moveIntakeRequest = (
+  p: ForgeParams, id: string | number, status: Exclude<IntakeStatus, 'new'>, reason?: string,
+) => request<IntakeStepResult>(p, `/forge/intake/${id}/status`, {
+  method: 'POST', body: reason === undefined ? { status } : { status, reason },
+});

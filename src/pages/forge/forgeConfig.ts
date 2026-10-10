@@ -8,6 +8,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 import { accessEnabled, screenRoute } from './forgeSoftware';
 import { memberCell, releaseAccessFeatures } from './forgeAccess';
+import { INTAKE_SOURCE_OPTIONS, INTAKE_STATUS_OPTIONS } from './forgeIntakeCore';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
@@ -16,7 +17,13 @@ export type FieldType =
   /** Computed from the row for display only. Never posted back. */
   | 'derived'
   /** A person in the organisation (a platform user id). Shown by name, picked from a list. */
-  | 'member';
+  | 'member'
+  /**
+   * One of a FIXED set of values the code depends on (an intake request's
+   * status, how it came in) — not a list the organisation edits on Customize.
+   * Shown and picked by label; `options` holds every value.
+   */
+  | 'choice';
 
 export interface FieldDef {
   key: string;
@@ -52,6 +59,8 @@ export interface FieldDef {
    * column so the sort caret sorts something real.
    */
   derive?: (row: Record<string, unknown>) => string;
+  /** For type 'choice': every value and its words. `formHidden` values are shown, never offered. */
+  options?: Array<{ value: string; label: string; formHidden?: boolean }>;
 }
 
 export interface EntityConfig {
@@ -466,6 +475,38 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     ],
   },
 
+  /* ---------- Phase 3: intake (D6) ----------
+     Requests for help before anyone is a client. Its own screen
+     (ForgeIntakePage), but the same record modal and form as every other
+     record. Status and the client a request became are set only by its steps
+     (Start reviewing, Accept, Decline, Withdraw), so they are never in the form. */
+  intake: {
+    key: 'intake',
+    title: 'Intake Requests',
+    singular: 'Intake Request',
+    subtitle: 'Requests for help, before anyone is a client.',
+    pk: 'intake_request_id',
+    primaryField: 'full_name',
+    detailRoute: (id) => `${screenRoute('hestia', 'intake')}?record=${id}`,
+    fields: [
+      f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[180px]' }),
+      f('received_on', 'Received', 'date'),
+      f('source', 'Came in', 'choice', { options: INTAKE_SOURCE_OPTIONS, maxW: 'max-w-[120px]' }),
+      f('requested_service_type', 'Help asked for', 'lookup', { lookup: 'service_type', maxW: 'max-w-[150px]' }),
+      f('description', 'What they need', 'longtext', { required: true, maxW: 'max-w-[280px]' }),
+      f('status', 'Status', 'choice', { options: INTAKE_STATUS_OPTIONS, inForm: false, inList: false }),
+      f('client_id', 'Client', 'entity', { entity: 'clients', displayKey: 'client_name', inForm: false, inList: false }),
+      f('phone', 'Phone', 'text', { inList: false }),
+      f('email', 'Email', 'text', { inList: false }),
+      f('street', 'Street', 'text', { inList: false }),
+      f('city', 'City', 'text', { inList: false }),
+      f('state_province', 'State', 'text', { inList: false }),
+      f('postal_code', 'ZIP', 'text', { inList: false }),
+      f('county', 'County', 'text', { inList: false }),
+      f('decline_reason', 'Reason declined', 'longtext', { inForm: false, inList: false }),
+    ],
+  },
+
   relationships: {
     key: 'relationships',
     title: 'Relationships',
@@ -552,6 +593,11 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
     return `${shortDate(from)} – ${shortDate(to)}`;
   }
   if (field.type === 'derived') return field.derive ? field.derive(row) : '—';
+  if (field.type === 'choice') {
+    const v = row[field.key];
+    if (v === null || v === undefined || v === '') return '—';
+    return field.options?.find((o) => o.value === v)?.label ?? humanizeValue(String(v));
+  }
   /* An address is one fact. Four columns of street/city/state/ZIP cost most of
      the table's width to say what one line says, and three of them were empty
      on the older records anyway. */

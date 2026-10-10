@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, Rows3, Upload } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import {
   archiveEntityRow, createEntityRow, exportEntity, listEntity, updateEntityRow,
@@ -33,6 +33,7 @@ import {
 } from './forgeCustomizeCore';
 import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
+import { noticeFromState } from './forgeIntakeCore';
 
 const PAGE_SIZE = 25;
 
@@ -110,8 +111,11 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
      Not an error: the file downloaded and is correct as far as it goes. */
   const [notice, setNotice] = useState<string | null>(null);
   /* What happened to the person behind the record just created, said on that
-     record when it opens (forgePersonOutcome.ts). */
-  const [personNote, setPersonNote] = useState<{ id: string; text: string } | null>(null);
+     record when it opens (forgePersonOutcome.ts). Another screen can hand one
+     over with the record it opens: accepting an intake request opens the new
+     client here, saying what was made and what happened to its person. */
+  const location = useLocation();
+  const [personNote, setPersonNote] = useState<{ id: string; text: string } | null>(() => noticeFromState(location.state));
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -829,6 +833,26 @@ function FormField({ field, value, lookups, onChange }: {
           {options.map((v) => (
             <option key={v.id} value={v.value}>{humanizeValue(v.value)}</option>
           ))}
+        </select>
+      </label>
+    );
+  }
+
+  if (field.type === 'choice') {
+    /* A fixed set the code depends on, picked by its words. A value the form
+       does not offer (a request that came in through the website form) is
+       kept and shown, so an unrelated edit never changes it. */
+    const current = String(value ?? '');
+    const offered = (field.options ?? []).filter((o) => !o.formHidden);
+    const keep = current && !offered.some((o) => o.value === current)
+      ? (field.options?.find((o) => o.value === current)?.label ?? humanizeValue(current)) : null;
+    return (
+      <label>
+        {label}
+        <select className={cls} value={current} onChange={(e) => onChange(e.target.value)}>
+          {!current && <option value="">—</option>}
+          {keep && <option value={current}>{keep}</option>}
+          {offered.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
     );
