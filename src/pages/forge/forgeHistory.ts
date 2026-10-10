@@ -85,6 +85,9 @@ export function describeActivity(
     /* Payments on assistance (Phase 3, stream P: D14). On the award: the
        payment in words, "$500.00 on Oct 10, 2026 by Check". */
     case 'payment_added': return to ? `recorded a payment of ${to}` : 'recorded a payment';
+    /* Archiving and bringing back a payment are said on its award too (lead, 10 Oct 2026). */
+    case 'payment_archived': return to ? `archived a payment of ${to}` : 'archived a payment';
+    case 'payment_restored': return to ? `brought back a payment of ${to}` : 'brought back a payment';
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

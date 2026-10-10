@@ -219,4 +219,10 @@ test("a payment recorded reads as a sentence on the award's History", () => {
   const row = (new_value) => ({ action: "payment_added", field_name: null, old_value: null, new_value });
   assert.equal(describeActivity(row("$500.00 on Oct 10, 2026 by Check")), "recorded a payment of $500.00 on Oct 10, 2026 by Check");
   assert.equal(describeActivity(row(null)), "recorded a payment");
+  // Archiving and bringing back a payment are on the award's History too (lead, 10 Oct 2026).
+  const on = (action, new_value) => ({ action, field_name: null, old_value: null, new_value });
+  assert.equal(describeActivity(on("payment_archived", "$500.00 on Oct 10, 2026 by Check")),
+    "archived a payment of $500.00 on Oct 10, 2026 by Check");
+  assert.equal(describeActivity(on("payment_restored", "$500.00 on Oct 10, 2026 by Check")),
+    "brought back a payment of $500.00 on Oct 10, 2026 by Check");
 });
