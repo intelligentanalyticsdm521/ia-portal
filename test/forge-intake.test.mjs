@@ -30,6 +30,7 @@ import {
   INTAKE_STATUSES, INTAKE_SOURCE_OPTIONS, INTAKE_TONE, STATUS_LABEL, WITHDRAW_CONFIRM, KEY_PURPOSE, KEY_SHOWN_ONCE,
   acceptConfirmText, acceptedNotice, chipFromUrl, chipLabel, decidedLine, declineReasonProblem, editableRequest,
   intakeOffNotice, intakeShown, intakeSwitchLine, keyStatusLine, noticeFromState, stepsFor, localToday, INTAKE_UNREADABLE,
+  newRequestsHint,
 } from "../src/pages/forge/forgeIntakeCore.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
 
@@ -247,4 +248,11 @@ test("the record form never offers status or the client, and keeps a website req
   const page = stripComments(read("src/pages/forge/ForgeEntityPage.tsx"));
   assert.match(page, /const offered = \(field\.options \?\? \[\]\)\.filter\(\(o\) => !o\.formHidden\);/);
   assert.match(page, /\{keep && <option value=\{current\}>\{keep\}<\/option>\}/, "a value the form does not offer is kept, not blanked");
+});
+
+test("the Overview tile says None waiting at 0, and it or them after", () => {
+  assert.equal(newRequestsHint(0), "None waiting");
+  assert.equal(newRequestsHint(1), "Waiting for someone to review it");
+  assert.equal(newRequestsHint(3), "Waiting for someone to review them");
+  assert.match(read("src/pages/forge/ForgeOverviewPage.tsx"), /hint=\{newRequestsHint\(data\.intake\.new_requests\)\}/);
 });

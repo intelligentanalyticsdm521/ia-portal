@@ -72,6 +72,12 @@ export function stepsFor(status: unknown, canWrite: boolean): Array<{ step: Inta
 /** A decided request keeps its details as they came in (the API refuses an edit). */
 export const editableRequest = (status: unknown) => status === 'new' || status === 'reviewing';
 
+/** Under the Overview's "New intake requests" count. At 0 it said "Waiting for someone to review them" (clicked, 10 Oct). */
+export function newRequestsHint(n: number): string {
+  if (n <= 0) return 'None waiting';
+  return n === 1 ? 'Waiting for someone to review it' : 'Waiting for someone to review them';
+}
+
 /** The confirm step before Accept. `clientWord` is the organisation's word for a client, lower case. */
 export function acceptConfirmText(name: unknown, clientWord = 'client'): string {
   const who = String(name ?? '').trim() || 'this person';

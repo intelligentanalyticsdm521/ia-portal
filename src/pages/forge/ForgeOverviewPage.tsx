@@ -10,6 +10,7 @@ import { describeError, useDebounced, useForgeApi } from './useForge';
 import { intakeReleased, peopleRecordsEnabled, phase2Enabled, screenRoute } from './forgeSoftware';
 import { useForgeLabels } from './forgeCustomize';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
+import { newRequestsHint } from './forgeIntakeCore';
 
 /* The dashboard is mostly stat tiles, and a tile is a number with a link — it
    has nothing to export that the screen it links to does not hold. The two
@@ -149,7 +150,7 @@ export function ForgeOverviewPage() {
             <StatTile
               label="New intake requests"
               value={data.intake.new_requests.toLocaleString()}
-              hint={data.intake.new_requests === 1 ? 'Waiting for someone to review it' : 'Waiting for someone to review them'}
+              hint={newRequestsHint(data.intake.new_requests)}
               tone={data.intake.new_requests > 0 ? 'warn' : 'default'}
               to={`${R('intake')}?status=new`}
             />
