@@ -25,14 +25,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IadmModal } from '../../components/IadmModal';
 import { Link } from 'react-router-dom';
 import {
-  addNote, archiveEntityRow, createEntityRow, getActivity, getEntityRow, getNotes, listEntity,
-  updateEntityRow, type ActivityRow, type EntityKey, type NoteRow,
+  ForgeApiError, addNote, archiveEntityRow, createEntityRow, getActivity, getEntityRow, getNotes, listEntity,
+  markReviewed, updateEntityRow, type ActivityRow, type EntityKey, type NoteRow,
 } from '../../lib/forgeApi';
 import { Button, EmptyState, Pill, statusTone } from './ForgeLayout';
 import { FORGE_ENTITIES, cellValue, humanizeValue, shortDate } from './forgeConfig';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { EntityForm } from './ForgeEntityPage';
+import { ForgeDesignationsTab } from './ForgeDesignationsTab';
+import { noteEventDate } from './forgeNotes';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 
 type Row = Record<string, unknown>;
@@ -159,7 +161,11 @@ export function ForgeRecordModal({
 
   const createChild = useCallback(async (values: Row) => {
     if (!creating) return;
-    await withParams((p) => createEntityRow(p, creating.entity, values));
+    /* The parent's key travels with the new child even when the child's form
+       has no field for it. A gift added from a FUND's Donations tab carries
+       fund_id, which no donation column holds — the API places the gift in
+       that fund. Dropping it (as the form alone did) left the gift in no fund. */
+    await withParams((p) => createEntityRow(p, creating.entity, { ...creating.initial, ...values }));
     setCreating(null);
     setRefreshKey((k) => k + 1);
     onChanged?.();
@@ -198,6 +204,7 @@ export function ForgeRecordModal({
   const tabs = [
     { key: 'overview', label: 'Overview' },
     ...relatedDefs.map((d) => ({ key: d.entity, label: `${d.title} (${(related[d.entity] ?? []).length})` })),
+    ...(cfg.designations ? [{ key: 'designations', label: 'Funds' }] : []),
     { key: 'notes', label: `Notes (${notes.length})` },
     { key: 'history', label: `History (${activity.length})` },
   ];
@@ -378,6 +385,15 @@ export function ForgeRecordModal({
                 );
               })}
 
+              {tab === 'designations' && cfg.designations && (
+                <ForgeDesignationsTab
+                  donationId={recordId}
+                  giftAmount={row.amount as number | string | null}
+                  withParams={withParams}
+                  onSaved={() => { setRefreshKey((k) => k + 1); onChanged?.(); }}
+                />
+              )}
+
               {tab === 'notes' && (
                 <>
                   <div className="mb-4 flex gap-2">
@@ -391,12 +407,19 @@ export function ForgeRecordModal({
                   </div>
                   {notes.length === 0 ? <EmptyState>No notes yet.</EmptyState> : (
                     <ul className="space-y-3">
-                      {notes.map((n) => (
-                        <li key={n.note_id} className="border-l-2 border-slate-200 pl-3">
-                          <p className="text-sm text-slate-700">{n.body}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">{n.created_by ?? 'unknown'} · {shortDate(n.note_date)}</p>
-                        </li>
-                      ))}
+                      {notes.map((n) => {
+                        /* Notes carried over from the old volunteer system
+                           hold the date of the EVENT the volunteer worked;
+                           the note's own date is only when it was written. */
+                        const eventOn = noteEventDate(n);
+                        return (
+                          <li key={n.note_id} className="border-l-2 border-slate-200 pl-3">
+                            {eventOn && <p className="text-xs font-medium text-slate-600">Event on {shortDate(eventOn)}</p>}
+                            <p className="text-sm text-slate-700">{n.body}</p>
+                            <p className="mt-0.5 text-xs text-slate-500">{n.created_by ?? 'unknown'} · {shortDate(n.note_date)}</p>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </>
@@ -464,6 +487,11 @@ export function ForgeRecordModal({
  * The reason has been stored since the migration; it just wasn't shown. Marking
  * it reviewed clears the flag and writes a note, so the decision is recorded
  * against the record rather than living in someone's memory.
+ *
+ * ONE call. This used to add the note "Flag cleared" and THEN patch the flag;
+ * on a person the patch is refused, so the record said the flag was cleared
+ * while it stood. The server now does both in one transaction and writes the
+ * note only when the flag really was cleared.
  */
 function NeedsReviewBanner({
   reason, entity, recordId, onResolved,
@@ -472,20 +500,18 @@ function NeedsReviewBanner({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const markReviewed = useCallback(async () => {
+  const confirmReviewed = useCallback(async () => {
     setBusy(true); setErr(null);
     try {
-      await withParams(async (p) => {
-        await addNote(p, entity, recordId,
-          `Reviewed and confirmed. Flag cleared. Original reason: ${reason ?? '(none recorded)'}`);
-        await updateEntityRow(p, entity, recordId, { needs_review: 0, review_reason: null });
-      });
+      await withParams((p) => markReviewed(p, entity, recordId));
       onResolved();
     } catch (e) {
+      // Someone else already marked it: the flag is gone, which is what was asked.
+      if (e instanceof ForgeApiError && e.status === 409) { onResolved(); return; }
       setErr(describeError(e, 'this review'));
       console.error(e);
     } finally { setBusy(false); }
-  }, [withParams, entity, recordId, reason, onResolved]);
+  }, [withParams, entity, recordId, onResolved]);
 
   return (
     <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
@@ -501,7 +527,7 @@ function NeedsReviewBanner({
             records the decision in Notes.
           </p>
         </div>
-        <Button onClick={markReviewed} disabled={busy}>
+        <Button onClick={confirmReviewed} disabled={busy}>
           {busy ? 'Saving…' : 'Mark reviewed'}
         </Button>
       </div>
