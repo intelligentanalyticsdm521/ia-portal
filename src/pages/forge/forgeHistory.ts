@@ -46,6 +46,10 @@ export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts
     case 'merged_into':
       return to ? lowerFirst(to) : 'merged this record into another and archived it';
     case 'review_cleared': return 'confirmed this record and cleared "Needs review"';
+    /* Documents on a record (Phase 3, D10): the file's name is the value. */
+    case 'document_added': return to ? `added the document “${to}”` : 'added a document';
+    case 'document_archived': return to ? `archived the document “${to}”` : 'archived a document';
+    case 'document_restored': return to ? `brought back the document “${to}”` : 'brought back a document';
     case 'updated': {
       if (a.field_name === 'designations') {
         if (empty(to)) return 'took this gift out of every fund';

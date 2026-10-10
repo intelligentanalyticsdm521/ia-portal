@@ -130,6 +130,13 @@ export const configurationEnabled = PHASE2_ON;
   * exactly as it is. One name, so the release can split it from Phase 2's
   * switch with a one-line change. */
 export const accessEnabled = PHASE2_ON;
+/** Phase 3 records (D10 documents, D11 board review) and the features switch
+  * that turns them on per organisation: forge-api routes and migrations
+  * 022-024, not on production. Until the release turns this on no screen asks
+  * for them, the Documents tab never appears and Board review is not in the
+  * nav. After it, each is still OFF for an organisation until one of its
+  * administrators turns it on. */
+export const recordsEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 

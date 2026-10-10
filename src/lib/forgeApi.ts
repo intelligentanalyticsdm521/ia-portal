@@ -732,3 +732,100 @@ export const mergePeople = (p: ForgeParams, keepId: number, mergeId: number, tok
   request<{ data: MergeResult }>(p, '/forge/people/merge', {
     method: 'POST', body: { keep_id: keepId, merge_id: mergeId, token },
   }).then((r) => r.data);
+
+/* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
+
+/** Features an organisation's administrator turns on. Off until then. */
+export type FeatureKey = 'documents' | 'board_review';
+
+export interface FeatureState {
+  key: FeatureKey;
+  label: string;
+  /** What it does, in words, for the Customize screen. */
+  description: string;
+  on: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+export type FeatureSet = Partial<Record<FeatureKey, FeatureState>>;
+
+export const getFeatures = (p: ForgeParams) =>
+  request<{ data: FeatureSet }>(p, '/forge/features').then((r) => r.data);
+
+/** `added`: what turning it on put in place (board review's status words). */
+export const setFeature = (p: ForgeParams, key: FeatureKey, on: boolean) =>
+  request<{ data: FeatureState & { added: string[] } }>(p, `/forge/features/${key}`, { method: 'PUT', body: { on } })
+    .then((r) => r.data);
+
+/**
+ * A call whose body or answer is a FILE rather than JSON (a document upload or
+ * download). Same headers and the same refusal handling as `request`: a
+ * refusal's sentence lands on ForgeApiError.userMessage.
+ */
+async function fileRequest(
+  params: ForgeParams, path: string, init: { method?: string; body?: Blob; headers?: Record<string, string> } = {},
+): Promise<Response> {
+  const res = await fetch(`${params.baseUrl}${path}`, {
+    method: init.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${params.bearerToken}`,
+      'x-tenant-key': params.tenantId,
+      ...(init.headers ?? {}),
+    },
+    body: init.body,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    let userMessage: string | null = null;
+    let code: string | undefined;
+    try {
+      const j = await res.json();
+      detail = j?.error || j?.details || detail;
+      if (typeof j?.message === 'string' && j.message.trim()) {
+        userMessage = j.message;
+        code = typeof j?.error === 'string' && j.error ? j.error : 'refused';
+      }
+    } catch { /* keep statusText */ }
+    throw new ForgeApiError(res.status, detail, { userMessage, code });
+  }
+  return res;
+}
+
+export interface DocumentRow {
+  document_id: number;
+  entity_key: EntityKey;
+  record_id: number;
+  file_name: string;
+  content_type: string;
+  size_bytes: number;
+  uploaded_by: string | null;
+  uploaded_at: string;
+  is_archived: boolean;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+export const listDocuments = (p: ForgeParams, entity: EntityKey, id: string | number, includeArchived = false) =>
+  request<{ data: DocumentRow[] }>(p, `/forge/${entity}/${id}/documents${includeArchived ? '?archived=1' : ''}`)
+    .then((r) => r.data);
+
+/** The file is the body; its name travels URL-encoded in x-file-name. */
+export const uploadDocument = async (p: ForgeParams, entity: EntityKey, id: string | number, file: File) => {
+  const res = await fileRequest(p, `/forge/${entity}/${id}/documents`, {
+    method: 'POST',
+    body: file,
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-file-name': encodeURIComponent(file.name),
+    },
+  });
+  return ((await res.json()) as { data: DocumentRow }).data;
+};
+
+/** The file itself, streamed through the API. Never a public link. */
+export const downloadDocument = async (p: ForgeParams, documentId: number) =>
+  (await fileRequest(p, `/forge/documents/${documentId}/download`)).blob();
+
+export const setDocumentArchived = (p: ForgeParams, documentId: number, archived: boolean) =>
+  request<{ data: DocumentRow }>(p, `/forge/documents/${documentId}/${archived ? 'archive' : 'restore'}`, { method: 'POST' })
+    .then((r) => r.data);

@@ -62,3 +62,14 @@ test("the History tab prints the sentence, never the codes", () => {
   assert.doesNotMatch(modal, /\{a\.action\}/, "the raw action code is not printed");
   assert.doesNotMatch(modal, />from \{a\.old_value\}/, "no bare from/to around a sentence");
 });
+
+/* Phase 3, stream B: documents on a record (D10).
+   MUTATION-TESTED: 'document_added' falls through -> "documents read as sentences". */
+test("documents read as sentences", () => {
+  assert.equal(describeActivity(row("document_added", null, null, "Signed lease.pdf")), "added the document “Signed lease.pdf”");
+  assert.equal(describeActivity(row("document_archived", null, null, "Signed lease.pdf")), "archived the document “Signed lease.pdf”");
+  assert.equal(describeActivity(row("document_restored", null, null, "Signed lease.pdf")), "brought back the document “Signed lease.pdf”");
+  for (const a of ["document_added", "document_archived", "document_restored"]) {
+    assert.doesNotMatch(describeActivity(row(a, "A-1 for X", null, "Y")), /_/, `${a} never shows its code`);
+  }
+});
