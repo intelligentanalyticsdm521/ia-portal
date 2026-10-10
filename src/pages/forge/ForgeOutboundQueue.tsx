@@ -25,7 +25,7 @@ import { useForgeAccess, useForgeApi, describeError } from './useForge';
 import { writeAllowed } from './forgeAccess';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
 import {
-  ackKindWords, discardNotice, keepChecked, queueButtons, sendNotice, type Notice,
+  ackKindWords, discardNotice, keepChecked, noticeHome, queueButtons, sendNotice, type Notice,
 } from './forgeEmail';
 
 type Place = 'card' | number;
@@ -143,6 +143,7 @@ export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?:
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
+  const home = notice ? noticeHome(notice.place, waiting.map((r) => r.outbound_review_id)) : null;
   const allTicked = waiting.length > 0 && waiting.every((r) => r.stage !== 'waiting' || checked.has(r.outbound_review_id));
   const ids = [...checked];
 
@@ -158,7 +159,7 @@ export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?:
                 {busy ? 'Sending…' : `Send checked${checked.size ? ` (${checked.size})` : ''}`}
               </Button>
             </div>
-            {notice?.place === 'card' && <NoticeLine notice={notice.notice} align="right" />}
+            {notice && home === 'card' && <NoticeLine notice={notice.notice} align="right" />}
           </div>
         ) : undefined}
       >
@@ -173,7 +174,7 @@ export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?:
         ) : waiting.length === 0 ? (
           <>
             <EmptyState>Nothing is waiting to send.</EmptyState>
-            {notice?.place === 'card' && <NoticeLine notice={notice.notice} />}
+            {notice && home === 'card' && <NoticeLine notice={notice.notice} />}
           </>
         ) : (
           <div className="-mx-5 overflow-x-auto px-5">
@@ -230,10 +231,10 @@ export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?:
                           </>
                         )}
                       </div>
-                      {r.last_error && !(notice && notice.place === r.outbound_review_id) && (
+                      {r.last_error && !(notice && home === r.outbound_review_id) && (
                         <p className="mt-1 max-w-xs whitespace-normal text-right text-xs text-amber-700">Last try: {r.last_error}</p>
                       )}
-                      {notice?.place === r.outbound_review_id && <NoticeLine notice={notice.notice} align="right" />}
+                      {notice && home === r.outbound_review_id && <NoticeLine notice={notice.notice} align="right" />}
                     </td>
                   </tr>
                 ))}

@@ -65,6 +65,15 @@ export function issuedEmailAction({ featuresLoaded, emailOn, canWrite, issued, h
   return { kind: 'none' };
 }
 
+/**
+ * Where a notice is drawn: on its row while the row is still listed, else in
+ * the card. A row's Send moves it to Recently sent, and its notice went with
+ * it, so the press said nothing (found clicking, 10 Oct 2026).
+ */
+export function noticeHome(place: 'card' | number, listed: ReadonlyArray<number>): 'card' | number {
+  return place !== 'card' && !listed.includes(place) ? 'card' : place;
+}
+
 /** The ticked ids still on the list after it reloads; anything sent or gone is unticked. */
 export function keepChecked(checked: ReadonlySet<number>, rows: ReadonlyArray<Pick<OutboundRow, 'outbound_review_id' | 'stage'>>): Set<number> {
   const waiting = new Set(rows.filter((r) => r.stage === 'waiting').map((r) => r.outbound_review_id));

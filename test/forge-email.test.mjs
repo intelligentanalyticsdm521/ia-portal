@@ -188,3 +188,13 @@ test("the Issued row draws its email left of View and PDF, and donated property 
   assert.match(src, /label: 'Deductible', value: \(r: ReceiptRow\) => \(r\.has_cash_gift === 0 \? '' :/);
   assert.match(src, /<ForgeOutboundQueue refreshKey=\{refresh\} onChanged=\{issuedChanged\} \/>/);
 });
+
+test("a row's notice moves to the card once the row has left the list (a Send said nothing)", async () => {
+  const { noticeHome } = await import("../src/pages/forge/forgeEmail.ts");
+  assert.equal(noticeHome(35, [34, 35]), 35, "still listed: on its row");
+  assert.equal(noticeHome(34, [35]), "card", "sent and gone: in the card");
+  assert.equal(noticeHome("card", []), "card");
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeOutboundQueue.tsx", import.meta.url), "utf8");
+  assert.equal((src.match(/\{notice && home === 'card' && <NoticeLine/g) ?? []).length, 2);
+  assert.match(src, /\{notice && home === r\.outbound_review_id && <NoticeLine/);
+});
