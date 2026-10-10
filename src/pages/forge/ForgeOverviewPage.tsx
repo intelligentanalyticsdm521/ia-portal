@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDashboard, globalSearch, type DashboardResponse } from '../../lib/forgeApi';
+import { getDashboard, globalSearch, type DashboardResponse, type SearchHit } from '../../lib/forgeApi';
 import { Card, EmptyState, ForgeLayout, Pill, StatTile, statusTone } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
-import { money, moneyExact, shortDate } from './forgeConfig';
+import { FORGE_ENTITIES, money, moneyExact, shortDate } from './forgeConfig';
+import { searchKindLabel, truncatedSearchNotice } from './forgeSearch';
 import { describeError, useDebounced, useForgeApi } from './useForge';
 import { phase2Enabled, screenRoute } from './forgeSoftware';
 
@@ -16,8 +17,12 @@ import { phase2Enabled, screenRoute } from './forgeSoftware';
 type ServiceTypeRow = DashboardResponse['servicesByType'][number];
 type RecentApplicationRow = DashboardResponse['recentApplications'][number];
 
+/* The breakdown counts services by the PROVIDER's type (provider.provider_type),
+   not by the service's own type — so it is labelled that way, here and in the
+   file. Counting by service type instead is a decision for the organization,
+   not a label change. */
 const SERVICE_TYPE_COLUMNS = [
-  { label: 'Service type', value: (r: ServiceTypeRow) => r.provider_type },
+  { label: 'Provider type', value: (r: ServiceTypeRow) => r.provider_type },
   { label: 'Services delivered', value: (r: ServiceTypeRow) => String(r.n) },
 ];
 
@@ -39,7 +44,10 @@ export function ForgeOverviewPage() {
 
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
-  const [hits, setHits] = useState<Array<{ entity: string; id: number; label: string; detail: string }>>([]);
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  /* Which groups the search cut at its cap. Dropped on the floor before, so 25
+     of 40 clients looked like all of them. */
+  const [cut, setCut] = useState<string[]>([]);
 
   useEffect(() => {
     if (!ready) return;
@@ -53,17 +61,17 @@ export function ForgeOverviewPage() {
   }, [ready, withParams]);
 
   useEffect(() => {
-    if (!ready || q.trim().length < 2) { setHits([]); return; }
+    if (!ready || q.trim().length < 2) { setHits([]); setCut([]); return; }
     let cancelled = false;
     withParams((p) => globalSearch(p, q.trim()))
-      .then((r) => { if (!cancelled) setHits(r); })
+      .then((r) => { if (!cancelled) { setHits(r.hits); setCut(r.truncated); } })
       .catch((err) => console.error(err));
     return () => { cancelled = true; };
   }, [ready, withParams, q]);
 
   const exportServiceTypes = useCallback(async () => {
     downloadCsv(
-      csvFilename('services-by-type'),
+      csvFilename('services-by-provider-type'),
       toCsvText(SERVICE_TYPE_COLUMNS, data?.servicesByType ?? [], (r, col) => col.value(r))
     );
   }, [data]);
@@ -98,22 +106,29 @@ export function ForgeOverviewPage() {
         />
         {hits.length > 0 && (
           <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-100">
-            {hits.map((h) => (
-              <li key={`${h.entity}-${h.id}`} className="flex items-center justify-between px-3 py-2 text-sm">
-                <span>
-                  {h.entity === 'clients' ? (
-                    <Link to={R(`clients/${h.id}`)} className="font-medium text-slate-900 hover:underline">
-                      {h.label}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-slate-900">{h.label}</span>
-                  )}
-                  {h.detail && <span className="ml-2 text-slate-500">{h.detail}</span>}
-                </span>
-                <Pill>{h.entity}</Pill>
-              </li>
-            ))}
+            {hits.map((h) => {
+              /* Every hit opens its record, in the same modal its own list
+                 uses. Only clients did; a provider, funder or volunteer was
+                 plain text you could find and not open. */
+              const href = FORGE_ENTITIES[h.entity]?.detailRoute?.(h.id) ?? null;
+              return (
+                <li key={`${h.entity}-${h.id}`} className="flex items-center justify-between px-3 py-2 text-sm">
+                  <span>
+                    {href ? (
+                      <Link to={href} className="font-medium text-slate-900 hover:underline">{h.label}</Link>
+                    ) : (
+                      <span className="font-medium text-slate-900">{h.label}</span>
+                    )}
+                    {h.detail && <span className="ml-2 text-slate-500">{h.detail}</span>}
+                  </span>
+                  <Pill>{searchKindLabel(h.entity)}</Pill>
+                </li>
+              );
+            })}
           </ul>
+        )}
+        {truncatedSearchNotice(cut) && (
+          <p className="mt-2 text-xs text-amber-700">{truncatedSearchNotice(cut)}</p>
         )}
       </Card>
 
@@ -131,6 +146,14 @@ export function ForgeOverviewPage() {
       {/* Fundraising sits on the same page as the program work, because the
           two halves are the same organization and a director should not have
           to know which screen holds which number. */}
+      {phase2Enabled && !fr && data?.fundraisingUnavailable && (
+        <Card title="Fundraising">
+          <p className="text-sm text-slate-600">
+            The fundraising figures could not be loaded just now. Everything else on this page is current —
+            reload the page in a minute to try again.
+          </p>
+        </Card>
+      )}
       {phase2Enabled && fr && fr.fiscal_year !== null && (
         <Card title={`Fundraising — FY${fr.fiscal_year}`}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -183,7 +206,7 @@ export function ForgeOverviewPage() {
               label="Grant reports due"
               value={fr.grant_reports_due.toLocaleString()}
               tone={fr.grant_reports_due > 0 ? 'warn' : 'default'}
-              hint="Due within 60 days"
+              hint="Due today or in the next 60 days"
             to={R('applications')}
               />
             <StatTile
@@ -198,10 +221,10 @@ export function ForgeOverviewPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card
-          title="Services delivered by type"
+          title="Services delivered by provider type"
           action={(
             <ForgeExportButton
-              subject="the services-by-type breakdown"
+              subject="the services-by-provider-type breakdown"
               disabled={!data?.servicesByType.length}
               onExport={exportServiceTypes}
               onError={setError}

@@ -17,6 +17,7 @@ import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { useForgeApi, describeError } from './useForge';
 import { shortDate } from './forgeConfig';
+import { checkEin, checkReceiptPrefix } from './forgeOrgRules';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -39,20 +40,26 @@ const fyLabel = (m: number) => {
   return `1 ${MONTHS[m - 1]} to the last day of ${end}, labelled by the year it ends in.`;
 };
 
-function Field({ label, value, onChange, hint, wide, type = 'text' }: {
+function Field({ label, value, onChange, hint, problem, wide, type = 'text' }: {
   label: string; value: string; onChange: (v: string) => void;
-  hint?: string; wide?: boolean; type?: string;
+  hint?: string;
+  /** What is wrong with the value, said under the field, in place of the hint. */
+  problem?: string;
+  wide?: boolean; type?: string;
 }) {
   return (
     <label className={wide ? 'sm:col-span-2' : ''}>
       <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
       <input
         type={type}
-        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
+        aria-invalid={problem ? true : undefined}
+        className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-900 ${problem ? 'border-red-300' : 'border-slate-200'}`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {problem
+        ? <span className="mt-1 block text-xs text-red-700">{problem}</span>
+        : hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
     </label>
   );
 }
@@ -93,7 +100,15 @@ export function ForgeSetupPage() {
     setSaved(null);
   }, []);
 
+  /* The two values that print on every acknowledgement, checked as typed.
+     The API refuses the same things (and the database behind it), so this
+     only saves the round trip and puts the sentence where the typing is. */
+  const einCheck = checkEin(settings.ein);
+  const prefixCheck = checkReceiptPrefix(settings.receipt_prefix);
+
   const save = useCallback(async () => {
+    const problem = [checkEin(settings.ein), checkReceiptPrefix(settings.receipt_prefix)].find((c) => !c.ok);
+    if (problem) { setSaved(null); setError(problem.message ?? null); return; }
     setSaving(true);
     setError(null);
     try {
@@ -150,7 +165,8 @@ export function ForgeSetupPage() {
           <Field label="Legal name" value={settings.legal_name ?? ''} onChange={(v) => set('legal_name', v)} wide
             hint="Exactly as it appears on your IRS determination letter." />
           <Field label="EIN" value={settings.ein ?? ''} onChange={(v) => set('ein', v)}
-            hint="Employer Identification Number, e.g. 47-0000000." />
+            hint="Employer Identification Number, e.g. 47-0000000."
+            problem={einCheck.ok ? undefined : einCheck.message} />
           <Field label="Website" value={settings.website ?? ''} onChange={(v) => set('website', v)} />
           <Field label="Street" value={settings.street ?? ''} onChange={(v) => set('street', v)} wide />
           <Field label="City" value={settings.city ?? ''} onChange={(v) => set('city', v)} />
@@ -189,7 +205,8 @@ export function ForgeSetupPage() {
           <Field label="Signed by" value={settings.receipt_signer_name ?? ''} onChange={(v) => set('receipt_signer_name', v)} />
           <Field label="Title" value={settings.receipt_signer_title ?? ''} onChange={(v) => set('receipt_signer_title', v)} />
           <Field label="Receipt number prefix" value={settings.receipt_prefix ?? 'R'} onChange={(v) => set('receipt_prefix', v)}
-            hint="Numbers run as PREFIX-YEAR-00001." />
+            hint="Numbers run as PREFIX-YEAR-00001."
+            problem={prefixCheck.ok ? undefined : prefixCheck.message} />
         </div>
         <label className="mt-4 block">
           <span className="mb-1 block text-xs font-medium text-slate-600">Standard statement</span>

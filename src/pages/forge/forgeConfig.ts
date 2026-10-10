@@ -74,6 +74,8 @@ export interface EntityConfig {
    * a funder shows its applications.
    */
   related?: Array<{ entity: EntityKey; foreignKey: string; title: string }>;
+  /** The record modal shows a "Funds" tab with the split editor (gifts only). */
+  designations?: boolean;
   fields: FieldDef[];
 }
 
@@ -336,10 +338,13 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'donation_id',
     primaryField: 'donor_name',
     detailRoute: (id) => `${screenRoute('hestia', 'donations')}?record=${id}`,
+    designations: true,
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
       f('received_on', 'Received', 'date', { required: true }),
-      f('amount', 'Amount', 'money'),
+      // Required because the database requires it: a gift with no amount
+      // used to reach the server and come back as an error with no words.
+      f('amount', 'Amount', 'money', { required: true }),
       // Read-only in the form: the database computes it, so a form that let
       // someone type it would be offering to be wrong.
       f('deductible_amount', 'Deductible', 'money', { inForm: false }),
@@ -384,6 +389,10 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     subtitle: 'Where gifts are designated, and whether the donor restricted them.',
     pk: 'fund_id',
     primaryField: 'name',
+    /* Gifts with any part designated to this fund. Donations have no fund
+       column, so the API answers ?fund_id= through the designations, and a
+       gift added here is placed in this fund in full (the split editor on the
+       gift can divide it afterwards). */
     related: [{ entity: 'donations', foreignKey: 'fund_id', title: 'Donations' }],
     detailRoute: (id) => `${screenRoute('hestia', 'funds')}?record=${id}`,
     fields: [
@@ -404,7 +413,7 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     detailRoute: (id) => `${screenRoute('hestia', 'pledges')}?record=${id}`,
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
-      f('total_amount', 'Pledged', 'money'),
+      f('total_amount', 'Pledged', 'money', { required: true }),
       f('pledged_on', 'Pledged on', 'date'),
       f('due_by', 'Due by', 'date'),
       f('status', 'Status', 'lookup', { lookup: 'pledge_status' }),
@@ -424,8 +433,8 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     detailRoute: (id) => `${screenRoute('hestia', 'recurring')}?record=${id}`,
     fields: [
       f('person_id', 'Donor', 'entity', { entity: 'people', displayKey: 'donor_name', required: true, maxW: 'max-w-[190px]' }),
-      f('amount', 'Amount', 'money'),
-      f('frequency', 'Frequency', 'lookup', { lookup: 'recurring_frequency' }),
+      f('amount', 'Amount', 'money', { required: true }),
+      f('frequency', 'Frequency', 'lookup', { lookup: 'recurring_frequency', required: true }),
       f('status', 'Status', 'lookup', { lookup: 'recurring_status' }),
       f('next_run_on', 'Next run', 'date'),
       f('started_on', 'Started', 'date'),
