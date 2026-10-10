@@ -69,13 +69,18 @@ test("the review banner never claims a record came from the migration", () => {
 
 test("after an edit the record says Saved., and the notice it opened with goes", () => {
   const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
-  assert.match(modal, /const r = await withParams\(\(p\) => updateEntityRow\(p, entity, recordId, values\)\);\s*setSaved\(true\);/);
+  assert.match(modal, /const r = await withParams\(\(p\) => updateEntityRow\(p, entity, recordId, values\)\);\s*setSaved\('Saved\.'\);/);
   assert.match(modal, /\{\(editNote \?\? \(saved \? null : notice\)\) && \(/, "the opening notice is not shown once saved");
   assert.match(modal, /\{saved && !editNote && \(/);
-  assert.match(modal, /useEffect\(\(\) => \{ setSaved\(false\); setEditNote\(null\); \}, \[entity, recordId\]\);/, "another record starts clean");
+  assert.match(modal, /useEffect\(\(\) => \{ setSaved\(null\); setEditNote\(null\); \}, \[entity, recordId\]\);/, "another record starts clean");
 });
 
 test("a step taken on the record clears an earlier edit's Saved., so only one notice shows", () => {
   const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
-  assert.match(modal, /overviewTop\?\.\(row, \(\) => \{ setSaved\(false\); setEditNote\(null\); setRefreshKey/);
+  assert.match(modal, /overviewTop\?\.\(row, \(\) => \{ setSaved\(null\); setEditNote\(null\); setRefreshKey/);
+});
+
+test("Mark reviewed says it worked, in a sentence", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /setSaved\('Marked reviewed\. The flag is cleared, and the decision is in Notes\.'\);/);
 });

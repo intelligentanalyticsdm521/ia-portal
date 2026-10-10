@@ -181,11 +181,11 @@ export function ForgeRecordModal({
   /* After an edit the record says "Saved." — the notice it opened with
      ("Accepted. ... is now a client.") was about the step before and stayed
      up after the edit, as if nothing had been saved (clicked, 10 Oct). */
-  const [saved, setSaved] = useState(false);
-  useEffect(() => { setSaved(false); setEditNote(null); }, [entity, recordId]);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { setSaved(null); setEditNote(null); }, [entity, recordId]);
   const saveRecord = useCallback(async (values: Row) => {
     const r = await withParams((p) => updateEntityRow(p, entity, recordId, values));
-    setSaved(true);
+    setSaved('Saved.');
     setEditNote(personOutcomeNotice(r?.person, cfg.singular.toLowerCase()));
     setEditing(false);
     setRefreshKey((k) => k + 1);
@@ -390,7 +390,7 @@ export function ForgeRecordModal({
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{editNote ?? notice}</div>
           )}
           {saved && !editNote && (
-            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Saved.</div>
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{saved}</div>
           )}
           {readOnlyNote && !loading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{readOnlyNote}</div>
@@ -409,13 +409,18 @@ export function ForgeRecordModal({
                   {/* A step taken here (an intake request's Start reviewing) says
                       its own "Saved. ..."; an earlier edit's "Saved." goes, or
                       both showed at once (clicked, 10 Oct). */}
-                  {overviewTop?.(row, () => { setSaved(false); setEditNote(null); setRefreshKey((k) => k + 1); onChanged?.(); })}
+                  {overviewTop?.(row, () => { setSaved(null); setEditNote(null); setRefreshKey((k) => k + 1); onChanged?.(); })}
                   {Boolean(row.needs_review) && canWrite && (
                     <NeedsReviewBanner
                       reason={row.review_reason as string | null}
                       entity={entity}
                       recordId={recordId}
-                      onResolved={() => setRefreshKey((k) => k + 1)}
+                      /* The banner going away was the only sign it worked (clicked, 10 Oct). */
+                      onResolved={() => {
+                        setEditNote(null);
+                        setSaved('Marked reviewed. The flag is cleared, and the decision is in Notes.');
+                        setRefreshKey((k) => k + 1);
+                      }}
                       /* A flagged person names who they might be; settling that
                          is a merge, offered right here beside the reason. */
                       candidates={canMerge && !archived ? reviewCandidates(row.review_candidates_json, Number(recordId)) : []}
