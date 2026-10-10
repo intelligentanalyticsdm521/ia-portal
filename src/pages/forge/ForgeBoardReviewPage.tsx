@@ -40,7 +40,7 @@ import { configureAllowed } from './forgeAccess';
 import { screenRoute } from './forgeSoftware';
 import {
   DECISION_LABELS, DECISION_ORDER, STAGE_LABELS, awardLine, decisionLine, dollars, parseAmount, planHeadline, planLine,
-  progressLine, reviewActions, stageHelp, waitingOn,
+  problemLine, problemsAdvice, progressLine, reviewActions, stageHelp, waitingOn,
 } from './forgeBoardReview';
 import { describeError, useForgeAccess, useForgeApi } from './useForge';
 
@@ -363,15 +363,9 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
             <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               <p className="font-medium">This review can't be applied as it stands.</p>
               <ul className="mt-1 list-disc pl-5">
-                {detail.problems.map((p) => (
-                  <li key={p.item_id}>
-                    {p.reason === 'status_changed'
-                      ? `${p.award} is now “${p.current_status ?? 'blank'}”, not “${words.waiting}”.`
-                      : p.reason === 'archived' ? `${p.award} was archived after going on this review.` : `${p.award} has no decision yet.`}
-                  </li>
-                ))}
+                {detail.problems.map((p) => <li key={p.item_id}>{problemLine(p, words.waiting)}</li>)}
               </ul>
-              <p className="mt-1">Set {detail.problems.length === 1 ? 'that award' : 'those awards'} back to “{words.waiting}” if the board's decision should still apply, or archive this review.</p>
+              {problemsAdvice(detail.problems, words.waiting).map((line) => <p key={line} className="mt-1">{line}</p>)}
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2">

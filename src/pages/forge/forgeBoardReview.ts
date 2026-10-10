@@ -10,7 +10,7 @@
  * Pure (no React, no import.meta.env): tested in test/forge-board-review.test.mjs.
  */
 import type {
-  BoardDecision, BoardPlanLine, BoardReviewDetail, BoardReviewItem, BoardReviewSummary, BoardStage, MyAccess,
+  BoardDecision, BoardPlanLine, BoardProblem, BoardReviewDetail, BoardReviewItem, BoardReviewSummary, BoardStage, MyAccess,
 } from '../../lib/forgeApi';
 
 export const STAGE_LABELS: Record<BoardStage, string> = {
@@ -120,4 +120,38 @@ export function parseAmount(raw: string): { ok: true; value: number | null } | {
     return { ok: false, message: 'The amount approved must be a number of dollars, like 2500 or 2500.50.' };
   }
   return { ok: true, value: Number(s) };
+}
+
+/**
+ * One reason Apply refuses, in words. Every reason the API sends has its own
+ * sentence: an award whose amount changed after the board decided read "has
+ * no decision yet" (clicked, 10 Oct), because the screen knew three reasons
+ * and called everything else undecided.
+ */
+export function problemLine(p: BoardProblem, waitingWord = 'Pending Approval'): string {
+  switch (p.reason) {
+    case 'status_changed': return `${p.award} is now “${p.current_status ?? 'blank'}”, not “${waitingWord}”.`;
+    case 'archived': return `${p.award} was archived after going on this review.`;
+    case 'undecided': return `${p.award} has no decision yet.`;
+    case 'amount_changed':
+      return `The amount of ${p.award} changed from ${dollars(p.from)} to ${dollars(p.to)} after going on this review.`;
+    case 'client_changed': return `${p.award} was moved to another client after going on this review.`;
+    default: return `${p.award} changed after going on this review.`;
+  }
+}
+
+/** What to do about them, for the kinds of problem there are. */
+export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending Approval'): string[] {
+  const out: string[] = [];
+  const statusLike = problems.filter((p) => p.reason === 'status_changed' || p.reason === 'archived');
+  if (statusLike.length) {
+    out.push(`Set ${statusLike.length === 1 ? 'that award' : 'those awards'} back to “${waitingWord}” if the board's decision should still apply, or archive this review.`);
+  }
+  if (problems.some((p) => p.reason === 'amount_changed' || p.reason === 'client_changed')) {
+    out.push('The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review.');
+  }
+  if (problems.some((p) => p.reason === 'undecided')) {
+    out.push('Record the board\'s decision on it, or take it off this review.');
+  }
+  return out;
 }

@@ -961,8 +961,11 @@ export interface BoardPlanLine {
 export interface BoardProblem {
   item_id: number;
   award: string;
-  reason: 'undecided' | 'archived' | 'status_changed';
+  reason: 'undecided' | 'archived' | 'status_changed' | 'amount_changed' | 'client_changed';
   current_status?: string | null;
+  /** amount_changed: the amount when it went on the review, and now. */
+  from?: number | null;
+  to?: number | null;
 }
 
 export interface BoardReviewDetail {

@@ -14,7 +14,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  STAGE_LABELS, decisionLine, parseAmount, planHeadline, planLine, progressLine, reviewActions, stageHelp, waitingOn,
+  STAGE_LABELS, decisionLine, parseAmount, planHeadline, planLine, problemLine, problemsAdvice, progressLine, reviewActions,
+  stageHelp, waitingOn,
 } from "../src/pages/forge/forgeBoardReview.ts";
 
 const CAN = {
@@ -115,4 +116,22 @@ test("each stage, decision and count reads in plain words", () => {
   assert.equal(waitingOn([item(), item({ item_id: 2 })]), "2 of 2 awards are still waiting for the board's decision.");
   assert.equal(waitingOn([item({ decision: "approved" })]), null);
   for (const s of ["draft", "open", "decided", "applied"]) assert.doesNotMatch(stageHelp(s), /\b[a-z]+_[a-z_]+\b|\bnull\b/);
+});
+
+test("every reason Apply refuses has its own sentence, and the advice fits the problem", () => {
+  const award = "BR-TEST-2 for Wren Doortest";
+  assert.equal(problemLine({ item_id: 1, award, reason: "amount_changed", from: 750, to: 800 }),
+    "The amount of BR-TEST-2 for Wren Doortest changed from $750.00 to $800.00 after going on this review.");
+  assert.equal(problemLine({ item_id: 1, award, reason: "client_changed" }),
+    "BR-TEST-2 for Wren Doortest was moved to another client after going on this review.");
+  assert.equal(problemLine({ item_id: 1, award, reason: "status_changed", current_status: "Active" }),
+    "BR-TEST-2 for Wren Doortest is now “Active”, not “Pending Approval”.");
+  assert.equal(problemLine({ item_id: 1, award, reason: "archived" }), "BR-TEST-2 for Wren Doortest was archived after going on this review.");
+  assert.equal(problemLine({ item_id: 1, award, reason: "undecided" }), "BR-TEST-2 for Wren Doortest has no decision yet.");
+  assert.doesNotMatch(problemLine({ item_id: 1, award, reason: "amount_changed", from: 750, to: 800 }), /no decision/,
+    "a changed amount is never called undecided (clicked, 10 Oct)");
+  assert.deepEqual(problemsAdvice([{ item_id: 1, award, reason: "amount_changed", from: 750, to: 800 }]),
+    ["The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review."]);
+  assert.deepEqual(problemsAdvice([{ item_id: 1, award, reason: "status_changed", current_status: "Active" }]),
+    ["Set that award back to “Pending Approval” if the board's decision should still apply, or archive this review."]);
 });
