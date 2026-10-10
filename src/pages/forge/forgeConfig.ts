@@ -524,7 +524,9 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       // someone type it would be offering to be wrong.
       f('deductible_amount', 'Deductible', 'money', { inForm: false }),
       f('campaign_id', 'Campaign', 'entity', { entity: 'campaigns', displayKey: 'campaign_name', maxW: 'max-w-[160px]' }),
-      f('payment_method', 'Method', 'lookup', { lookup: 'payment_method' }),
+      /* How the GIFT was paid: its own list since 10 Oct 2026. payment_method is
+         how a SERVICE is paid (MS Moments' own list on production). */
+      f('payment_method', 'Method', 'lookup', { lookup: 'gift_payment_method' }),
       f('status', 'Status', 'lookup', { lookup: 'donation_status' }),
       f('non_deductible_value', 'Value received back', 'money', { inList: false }),
       f('gift_kind', 'Gift kind', 'lookup', { lookup: 'gift_kind', inList: false }),
