@@ -216,3 +216,12 @@ test("the screens are wired to the switches, the release and the review filter",
   const overview = read("src/pages/forge/ForgeOverviewPage.tsx");
   assert.match(overview, /to=\{`\$\{R\('people'\)\}\?needs_review=1`\}/, "People to review opens exactly those rows");
 });
+
+test("an outcome's result uses the one 'choice' shape the form and the list read", () => {
+  /* Intake (stream I) and outcomes (stream V) each brought a 'choice' field
+     type, one reading `options`, the other `choices`. Merged (2026-10-10) they
+     share `options`: a field left on `choices` would draw an empty dropdown. */
+  assert.match(block("outcomes"), /f\('result', 'Result', 'choice', \{ options: RESULT_CHOICES, required: true \}\)/);
+  assert.doesNotMatch(cfg, /\bchoices\??: /, "no field or type still uses the shape nothing reads");
+  assert.match(read("src/pages/forge/ForgeEntityPage.tsx"), /const offered = \(field\.options \?\? \[\]\)\.filter\(\(o\) => !o\.formHidden\);/);
+});
