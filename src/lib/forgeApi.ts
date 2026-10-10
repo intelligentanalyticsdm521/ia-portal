@@ -287,7 +287,8 @@ export type HestiaRole = 'admin' | 'staff' | 'board' | 'read_only' | 'volunteer'
 export interface MyAccess {
   role: HestiaRole;
   roleLabel: string;
-  roleSource: 'assigned' | 'default' | 'account' | 'support';
+  /** 'unknown': a stored role nobody recognises, treated as read only. */
+  roleSource: 'assigned' | 'default' | 'account' | 'support' | 'unknown';
   roleSourceLabel: string | null;
   can: {
     self: boolean; read: boolean; write: boolean; import: boolean;

@@ -10,6 +10,11 @@
  * split adds up to the gift (the server refuses one that does not, too).
  *
  * The arithmetic is in forgeDesignations.ts, where it is tested.
+ *
+ * Someone who can look but not change records (board, read only) sees the
+ * split with no Add fund, Remove or Save, and the fund and amount fixed; the
+ * record shows them why at the top (viewOnlyNotice). The API refuses the save
+ * either way.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -23,12 +28,14 @@ import {
 
 type WithParams = <T>(fn: (p: ForgeParams) => Promise<T>) => Promise<T>;
 
-export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSaved }: {
+export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSaved, canWrite = true }: {
   donationId: string;
   giftAmount: number | string | null | undefined;
   withParams: WithParams;
   /** Told after a save, so the record (and the list under it) can refetch. */
   onSaved?: () => void;
+  /** False for someone who can look but not change records: nothing to press. */
+  canWrite?: boolean;
 }) {
   const [rows, setRows] = useState<DesignationRow[]>([]);
   const [funds, setFunds] = useState<FundOption[]>([]);
@@ -78,20 +85,22 @@ export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSav
         {/* Said beside the Save button that produced it. */}
         {error && <span className="mr-auto text-sm text-red-700">{error}</span>}
         {!error && saved && <span className="mr-auto text-sm text-emerald-700">{saved}</span>}
-        {unused && (
+        {canWrite && unused && (
           <Button onClick={() => { setSaved(null); setRows((cur) => [...cur, { fund_id: Number(unused.fund_id), amount: 0 }]); }}>
             Add fund
           </Button>
         )}
-        <Button variant="primary" onClick={save} disabled={!summary.reconciles || saving}>
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
+        {canWrite && (
+          <Button variant="primary" onClick={save} disabled={!summary.reconciles || saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </Button>
+        )}
       </div>
 
       {funds.length === 0 ? (
         <EmptyState>There are no funds yet. Add one on the Funds screen, then come back to place this gift.</EmptyState>
       ) : rows.length === 0 ? (
-        <EmptyState>This gift is not in any fund yet. Press Add fund to place it.</EmptyState>
+        <EmptyState>{canWrite ? 'This gift is not in any fund yet. Press Add fund to place it.' : 'This gift is not in any fund yet.'}</EmptyState>
       ) : (
         <div className="space-y-2">
           {rows.map((r, i) => (
@@ -100,6 +109,7 @@ export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSav
                 aria-label="Fund"
                 className="min-w-[14rem] flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"
                 value={r.fund_id}
+                disabled={!canWrite}
                 onChange={(e) => { setSaved(null); setRows((cur) => cur.map((x, j) => (j === i ? { ...x, fund_id: Number(e.target.value) } : x))); }}
               >
                 {funds.map((f) => (
@@ -113,11 +123,14 @@ export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSav
                 className="w-32 rounded-lg border border-slate-200 px-3 py-2 text-right text-sm tabular-nums text-slate-900"
                 value={r.amount}
                 inputMode="decimal"
+                readOnly={!canWrite}
                 onChange={(e) => { setSaved(null); setRows((cur) => cur.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x))); }}
               />
-              <Button variant="danger" onClick={() => { setSaved(null); setRows((cur) => cur.filter((_, j) => j !== i)); }}>
-                Remove
-              </Button>
+              {canWrite && (
+                <Button variant="danger" onClick={() => { setSaved(null); setRows((cur) => cur.filter((_, j) => j !== i)); }}>
+                  Remove
+                </Button>
+              )}
             </div>
           ))}
         </div>

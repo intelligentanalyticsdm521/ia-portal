@@ -447,6 +447,7 @@ export function ForgeRecordModal({
                   giftAmount={row.amount as number | string | null}
                   withParams={withParams}
                   onSaved={() => { setRefreshKey((k) => k + 1); onChanged?.(); }}
+                  canWrite={canWrite}
                 />
               )}
 

@@ -54,3 +54,20 @@ test("the next fund offered is one not already on the split; the payload is numb
   assert.deepEqual(toDesignationPayload([{ fund_id: "2", amount: "12.50" }]), [{ fund_id: 2, amount: 12.5 }]);
 });
 
+
+test("a gift's Funds tab offers nothing to press to someone who can only look", async () => {
+  /* Fixer, 2026-10-10: board and read-only members were offered Add fund,
+     Remove and Save on a gift's Funds tab (the API refused them). Wiring, read
+     from source: these React files cannot load in this runner. */
+  const { readFileSync } = await import("node:fs");
+  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const modal = read("src/pages/forge/ForgeRecordModal.tsx");
+  assert.match(modal, /<ForgeDesignationsTab[\s\S]{0,400}canWrite=\{canWrite\}[\s\S]{0,40}\/>/, "the record tells the tab");
+  assert.match(modal, /const canWrite = writeAllowed\(access\);/);
+  const tab = read("src/pages/forge/ForgeDesignationsTab.tsx");
+  assert.match(tab, /\{canWrite && unused && \(\s*<Button[\s\S]{0,200}?Add fund/);
+  assert.match(tab, /\{canWrite && \(\s*<Button variant="primary" onClick=\{save\}/);
+  assert.match(tab, /\{canWrite && \(\s*<Button variant="danger"[\s\S]{0,140}Remove/);
+  assert.match(tab, /disabled=\{!canWrite\}/);
+  assert.match(tab, /readOnly=\{!canWrite\}/);
+});
