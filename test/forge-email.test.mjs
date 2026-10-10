@@ -157,3 +157,11 @@ test("turning email on or off says what happens to what is there", () => {
   assert.match(OFF_MEANS.donor_email, /nothing is emailed to donors/);
   assert.match(OFF_MEANS.report_email, /no report is emailed/);
 });
+
+test("Waiting to send fits the card at 1280px: the address sits under the donor's name, not in a column of its own", async () => {
+  // Found clicking, 10 Oct 2026: each row's Send sat past the card's right
+  // edge behind a sideways scroll.
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeOutboundQueue.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, />To<\/th>/, "no To column in either table");
+  assert.equal((src.match(/<div className="break-all text-xs text-slate-500">\{r\.to_address\}<\/div>/g) ?? []).length, 2);
+});

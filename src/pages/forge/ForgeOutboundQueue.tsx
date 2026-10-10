@@ -183,8 +183,11 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
                         onChange={() => setChecked(allTicked ? new Set() : new Set(waiting.filter((r) => r.stage === 'waiting').map((r) => r.outbound_review_id)))} />
                     </th>
                   )}
+                  {/* The address under the name, not a column of its own: with
+                      it, each row's Send sat past the card's right edge at
+                      1280px, behind a sideways scroll (found clicking, 10 Oct
+                      2026). */}
                   <th className="py-2 pr-4 font-semibold">Donor</th>
-                  <th className="py-2 pr-4 font-semibold">To</th>
                   <th className="py-2 pr-4 font-semibold">Acknowledgement</th>
                   <th className="py-2 pr-4 font-semibold">Added</th>
                   <th className="py-2 pr-4"></th>
@@ -200,8 +203,10 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
                           onChange={() => toggle(r.outbound_review_id)} />
                       </td>
                     )}
-                    <td className="py-2 pr-4 font-medium text-slate-800">{r.donor_name ?? r.to_name}</td>
-                    <td className="py-2 pr-4 text-slate-700">{r.to_address}</td>
+                    <td className="py-2 pr-4">
+                      <div className="font-medium text-slate-800">{r.donor_name ?? r.to_name}</div>
+                      <div className="break-all text-xs text-slate-500">{r.to_address}</div>
+                    </td>
                     <td className="whitespace-nowrap py-2 pr-4 text-slate-700">
                       <span className="font-mono text-xs">{r.receipt_no}</span> · {ackKindWords(r.receipt_kind)}
                     </td>
@@ -253,7 +258,6 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                   <th className="py-2 pr-4 font-semibold">Donor</th>
-                  <th className="py-2 pr-4 font-semibold">To</th>
                   <th className="py-2 pr-4 font-semibold">Acknowledgement</th>
                   <th className="py-2 pr-4 font-semibold">Sent by</th>
                   <th className="py-2 pr-4 font-semibold">What happened</th>
@@ -262,8 +266,10 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
               <tbody className="divide-y divide-slate-100">
                 {sent.map((r) => (
                   <tr key={r.outbound_review_id} className="align-top">
-                    <td className="py-2 pr-4 font-medium text-slate-800">{r.donor_name ?? r.to_name}</td>
-                    <td className="py-2 pr-4 text-slate-700">{r.to_address}</td>
+                    <td className="py-2 pr-4">
+                      <div className="font-medium text-slate-800">{r.donor_name ?? r.to_name}</div>
+                      <div className="break-all text-xs text-slate-500">{r.to_address}</div>
+                    </td>
                     <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-slate-700">{r.receipt_no}</td>
                     <td className="py-2 pr-4 text-slate-600">{r.sent_by}</td>
                     <td className="py-2 pr-4 text-slate-700">{r.mail}</td>
