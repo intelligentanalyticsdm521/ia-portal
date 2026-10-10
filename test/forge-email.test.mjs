@@ -165,3 +165,26 @@ test("Waiting to send fits the card at 1280px: the address sits under the donor'
   assert.doesNotMatch(src, />To<\/th>/, "no To column in either table");
   assert.equal((src.match(/<div className="break-all text-xs text-slate-500">\{r\.to_address\}<\/div>/g) ?? []).length, 2);
 });
+
+test("an issued receipt's row names its live email in words and offers Add only when it has none", async () => {
+  const { issuedEmailAction } = await import("../src/pages/forge/forgeEmail.ts");
+  const base = { featuresLoaded: true, emailOn: true, canWrite: true, issued: true, hasAddress: true, stage: null };
+  assert.deepEqual(issuedEmailAction(base), { kind: "button" });
+  assert.deepEqual(issuedEmailAction({ ...base, featuresLoaded: false }), { kind: "none" }, "nothing until the switches load");
+  assert.deepEqual(issuedEmailAction({ ...base, stage: "waiting" }), { kind: "words", text: "Waiting to send" }, "never a button that would be refused");
+  assert.deepEqual(issuedEmailAction({ ...base, stage: "sending" }), { kind: "words", text: "Being sent" });
+  assert.deepEqual(issuedEmailAction({ ...base, stage: "sent", emailedAt: "2026-10-10T21:50:00Z" }), { kind: "words", text: "Emailed Oct 10, 2026" });
+  assert.deepEqual(issuedEmailAction({ ...base, canWrite: false }), { kind: "none" });
+  assert.deepEqual(issuedEmailAction({ ...base, canWrite: false, stage: "waiting" }), { kind: "words", text: "Waiting to send" }, "a reader still sees what happened");
+  assert.deepEqual(issuedEmailAction({ ...base, hasAddress: false }), { kind: "none" });
+  assert.deepEqual(issuedEmailAction({ ...base, emailOn: false }), { kind: "none" });
+});
+
+test("the Issued row draws its email left of View and PDF, and donated property states no deductible figure", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeReceiptsPage.tsx", import.meta.url), "utf8");
+  const row = src.slice(src.indexOf("const a = issuedEmailAction("), src.indexOf("{r.issued_at && (", src.indexOf("const a = issuedEmailAction(")));
+  assert.ok(row.indexOf("Add to Waiting to send") < row.indexOf(">View</Button>"), "the email comes before View");
+  assert.match(src, /r\.has_cash_gift === 0\s*\? <span className="text-slate-400" title="No value is stated for donated property">—<\/span>/);
+  assert.match(src, /label: 'Deductible', value: \(r: ReceiptRow\) => \(r\.has_cash_gift === 0 \? '' :/);
+  assert.match(src, /<ForgeOutboundQueue refreshKey=\{refresh\} onChanged=\{issuedChanged\} \/>/);
+});

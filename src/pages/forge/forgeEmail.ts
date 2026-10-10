@@ -37,6 +37,34 @@ export function queueButtons({ loaded, canWrite, busy, checked }: {
   return { show, sendChecked: show && !busy && checked > 0, discardChecked: show && !busy && checked > 0, rowsDisabled: busy };
 }
 
+/**
+ * What an issued receipt's row says about its email (found clicking and by the
+ * Wave 3 verifier, 10 Oct 2026):
+ *   - nothing until the organisation's switches have loaded, so nothing
+ *     appears later beside View and PDF (the screen draws it to their left,
+ *     so even then they never move);
+ *   - its live email in words, "Waiting to send", "Being sent" or "Emailed
+ *     Oct 10, 2026", never a button that could only be refused (one live
+ *     email per receipt);
+ *   - the button only for an issued receipt with an address, no live email,
+ *     the switch on and a role that can send.
+ */
+export function issuedEmailAction({ featuresLoaded, emailOn, canWrite, issued, hasAddress, stage, emailedAt }: {
+  featuresLoaded: boolean; emailOn: boolean; canWrite: boolean; issued: boolean; hasAddress: boolean;
+  stage: 'waiting' | 'sending' | 'sent' | null | undefined; emailedAt?: string | null;
+}): { kind: 'none' } | { kind: 'words'; text: string } | { kind: 'button' } {
+  if (!featuresLoaded) return { kind: 'none' };
+  if (stage === 'waiting') return { kind: 'words', text: 'Waiting to send' };
+  if (stage === 'sending') return { kind: 'words', text: 'Being sent' };
+  if (stage === 'sent') {
+    const d = emailedAt ? new Date(emailedAt) : null;
+    return { kind: 'words', text: d && !Number.isNaN(d.getTime())
+      ? `Emailed ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Emailed' };
+  }
+  if (emailOn && canWrite && issued && hasAddress) return { kind: 'button' };
+  return { kind: 'none' };
+}
+
 /** The ticked ids still on the list after it reloads; anything sent or gone is unticked. */
 export function keepChecked(checked: ReadonlySet<number>, rows: ReadonlyArray<Pick<OutboundRow, 'outbound_review_id' | 'stage'>>): Set<number> {
   const waiting = new Set(rows.filter((r) => r.stage === 'waiting').map((r) => r.outbound_review_id));

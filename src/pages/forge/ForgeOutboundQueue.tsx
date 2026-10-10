@@ -41,7 +41,7 @@ function NoticeLine({ notice, align = 'left' }: { notice: Notice; align?: 'left'
   );
 }
 
-export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) {
+export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?: number; onChanged?: () => void }) {
   const { ready, withParams } = useForgeApi();
   const access = useForgeAccess();
   const { features, loaded: featuresLoaded } = useForgeFeatures();
@@ -85,13 +85,15 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
       setNotice({ place, notice: sendNotice(results, names) });
       setViewing(null);
       setReload((k) => k + 1);
+      /* The Issued list says what happened to each receipt's email. */
+      onChanged?.();
     } catch (err) {
       setNotice({ place, notice: { text: describeError(err, 'these emails'), tone: 'error' } });
       console.error(err);
     } finally {
       setBusy(false);
     }
-  }, [withParams, names]);
+  }, [withParams, names, onChanged]);
 
   const discard = useCallback(async (ids: number[], place: Place) => {
     setNotice(null);
@@ -101,13 +103,14 @@ export function ForgeOutboundQueue({ refreshKey = 0 }: { refreshKey?: number }) 
       setNotice({ place, notice: discardNotice(results, names) });
       setViewing(null);
       setReload((k) => k + 1);
+      onChanged?.();
     } catch (err) {
       setNotice({ place, notice: { text: describeError(err, 'these emails'), tone: 'error' } });
       console.error(err);
     } finally {
       setBusy(false);
     }
-  }, [withParams, names]);
+  }, [withParams, names, onChanged]);
 
   const view = useCallback(async (row: OutboundRow) => {
     setNotice(null);

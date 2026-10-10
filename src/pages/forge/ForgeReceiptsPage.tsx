@@ -19,7 +19,7 @@ import { moneyExact, shortDate } from './forgeConfig';
 import { receiptPdfNotice, type ReceiptPdfMessage } from './forgeReportFormat';
 import { ForgeOutboundQueue } from './ForgeOutboundQueue';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
-import { issueNotice, queuedNotice, type Notice } from './forgeEmail';
+import { issuedEmailAction, issueNotice, queuedNotice, type Notice } from './forgeEmail';
 import { writeAllowed } from './forgeAccess';
 
 interface DueRow {
@@ -84,7 +84,8 @@ const ISSUED_COLUMNS = [
   { label: 'Kind', value: (r: ReceiptRow) => (r.receipt_kind === 'year_end' ? 'Annual statement' : 'Per gift') },
   { label: 'Tax year', value: (r: ReceiptRow) => (r.tax_year === null ? '' : String(r.tax_year)) },
   { label: 'Total', value: (r: ReceiptRow) => csvBlankIfDash(moneyExact(r.total_amount)) },
-  { label: 'Deductible', value: (r: ReceiptRow) => csvBlankIfDash(moneyExact(r.deductible_amount)) },
+  /* Donated property alone: no deductible figure is stated (its wording says so). */
+  { label: 'Deductible', value: (r: ReceiptRow) => (r.has_cash_gift === 0 ? '' : csvBlankIfDash(moneyExact(r.deductible_amount))) },
   /* issued_at is a timestamp, not a calendar date, so it is formatted the way
      the table formats it rather than through shortDate. */
   { label: 'Issued', value: (r: ReceiptRow) => (r.issued_at ? new Date(r.issued_at).toLocaleDateString() : '') },
@@ -110,7 +111,7 @@ export function ForgeReceiptsPage() {
   /* Email (Phase 3, D18): while the organisation has "Email acknowledgements
      to donors" on, an issued acknowledgement can be put in Waiting to send
      (the card below). One notice per press, on that receipt's row. */
-  const { features } = useForgeFeatures();
+  const { features, loaded: featuresLoaded } = useForgeFeatures();
   const emailOn = featureOn(features, 'donor_email');
   const canWrite = writeAllowed(useForgeAccess());
   const [queueMsg, setQueueMsg] = useState<{ id: number; notice: Notice; busy?: boolean } | null>(null);
@@ -134,6 +135,19 @@ export function ForgeReceiptsPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [ready, withParams, refresh]);
+
+  /* After a Send or Discard in Waiting to send, only the Issued list is read
+     again (what happened to each email), without reloading the page. */
+  const [issuedReload, setIssuedReload] = useState(0);
+  useEffect(() => {
+    if (!ready || issuedReload === 0) return;
+    let cancelled = false;
+    withParams((p) => listReceipts(p))
+      .then((r) => { if (!cancelled) setIssued(r); })
+      .catch((err) => console.error(err));
+    return () => { cancelled = true; };
+  }, [ready, withParams, issuedReload]);
+  const issuedChanged = useCallback(() => setIssuedReload((k) => k + 1), []);
 
   const run = useCallback(async (asPreview: boolean) => {
     const year = Number(taxYear);
@@ -290,7 +304,7 @@ export function ForgeReceiptsPage() {
 
       {/* Emails waiting for a person to press Send (shown only while the
           organisation has emailing acknowledgements on). */}
-      <ForgeOutboundQueue refreshKey={refresh} />
+      <ForgeOutboundQueue refreshKey={refresh} onChanged={issuedChanged} />
 
       {preview && preview.receipts.length > 0 && (
         <Card title={`Preview — ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
@@ -405,23 +419,42 @@ export function ForgeReceiptsPage() {
                       {r.receipt_kind === 'year_end' ? 'Annual statement' : 'Per gift'}
                     </td>
                     <td className="py-2 pr-4 text-right tabular-nums text-slate-700">{moneyExact(r.total_amount)}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums text-slate-700">{moneyExact(r.deductible_amount)}</td>
+                    <td className="py-2 pr-4 text-right tabular-nums text-slate-700">
+                      {/* "Deductible $0.00" for donated property said the opposite of
+                          its wording, which assigns no value (found clicking, 10 Oct 2026). */}
+                      {r.has_cash_gift === 0
+                        ? <span className="text-slate-400" title="No value is stated for donated property">—</span>
+                        : moneyExact(r.deductible_amount)}
+                    </td>
                     <td className="whitespace-nowrap py-2 pr-4 text-slate-600">
                       {r.issued_at ? new Date(r.issued_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="py-2 pr-4 text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex items-center justify-end gap-2">
+                        {/* The email first, left of View and PDF: whatever it shows,
+                            and whenever it appears, they stay where they are
+                            (Wave 3 verifier, 10 Oct 2026: it slid into PDF's place). */}
+                        {(() => {
+                          const a = issuedEmailAction({
+                            featuresLoaded, emailOn, canWrite, issued: Boolean(r.issued_at),
+                            hasAddress: Boolean(r.donor_email), stage: r.email_stage, emailedAt: r.emailed_at,
+                          });
+                          if (a.kind === 'words') return <span className="whitespace-nowrap text-xs text-slate-500">{a.text}</span>;
+                          if (a.kind === 'button') {
+                            return (
+                              <Button onClick={() => queueEmail(r)} disabled={Boolean(queueMsg?.busy && queueMsg.id === r.receipt_id)}>
+                                Add to Waiting to send
+                              </Button>
+                            );
+                          }
+                          return null;
+                        })()}
                         <Button onClick={() => openReceipt(r.receipt_id)}>View</Button>
                         {/* Only an issued receipt has a PDF: the number on it
                             must be one that was really allocated. */}
                         {r.issued_at && (
                           <Button onClick={() => downloadPdf(r, 'row')} disabled={pdfBusy(r.receipt_id)}>
                             {pdfBusy(r.receipt_id) ? 'Preparing…' : 'PDF'}
-                          </Button>
-                        )}
-                        {emailOn && canWrite && r.issued_at && r.donor_email && (
-                          <Button onClick={() => queueEmail(r)} disabled={Boolean(queueMsg?.busy && queueMsg.id === r.receipt_id)}>
-                            Add to Waiting to send
                           </Button>
                         )}
                       </div>

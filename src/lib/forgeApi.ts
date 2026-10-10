@@ -547,6 +547,11 @@ export interface ReceiptRow {
   donor_email: string | null;
   created_at: string;
   created_by: string | null;
+  /** 0 when the receipt covers donated property only: it states no deductible figure. */
+  has_cash_gift?: number;
+  /** The receipt's live email, if any (one per receipt), and when it went. */
+  email_stage?: 'waiting' | 'sending' | 'sent' | null;
+  emailed_at?: string | null;
 }
 
 export interface ReceiptGenerateResult {
