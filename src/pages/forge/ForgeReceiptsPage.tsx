@@ -401,9 +401,12 @@ export function ForgeReceiptsPage() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  {/* The kind under the number, and small row buttons: with the
+                      email action the table overflowed the card at 1280px and
+                      "Add to Waiting to send" wrapped onto three lines (found
+                      clicking, 10 Oct 2026). */}
                   <th className="py-2 pr-4 font-semibold">Number</th>
                   <th className="py-2 pr-4 font-semibold">Donor</th>
-                  <th className="py-2 pr-4 font-semibold">Kind</th>
                   <th className="py-2 pr-4 text-right font-semibold">Total</th>
                   <th className="py-2 pr-4 text-right font-semibold">Deductible</th>
                   <th className="py-2 pr-4 font-semibold">Issued</th>
@@ -413,11 +416,11 @@ export function ForgeReceiptsPage() {
               <tbody className="divide-y divide-slate-100">
                 {issued.map((r) => (
                   <tr key={r.receipt_id} className="hover:bg-slate-50">
-                    <td className="whitespace-nowrap py-2 pr-4 font-mono text-xs text-slate-700">{r.receipt_no}</td>
-                    <td className="py-2 pr-4 font-medium text-slate-800">{r.donor_name}</td>
-                    <td className="py-2 pr-4 text-slate-600">
-                      {r.receipt_kind === 'year_end' ? 'Annual statement' : 'Per gift'}
+                    <td className="whitespace-nowrap py-2 pr-4">
+                      <div className="font-mono text-xs text-slate-700">{r.receipt_no}</div>
+                      <div className="text-xs text-slate-500">{r.receipt_kind === 'year_end' ? 'Annual statement' : 'Per gift'}</div>
                     </td>
+                    <td className="py-2 pr-4 font-medium text-slate-800">{r.donor_name}</td>
                     <td className="py-2 pr-4 text-right tabular-nums text-slate-700">{moneyExact(r.total_amount)}</td>
                     <td className="py-2 pr-4 text-right tabular-nums text-slate-700">
                       {/* "Deductible $0.00" for donated property said the opposite of
@@ -442,18 +445,18 @@ export function ForgeReceiptsPage() {
                           if (a.kind === 'words') return <span className="whitespace-nowrap text-xs text-slate-500">{a.text}</span>;
                           if (a.kind === 'button') {
                             return (
-                              <Button onClick={() => queueEmail(r)} disabled={Boolean(queueMsg?.busy && queueMsg.id === r.receipt_id)}>
-                                Add to Waiting to send
+                              <Button size="sm" onClick={() => queueEmail(r)} disabled={Boolean(queueMsg?.busy && queueMsg.id === r.receipt_id)}>
+                                <span className="whitespace-nowrap">Add to Waiting to send</span>
                               </Button>
                             );
                           }
                           return null;
                         })()}
-                        <Button onClick={() => openReceipt(r.receipt_id)}>View</Button>
+                        <Button size="sm" onClick={() => openReceipt(r.receipt_id)}>View</Button>
                         {/* Only an issued receipt has a PDF: the number on it
                             must be one that was really allocated. */}
                         {r.issued_at && (
-                          <Button onClick={() => downloadPdf(r, 'row')} disabled={pdfBusy(r.receipt_id)}>
+                          <Button size="sm" onClick={() => downloadPdf(r, 'row')} disabled={pdfBusy(r.receipt_id)}>
                             {pdfBusy(r.receipt_id) ? 'Preparing…' : 'PDF'}
                           </Button>
                         )}

@@ -187,6 +187,9 @@ test("the Issued row draws its email left of View and PDF, and donated property 
   assert.match(src, /r\.has_cash_gift === 0\s*\? <span className="text-slate-400" title="No value is stated for donated property">—<\/span>/);
   assert.match(src, /label: 'Deductible', value: \(r: ReceiptRow\) => \(r\.has_cash_gift === 0 \? '' :/);
   assert.match(src, /<ForgeOutboundQueue refreshKey=\{refresh\} onChanged=\{issuedChanged\} \/>/);
+  // It fits the card at 1280px: the kind under the number, small buttons, the label on one line.
+  assert.doesNotMatch(src, /<th className="py-2 pr-4 font-semibold">Kind<\/th>/);
+  assert.match(src, /<span className="whitespace-nowrap">Add to Waiting to send<\/span>/);
 });
 
 test("a row's notice moves to the card once the row has left the list (a Send said nothing)", async () => {
