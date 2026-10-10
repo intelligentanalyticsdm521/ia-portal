@@ -23,8 +23,6 @@ import { useForgeLabels } from './forgeCustomize';
 import { mergeSummary } from './forgeCustomizeCore';
 import { describeError, useForgeApi } from './useForge';
 
-const SHOW_ROWS = 8;
-
 export function ForgePersonMerge({
   personId, personName, initialOtherId, onClose, onMerged,
 }: {
@@ -142,9 +140,12 @@ export function ForgePersonMerge({
             {plan.groups.filter((g) => g.moving > 0).map((g) => (
               <section key={`m-${g.key}`}>
                 <h3 className="font-semibold text-slate-900">{g.label} — {g.moving} will move to {plan.keep.name}</h3>
-                <ul className="mt-1 list-disc pl-5 text-slate-600">
-                  {g.rows.slice(0, SHOW_ROWS).map((r, i) => <li key={`${r.id ?? i}`}>{r.label || `#${r.id}`}</li>)}
-                  {g.moving > SHOW_ROWS && <li>and {g.moving - SHOW_ROWS} more</li>}
+                {/* Every row, not a sample: this list IS the dry run. It scrolls
+                    rather than truncating; only a group larger than the API
+                    lists in one answer says how many it left out. */}
+                <ul className="mt-1 max-h-48 list-disc overflow-y-auto pl-5 text-slate-600">
+                  {g.rows.map((r, i) => <li key={`${r.id ?? i}`}>{r.label || `#${r.id}`}</li>)}
+                  {g.moving > g.rows.length && <li>and {g.moving - g.rows.length} more not listed here</li>}
                 </ul>
               </section>
             ))}
@@ -152,8 +153,9 @@ export function ForgePersonMerge({
               <section key={`s-${g.key}`}>
                 <h3 className="font-semibold text-slate-900">{g.label} — {g.staying} will stay with the archived record</h3>
                 <p className="text-slate-600">{g.staying_reason}</p>
-                <ul className="mt-1 list-disc pl-5 text-slate-600">
-                  {g.staying_rows.slice(0, SHOW_ROWS).map((r, i) => <li key={`${r.id ?? i}`}>{r.label || `#${r.id}`}</li>)}
+                <ul className="mt-1 max-h-48 list-disc overflow-y-auto pl-5 text-slate-600">
+                  {g.staying_rows.map((r, i) => <li key={`${r.id ?? i}`}>{r.label || `#${r.id}`}</li>)}
+                  {g.staying > g.staying_rows.length && <li>and {g.staying - g.staying_rows.length} more not listed here</li>}
                 </ul>
               </section>
             ))}
