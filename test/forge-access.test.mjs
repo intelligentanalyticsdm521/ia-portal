@@ -209,7 +209,9 @@ test("the real configuration and the access calls go through the release switch"
   const sw = read("src/pages/forge/forgeSoftware.ts");
   assert.match(sw, /export const accessEnabled = PHASE2_ON;/);
   const cfg = read("src/pages/forge/forgeConfig.ts");
-  assert.match(cfg, /export const FORGE_ENTITIES = releaseAccessFeatures\(ALL_ENTITIES, accessEnabled\);/);
+  /* Stream V wraps it in its own release switch (forgePeople.releasePeopleFeatures);
+     the access switch is still the one applied to ALL_ENTITIES. */
+  assert.match(cfg, /export const FORGE_ENTITIES = releasePeopleFeatures\(\s*releaseAccessFeatures\(ALL_ENTITIES, accessEnabled\), peopleRecordsEnabled,?\s*\);/);
   assert.doesNotMatch(cfg, /export const FORGE_ENTITIES: Record/, "nothing else exports the unswitched configuration");
   const hooks = read("src/pages/forge/useForge.ts");
   const body = (name) => hooks.slice(hooks.indexOf(`export function ${name}(`), hooks.indexOf("\n}\n", hooks.indexOf(`export function ${name}(`)));

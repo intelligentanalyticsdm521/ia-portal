@@ -130,6 +130,14 @@ export const configurationEnabled = PHASE2_ON;
   * exactly as it is. One name, so the release can split it from Phase 2's
   * switch with a one-line change. */
 export const accessEnabled = PHASE2_ON;
+/** Phase 3 stream V: a volunteer's Hours tab and the Volunteers list's hours,
+  * a client's Outcomes tab, demographics and units of service (each behind
+  * the organisation's own switch on Organization Setup), the "Needs review"
+  * filter and mark, and the Overview's two people tiles. They need forge-api's
+  * migrations 019-021, which are not on production, so until the release
+  * turns this on no screen shows them or asks for them. One name, so the
+  * release can split it from Phase 2's switch with a one-line change. */
+export const peopleRecordsEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 

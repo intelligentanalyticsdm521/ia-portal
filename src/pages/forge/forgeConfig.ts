@@ -6,8 +6,11 @@
  * same idea the legacy app used, kept because it was the right one.
  */
 import type { EntityKey } from '../../lib/forgeApi';
-import { accessEnabled, screenRoute } from './forgeSoftware';
+import { accessEnabled, peopleRecordsEnabled, screenRoute } from './forgeSoftware';
 import { memberCell, releaseAccessFeatures } from './forgeAccess';
+import {
+  RESULT_CHOICES, ageBand, choiceLabel, hoursSummary, releasePeopleFeatures, todayIso,
+} from './forgePeople';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
@@ -16,7 +19,9 @@ export type FieldType =
   /** Computed from the row for display only. Never posted back. */
   | 'derived'
   /** A person in the organisation (a platform user id). Shown by name, picked from a list. */
-  | 'member';
+  | 'member'
+  /** One of a fixed set (`choices`) the code depends on — an outcome's result. Not a list the organisation edits. */
+  | 'choice';
 
 export interface FieldDef {
   key: string;
@@ -52,6 +57,49 @@ export interface FieldDef {
    * column so the sort caret sorts something real.
    */
   derive?: (row: Record<string, unknown>) => string;
+  /** A 'derived' value shown as plain text, not as a status pill (an age band). */
+  plain?: boolean;
+  /** For type 'choice': the stored values and the words shown for them. */
+  choices?: Array<{ value: string; label: string }>;
+  /** The step of a number box (0.25 for hours). */
+  step?: string;
+  /** Not offered as a filter on the list (a lookup the list would otherwise offer). */
+  noFilter?: boolean;
+  /** Left off the record's Overview (a date of birth, shown there as an age band). */
+  inRecord?: boolean;
+  /**
+   * Asked only when the organisation has turned this on (Organization Setup):
+   * 'demographics' (Collect demographics) or 'units' (Record units of
+   * service). Both OFF by default — forgePeople.applyOrgFeatures.
+   */
+  feature?: 'demographics' | 'units';
+  /** The API never sends this to board or read-only; their screens leave it out. */
+  sensitive?: boolean;
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
+  release?: 'people';
+  /**
+   * For type 'entity': limit the picker to records whose `column` equals this
+   * form's own `from` field — an outcome's Assistance offers only that
+   * client's awards.
+   */
+  pickerFilter?: { column: string; from: string };
+}
+
+/** A tab of child records on a record (a client's Assistance, a volunteer's Hours). */
+export interface RelatedDef {
+  entity: EntityKey;
+  foreignKey: string;
+  title: string;
+  /** Each row can be archived from the tab, with an Undo (hours, outcomes). */
+  archive?: boolean;
+  /** The button that adds one ("Add hours"); "New <singular>" when absent. */
+  addLabel?: string;
+  /** Values a new child starts with besides the parent (today's date). */
+  newDefaults?: () => Record<string, unknown>;
+  /** One sentence above the rows: a total (a volunteer's hours). */
+  summarize?: (rows: Array<Record<string, unknown>>) => string;
+  /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled). */
+  release?: 'people';
 }
 
 export interface EntityConfig {
@@ -84,7 +132,13 @@ export interface EntityConfig {
    * shows their assistance and services, a provider shows what it delivers,
    * a funder shows its applications.
    */
-  related?: Array<{ entity: EntityKey; foreignKey: string; title: string }>;
+  related?: RelatedDef[];
+  /**
+   * The list's "Needs review" filter and row mark, for record types whose
+   * rows can be flagged (a person a save could not decide about, a service
+   * the migration could not confirm). The label is the filter's words.
+   */
+  reviewFilter?: string;
   /** The record modal shows a "Funds" tab with the split editor (gifts only). */
   designations?: boolean;
   fields: FieldDef[];
@@ -106,7 +160,13 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'client_id',
     primaryField: 'full_name',
     pickerSubtitle: ['phone', 'city', 'county'],
-    related: [{ entity: 'assistance', foreignKey: 'client_id', title: 'Assistance' }, { entity: 'services', foreignKey: 'client_id', title: 'Services' }],
+    related: [
+      { entity: 'assistance', foreignKey: 'client_id', title: 'Assistance' },
+      { entity: 'services', foreignKey: 'client_id', title: 'Services' },
+      /* What changed for this client (Phase 3, D9). */
+      { entity: 'outcomes', foreignKey: 'client_id', title: 'Outcomes', archive: true,
+        newDefaults: () => ({ measured_on: todayIso() }), release: 'people' },
+    ],
     detailRoute: (id) => `${screenRoute('hestia', 'clients')}?record=${id}`,
     mineFilter: 'My clients',
     clientRecord: true,
@@ -142,6 +202,21 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_count', 'Assistance awards', 'number', { inForm: false, inList: false }),
       f('total_awarded', 'Total awarded', 'money', { inForm: false, inList: false }),
       f('additional_names', 'Additional names', 'text', { inList: false }),
+      /* Who the organisation serves (Phase 3, D8). On the form only once an
+         administrator turns on "Collect demographics" (OFF by default), never
+         on the list, never sent to board or read-only by the API. A date of
+         birth shows as an age band; the date itself is only on the form. */
+      f('age_band', 'Age', 'derived', {
+        plain: true, inForm: false, inList: false, feature: 'demographics', sensitive: true,
+        derive: (row) => ageBand(row.date_of_birth),
+      }),
+      f('date_of_birth', 'Date of birth', 'date', { inList: false, inRecord: false, feature: 'demographics', sensitive: true }),
+      f('gender', 'Gender', 'lookup', { lookup: 'gender', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('race_ethnicity', 'Race and ethnicity', 'lookup', { lookup: 'race_ethnicity', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('veteran_status', 'Veteran status', 'lookup', { lookup: 'veteran_status', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('household_size', 'Household size', 'number', { step: '1', inList: false, feature: 'demographics', sensitive: true }),
+      f('household_income_band', 'Household income', 'lookup', { lookup: 'household_income_band', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
+      f('primary_language', 'Primary language', 'lookup', { lookup: 'primary_language', inList: false, noFilter: true, feature: 'demographics', sensitive: true }),
     ],
   },
 
@@ -188,6 +263,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'client_name',
     detailRoute: (id) => `${screenRoute('hestia', 'services')}?record=${id}`,
     clientRecord: true,
+    reviewFilter: 'Needs review',
     fields: [
       /* The most detailed of the three, deliberately. Assistance says what was
          committed; this says what is actually being delivered, by whom, and how
@@ -208,6 +284,10 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_id', 'Assistance', 'entity', { entity: 'assistance', displayKey: 'assistance_reference', inList: false }),
       f('start_date', 'Start', 'date', { inList: false }),
       f('end_date', 'End', 'date', { inList: false }),
+      /* How much was delivered (Phase 3, D8). On the form only once an
+         administrator turns on "Record units of service" (OFF by default). */
+      f('units', 'Units', 'number', { step: '0.25', inList: false, feature: 'units' }),
+      f('unit_type', 'Unit', 'lookup', { lookup: 'unit_type', inList: false, noFilter: true, feature: 'units' }),
     ],
   },
 
@@ -319,11 +399,57 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'volunteer_id',
     primaryField: 'name',
     detailRoute: (id) => `${screenRoute('hestia', 'volunteers')}?record=${id}`,
+    /* The hours they give (Phase 3, D7): added, changed and archived here. */
+    related: [{
+      entity: 'volunteer_hours', foreignKey: 'volunteer_id', title: 'Hours', archive: true, addLabel: 'Add hours',
+      newDefaults: () => ({ worked_on: todayIso() }), summarize: (rows) => hoursSummary(rows), release: 'people',
+    }],
     fields: [
       f('name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
       f('status', 'Status', 'lookup', { lookup: 'volunteer_status' }),
       f('phone', 'Phone'),
       f('email', 'Email'),
+      /* All the hours this volunteer has given; archived entries do not count. */
+      f('hours_total', 'Hours', 'number', { inForm: false, release: 'people' }),
+    ],
+  },
+
+  /* ---------- Phase 3, stream V: tabs on a record, no screen of their own ---------- */
+
+  volunteer_hours: {
+    key: 'volunteer_hours',
+    title: 'Volunteer hours',
+    singular: 'Hours entry',
+    subtitle: 'The hours a volunteer gave, one entry per day.',
+    pk: 'volunteer_hours_id',
+    primaryField: 'worked_on',
+    fields: [
+      f('volunteer_id', 'Volunteer', 'entity', { entity: 'volunteers', displayKey: 'volunteer_name', required: true }),
+      f('worked_on', 'Date worked', 'date', { required: true }),
+      f('hours', 'Hours', 'number', { required: true, step: '0.25' }),
+      f('activity_type', 'Activity', 'lookup', { lookup: 'volunteer_activity', maxW: 'max-w-[160px]' }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
+    ],
+  },
+
+  outcomes: {
+    key: 'outcomes',
+    title: 'Outcomes',
+    singular: 'Outcome',
+    subtitle: 'What changed for a client, and when it was measured.',
+    pk: 'outcome_id',
+    primaryField: 'outcome_type',
+    clientRecord: true,
+    fields: [
+      f('client_id', 'Client', 'entity', { entity: 'clients', displayKey: 'client_name', required: true }),
+      f('measured_on', 'Measured on', 'date', { required: true }),
+      f('outcome_type', 'Outcome', 'lookup', { lookup: 'outcome_type', required: true, maxW: 'max-w-[170px]' }),
+      f('result', 'Result', 'choice', { choices: RESULT_CHOICES, required: true }),
+      /* Only this client's awards are offered; the API refuses any other. */
+      f('assistance_id', 'Assistance', 'entity', {
+        entity: 'assistance', displayKey: 'assistance_reference', pickerFilter: { column: 'client_id', from: 'client_id' },
+      }),
+      f('note', 'Note', 'longtext', { maxW: 'max-w-[240px]' }),
     ],
   },
 
@@ -338,6 +464,9 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     primaryField: 'full_name',
     related: [{ entity: 'donations', foreignKey: 'person_id', title: 'Donations' }, { entity: 'pledges', foreignKey: 'person_id', title: 'Pledges' }],
     detailRoute: (id) => `${screenRoute('hestia', 'people')}?record=${id}`,
+    /* A person a save could not decide about carries a mark on the list, and
+       the list narrows to them — the Overview's "People to review" opens it. */
+    reviewFilter: 'Needs review',
     fields: [
       f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[190px]' }),
       f('organization', 'Organization'),
@@ -481,7 +610,9 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
   },
 };
 
-export const FORGE_ENTITIES = releaseAccessFeatures(ALL_ENTITIES, accessEnabled);
+export const FORGE_ENTITIES = releasePeopleFeatures(
+  releaseAccessFeatures(ALL_ENTITIES, accessEnabled), peopleRecordsEnabled,
+);
 
 /**
  * Lookup values are stored lower_snake_case so that a value picked in the UI is
@@ -552,6 +683,7 @@ export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
     return `${shortDate(from)} – ${shortDate(to)}`;
   }
   if (field.type === 'derived') return field.derive ? field.derive(row) : '—';
+  if (field.type === 'choice') return choiceLabel(field.choices, row[field.key]);
   /* An address is one fact. Four columns of street/city/state/ZIP cost most of
      the table's width to say what one line says, and three of them were empty
      on the older records anyway. */
