@@ -23,9 +23,10 @@ export const STATUS_LABEL: Record<IntakeStatus, string> = {
   new: 'New', reviewing: 'Reviewing', accepted: 'Accepted', declined: 'Declined', withdrawn: 'Withdrawn',
 };
 
-/** For the record form and the list: how a request came in. 'website' is written only by the website form. */
+/** For the record form and the list: how a request came in (the scope's "staff entry, phone, referral,
+    website"). 'website' is written only by the website form. */
 export const INTAKE_SOURCE_OPTIONS: Array<{ value: string; label: string; formHidden?: boolean }> = [
-  { value: 'staff', label: 'In person' },
+  { value: 'staff', label: 'Entered by staff' },
   { value: 'phone', label: 'By phone' },
   { value: 'referral', label: 'Referral' },
   { value: 'website', label: 'Website form', formHidden: true },

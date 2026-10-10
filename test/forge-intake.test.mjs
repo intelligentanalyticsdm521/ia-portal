@@ -111,7 +111,8 @@ test("a decided request says how, when and by whom", () => {
 });
 
 test("how a request came in reads in words, and the website form's value is shown, never offered", () => {
-  assert.deepEqual(INTAKE_SOURCE_OPTIONS.filter((o) => !o.formHidden).map((o) => o.value), ["staff", "phone", "referral"]);
+  assert.deepEqual(INTAKE_SOURCE_OPTIONS.filter((o) => !o.formHidden).map((o) => [o.value, o.label]),
+    [["staff", "Entered by staff"], ["phone", "By phone"], ["referral", "Referral"]]);
   assert.deepEqual(INTAKE_SOURCE_OPTIONS.find((o) => o.value === "website"), { value: "website", label: "Website form", formHidden: true });
   assert.deepEqual(Object.keys(INTAKE_TONE), INTAKE_STATUSES);
   assert.equal(STATUS_LABEL.reviewing, "Reviewing");
