@@ -536,7 +536,9 @@ function AssistanceLimitCard({ settings, onSaved }: {
           <span className="mb-1 block text-xs font-medium text-slate-600">Over each</span>
           <select className={select} value={draft.year} disabled={!canChange || busy}
             onChange={(e) => edit({ year: e.target.value as CapDraft['year'] })}>
-            <option value="calendar">Calendar year (January to December)</option>
+            {/* Short enough for its third of the card: "January to December"
+                was cut to "January to Dec" at 1280px (found clicking, 10 Oct 2026). */}
+            <option value="calendar">Calendar year (Jan to Dec)</option>
             <option value="fiscal">Fiscal year (set below)</option>
           </select>
         </label>
