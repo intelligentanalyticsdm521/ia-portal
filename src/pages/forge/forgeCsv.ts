@@ -103,7 +103,7 @@ export function downloadCsv(filename: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** `Grant Applications` -> `grant-applications-2026-09-27.csv`. */
+/** `Funding Applications` -> `funding-applications-2026-09-27.csv`. */
 export function csvFilename(base: string): string {
   const kebab = base.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   /* The LOCAL date, not toISOString(): a file exported at 7pm in Iowa would

@@ -7,10 +7,19 @@
 
 export class ForgeApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /**
+   * Set only when the API refused something on purpose and said why
+   * ({ error: <code>, message: <sentence> }) — a locked dropdown value, a name
+   * already in use, a merge preview that is out of date. The sentence is then
+   * this error's message and is safe to show beside the control that was
+   * pressed. Absent for every other failure, which keeps its old wording.
+   */
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = 'ForgeApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -151,11 +160,14 @@ async function request<T>(
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let code: string | undefined;
     try {
       const j = await res.json();
-      detail = j?.error || j?.details || detail;
+      // A refusal carries a sentence for the person; everything else keeps the code.
+      if (typeof j?.message === 'string' && j.message) { detail = j.message; code = j?.error || 'refused'; }
+      else detail = j?.error || j?.details || detail;
     } catch { /* keep statusText */ }
-    throw new ForgeApiError(res.status, detail);
+    throw new ForgeApiError(res.status, detail, code);
   }
   return res.json() as Promise<T>;
 }
@@ -453,3 +465,168 @@ export const globalSearch = (p: ForgeParams, q: string) =>
   request<{ data: Array<{ entity: EntityKey; id: number; label: string; detail: string }> }>(
     p, `/forge/search${qs({ q })}`
   ).then((r) => r.data);
+
+/* ---------------- Phase 3: your own lists, fields, record names, person merge ---------------- */
+
+export interface ConfigListValue {
+  id: number;
+  value: string;
+  order: number;
+  archived: boolean;
+  /** Why this value cannot be renamed or archived, in words — null when it is the organisation's to change. */
+  locked: string | null;
+}
+
+export interface ConfigList {
+  type_key: string;
+  lookup_type_id: number | null;
+  name: string;
+  /** A list one of HESTIA's own screens uses (false = a list the organisation made). */
+  built_in: boolean;
+  used_on: Array<{ entity: EntityKey; column: string }>;
+  custom_fields: Array<{ entity: EntityKey; label: string }>;
+  /** The longest value the records using this list can hold. */
+  max_length: number;
+  values: ConfigListValue[];
+}
+
+export interface ValueUsage {
+  value: string;
+  total: number;
+  places: Array<{ entity: EntityKey; column?: string; field?: string; count: number }>;
+}
+
+export const getConfigLists = (p: ForgeParams) =>
+  request<{ data: ConfigList[] }>(p, '/forge/config/lists').then((r) => r.data);
+
+export const createConfigList = (p: ForgeParams, name: string) =>
+  request<{ data: { type_key: string; name: string } }>(p, '/forge/config/lists', { method: 'POST', body: { name } })
+    .then((r) => r.data);
+
+export const renameConfigList = (p: ForgeParams, typeKey: string, name: string) =>
+  request<{ data: { type_key: string; name: string } }>(
+    p, `/forge/config/lists/${encodeURIComponent(typeKey)}`, { method: 'PATCH', body: { name } }
+  );
+
+export const addListValue = (p: ForgeParams, typeKey: string, value: string) =>
+  request<{ data: { id: number; value: string } }>(
+    p, `/forge/config/lists/${encodeURIComponent(typeKey)}/values`, { method: 'POST', body: { value } }
+  );
+
+export const getValueUsage = (p: ForgeParams, typeKey: string, valueId: number) =>
+  request<{ data: ValueUsage }>(p, `/forge/config/lists/${encodeURIComponent(typeKey)}/values/${valueId}/usage`)
+    .then((r) => r.data);
+
+export const renameListValue = (p: ForgeParams, typeKey: string, valueId: number, value: string) =>
+  request<{ data: { value: string; previous: string; total: number } }>(
+    p, `/forge/config/lists/${encodeURIComponent(typeKey)}/values/${valueId}`, { method: 'PATCH', body: { value } }
+  ).then((r) => r.data);
+
+export const setListValueArchived = (p: ForgeParams, typeKey: string, valueId: number, archived: boolean) =>
+  request<{ data: { archived: boolean } }>(
+    p, `/forge/config/lists/${encodeURIComponent(typeKey)}/values/${valueId}/${archived ? 'archive' : 'restore'}`,
+    { method: 'POST' }
+  );
+
+export const reorderListValues = (p: ForgeParams, typeKey: string, ids: number[]) =>
+  request<{ data: { order: number[] } }>(
+    p, `/forge/config/lists/${encodeURIComponent(typeKey)}/order`, { method: 'PUT', body: { ids } }
+  );
+
+export type CustomFieldKind = 'text' | 'number' | 'date' | 'bool' | 'lookup';
+
+export interface CustomFieldDef {
+  id: number;
+  entity: EntityKey;
+  /** Where the value is stored, inside the record's custom_json under "fields". Never changes. */
+  key: string;
+  label: string;
+  type: CustomFieldKind;
+  /** The dropdown's list, for type 'lookup'. */
+  list: string | null;
+  list_name: string | null;
+  required: boolean;
+  archived: boolean;
+  order: number;
+}
+
+export const getConfigFields = (p: ForgeParams, entity?: EntityKey) =>
+  request<{ entities: EntityKey[]; data: CustomFieldDef[] }>(p, `/forge/config/fields${qs({ entity })}`);
+
+export const createCustomField = (
+  p: ForgeParams,
+  body: { entity: EntityKey; label: string; type: CustomFieldKind; list?: string | null; required?: boolean }
+) => request<{ data: CustomFieldDef }>(p, '/forge/config/fields', { method: 'POST', body }).then((r) => r.data);
+
+export const updateCustomField = (p: ForgeParams, id: number, body: { label?: string; required?: boolean }) =>
+  request<{ data: CustomFieldDef }>(p, `/forge/config/fields/${id}`, { method: 'PATCH', body }).then((r) => r.data);
+
+export const setCustomFieldArchived = (p: ForgeParams, id: number, archived: boolean) =>
+  request<{ data: { archived: boolean } }>(p, `/forge/config/fields/${id}/${archived ? 'archive' : 'restore'}`, { method: 'POST' });
+
+export const reorderCustomFields = (p: ForgeParams, entity: EntityKey, ids: number[]) =>
+  request<{ data: { order: number[] } }>(p, '/forge/config/fields/order', { method: 'PUT', body: { entity, ids } });
+
+/** The live fields a record form draws, grouped by record type. */
+export const getCustomFields = (p: ForgeParams) =>
+  request<{ data: Partial<Record<EntityKey, CustomFieldDef[]>> }>(p, '/forge/custom-fields').then((r) => r.data);
+
+export interface ServerEntityLabel {
+  singular: string;
+  plural: string;
+  default_singular: string;
+  default_plural: string;
+  renamed: boolean;
+}
+export type ServerLabels = Partial<Record<EntityKey, ServerEntityLabel>>;
+
+export const getLabels = (p: ForgeParams) =>
+  request<{ data: ServerLabels }>(p, '/forge/labels').then((r) => r.data);
+
+export const saveLabel = (p: ForgeParams, entity: EntityKey, body: { singular: string; plural: string }) =>
+  request<{ data: ServerLabels }>(p, `/forge/labels/${entity}`, { method: 'PUT', body }).then((r) => r.data);
+
+export const resetLabel = (p: ForgeParams, entity: EntityKey) =>
+  request<{ data: ServerLabels }>(p, `/forge/labels/${entity}`, { method: 'DELETE' }).then((r) => r.data);
+
+export interface MergeRow { id: number | null; label: string }
+export interface MergeGroup {
+  key: string;
+  /** In words: "Donations", "Roles", "Client records". */
+  label: string;
+  moving: number;
+  staying: number;
+  rows: MergeRow[];
+  staying_rows: MergeRow[];
+  staying_reason: string | null;
+}
+export interface MergePlan {
+  keep: { id: number; name: string };
+  merge: { id: number; name: string; already_archived: boolean };
+  groups: MergeGroup[];
+  fills: Array<{ field: string; label: string; value: string }>;
+  total_moving: number;
+  total_staying: number;
+  /** Hand back to the merge; it refuses if anything changed since this preview. */
+  token: string;
+}
+export interface MergeResult {
+  keep: { id: number; name: string };
+  merge: { id: number; name: string };
+  moved: Array<{ label: string; count: number }>;
+  filled: string[];
+  stayed: number;
+  review_cleared: boolean;
+}
+
+/** What a merge WOULD do. Writes nothing. */
+export const previewPersonMerge = (p: ForgeParams, keepId: number, mergeId: number) =>
+  request<{ data: MergePlan }>(p, '/forge/people/merge/preview', {
+    method: 'POST', body: { keep_id: keepId, merge_id: mergeId },
+  }).then((r) => r.data);
+
+/** The merge the preview described — or nothing. */
+export const mergePeople = (p: ForgeParams, keepId: number, mergeId: number, token: string) =>
+  request<{ data: MergeResult }>(p, '/forge/people/merge', {
+    method: 'POST', body: { keep_id: keepId, merge_id: mergeId, token },
+  }).then((r) => r.data);

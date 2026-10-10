@@ -34,6 +34,10 @@ export function useForgeApi() {
 
 export function describeError(err: unknown, what: string) {
   if (err instanceof ForgeApiError) {
+    /* The API refused on purpose and said why, in words meant for the person
+       ("Caseworker is required.", "“Active” is locked. …"). Those are better
+       than "Unable to load … (400)", and say what to do next. */
+    if (err.code && err.status >= 400 && err.status < 500) return err.message;
     if (err.status === 403) return `You do not have access to ${what}.`;
     if (err.status === 404) return `${what} was not found.`;
     return `Unable to load ${what} (${err.status}).`;

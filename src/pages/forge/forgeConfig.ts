@@ -266,8 +266,9 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
 
   applications: {
     key: 'applications',
-    title: 'Grant Applications',
-    singular: 'Application',
+    /* One default name everywhere (Phase 3, D4) — see forgeSoftware.ts. */
+    title: 'Funding Applications',
+    singular: 'Funding Application',
     subtitle: 'Applications your organization has made to funders.',
     pk: 'application_id',
     primaryField: 'funder_name',

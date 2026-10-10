@@ -7,6 +7,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { money, moneyExact, shortDate } from './forgeConfig';
 import { describeError, useDebounced, useForgeApi } from './useForge';
 import { phase2Enabled, screenRoute } from './forgeSoftware';
+import { useForgeLabels } from './forgeCustomize';
 
 /* The dashboard is mostly stat tiles, and a tile is a number with a link — it
    has nothing to export that the screen it links to does not hold. The two
@@ -23,7 +24,7 @@ const SERVICE_TYPE_COLUMNS = [
 
 /* The four columns the table shows. It drops "Applied for" for width, and the
    file keeps that decision rather than quietly holding a different report —
-   Grant Applications is the screen that answers the fuller question. */
+   Funding Applications is the screen that answers the fuller question. */
 const RECENT_APPLICATION_COLUMNS = [
   { label: 'Funder', value: (a: RecentApplicationRow) => a.funder_name ?? '' },
   { label: 'Applied', value: (a: RecentApplicationRow) => csvBlankIfDash(shortDate(a.applied_date)) },
@@ -33,6 +34,7 @@ const RECENT_APPLICATION_COLUMNS = [
 
 export function ForgeOverviewPage() {
   const { ready, withParams } = useForgeApi();
+  const { names } = useForgeLabels();
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,12 +121,13 @@ export function ForgeOverviewPage() {
 
       {s && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile label="Clients" value={s.clients.toLocaleString()} to={R('clients')} />
-          <StatTile label="Active assistance" value={s.active_assistance.toLocaleString()} hint={money(s.total_assistance_value) + ' awarded all time'} to={R('assistance')} />
-          <StatTile label="Active services" value={s.active_services.toLocaleString()} hint={moneyExact(s.active_monthly_cost) + ' / month'} to={R('services')} />
-          <StatTile label="Providers" value={s.providers.toLocaleString()} to={R('providers')} />
-          <StatTile label="Funders" value={s.funders.toLocaleString()} to={R('funders')} />
-          <StatTile label="Volunteers" value={s.volunteers.toLocaleString()} to={R('volunteers')} />
+          {/* Each tile is named the way the organisation names that record type (Phase 3, D4). */}
+          <StatTile label={names('clients').plural} value={s.clients.toLocaleString()} to={R('clients')} />
+          <StatTile label={`Active ${names('assistance').plural.toLowerCase()}`} value={s.active_assistance.toLocaleString()} hint={money(s.total_assistance_value) + ' awarded all time'} to={R('assistance')} />
+          <StatTile label={`Active ${names('services').plural.toLowerCase()}`} value={s.active_services.toLocaleString()} hint={moneyExact(s.active_monthly_cost) + ' / month'} to={R('services')} />
+          <StatTile label={names('providers').plural} value={s.providers.toLocaleString()} to={R('providers')} />
+          <StatTile label={names('funders').plural} value={s.funders.toLocaleString()} to={R('funders')} />
+          <StatTile label={names('volunteers').plural} value={s.volunteers.toLocaleString()} to={R('volunteers')} />
         </div>
       )}
 
@@ -229,7 +232,7 @@ export function ForgeOverviewPage() {
         </Card>
 
         <Card
-          title="Recent funding applications"
+          title={`Recent ${names('applications').plural.toLowerCase()}`}
           action={(
             <ForgeExportButton
               subject="the recent applications"

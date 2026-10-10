@@ -18,6 +18,7 @@ import { useProductTier } from "../hooks/useProductTier";
 import { useNavAddons } from "../hooks/useNavAddons";
 import { useAppState } from "../app/AppState";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
+import { useForgeLabels } from "../pages/forge/forgeCustomize";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
@@ -1264,6 +1265,13 @@ export function SubNav({ config }: SubNavProps) {
   const { addons, seoAddonTier } = useNavAddons(gatingActive ? productKey : undefined);
   const { ownedProducts } = useAppState();
   const visCtx = { tier, addons, seoAddonTier, gatingActive };
+  /* HESTIA Phase 3 (D4): an organisation that renamed a record type sees its
+     own word in the nav ("Participants", not "Clients"). Read only on the
+     FORGE nav and only for an organisation that owns a build, so no other
+     product's page ever asks forge-api for anything. */
+  const forgeNames = useForgeLabels(
+    productKey === "forge" && FORGE_SOFTWARE.some((sw) => ownedProducts.has(sw.serviceKey))
+  );
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1311,6 +1319,7 @@ export function SubNav({ config }: SubNavProps) {
       ...g,
       items: g.items
         .filter((it) => !it.hidden && !it.merged)
+        .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))
         .map((it) =>
           FEATURE_GATING_ENABLED && (productLocked || !isVisible(it, visCtx))
             ? { ...it, locked: true as const }

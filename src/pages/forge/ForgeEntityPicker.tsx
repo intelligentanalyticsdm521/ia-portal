@@ -30,6 +30,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEntityRow, listEntity, type EntityKey } from '../../lib/forgeApi';
 import { FORGE_ENTITIES, cellValue } from './forgeConfig';
+import { useEntityConfig } from './forgeCustomize';
 import { useForgeApi } from './useForge';
 
 type Row = Record<string, unknown>;
@@ -37,7 +38,8 @@ type Row = Record<string, unknown>;
 export function ForgeEntityPicker({
   entity, value, onChange, className,
 }: { entity: EntityKey; value: unknown; onChange: (v: unknown) => void; className?: string }) {
-  const cfg = FORGE_ENTITIES[entity];
+  /* In the organisation's own words (Phase 3, D4). */
+  const cfg = useEntityConfig(entity);
   const { ready, withParams } = useForgeApi();
   const [rows, setRows] = useState<Row[]>([]);
   const [query, setQuery] = useState('');

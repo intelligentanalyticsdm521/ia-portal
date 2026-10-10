@@ -21,6 +21,7 @@ import {
 } from '../../lib/forgeApi';
 import { Button } from './ForgeLayout';
 import { FORGE_ENTITIES } from './forgeConfig';
+import { useEntityConfig } from './forgeCustomize';
 import { describeError, useForgeApi } from './useForge';
 
 /** Headers, however they were typed, compared on the same footing. */
@@ -37,7 +38,8 @@ export function ForgeImportModal({
   /** The list behind the modal refreshes on anything that landed. */
   onImported: () => void;
 }) {
-  const cfg = FORGE_ENTITIES[entity];
+  /* In the organisation's own words (Phase 3, D4). */
+  const cfg = useEntityConfig(entity);
   const { withParams } = useForgeApi();
   const fileInput = useRef<HTMLInputElement | null>(null);
 
