@@ -88,3 +88,15 @@ test("search results are labelled in words, and a cut list says so", () => {
     "Showing the first 25 clients, providers and volunteers. Type more of the name to narrow the search.");
 });
 
+
+test("the search speaks the organisation's own record names", async () => {
+  const { searchPlaceholder } = await import("../src/pages/forge/forgeSearch.ts");
+  const names = (k) => (k === "clients" ? { singular: "Participant", plural: "Participants" }
+    : { singular: k[0].toUpperCase() + k.slice(1, -1), plural: k[0].toUpperCase() + k.slice(1) });
+  assert.equal(searchKindLabel("clients", names), "Participant");
+  assert.equal(searchKindLabel("something_else", names), "Record", "an unknown group is still a Record");
+  assert.equal(truncatedSearchNotice(["clients", "funders"], 25, names),
+    "Showing the first 25 participants and funders. Type more of the name to narrow the search.");
+  assert.equal(searchPlaceholder(names), "Search participants, providers, funders, volunteers…");
+  assert.equal(searchPlaceholder(), "Search clients, providers, funders, volunteers…", "the standard words without names");
+});

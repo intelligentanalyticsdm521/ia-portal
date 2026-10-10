@@ -5,7 +5,7 @@ import { Card, EmptyState, ForgeLayout, Pill, StatTile, statusTone } from './For
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { FORGE_ENTITIES, money, moneyExact, shortDate } from './forgeConfig';
-import { searchKindLabel, truncatedSearchNotice } from './forgeSearch';
+import { searchKindLabel, searchPlaceholder, truncatedSearchNotice, type NamesOf } from './forgeSearch';
 import { describeError, useDebounced, useForgeApi } from './useForge';
 import { phase2Enabled, screenRoute } from './forgeSoftware';
 import { useForgeLabels } from './forgeCustomize';
@@ -103,7 +103,7 @@ export function ForgeOverviewPage() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search clients, providers, funders, volunteers…"
+          placeholder={searchPlaceholder(names as NamesOf)}
           className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 shadow-sm"
         />
         {hits.length > 0 && (
@@ -123,14 +123,14 @@ export function ForgeOverviewPage() {
                     )}
                     {h.detail && <span className="ml-2 text-slate-500">{h.detail}</span>}
                   </span>
-                  <Pill>{searchKindLabel(h.entity)}</Pill>
+                  <Pill>{searchKindLabel(h.entity, names as NamesOf)}</Pill>
                 </li>
               );
             })}
           </ul>
         )}
-        {truncatedSearchNotice(cut) && (
-          <p className="mt-2 text-xs text-amber-700">{truncatedSearchNotice(cut)}</p>
+        {truncatedSearchNotice(cut, 25, names as NamesOf) && (
+          <p className="mt-2 text-xs text-amber-700">{truncatedSearchNotice(cut, 25, names as NamesOf)}</p>
         )}
       </Card>
 
