@@ -8,14 +8,15 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  generateReceipts, getReceipt, listReceipts, runReport,
+  downloadReceiptPdf, generateReceipts, getReceipt, listReceipts, runReport,
   type ReceiptGenerateResult, type ReceiptRow,
 } from '../../lib/forgeApi';
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
-import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
+import { csvBlankIfDash, csvFilename, downloadBlob, downloadCsv, toCsvText } from './forgeCsv';
 import { useForgeApi, describeError } from './useForge';
 import { moneyExact, shortDate } from './forgeConfig';
+import { receiptPdfNotice, type ReceiptPdfMessage } from './forgeReportFormat';
 
 interface DueRow {
   donation_id: number;
@@ -92,7 +93,11 @@ export function ForgeReceiptsPage() {
   const [taxYear, setTaxYear] = useState(String(new Date().getFullYear()));
   const [kind, setKind] = useState<'per_gift' | 'year_end'>('per_gift');
   const [preview, setPreview] = useState<ReceiptGenerateResult | null>(null);
-  const [viewing, setViewing] = useState<{ receipt_no: string; body: string } | null>(null);
+  const [viewing, setViewing] = useState<{ receipt_id: number; receipt_no: string; body: string } | null>(null);
+  /* The last PDF asked for: on its way, downloaded, or the sentence for why
+     it could not come — said once, beside the button that was pressed (the
+     receipt's row, or the open receipt), and cleared by the next action. */
+  const [pdfMsg, setPdfMsg] = useState<ReceiptPdfMessage | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +133,7 @@ export function ForgeReceiptsPage() {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setPdfMsg(null);
     try {
       const r = await withParams((p) => generateReceipts(p, { taxYear: year, kind, preview: asPreview }));
       if (asPreview) {
@@ -151,14 +157,33 @@ export function ForgeReceiptsPage() {
   }, [withParams, taxYear, kind]);
 
   const openReceipt = useCallback(async (id: number) => {
+    setPdfMsg(null);
     try {
       const r = await withParams((p) => getReceipt(p, id));
-      setViewing({ receipt_no: r.receipt_no, body: r.body_snapshot });
+      setViewing({ receipt_id: r.receipt_id, receipt_no: r.receipt_no, body: r.body_snapshot });
     } catch (err) {
       setError(describeError(err, 'that receipt'));
       console.error(err);
     }
   }, [withParams]);
+
+  /* An issued receipt as a PDF, printed by the API from its stored wording —
+     exactly what was issued, its number included. One notice per click, on
+     that receipt's row; the next click clears the last. */
+  const downloadPdf = useCallback(async (r: { receipt_id: number; receipt_no: string }, place: 'row' | 'card') => {
+    const id = r.receipt_id;
+    setPdfMsg({ id, place, busy: true });
+    try {
+      const file = await withParams((p) => downloadReceiptPdf(p, id, r.receipt_no));
+      downloadBlob(file.fileName, file.blob);
+      setPdfMsg({ id, place, done: `Downloaded ${file.fileName}.` });
+    } catch (err) {
+      setPdfMsg({ id, place, error: describeError(err, `acknowledgement ${r.receipt_no} as a PDF`) });
+      console.error(err);
+    }
+  }, [withParams]);
+  const pdfBusy = (id: number) => Boolean(pdfMsg?.busy && pdfMsg.id === id);
+  const pdfNote = (id: number, place: 'row' | 'card') => receiptPdfNotice(pdfMsg, id, place);
 
   /* Both queues are already in memory — the page fetched them to render them —
      so exporting reads state instead of asking the API a second question it has
@@ -357,7 +382,24 @@ export function ForgeReceiptsPage() {
                       {r.issued_at ? new Date(r.issued_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="py-2 pr-4 text-right">
-                      <Button onClick={() => openReceipt(r.receipt_id)}>View</Button>
+                      <div className="flex justify-end gap-2">
+                        <Button onClick={() => openReceipt(r.receipt_id)}>View</Button>
+                        {/* Only an issued receipt has a PDF: the number on it
+                            must be one that was really allocated. */}
+                        {r.issued_at && (
+                          <Button onClick={() => downloadPdf(r, 'row')} disabled={pdfBusy(r.receipt_id)}>
+                            {pdfBusy(r.receipt_id) ? 'Preparing…' : 'PDF'}
+                          </Button>
+                        )}
+                      </div>
+                      {pdfNote(r.receipt_id, 'row') && (
+                        <p
+                          role={pdfNote(r.receipt_id, 'row')?.tone === 'error' ? 'alert' : 'status'}
+                          className={`mt-1 max-w-xs whitespace-normal text-right text-xs ${pdfNote(r.receipt_id, 'row')?.tone === 'error' ? 'text-red-600' : 'text-slate-600'}`}
+                        >
+                          {pdfNote(r.receipt_id, 'row')?.text}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -370,8 +412,23 @@ export function ForgeReceiptsPage() {
       {viewing && (
         <Card
           title={`Acknowledgement ${viewing.receipt_no}`}
-          action={<Button onClick={() => setViewing(null)}>Close</Button>}
+          action={(
+            <div className="flex items-center gap-2">
+              <Button onClick={() => downloadPdf(viewing, 'card')} disabled={pdfBusy(viewing.receipt_id)}>
+                {pdfBusy(viewing.receipt_id) ? 'Preparing…' : 'Download PDF'}
+              </Button>
+              <Button onClick={() => setViewing(null)}>Close</Button>
+            </div>
+          )}
         >
+          {pdfNote(viewing.receipt_id, 'card') && (
+            <p
+              role={pdfNote(viewing.receipt_id, 'card')?.tone === 'error' ? 'alert' : 'status'}
+              className={`mb-3 text-xs ${pdfNote(viewing.receipt_id, 'card')?.tone === 'error' ? 'text-red-600' : 'text-slate-600'}`}
+            >
+              {pdfNote(viewing.receipt_id, 'card')?.text}
+            </p>
+          )}
           {/* Exactly what was sent, kept for the audit trail. */}
           <pre className="overflow-x-auto whitespace-pre-wrap text-xs leading-relaxed text-slate-700">
             {viewing.body}

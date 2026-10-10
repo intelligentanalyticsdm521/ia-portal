@@ -5,6 +5,10 @@
  * and tenantId; nothing here reads app state directly.
  */
 import type { PersonOutcome } from '../pages/forge/forgePersonOutcome';
+import {
+  fallbackFileName, fileNameFromDisposition, reportExportQuery,
+  type ReportColumn, type ReportFormat,
+} from '../pages/forge/forgeReportFormat';
 
 export class ForgeApiError extends Error {
   status: number;
@@ -420,6 +424,13 @@ export interface ReportResult<T = Record<string, unknown>> {
   /** True when the row limit was hit — the report is partial and says so. */
   truncated: boolean;
   columns: string[];
+  /** What each column is, in words (heading, kind, a code list's labels) —
+   *  the same description the CSV, Excel and PDF files are made from. */
+  columnInfo?: ReportColumn[];
+  /** Sentences every copy of the report carries (the basis of a total). */
+  notes?: string[];
+  /** The filters it ran with, in words. */
+  filtersApplied?: Array<{ label: string; value: string }>;
   data: T[];
   /* Phase 3 stream P (the program reports) — absent on the older reports. */
   columnDefs?: ReportColumnDef[];
@@ -487,6 +498,35 @@ export interface CapCheck {
 export const checkAssistanceCap = (p: ForgeParams, query: Record<string, string | number | undefined>) =>
   request<{ data: CapCheck }>(p, `/forge/assistance/cap-check${qs(query)}`).then((r) => r.data);
 
+/** A file the API made: its bytes, its name, and (for a report) how many rows it holds. */
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+  rows: number | null;
+  /** The report hit its row limit: the file is the first part only. */
+  truncated: boolean;
+}
+
+/**
+ * A report as a file — CSV, Excel or PDF — made by the API from the same run
+ * the screen shows, with the report's own checks (role, caseload, a feature
+ * that is off). `filters` are the screen's; `timeZone` is the reader's, for
+ * "Generated …" and the date in the file name.
+ */
+export const downloadReport = async (
+  p: ForgeParams, key: string, format: ReportFormat,
+  filters: Record<string, string | number | undefined> = {}, timeZone?: string,
+): Promise<DownloadedFile> => {
+  const res = await fileRequest(p, `/forge/reports/${encodeURIComponent(key)}/export${reportExportQuery(filters, format, timeZone)}`);
+  const rows = res.headers.get('X-Report-Rows');
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get('Content-Disposition'), fallbackFileName(key, format)),
+    rows: rows === null || rows === '' ? null : Number(rows),
+    truncated: res.headers.get('X-Report-Truncated') === '1',
+  };
+};
+
 /* ---------------- Phase 2: receipting ---------------- */
 
 export interface ReceiptRow {
@@ -529,6 +569,21 @@ export const listReceipts = (p: ForgeParams, query: { taxYear?: number; personId
 
 export const getReceipt = (p: ForgeParams, id: number) =>
   request<{ data: ReceiptRow & { body_snapshot: string } }>(p, `/forge/receipts/${id}`).then((r) => r.data);
+
+/**
+ * An ISSUED acknowledgement or year-end statement as a PDF, printed by the
+ * API from its stored wording. A receipt that was never issued has none (the
+ * API refuses, in words).
+ */
+export const downloadReceiptPdf = async (p: ForgeParams, id: number, receiptNo: string): Promise<DownloadedFile> => {
+  const res = await fileRequest(p, `/forge/receipts/${id}/pdf`);
+  return {
+    blob: await res.blob(),
+    fileName: fileNameFromDisposition(res.headers.get('Content-Disposition'), `acknowledgement-${receiptNo}.pdf`),
+    rows: null,
+    truncated: false,
+  };
+};
 
 export const generateReceipts = (
   p: ForgeParams,
