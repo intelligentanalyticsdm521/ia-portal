@@ -298,3 +298,14 @@ test("the date-of-birth help says staff and administrators see the date itself",
   assert.match(help, /Board members and read-only members never see them\./);
   assert.match(help, /staff and administrators see the date itself on the edit form, in History and in exports\./);
 });
+
+test("an empty Hours tab says it is empty once, not twice", () => {
+  const modal = read("src/pages/forge/ForgeRecordModal.tsx");
+  assert.match(modal, /\{def\.summarize && rows\.length > 0 && \(/, "the total line only when there are rows");
+});
+
+test("a pre-filled picker says Loading… while it fetches the name, and the number only if it cannot", () => {
+  const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
+  assert.match(picker, /value && selectedFailed \? `#\$\{String\(value\)\}` : ''/);
+  assert.match(picker, /placeholder=\{loading \|\| \(value && !selected && !selectedFailed\) \? 'Loading…'/);
+});

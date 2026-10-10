@@ -105,12 +105,17 @@ export function ForgeEntityPicker({
      it, then typed something else, or the form opened with it pre-filled. Fetch
      it by id so the box shows a NAME rather than falling back to "#316". */
   const [selectedRow, setSelectedRow] = useState<Row | null>(null);
+  /* "#10022" is shown only if the record cannot be read; while its name is on
+     the way the box says "Loading…" — a new hours entry flashed the
+     volunteer's number for a second before the name (clicked, 10 Oct). */
+  const [selectedFailed, setSelectedFailed] = useState(false);
   useEffect(() => {
+    setSelectedFailed(false);
     if (!ready || !value) { setSelectedRow(null); return; }
     let cancelled = false;
     withParams((p) => getEntityRow<Row>(p, entity, value as string | number))
       .then((r) => { if (!cancelled) setSelectedRow((r as { data?: Row })?.data ?? (r as Row)); })
-      .catch(() => { if (!cancelled) setSelectedRow(null); });
+      .catch(() => { if (!cancelled) { setSelectedRow(null); setSelectedFailed(true); } });
     return () => { cancelled = true; };
   }, [ready, withParams, entity, value]);
 
@@ -150,8 +155,8 @@ export function ForgeEntityPicker({
     <div ref={boxRef} className="relative">
       <input
         className={className}
-        value={open ? query : (selected ? labelOf(selected) : (value ? `#${String(value)}` : ''))}
-        placeholder={loading ? 'Loading…' : `Search ${cfg.title.toLowerCase()}…`}
+        value={open ? query : (selected ? labelOf(selected) : (value && selectedFailed ? `#${String(value)}` : ''))}
+        placeholder={loading || (value && !selected && !selectedFailed) ? 'Loading…' : `Search ${cfg.title.toLowerCase()}…`}
         onFocus={() => { setOpen(true); setQuery(''); }}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
       />

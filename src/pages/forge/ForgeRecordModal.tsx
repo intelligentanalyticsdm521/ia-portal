@@ -458,8 +458,10 @@ export function ForgeRecordModal({
                 return (
                   <div key={def.entity}>
                     <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-                      {/* A total for the tab (a volunteer's hours), said in a sentence. */}
-                      {def.summarize && (
+                      {/* A total for the tab (a volunteer's hours), said in a sentence.
+                          Only when there are rows: an empty tab already says so
+                          below, and said it twice (clicked, 10 Oct). */}
+                      {def.summarize && rows.length > 0 && (
                         <p className="mr-auto text-sm text-slate-700">{def.summarize(rows)}</p>
                       )}
                       <ForgeExportButton
