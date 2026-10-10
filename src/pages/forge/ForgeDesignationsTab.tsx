@@ -136,14 +136,17 @@ export function ForgeDesignationsTab({ donationId, giftAmount, withParams, onSav
         </div>
       )}
 
-      {/* The running total, always visible, so a split can never be saved in a
-          state that would silently break fund reporting. */}
-      <div className={`mt-4 rounded-lg px-3 py-2 text-sm ${
-        summary.reconciles ? 'bg-emerald-50 text-emerald-800'
-          : rows.length === 0 ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800'
-      }`}>
-        {summary.message}
-      </div>
+      {/* The running total, visible whenever there is a line, so a split can
+          never be saved in a state that would silently break fund reporting.
+          With no lines the empty state above already says so; showing both
+          printed the same sentence twice. */}
+      {rows.length > 0 && (
+        <div className={`mt-4 rounded-lg px-3 py-2 text-sm ${
+          summary.reconciles ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+        }`}>
+          {summary.message}
+        </div>
+      )}
     </div>
   );
 }

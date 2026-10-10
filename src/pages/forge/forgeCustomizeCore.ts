@@ -76,6 +76,8 @@ export function relabelConfig(cfg: EntityConfig, configs: Configs, overrides: Na
     ...cfg,
     title: own?.plural ?? cfg.title,
     singular: own?.singular ?? cfg.singular,
+    // "My clients" becomes "My participants" with the record type.
+    ...(own && cfg.mineFilter ? { mineFilter: `My ${/^[A-Z][a-z]/.test(own.plural) ? own.plural[0].toLowerCase() + own.plural.slice(1) : own.plural}` } : {}),
     fields: cfg.fields.map((f) => relabelField(f, configs, overrides)),
     related: cfg.related?.map((r) => ({ ...r, title: relabelTitle(r.title, r.entity, configs, overrides) })),
   };

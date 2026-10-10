@@ -1,0 +1,59 @@
+/**
+ * forgeHistory.ts - one History line in plain words.
+ *
+ * The API records each change as an action code, the field, and the value
+ * before and after (hestia.activity). The History tab printed those as they
+ * were, so a merge read "merged from Wren (#20614) to Merged in Wren (#20614):
+ * 1 donation moved here", a cleared flag read "review_cleared needs_review
+ * from 1 to 0", and a gift's funds read "to 4:15, 2:10" (click test,
+ * 2026-10-10). Pure, so the wording is tested.
+ */
+
+export interface HistoryRow {
+  action: string;
+  field_name: string | null;
+  old_value: string | null;
+  new_value: string | null;
+}
+
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const empty = (v: string | null) => v === null || v === '';
+/** The id:amount form the fund split was recorded in before it named the funds. */
+const FUND_IDS = /^\d+:[\d.]+(, \d+:[\d.]+)*$/;
+
+/**
+ * The words after the person's name. `fieldLabel` is the field's name on the
+ * form; `hideValues` is for a field whose values are ids (Assigned to), where
+ * the line says what changed but never shows the ids.
+ */
+export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts: { hideValues?: boolean } = {}): string {
+  const label = fieldLabel || (a.field_name ? a.field_name.replace(/_/g, ' ') : '');
+  const from = a.old_value;
+  const to = a.new_value;
+  switch (a.action) {
+    case 'created': return to === 'imported' ? 'added this record from an import' : 'created this record';
+    case 'archived': return 'archived this record';
+    case 'restored': return 'restored this record';
+    case 'note_added': return 'added a note';
+    /* A merge is recorded as one finished sentence: "Merged in Wren (#20614):
+       1 donation moved here; filled in: phone". */
+    case 'merged':
+      return to ? lowerFirst(to) : 'merged another record into this one';
+    case 'merged_into':
+      return to ? lowerFirst(to) : 'merged this record into another and archived it';
+    case 'review_cleared': return 'confirmed this record and cleared "Needs review"';
+    case 'updated': {
+      if (a.field_name === 'designations') {
+        if (empty(to)) return 'took this gift out of every fund';
+        return FUND_IDS.test(String(to)) ? 'changed which funds this gift is in' : `placed this gift in ${to}`;
+      }
+      if (to === 'imported') return `updated ${label} from an import`;
+      if (opts.hideValues) return `changed ${label}`;
+      if (empty(from)) return empty(to) ? `changed ${label}` : `set ${label} to ${to}`;
+      if (empty(to)) return `cleared ${label} (was ${from})`;
+      return `changed ${label} from ${from} to ${to}`;
+    }
+    default:
+      return [a.action.replace(/_/g, ' '), label].filter(Boolean).join(' ');
+  }
+}

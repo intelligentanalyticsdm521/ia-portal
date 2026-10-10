@@ -35,6 +35,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { EntityForm } from './ForgeEntityPage';
 import { ForgeDesignationsTab } from './ForgeDesignationsTab';
 import { noteEventDate } from './forgeNotes';
+import { describeActivity } from './forgeHistory';
 import { describeError, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { viewOnlyNotice, writeAllowed } from './forgeAccess';
 import { useForgeCustomFields, useForgeLabels } from './forgeCustomize';
@@ -92,6 +93,10 @@ export function ForgeRecordModal({
   const [refreshKey, setRefreshKey] = useState(0);
 
   const relatedDefs = useMemo(() => cfg.related ?? [], [cfg]);
+
+  /* Another record (a merge lands on the kept one) starts from nothing, so it
+     never shows the last record's details while it loads. */
+  useEffect(() => { setRow(null); }, [entity, recordId]);
 
   useEffect(() => {
     if (!ready || !recordId) return;
@@ -319,7 +324,10 @@ export function ForgeRecordModal({
           {readOnlyNote && !loading && (
             <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{readOnlyNote}</div>
           )}
-          {loading ? (
+          {/* Only the first load replaces the record with "Loading". A refresh
+              after a save keeps the open tab mounted; swapping it out threw away
+              the tab's "Saved." notice, so a saved fund split looked unsaved. */}
+          {loading && !row ? (
             <div className="py-10 text-center text-sm text-slate-500">Loading {cfg.singular.toLowerCase()}…</div>
           ) : !row ? (
             <EmptyState>This {cfg.singular.toLowerCase()} could not be loaded.</EmptyState>
@@ -494,9 +502,7 @@ export function ForgeRecordModal({
                         <li key={a.activity_id} className="flex flex-wrap gap-x-2 text-slate-600">
                           <span className="text-slate-400">{new Date(a.occurred_at).toLocaleString()}</span>
                           <span className="font-medium text-slate-800">{a.actor ?? 'system'}</span>
-                          <span>{a.action}{a.field_name ? ` ${fdef ? fdef.label : a.field_name}` : ''}</span>
-                          {!idValued && a.old_value !== null && <span className="text-slate-400">from {a.old_value}</span>}
-                          {!idValued && a.new_value !== null && <span>to {a.new_value}</span>}
+                          <span>{describeActivity(a, fdef?.label, { hideValues: idValued })}</span>
                         </li>
                       );
                     })}

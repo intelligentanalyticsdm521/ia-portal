@@ -258,3 +258,12 @@ test("every refusal on the Customize and merge screens is shown beside the contr
   const merge = read("src/pages/forge/ForgePersonMerge.tsx");
   assert.match(merge, /<span className="text-sm text-red-600" role="alert">\{err\}<\/span>/, "beside Preview / Merge");
 });
+
+test('"My clients" follows a renamed record type', () => {
+  const withMine = { ...CONFIGS, clients: { ...CONFIGS.clients, mineFilter: "My clients" } };
+  const o = overridesFromServer(server({ clients: ["Participant", "Participants"] }));
+  assert.equal(relabelConfig(withMine.clients, withMine, o).mineFilter, "My participants");
+  const acronym = overridesFromServer(server({ clients: ["TANF family", "TANF families"] }));
+  assert.equal(relabelConfig(withMine.clients, withMine, acronym).mineFilter, "My TANF families", "an acronym keeps its capitals");
+  assert.equal(relabelConfig(withMine.clients, withMine, {}).mineFilter, "My clients", "no rename, no change");
+});

@@ -1,0 +1,61 @@
+// HESTIA History tab: one plain sentence per change (src/pages/forge/forgeHistory.ts).
+// Click test 2026-10-10: a merge read "merged from Wren (#20614) to Merged in
+// Wren (#20614): ...", a cleared flag read "review_cleared needs_review from 1
+// to 0", and a gift's funds read "to 4:15, 2:10".
+//
+// MUTATION-TESTED (each broken on purpose, the catching assertion named):
+//   · 'merged' falls through to the from/to wording        -> "a merge reads as the sentence it was recorded as"
+//   · hideValues ignored                                     -> "an id-valued field never shows the ids"
+//   · the History tab goes back to printing a.action         -> "the History tab prints the sentence, never the codes"
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
+
+const row = (action, field_name = null, old_value = null, new_value = null) => ({ action, field_name, old_value, new_value });
+
+test("a merge reads as the sentence it was recorded as", () => {
+  assert.equal(
+    describeActivity(row("merged", null, "Wren Merge-Test (#20614)", "Merged in Wren Merge-Test (#20614): 1 donation moved here; filled in: phone")),
+    "merged in Wren Merge-Test (#20614): 1 donation moved here; filled in: phone");
+  assert.equal(describeActivity(row("merged_into", null, null, "Merged into Wren Mergetest (#20613) and archived")),
+    "merged into Wren Mergetest (#20613) and archived");
+});
+
+test("codes never reach the screen", () => {
+  assert.equal(describeActivity(row("review_cleared", "needs_review", "1", "0")), 'confirmed this record and cleared "Needs review"');
+  assert.equal(describeActivity(row("created")), "created this record");
+  assert.equal(describeActivity(row("created", null, null, "imported")), "added this record from an import");
+  assert.equal(describeActivity(row("note_added")), "added a note");
+  assert.equal(describeActivity(row("archived")), "archived this record");
+  assert.equal(describeActivity(row("something_new", "some_field")), "something new some field");
+});
+
+test("a field change names the field and both values", () => {
+  assert.equal(describeActivity(row("updated", "phone", "515-555-0100", "515-555-0101"), "Phone"),
+    "changed Phone from 515-555-0100 to 515-555-0101");
+  assert.equal(describeActivity(row("updated", "phone", null, "515-555-0101"), "Phone"), "set Phone to 515-555-0101");
+  assert.equal(describeActivity(row("updated", "phone", "515-555-0100", ""), "Phone"), "cleared Phone (was 515-555-0100)");
+  assert.equal(describeActivity(row("updated", "Preferred language", null, "Spanish")), "set Preferred language to Spanish",
+    "a field of your own is recorded under its own name");
+});
+
+test("an id-valued field never shows the ids", () => {
+  const line = describeActivity(row("updated", "assigned_user_id", null, "3771FFE9-465F-42CF-868F-AB5F713BEBFF"), "Assigned to", { hideValues: true });
+  assert.equal(line, "changed Assigned to");
+  assert.doesNotMatch(line, /3771FFE9/);
+});
+
+test("a gift's funds read as fund names; the old id form never shows", () => {
+  assert.equal(describeActivity(row("updated", "designations", null, "Building Fund $15.00, Client Assistance $10.00")),
+    "placed this gift in Building Fund $15.00, Client Assistance $10.00");
+  assert.equal(describeActivity(row("updated", "designations", null, "4:15, 2:10")), "changed which funds this gift is in");
+});
+
+test("the History tab prints the sentence, never the codes", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /describeActivity\(a, fdef\?\.label, \{ hideValues: idValued \}\)/);
+  assert.doesNotMatch(modal, /\{a\.action\}/, "the raw action code is not printed");
+  assert.doesNotMatch(modal, />from \{a\.old_value\}/, "no bare from/to around a sentence");
+});
