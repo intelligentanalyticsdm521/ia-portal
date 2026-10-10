@@ -95,3 +95,21 @@ test("a board decision applied to an award says where it came from", () => {
   assert.equal(describeActivity(row("board_decision", null, null, "Deferred")), "applied the board's decision: Deferred");
   assert.equal(describeActivity(row("updated", "value_amount", "2500", "2000"), "Value"), "changed Value from 2500 to 2000");
 });
+
+/* ── a changed reference reads by name (found clicking, 10 Oct 2026) ── */
+test("a moved record is named, not numbered; same names add their numbers; a hidden one is 'another client'", () => {
+  const row = (extra) => ({ action: "updated", field_name: "client_id", old_value: "20939", new_value: "21241", ...extra });
+  assert.equal(describeActivity(row({ old_label: "Moss Testcase", new_label: "Wren Doortest" }), "Client"),
+    "changed Client from Moss Testcase to Wren Doortest");
+  assert.equal(describeActivity(row({ old_label: "Moss Testcase", new_label: "Moss Testcase" }), "Client"),
+    "changed Client from Moss Testcase (#20939) to Moss Testcase (#21241)");
+  assert.equal(describeActivity(row({ old_label: null, new_label: "Wren Doortest" }), "Client"),
+    "changed Client from another client to Wren Doortest");
+  assert.equal(describeActivity({ action: "updated", field_name: "provider_id", old_value: "7", new_value: "9", old_label: null, new_label: "Acme" }, "Provider"),
+    "changed Provider from #7 to Acme");
+  assert.equal(describeActivity({ action: "updated", field_name: "client_id", old_value: null, new_value: "21241", old_label: null, new_label: "Wren Doortest" }, "Client"),
+    "set Client to Wren Doortest");
+  // no labels at all (an older API): unchanged behaviour
+  assert.equal(describeActivity({ action: "updated", field_name: "status", old_value: "Active", new_value: "Closed" }, "Status"),
+    "changed Status from Active to Closed");
+});

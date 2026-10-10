@@ -14,6 +14,9 @@ export interface HistoryRow {
   field_name: string | null;
   old_value: string | null;
   new_value: string | null;
+  /** For a reference field: the record's name, from the API (null when it may not be shown). */
+  old_label?: string | null;
+  new_label?: string | null;
 }
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
@@ -33,8 +36,23 @@ export function describeActivity(
   /* A 'choice' field stores a value (not_achieved) and shows its words (Not
      achieved); the History says the words too (Wave 2 verifier, 10 Oct). */
   const say = (v: string | null) => (v === null || v === undefined || v === '' || !opts.words ? v : opts.words(v));
-  const from = a.action === 'updated' ? say(a.old_value) : a.old_value;
-  const to = a.action === 'updated' ? say(a.new_value) : a.new_value;
+  /* A reference (client, provider, award ...) reads by name: the API sends
+     old_label / new_label (found clicking, 10 Oct 2026: "changed Client from
+     20939 to 21241"). Two records with one name add their numbers; a client
+     the viewer may not see is "another client"; no name found is "#id". */
+  const named = a.action === 'updated' && (a.old_label !== undefined || a.new_label !== undefined);
+  const refWord = (label: string | null | undefined, value: string | null) => {
+    if (value === null || value === undefined || value === '') return value;
+    if (label) return label;
+    return a.field_name === 'client_id' ? 'another client' : `#${value}`;
+  };
+  const sameName = named && a.old_label && a.old_label === a.new_label;
+  const from = named
+    ? (sameName ? `${a.old_label} (#${a.old_value})` : refWord(a.old_label, a.old_value))
+    : a.action === 'updated' ? say(a.old_value) : a.old_value;
+  const to = named
+    ? (sameName ? `${a.new_label} (#${a.new_value})` : refWord(a.new_label, a.new_value))
+    : a.action === 'updated' ? say(a.new_value) : a.new_value;
   switch (a.action) {
     case 'created':
       if (to === 'imported') return 'added this record from an import';

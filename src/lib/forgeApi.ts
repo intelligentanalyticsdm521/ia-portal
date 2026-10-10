@@ -160,6 +160,9 @@ export interface ActivityRow {
   field_name: string | null;
   old_value: string | null;
   new_value: string | null;
+  /** A reference field's record names (forge-api names them; null when hidden). */
+  old_label?: string | null;
+  new_label?: string | null;
   actor: string | null;
   occurred_at: string;
 }
