@@ -250,6 +250,8 @@ test("choosing another report clears the last one's rows at once", async () => {
   const choose = src.slice(src.indexOf("const choose = useCallback"), src.indexOf("}, []);", src.indexOf("const choose = useCallback")));
   assert.match(choose, /setResult\(null\);/);
   assert.match(choose, /setRunError\(null\);/);
+  // ...and the frame before its run starts says Running…, not "No rows".
+  assert.match(src, /\{running \|\| \(active && !result && !runError\) \? \(\s*<div className="py-8 text-center text-sm text-slate-500">Running…<\/div>/);
 });
 
 test("the one-pager says its heading once on screen and once on paper", async () => {

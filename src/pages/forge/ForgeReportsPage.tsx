@@ -352,7 +352,10 @@ export function ForgeReportsPage() {
                 {(result.notes ?? []).map((n) => <p key={n}>{n}</p>)}
               </div>
             )}
-            {running ? (
+            {/* Picking a report clears the last one's rows before its run
+                starts; that frame said "No rows for this report yet." for a
+                report that had not run (found clicking, 10 Oct 2026). */}
+            {running || (active && !result && !runError) ? (
               <div className="py-8 text-center text-sm text-slate-500">Running…</div>
             ) : runError ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{runError}</div>
