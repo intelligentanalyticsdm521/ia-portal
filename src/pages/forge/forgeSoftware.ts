@@ -20,7 +20,7 @@
 import type { EntityKey } from '../../lib/forgeApi';
 
 /** A screen is either one of the bespoke pages, or a registry-driven entity list. */
-export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'entity';
+export type ForgeScreenKind = 'overview' | 'reports' | 'receipts' | 'setup' | 'roles' | 'customize' | 'board_review' | 'entity';
 
 export interface ForgeScreen {
   /** URL segment under the software root. '' is the software's landing screen. */
@@ -88,6 +88,12 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          Applications" here — and in MS Moments' old system a "grant" was money
          going OUT to a client, the opposite direction. */
       { path: 'applications', label: 'Funding Applications', kind: 'entity', entity: 'applications' },
+      /* Phase 3 (D11): put a batch of assistance in front of the board, record
+         its decisions, apply them in one step. Needs forge-api's board-review
+         routes and migrations 022-024, so it rides the unreleased switch; and
+         even then it does nothing for an organisation until an administrator
+         turns board review on (Customize → Features) — the screen says so. */
+      { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true },
 
       // Obligations and reporting.
       { path: 'acknowledgements', label: 'Acknowledgements', kind: 'receipts', unreleased: true },

@@ -92,7 +92,7 @@ export function releaseAccessFeatures<K extends string, C extends { mineFilter?:
 export const ROLE_HELP: Record<Exclude<HestiaRole, 'volunteer'>, string> = {
   admin: "Everything, including this screen and the organisation's details.",
   staff: 'Adds and changes records, adds notes and imports lists.',
-  board: 'Sees every record and changes none. Will record board decisions once board review is added.',
+  board: "Sees every record and changes none, except recording the board's decision on assistance in an open board review.",
   read_only: 'Sees every record and changes none.',
 };
 
