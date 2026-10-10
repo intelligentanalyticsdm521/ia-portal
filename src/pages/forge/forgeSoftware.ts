@@ -120,6 +120,16 @@ export const phase2Enabled = PHASE2_ON;
   * never asks the API for them — production's API has no such routes — and
   * every screen keeps its own default names. */
 export const configurationEnabled = PHASE2_ON;
+/** Phase 3 roles and caseloads (D1/D2) on the lists and records: "Assigned
+  * to", "My clients", and the calls behind them (/forge/me/access,
+  * /forge/members). They need forge-api's Phase 3 routes and migrations
+  * 010-011, which are not on production. Against today's API every client read
+  * "Unassigned", My clients filtered nothing, the picker showed an error and a
+  * chosen assignee was silently dropped — so until the release turns this on,
+  * no screen shows them or asks for them, and MS Moments' Clients screen stays
+  * exactly as it is. One name, so the release can split it from Phase 2's
+  * switch with a one-line change. */
+export const accessEnabled = PHASE2_ON;
 export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
   sw.screens.filter((sc) => PHASE2_ON || !sc.unreleased);
 

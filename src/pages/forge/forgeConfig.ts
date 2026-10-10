@@ -6,8 +6,8 @@
  * same idea the legacy app used, kept because it was the right one.
  */
 import type { EntityKey } from '../../lib/forgeApi';
-import { screenRoute } from './forgeSoftware';
-import { memberCell } from './forgeAccess';
+import { accessEnabled, screenRoute } from './forgeSoftware';
+import { memberCell, releaseAccessFeatures } from './forgeAccess';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
@@ -94,7 +94,10 @@ const f = (
   key: string, label: string, type: FieldType = 'text', extra: Partial<FieldDef> = {}
 ): FieldDef => ({ key, label, type, inList: true, inForm: true, ...extra });
 
-export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
+/* Every record type's full configuration. Screens read FORGE_ENTITIES below,
+   which is this as the release allows it (Assigned to and My clients only once
+   the Phase 3 access release is on). */
+const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
   clients: {
     key: 'clients',
     title: 'Clients',
@@ -477,6 +480,8 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     ],
   },
 };
+
+export const FORGE_ENTITIES = releaseAccessFeatures(ALL_ENTITIES, accessEnabled);
 
 /**
  * Lookup values are stored lower_snake_case so that a value picked in the UI is

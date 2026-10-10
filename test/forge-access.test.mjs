@@ -27,7 +27,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   caseloadNotice, configureAllowed, configureNotice, describeForgeError, importAllowed, manageAccessAllowed, memberCell,
-  ROLE_HELP, ROLE_ORDER, viewOnlyNotice, withMine, writeAllowed,
+  releaseAccessFeatures, ROLE_HELP, ROLE_ORDER, viewOnlyNotice, withMine, writeAllowed,
 } from "../src/pages/forge/forgeAccess.ts";
 import {
   ForgeApiError, getMyAccess, saveAccessSettings, setUserRole,
@@ -178,6 +178,45 @@ test("the Customize screen puts every changing control behind the administrator 
   assert.match(src, /<ListEditor [^>]*readOnly=\{readOnly\}/);
   assert.equal((src.match(/<fieldset disabled=\{readOnly\}/g) ?? []).length, 4,
     "the new-list box, the list editor, the fields and the names");
+});
+
+test("with the access release off, Clients has no Assigned to and no My clients", () => {
+  /* Fixer, 2026-10-10. Against today's production API (no /members, no
+     /me/access, no assigned_user_id, no ?mine) these showed every client as
+     Unassigned, a My clients box that filtered nothing, a picker that errored
+     and an assignee that was silently dropped. MS Moments' Clients screen
+     must not change before the release. */
+  const mini = {
+    clients: { key: "clients", mineFilter: "My clients", clientRecord: true, fields: [
+      { key: "full_name", type: "text" }, { key: "assigned_user_id", type: "member" }, { key: "phone", type: "text" }] },
+    providers: { key: "providers", fields: [{ key: "name", type: "text" }] },
+  };
+  const off = releaseAccessFeatures(mini, false);
+  assert.equal(off.clients.mineFilter, undefined, "no My clients");
+  assert.deepEqual(off.clients.fields.map((x) => x.key), ["full_name", "phone"], "no Assigned to column or form field");
+  assert.ok(!Object.values(off).some((c) => c.fields.some((x) => x.type === "member")), "no member picker anywhere");
+  assert.deepEqual(off.providers, mini.providers);
+  assert.equal(mini.clients.fields.length, 3, "the full configuration itself is untouched");
+  const on = releaseAccessFeatures(mini, true);
+  assert.equal(on.clients.mineFilter, "My clients");
+  assert.deepEqual(on.clients.fields.map((x) => x.key), ["full_name", "assigned_user_id", "phone"]);
+});
+
+test("the real configuration and the access calls go through the release switch", () => {
+  /* Wiring, read from source: forgeConfig and useForge read import.meta.env
+     (through forgeSoftware), which this runner cannot load. */
+  const read = (rel) => fs.readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+  const sw = read("src/pages/forge/forgeSoftware.ts");
+  assert.match(sw, /export const accessEnabled = PHASE2_ON;/);
+  const cfg = read("src/pages/forge/forgeConfig.ts");
+  assert.match(cfg, /export const FORGE_ENTITIES = releaseAccessFeatures\(ALL_ENTITIES, accessEnabled\);/);
+  assert.doesNotMatch(cfg, /export const FORGE_ENTITIES: Record/, "nothing else exports the unswitched configuration");
+  const hooks = read("src/pages/forge/useForge.ts");
+  const body = (name) => hooks.slice(hooks.indexOf(`export function ${name}(`), hooks.indexOf("\n}\n", hooks.indexOf(`export function ${name}(`)));
+  assert.match(body("useForgeAccess"), /if \(!accessEnabled\) return;[\s\S]*withParams\(getMyAccess\)/,
+    "no /me/access call before the release");
+  assert.match(body("useOrgMembers"), /if \(!accessEnabled\) return;[\s\S]*withParams\(listOrgMembers\)/,
+    "no /members call before the release");
 });
 
 test("the role picker offers four roles in plain words, and not volunteer", () => {

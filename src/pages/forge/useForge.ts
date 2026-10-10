@@ -11,6 +11,7 @@ import {
   type ForgeParams, type LookupSets, type MyAccess, type OrgMember,
 } from '../../lib/forgeApi';
 import { describeError } from './forgeErrors';
+import { accessEnabled } from './forgeSoftware';
 
 export function useForgeApi() {
   const { activeTenantId } = useAppState();
@@ -52,6 +53,10 @@ export function useForgeAccess(): MyAccess | null {
   const [access, setAccess] = useState<MyAccess | null>(null);
 
   useEffect(() => {
+    /* Before the Phase 3 access release there is no /me/access to ask, and
+       every screen behaves as it always has (writeAllowed(null) is yes; the
+       API is the gate). */
+    if (!accessEnabled) return;
     if (!ready || !tenantId) return;
     let cancelled = false;
     let hit = accessCache.get(tenantId);
@@ -78,6 +83,7 @@ export function useOrgMembers() {
   const started = useRef(false);
 
   useEffect(() => {
+    if (!accessEnabled) return; // no /members before the Phase 3 access release
     if (!ready || started.current) return;
     started.current = true;
     withParams(listOrgMembers)

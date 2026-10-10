@@ -69,6 +69,25 @@ export function memberCell(row: Record<string, unknown>, key: string, displayKey
 
 export const memberLabel = (m: OrgMember) => m.full_name || m.email || 'Unnamed member';
 
+/**
+ * The record configuration as the release allows it. With access switched off
+ * (forgeSoftware accessEnabled) a "member" field (Assigned to) and a list's
+ * "mine" filter (My clients) are taken out, so the list, the form and the
+ * record show exactly what they did before Phase 3. The full configuration
+ * itself is never changed.
+ */
+export function releaseAccessFeatures<K extends string, C extends { mineFilter?: string; fields: Array<{ type: string }> }>(
+  entities: Record<K, C>, enabled: boolean,
+): Record<K, C> {
+  if (enabled) return entities;
+  const out = {} as Record<K, C>;
+  for (const key of Object.keys(entities) as K[]) {
+    const { mineFilter: _mine, ...rest } = entities[key];
+    out[key] = { ...rest, fields: entities[key].fields.filter((fd) => fd.type !== 'member') } as unknown as C;
+  }
+  return out;
+}
+
 /** What each role does, in the words the Roles screen shows beside the picker. */
 export const ROLE_HELP: Record<Exclude<HestiaRole, 'volunteer'>, string> = {
   admin: "Everything, including this screen and the organisation's details.",
