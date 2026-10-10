@@ -19,6 +19,7 @@ import { Button } from './ForgeLayout';
 import { FORGE_ENTITIES, humanizeValue, type FieldDef } from './forgeConfig';
 import { useEntityConfig, useForgeCustomFields } from './forgeCustomize';
 import { ownFieldGridColumns } from './forgeCustomizeCore';
+import { missingRequiredNotice } from './forgeBulkAdd';
 import { describeError, useForgeApi, useForgeLookups } from './useForge';
 
 const START_ROWS = 5;
@@ -105,10 +106,8 @@ export function ForgeBulkAddModal({
     () => rows.filter((row) => row.some((cell) => cell.trim() !== '')),
     [rows]
   );
-  const missingRequired = useMemo(() => {
-    const required = columns.map((f, i) => ({ i, f })).filter((x) => x.f.required);
-    return filled.filter((row) => required.some((x) => !row[x.i].trim())).length;
-  }, [filled, columns]);
+  /* Rows that cannot be saved yet, naming only what they lack. */
+  const notice = useMemo(() => missingRequiredNotice(filled, columns), [filled, columns]);
 
   const save = useCallback(async () => {
     if (busy || !filled.length) return;
@@ -177,14 +176,6 @@ export function ForgeBulkAddModal({
           </div>
         )}
 
-        {missingRequired > 0 && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            {missingRequired} row{missingRequired === 1 ? '' : 's'} still need
-            {missingRequired === 1 ? 's' : ''} {columns.filter((f) => f.required).map((f) => f.label).join(' and ')}.
-            Those rows will be reported back rather than saved.
-          </div>
-        )}
-
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -237,6 +228,11 @@ export function ForgeBulkAddModal({
             </tbody>
           </table>
         </div>
+        {/* Below the grid, never above it: appearing above pushed the cells
+            down while someone was typing into them (10 Oct 2026). */}
+        {notice && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notice}</div>
+        )}
         <p className="text-xs text-slate-500">
           A row that matches an existing {cfg.singular.toLowerCase()} — same email, or the same
           name — updates that record instead of adding a second one.
