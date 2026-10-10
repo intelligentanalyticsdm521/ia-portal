@@ -3,10 +3,13 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import type { PortalService, ServiceStatus } from '../../config/serviceCatalog';
 
 export function ForgeLayout({
-  title, subtitle, actions, error, loading, loadingLabel = 'Loading…', children,
+  title, subtitle, back, actions, error, loading, loadingLabel = 'Loading…', children,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
+  /** A drill-in's way back: the first thing top-left of the header, shown at
+   *  once (also while the page loads), never among the actions on the right. */
+  back?: { to: string; label: string };
   actions?: ReactNode;
   error?: string | null;
   loading?: boolean;
@@ -17,6 +20,14 @@ export function ForgeLayout({
       <section className="iadm-card">
         <div className="iadm-card-body flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
+            {back && (
+              <Link
+                to={back.to}
+                className="mb-3 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <span aria-hidden="true">←</span> {back.label}
+              </Link>
+            )}
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">FORGE</div>
             <h1 className="mt-1 text-2xl font-semibold text-slate-900">{title}</h1>
             {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}

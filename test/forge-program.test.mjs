@@ -319,3 +319,13 @@ test("a scheduled program report keeps only the filters moved off their defaults
   /* An older report describes no filters: every filter on the screen is kept, as before. */
   assert.deepEqual(scheduleFilters(undefined, { stage: "received" }), { stage: "received" });
 });
+
+test("the one-pager's Back to Reports is the first thing top-left of its header, never among the actions", async () => {
+  // Found clicking, 10 Oct 2026: it sat at the right beside Download PDF and Print.
+  const fs = await import("node:fs");
+  const page = fs.readFileSync(new URL("../src/pages/forge/ForgeBoardSummaryPage.tsx", import.meta.url), "utf8");
+  const layout = fs.readFileSync(new URL("../src/pages/forge/ForgeLayout.tsx", import.meta.url), "utf8");
+  assert.match(page, /back=\{\{ to: screenRoute\('hestia', 'reports'\), label: 'Back to Reports' \}\}/);
+  assert.equal((page.match(/Back to Reports/g) ?? []).length, 1, "once, as the header's back");
+  assert.ok(layout.indexOf("{back && (") < layout.indexOf(">FORGE</div>"), "drawn before the FORGE line, top-left");
+});

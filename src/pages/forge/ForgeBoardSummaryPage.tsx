@@ -16,7 +16,6 @@
  * Board members and read-only members open it: it holds no demographic field.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { downloadBoardSummaryPdf, getBoardSummary, type BoardSection, type BoardSummary } from '../../lib/forgeApi';
 import { Button, Card, ForgeLayout } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
@@ -119,13 +118,14 @@ export function ForgeBoardSummaryPage() {
       loading={loading}
       loadingLabel="Loading the board summary…"
       error={error}
+      /* Back sits top-left, the first thing in the header (convention; it sat
+         at the right beside Download PDF and Print - found clicking, 10 Oct
+         2026). */
+      back={{ to: screenRoute('hestia', 'reports'), label: 'Back to Reports' }}
       /* Nothing to press until there is something to print (clicked, 10 Oct:
          buttons that appear as a page loads move under the cursor). */
       actions={actions.print ? (
         <>
-          <Link to={screenRoute('hestia', 'reports')} className="text-sm font-medium text-slate-600 underline underline-offset-2">
-            Back to Reports
-          </Link>
           {actions.downloadPdf && (
             <ForgeExportButton
               label="Download PDF"
