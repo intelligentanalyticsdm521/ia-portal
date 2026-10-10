@@ -46,7 +46,8 @@ test("a field change names the field and both values", () => {
 
 test("an id-valued field never shows the ids", () => {
   const line = describeActivity(row("updated", "assigned_user_id", null, "3771FFE9-465F-42CF-868F-AB5F713BEBFF"), "Assigned to", { hideValues: true });
-  assert.equal(line, "changed Assigned to");
+  assert.equal(line, "changed who this is assigned to");
+  assert.equal(describeActivity(row("updated", "assigned_user_id", "3771FFE9", null), "Assigned to", { hideValues: true }), "took the assignment off");
   assert.doesNotMatch(line, /3771FFE9/);
 });
 

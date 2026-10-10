@@ -52,7 +52,12 @@ export function describeActivity(a: HistoryRow, fieldLabel?: string | null, opts
         return FUND_IDS.test(String(to)) ? 'changed which funds this gift is in' : `placed this gift in ${to}`;
       }
       if (to === 'imported') return `updated ${label} from an import`;
-      if (opts.hideValues) return `changed ${label}`;
+      /* An id-valued field (Assigned to) says what changed, never the ids;
+         "changed Assigned to" read as broken English (2026-10-10). */
+      if (opts.hideValues) {
+        if (empty(to)) return /^assigned to$/i.test(label) ? 'took the assignment off' : `cleared ${label}`;
+        return /^assigned to$/i.test(label) ? 'changed who this is assigned to' : `changed ${label}`;
+      }
       if (empty(from)) return empty(to) ? `changed ${label}` : `set ${label} to ${to}`;
       if (empty(to)) return `cleared ${label} (was ${from})`;
       return `changed ${label} from ${from} to ${to}`;
