@@ -165,7 +165,7 @@ export function ForgeSetupPage() {
       loading={loading}
       loadingLabel="Loading setup…"
       error={error}
-      actions={<Button variant="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>}
+      actions={<Button variant="primary" onClick={save} disabled={saving || loading}>{saving ? 'Saving…' : 'Save'}</Button>}
     >
       {/* "Not set up" means the legal identity has not been entered. A settings
           row alone does not mean that: turning on a form switch makes one. */}
