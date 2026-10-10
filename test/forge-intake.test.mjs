@@ -18,6 +18,9 @@
 //   · the SubNav opt-in filter removed                     -> "the menu leaves Intake out until the organisation turns it on"
 //   · 'declined' falls through to the default History line -> "every intake History line is a sentence"
 //   · noticeFromState ignores what Intake handed over      -> "the Clients screen shows what Intake handed over"
+//   · localToday made toISOString (the UTC date)           -> "a request typed in now is dated today …" (bites on a
+//                                                             machine west of UTC, as this one is: UTC-5)
+//   · the screen reports an unreadable setting as "off"     -> "intake stays out of sight until it is known to be on"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,7 +29,7 @@ import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 import {
   INTAKE_STATUSES, INTAKE_SOURCE_OPTIONS, INTAKE_TONE, STATUS_LABEL, WITHDRAW_CONFIRM, KEY_PURPOSE, KEY_SHOWN_ONCE,
   acceptConfirmText, acceptedNotice, chipFromUrl, chipLabel, decidedLine, declineReasonProblem, editableRequest,
-  intakeOffNotice, intakeShown, intakeSwitchLine, keyStatusLine, noticeFromState, stepsFor,
+  intakeOffNotice, intakeShown, intakeSwitchLine, keyStatusLine, noticeFromState, stepsFor, localToday, INTAKE_UNREADABLE,
 } from "../src/pages/forge/forgeIntakeCore.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
 
@@ -125,6 +128,17 @@ test("intake stays out of sight until it is known to be on", () => {
   assert.match(intakeOffNotice(false), /An administrator can turn it on in Organization Setup\.$/);
   assert.match(intakeSwitchLine(false), /^Intake is off\./);
   assert.match(intakeSwitchLine(true), /^Intake is on\./);
+  assert.match(INTAKE_UNREADABLE, /couldn't be opened just now/, "an unreadable setting is not reported as 'off'");
+  const page = stripComments(read("src/pages/forge/ForgeIntakePage.tsx"));
+  assert.match(page, /\{failed \? INTAKE_UNREADABLE : intakeOffNotice\(canSetUp\)\}/);
+});
+
+test("a request typed in now is dated today where the person is, not in UTC", () => {
+  // 20:30 on 10 October in Des Moines is already 11 October in UTC.
+  const evening = new Date(2026, 9, 10, 20, 30);
+  assert.equal(localToday(evening), "2026-10-10");
+  assert.equal(localToday(new Date(2026, 0, 5, 0, 1)), "2026-01-05");
+  assert.match(stripComments(read("src/pages/forge/ForgeIntakePage.tsx")), /received_on: localToday\(\)/);
 });
 
 test("the key section says what the key is for, and that it is shown once", () => {

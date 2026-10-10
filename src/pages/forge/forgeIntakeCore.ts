@@ -132,6 +132,15 @@ export function intakeOffNotice(canTurnOn: boolean): string {
     : "Intake isn't turned on for your organisation. An administrator can turn it on in Organization Setup.";
 }
 
+/** Said where Intake would be when the organisation's setting could not be read. */
+export const INTAKE_UNREADABLE = "Intake couldn't be opened just now. Reload the page in a minute.";
+
+/** Today's date where the person is, as YYYY-MM-DD — the default "Received" for a request typed in now. */
+export function localToday(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 /** The menu and the Overview show intake only once it is known to be on — it is off until an administrator says otherwise. */
 export const intakeShown = (settings: Pick<IntakeSettings, 'enabled'> | null | undefined) => Boolean(settings?.enabled);
 

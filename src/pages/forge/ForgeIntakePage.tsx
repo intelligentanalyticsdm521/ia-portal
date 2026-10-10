@@ -39,16 +39,15 @@ import { viewOnlyNotice, writeAllowed } from './forgeAccess';
 import { useEntityConfig, useForgeLabels } from './forgeCustomize';
 import { useForgeIntake } from './forgeIntake';
 import {
-  INTAKE_STATUSES, INTAKE_TONE, STATUS_LABEL, WITHDRAW_CONFIRM, acceptConfirmText, acceptedNotice, chipFromUrl,
-  chipLabel, decidedLine, declineReasonProblem, editableRequest, intakeOffNotice, intakeShown, stepsFor,
-  type IntakeStep,
+  INTAKE_STATUSES, INTAKE_TONE, INTAKE_UNREADABLE, STATUS_LABEL, WITHDRAW_CONFIRM, acceptConfirmText, acceptedNotice,
+  chipFromUrl, chipLabel, decidedLine, declineReasonProblem, editableRequest, intakeOffNotice, intakeShown, localToday,
+  stepsFor, type IntakeStep,
 } from './forgeIntakeCore';
 import { screenRoute } from './forgeSoftware';
 
 const PAGE_SIZE = 25;
 type Row = Record<string, unknown>;
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 export function ForgeIntakePage() {
   const cfg = useEntityConfig('intake');
@@ -59,7 +58,7 @@ export function ForgeIntakePage() {
   const access = useForgeAccess();
   const canWrite = writeAllowed(access);
   const canSetUp = Boolean(access?.can.manage_organisation);
-  const { settings, loaded } = useForgeIntake();
+  const { settings, loaded, failed } = useForgeIntake();
   const on = intakeShown(settings);
   const navigate = useNavigate();
 
@@ -162,8 +161,8 @@ export function ForgeIntakePage() {
     return (
       <ForgeLayout title={cfg.title} subtitle={cfg.subtitle}>
         <Card>
-          <p className="text-sm text-slate-700">{intakeOffNotice(canSetUp)}</p>
-          {canSetUp && (
+          <p className="text-sm text-slate-700">{failed ? INTAKE_UNREADABLE : intakeOffNotice(canSetUp)}</p>
+          {canSetUp && !failed && (
             <p className="mt-3">
               <Link to={screenRoute('hestia', 'setup')} className="text-sm font-medium text-slate-900 underline underline-offset-2">
                 Open Organization Setup
@@ -338,7 +337,7 @@ export function ForgeIntakePage() {
           key="new-intake"
           cfg={cfg}
           row={null}
-          initial={{ source: 'staff', received_on: today() }}
+          initial={{ source: 'staff', received_on: localToday() }}
           lookups={lookups}
           onCancel={() => setCreating(false)}
           onSave={create}

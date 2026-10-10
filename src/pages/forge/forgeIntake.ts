@@ -61,6 +61,8 @@ export function useForgeIntake(load = true) {
     settings: mine ? s.settings : null,
     /** True once the answer (or a failure to get one) is in. */
     loaded: Boolean(mine),
+    /** The setting could not be read: intake is kept out of sight, and a screen that needs it says so. */
+    failed: Boolean(mine && s.failed),
     refresh: fetchNow,
   };
 }
