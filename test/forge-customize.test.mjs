@@ -224,9 +224,17 @@ test("the new screens use plain words — no codes, columns or 'tenant'", () => 
   // "null" is not in the list: the word scanner reads `useState<T | null>(null)` as screen text.
   const banned = /\btenant\b|custom_json|type_key|entity_key|person_id|lookup_type|lookup_value|_id\b|undefined|\(4\d\d\)/i;
   for (const rel of ["src/pages/forge/ForgeCustomizePage.tsx", "src/pages/forge/ForgePersonMerge.tsx"]) {
-    const bad = screenWords(read(rel))
+    const src = stripComments(read(rel));
+    /* screenWords reads text that sits whole between two tags; text that runs
+       into an expression ("Keep the other record{…}") needs these two as well,
+       or a banned word beside a {value} slips through (mutation-tested). */
+    const beside = [
+      ...[...src.matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)\{/g)].map((m) => m[1].trim()),
+      ...[...src.matchAll(/\}([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((m) => m[1].trim()),
+    ];
+    const bad = [...screenWords(read(rel)), ...beside]
       // The scanner also catches code that sits between an arrow's '>' and the next tag; that is not screen text.
-      .filter((w) => !/===|\?\?|;\s*$/.test(w))
+      .filter((w) => !/[;=]|\?\?/.test(w))
       .filter((w) => banned.test(w));
     assert.deepEqual(bad, [], `${rel} shows: ${bad.join(" | ")}`);
   }
