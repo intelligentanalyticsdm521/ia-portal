@@ -235,8 +235,8 @@ test("every refusal is said beside the buttons that were pressed", () => {
   assert.match(page, /canEditRow=\{\(row\) => editableRequest\(row\.status\)\}/);
   assert.match(page, /overviewTop=\{\(row, reload\) => \(/);
   const modal = stripComments(read("src/pages/forge/ForgeRecordModal.tsx"));
-  assert.match(modal, /\{\(!row \|\| !canEditRow \|\| canEditRow\(row\)\) && \(/);
-  assert.match(modal, /\{overviewTop\?\.\(row, \(\) => \{ setRefreshKey\(\(k\) => k \+ 1\); onChanged\?\.\(\); \}\)\}/);
+  assert.match(modal, /\{\(!canEditRow \|\| canEditRow\(row\)\) && \(/);
+  assert.match(modal, /\{overviewTop\?\.\(row, \(\) => \{ setSaved\(null\); setEditNote\(null\); setRefreshKey\(\(k\) => k \+ 1\); onChanged\?\.\(\); \}\)\}/);
 });
 
 test("the record form never offers status or the client, and keeps a website request's source", () => {
