@@ -573,6 +573,7 @@ export function ForgeRecordModal({
                   recordId={recordId}
                   canWrite={canWrite}
                   onCountChange={setDocCount}
+                  onChanged={() => setRefreshKey((k) => k + 1)}
                 />
               )}
 

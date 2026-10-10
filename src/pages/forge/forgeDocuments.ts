@@ -79,5 +79,18 @@ export const archivedNotice = (fileName: string) =>
   `“${fileName}” was archived. It no longer shows here; tick “Show archived” to see it or bring it back.`;
 export const restoredNotice = (fileName: string) => `“${fileName}” is back in the list.`;
 
+/**
+ * What an empty Documents tab says. "Yet" only when the record has never had
+ * one: right after a document was archived it said "No documents yet."
+ * (clicked, 10 Oct).
+ */
+export function emptyDocumentsText(showArchived: boolean, archivedCount: number): string {
+  if (showArchived) return 'No documents, archived or not.';
+  if (archivedCount > 0) {
+    return `No documents showing. ${archivedCount === 1 ? '1 archived document is' : `${archivedCount} archived documents are`} under “Show archived”.`;
+  }
+  return 'No documents yet.';
+}
+
 /** The sentence at the foot of the tab: honest about what is not done. */
 export const NO_SCAN_NOTE = 'Files are kept privately for your organisation and are not scanned for viruses. Only open files you expect.';

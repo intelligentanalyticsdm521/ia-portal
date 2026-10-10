@@ -12,9 +12,11 @@
 //   · featureSavedNotice drops the added words                -> "turning a feature on or off says what happened"
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   ACCEPT_ATTRIBUTE, DOCUMENT_ENTITIES, KEPT_SENTENCE, MAX_DOCUMENT_BYTES, NO_SCAN_NOTE, addedNotice, archivedNotice,
-  checkBeforeUpload, documentDetail, formatBytes, hasDocuments,
+  checkBeforeUpload, documentDetail, emptyDocumentsText, formatBytes, hasDocuments,
 } from "../src/pages/forge/forgeDocuments.ts";
 import { OFF_MEANS, featureSavedNotice } from "../src/pages/forge/forgeFeatureWords.ts";
 
@@ -93,4 +95,25 @@ test("turning a feature on or off says what happened", () => {
     assert.ok(OFF_MEANS[k]);
     assert.doesNotMatch(OFF_MEANS[k], CODE_WORDS);
   }
+});
+
+test("an empty Documents tab says 'yet' only when there has never been one", () => {
+  assert.equal(emptyDocumentsText(false, 0), "No documents yet.");
+  assert.equal(emptyDocumentsText(false, 1), "No documents showing. 1 archived document is under “Show archived”.");
+  assert.equal(emptyDocumentsText(false, 3), "No documents showing. 3 archived documents are under “Show archived”.");
+  assert.equal(emptyDocumentsText(true, 0), "No documents, archived or not.");
+});
+
+test("the Documents tab works out what shows on every render, from one list with the archived ones", () => {
+  const tab = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeDocumentsTab.tsx"), "utf8");
+  assert.match(tab, /listDocuments\(p, entity, recordId, true\)/);
+  assert.match(tab, /const docs = useMemo\(/);
+  assert.doesNotMatch(tab, /setDocs\(/, "no copy that can lag a frame behind the tick box");
+});
+
+test("adding, archiving or bringing back a document refreshes the record, so its History shows it", () => {
+  const tab = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeDocumentsTab.tsx"), "utf8");
+  assert.equal((tab.match(/await load\(\);\s*onChanged\?\.\(\);/g) ?? []).length, 2, "after an upload and after archive/restore");
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /onCountChange=\{setDocCount\}\s*onChanged=\{\(\) => setRefreshKey\(\(k\) => k \+ 1\)\}/);
 });

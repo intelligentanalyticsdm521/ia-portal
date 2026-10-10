@@ -12,7 +12,7 @@
  * are not offered to them (the API refuses them anyway). Every save says it
  * saved, and every refusal is the API's own sentence, beside the button.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download } from 'lucide-react';
 import {
   downloadDocument, listDocuments, setDocumentArchived, uploadDocument,
@@ -21,21 +21,23 @@ import {
 import { Button, EmptyState, Pill } from './ForgeLayout';
 import {
   ACCEPT_ATTRIBUTE, KEPT_SENTENCE, NO_SCAN_NOTE, addedNotice, archivedNotice, checkBeforeUpload, documentDetail,
-  restoredNotice,
+  emptyDocumentsText, restoredNotice,
 } from './forgeDocuments';
 import { describeError, useForgeApi } from './useForge';
 
 export function ForgeDocumentsTab({
-  entity, recordId, canWrite, onCountChange,
+  entity, recordId, canWrite, onCountChange, onChanged,
 }: {
   entity: EntityKey;
   recordId: string;
   canWrite: boolean;
   /** Told how many live documents there are, for the tab's label. */
   onCountChange?: (n: number) => void;
+  /** Told after a file is added, archived or brought back, so the record's
+      History shows it without reopening the record (clicked, 10 Oct). */
+  onChanged?: () => void;
 }) {
   const { ready, withParams } = useForgeApi();
-  const [docs, setDocs] = useState<DocumentRow[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -43,17 +45,27 @@ export function ForgeDocumentsTab({
   const [rowMsg, setRowMsg] = useState<Record<number, { error?: string; saved?: string; busy?: boolean }>>({});
   const picker = useRef<HTMLInputElement | null>(null);
 
+  /* Archived ones come too, and "Show archived" filters here: the tab can then
+     say how many are archived when none is showing. */
+  const [allDocs, setAllDocs] = useState<DocumentRow[] | null>(null);
   const load = useCallback(async () => {
     try {
-      const rows = await withParams((p) => listDocuments(p, entity, recordId, showArchived));
-      setDocs(rows);
+      const rows = await withParams((p) => listDocuments(p, entity, recordId, true));
+      setAllDocs(rows);
       setLoadErr(null);
       onCountChange?.(rows.filter((d) => !d.is_archived).length);
     } catch (e) {
       setLoadErr(describeError(e, "this record's documents"));
       console.error(e);
     }
-  }, [withParams, entity, recordId, showArchived, onCountChange]);
+  }, [withParams, entity, recordId, onCountChange]);
+  /* Worked out on every render, not copied in an effect: the frame after
+     ticking "Show archived" said "No documents, archived or not." */
+  const docs = useMemo(
+    () => (allDocs === null ? null : showArchived ? allDocs : allDocs.filter((d) => !d.is_archived)),
+    [allDocs, showArchived],
+  );
+  const archivedCount = (allDocs ?? []).filter((d) => d.is_archived).length;
 
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
@@ -67,11 +79,12 @@ export function ForgeDocumentsTab({
       const doc = await withParams((p) => uploadDocument(p, entity, recordId, file));
       setUploadMsg({ saved: addedNotice(doc.file_name) });
       await load();
+      onChanged?.();
     } catch (e) {
       setUploadMsg({ error: describeError(e, 'this document') });
       console.error(e);
     } finally { setUploading(false); }
-  }, [withParams, entity, recordId, load]);
+  }, [withParams, entity, recordId, load, onChanged]);
 
   const download = useCallback(async (d: DocumentRow) => {
     setRowMsg((m) => ({ ...m, [d.document_id]: { busy: true } }));
@@ -99,11 +112,12 @@ export function ForgeDocumentsTab({
       setUploadMsg({ saved: d.is_archived ? restoredNotice(d.file_name) : archivedNotice(d.file_name) });
       setRowMsg((m) => ({ ...m, [d.document_id]: {} }));
       await load();
+      onChanged?.();
     } catch (e) {
       setRowMsg((m) => ({ ...m, [d.document_id]: { error: describeError(e, 'this document') } }));
       console.error(e);
     }
-  }, [withParams, load]);
+  }, [withParams, load, onChanged]);
 
   return (
     <div>
@@ -140,7 +154,7 @@ export function ForgeDocumentsTab({
         <EmptyState>Loading documents…</EmptyState>
       ) : docs.length === 0 ? (
         <EmptyState>
-          {showArchived ? 'No documents, archived or not.' : 'No documents yet.'}
+          {emptyDocumentsText(showArchived, archivedCount)}
           {canWrite ? ` ${KEPT_SENTENCE}` : ''}
         </EmptyState>
       ) : (
