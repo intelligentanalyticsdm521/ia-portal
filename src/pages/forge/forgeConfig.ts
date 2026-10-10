@@ -7,13 +7,16 @@
  */
 import type { EntityKey } from '../../lib/forgeApi';
 import { screenRoute } from './forgeSoftware';
+import { memberCell } from './forgeAccess';
 
 export type FieldType =
   | 'text' | 'longtext' | 'date' | 'daterange' | 'money' | 'number' | 'percent' | 'lookup' | 'entity'
   /** street/city/state/ZIP as ONE column - an address is one fact, not four. */
   | 'address'
   /** Computed from the row for display only. Never posted back. */
-  | 'derived';
+  | 'derived'
+  /** A person in the organisation (a platform user id). Shown by name, picked from a list. */
+  | 'member';
 
 export interface FieldDef {
   key: string;
@@ -68,6 +71,14 @@ export interface EntityConfig {
   pickerSubtitle?: string[];
   detailRoute?: (id: string | number) => string;
   /**
+   * The label of a "mine" filter (?mine=1) the API offers on this list — the
+   * clients assigned to the person looking. Absent on lists that are nobody's
+   * caseload.
+   */
+  mineFilter?: string;
+  /** A client record, so a staff member limited to their own caseload sees only theirs. */
+  clientRecord?: boolean;
+  /**
    * Child records to show on this record's page. Declared here rather than
    * written per entity, so the record modal stays ONE component: a client
    * shows their assistance and services, a provider shows what it delivers,
@@ -94,6 +105,8 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pickerSubtitle: ['phone', 'city', 'county'],
     related: [{ entity: 'assistance', foreignKey: 'client_id', title: 'Assistance' }, { entity: 'services', foreignKey: 'client_id', title: 'Services' }],
     detailRoute: (id) => `${screenRoute('hestia', 'clients')}?record=${id}`,
+    mineFilter: 'My clients',
+    clientRecord: true,
     fields: [
       /* Contact details, and nothing else.
          This screen had assistance_count, service_count and total_awarded on it,
@@ -109,6 +122,9 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('email', 'Email', 'text', { maxW: 'max-w-[200px]' }),
       f('street', 'Address', 'address', { inForm: false, maxW: 'max-w-[240px]' }),
       f('county', 'County', 'text', { maxW: 'max-w-[110px]' }),
+      /* Who works this case (Phase 3). Shown by name; "Unassigned" is the
+         normal state and today every client is unassigned. */
+      f('assigned_user_id', 'Assigned to', 'member', { displayKey: 'assigned_user_name', maxW: 'max-w-[140px]' }),
       /* The one thing that is not contact detail, because "is this person
          currently being helped" is the question the list is actually opened to
          answer. Derived from a rollup the API already returns - no new column,
@@ -136,6 +152,7 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pickerSubtitle: ['award_ref', 'value_amount', 'start_date'],
     related: [{ entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' }],
     detailRoute: (id) => `${screenRoute('hestia', 'assistance')}?record=${id}`,
+    clientRecord: true,
     fields: [
       /* WHO first, then everything about the award.
          This led with the award reference on the argument that leading with a
@@ -167,6 +184,7 @@ export const FORGE_ENTITIES: Record<EntityKey, EntityConfig> = {
     pk: 'service_id',
     primaryField: 'client_name',
     detailRoute: (id) => `${screenRoute('hestia', 'services')}?record=${id}`,
+    clientRecord: true,
     fields: [
       /* The most detailed of the three, deliberately. Assistance says what was
          committed; this says what is actually being delivered, by whom, and how
@@ -514,6 +532,7 @@ export const shortDate = (v: unknown) => {
 
 export const cellValue = (row: Record<string, unknown>, field: FieldDef) => {
   if (field.type === 'entity' && field.displayKey) return (row[field.displayKey] as string) || '—';
+  if (field.type === 'member') return memberCell(row, field.key, field.displayKey);
   /* A period is ONE fact. Start and End were two columns and two headers to say
      what "Sep 8, 2025 → " says, on the two screens that could least afford the
      width. An open end reads as ongoing rather than as a missing value, because

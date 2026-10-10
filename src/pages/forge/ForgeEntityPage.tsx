@@ -22,7 +22,11 @@ import { ForgeImportModal } from './ForgeImportModal';
 import { ForgeBulkAddModal } from './ForgeBulkAddModal';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { ForgeRecordModal } from './ForgeRecordModal';
-import { describeError, useDebounced, useForgeApi, useForgeLookups } from './useForge';
+import { ForgeMemberPicker } from './ForgeMemberPicker';
+import {
+  caseloadNotice, importAllowed, viewOnlyNotice, withMine, writeAllowed,
+} from './forgeAccess';
+import { describeError, useDebounced, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 
 const PAGE_SIZE = 25;
 
@@ -40,6 +44,11 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     detailBase ? `${detailBase}/${id}` : cfg.detailRoute?.(id);
   const { ready, withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
+  /* What this person may do (Phase 3). The API refuses regardless; this only
+     stops the screen offering buttons that would be refused, and says why. */
+  const access = useForgeAccess();
+  const canWrite = writeAllowed(access);
+  const canImport = importAllowed(access);
 
   const [result, setResult] = useState<ListResult | null>(null);
   const [page, setPage] = useState(1);
@@ -60,6 +69,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   // linking at all. Only keys the entity actually declares are accepted, so
   // a stray query string cannot inject a filter the API will reject.
   const [searchParams, setSearchParams] = useSearchParams();
+  /* "My clients" — the clients assigned to the person looking. Seeded from the
+     URL (?mine=1) so the filter can be linked to, like the others. */
+  const [mine, setMine] = useState(() => Boolean(cfg.mineFilter) && searchParams.get('mine') === '1');
   /* The open record lives in the URL (?record=<id>), the way the OLIVER
      customer modal works: a link opens the right record and the back button
      closes it, without giving the record a second home of its own. */
@@ -99,7 +111,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   const listCols = useMemo(() => cfg.fields.filter((f) => f.inList), [cfg]);
   const filterable = useMemo(() => cfg.fields.filter((f) => f.type === 'lookup'), [cfg]);
 
-  useEffect(() => { setPage(1); }, [q, includeArchived, filters, sort, entity]);
+  useEffect(() => { setPage(1); }, [q, includeArchived, filters, sort, entity, mine]);
 
   /* Drop the previous screen's rows the instant the entity changes.
      Without this the fetch effect set `result` but never cleared it, and the
@@ -126,16 +138,16 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
        a filter or the sort makes a new view, and a warning about the last
        file would then be describing rows that are no longer on screen. */
     setNotice(null);
-    withParams((p) => listEntity(p, entity, {
+    withParams((p) => listEntity(p, entity, withMine({
       page, pageSize: PAGE_SIZE, q: q || undefined,
       sort: sort ? `${sort.col} ${sort.dir}` : undefined,
       includeArchived: includeArchived || undefined, ...filters,
-    }))
+    }, mine)))
       .then((r) => { if (!cancelled) setResult(r); })
       .catch((err) => { if (!cancelled) setError(describeError(err, cfg.title.toLowerCase())); console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [ready, withParams, entity, page, q, includeArchived, filters, sort, refreshKey, cfg.title]);
+  }, [ready, withParams, entity, page, q, includeArchived, filters, sort, refreshKey, cfg.title, mine]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -150,11 +162,11 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
      because that is what it reads on screen, a lookup reads "Awaiting decision"
      rather than awaiting_decision, and money carries its currency. */
   const exportCsv = useCallback(async () => {
-    const r = await withParams((p) => exportEntity(p, entity, {
+    const r = await withParams((p) => exportEntity(p, entity, withMine({
       q: q || undefined,
       sort: sort ? `${sort.col} ${sort.dir}` : undefined,
       includeArchived: includeArchived || undefined, ...filters,
-    }));
+    }, mine)));
     /* The file's columns are the screen's fields with two deliberate
        differences. A period becomes its two real dates: a spreadsheet answers
        "everything ending before December" from an end column and cannot answer
@@ -197,7 +209,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
         } Narrow the list with the search box or a filter to get the rest.`
         : null
     );
-  }, [withParams, entity, q, sort, includeArchived, filters, cfg]);
+  }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine]);
 
   const save = useCallback(async (values: Record<string, unknown>, id?: string | number) => {
     /* SHOW THE USER THE RECORD THEY JUST MADE.
@@ -222,9 +234,19 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
 
   const toggleArchive = useCallback(async (row: Record<string, unknown>) => {
     const id = row[cfg.pk] as string | number;
-    await withParams((p) => archiveEntityRow(p, entity, id, Boolean(row.is_archived)));
-    refresh();
-  }, [withParams, entity, cfg.pk, refresh]);
+    /* A refused archive used to throw into nowhere; it is said at the top of
+       the list, in the API's own words. */
+    try {
+      setError(null);
+      await withParams((p) => archiveEntityRow(p, entity, id, Boolean(row.is_archived)));
+      refresh();
+    } catch (err) {
+      setError(describeError(err, `this ${cfg.singular.toLowerCase()}`));
+      console.error(err);
+    }
+  }, [withParams, entity, cfg.pk, cfg.singular, refresh]);
+
+  const notices = [viewOnlyNotice(access), caseloadNotice(access, Boolean(cfg.clientRecord))].filter(Boolean) as string[];
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
 
@@ -271,15 +293,24 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
             onExport={exportCsv}
             onError={setError}
           />
-          <Button onClick={() => setImporting(true)}>
-            <Upload className="h-3.5 w-3.5" /> Import
-          </Button>
-          <Button onClick={() => setBulkAdding(true)}>
-            <Rows3 className="h-3.5 w-3.5" /> Bulk add
-          </Button>
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus className="h-3.5 w-3.5" /> New {cfg.singular}
-          </Button>
+          {/* Import and Bulk add both write through the import route; New
+              through the record route. A role that cannot do either is not
+              offered them (the API would refuse — see the notice below). */}
+          {canImport && (
+            <Button onClick={() => setImporting(true)}>
+              <Upload className="h-3.5 w-3.5" /> Import
+            </Button>
+          )}
+          {canImport && (
+            <Button onClick={() => setBulkAdding(true)}>
+              <Rows3 className="h-3.5 w-3.5" /> Bulk add
+            </Button>
+          )}
+          {canWrite && (
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus className="h-3.5 w-3.5" /> New {cfg.singular}
+            </Button>
+          )}
         </>
       )}
     >
@@ -315,12 +346,36 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
             </label>
           ))}
 
+          {cfg.mineFilter && (
+            <label className="flex items-center gap-2 pb-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => {
+                  setMine(e.target.checked);
+                  setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    if (e.target.checked) next.set('mine', '1'); else next.delete('mine');
+                    return next;
+                  });
+                }}
+              />
+              {cfg.mineFilter}
+            </label>
+          )}
+
           <label className="flex items-center gap-2 pb-2 text-sm text-slate-600">
             <input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} />
             Show archived
           </label>
         </div>
       </Card>
+
+      {notices.map((n) => (
+        <div key={n} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          {n}
+        </div>
+      ))}
 
       {result?.summary && result.summary.tiles.length > 0 && (
         /* What this screen is FOR, in its own units. Clients counts people,
@@ -491,12 +546,14 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                               308px scroll box and leave 84px for the data. Only
                               Open stays; Edit and Archive are on the record,
                               which is where a phone should be doing this anyway. */}
-                          <span className="hidden items-center gap-1.5 sm:inline-flex">
-                            <Button size="sm" onClick={() => setEditing(row)}>Edit</Button>
-                            <Button size="sm" variant={archived ? 'secondary' : 'danger'} onClick={() => toggleArchive(row)}>
-                              {archived ? 'Restore' : 'Archive'}
-                            </Button>
-                          </span>
+                          {canWrite && (
+                            <span className="hidden items-center gap-1.5 sm:inline-flex">
+                              <Button size="sm" onClick={() => setEditing(row)}>Edit</Button>
+                              <Button size="sm" variant={archived ? 'secondary' : 'danger'} onClick={() => toggleArchive(row)}>
+                                {archived ? 'Restore' : 'Archive'}
+                              </Button>
+                            </span>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -683,6 +740,16 @@ function FormField({ field, value, lookups, onChange }: {
             <option key={v.id} value={v.value}>{humanizeValue(v.value)}</option>
           ))}
         </select>
+      </label>
+    );
+  }
+
+  if (field.type === 'member') {
+    /* Who works this case — picked by name from the organisation's members. */
+    return (
+      <label>
+        {label}
+        <ForgeMemberPicker value={value} onChange={onChange} className={cls} />
       </label>
     );
   }

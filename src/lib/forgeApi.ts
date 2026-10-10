@@ -8,15 +8,17 @@
 export class ForgeApiError extends Error {
   status: number;
   /** The API's own sentence for a refusal ("Fill in the amount, then save
-   *  again."), when it sent one. Written for a person; safe to show as is. */
-  userMessage?: string;
+   *  again.", "Your role (Board member) can look at records but not change
+   *  them…"), when it sent one; null when it did not. Written for a person;
+   *  safe to show as is. `message` stays the machine code for logs. */
+  userMessage: string | null;
   /** The field a refusal is about, when the API named one. */
   field?: string;
-  constructor(status: number, message: string, extra: { userMessage?: string; field?: string } = {}) {
+  constructor(status: number, message: string, extra: { userMessage?: string | null; field?: string } = {}) {
     super(message);
     this.name = 'ForgeApiError';
     this.status = status;
-    this.userMessage = extra.userMessage;
+    this.userMessage = extra.userMessage ?? null;
     this.field = extra.field;
   }
 }
@@ -167,7 +169,7 @@ async function request<T>(
   });
   if (!res.ok) {
     let detail = res.statusText;
-    let userMessage: string | undefined;
+    let userMessage: string | null = null;
     let field: string | undefined;
     try {
       const j = await res.json();
@@ -262,6 +264,65 @@ export const archiveEntityRow = (p: ForgeParams, entity: EntityKey, id: string |
  *  was not. 409 = it was already cleared. */
 export const markReviewed = (p: ForgeParams, entity: EntityKey, id: string | number) =>
   request<{ ok: boolean; note_id: number }>(p, `/forge/${entity}/${id}/mark-reviewed`, { method: 'POST' });
+
+/* ---------------- Phase 3: who can do what ---------------- */
+
+/** Mirrors lib/access.js in forge-api. The API enforces; screens only mirror. */
+export type HestiaRole = 'admin' | 'staff' | 'board' | 'read_only' | 'volunteer';
+
+export interface MyAccess {
+  role: HestiaRole;
+  roleLabel: string;
+  roleSource: 'assigned' | 'default' | 'account' | 'support';
+  roleSourceLabel: string | null;
+  can: {
+    self: boolean; read: boolean; write: boolean; import: boolean;
+    manage_access: boolean; manage_organisation: boolean;
+    record_board_decision: boolean; see_sensitive: boolean;
+  };
+  /** Staff limited to the clients assigned to them. */
+  restrictedToAssigned: boolean;
+  userId: string | null;
+}
+
+export interface OrgMember { user_id: string; full_name: string | null; email: string | null }
+
+export interface AccessUser extends OrgMember {
+  role: HestiaRole;
+  role_label: string;
+  source: MyAccess['roleSource'];
+  source_label: string | null;
+  /** The account owner made this person read-only everywhere; HESTIA cannot lift it. */
+  locked: boolean;
+  is_me: boolean;
+}
+
+export interface AccessSettings {
+  restrict_staff_to_assigned: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+export const getMyAccess = (p: ForgeParams) =>
+  request<{ data: MyAccess }>(p, '/forge/me/access').then((r) => r.data);
+
+export const listOrgMembers = (p: ForgeParams) =>
+  request<{ data: OrgMember[] }>(p, '/forge/members').then((r) => r.data);
+
+export const listAccessUsers = (p: ForgeParams) =>
+  request<{
+    data: AccessUser[];
+    roles: Array<{ key: HestiaRole; label: string }>;
+    settings: AccessSettings;
+  }>(p, '/forge/access/users');
+
+export const setUserRole = (p: ForgeParams, userId: string, role: HestiaRole) =>
+  request<{ data: { user_id: string; role: HestiaRole; role_label: string; source: MyAccess['roleSource']; source_label: string | null } }>(
+    p, `/forge/access/users/${encodeURIComponent(userId)}`, { method: 'PUT', body: { role } }
+  ).then((r) => r.data);
+
+export const saveAccessSettings = (p: ForgeParams, body: { restrict_staff_to_assigned: boolean }) =>
+  request<{ data: AccessSettings }>(p, '/forge/access/settings', { method: 'PUT', body }).then((r) => r.data);
 
 export const getClientOverview = (p: ForgeParams, id: string | number) =>
   request<{ data: ClientOverview }>(p, `/forge/clients/${id}/overview`).then((r) => r.data);
