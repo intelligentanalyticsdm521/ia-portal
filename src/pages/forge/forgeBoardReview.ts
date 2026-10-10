@@ -155,3 +155,13 @@ export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending 
   }
   return out;
 }
+
+/**
+ * What Apply says once it has run: how many awards changed. The stage line
+ * already says "Applied. The board's decisions are on the awards..."; the
+ * notice repeated it in other words (clicked, 10 Oct).
+ */
+export function appliedNotice(plan: Pick<BoardPlanLine, 'changes'>[]): string {
+  const n = plan.filter((l) => l.changes).length;
+  return n === 0 ? 'Saved. No award needed changing.' : `Saved. ${n} ${n === 1 ? 'award was' : 'awards were'} changed.`;
+}

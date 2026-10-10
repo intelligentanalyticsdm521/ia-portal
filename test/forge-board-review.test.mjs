@@ -14,7 +14,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  STAGE_LABELS, decisionLine, parseAmount, planHeadline, planLine, problemLine, problemsAdvice, progressLine, reviewActions,
+  STAGE_LABELS, appliedNotice, decisionLine, parseAmount, planHeadline, planLine, problemLine, problemsAdvice, progressLine, reviewActions,
   stageHelp, waitingOn,
 } from "../src/pages/forge/forgeBoardReview.ts";
 
@@ -134,4 +134,11 @@ test("every reason Apply refuses has its own sentence, and the advice fits the p
     ["The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review."]);
   assert.deepEqual(problemsAdvice([{ item_id: 1, award, reason: "status_changed", current_status: "Active" }]),
     ["Set that award back to “Pending Approval” if the board's decision should still apply, or archive this review."]);
+});
+
+test("after Apply the notice says how many awards changed, not the stage line again", () => {
+  assert.equal(appliedNotice([{ changes: true }, { changes: true }]), "Saved. 2 awards were changed.");
+  assert.equal(appliedNotice([{ changes: true }, { changes: false }]), "Saved. 1 award was changed.");
+  assert.equal(appliedNotice([]), "Saved. No award needed changing.");
+  assert.notEqual(appliedNotice([{ changes: true }]), stageHelp("applied"));
 });

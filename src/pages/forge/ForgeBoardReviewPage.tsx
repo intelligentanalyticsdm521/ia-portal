@@ -40,7 +40,7 @@ import { configureAllowed } from './forgeAccess';
 import { screenRoute } from './forgeSoftware';
 import {
   DECISION_LABELS, DECISION_ORDER, STAGE_LABELS, awardLine, decisionLine, dollars, parseAmount, planHeadline, planLine,
-  problemLine, problemsAdvice, progressLine, reviewActions, stageHelp, waitingOn,
+  appliedNotice, problemLine, problemsAdvice, progressLine, reviewActions, stageHelp, waitingOn,
 } from './forgeBoardReview';
 import { describeError, useForgeAccess, useForgeApi } from './useForge';
 
@@ -518,7 +518,7 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
             const ok = await step(async () => {
               const r = await withParams((p) => applyBoardReview(p, id));
               return r;
-            }, "Applied. Every award now carries the board's decision, and each award's History says so.", "the board's decisions");
+            }, appliedNotice(detail.plan ?? []), "the board's decisions");
             if (ok) setConfirmApply(false);
           }}
         />
