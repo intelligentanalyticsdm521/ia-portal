@@ -16,10 +16,12 @@
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
-  getCustomFields, getLabels, type CustomFieldDef, type EntityKey, type ServerLabels,
+  getCustomFields, getLabels, getOrgSettings, type CustomFieldDef, type EntityKey, type ServerLabels,
 } from '../../lib/forgeApi';
 import { FORGE_ENTITIES, type EntityConfig } from './forgeConfig';
-import { FORGE_SOFTWARE, configurationEnabled } from './forgeSoftware';
+import { FORGE_SOFTWARE, configurationEnabled, peopleRecordsEnabled } from './forgeSoftware';
+import { FEATURES_OFF, applyOrgFeatures, featuresFromSettings, type OrgFeatures } from './forgePeople';
+import { useForgeAccess } from './useForge';
 import {
   namesFor, navLabelFor, overridesFromServer, relabelConfig, type EntityNames, type NameOverrides,
 } from './forgeCustomizeCore';
@@ -31,14 +33,20 @@ interface State {
   overrides: NameOverrides;
   fieldsTenant: string | null;
   fields: Fields;
+  /* What this organisation's forms ask (Phase 3, D8): its "Collect
+     demographics" and "Record units of service" switches. */
+  featuresTenant: string | null;
+  features: OrgFeatures;
 }
 
-let state: State = { labelsTenant: null, overrides: {}, fieldsTenant: null, fields: {} };
+let state: State = {
+  labelsTenant: null, overrides: {}, fieldsTenant: null, fields: {}, featuresTenant: null, features: FEATURES_OFF,
+};
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const snapshot = () => state;
-const inflight = { labels: null as string | null, fields: null as string | null };
+const inflight = { labels: null as string | null, fields: null as string | null, features: null as string | null };
 
 /** The Customize screen calls this after a rename, so every screen follows at once. */
 export function publishLabels(tenantId: string, server: ServerLabels) {
@@ -49,6 +57,12 @@ export function publishLabels(tenantId: string, server: ServerLabels) {
 /** The Customize screen calls this after it adds, renames or archives a field. */
 export function publishCustomFields(tenantId: string, fields: Fields) {
   state = { ...state, fieldsTenant: tenantId, fields };
+  emit();
+}
+
+/** Organization Setup calls this after a switch is saved, so every open form follows at once. */
+export function publishOrgFeatures(tenantId: string, settings: Record<string, unknown> | null) {
+  state = { ...state, featuresTenant: tenantId, features: featuresFromSettings(settings) };
   emit();
 }
 
@@ -91,9 +105,50 @@ export function useForgeLabels(load = true) {
   }), [overrides]);
 }
 
-/** One record type's screen configuration, in the organisation's words. */
+/**
+ * The organisation's two form switches (Phase 3, D8), read once per
+ * organisation. OFF until they are read, and OFF if they cannot be — a form
+ * that cannot tell asks exactly what it asked before.
+ */
+export function useForgeOrgFeatures(): OrgFeatures {
+  const { ready, withParams, tenantId } = useForgeApi();
+  const s = useSyncExternalStore(subscribe, snapshot);
+
+  useEffect(() => {
+    if (!peopleRecordsEnabled || !ready || !tenantId) return;
+    if (state.featuresTenant === tenantId || inflight.features === tenantId) return;
+    inflight.features = tenantId;
+    withParams(getOrgSettings)
+      .then((r) => publishOrgFeatures(tenantId, (r.data ?? null) as Record<string, unknown> | null))
+      .catch((err) => console.error('[forge] could not read which fields your forms ask', err))
+      .finally(() => { if (inflight.features === tenantId) inflight.features = null; });
+  }, [ready, withParams, tenantId]);
+
+  return s.featuresTenant && s.featuresTenant === tenantId ? s.features : FEATURES_OFF;
+}
+
+/**
+ * Every record type's screen configuration as THIS organisation and THIS
+ * person see it: in the organisation's words (D4), with the fields its
+ * switches turn on (D8), and without the fields the API does not send this
+ * person (board and read-only never receive demographics).
+ */
+export function useForgeConfig() {
+  const { config: named } = useForgeLabels();
+  const features = useForgeOrgFeatures();
+  const access = useForgeAccess();
+  /* While access is loading (or before the access release) the viewer is
+     treated as able to see everything: the API strips what they may not see
+     either way, and nobody without a role is anything but an administrator. */
+  const seeSensitive = access ? Boolean(access.can.see_sensitive) : true;
+  return useMemo(() => ({
+    config: (key: EntityKey): EntityConfig => applyOrgFeatures(named(key), features, { seeSensitive }),
+  }), [named, features, seeSensitive]);
+}
+
+/** One record type's screen configuration, in the organisation's words, with its switches applied. */
 export function useEntityConfig(entity: EntityKey): EntityConfig {
-  const { config } = useForgeLabels();
+  const { config } = useForgeConfig();
   return useMemo(() => config(entity), [config, entity]);
 }
 

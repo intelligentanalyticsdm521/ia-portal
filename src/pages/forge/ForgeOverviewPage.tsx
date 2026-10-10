@@ -7,7 +7,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { FORGE_ENTITIES, money, moneyExact, shortDate } from './forgeConfig';
 import { searchKindLabel, searchPlaceholder, truncatedSearchNotice, type NamesOf } from './forgeSearch';
 import { describeError, useDebounced, useForgeApi } from './useForge';
-import { intakeReleased, phase2Enabled, screenRoute } from './forgeSoftware';
+import { intakeReleased, peopleRecordsEnabled, phase2Enabled, screenRoute } from './forgeSoftware';
 import { useForgeLabels } from './forgeCustomize';
 
 /* The dashboard is mostly stat tiles, and a tile is a number with a link — it
@@ -87,6 +87,9 @@ export function ForgeOverviewPage() {
 
   const s = data?.stats;
   const fr = data?.fundraising;
+  /* The people half (Phase 3, stream V): hours given this calendar year, and
+     the people flagged for review. null when the database has neither yet. */
+  const pp = peopleRecordsEnabled ? data?.people ?? null : null;
   // Every tile links to the records behind the number. Built from the software
   // registry so the paths move with the routes rather than being retyped here.
   const R = (screen: string) => screenRoute('hestia', screen);
@@ -154,6 +157,24 @@ export function ForgeOverviewPage() {
           <StatTile label={names('providers').plural} value={s.providers.toLocaleString()} to={R('providers')} />
           <StatTile label={names('funders').plural} value={s.funders.toLocaleString()} to={R('funders')} />
           <StatTile label={names('volunteers').plural} value={s.volunteers.toLocaleString()} to={R('volunteers')} />
+          {pp && (
+            <StatTile
+              label="Volunteer hours this year"
+              value={pp.volunteer_hours_this_year.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              hint={`1 January to 31 December ${pp.year}`}
+              to={R('volunteers')}
+            />
+          )}
+          {pp && (
+            /* Opens People narrowed to exactly these rows (?needs_review=1). */
+            <StatTile
+              label={`${names('people').plural} to review`}
+              value={pp.people_to_review.toLocaleString()}
+              tone={pp.people_to_review > 0 ? 'warn' : 'default'}
+              hint="Saved beside someone who may be the same person"
+              to={`${R('people')}?needs_review=1`}
+            />
+          )}
         </div>
       )}
 

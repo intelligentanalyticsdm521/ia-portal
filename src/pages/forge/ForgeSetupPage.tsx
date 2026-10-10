@@ -15,11 +15,13 @@ import {
 import { ForgeLayout, Card, Button, EmptyState, Pill } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
-import { useForgeApi, describeError } from './useForge';
+import { useForgeAccess, useForgeApi, describeError } from './useForge';
 import { shortDate } from './forgeConfig';
 import { checkEin, checkReceiptPrefix } from './forgeOrgRules';
 import { ForgeIntakeSetup } from './ForgeIntakeSetup';
-import { intakeReleased } from './forgeSoftware';
+import { intakeReleased, peopleRecordsEnabled } from './forgeSoftware';
+import { publishOrgFeatures } from './forgeCustomize';
+import { FORM_SWITCHES, switchSavedText, type FormSwitchKey } from './forgePeople';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -114,7 +116,11 @@ export function ForgeSetupPage() {
     setSaving(true);
     setError(null);
     try {
-      const r = await withParams((p) => saveOrgSettings(p, settings));
+      /* The two form switches save themselves, the moment they are clicked
+         (below). Sending them again from here would put back whatever this
+         page read when it opened. */
+      const { collect_demographics: _demographics, record_service_units: _units, ...details } = settings;
+      const r = await withParams((p) => saveOrgSettings(p, details));
       setSettings(r.data);
       setConfigured(true);
       setSaved('Saved.');
@@ -154,7 +160,9 @@ export function ForgeSetupPage() {
       error={error}
       actions={<Button variant="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>}
     >
-      {!configured && (
+      {/* "Not set up" means the legal identity has not been entered. A settings
+          row alone does not mean that: turning on a form switch makes one. */}
+      {(!configured || (!settings.legal_name && !settings.ein)) && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           This organization has not been set up yet. Until the legal name and EIN are entered,
           acknowledgements cannot be issued — a receipt without them is not a valid one.
@@ -183,6 +191,17 @@ export function ForgeSetupPage() {
           </p>
         )}
       </Card>
+
+      {peopleRecordsEnabled && !loading && (
+        <FormSwitches
+          settings={settings}
+          onSaved={(saved) => setSettings((cur) => ({
+            ...cur,
+            collect_demographics: saved.collect_demographics,
+            record_service_units: saved.record_service_units,
+          }))}
+        />
+      )}
 
       <Card title="Fiscal year">
         <label className="block max-w-sm">
@@ -340,5 +359,78 @@ export function ForgeSetupPage() {
         )}
       </Card>
     </ForgeLayout>
+  );
+}
+
+/**
+ * What the forms ask (Phase 3, D8): two switches an administrator turns on,
+ * each saved the moment it is clicked and said so beside it. Both OFF by
+ * default, so an organisation's client and service forms do not change until
+ * somebody here decides they should.
+ */
+function FormSwitches({ settings, onSaved }: {
+  settings: Partial<OrgSettings>;
+  onSaved: (saved: OrgSettings) => void;
+}) {
+  const { withParams, tenantId } = useForgeApi();
+  const access = useForgeAccess();
+  /* The API refuses anyone without the organisation's details capability;
+     this only stops offering a switch that would be refused. */
+  const canChange = access ? access.can.manage_organisation : true;
+  const [busy, setBusy] = useState<FormSwitchKey | null>(null);
+  const [said, setSaid] = useState<Partial<Record<FormSwitchKey, { text: string; bad: boolean }>>>({});
+
+  const flip = async (key: FormSwitchKey, on: boolean) => {
+    setBusy(key);
+    setSaid((cur) => ({ ...cur, [key]: undefined }));
+    try {
+      const r = await withParams((p) => saveOrgSettings(p, { [key]: on }));
+      onSaved(r.data);
+      if (tenantId) publishOrgFeatures(tenantId, r.data as unknown as Record<string, unknown>);
+      setSaid((cur) => ({ ...cur, [key]: { text: switchSavedText(key, Boolean(r.data[key])), bad: false } }));
+    } catch (err) {
+      setSaid((cur) => ({ ...cur, [key]: { text: describeError(err, 'this setting'), bad: true } }));
+      console.error(err);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card title="What your forms ask">
+      {!canChange && (
+        <p className="mb-3 text-sm text-slate-600">
+          Only an administrator can change these. If one needs changing, ask an administrator in your organisation.
+        </p>
+      )}
+      <div className="space-y-4">
+        {FORM_SWITCHES.map((sw) => {
+          const on = settings[sw.key] === true;
+          const note = said[sw.key];
+          return (
+            <div key={sw.key}>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={on}
+                  disabled={!canChange || busy !== null}
+                  onChange={(e) => flip(sw.key, e.target.checked)}
+                />
+                <span>
+                  <span className="block text-sm font-medium text-slate-900">
+                    {sw.label}{busy === sw.key ? ' — saving…' : ''}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-slate-600">{sw.help}</span>
+                </span>
+              </label>
+              {note && (
+                <p className={`ml-7 mt-1 text-sm ${note.bad ? 'text-red-700' : 'text-emerald-700'}`}>{note.text}</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

@@ -34,6 +34,7 @@ import {
 import type { CustomFieldDef } from '../../lib/forgeApi';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { noticeFromState } from './forgeIntakeCore';
+import { isFlagged, withReview } from './forgePeople';
 
 const PAGE_SIZE = 25;
 
@@ -81,6 +82,10 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   /* "My clients" — the clients assigned to the person looking. Seeded from the
      URL (?mine=1) so the filter can be linked to, like the others. */
   const [mine, setMine] = useState(() => Boolean(cfg.mineFilter) && searchParams.get('mine') === '1');
+  /* "Needs review" — the rows flagged for review, and only those. Seeded from
+     the URL (?needs_review=1) so the Overview's "People to review" tile lands
+     on exactly the people it counted. */
+  const [reviewOnly, setReviewOnly] = useState(() => Boolean(cfg.reviewFilter) && searchParams.get('needs_review') === '1');
   /* The open record lives in the URL (?record=<id>), the way the OLIVER
      customer modal works: a link opens the right record and the back button
      closes it, without giving the record a second home of its own. */
@@ -124,9 +129,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
 
   const q = useDebounced(search);
   const listCols = useMemo(() => cfg.fields.filter((f) => f.inList), [cfg]);
-  const filterable = useMemo(() => cfg.fields.filter((f) => f.type === 'lookup'), [cfg]);
+  const filterable = useMemo(() => cfg.fields.filter((f) => f.type === 'lookup' && !f.noFilter), [cfg]);
 
-  useEffect(() => { setPage(1); }, [q, includeArchived, filters, sort, entity, mine]);
+  useEffect(() => { setPage(1); }, [q, includeArchived, filters, sort, entity, mine, reviewOnly]);
 
   /* Drop the previous screen's rows the instant the entity changes.
      Without this the fetch effect set `result` but never cleared it, and the
@@ -153,16 +158,16 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
        a filter or the sort makes a new view, and a warning about the last
        file would then be describing rows that are no longer on screen. */
     setNotice(null);
-    withParams((p) => listEntity(p, entity, withMine({
+    withParams((p) => listEntity(p, entity, withReview(withMine({
       page, pageSize: PAGE_SIZE, q: q || undefined,
       sort: sort ? `${sort.col} ${sort.dir}` : undefined,
       includeArchived: includeArchived || undefined, ...filters,
-    }, mine)))
+    }, mine), reviewOnly)))
       .then((r) => { if (!cancelled) setResult(r); })
       .catch((err) => { if (!cancelled) setError(describeError(err, cfg.title.toLowerCase())); console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [ready, withParams, entity, page, q, includeArchived, filters, sort, refreshKey, cfg.title, mine]);
+  }, [ready, withParams, entity, page, q, includeArchived, filters, sort, refreshKey, cfg.title, mine, reviewOnly]);
 
   const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
@@ -177,11 +182,11 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
      because that is what it reads on screen, a lookup reads "Awaiting decision"
      rather than awaiting_decision, and money carries its currency. */
   const exportCsv = useCallback(async () => {
-    const r = await withParams((p) => exportEntity(p, entity, withMine({
+    const r = await withParams((p) => exportEntity(p, entity, withReview(withMine({
       q: q || undefined,
       sort: sort ? `${sort.col} ${sort.dir}` : undefined,
       includeArchived: includeArchived || undefined, ...filters,
-    }, mine)));
+    }, mine), reviewOnly)));
     /* The file's columns are the screen's fields with two deliberate
        differences. A period becomes its two real dates: a spreadsheet answers
        "everything ending before December" from an end column and cannot answer
@@ -224,7 +229,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
         } Narrow the list with the search box or a filter to get the rest.`
         : null
     );
-  }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine]);
+  }, [withParams, entity, q, sort, includeArchived, filters, cfg, mine, reviewOnly]);
 
   const save = useCallback(async (values: Record<string, unknown>, id?: string | number) => {
     /* SHOW THE USER THE RECORD THEY JUST MADE.
@@ -379,6 +384,24 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                 }}
               />
               {cfg.mineFilter}
+            </label>
+          )}
+
+          {cfg.reviewFilter && (
+            <label className="flex items-center gap-2 pb-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={reviewOnly}
+                onChange={(e) => {
+                  setReviewOnly(e.target.checked);
+                  setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    if (e.target.checked) next.set('needs_review', '1'); else next.delete('needs_review');
+                    return next;
+                  });
+                }}
+              />
+              {cfg.reviewFilter}
             </label>
           )}
 
@@ -544,7 +567,7 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                                 >
                                   {text}
                                 </button>
-                              ) : f.type === 'derived' ? (
+                              ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') ? (
                                 <Pill tone={statusTone(row[f.key] as string)}>{text}</Pill>
@@ -552,6 +575,10 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
                                 <span className="min-w-0 truncate">{text}</span>
                               )}
                               {i === 0 && archived && <Pill>Archived</Pill>}
+                              {/* The mark a flagged row carries, so the people a
+                                  save could not decide about can be found from
+                                  the list instead of by opening each one. */}
+                              {i === 0 && cfg.reviewFilter && isFlagged(row) && <Pill tone="amber">Needs review</Pill>}
                             </div>
                           </td>
                         );
@@ -740,6 +767,7 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
             key={field.key}
             field={field}
             value={values[field.key]}
+            formValues={values}
             lookups={lookups}
             onChange={(v) => setValues((s) => ({ ...s, [field.key]: v }))}
           />
@@ -805,9 +833,11 @@ function CustomFormField({ def, value, lookups, onChange }: {
   );
 }
 
-function FormField({ field, value, lookups, onChange }: {
+function FormField({ field, value, formValues, lookups, onChange }: {
   field: FieldDef;
   value: unknown;
+  /** The whole form, for a picker narrowed by another field (an outcome's client). */
+  formValues?: Record<string, unknown>;
   lookups: Record<string, { label: string; values: Array<{ id: number; value: string }> }>;
   onChange: (v: unknown) => void;
 }) {
@@ -843,9 +873,11 @@ function FormField({ field, value, lookups, onChange }: {
   }
 
   if (field.type === 'choice') {
-    /* A fixed set the code depends on, picked by its words. A value the form
-       does not offer (a request that came in through the website form) is
-       kept and shown, so an unrelated edit never changes it. */
+    /* A fixed set the code depends on (an intake request's status and how it
+       came in, an outcome's result), picked by its words and stored as its
+       key. A value the form does not offer (a request that came in through
+       the website form) is kept and shown, so an unrelated edit never
+       changes it. */
     const current = String(value ?? '');
     const offered = (field.options ?? []).filter((o) => !o.formHidden);
     const keep = current && !offered.some((o) => o.value === current)
@@ -885,6 +917,11 @@ function FormField({ field, value, lookups, onChange }: {
           value={value}
           onChange={onChange}
           className={cls}
+          filter={(() => {
+            const from = field.pickerFilter ? formValues?.[field.pickerFilter.from] : undefined;
+            return field.pickerFilter && from !== undefined && from !== null && from !== ''
+              ? { [field.pickerFilter.column]: from as string | number } : undefined;
+          })()}
         />
       </label>
     );
@@ -906,7 +943,7 @@ function FormField({ field, value, lookups, onChange }: {
       <input
         className={cls}
         type={inputType}
-        step={field.type === 'money' ? '0.01' : undefined}
+        step={field.type === 'money' ? '0.01' : field.step}
         value={String(value ?? '')}
         onChange={(e) => onChange(e.target.value)}
       />

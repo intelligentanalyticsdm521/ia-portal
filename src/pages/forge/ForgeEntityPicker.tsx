@@ -36,11 +36,13 @@ import { useForgeApi } from './useForge';
 type Row = Record<string, unknown>;
 
 export function ForgeEntityPicker({
-  entity, value, onChange, className, excludeId,
+  entity, value, onChange, className, excludeId, filter,
 }: {
   entity: EntityKey; value: unknown; onChange: (v: unknown) => void; className?: string;
   /** A record not to offer — the merge dialog's own record, which cannot be merged with itself. */
   excludeId?: unknown;
+  /** Only records matching these columns — an outcome's Assistance offers only its own client's awards. */
+  filter?: Record<string, string | number>;
 }) {
   /* In the organisation's own words (Phase 3, D4). */
   const cfg = useEntityConfig(entity);
@@ -54,6 +56,8 @@ export function ForgeEntityPicker({
      rather than shown a list that quietly stops. */
   const [truncated, setTruncated] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  /* A stable key for the filter, so a new object each render does not refetch. */
+  const filterKey = JSON.stringify(filter ?? {});
 
   /* Debounced so typing does not fire a request per keystroke, but the search
      itself is the server's job — see the note at the top of this file. */
@@ -75,11 +79,12 @@ export function ForgeEntityPicker({
         const PAGE = 200;          // the route's cap; asking for more returns this silently
         const BOUND = 5000;        // a stop, not a limit — see setTruncated below
         const q = query.trim() || undefined;
-        const first = await listEntity<Row>(p, entity, { pageSize: PAGE, q });
+        const narrow = JSON.parse(filterKey) as Record<string, string | number>;
+        const first = await listEntity<Row>(p, entity, { pageSize: PAGE, q, ...narrow });
         const all = [...first.data];
         const total = Number(first.total ?? all.length);
         for (let page = 2; all.length < total && all.length < BOUND; page++) {
-          const next = await listEntity<Row>(p, entity, { pageSize: PAGE, q, page });
+          const next = await listEntity<Row>(p, entity, { pageSize: PAGE, q, page, ...narrow });
           if (!next.data.length) break;
           all.push(...next.data);
         }
@@ -94,7 +99,7 @@ export function ForgeEntityPicker({
         .finally(() => { if (!cancelled) setLoading(false); });
     }, query ? 200 : 0);
     return () => { cancelled = true; clearTimeout(handle); };
-  }, [ready, withParams, entity, query, open]);
+  }, [ready, withParams, entity, query, open, filterKey]);
 
   /* The selected record may not be in the current search results — you picked
      it, then typed something else, or the form opened with it pre-filled. Fetch

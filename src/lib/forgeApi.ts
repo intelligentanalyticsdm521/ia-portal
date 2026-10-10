@@ -44,7 +44,9 @@ export type EntityKey =
   // Phase 2 — the constituent record and the fundraising ledger.
   | 'people' | 'funds' | 'campaigns' | 'donations' | 'pledges' | 'recurring'
   // Phase 3 — requests for help, before anyone is a client (D6).
-  | 'intake';
+  | 'intake'
+  // Phase 3, stream V — a volunteer's hours and a client's outcomes (tabs, no screen of their own).
+  | 'volunteer_hours' | 'outcomes';
 
 /** The headline a list screen leads with — what this screen IS, in numbers. */
 export interface ListSummary {
@@ -108,10 +110,21 @@ export interface FundraisingSnapshot {
   people_served_all_time: number;
 }
 
+/** The people half of the Overview (Phase 3, stream V). */
+export interface PeopleSnapshot {
+  /** The calendar year "this year" means. */
+  year: number;
+  volunteer_hours_this_year: number;
+  /** People flagged for review that the person looking can open. */
+  people_to_review: number;
+}
+
 export interface DashboardResponse {
   stats: DashboardStats;
   /** Phase 3 intake: null (and no tile) while the organisation has intake off. */
   intake?: { new_requests: number } | null;
+  /** null when this database has no hours or people tables yet. */
+  people?: PeopleSnapshot | null;
   /** null when this database has no fundraising tables (production today). */
   fundraising?: FundraisingSnapshot | null;
   /** The fundraising figures failed to load; the program numbers did not. */
@@ -460,6 +473,10 @@ export interface OrgSettings {
   receipt_signer_title: string | null;
   receipt_statement: string | null;
   receipt_prefix: string;
+  /** "Collect demographics": the client form asks date of birth, gender, … OFF by default. */
+  collect_demographics?: boolean;
+  /** "Record units of service": the service form asks how many, and of what. OFF by default. */
+  record_service_units?: boolean;
 }
 
 export const getOrgSettings = (p: ForgeParams) =>

@@ -39,7 +39,9 @@ import { describeActivity } from './forgeHistory';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { describeError, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { viewOnlyNotice, writeAllowed } from './forgeAccess';
-import { useForgeCustomFields, useForgeLabels } from './forgeCustomize';
+import { useForgeConfig, useForgeCustomFields } from './forgeCustomize';
+import { resultTone } from './forgePeople';
+import type { RelatedDef } from './forgeConfig';
 import { readCustomValues, reviewCandidates, showCustomValue } from './forgeCustomizeCore';
 import { ForgePersonMerge } from './ForgePersonMerge';
 import { configurationEnabled } from './forgeSoftware';
@@ -67,7 +69,10 @@ export function ForgeRecordModal({
 }) {
   /* In the organisation's own words (Phase 3, D4): the eyebrow, the tabs that
      name other record types, the "New …" buttons and the empty states. */
-  const { config: cfgOf } = useForgeLabels();
+  /* ...and with the organisation's form switches applied (Phase 3, D8): a
+     demographic field is on the record only when "Collect demographics" is on,
+     and never for someone the API does not send it to. */
+  const { config: cfgOf } = useForgeConfig();
   const cfg = useMemo(() => cfgOf(entity), [cfgOf, entity]);
   const { ready, withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
@@ -100,6 +105,10 @@ export function ForgeRecordModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  /* Said in a child tab after something there was saved or archived (hours,
+     outcomes): "Saved.", or "Archived." with an Undo. Beside the rows it is
+     about, not at the top of the record. */
+  const [childNote, setChildNote] = useState<{ entity: EntityKey; text: string; undoId?: string | number; bad?: boolean } | null>(null);
 
   const relatedDefs = useMemo(() => cfg.related ?? [], [cfg]);
 
@@ -172,10 +181,29 @@ export function ForgeRecordModal({
     const cfgChild = cfgOf(editingChild.entity);
     const childId = editingChild.row[cfgChild.pk] as string | number;
     await withParams((p) => updateEntityRow(p, editingChild.entity, childId, values));
+    if (relatedDefs.find((d) => d.entity === editingChild.entity)?.archive) {
+      setChildNote({ entity: editingChild.entity, text: `${cfgChild.singular} saved.` });
+    }
     setEditingChild(null);
     setRefreshKey((k) => k + 1);
     onChanged?.();
-  }, [withParams, editingChild, onChanged, cfgOf]);
+  }, [withParams, editingChild, onChanged, cfgOf, relatedDefs]);
+
+  /* Archive one child row from its tab (hours, outcomes), and take it back. */
+  const archiveChild = useCallback(async (def: RelatedDef, childId: string | number, restore: boolean) => {
+    const single = cfgOf(def.entity).singular;
+    try {
+      await withParams((p) => archiveEntityRow(p, def.entity, childId, restore));
+      setChildNote(restore
+        ? { entity: def.entity, text: `${single} restored.` }
+        : { entity: def.entity, text: `${single} archived. It no longer counts.`, undoId: childId });
+      setRefreshKey((k) => k + 1);
+      onChanged?.();
+    } catch (err) {
+      setChildNote({ entity: def.entity, text: describeError(err, `this ${single.toLowerCase()}`), bad: true });
+      console.error(err);
+    }
+  }, [withParams, cfgOf, onChanged]);
 
   /* Archive lives HERE as well as in the list row, and that is not a
      convenience. The row's Archive button is the last control in the last
@@ -204,10 +232,13 @@ export function ForgeRecordModal({
        fund_id, which no donation column holds — the API places the gift in
        that fund. Dropping it (as the form alone did) left the gift in no fund. */
     await withParams((p) => createEntityRow(p, creating.entity, { ...creating.initial, ...values }));
+    if (relatedDefs.find((d) => d.entity === creating.entity)?.archive) {
+      setChildNote({ entity: creating.entity, text: `${cfgOf(creating.entity).singular} saved.` });
+    }
     setCreating(null);
     setRefreshKey((k) => k + 1);
     onChanged?.();
-  }, [withParams, creating, onChanged]);
+  }, [withParams, creating, onChanged, relatedDefs, cfgOf]);
 
   const submitNote = useCallback(async () => {
     if (!noteText.trim()) return;
@@ -227,7 +258,7 @@ export function ForgeRecordModal({
      foreign key that got us here is dropped because it holds the same parent on
      every row. The table shows six columns for width; the file carries every
      field the child entity declares, because a spreadsheet has no right edge. */
-  const exportChild = useCallback(async (def: { entity: EntityKey; foreignKey: string; title: string }) => {
+  const exportChild = useCallback(async (def: RelatedDef) => {
     const rcfg = cfgOf(def.entity);
     downloadCsv(
       csvFilename(`${title} ${def.title}`),
@@ -371,7 +402,7 @@ export function ForgeRecordModal({
                         record shows the two real fields it folds together, so
                         skipping it here is what keeps Start and End from being
                         printed twice. */}
-                    {cfg.fields.filter((f) => f.key !== 'needs_review' && f.type !== 'daterange').map((f) => {
+                    {cfg.fields.filter((f) => f.key !== 'needs_review' && f.type !== 'daterange' && f.inRecord !== false).map((f) => {
                       const href = linkFor(f, row[f.key]);
                       return (
                         <div key={f.key}>
@@ -379,7 +410,7 @@ export function ForgeRecordModal({
                           <dd className="mt-0.5 text-sm text-slate-800">
                             {href ? (
                               <Link to={href} className="font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
-                            ) : f.type === 'derived' ? (
+                            ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
                               <Pill tone={statusTone(row[f.key] as string)}>{humanizeValue(String(row[f.key]))}</Pill>
@@ -412,9 +443,14 @@ export function ForgeRecordModal({
                 const rows = related[def.entity] ?? [];
                 const rcfg = cfgOf(def.entity);
                 const cols = rcfg.fields.filter((f) => f.inList && f.key !== def.foreignKey).slice(0, 6);
+                const note = childNote && childNote.entity === def.entity ? childNote : null;
                 return (
                   <div key={def.entity}>
-                    <div className="mb-3 flex justify-end gap-2">
+                    <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+                      {/* A total for the tab (a volunteer's hours), said in a sentence. */}
+                      {def.summarize && (
+                        <p className="mr-auto text-sm text-slate-700">{def.summarize(rows)}</p>
+                      )}
                       <ForgeExportButton
                         subject={`these ${def.title.toLowerCase()}`}
                         disabled={rows.length === 0}
@@ -422,11 +458,30 @@ export function ForgeRecordModal({
                         onError={setError}
                       />
                       {canWrite && (
-                        <Button onClick={() => setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId } })}>
-                          New {rcfg.singular}
+                        <Button onClick={() => {
+                          setChildNote(null);
+                          setCreating({ entity: def.entity, initial: { [def.foreignKey]: recordId, ...(def.newDefaults?.() ?? {}) } });
+                        }}>
+                          {def.addLabel ?? `New ${rcfg.singular}`}
                         </Button>
                       )}
                     </div>
+                    {note && (
+                      <div className={`mb-3 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
+                        note.bad ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      }`}>
+                        <span>{note.text}</span>
+                        {note.undoId !== undefined && canWrite && (
+                          <button
+                            type="button"
+                            className="font-medium underline underline-offset-2"
+                            onClick={() => archiveChild(def, note.undoId as string | number, true)}
+                          >
+                            Undo
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {rows.length === 0 ? <EmptyState>No {def.title.toLowerCase()} recorded.</EmptyState> : (
                       /* The TABLE scrolls sideways, not the modal body. Without
                          this wrapper a six-column child table (610px natural)
@@ -449,12 +504,24 @@ export function ForgeRecordModal({
                                   <td key={f.key} className="whitespace-nowrap py-2 pr-4 text-slate-700">
                                     {f.type === 'lookup' && f.lookup?.includes('status') && r[f.key]
                                       ? <Pill tone={statusTone(r[f.key] as string)}>{humanizeValue(String(r[f.key]))}</Pill>
-                                      : cellValue(r, f)}
+                                      : f.type === 'choice' && r[f.key]
+                                        ? <Pill tone={resultTone(r[f.key])}>{cellValue(r, f)}</Pill>
+                                        /* A note is cut to its column, whole on hover; every other cell as it always was. */
+                                        : f.type === 'longtext'
+                                          ? <div className={`truncate ${f.maxW ?? 'max-w-[240px]'}`} title={cellValue(r, f)}>{cellValue(r, f)}</div>
+                                          : cellValue(r, f)}
                                   </td>
                                 ))}
                                 {canWrite && (
                                   <td className="whitespace-nowrap py-2 pr-2 text-right">
-                                    <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>
+                                    <span className="inline-flex gap-1.5">
+                                      <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>
+                                      {def.archive && (
+                                        <Button size="sm" variant="danger" onClick={() => archiveChild(def, r[rcfg.pk] as string | number, false)}>
+                                          Archive
+                                        </Button>
+                                      )}
+                                    </span>
                                   </td>
                                 )}
                               </tr>
