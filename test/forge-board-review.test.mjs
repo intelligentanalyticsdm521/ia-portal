@@ -159,6 +159,6 @@ test("Apply's problems about money already paid read as words, with what to do (
   assert.equal(problemLine(over), "A-20 for Robin Vale has $400.00 paid on it already, more than the $300.00 the board approved.");
   assert.equal(problemLine(declined), "A-21 for Robin Vale has $50.00 paid on it already, so it can't be marked “Never Approved”.");
   assert.deepEqual(problemsAdvice([over, declined]),
-    ["Record the board's decision again with an amount that covers what was paid, or archive a payment that was made in error, then apply again."]);
+    ["Archive a payment that was made in error, then apply again; or, if the board should decide again, archive this review and put the award on a new one."]);
   assert.deepEqual(problemsAdvice([]), []);
 });

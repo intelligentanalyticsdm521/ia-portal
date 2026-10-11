@@ -156,7 +156,7 @@ export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending 
     out.push('The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review.');
   }
   if (problems.some((p) => p.reason === 'paid_over' || p.reason === 'paid_declined')) {
-    out.push('Record the board\'s decision again with an amount that covers what was paid, or archive a payment that was made in error, then apply again.');
+    out.push('Archive a payment that was made in error, then apply again; or, if the board should decide again, archive this review and put the award on a new one.');
   }
   if (problems.some((p) => p.reason === 'undecided')) {
     out.push('Record the board\'s decision on it, or take it off this review.');
