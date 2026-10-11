@@ -79,3 +79,21 @@ test("the record's header buttons appear only once it has loaded, so Archive nev
   assert.match(modal, /headerActions=\{canWrite && row \? \(/);
   assert.doesNotMatch(modal, /\(!row \|\| !canEditRow \|\| canEditRow\(row\)\)/, "Edit is not offered before the record is there");
 });
+
+test("a tab whose feature was switched off since the page loaded is left out; the record still loads (11 Oct)", async () => {
+  const { relatedTabSwitchedOff, visibleRelated } = await import("../src/pages/forge/forgeRelated.ts");
+  const { ForgeApiError } = await import("../src/lib/forgeApi.ts");
+  assert.equal(relatedTabSwitchedOff(new ForgeApiError(409, "feature_off", { code: "feature_off", userMessage: "Payments on assistance are turned off ..." })), true);
+  for (const err of [new ForgeApiError(500, "boom"), new ForgeApiError(403, "not_permitted", { code: "not_permitted" }),
+    new ForgeApiError(409, "feature_off"), new Error("feature_off"), null]) {
+    assert.equal(relatedTabSwitchedOff(err), false, String(err?.message ?? err));
+  }
+  const defs = [{ entity: "services" }, { entity: "assistance_payments" }, { entity: "outcomes" }];
+  assert.deepEqual(visibleRelated(defs, new Set(["assistance_payments"])).map((d) => d.entity), ["services", "outcomes"]);
+  assert.deepEqual(visibleRelated(defs, new Set()), defs);
+  /* The modal asks each tab separately and draws the tabs from what is left. */
+  const src = readFileSync(path.resolve("src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(src, /\.catch\(\(err\) => \{\s*if \(relatedTabSwitchedOff\(err\)\) return \{ data: \[\] as Row\[\], off: true \};\s*throw err;/);
+  assert.match(src, /\.\.\.shownRelated\.map\(\(d\) => \(\{ key: d\.entity/);
+  assert.match(src, /\{shownRelated\.map\(\(def\) => \{/);
+});

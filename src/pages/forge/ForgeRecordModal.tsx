@@ -44,6 +44,7 @@ import { resultTone } from './forgePeople';
 import type { RelatedDef } from './forgeConfig';
 import { readCustomValues, reviewCandidates, showCustomValue } from './forgeCustomizeCore';
 import { ForgePersonMerge } from './ForgePersonMerge';
+import { relatedTabSwitchedOff, visibleRelated } from './forgeRelated';
 import { ForgeDocumentsTab } from './ForgeDocumentsTab';
 import { hasDocuments } from './forgeDocuments';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
@@ -121,6 +122,10 @@ export function ForgeRecordModal({
   const [childNote, setChildNote] = useState<{ entity: EntityKey; text: string; undoId?: string | number; bad?: boolean } | null>(null);
 
   const relatedDefs = useMemo(() => cfg.related ?? [], [cfg]);
+  /* Related tabs the API said are switched off since this page loaded: left
+     out, so the record and its other tabs still load (forgeRelated.ts). */
+  const [offRelated, setOffRelated] = useState<ReadonlySet<string>>(new Set());
+  const shownRelated = useMemo(() => visibleRelated(relatedDefs, offRelated), [relatedDefs, offRelated]);
 
   /* Another record (a merge lands on the kept one) starts from nothing, so it
      never shows the last record's details while it loads. */
@@ -152,14 +157,23 @@ export function ForgeRecordModal({
             data.push(...nxt.data);
           }
           return { ...first, data };
+        }).catch((err) => {
+          if (relatedTabSwitchedOff(err)) return { data: [] as Row[], off: true };
+          throw err;
         })),
     ])
       .then(([r, n, a, ...rest]) => {
         if (cancelled) return;
         setRow(r); setNotes(n); setActivity(a);
         const map: Record<string, Row[]> = {};
-        relatedDefs.forEach((def, i) => { map[def.entity] = (rest[i] as { data: Row[] })?.data ?? []; });
+        const off = new Set<string>();
+        relatedDefs.forEach((def, i) => {
+          const got = rest[i] as { data: Row[]; off?: boolean } | undefined;
+          if (got?.off) off.add(def.entity);
+          map[def.entity] = got?.data ?? [];
+        });
         setRelated(map);
+        setOffRelated(off);
       })
       .catch((err) => { if (!cancelled) setError(describeError(err, `this ${cfg.singular.toLowerCase()}`)); console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -288,7 +302,7 @@ export function ForgeRecordModal({
 
   const tabs = [
     { key: 'overview', label: 'Overview' },
-    ...relatedDefs.map((d) => ({ key: d.entity, label: `${d.title} (${(related[d.entity] ?? []).length})` })),
+    ...shownRelated.map((d) => ({ key: d.entity, label: `${d.title} (${(related[d.entity] ?? []).length})` })),
     ...(cfg.designations ? [{ key: 'designations', label: 'Funds' }] : []),
     ...(showDocuments ? [{ key: 'documents', label: docCount === null ? 'Documents' : `Documents (${docCount})` }] : []),
     { key: 'notes', label: `Notes (${notes.length})` },
@@ -469,7 +483,7 @@ export function ForgeRecordModal({
                 </>
               )}
 
-              {relatedDefs.map((def) => {
+              {shownRelated.map((def) => {
                 if (tab !== def.entity) return null;
                 const rows = related[def.entity] ?? [];
                 const rcfg = cfgOf(def.entity);
@@ -526,7 +540,7 @@ export function ForgeRecordModal({
                           <thead>
                             <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                               {cols.map((f) => <th key={f.key} className="whitespace-nowrap py-2 pr-4 font-semibold">{f.label}</th>)}
-                              {canWrite && <th className="py-2 pr-2 text-right font-semibold">Actions</th>}
+                              {(canWrite || rcfg.detailRoute) && <th className="py-2 pr-2 text-right font-semibold">Actions</th>}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -545,11 +559,20 @@ export function ForgeRecordModal({
                                           : cellValue(r, f)}
                                   </td>
                                 ))}
-                                {canWrite && (
+                                {(canWrite || rcfg.detailRoute) && (
                                   <td className="whitespace-nowrap py-2 pr-2 text-right">
                                     <span className="inline-flex gap-1.5">
-                                      <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>
-                                      {def.archive && (
+                                      {/* The record's own page, with its own tabs (an award's Payments,
+                                          Documents, History): the row and Edit only open the form
+                                          (found clicking, 11 Oct). Read-only people get it too. */}
+                                      {rcfg.detailRoute && (
+                                        <Link to={rcfg.detailRoute(r[rcfg.pk] as string | number)}
+                                          className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                                          Open
+                                        </Link>
+                                      )}
+                                      {canWrite && <Button size="sm" onClick={() => setEditingChild({ entity: def.entity, row: r })}>Edit</Button>}
+                                      {canWrite && def.archive && (
                                         <Button size="sm" variant="danger" onClick={() => archiveChild(def, r[rcfg.pk] as string | number, false)}>
                                           Archive
                                         </Button>
