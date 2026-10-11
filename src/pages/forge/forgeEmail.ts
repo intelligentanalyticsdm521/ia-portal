@@ -262,7 +262,9 @@ export const RUN_STALE_MINUTES = 10;
  * "Last run Oct 12, 2026 at 8:00 AM Central time: Sent to Avery Rasmussen."
  * A run in progress has no result yet: "Sending now (started …)." — and one
  * still in progress long after it started stopped part way, said so rather
- * than "null" (Wave 3 verifier).
+ * than "null" (Wave 3 verifier). A scheduled send that stopped is finished
+ * by HESTIA on its next check (forge-api lib/reportSchedules.js, 11 Oct);
+ * a Run now that stopped is not, so the person is told to press it again.
  */
 export function lastRunWords(
   last: { outcome?: ReportRunOutcome; summary: string | null; started_words: string; started_at?: string; trigger: 'schedule' | 'run_now' } | null,
@@ -273,7 +275,9 @@ export function lastRunWords(
     const started = last.started_at ? new Date(last.started_at).getTime() : NaN;
     const stale = Number.isFinite(started) && now.getTime() - started > RUN_STALE_MINUTES * 60_000;
     if (last.outcome === 'running' && !stale) return `Sending now (started ${last.started_words}).`;
-    return `A send started ${last.started_words} didn't finish, so some people on the list may not have had it.`;
+    return last.trigger === 'schedule'
+      ? `A send started ${last.started_words} stopped part way. HESTIA finishes it within a few minutes, sending only to the people it missed.`
+      : `A send started ${last.started_words} didn't finish, so some people on the list may not have had it. Press Run now to send it again.`;
   }
   return `${last.trigger === 'run_now' ? 'Last run by hand' : 'Last run'} ${last.started_words}: ${last.summary}`;
 }
