@@ -139,6 +139,8 @@ export function problemLine(p: BoardProblem, waitingWord = 'Pending Approval'): 
       return p.award_ref && p.now_client
         ? `${p.award_ref} was moved to another client (now ${p.now_client}) after going on this review.`
         : `${p.award} was moved to another client after going on this review.`;
+    case 'paid_over': return `${p.award} has ${dollars(p.paid)} paid on it already, more than the ${dollars(p.approved)} the board approved.`;
+    case 'paid_declined': return `${p.award} has ${dollars(p.paid)} paid on it already, so it can't be marked “Never Approved”.`;
     default: return `${p.award} changed after going on this review.`;
   }
 }
@@ -152,6 +154,9 @@ export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending 
   }
   if (problems.some((p) => p.reason === 'amount_changed' || p.reason === 'client_changed')) {
     out.push('The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review.');
+  }
+  if (problems.some((p) => p.reason === 'paid_over' || p.reason === 'paid_declined')) {
+    out.push('Record the board\'s decision again with an amount that covers what was paid, or archive a payment that was made in error, then apply again.');
   }
   if (problems.some((p) => p.reason === 'undecided')) {
     out.push('Record the board\'s decision on it, or take it off this review.');

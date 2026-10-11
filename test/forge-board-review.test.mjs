@@ -152,3 +152,13 @@ test("a review step clears the rows' saved messages from the stage before", () =
   const page = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeBoardReviewPage.tsx"), "utf8");
   assert.match(page, /setStepMsg\(\{ saved \}\);[\s\S]{0,200}?setRowMsg\(\{\}\);/);
 });
+
+test("Apply's problems about money already paid read as words, with what to do (11 Oct)", () => {
+  const over = { item_id: 1, award: "A-20 for Robin Vale", reason: "paid_over", paid: 400, approved: 300 };
+  const declined = { item_id: 2, award: "A-21 for Robin Vale", reason: "paid_declined", paid: 50 };
+  assert.equal(problemLine(over), "A-20 for Robin Vale has $400.00 paid on it already, more than the $300.00 the board approved.");
+  assert.equal(problemLine(declined), "A-21 for Robin Vale has $50.00 paid on it already, so it can't be marked “Never Approved”.");
+  assert.deepEqual(problemsAdvice([over, declined]),
+    ["Record the board's decision again with an amount that covers what was paid, or archive a payment that was made in error, then apply again."]);
+  assert.deepEqual(problemsAdvice([]), []);
+});

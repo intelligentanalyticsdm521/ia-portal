@@ -1136,7 +1136,7 @@ export interface BoardPlanLine {
 export interface BoardProblem {
   item_id: number;
   award: string;
-  reason: 'undecided' | 'archived' | 'status_changed' | 'amount_changed' | 'client_changed';
+  reason: 'undecided' | 'archived' | 'status_changed' | 'amount_changed' | 'client_changed' | 'paid_over' | 'paid_declined';
   current_status?: string | null;
   /** amount_changed: the amount when it went on the review, and now. */
   from?: number | null;
@@ -1144,6 +1144,9 @@ export interface BoardProblem {
   /** client_changed: the award's reference and the client it is with now (the old one is not named). */
   award_ref?: string | null;
   now_client?: string | null;
+  /** paid_over / paid_declined: what has been paid on the award, and the amount the board approved. */
+  paid?: number | null;
+  approved?: number | null;
 }
 
 export interface BoardReviewDetail {
