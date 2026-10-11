@@ -161,4 +161,12 @@ test("Apply's problems about money already paid read as words, with what to do (
   assert.deepEqual(problemsAdvice([over, declined]),
     ["Archive a payment that was made in error, then apply again; or, if the board should decide again, archive this review and put the award on a new one."]);
   assert.deepEqual(problemsAdvice([]), []);
+  /* Payments switched off: nobody is sent to archive a payment on a tab they cannot open (R12). */
+  const off = problemsAdvice([over], "Pending Approval", false);
+  assert.equal(off.length, 1);
+  assert.doesNotMatch(off[0], /^Archive a payment/);
+  assert.equal(off[0], "Payments on assistance are turned off, so a payment made in error can't be archived until an administrator turns them on under Customize; then archive it and apply again. If the board should decide again, archive this review and put the award on a new one.");
+  const page = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeBoardReviewPage.tsx"), "utf8");
+  assert.match(page, /const paymentsOn = !featuresLoaded \|\| featureOn\(features, 'assistance_payments'\);/);
+  assert.match(page, /problemsAdvice\(detail\.problems, words\.waiting, paymentsOn\)/);
 });

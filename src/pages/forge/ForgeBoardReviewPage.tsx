@@ -212,6 +212,9 @@ type DecisionDraft = { decision: BoardDecision | ''; amount: string; note: strin
 function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
   const { ready, withParams } = useForgeApi();
   const access = useForgeAccess();
+  /* Whether Payments is switched on: Apply's advice about a payment made in error depends on it (R12). */
+  const { features, loaded: featuresLoaded } = useForgeFeatures();
+  const paymentsOn = !featuresLoaded || featureOn(features, 'assistance_payments');
   const [detail, setDetail] = useState<BoardReviewDetail | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [stepMsg, setStepMsg] = useState<Msg | null>(null);
@@ -368,7 +371,8 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
               <ul className="mt-1 list-disc pl-5">
                 {detail.problems.map((p) => <li key={p.item_id}>{problemLine(p, words.waiting)}</li>)}
               </ul>
-              {problemsAdvice(detail.problems, words.waiting).map((line) => <p key={line} className="mt-1">{line}</p>)}
+              {problemsAdvice(detail.problems, words.waiting, paymentsOn)
+                .map((line) => <p key={line} className="mt-1">{line}</p>)}
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2">

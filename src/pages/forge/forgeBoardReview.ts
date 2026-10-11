@@ -145,8 +145,9 @@ export function problemLine(p: BoardProblem, waitingWord = 'Pending Approval'): 
   }
 }
 
-/** What to do about them, for the kinds of problem there are. */
-export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending Approval'): string[] {
+/** What to do about them, for the kinds of problem there are. With Payments
+    switched off nobody is sent to archive a payment they cannot reach (R12). */
+export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending Approval', paymentsOn = true): string[] {
   const out: string[] = [];
   const statusLike = problems.filter((p) => p.reason === 'status_changed' || p.reason === 'archived');
   if (statusLike.length) {
@@ -156,7 +157,9 @@ export function problemsAdvice(problems: BoardProblem[], waitingWord = 'Pending 
     out.push('The board decided on the award as it was: put it back as it was for this decision to apply, or put it on a new review.');
   }
   if (problems.some((p) => p.reason === 'paid_over' || p.reason === 'paid_declined')) {
-    out.push('Archive a payment that was made in error, then apply again; or, if the board should decide again, archive this review and put the award on a new one.');
+    out.push(paymentsOn
+      ? 'Archive a payment that was made in error, then apply again; or, if the board should decide again, archive this review and put the award on a new one.'
+      : "Payments on assistance are turned off, so a payment made in error can't be archived until an administrator turns them on under Customize; then archive it and apply again. If the board should decide again, archive this review and put the award on a new one.");
   }
   if (problems.some((p) => p.reason === 'undecided')) {
     out.push('Record the board\'s decision on it, or take it off this review.');
