@@ -357,7 +357,7 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
         )}
 
         <Card>
-          <p className="text-sm text-slate-700">{stageHelp(review.stage, words.waiting)}</p>
+          <p className="text-sm text-slate-700">{stageHelp(review.stage, words.waiting, Boolean(review.is_archived))}</p>
           {detail.hidden_items > 0 && (
             <p className="mt-2 text-sm text-slate-600">
               {detail.hidden_items} more {detail.hidden_items === 1 ? 'award on this review is' : 'awards on this review are'} for

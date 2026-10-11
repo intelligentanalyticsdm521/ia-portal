@@ -110,6 +110,13 @@ test("each stage, decision and count reads in plain words", () => {
   assert.match(stageHelp("open"), /A board member records a decision on each award/);
   assert.match(stageHelp("decided"), /Check what will change below, then apply/);
   assert.match(stageHelp("applied"), /each award's History says so/);
+  /* An archived review offers no step (found clicking 11 Oct). */
+  assert.equal(stageHelp("draft", "Pending Approval", true),
+    "Archived. Nothing on its awards changed, and they can go on another review. It is kept for the record.");
+  assert.doesNotMatch(stageHelp("open", "Pending Approval", true), /records a decision|Add the assistance/);
+  assert.match(stageHelp("applied", "Pending Approval", true), /^Archived\. The board's decisions it applied stay on the awards/);
+  const reviewPage = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeBoardReviewPage.tsx"), "utf8");
+  assert.match(reviewPage, /stageHelp\(review\.stage, words\.waiting, Boolean\(review\.is_archived\)\)/);
   assert.equal(decisionLine({ decision: "approved", amount_approved: 2000 }), "Approved, $2,000.00");
   assert.equal(decisionLine({ decision: "declined", amount_approved: null }), "Declined");
   assert.equal(decisionLine({ decision: null, amount_approved: null }), "No decision yet");

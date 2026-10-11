@@ -27,7 +27,14 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
 export const dollars = (v: number | null | undefined) => (v === null || v === undefined ? 'no amount' : USD.format(Number(v)));
 
 /** What happens at each stage, said at the top of a review. */
-export function stageHelp(stage: BoardStage, waitingWord = 'Pending Approval'): string {
+export function stageHelp(stage: BoardStage, waitingWord = 'Pending Approval', archived = false): string {
+  /* An archived review offers no step, so it never tells you to take one
+     (found clicking 11 Oct: an archived draft still said to add awards). */
+  if (archived) {
+    return stage === 'applied'
+      ? "Archived. The board's decisions it applied stay on the awards; the review is kept for the record."
+      : 'Archived. Nothing on its awards changed, and they can go on another review. It is kept for the record.';
+  }
   switch (stage) {
     case 'draft':
       return `A draft. Add the assistance marked “${waitingWord}” that the board should decide on, then open it for the board.`;
