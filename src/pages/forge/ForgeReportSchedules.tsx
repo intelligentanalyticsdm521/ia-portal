@@ -9,13 +9,18 @@
  * are the ones on the screen when the schedule is saved.
  *
  * Shown only while the organisation has "Scheduled report emails" on. Staff
- * and administrators make, run and stop schedules; board and read-only see
- * them. Buttons render only once the schedules have loaded. One notice per
- * action, beside the button pressed; the next action clears it.
+ * and administrators make, change, run and stop schedules; board and
+ * read-only see them. Buttons render only once the schedules have loaded.
+ * One notice per action, beside the button pressed; the next action clears it.
+ *
+ * Change (11 Oct) opens the same form in the schedule's own row, filled from
+ * it. It keeps the schedule's own filters unless "Use the filters on the
+ * screen now" is ticked; someone who can't get it any more is left off, and
+ * the form says who.
  */
 import { useCallback, useEffect, useState } from 'react';
 import {
-  createReportSchedule, getOrgSettings, listReportSchedules, runReportScheduleNow, stopReportSchedule,
+  createReportSchedule, getOrgSettings, listReportSchedules, runReportScheduleNow, stopReportSchedule, updateReportSchedule,
   type ReportSchedule,
 } from '../../lib/forgeApi';
 import { Button, Card, EmptyState } from './ForgeLayout';
@@ -24,8 +29,8 @@ import { memberLabel, writeAllowed } from './forgeAccess';
 import { featureOn, useForgeFeatures } from './forgeFeatures';
 import {
   CADENCE_CHOICES, FORMAT_CHOICES, HOUR_CHOICES, MONTH_DAY_CHOICES, WEEKDAYS, checkScheduleForm, describeScheduleForm,
-  emptyScheduleForm, lastRunWords, recipientChoices, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords, scheduleSavedNotice,
-  stoppedNotice, type Notice, type ScheduleForm,
+  droppedWords, emptyScheduleForm, lastRunWords, recipientChoices, recipientsWords, runNowNotice, sameFilters, scheduleBody,
+  scheduleChangedNotice, scheduleFiltersWords, scheduleFormFrom, scheduleSavedNotice, stoppedNotice, type Notice, type ScheduleForm,
 } from './forgeEmail';
 
 type Place = 'form' | 'card' | number;
@@ -57,6 +62,11 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
   const [loadError, setLoadError] = useState<string | null>(null);
   const [clock, setClock] = useState<{ tz: string | null; fiscal: number }>({ tz: null, fiscal: 1 });
   const [form, setForm] = useState<ScheduleForm | null>(null);
+  /* The schedule being changed (null: a new one), who a change takes off,
+     and whether it takes the filters on the screen now. */
+  const [editing, setEditing] = useState<ReportSchedule | null>(null);
+  const [dropped, setDropped] = useState<string[]>([]);
+  const [useScreenFilters, setUseScreenFilters] = useState(false);
   const [busy, setBusy] = useState<Place | null>(null);
   const [stopping, setStopping] = useState<number | null>(null);
   /* "Yes, stop it" appears where "Stop" was, so a double-click on Stop would
@@ -73,7 +83,9 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
   const [reload, setReload] = useState(0);
 
   /* A different report is a different list: close the form, clear the notice. */
-  useEffect(() => { setForm(null); setNotice(null); setStopping(null); setLoaded(false); }, [reportKey]);
+  useEffect(() => { setForm(null); setEditing(null); setNotice(null); setStopping(null); setLoaded(false); }, [reportKey]);
+
+  const closeForm = () => { setForm(null); setEditing(null); setDropped([]); setUseScreenFilters(false); };
 
   useEffect(() => {
     if (!ready || !on) return;
@@ -98,9 +110,17 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
     if (problem) { setNotice({ place: 'form', notice: { text: problem.message, tone: 'error' } }); return; }
     setBusy('form');
     try {
-      const r = await withParams((p) => createReportSchedule(p, scheduleBody(reportKey, filters, form)));
-      setForm(null);
-      setNotice({ place: 'card', notice: scheduleSavedNotice(r) });
+      if (editing) {
+        const kept = useScreenFilters ? filters : editing.filters;
+        const r = await withParams((p) => updateReportSchedule(p, editing.report_schedule_id, scheduleBody(reportKey, kept, form)));
+        const id = editing.report_schedule_id;
+        setForm(null); setEditing(null); setDropped([]); setUseScreenFilters(false);
+        setNotice({ place: id, notice: scheduleChangedNotice(r) });
+      } else {
+        const r = await withParams((p) => createReportSchedule(p, scheduleBody(reportKey, filters, form)));
+        setForm(null);
+        setNotice({ place: 'card', notice: scheduleSavedNotice(r) });
+      }
       setReload((k) => k + 1);
     } catch (err) {
       setNotice({ place: 'form', notice: { text: describeError(err, 'this schedule'), tone: 'error' } });
@@ -108,7 +128,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
     } finally {
       setBusy(null);
     }
-  }, [withParams, form, reportKey, filters]);
+  }, [withParams, form, editing, useScreenFilters, reportKey, filters]);
 
   const runNow = useCallback(async (id: number) => {
     setNotice(null);
@@ -144,6 +164,80 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
 
   if (!on) return null;
 
+  const scheduleForm = () => (form ? (
+    <div className={`${editing ? 'mt-3' : 'mb-4'} rounded-lg border border-slate-200 p-4`}>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-medium text-slate-600">
+          <span className="mb-1 block">Send it as</span>
+          <select className={select} value={form.file_format} onChange={(e) => set('file_format', e.target.value as ScheduleForm['file_format'])}>
+            {FORMAT_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-slate-600">
+          <span className="mb-1 block">How often</span>
+          <select className={select} value={form.cadence} onChange={(e) => set('cadence', e.target.value as ScheduleForm['cadence'])}>
+            {CADENCE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </label>
+        {form.cadence === 'weekly' ? (
+          <label className="text-xs font-medium text-slate-600">
+            <span className="mb-1 block">On</span>
+            <select className={select} value={form.day_of_week} onChange={(e) => set('day_of_week', Number(e.target.value))}>
+              {WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+            </select>
+          </label>
+        ) : (
+          <label className="text-xs font-medium text-slate-600">
+            <span className="mb-1 block">On the</span>
+            <select className={select} value={form.day_of_month} onChange={(e) => set('day_of_month', Number(e.target.value))}>
+              {MONTH_DAY_CHOICES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="text-xs font-medium text-slate-600">
+          <span className="mb-1 block">At</span>
+          <select className={select} value={form.send_hour === '' ? '' : String(form.send_hour)}
+            onChange={(e) => set('send_hour', e.target.value === '' ? '' : Number(e.target.value))}>
+            {HOUR_CHOICES.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="mt-3 text-sm text-slate-700">
+        {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(editing && !useScreenFilters ? editing.filters : filters)}
+      </p>
+      {editing && !sameFilters(editing.filters, filters) && (
+        <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={useScreenFilters} onChange={(e) => setUseScreenFilters(e.target.checked)} />
+          Use the filters on the screen now ({filterWords(filters)})
+        </label>
+      )}
+      {editing && droppedWords(dropped) && <p className="mt-2 text-xs text-amber-700">{droppedWords(dropped)}</p>}
+      <fieldset className="mt-3">
+        <legend className="mb-1 text-xs font-medium text-slate-600">Who gets it</legend>
+        {membersError ? <p role="alert" className="text-xs text-red-600">{membersError}</p>
+          : !membersLoaded ? <p className="text-xs text-slate-500">Loading the people in your organisation…</p>
+            : (
+              <div className="grid gap-1 sm:grid-cols-2">
+                {recipientChoices(members).map((m) => (
+                  <label key={m.user_id} className="flex items-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" checked={form.recipients.includes(m.user_id)} onChange={() => toggleRecipient(m.user_id)} />
+                    {memberLabel(m)}
+                  </label>
+                ))}
+              </div>
+            )}
+      </fieldset>
+      <div className="mt-4 flex items-center gap-2">
+        <Button variant="primary" onClick={save} disabled={busy === 'form'}>
+          {busy === 'form' ? 'Saving…' : editing ? 'Save changes' : 'Save schedule'}
+        </Button>
+        <Button onClick={() => { closeForm(); setNotice(null); }} disabled={busy === 'form'}>Cancel</Button>
+      </div>
+      <NoticeLine place="form" />
+    </div>
+  ) : null);
+
+
   const set = <K extends keyof ScheduleForm>(k: K, v: ScheduleForm[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const toggleRecipient = (id: string) => setForm((f) => {
     if (!f) return f;
@@ -158,7 +252,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
     <Card
       title="Scheduled emails"
       action={loaded && canWrite && !form ? (
-        <Button onClick={() => { setNotice(null); setStopping(null); setForm(emptyScheduleForm()); }}>Email this report on a schedule</Button>
+        <Button onClick={() => { setNotice(null); setStopping(null); setEditing(null); setForm(emptyScheduleForm()); }}>Email this report on a schedule</Button>
       ) : undefined}
     >
       <p className="mb-3 text-xs text-slate-500">
@@ -166,69 +260,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
       </p>
       <NoticeLine place="card" />
 
-      {form && (
-        <div className="mb-4 rounded-lg border border-slate-200 p-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-medium text-slate-600">
-              <span className="mb-1 block">Send it as</span>
-              <select className={select} value={form.file_format} onChange={(e) => set('file_format', e.target.value as ScheduleForm['file_format'])}>
-                {FORMAT_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-slate-600">
-              <span className="mb-1 block">How often</span>
-              <select className={select} value={form.cadence} onChange={(e) => set('cadence', e.target.value as ScheduleForm['cadence'])}>
-                {CADENCE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </label>
-            {form.cadence === 'weekly' ? (
-              <label className="text-xs font-medium text-slate-600">
-                <span className="mb-1 block">On</span>
-                <select className={select} value={form.day_of_week} onChange={(e) => set('day_of_week', Number(e.target.value))}>
-                  {WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
-                </select>
-              </label>
-            ) : (
-              <label className="text-xs font-medium text-slate-600">
-                <span className="mb-1 block">On the</span>
-                <select className={select} value={form.day_of_month} onChange={(e) => set('day_of_month', Number(e.target.value))}>
-                  {MONTH_DAY_CHOICES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-                </select>
-              </label>
-            )}
-            <label className="text-xs font-medium text-slate-600">
-              <span className="mb-1 block">At</span>
-              <select className={select} value={form.send_hour === '' ? '' : String(form.send_hour)}
-                onChange={(e) => set('send_hour', e.target.value === '' ? '' : Number(e.target.value))}>
-                {HOUR_CHOICES.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
-              </select>
-            </label>
-          </div>
-          <p className="mt-3 text-sm text-slate-700">
-            {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(filters)}
-          </p>
-          <fieldset className="mt-3">
-            <legend className="mb-1 text-xs font-medium text-slate-600">Who gets it</legend>
-            {membersError ? <p role="alert" className="text-xs text-red-600">{membersError}</p>
-              : !membersLoaded ? <p className="text-xs text-slate-500">Loading the people in your organisation…</p>
-                : (
-                  <div className="grid gap-1 sm:grid-cols-2">
-                    {recipientChoices(members).map((m) => (
-                      <label key={m.user_id} className="flex items-center gap-2 text-sm text-slate-700">
-                        <input type="checkbox" checked={form.recipients.includes(m.user_id)} onChange={() => toggleRecipient(m.user_id)} />
-                        {memberLabel(m)}
-                      </label>
-                    ))}
-                  </div>
-                )}
-          </fieldset>
-          <div className="mt-4 flex items-center gap-2">
-            <Button variant="primary" onClick={save} disabled={busy === 'form'}>{busy === 'form' ? 'Saving…' : 'Save schedule'}</Button>
-            <Button onClick={() => { setForm(null); setNotice(null); }} disabled={busy === 'form'}>Cancel</Button>
-          </div>
-          <NoticeLine place="form" />
-        </div>
-      )}
+      {form && !editing && scheduleForm()}
 
       {loadError ? (
         <p role="alert" className="text-sm text-red-600">{loadError}</p>
@@ -249,7 +281,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
                   <div className="text-xs text-slate-500">{filterWords(s.filters)}</div>
                   <div className="text-xs text-slate-500">{s.next_run_words ? `Next: ${s.next_run_words}.` : ''} {lastRunWords(s.last_run)}</div>
                 </div>
-                {canWrite && (
+                {canWrite && editing?.report_schedule_id !== s.report_schedule_id && (
                   <div className="flex items-center gap-2">
                     {stopping === s.report_schedule_id ? (
                       <>
@@ -262,12 +294,19 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
                         <Button size="sm" onClick={() => runNow(s.report_schedule_id)} disabled={busy !== null}>
                           {busy === s.report_schedule_id ? 'Sending…' : 'Run now'}
                         </Button>
+                        <Button size="sm" disabled={busy !== null || form !== null || !membersLoaded}
+                          onClick={() => {
+                            const from = scheduleFormFrom(s, members);
+                            setNotice(null); setStopping(null);
+                            setEditing(s); setDropped(from.dropped); setUseScreenFilters(false); setForm(from.form);
+                          }}>Change</Button>
                         <Button size="sm" variant="danger" onClick={() => { setNotice(null); setStopping(s.report_schedule_id); }} disabled={busy !== null}>Stop</Button>
                       </>
                     )}
                   </div>
                 )}
               </div>
+              {editing?.report_schedule_id === s.report_schedule_id && scheduleForm()}
               <NoticeLine place={s.report_schedule_id} />
             </li>
           ))}

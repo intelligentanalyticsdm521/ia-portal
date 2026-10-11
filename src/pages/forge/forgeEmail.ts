@@ -249,6 +249,50 @@ export function scheduleFiltersWords(filters: Record<string, string>, label: (k:
 export const scheduleSavedNotice = (r: { next_run_words: string }): Notice =>
   ({ text: `Saved. The first email goes ${r.next_run_words}.`, tone: 'ok' });
 
+export const scheduleChangedNotice = (r: { next_run_words: string }): Notice =>
+  ({ text: `Saved. The next email goes ${r.next_run_words}.`, tone: 'ok' });
+
+/**
+ * A saved schedule in the form, to change it (11 Oct; until then a schedule
+ * could only be stopped and made again). Each recipient is ticked as the
+ * member list spells their id. Someone no longer in the organisation, or
+ * whose HESTIA access is off, can't be kept (the API refuses them), so they
+ * are left off and `dropped` names them for the form to say.
+ */
+export function scheduleFormFrom(
+  s: { file_format: ScheduleFormat; cadence: ScheduleCadence; day_of_week: number | null; day_of_month: number | null; send_hour: number;
+    recipients: Array<{ user_id: string; name: string | null; still_member: boolean; hestia_access?: boolean }> },
+  members: Array<{ user_id: string }>,
+): { form: ScheduleForm; dropped: string[] } {
+  const idOf = new Map(members.map((m) => [String(m.user_id).toUpperCase(), m.user_id]));
+  const keep = s.recipients.filter((r) => r.still_member && r.hestia_access !== false && idOf.has(String(r.user_id).toUpperCase()));
+  const dropped = s.recipients.filter((r) => !keep.includes(r)).map((r) => r.name || 'someone no longer in your organisation');
+  return {
+    form: {
+      file_format: s.file_format,
+      cadence: s.cadence,
+      day_of_week: s.day_of_week ?? 1,
+      day_of_month: s.day_of_month ?? 1,
+      send_hour: s.send_hour,
+      recipients: keep.map((r) => idOf.get(String(r.user_id).toUpperCase()) as string),
+    },
+    dropped,
+  };
+}
+
+/** What the form says about people a change takes off the list. */
+export function droppedWords(names: string[]): string | null {
+  if (!names.length) return null;
+  return `${joinAnd(names)} can't get it any more (no longer in your organisation, or their HESTIA access is off), so saving takes them off this schedule.`;
+}
+
+/** Do two sets of filters say the same thing (blanks ignored)? */
+export function sameFilters(a: Record<string, string>, b: Record<string, string>): boolean {
+  const kept = (f: Record<string, string>) => Object.entries(f ?? {}).filter(([, v]) => String(v ?? '').trim() !== '')
+    .map(([k, v]) => `${k}=${String(v).trim()}`).sort().join('&');
+  return kept(a) === kept(b);
+}
+
 export function runNowNotice(r: { outcome: ReportRunOutcome; summary: string }): Notice {
   return { text: r.summary, tone: r.outcome === 'sent' ? 'ok' : r.outcome === 'partly_sent' ? 'warn' : 'error' };
 }

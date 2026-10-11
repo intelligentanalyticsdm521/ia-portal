@@ -18,6 +18,7 @@ import {
   checkScheduleForm, describeScheduleForm, discardNotice, emptyScheduleForm, hourWords, issueNotice, keepChecked,
   lastRunWords, ordinal, queueButtons, queuedNotice, recipientChoices, recipientsWords, runNowNotice, scheduleBody, scheduleFiltersWords,
   scheduleSavedNotice, sendNotice, zoneWords,
+  droppedWords, sameFilters, scheduleChangedNotice, scheduleFormFrom,
 } from "../src/pages/forge/forgeEmail.ts";
 import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
 import { OFF_MEANS, featureSavedNotice } from "../src/pages/forge/forgeFeatureWords.ts";
@@ -143,6 +144,32 @@ test("each schedule's notices and lines are words", () => {
     "Avery Rasmussen and someone no longer in your organisation (skipped)");
   assert.equal(scheduleFiltersWords({ calendarYear: "2026", status: "" }, (k) => (k === "calendarYear" ? "Year" : k)), "With the filters: Year 2026");
   assert.equal(scheduleFiltersWords({}, (k) => k), "No filters: every row.");
+});
+
+test("Change fills the form from the schedule, ticks each person as the member list spells them, and says who it leaves off", () => {
+  const schedule = {
+    file_format: "pdf", cadence: "weekly", day_of_week: 3, day_of_month: null, send_hour: 17,
+    recipients: [
+      { user_id: "AAAAAAAA-0000-0000-0000-000000000001", name: "Avery Rasmussen", still_member: true, hestia_access: true },
+      { user_id: "BBBBBBBB-0000-0000-0000-000000000002", name: "Hayden Thorne", still_member: true, hestia_access: false },
+      { user_id: "CCCCCCCC-0000-0000-0000-000000000003", name: null, still_member: false },
+    ],
+  };
+  const members = [{ user_id: "aaaaaaaa-0000-0000-0000-000000000001" }, { user_id: "bbbbbbbb-0000-0000-0000-000000000002" }];
+  const { form, dropped } = scheduleFormFrom(schedule, members);
+  assert.deepEqual(form, { file_format: "pdf", cadence: "weekly", day_of_week: 3, day_of_month: 1, send_hour: 17,
+    recipients: ["aaaaaaaa-0000-0000-0000-000000000001"] }, "the member list's own spelling, so the tick shows");
+  assert.deepEqual(dropped, ["Hayden Thorne", "someone no longer in your organisation"]);
+  assert.equal(droppedWords(dropped),
+    "Hayden Thorne and someone no longer in your organisation can't get it any more (no longer in your organisation, or their HESTIA access is off), so saving takes them off this schedule.");
+  assert.equal(droppedWords([]), null, "nobody left off: no line");
+  const monthly = scheduleFormFrom({ ...schedule, cadence: "monthly", day_of_week: null, day_of_month: 15 }, members).form;
+  assert.deepEqual([monthly.day_of_week, monthly.day_of_month], [1, 15]);
+  assert.equal(scheduleChangedNotice({ next_run_words: "Oct 14, 2026 at 5:00 PM Central time" }).text,
+    "Saved. The next email goes Oct 14, 2026 at 5:00 PM Central time.");
+  assert.ok(sameFilters({ calendarYear: "2026", status: "" }, { calendarYear: "2026" }), "a blank filter is no filter");
+  assert.ok(!sameFilters({ calendarYear: "2026" }, { calendarYear: "2025" }));
+  assert.ok(!sameFilters({}, { status: "Active" }));
 });
 
 const act = (action, field_name = null, old_value = null, new_value = null) => ({ action, field_name, old_value, new_value });

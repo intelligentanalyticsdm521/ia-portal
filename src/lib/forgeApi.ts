@@ -1325,6 +1325,12 @@ export const createReportSchedule = (p: ForgeParams, body: ReportScheduleInput) 
     p, '/forge/report-schedules', { method: 'POST', body },
   ).then((r) => r.data);
 
+/** Change a schedule: the same checks as a new one; the next send is worked out again. */
+export const updateReportSchedule = (p: ForgeParams, id: number, body: ReportScheduleInput) =>
+  request<{ data: { report_schedule_id: number; next_run_at: string; next_run_words: string; when_words: string } }>(
+    p, `/forge/report-schedules/${id}`, { method: 'PUT', body },
+  ).then((r) => r.data);
+
 export const stopReportSchedule = (p: ForgeParams, id: number) =>
   request<{ data: { stopped: boolean } }>(p, `/forge/report-schedules/${id}`, { method: 'DELETE' }).then((r) => r.data);
 
