@@ -206,9 +206,10 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
         {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(editing && !useScreenFilters ? editing.filters : filters)}
       </p>
       {editing && !sameFilters(editing.filters, filters) && (
-        <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
-          <input type="checkbox" checked={useScreenFilters} onChange={(e) => setUseScreenFilters(e.target.checked)} />
-          Use the filters on the screen now ({filterWords(filters)})
+        <label className="mt-2 flex items-start gap-2 text-sm text-slate-700">
+          <input type="checkbox" className="mt-1" checked={useScreenFilters} onChange={(e) => setUseScreenFilters(e.target.checked)} />
+          {/* The sentence above says which filters it will use. */}
+          Use the filters on the screen now instead
         </label>
       )}
       {editing && droppedWords(dropped) && <p className="mt-2 text-xs text-amber-700">{droppedWords(dropped)}</p>}
