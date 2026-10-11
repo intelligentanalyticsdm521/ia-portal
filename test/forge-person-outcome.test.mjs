@@ -59,6 +59,14 @@ test("the new record opens with the sentence; an edit shows its own", () => {
   assert.match(modal, /\{editNote \?\? notice\}/);
 });
 
+test("an edit made from the list's Edit button says what happened to the person too (found clicking 11 Oct)", () => {
+  const page = read("src/pages/forge/ForgeEntityPage.tsx");
+  /* The update's answer is read, not thrown away, and a sentence opens the record with it. */
+  assert.match(page, /const r = await updateEntityRow\(p, entity, id, values\);/);
+  assert.match(page, /if \(said\) \{ setPersonNote\(\{ id: String\(id\), text: said \}\); return id; \}/);
+  assert.doesNotMatch(page, /if \(id\) \{ await updateEntityRow\(p, entity, id, values\); return null; \}/);
+});
+
 test("the review banner never claims a record came from the migration", () => {
   const modal = read("src/pages/forge/ForgeRecordModal.tsx");
   const banner = modal.slice(modal.indexOf("This record needs review"));

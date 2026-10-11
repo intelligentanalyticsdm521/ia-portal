@@ -253,7 +253,16 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
        The id comes back from the POST, so open that record: it confirms the save,
        shows what was stored, and lands you where you would go next anyway. */
     const created = await withParams(async (p) => {
-      if (id) { await updateEntityRow(p, entity, id, values); return null; }
+      if (id) {
+        const r = await updateEntityRow(p, entity, id, values);
+        /* An edit whose email or phone could not be copied to the person says
+           so, as the record's own Edit does: from the list the sentence was
+           dropped and the person was flagged without a word (found clicking,
+           11 Oct). The record opens with it; a clean edit just closes. */
+        const said = personOutcomeNotice(r?.person, cfg.singular.toLowerCase());
+        if (said) { setPersonNote({ id: String(id), text: said }); return id; }
+        return null;
+      }
       const r = await createEntityRow(p, entity, values);
       const newId = r?.data?.[cfg.pk] ?? null;
       const said = personOutcomeNotice(r?.person, cfg.singular.toLowerCase());
