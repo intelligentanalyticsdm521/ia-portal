@@ -693,11 +693,11 @@ export function ForgeRecordModal({
           personName={String(row.full_name ?? '')}
           initialOtherId={merging.otherId}
           onClose={() => setMerging(null)}
-          onMerged={(keptId) => {
+          onMerged={(keptId, said) => {
             setMerging(null);
             onChanged?.();
             if (keptId !== Number(recordId)) onOpenRecord?.(keptId);
-            else setRefreshKey((k) => k + 1);
+            else { setSaved(said); setRefreshKey((k) => k + 1); }
           }}
         />
       )}

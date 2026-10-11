@@ -201,6 +201,15 @@ export function mergeSummary(plan: MergePlan): { moves: string[]; stays: string[
   return { moves, stays, fills, headline };
 }
 
+/** What the kept record says once the merge is done: it used to just refresh,
+    and "did that work?" was left to the History tab (found clicking 11 Oct). */
+export function mergedNotice(plan: MergePlan): string {
+  const archived = `${plan.merge.name} (#${plan.merge.id}) is archived`;
+  return plan.total_moving > 0 || plan.fills.length
+    ? `Merged. ${archived}, and what was on it is now on this record; its History lists what moved.`
+    : `Merged. ${archived}; nothing on it needed to move.`;
+}
+
 /** The people a flagged record says it might be — what a "merge with…" button offers. */
 export function reviewCandidates(json: unknown, selfId: number): Array<{ id: number; name: string }> {
   let list: unknown = null;

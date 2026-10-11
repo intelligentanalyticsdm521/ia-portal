@@ -19,7 +19,7 @@ import path from "node:path";
 import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 import {
   overridesFromServer, namesFor, relabelConfig, relabelField, relabelTitle, navLabelFor,
-  readCustomValues, customPayload, missingRequired, showCustomValue, mergeSummary,
+  readCustomValues, customPayload, missingRequired, showCustomValue, mergeSummary, mergedNotice,
   reviewCandidates, refusalText, usedOnWords, moveItem, suggestPlural,
 } from "../src/pages/forge/forgeCustomizeCore.ts";
 import { describeError } from "../src/pages/forge/forgeErrors.ts";
@@ -196,6 +196,17 @@ test("the merge preview reads as sentences, ids beside names that are the same",
   assert.deepEqual(s.fills, ["Email will be filled in: jane@example.test."]);
   const none = mergeSummary({ ...PLAN, groups: [], fills: [], total_moving: 0 });
   assert.match(none.headline, /^Nothing on Jane Doe \(#42\) needs to move\. Merging will archive it\.$/);
+});
+
+test("after a merge the kept record says it is done (found clicking 11 Oct: it only refreshed)", () => {
+  assert.equal(mergedNotice(PLAN),
+    "Merged. Jane Doe (#42) is archived, and what was on it is now on this record; its History lists what moved.");
+  assert.equal(mergedNotice({ ...PLAN, groups: [], fills: [], total_moving: 0 }),
+    "Merged. Jane Doe (#42) is archived; nothing on it needed to move.");
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /else \{ setSaved\(said\); setRefreshKey\(\(k\) => k \+ 1\); \}/);
+  const merge = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgePersonMerge.tsx"), "utf8");
+  assert.match(merge, /onMerged\(r\.keep\.id, mergedNotice\(plan\)\)/);
 });
 
 test("a flagged person's 'who this might be' becomes merge buttons — never itself, never twice", () => {

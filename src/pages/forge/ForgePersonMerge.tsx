@@ -20,7 +20,7 @@ import { mergePeople, previewPersonMerge, type MergePlan } from '../../lib/forge
 import { Button } from './ForgeLayout';
 import { ForgeEntityPicker } from './ForgeEntityPicker';
 import { useForgeLabels } from './forgeCustomize';
-import { mergeSummary } from './forgeCustomizeCore';
+import { mergedNotice, mergeSummary } from './forgeCustomizeCore';
 import { describeError, useForgeApi } from './useForge';
 
 export function ForgePersonMerge({
@@ -32,7 +32,8 @@ export function ForgePersonMerge({
   initialOtherId?: number;
   onClose: () => void;
   /** The id of the record that was kept. */
-  onMerged: (keptId: number) => void;
+  /** keptId: the record kept; said: the sentence it shows (mergedNotice). */
+  onMerged: (keptId: number, said: string) => void;
 }) {
   const { withParams } = useForgeApi();
   const { names } = useForgeLabels();
@@ -62,7 +63,7 @@ export function ForgePersonMerge({
     setBusy(true); setErr(null);
     try {
       const r = await withParams((p) => mergePeople(p, plan.keep.id, plan.merge.id, plan.token));
-      onMerged(r.keep.id);
+      onMerged(r.keep.id, mergedNotice(plan));
     } catch (e) {
       setErr(describeError(e, 'this merge'));
       console.error(e);
