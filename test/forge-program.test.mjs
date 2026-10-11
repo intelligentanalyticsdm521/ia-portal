@@ -316,6 +316,18 @@ test("a scheduled program report keeps only the filters moved off their defaults
     + "The others start where the report starts them, on the day each email is made.");
   assert.doesNotMatch(words, /fiscal_year|2025-01-01|undefined|null/, "words, never a stored code or date");
 
+  /* An older report's donor no longer among its choices (no rows now) reads by
+     the name the API read from the record, never its number (found clicking 11 Oct). */
+  const donorDefs = [{ key: "personId", label: "Donor", type: "choice", default: null,
+    choices: [{ value: "", label: "Any" }, { value: "20613", label: "Wren Mergetest" }] }];
+  assert.equal(programScheduleFiltersWords(donorDefs, { personId: "20613" }, { personId: "Wren Mergetest" }).split(".")[0],
+    "With the filters: Donor Wren Mergetest");
+  const gone = programScheduleFiltersWords(donorDefs, { personId: "23328" }, { personId: "Rclick Ninedonor" });
+  assert.match(gone, /^With the filters: Donor Rclick Ninedonor\./);
+  assert.doesNotMatch(gone, /23328/);
+  const page = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeReportSchedules.tsx"), "utf8");
+  assert.match(page, /filterWords\(s\.filters, s\.filter_names\)/, "the card passes the names");
+
   /* An older report describes no filters: every filter on the screen is kept, as before. */
   assert.deepEqual(scheduleFilters(undefined, { stage: "received" }), { stage: "received" });
 });

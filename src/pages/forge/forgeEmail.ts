@@ -240,10 +240,12 @@ export function scheduleBody(reportKey: string, filters: Record<string, string>,
   };
 }
 
-/** "Filters: Year 2026 · Status Active", or that it sends every row. */
-export function scheduleFiltersWords(filters: Record<string, string>, label: (k: string) => string): string {
+/** "Filters: Year 2026 · Status Active", or that it sends every row. A
+    donor, campaign or fund reads by the name the API read from the record. */
+export function scheduleFiltersWords(filters: Record<string, string>, label: (k: string) => string,
+  names: Record<string, string> = {}): string {
   const kept = Object.entries(filters).filter(([, v]) => String(v ?? '').trim() !== '');
-  return kept.length ? `With the filters: ${kept.map(([k, v]) => `${label(k)} ${v}`).join(' · ')}` : 'No filters: every row.';
+  return kept.length ? `With the filters: ${kept.map(([k, v]) => `${label(k)} ${names[k] ?? v}`).join(' · ')}` : 'No filters: every row.';
 }
 
 export const scheduleSavedNotice = (r: { next_run_words: string }): Notice =>

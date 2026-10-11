@@ -1305,6 +1305,8 @@ export interface ReportScheduleInput {
 export interface ReportSchedule extends Omit<ReportScheduleInput, 'recipients'> {
   report_schedule_id: number;
   report_title: string | null;
+  /** A donor, campaign or fund filter by name ({ personId: 'Ada Fernsby' }), read from the record. */
+  filter_names?: Record<string, string>;
   time_zone: string;
   time_zone_words: string;
   /** "Every Monday at 8 AM Central time". */

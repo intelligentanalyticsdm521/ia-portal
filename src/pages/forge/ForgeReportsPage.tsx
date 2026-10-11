@@ -241,7 +241,7 @@ export function ForgeReportsPage() {
      integration: stream E's schedules, stream P's filters). */
   const kept = useMemo(() => scheduleFilters(defs, filters), [defs, filters]);
   const describeKept = useMemo(
-    () => (defs?.length ? (f: Record<string, string>) => programScheduleFiltersWords(defs, f) : undefined), [defs]);
+    () => (defs?.length ? (f: Record<string, string>, names?: Record<string, string>) => programScheduleFiltersWords(defs, f, names) : undefined), [defs]);
 
   return (
     <ForgeLayout

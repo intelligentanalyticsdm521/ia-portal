@@ -283,13 +283,16 @@ export function scheduleFilters(
  * by their labels and values ("Count by Quarter · From Jan 1, 2025"), and that
  * the rest start where the report starts them on the day each email is made.
  */
-export function programScheduleFiltersWords(defs: ReportFilterDef[], kept: Record<string, string>): string {
+export function programScheduleFiltersWords(defs: ReportFilterDef[], kept: Record<string, string>,
+  names: Record<string, string> = {}): string {
   const words = Object.entries(kept ?? {})
     .filter(([, v]) => String(v ?? '').trim() !== '')
     .map(([k, v]) => {
       const d = defs.find((x) => x.key === k);
       if (!d) return null;
-      const value = d.type === 'choice' ? (d.choices?.find((c) => String(c.value) === String(v))?.label ?? String(v))
+      /* A donor no longer among the report's choices (no rows now) reads by
+         the name the API read from the record, never by its number. */
+      const value = d.type === 'choice' ? (d.choices?.find((c) => String(c.value) === String(v))?.label ?? names[k] ?? String(v))
         : d.type === 'date' ? (dayText(v) || String(v))
           : String(v);
       return `${d.label} ${value}`;

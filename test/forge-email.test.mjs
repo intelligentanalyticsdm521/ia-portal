@@ -144,6 +144,8 @@ test("each schedule's notices and lines are words", () => {
     "Avery Rasmussen and someone no longer in your organisation (skipped)");
   assert.equal(scheduleFiltersWords({ calendarYear: "2026", status: "" }, (k) => (k === "calendarYear" ? "Year" : k)), "With the filters: Year 2026");
   assert.equal(scheduleFiltersWords({}, (k) => k), "No filters: every row.");
+  /* A donor reads by the name the API read from the record (found clicking 11 Oct: "Donor 23328"). */
+  assert.equal(scheduleFiltersWords({ personId: "23328" }, () => "Donor", { personId: "Rclick Ninedonor" }), "With the filters: Donor Rclick Ninedonor");
 });
 
 test("Change fills the form from the schedule, ticks each person as the member list spells them, and says who it leaves off", () => {

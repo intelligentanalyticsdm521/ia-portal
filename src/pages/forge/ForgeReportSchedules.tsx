@@ -48,9 +48,10 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
   filterLabel: (key: string) => string;
   /** A report's own words for a schedule's filters (a program report's,
    *  forgeProgram.programScheduleFiltersWords); otherwise "With the filters: …". */
-  describeFilters?: (filters: Record<string, string>) => string;
+  describeFilters?: (filters: Record<string, string>, names?: Record<string, string>) => string;
 }) {
-  const filterWords = (f: Record<string, string>) => (describeFilters ? describeFilters(f) : scheduleFiltersWords(f, filterLabel));
+  const filterWords = (f: Record<string, string>, names: Record<string, string> = {}) =>
+    (describeFilters ? describeFilters(f, names) : scheduleFiltersWords(f, filterLabel, names));
   const { ready, withParams } = useForgeApi();
   const canWrite = writeAllowed(useForgeAccess());
   const { features, loaded: featuresLoaded } = useForgeFeatures();
@@ -203,7 +204,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
         </label>
       </div>
       <p className="mt-3 text-sm text-slate-700">
-        {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(editing && !useScreenFilters ? editing.filters : filters)}
+        {describeScheduleForm(form, clock.tz, clock.fiscal)}. {filterWords(editing && !useScreenFilters ? editing.filters : filters, editing && !useScreenFilters ? editing.filter_names : {})}
       </p>
       {editing && !sameFilters(editing.filters, filters) && (
         <label className="mt-2 flex items-start gap-2 text-sm text-slate-700">
@@ -279,7 +280,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
                     {s.when_words} · {FORMAT_CHOICES.find((c) => c.value === s.file_format)?.label ?? s.file_format}
                   </div>
                   <div className="text-slate-600">To {recipientsWords(s.recipients)}</div>
-                  <div className="text-xs text-slate-500">{filterWords(s.filters)}</div>
+                  <div className="text-xs text-slate-500">{filterWords(s.filters, s.filter_names)}</div>
                   <div className="text-xs text-slate-500">{s.next_run_words ? `Next: ${s.next_run_words}.` : ''} {lastRunWords(s.last_run)}</div>
                 </div>
                 {canWrite && editing?.report_schedule_id !== s.report_schedule_id && (
