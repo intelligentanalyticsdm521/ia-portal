@@ -35,7 +35,7 @@ import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv'
 import { EntityForm } from './ForgeEntityPage';
 import { ForgeDesignationsTab } from './ForgeDesignationsTab';
 import { noteEventDate } from './forgeNotes';
-import { describeActivity } from './forgeHistory';
+import { describeActivity, historyMoney } from './forgeHistory';
 import { personOutcomeNotice } from './forgePersonOutcome';
 import { describeError, useForgeAccess, useForgeApi, useForgeLookups } from './useForge';
 import { viewOnlyNotice, writeAllowed } from './forgeAccess';
@@ -650,7 +650,8 @@ export function ForgeRecordModal({
                       const fdef = cfg.fields.find((f) => f.key === a.field_name);
                       const idValued = fdef?.type === 'member';
                       const words = fdef?.type === 'choice' && fdef.options
-                        ? (v: string) => fdef.options?.find((o) => o.value === v)?.label ?? v : undefined;
+                        ? (v: string) => fdef.options?.find((o) => o.value === v)?.label ?? v
+                        : fdef?.type === 'money' ? historyMoney : undefined;
                       return (
                         <li key={a.activity_id} className="flex flex-wrap gap-x-2 text-slate-600">
                           <span className="text-slate-400">{new Date(a.occurred_at).toLocaleString()}</span>

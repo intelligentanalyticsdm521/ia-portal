@@ -20,6 +20,15 @@ export interface HistoryRow {
 }
 
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+/* A stored day ("2026-10-29") and a stored amount ("400") read as words in a
+   History line: "set meeting date to Oct 29, 2026", "changed Value from
+   $400.00 to $300.00" (found clicking 11 Oct). */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const historyDay = (v: string): string => (ISO_DAY.test(v)
+  ? new Date(`${v}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  : v);
+const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const historyMoney = (v: string): string => (/^-?\d+(\.\d+)?$/.test(v.trim()) ? USD.format(Number(v)) : v);
 const empty = (v: string | null) => v === null || v === '';
 /** The id:amount form the fund split was recorded in before it named the funds. */
 const FUND_IDS = /^\d+:[\d.]+(, \d+:[\d.]+)*$/;
@@ -35,7 +44,8 @@ export function describeActivity(
   const label = fieldLabel || (a.field_name ? a.field_name.replace(/_/g, ' ') : '');
   /* A 'choice' field stores a value (not_achieved) and shows its words (Not
      achieved); the History says the words too (Wave 2 verifier, 10 Oct). */
-  const say = (v: string | null) => (v === null || v === undefined || v === '' || !opts.words ? v : opts.words(v));
+  const say = (v: string | null) => (v === null || v === undefined || v === '' ? v
+    : opts.words ? opts.words(v) : historyDay(v));
   /* A reference (client, provider, award ...) reads by name: the API sends
      old_label / new_label (found clicking, 10 Oct 2026: "changed Client from
      20939 to 21241"). Two records with one name add their numbers; a client

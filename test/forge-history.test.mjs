@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describeActivity } from "../src/pages/forge/forgeHistory.ts";
+import { describeActivity, historyMoney } from "../src/pages/forge/forgeHistory.ts";
 
 const row = (action, field_name = null, old_value = null, new_value = null) => ({ action, field_name, old_value, new_value });
 
@@ -42,6 +42,18 @@ test("a field change names the field and both values", () => {
   assert.equal(describeActivity(row("updated", "phone", "515-555-0100", ""), "Phone"), "cleared Phone (was 515-555-0100)");
   assert.equal(describeActivity(row("updated", "Preferred language", null, "Spanish")), "set Preferred language to Spanish",
     "a field of your own is recorded under its own name");
+});
+
+test("a day and an amount read as words, not as stored (found clicking 11 Oct)", () => {
+  assert.equal(describeActivity(row("updated", "meeting date", null, "2026-10-29")), "set meeting date to Oct 29, 2026");
+  assert.equal(describeActivity(row("updated", "start_date", "2026-01-05", "2026-02-01"), "Start"),
+    "changed Start from Jan 5, 2026 to Feb 1, 2026");
+  assert.equal(describeActivity(row("updated", "value_amount", "400", "300"), "Value", { words: historyMoney }),
+    "changed Value from $400.00 to $300.00");
+  assert.equal(describeActivity(row("updated", "phone", null, "515-555-0101"), "Phone"), "set Phone to 515-555-0101",
+    "only a whole day reads as a date");
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.match(modal, /: fdef\?\.type === 'money' \? historyMoney : undefined;/);
 });
 
 test("an id-valued field never shows the ids", () => {
