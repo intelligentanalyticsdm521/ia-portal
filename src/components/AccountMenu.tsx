@@ -104,6 +104,7 @@ export function AccountMenu({
 
           {/* Business — applies to whole organization */}
           <MenuSection label="Business settings">
+            <MenuItem to="/app/settings/your-business" icon={<Building2 className="h-4 w-4" />} label="Your business" onClick={close} />
             <MenuItem to="/app/settings/business-profile" icon={<Building2 className="h-4 w-4" />} label="Business Profile" onClick={close} />
             <MenuItem to="/app/settings/brand-identity" icon={<Palette className="h-4 w-4" />} label="Brand Identity" onClick={close} />
             <MenuItem to="/app/settings/plan-pricing" icon={<CreditCard className="h-4 w-4" />} label="Plan & Pricing" onClick={close} />
