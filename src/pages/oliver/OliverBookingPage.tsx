@@ -92,6 +92,8 @@ interface BookingLimits {
   min_plan_label: string;
   pages: number;
   active_pages: number;
+  /** The live-page cap for this plan: a number, or null = no limit. */
+  limit?: number | null;
   can_create: boolean;
   message: string | null;
 }
@@ -449,6 +451,15 @@ export function OliverBookingPage() {
   const takenSlugs = useMemo(() => pages.map((p) => p.slug), [pages]);
   // The first page is free at every tier; after that the API decides.
   const canCreate = pages.length === 0 || (limits ? limits.can_create : true);
+  // What the plan allows, from GET /booking/limits (the API's own count and cap): never a literal.
+  const countSentence = useMemo(() => {
+    if (!limits || pages.length === 0) return null;
+    const n = limits.active_pages;
+    const live = `${n} live page${n === 1 ? "" : "s"}`;
+    const plan = limits.plan_label ? `your ${limits.plan_label} plan` : "your plan";
+    if (limits.limit === null || limits.limit === undefined) return `${live}. No limit on booking pages with ${plan}.`;
+    return `${live} of ${limits.limit} on ${plan}. ${limits.min_plan_label} and up add more.`;
+  }, [limits, pages.length]);
   const limitSentence = limits?.message
     || `Your plan includes one live booking page. A second page, with its own link and its own services, comes with ${limits?.min_plan_label || "Pro"}.`;
   // book.ia-dm.com/<business> — every page URL minus its own last part.
@@ -527,6 +538,10 @@ export function OliverBookingPage() {
           </Button>
         ) : undefined}
       />
+
+      {countSentence && (
+        <p className="mb-3 text-xs text-slate-600">{countSentence}</p>
+      )}
 
       {notice && (
         <div className={`mb-4 flex items-start justify-between gap-3 rounded-md border-2 px-4 py-2 text-sm ${
