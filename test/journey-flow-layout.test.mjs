@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  layoutJourney, findEntryId, slotPosition, NODE_W, NODE_H, RANK_GAP, LANE_GAP,
+  layoutJourney, findEntryId, slotPosition, rawTarget, NODE_W, NODE_H, RANK_GAP, LANE_GAP,
 } from "../src/components/spark/journeyFlow/layout.ts";
 
 const step = (id, step_type, next = {}, sort_order = id) => ({
@@ -41,6 +41,43 @@ test("a yes/no fork that merges: yes keeps the lane, no opens the next lane, the
   assert.deepEqual(p[6], [4, 0], "merge takes the greatest parent rank (+1): rank of 4 is 3");
   const labels = l.edges.filter((e) => e.from === 2).map((e) => [e.to, e.label]);
   assert.deepEqual(labels, [[3, "yes"], [5, "no"]]);
+});
+
+test("a merge where the no side is longer: the merge and the step under it sit below the deeper parent", () => {
+  // 1 branch; yes -> 2 -> 5 ; no -> 3 -> 4 -> 5 ; 5 -> 6 end.
+  // The yes side's 2 (rank 1) reaches 5 before the no side's 4 (rank 2) does,
+  // so 5 must wait for both parents: rank = max(1, 2) + 1 = 3, and 6 under it is 4.
+  const steps = [
+    step(1, "branch_score", { y: 2, n: 3 }),
+    step(2, "send_email", { d: 5 }),
+    step(3, "wait", { d: 4 }),
+    step(4, "send_sms", { d: 5 }),
+    step(5, "tag", { d: 6 }),
+    step(6, "end"),
+  ];
+  const p = pick(layoutJourney(steps));
+  assert.deepEqual(p[2], [1, 0]);
+  assert.deepEqual(p[4], [2, 1]);
+  assert.equal(p[5][0], Math.max(p[2][0], p[4][0]) + 1, "merge rank = greatest parent rank + 1");
+  assert.equal(p[5][0], 3);
+  assert.equal(p[6][0], 4, "the step under the merge moves down with it");
+});
+
+test("a branch side that is empty falls back to the default next; a side set to a deleted step is a stop", () => {
+  // Only branch_no and next_step_id_default are set: the engine takes the default on yes.
+  const steps = [step(1, "branch_score", { n: 3, d: 2 }), step(2, "end"), step(3, "end")];
+  const l = layoutJourney(steps);
+  assert.deepEqual(l.edges.map((e) => [e.from, e.to, e.label]), [[1, 2, "yes"], [1, 3, "no"]]);
+  assert.equal(rawTarget(steps[0], "yes"), 2);
+
+  // Yes set to a step that was deleted (99): the engine follows 99 and the
+  // enrollment completes, so there is no yes arrow and the default is not used.
+  const dangling = [step(1, "branch_score", { y: 99, n: 3, d: 2 }), step(2, "end"), step(3, "end")];
+  const ld = layoutJourney(dangling);
+  assert.equal(ld.entryId, 1);
+  assert.deepEqual(ld.edges.map((e) => [e.from, e.to, e.label]), [[1, 3, "no"]]);
+  assert.deepEqual(ld.orphans.map((n) => n.id), [2], "the default is not reached through the yes side");
+  assert.equal(rawTarget(dangling[0], "yes"), 99);
 });
 
 test("a fork that does not merge: two separate tails in two lanes", () => {

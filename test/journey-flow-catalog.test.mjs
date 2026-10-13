@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   STEP_CATALOG, CANONICAL_OF, catalogEntry, isForkStep, catalogByGroup, STEP_GROUPS,
-  stepSummary, readConfigKey, writeConfigKey, parseStepConfig, toCanonical,
+  stepSummary, readConfigKey, writeConfigKey, parseStepConfig, toCanonical, missingRequired,
 } from "../src/components/spark/journeyFlow/stepCatalog.ts";
 import { PRODUCT_COLORS, IA_ACCENT } from "../src/config/productTheme.ts";
 
@@ -111,4 +111,30 @@ test("dotted config keys read and write nested values; empty removes", () => {
   assert.deepEqual(writeConfigKey(c, "name", ""), { when: { equals: "customer" } });
   assert.deepEqual(parseStepConfig("not json"), {});
   assert.deepEqual(parseStepConfig('{"a":1}'), { a: 1 });
+});
+
+test("required settings: every step that reads settings has a rule, and the rule reads like the engine", () => {
+  const withRule = STEP_CATALOG.filter((e) => e.required).map((e) => e.type).sort();
+  assert.deepEqual(withRule, ["crm_task_create", "goal", "remove_tag", "send_email", "send_sms", "subautomation_call", "tag", "update_field", "wait"]);
+  for (const e of STEP_CATALOG) {
+    if (!e.required) continue;
+    for (const group of e.required.anyOf) assert.ok(group.length > 0, e.type);
+    assert.match(e.required.message, /^needs .+\.$/, e.type);
+  }
+  assert.equal(missingRequired("send_email", {}), "needs a template, or both a subject and a message.");
+  assert.equal(missingRequired("send_email", { subject: "Hi" }), "needs a template, or both a subject and a message.");
+  assert.equal(missingRequired("send_email", { subject: "Hi", body_html: "Hello" }), null);
+  assert.equal(missingRequired("send_email", { template_id: 7 }), null);
+  assert.equal(missingRequired("send_sms", { message: "  " }), "needs a template or a message.");
+  assert.equal(missingRequired("wait", { days: 0 }), "needs a number of days, hours or minutes above 0.");
+  assert.equal(missingRequired("wait", { minutes: 5 }), null);
+  assert.equal(missingRequired("wait_n_days", {}), null, "the engine turns an empty wait_n_days into 1 day");
+  assert.equal(missingRequired("add_tag", { tag: "VIP" }), null, "an older add_tag { tag } is a tag");
+  assert.equal(missingRequired("move_stage", {}), null, "move_stage always sets the stage field");
+  assert.equal(missingRequired("goal", { when: { contact_field: "lifecycle_stage" } }), "needs a field and the value it should equal.");
+  assert.equal(missingRequired("subautomation_call", '{"task_id":3}'), null);
+  assert.equal(missingRequired("crm_task_create", { title: "" }), "needs the task written.");
+  assert.equal(missingRequired("branch_score", {}), null);
+  assert.equal(missingRequired("end", {}), null);
+  assert.equal(missingRequired("mystery", {}), null, "an unknown step is its own error");
 });

@@ -8,8 +8,22 @@ import {
 import { validateJourney } from "../src/components/spark/journeyFlow/validate.ts";
 import { layoutJourney } from "../src/components/spark/journeyFlow/layout.ts";
 
-const step = (id, step_type, next = {}, sort_order = id) => ({
-  id, step_type, config: {}, sort_order,
+/** Settings that satisfy each step's required rule, so a fixture only fails the rule a test is about. */
+const READY = {
+  send_email: { subject: "Hi", body_html: "Hello" },
+  send_sms: { message: "Hi" },
+  wait: { days: 1 },
+  tag: { tag_name: "VIP" },
+  remove_tag: { tag_name: "VIP" },
+  update_field: { field: "lifecycle_stage", value: "customer" },
+  subautomation_call: { task_id: 4 },
+  crm_task_create: { title: "Call them" },
+  goal: { when: { contact_field: "lifecycle_stage", equals: "customer" } },
+  branch_score: { gte: 50 },
+};
+
+const step = (id, step_type, next = {}, sort_order = id, config = READY[step_type] ?? {}) => ({
+  id, step_type, config, sort_order,
   next_step_id_default: next.d ?? null,
   next_step_id_branch_yes: next.y ?? null,
   next_step_id_branch_no: next.n ?? null,
@@ -154,4 +168,45 @@ test("validate warns when the saved order would start the engine elsewhere", () 
   const r = validateJourney(steps, layoutJourney(steps));
   assert.equal(r.ok, true);
   assert.ok(r.problems.some((p) => p.level === "warning" && /saved order/.test(p.message)));
+});
+
+test("validate: a step without the settings the engine needs is an error, one per step, from the catalog's rule", () => {
+  // Every step type with a required rule, each with empty settings, chained to an End.
+  const types = ["send_email", "send_sms", "wait", "tag", "remove_tag", "update_field", "subautomation_call", "crm_task_create", "goal"];
+  const empty = types.map((t, i) => step(i + 1, t, { d: i + 2 }, i, {}));
+  empty.push(step(types.length + 1, "end", {}, types.length));
+  const r = validateJourney(empty, layoutJourney(empty));
+  assert.equal(r.ok, false, "Switch on is refused");
+  const needs = r.problems.filter((p) => p.level === "error" && /needs /.test(p.message));
+  assert.deepEqual(needs.map((p) => p.stepId), types.map((_, i) => i + 1), "one error per step, naming the step");
+  assert.match(needs[0].message, /^"Send an email" needs a template, or both a subject and a message\./);
+  assert.match(needs[2].message, /^"Wait" needs a number of days, hours or minutes above 0\./);
+
+  // Filled in, the same journey passes.
+  const filled = types.map((t, i) => step(i + 1, t, { d: i + 2 }, i));
+  filled.push(step(types.length + 1, "end", {}, types.length));
+  assert.deepEqual(validateJourney(filled, layoutJourney(filled)), { ok: true, problems: [] });
+
+  // A template alone is enough for an email; a wait of 0 is not a wait; an old add_tag { tag } counts.
+  const alt = [
+    step(1, "send_email", { d: 2 }, 0, { template_key: "marketing.welcome" }),
+    step(2, "wait", { d: 3 }, 1, { days: 0, hours: 0 }),
+    step(3, "add_tag", { d: 4 }, 2, { tag: "VIP" }),
+    step(4, "end", {}, 3),
+  ];
+  const ra = validateJourney(alt, layoutJourney(alt));
+  assert.deepEqual(ra.problems.map((p) => p.stepId), [2]);
+});
+
+test("validate: a branch side set to a deleted step is an error that says so (the engine follows it and stops)", () => {
+  const steps = [step(1, "branch_score", { y: 99, n: 2, d: 3 }, 0), step(2, "end", {}, 1), step(3, "end", {}, 2)];
+  const r = validateJourney(steps, layoutJourney(steps, "TB", { entryId: 1 }));
+  assert.equal(r.ok, false);
+  const yes = r.problems.filter((p) => p.stepId === 1);
+  assert.equal(yes.length, 1, "one finding for the yes side, not a second 'nothing on its yes side'");
+  assert.match(yes[0].message, /^Yes side of "Branch on score" points at a step that was deleted/);
+  assert.equal(targetOf(steps, 1, "yes"), null, "the panel shows the yes side as stopping");
+  // A plain step whose next was deleted says so too.
+  const plain = [step(1, "send_email", { d: 42 }, 0)];
+  assert.match(validateJourney(plain, layoutJourney(plain)).problems[0].message, /leads to a step that was deleted/);
 });

@@ -80,25 +80,40 @@ export function slotPosition(rank: number, lane: number, direction: FlowDirectio
 }
 
 /**
- * Where each step goes next, in drawing order: a branch's yes side first,
- * then its no side; anything else, its one next step.
+ * The step id the engine goes to from this side of a step, whether or not
+ * that step still exists (null = the side is empty).
  *
- * Mirrors the engine (automationRuntime.js lines 798-801): a branch follows
- * branch_yes (or branch_no), falling back to the default next when that side
- * is empty; any other step follows only next_step_id_default. A pointer to a
- * step that does not exist is left out.
+ * Mirrors the engine (automationRuntime.js lines 798-800): a branch follows
+ * branch_yes (or branch_no) and falls back to the default next ONLY when that
+ * side is empty (`side || default`); any other step follows only
+ * next_step_id_default. A side that is set to a deleted step does NOT fall
+ * back: the engine follows the dangling id and the enrollment completes.
+ */
+export function rawTarget(step: FlowStep, side: EdgeLabel): number | null {
+  const set = (v: number | null | undefined): v is number => v != null && Number(v) !== 0;
+  if (isForkStep(step.step_type)) {
+    if (side === "next") return null;
+    const own = side === "yes" ? step.next_step_id_branch_yes : step.next_step_id_branch_no;
+    if (set(own)) return Number(own);
+    return set(step.next_step_id_default) ? Number(step.next_step_id_default) : null;
+  }
+  return side === "next" && set(step.next_step_id_default) ? Number(step.next_step_id_default) : null;
+}
+
+/**
+ * Where each step goes next, in drawing order: a branch's yes side first,
+ * then its no side; anything else, its one next step. A side whose pointer
+ * names a step that does not exist is left out, so the canvas shows the
+ * journey stopping there, which is what the engine does.
  */
 export function outgoing(step: FlowStep, ids: Set<number>): Array<{ to: number; label: EdgeLabel }> {
-  const ok = (v: number | null | undefined): v is number => v != null && ids.has(Number(v));
-  if (isForkStep(step.step_type)) {
-    const out: Array<{ to: number; label: EdgeLabel }> = [];
-    const yes = ok(step.next_step_id_branch_yes) ? step.next_step_id_branch_yes : step.next_step_id_default;
-    const no = ok(step.next_step_id_branch_no) ? step.next_step_id_branch_no : step.next_step_id_default;
-    if (ok(yes)) out.push({ to: Number(yes), label: "yes" });
-    if (ok(no)) out.push({ to: Number(no), label: "no" });
-    return out;
+  const labels: EdgeLabel[] = isForkStep(step.step_type) ? ["yes", "no"] : ["next"];
+  const out: Array<{ to: number; label: EdgeLabel }> = [];
+  for (const label of labels) {
+    const to = rawTarget(step, label);
+    if (to != null && ids.has(to)) out.push({ to, label });
   }
-  return ok(step.next_step_id_default) ? [{ to: Number(step.next_step_id_default), label: "next" }] : [];
+  return out;
 }
 
 function byOrder(a: FlowStep, b: FlowStep): number {

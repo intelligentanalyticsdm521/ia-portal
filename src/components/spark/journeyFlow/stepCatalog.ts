@@ -16,6 +16,11 @@
 // messaging and contact steps, OLIVER for the call task), and the general
 // Intelligent Analytics accent for steps no single product owns (timing,
 // branches, goal, end).
+//
+// Required settings: each row's `required` rule is what the engine needs
+// before the step does anything (the line it is read on is beside the row).
+// The check (validate.ts) reads the rule from here, so the check and the
+// engine stay one list.
 import type { ComponentType } from "react";
 import {
   Mail, MessageSquare, Clock, Tag, Tags, PencilLine, Gauge, MailOpen,
@@ -63,6 +68,14 @@ export interface StepCatalogEntry {
   fields: StepField[];
   /** Config a new step of this type starts with. */
   defaults: Record<string, unknown>;
+  /**
+   * What the engine needs in this step's settings before it does anything.
+   * `anyOf` lists groups of config keys: the step is ready when every key in
+   * at least one group has a value (with `positive`, a number above 0).
+   * Without it the engine skips the step, so the check refuses Switch on.
+   * `message` finishes the sentence that starts with the step's name.
+   */
+  required?: { anyOf: string[][]; positive?: boolean; message: string };
 }
 
 /** The contact columns update_field may write (automationRuntime.js line 398). */
@@ -89,6 +102,7 @@ export const GOAL_FIELDS: Array<{ value: string; label: string }> = [
 
 const spark = productColor("spark");
 const oliver = productColor("oliver");
+// Neutral steps use IA_ACCENT, which is the same orange as SPARK today; giving the general brand its own color is Brandon's call (left as is on 2026-10-13).
 
 export const STEP_CATALOG: StepCatalogEntry[] = [
   {
@@ -101,6 +115,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "body_html", label: "Message", kind: "textarea", placeholder: "Hi {{contact.first_name}}, ...", help: "Used when no template is picked. Both a subject and a message are needed." },
     ],
     defaults: {},
+    // skipped "no template or subject/body": automationRuntime.js 231, 240, 250
+    required: { anyOf: [["template_key"], ["template_id"], ["subject", "body_html"]], message: "needs a template, or both a subject and a message." },
   },
   {
     // send_sms: automationRuntime.js 270 (template_key | template_id), 284 (message)
@@ -111,6 +127,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "message", label: "Message", kind: "textarea", placeholder: "Hi {{contact.first_name}}, ..." },
     ],
     defaults: {},
+    // skipped "no template or message": automationRuntime.js 270, 284
+    required: { anyOf: [["template_key"], ["template_id"], ["message"]], message: "needs a template or a message." },
   },
   {
     // wait: addWait, automationRuntime.js 112 (minutes), 113 (hours), 114 (days)
@@ -122,6 +140,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "minutes", label: "Minutes", kind: "number" },
     ],
     defaults: { days: 1 },
+    // addWait adds nothing when all three are empty or 0: automationRuntime.js 112-114
+    required: { anyOf: [["days"], ["hours"], ["minutes"]], positive: true, message: "needs a number of days, hours or minutes above 0." },
   },
   {
     // tag: automationRuntime.js 320 (tag_name)
@@ -129,6 +149,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
     icon: Tag, product: "spark", color: spark, group: "Contact", forks: false, ends: false,
     fields: [{ key: "tag_name", label: "Tag", kind: "select", source: "tags", help: "Pick a tag, or type a new one; it is made the first time it is used." }],
     defaults: {},
+    // skipped "no tag_name": automationRuntime.js 320
+    required: { anyOf: [["tag_name"]], message: "needs a tag." },
   },
   {
     // remove_tag: automationRuntime.js 364 (tag_name)
@@ -136,6 +158,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
     icon: Tags, product: "spark", color: spark, group: "Contact", forks: false, ends: false,
     fields: [{ key: "tag_name", label: "Tag", kind: "select", source: "tags" }],
     defaults: {},
+    // skipped "no tag_name": automationRuntime.js 364
+    required: { anyOf: [["tag_name"]], message: "needs a tag." },
   },
   {
     // update_field: automationRuntime.js 393 (field), 398 (allowed columns), 404 (value)
@@ -146,6 +170,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "value", label: "New value", kind: "text" },
     ],
     defaults: { field: "lifecycle_stage" },
+    // skipped "no field": automationRuntime.js 393
+    required: { anyOf: [["field"]], message: "needs a field to change." },
   },
   {
     // branch_score: automationRuntime.js 413 (gte)
@@ -167,6 +193,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
     icon: Workflow, product: "spark", color: spark, group: "Other", forks: false, ends: false,
     fields: [{ key: "task_id", label: "Saved task", kind: "select", source: "sparkTasks" }],
     defaults: {},
+    // "task not found" without task_id or task_name: automationRuntime.js 460, 468, 478
+    required: { anyOf: [["task_id"], ["task_name"]], message: "needs a saved task." },
   },
   {
     // crm_task_create: automationRuntime.js 558 (title), 561 (task_type), 562 (priority), 569 (due_in_days), 579 (body)
@@ -187,6 +215,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "body", label: "Notes", kind: "textarea" },
     ],
     defaults: { task_type: "call", due_in_days: 1, priority: "normal" },
+    // skipped "no title": automationRuntime.js 558
+    required: { anyOf: [["title"]], message: "needs the task written." },
   },
   {
     // goal: automationRuntime.js 626 (when), 627 (when.contact_field), 628 (when.equals), 650 (name)
@@ -198,6 +228,8 @@ export const STEP_CATALOG: StepCatalogEntry[] = [
       { key: "when.equals", label: "Equals", kind: "text", help: "People who match leave the journey here; everyone else goes on to the next step." },
     ],
     defaults: { when: { contact_field: "lifecycle_stage", equals: "customer" } },
+    // matches nobody without when.contact_field: automationRuntime.js 627-630
+    required: { anyOf: [["when.contact_field", "when.equals"]], message: "needs a field and the value it should equal." },
   },
   {
     // end: automationRuntime.js 658 (reads no config)
@@ -302,6 +334,25 @@ export function writeConfigKey(cfg: Record<string, unknown>, key: string, value:
   if (value === "" || value === undefined || value === null) delete cur[last];
   else cur[last] = value;
   return out;
+}
+
+/**
+ * The end of the sentence saying what a step still needs ("needs a tag."), or
+ * null when its settings have what the engine needs. Reads the row's
+ * `required` rule; an older alias step is read as the step the engine runs it
+ * as, so `add_tag { tag }` counts as a tag.
+ */
+export function missingRequired(stepType: string, rawConfig: unknown): string | null {
+  const rule = catalogEntry(stepType)?.required;
+  if (!rule) return null;
+  const cfg = toCanonical(stepType, parseStepConfig(rawConfig)).config;
+  const filled = (key: string): boolean => {
+    const v = readConfigKey(cfg, key);
+    if (v === undefined || v === null) return false;
+    if (rule.positive) return Number(v) > 0;
+    return String(v).trim() !== "";
+  };
+  return rule.anyOf.some((group) => group.every(filled)) ? null : rule.message;
 }
 
 function plural(n: number, word: string): string {
