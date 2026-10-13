@@ -133,7 +133,7 @@ export function SparkAbTestsPage() {
 
   return (
     <SparkPageShell
-      title="A/B Tests"
+      title="A/B Test Results"
       subtitle={`${tests.length} test${tests.length === 1 ? "" : "s"}`}
       help="Pit two campaign variants against each other on the same audience. Pick the winning metric (open rate, click rate, conversion) and declare a winner once enough data has come in."
       actions={

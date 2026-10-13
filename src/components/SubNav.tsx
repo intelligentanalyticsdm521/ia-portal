@@ -563,22 +563,26 @@ const SPARK_NAV: SubNavConfig = {
       // Keeping them in one group rather than two avoids the user having to
       // decide which sub-bucket their thing lives in — they all share the
       // mental model "configurable behavior that fires automatically".
-      label: "Workflow & Automations", icon: Zap, collapsible: true, sectionId: "spark_workflow",
+      //
+      // 2026-10-13 (Brandon): renamed "Journeys & Automations" so it is not
+      // confused with ARGUS Workflow & Automations. A/B Tests left the nav (the
+      // test is built inside the campaign; the results page is reached from the
+      // campaign's A/B badge). Anomaly Alerts moved to IA Insights as "Alerts"
+      // ("that's just a report").
+      label: "Journeys & Automations", icon: Zap, collapsible: true, sectionId: "spark_workflow",
       items: [
         // Phase 3A merger (2026-06-16) — Automations + Rules + Workflow
         // Triggers consolidated into ONE list page. The page exposes a
         // segmented filter for "All / Automations / Rules" and a single
         // "New workflow" button that opens the unified chooser modal.
-        { key: "spark_workflows_automations", label: "Workflows & Automations", route: "/app/services/spark_workflows_automations" },
+        { key: "spark_workflows_automations", label: "Automations", route: "/app/services/spark_workflows_automations" },
         // F-CS.6 — admin for the lumen.spark_task rows that `task_call`
         // steps reference. Sits next to Workflows & Automations because
         // tasks ARE workflow building blocks — same mental model, same
         // group home.
         { key: "spark_tasks", label: "Tasks", route: "/app/services/spark_tasks"},
         { key: "spark_journey_builder", label: "Journeys", route: "/app/services/spark_journey_builder"},
-        { key: "spark_ab_tests", label: "A/B Tests", route: "/app/services/spark_ab_tests"},
         { key: "spark_approvals", label: "Approvals", route: "/app/services/spark_approvals"},
-        { key: "spark_anomaly_alerts", label: "Anomaly Alerts", route: "/app/services/spark_anomaly_alerts"},
         // Templates moved here from Outreach (2026-05-28 founder decision).
         // It's a library used by other features — configuration-like, not
         // an active send surface.
@@ -686,6 +690,8 @@ const SPARK_NAV: SubNavConfig = {
         // intelligence stays ARGUS-only.
         { key: "spark_ia_insights_intelligence", label: "Intelligence", route: "/app/services/spark_ia_insights_intelligence", tag: { label: "SPARK", color: "#EF6C33" } },
         { key: "spark_ia_insights_reports", label: "Reports", route: "/app/services/spark_ia_insights_reports" },
+        // Moved from Journeys & Automations 2026-10-13: an alert is a report.
+        { key: "spark_anomaly_alerts", label: "Alerts", route: "/app/services/spark_anomaly_alerts" },
       ],
     },
   ],
@@ -1217,18 +1223,18 @@ function getDefaultSection(path: string): string | null {
   // F-93 — Email Templates / SMS Templates / Translations all live under
   // the SPARK_NAV "Templates" entry (Outreach group) now. They collapse
   // into a single feature with channel tabs.
-  if (path.includes("/spark_campaigns") || path.includes("/spark_templates") || path.includes("/spark_email_templates") || path.includes("/spark_sms_templates") || path.includes("/spark_template_i18n") || path.includes("/spark_newsletter") || path.includes("/spark_deliverability")) return "spark_outreach";
+  if (path.includes("/spark_campaigns") || path.includes("/spark_templates") || path.includes("/spark_email_templates") || path.includes("/spark_sms_templates") || path.includes("/spark_template_i18n") || path.includes("/spark_newsletter") || path.includes("/spark_deliverability") || path.includes("/spark_ab_tests")) return "spark_outreach";
   // F-89 + F-93 — Workflow & Automations contains everything that fires on
   // its own. Webhooks + Audience Sync moved here from Settings.
   // F-93 + rules consolidation (2026-05-28): spark_rules replaces the 3
   // separate scoring/routing/autotag entries but old deep-links still
   // expand the right group.
-  if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_ab_tests") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_anomaly_alerts") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
+  if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
   if (path.includes("/spark_leads") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
   if (path.includes("/spark_ai_writer") || path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return "spark_intelligence";
-  if (path.includes("/spark_ia_insights_") || path.includes("/spark_stella")) return "spark_ia_insights";
+  if (path.includes("/spark_ia_insights_") || path.includes("/spark_stella") || path.includes("/spark_anomaly_alerts")) return "spark_ia_insights";
   // F-93 — Audit Log moved from Settings → Reporting.
   // Operational report pages live under IA Insights → Reports now (2026-07-26).
   if (path.includes("/spark_dashboards") || path.includes("/spark_analytics_reports") || path.includes("/spark_scheduled_reports") || path.includes("/spark_realtime_metrics") || path.includes("/spark_usage_report") || path.includes("/spark_audit_log")) return "spark_ia_insights";

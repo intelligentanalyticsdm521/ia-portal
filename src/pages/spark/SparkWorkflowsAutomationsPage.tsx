@@ -178,7 +178,7 @@ export function SparkWorkflowsAutomationsPage() {
 
   return (
     <SparkPageShell
-      title="Workflows & Automations"
+      title="Automations"
       subtitle={`${automations.length} automation${automations.length === 1 ? "" : "s"} · ${scoring.length + routing.length + autotag.length} rule${scoring.length + routing.length + autotag.length === 1 ? "" : "s"}`}
       help="Every passive behavior in SPARK lives here. Trigger-based automations run a sequence when something happens (contact created, stage changed, email opened). Rules adjust scores, route leads to owners, and auto-tag inbound contacts based on conditions you define."
       loading={loading}

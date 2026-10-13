@@ -146,7 +146,7 @@ export function SparkAnomalyAlertsPage() {
 
   return (
     <SparkPageShell
-      title="Anomaly Alerts"
+      title="Alerts"
       subtitle={`${rules.filter(r => r.is_active).length} active rules · ${openCount} open alerts`}
       help="Define rules to flag unexpected metric movements (e.g. SMS sends >3× baseline, bounce rate >5%). The detector runs every minute and raises alerts you can acknowledge / resolve / mute."
       actions={

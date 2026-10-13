@@ -361,7 +361,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_email_templates', displayName: 'Email Templates', section: 'LUMEN', route: '/app/services/spark_email_templates', description: 'Transactional + marketing email template library with visual block builder.' },
   { key: 'spark_automation_builder', displayName: 'Automation Builder', section: 'LUMEN', route: '/app/services/spark_automation_builder', description: 'Visual multi-step automation builder with email/SMS/wait/tag/branch steps + run log.' },
   { key: 'spark_deliverability', displayName: 'Deliverability', section: 'LUMEN', route: '/app/services/spark_deliverability', description: 'Open/click/bounce/complaint dashboard, suppression list, SPF/DKIM/DMARC verifier (Pro).' },
-  { key: 'spark_ab_tests', displayName: 'A/B Tests', section: 'LUMEN', route: '/app/services/spark_ab_tests', description: 'Head-to-head campaign A/B tests with winner declaration (Pro).' },
+  { key: 'spark_ab_tests', displayName: 'A/B Test Results', section: 'LUMEN', route: '/app/services/spark_ab_tests', description: 'Results for the A/B tests built inside your email campaigns, with winner declaration (Pro).' },
   { key: 'spark_lead_suppression', displayName: 'Lead Suppression', section: 'LUMEN', route: '/app/services/spark_lead_suppression', description: 'Suppressed domains and email addresses for the Lead Gen pipeline.' },
   { key: 'spark_lead_territories', displayName: 'Lead Territories', section: 'LUMEN', route: '/app/services/spark_lead_territories', description: 'Geographic and industry-based rules to auto-assign new leads.' },
   { key: 'spark_autotag_rules', displayName: 'Auto-Tag Rules', section: 'LUMEN', route: '/app/services/spark_autotag_rules', description: 'Rules that auto-tag leads based on score, industry, geography, etc.' },
@@ -393,7 +393,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // new unified Workflows & Automations page.
   { key: 'spark_rules', displayName: 'Rules', section: 'LUMEN', route: '/app/services/spark_rules', description: 'Unified scoring + routing + auto-tag rules library. Replaces 3 separate pages.' },
   // Phase 3A merger — one page for Automations (triggers) + Rules.
-  { key: 'spark_workflows_automations', displayName: 'Workflows & Automations', section: 'LUMEN', route: '/app/services/spark_workflows_automations', description: 'Single inventory for trigger-based automations + passive rules (scoring, routing, auto-tag). One New Workflow button opens the unified chooser modal.' },
+  { key: 'spark_workflows_automations', displayName: 'Automations', section: 'LUMEN', route: '/app/services/spark_workflows_automations', description: 'Single inventory for trigger-based automations + passive rules (scoring, routing, auto-tag). One New Workflow button opens the unified chooser modal.' },
   // F-CS.6 — admin surface for the lumen.spark_task rows referenced by
   // automation steps of kind `task_call`. Backs the F-CS.3 dropdown in
   // the IL Customize editor. Phase 1: create/rename/delete + read-only
@@ -412,7 +412,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_secrets', displayName: 'Secrets Vault', section: 'LUMEN', route: '/app/services/spark_secrets', description: 'AES-256-GCM encrypted vault for tenant-supplied API tokens. Reveal is audit-logged.' },
   { key: 'spark_audit_log', displayName: 'Audit Log', section: 'LUMEN', route: '/app/services/spark_audit_log', description: 'Business-wide audit log with filters, summary metrics, and top actions/users dashboard.' },
   { key: 'spark_calendar_sync', displayName: 'Calendar Sync', section: 'LUMEN', route: '/app/services/spark_calendar_sync', description: 'Two-way iCal calendar sync: publish your content calendar to Google/Outlook + import external iCal feeds.' },
-  { key: 'spark_anomaly_alerts', displayName: 'Anomaly Alerts', section: 'LUMEN', route: '/app/services/spark_anomaly_alerts', description: 'Rule-based anomaly detection for SMS sends, bounce rates, signup spikes, and webhook failures.' },
+  { key: 'spark_anomaly_alerts', displayName: 'Alerts', section: 'LUMEN', route: '/app/services/spark_anomaly_alerts', description: 'Rule-based anomaly detection for SMS sends, bounce rates, signup spikes, and webhook failures.' },
   { key: 'spark_template_i18n', displayName: 'Template Translations', section: 'LUMEN', route: '/app/services/spark_template_i18n', description: 'Per-locale variants of your email and SMS templates with automatic per-contact locale fallback.' },
   { key: 'spark_contact_360', displayName: 'Contact 360°', section: 'LUMEN', route: '/app/services/spark_contact_360', description: 'Unified cross-product contact view aggregating SPARK, OLIVER, and ARION data into one read-only timeline.' },
   { key: 'spark_contact_merge', displayName: 'Contact Merge', section: 'LUMEN', route: '/app/services/spark_contact_merge', description: 'Find and merge duplicate contacts grouped by shared email or phone. Pick a canonical contact and consolidate the rest into it.' },
