@@ -1,0 +1,244 @@
+// layout — where each journey step sits on the canvas. PURE: no React, no DOM.
+//
+// Brandon (2026-10-13): "research what's easier ... or let them choose
+// top>down or left>right". Decided: positions come from this one function,
+// top to bottom by default, and a per-user toggle swaps the axes.
+//
+// The grid:
+//   rank  = how far down the journey a step is. Breadth-first from the entry;
+//           a step two paths meet at (a merge) takes the GREATEST rank of its
+//           parents plus one, so it always sits below both.
+//   lane  = which column (or row, left to right). A plain step keeps its
+//           parent's lane; a branch's yes side keeps the lane and its no side
+//           gets the next free lane to the right.
+//
+// Cycles are allowed by the data (a step may point back up the journey). The
+// edge that closes a cycle is flagged `back`, drawn dashed, and never walked
+// twice: every pass below is iterative with a visited set, so a cycle cannot
+// recurse forever.
+//
+// Steps nothing reaches from the entry are returned in `orphans`, laid out in
+// a strip of their own after the journey, so they can still be clicked.
+import { isForkStep } from "./stepCatalog";
+
+export type FlowDirection = "TB" | "LR";
+export type EdgeLabel = "next" | "yes" | "no";
+
+export interface FlowStep {
+  id: number;
+  step_type: string;
+  config?: unknown;
+  sort_order?: number | null;
+  next_step_id_default?: number | null;
+  next_step_id_branch_yes?: number | null;
+  next_step_id_branch_no?: number | null;
+}
+
+export interface FlowEdge {
+  from: number;
+  to: number;
+  label: EdgeLabel;
+  /** True when this edge points back up the journey (closes a cycle). */
+  back: boolean;
+}
+
+export interface FlowNode {
+  id: number;
+  step: FlowStep;
+  rank: number;
+  lane: number;
+  /** Top-left corner on the canvas, in px. */
+  x: number;
+  y: number;
+}
+
+export interface FlowLayout {
+  direction: FlowDirection;
+  entryId: number | null;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  orphans: FlowNode[];
+  /** Canvas size in px, including the slots reserved before rank 0. */
+  width: number;
+  height: number;
+}
+
+/** Card size and the gaps between cards. The renderer draws with these. */
+export const NODE_W = 232;
+export const NODE_H = 72;
+/** Gap between ranks (down the journey). Room for an edge label and a "+". */
+export const RANK_GAP = 64;
+/** Gap between lanes (side by side). */
+export const LANE_GAP = 40;
+
+/** Top-left of a grid slot. `rank` runs down (TB) or across (LR). */
+export function slotPosition(rank: number, lane: number, direction: FlowDirection): { x: number; y: number } {
+  if (direction === "LR") {
+    return { x: rank * (NODE_W + RANK_GAP), y: lane * (NODE_H + LANE_GAP) };
+  }
+  return { x: lane * (NODE_W + LANE_GAP), y: rank * (NODE_H + RANK_GAP) };
+}
+
+/**
+ * Where each step goes next, in drawing order: a branch's yes side first,
+ * then its no side; anything else, its one next step.
+ *
+ * Mirrors the engine (automationRuntime.js lines 798-801): a branch follows
+ * branch_yes (or branch_no), falling back to the default next when that side
+ * is empty; any other step follows only next_step_id_default. A pointer to a
+ * step that does not exist is left out.
+ */
+export function outgoing(step: FlowStep, ids: Set<number>): Array<{ to: number; label: EdgeLabel }> {
+  const ok = (v: number | null | undefined): v is number => v != null && ids.has(Number(v));
+  if (isForkStep(step.step_type)) {
+    const out: Array<{ to: number; label: EdgeLabel }> = [];
+    const yes = ok(step.next_step_id_branch_yes) ? step.next_step_id_branch_yes : step.next_step_id_default;
+    const no = ok(step.next_step_id_branch_no) ? step.next_step_id_branch_no : step.next_step_id_default;
+    if (ok(yes)) out.push({ to: Number(yes), label: "yes" });
+    if (ok(no)) out.push({ to: Number(no), label: "no" });
+    return out;
+  }
+  return ok(step.next_step_id_default) ? [{ to: Number(step.next_step_id_default), label: "next" }] : [];
+}
+
+function byOrder(a: FlowStep, b: FlowStep): number {
+  const sa = Number(a.sort_order ?? 0), sb = Number(b.sort_order ?? 0);
+  return sa !== sb ? sa - sb : a.id - b.id;
+}
+
+/**
+ * The step a journey starts at: the one no other step points to. When several
+ * qualify, the first by saved order then the lowest id, which is the same tie
+ * the engine breaks when it picks a first step (automationRuntime.js line 753,
+ * ORDER BY sort_order ASC, id ASC). When every step is pointed to (the whole
+ * journey is a loop), the first by that same order.
+ */
+export function findEntryId(steps: FlowStep[]): number | null {
+  if (!steps.length) return null;
+  const ids = new Set(steps.map((s) => s.id));
+  const pointed = new Set<number>();
+  for (const s of steps) for (const e of outgoing(s, ids)) if (e.to !== s.id) pointed.add(e.to);
+  const free = steps.filter((s) => !pointed.has(s.id)).sort(byOrder);
+  if (free.length) return free[0].id;
+  return [...steps].sort(byOrder)[0].id;
+}
+
+/**
+ * Lay a journey out on the grid.
+ *
+ * `rankOffset` reserves that many ranks before the first step (the renderer
+ * puts the "How people enter" card in rank 0).
+ */
+export function layoutJourney(
+  steps: FlowStep[],
+  direction: FlowDirection = "TB",
+  options: { entryId?: number | null; rankOffset?: number } = {},
+): FlowLayout {
+  const rankOffset = options.rankOffset ?? 0;
+  const byId = new Map(steps.map((s) => [s.id, s]));
+  const ids = new Set(byId.keys());
+  const entryId = options.entryId != null && ids.has(options.entryId) ? options.entryId : findEntryId(steps);
+  const out = new Map<number, Array<{ to: number; label: EdgeLabel }>>();
+  for (const s of steps) out.set(s.id, outgoing(s, ids));
+
+  // 1. Depth-first from the entry (iterative): the reachable set, the order
+  //    steps are first met in, and which edges point back to a step still on
+  //    the current path (those close a cycle).
+  const reach: number[] = [];
+  const state = new Map<number, 1 | 2>(); // 1 = on the path, 2 = finished
+  const backKeys = new Set<string>();
+  if (entryId != null) {
+    const stack: Array<{ id: number; i: number }> = [{ id: entryId, i: 0 }];
+    state.set(entryId, 1);
+    reach.push(entryId);
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      const kids = out.get(top.id) || [];
+      if (top.i >= kids.length) { state.set(top.id, 2); stack.pop(); continue; }
+      const e = kids[top.i++];
+      const st = state.get(e.to);
+      if (st === 1) { backKeys.add(`${top.id}>${e.to}>${e.label}`); continue; }
+      if (st === 2) continue;
+      state.set(e.to, 1);
+      reach.push(e.to);
+      stack.push({ id: e.to, i: 0 });
+    }
+  }
+  const reachable = new Set(reach);
+  const edges: FlowEdge[] = [];
+  for (const id of reach) {
+    for (const e of out.get(id) || []) {
+      edges.push({ from: id, to: e.to, label: e.label, back: backKeys.has(`${id}>${e.to}>${e.label}`) });
+    }
+  }
+  const forward = edges.filter((e) => !e.back);
+
+  // 2. Ranks: longest path from the entry over the forward edges (Kahn's
+  //    order), so a merge sits below every parent.
+  const rank = new Map<number, number>();
+  const indeg = new Map<number, number>();
+  for (const id of reach) indeg.set(id, 0);
+  for (const e of forward) indeg.set(e.to, (indeg.get(e.to) || 0) + 1);
+  const queue = reach.filter((id) => (indeg.get(id) || 0) === 0);
+  for (const id of queue) rank.set(id, 0);
+  for (let qi = 0; qi < queue.length; qi++) {
+    const u = queue[qi];
+    for (const e of forward) {
+      if (e.from !== u) continue;
+      rank.set(e.to, Math.max(rank.get(e.to) ?? 0, (rank.get(u) ?? 0) + 1));
+      indeg.set(e.to, (indeg.get(e.to) || 0) - 1);
+      if (indeg.get(e.to) === 0) queue.push(e.to);
+    }
+  }
+
+  // 3. Lanes, in first-met order: next and yes keep the parent's lane, no
+  //    opens the next free lane to the right.
+  const lane = new Map<number, number>();
+  let nextLane = 1;
+  if (entryId != null) {
+    const stack: Array<{ id: number; lane: number | null }> = [{ id: entryId, lane: 0 }];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      if (lane.has(cur.id)) continue;
+      lane.set(cur.id, cur.lane ?? nextLane++);
+      const kids = (out.get(cur.id) || []).filter((e) => !backKeys.has(`${cur.id}>${e.to}>${e.label}`));
+      for (let i = kids.length - 1; i >= 0; i--) {
+        const k = kids[i];
+        if (!lane.has(k.to)) stack.push({ id: k.to, lane: k.label === "no" ? null : lane.get(cur.id)! });
+      }
+    }
+  }
+  // Two steps in one slot (possible when a merge inherits a lane another step
+  // already holds at that rank): the later one moves to a fresh lane.
+  const taken = new Set<string>();
+  const order = [...reach].sort((a, b) => (rank.get(a)! - rank.get(b)!) || reach.indexOf(a) - reach.indexOf(b));
+  for (const id of order) {
+    let key = `${rank.get(id)}:${lane.get(id)}`;
+    if (taken.has(key)) { lane.set(id, nextLane++); key = `${rank.get(id)}:${lane.get(id)}`; }
+    taken.add(key);
+  }
+
+  const place = (s: FlowStep, r: number, l: number): FlowNode => {
+    const p = slotPosition(r + rankOffset, l, direction);
+    return { id: s.id, step: s, rank: r, lane: l, x: p.x, y: p.y };
+  };
+  const nodes = reach.map((id) => place(byId.get(id)!, rank.get(id) ?? 0, lane.get(id) ?? 0));
+
+  // 4. Orphans: a strip of their own, one rank past the journey's last.
+  const maxRank = nodes.reduce((m, n) => Math.max(m, n.rank), -1);
+  const orphanSteps = steps.filter((s) => !reachable.has(s.id)).sort(byOrder);
+  const orphans = orphanSteps.map((s, i) => place(s, maxRank + 2, i));
+
+  let width = 0, height = 0;
+  for (const n of [...nodes, ...orphans]) {
+    width = Math.max(width, n.x + NODE_W);
+    height = Math.max(height, n.y + NODE_H);
+  }
+  // The reserved slots before rank 0 (the entry card) count too.
+  if (rankOffset > 0) {
+    const p = slotPosition(rankOffset - 1, 0, direction);
+    width = Math.max(width, p.x + NODE_W);
+    height = Math.max(height, p.y + NODE_H);
+  }
+  return { direction, entryId, nodes, edges, orphans, width, height };
+}
