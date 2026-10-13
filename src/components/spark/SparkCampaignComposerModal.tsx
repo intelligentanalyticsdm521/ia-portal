@@ -29,6 +29,30 @@ import { LayoutTemplate } from "lucide-react";
 // (BUILDER_PLATFORM_SCOPE_2026-09-15 §2, step 0).
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import type { BrandKit } from "../../lib/brandKit";
+import { PRODUCT_COLORS } from "../../config/productTheme";
+
+const SPARK_COLOR = PRODUCT_COLORS.spark;
+
+/** lumen.campaign_ab_test, as GET /api/v1/ab-tests returns it. */
+interface AbTestRow {
+  id: number;
+  name: string;
+  variant_a_campaign_id: number;
+  variant_b_campaign_id: number;
+  split_pct: number;
+  winner_metric: string;
+  status: "draft" | "running" | "completed" | string;
+  winner_variant: string | null;
+}
+type AbMetric = "open_rate" | "click_rate";
+/** 100 = everyone, half and half. 40 = a test group, then the winner goes to the rest. */
+type AbSplit = 100 | 40;
+
+function abStateSentence(t: AbTestRow): string {
+  if (t.status === "completed") return `The test is finished. Winner: ${t.winner_variant || "not recorded"}.`;
+  if (t.status === "running") return "The test is on. Send or schedule to start it.";
+  return "The test is a draft and will not send until it is started.";
+}
 
 // Render a CTAValue into the inline HTML that gets appended to the email
 // body. Mirrors the LUMEN-API emailBuilder button block output so the
@@ -234,6 +258,25 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // keyed on the PROP, so promotion never triggers a refetch of what is
   // already on screen.
   const [createdId, setCreatedId] = useState<number | null>(null);
+  // A/B test the subject line, inside the campaign (Brandon 13 Oct: "build a
+  // New Lead campaign > Email > A/B test > Email A, Email B"). Under the hood
+  // it is still two campaigns joined by lumen.campaign_ab_test: this campaign
+  // is A, a copy with Subject B is B, and the test is created already running.
+  const [abOn, setAbOn] = useState(false);
+  const [subjectB, setSubjectB] = useState("");
+  const [abMetric, setAbMetric] = useState<AbMetric>("open_rate");
+  const [abSplit, setAbSplit] = useState<AbSplit>(100);
+  /** The B campaign's id once it exists. */
+  // A ref, not state: Save then Send in one click must see the B id that the
+  // save just made, which a state value would only show on the next render.
+  const bIdRef = useRef<number | null>(null);
+  /** The test row once it exists (edit mode reads it from GET /ab-tests). */
+  const [abTest, setAbTestState] = useState<AbTestRow | null>(null);
+  const abTestRef = useRef<AbTestRow | null>(null);
+  const setAbTest = (t: AbTestRow | null) => { abTestRef.current = t; setAbTestState(t); };
+  const setBCampaignId = (id: number | null) => { bIdRef.current = id; };
+  /** This campaign is the B half of a test (opened directly). */
+  const [isBHalf, setIsBHalf] = useState(false);
   // The composer no longer closes on save, so it has to say so itself.
   const [justSaved, setJustSaved] = useState(false);
   const effectiveCampaignId = editCampaignId ?? createdId;
@@ -272,6 +315,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setName(""); setSubject(""); setFromName(""); setFromEmail(""); setReplyTo("");
     setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
     setSenderId(""); setSignatureId("");
+    setAbOn(false); setSubjectB(""); setAbMetric("open_rate"); setAbSplit(100);
+    setBCampaignId(null); setAbTest(null); setIsBHalf(false);
     setEditStatus(null);
     setError(null);
     if (!ready) return;
@@ -353,6 +398,27 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           setEditStatus(c.status || null);
         })
         .catch((err) => setError(String((err as Error)?.message || err)));
+      // Is this campaign half of an A/B test? Then the switch is on, with the
+      // pair's subjects and the test's state.
+      get<{ data: AbTestRow[] }>("/api/v1/ab-tests")
+        .then(async (r) => {
+          const t = (r?.data || []).find((x) =>
+            Number(x.variant_a_campaign_id) === Number(editCampaignId)
+            || Number(x.variant_b_campaign_id) === Number(editCampaignId));
+          if (!t) return;
+          setAbTest(t);
+          setAbOn(true);
+          setAbMetric(t.winner_metric === "click_rate" ? "click_rate" : "open_rate");
+          setAbSplit(Number(t.split_pct) >= 100 ? 100 : 40);
+          if (Number(t.variant_a_campaign_id) === Number(editCampaignId)) {
+            setBCampaignId(Number(t.variant_b_campaign_id));
+            const b = await get<{ data: { subject?: string | null } }>(`/api/v1/campaigns/${t.variant_b_campaign_id}`).catch(() => null);
+            setSubjectB(b?.data?.subject || "");
+          } else {
+            setIsBHalf(true);
+          }
+        })
+        .catch(() => { /* no test info: the campaign still edits as a single email */ });
     } else if (presetListId != null) {
       // SP-5 — opened from the Lists page "Send" action → preselect that list
       // as the campaign's recipient target. The user still picks the channel.
@@ -389,6 +455,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     if (!name.trim() || !channel) return false;
     if (channel === "email" && !subject.trim() && !contentHtml.trim()) return false;
     if (channel === "sms" && !contentSms.trim()) return false;
+    if (channel === "email" && abOn && !isBHalf && (!subject.trim() || !subjectB.trim())) return false;
     // 2026-06-24 — block save on email campaigns that have NO sender wired.
     // Previously the modal happily saved drafts with sender_address_id=null
     // (the "save fails" / "draft can't send" bug Brandon hit). The IA
@@ -401,7 +468,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       return false;
     }
     return true;
-  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId]);
+  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId, abOn, isBHalf, subjectB]);
 
   function buildPayload(): Record<string, unknown> {
     const payload: Record<string, unknown> = {
@@ -453,7 +520,22 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       // server stores the instant the user actually meant.
       const iso = new Date(scheduleAt).toISOString();
       await post(`/api/v1/campaigns/${id}/schedule`, { scheduled_at: iso });
-      setScheduleMsg(`Scheduled for ${new Date(iso).toLocaleString()}.`);
+      // An A/B test schedules the pair: A, then B at the same time.
+      const pairB = abPairB();
+      if (pairB) {
+        try {
+          await post(`/api/v1/campaigns/${pairB}/schedule`, { scheduled_at: iso });
+        } catch (e) {
+          setEditStatus("scheduled");
+          setScheduleOpen(false);
+          setScheduleMsg(`Campaign A is scheduled for ${new Date(iso).toLocaleString()}; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
+          onCreated?.(id);
+          return;
+        }
+      }
+      setScheduleMsg(pairB
+        ? `Both halves of the A/B test are scheduled for ${new Date(iso).toLocaleString()}.`
+        : `Scheduled for ${new Date(iso).toLocaleString()}.`);
       setScheduleOpen(false);
       setJustSaved(false);
       setEditStatus("scheduled");
@@ -478,21 +560,75 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
    */
   async function ensureSaved(): Promise<number | null> {
     const payload = buildPayload();
+    let aId: number | null = null;
     if (effectiveCampaignId) {
       await put<{ data: { id: number } }>(`/api/v1/campaigns/${effectiveCampaignId}`, payload);
-      onCreated?.(effectiveCampaignId);
-      return effectiveCampaignId;
+      aId = effectiveCampaignId;
+    } else {
+      const r = await post<{ data: { id: number } }>("/api/v1/campaigns", payload);
+      aId = r?.data?.id ?? null;
+      if (aId) {
+        // Become an edit session for the row we just made, so reopening is not
+        // required and a second Save updates instead of creating a duplicate.
+        setCreatedId(aId);
+        setEditStatus("draft");
+      }
     }
-    const r = await post<{ data: { id: number } }>("/api/v1/campaigns", payload);
-    const newId = r?.data?.id ?? null;
-    if (newId) {
-      // Become an edit session for the row we just made, so reopening is not
-      // required and a second Save updates instead of creating a duplicate.
-      setCreatedId(newId);
-      setEditStatus("draft");
-      onCreated?.(newId);
+    if (aId && wantsAbPair()) {
+      try {
+        await ensureAbPair(aId, payload);
+      } finally {
+        onCreated?.(aId);
+      }
+    } else if (aId) {
+      onCreated?.(aId);
     }
-    return newId;
+    return aId;
+  }
+
+  /** The switch is on, on an email, and this campaign is the A half. */
+  function wantsAbPair(): boolean {
+    return channel === "email" && abOn && !isBHalf;
+  }
+  /** B's id when this campaign is the A half of a pair that exists. */
+  function abPairB(): number | null {
+    return wantsAbPair() && bIdRef.current ? bIdRef.current : null;
+  }
+
+  /**
+   * Make B exist with the same body and Subject B, then join A and B in a
+   * running test. Each failure throws one sentence that says what WAS saved,
+   * and a second Save picks up where it stopped (B is reused, not duplicated).
+   */
+  async function ensureAbPair(aId: number, aPayload: Record<string, unknown>) {
+    const bPayload = { ...aPayload, subject: subjectB.trim() || null, name: `${name.trim()} (B)` };
+    let bId = bIdRef.current;
+    try {
+      if (bId) {
+        await put(`/api/v1/campaigns/${bId}`, bPayload);
+      } else {
+        const r = await post<{ data: { id: number } }>("/api/v1/campaigns", bPayload);
+        bId = r?.data?.id ?? null;
+        if (!bId) throw new Error("The server did not return the B campaign.");
+        setBCampaignId(bId);
+      }
+    } catch (e) {
+      throw new Error(`${(e as Error).message || "Save failed."} Campaign A was saved; the B half was not. Open it and try again.`);
+    }
+    if (abTestRef.current) return;
+    try {
+      const r = await post<{ data: AbTestRow }>("/api/v1/ab-tests", {
+        name: name.trim(),
+        variant_a_campaign_id: aId,
+        variant_b_campaign_id: bId,
+        split_pct: abSplit,
+        winner_metric: abMetric,
+        status: "running",
+      });
+      if (r?.data) setAbTest(r.data);
+    } catch (e) {
+      throw new Error(`${(e as Error).message || "Save failed."} Campaigns A and B were saved, but they are not joined as an A/B test yet. Save again to try.`);
+    }
   }
 
   async function saveDraft() {
@@ -550,6 +686,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setScheduling(true); setScheduleMsg(null); setError(null);
     try {
       await post(`/api/v1/campaigns/${effectiveCampaignId}/unschedule`, {});
+      // An A/B pair was scheduled together, so it comes off together.
+      const pairB = abPairB();
+      if (pairB) await post(`/api/v1/campaigns/${pairB}/unschedule`, {});
       setEditStatus("draft");
       setScheduleMsg("Unscheduled — this is a draft again, so you can edit or re-time it.");
       onCreated?.(effectiveCampaignId);
@@ -562,7 +701,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
 
   async function sendNow() {
     if (!canSave()) return;
-    if (!confirm("Send this campaign now? This will go to every recipient on the list.")) return;
+    const pairing = wantsAbPair();
+    if (!confirm(pairing
+      ? (abSplit === 100
+        ? "Send the A/B test now? Half the list gets Subject A and half gets Subject B."
+        : "Send the A/B test now? 20% of the list gets Subject A and 20% gets Subject B; the rest waits for the winner.")
+      : "Send this campaign now? This will go to every recipient on the list.")) return;
     setSending(true);
     setError(null);
     try {
@@ -590,12 +734,25 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           status: string;
         };
       }>(`/api/v1/campaigns/${id}/send`, {});
+      // An A/B test sends the pair: A (above), then B.
+      const pairB = abPairB();
+      let rb: typeof r | null = null;
+      if (pairB) {
+        try {
+          rb = await post<typeof r>(`/api/v1/campaigns/${pairB}/send`, {});
+        } catch (e) {
+          onCreated?.(id);
+          setEditStatus("sending");
+          setError(`Campaign A was sent; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
+          return;
+        }
+      }
       onCreated?.(id);
       onClose();
 
-      const succeeded = r?.data?.succeeded ?? 0;
-      const failed = r?.data?.failed ?? 0;
-      const suppressed = r?.data?.suppressed ?? 0;
+      const succeeded = (r?.data?.succeeded ?? 0) + (rb?.data?.succeeded ?? 0);
+      const failed = (r?.data?.failed ?? 0) + (rb?.data?.failed ?? 0);
+      const suppressed = (r?.data?.suppressed ?? 0) + (rb?.data?.suppressed ?? 0);
 
       // Suppressed recipients were deliberately skipped (unsubscribed or
       // previously hard-bounced). Surfacing them separately keeps the numbers
@@ -909,7 +1066,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                 <>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[10px] uppercase font-semibold text-slate-500">Subject</label>
+                      <label className="block text-[10px] uppercase font-semibold text-slate-500">{abOn && !isBHalf ? "Subject A" : "Subject"}</label>
                       <MergeTagPicker targetRef={subjectRef} value={subject} onChange={setSubject} compact />
                     </div>
                     <div className="relative">
@@ -925,6 +1082,80 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                       {subjectAutoTag.menu}
                     </div>
                     <MergeTagHint />
+                    {isBHalf ? (
+                      <p className="mt-2 text-[11px] text-slate-600" data-tour="campaign-ab-b-half">
+                        This is the B half of an A/B test. Open Campaign A to change both subjects, schedule or send the pair.
+                        {abTest ? ` ${abStateSentence(abTest)}` : ""}
+                      </p>
+                    ) : (
+                      <div className="mt-2 rounded border border-slate-200 bg-slate-50 p-2.5" data-tour="campaign-ab">
+                        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-checked={abOn}
+                            checked={abOn}
+                            // A test that exists cannot be undone from here yet.
+                            disabled={!!abTest || (isEditMode && editStatus !== "draft")}
+                            onChange={(e) => setAbOn(e.target.checked)}
+                            style={{ accentColor: SPARK_COLOR }}
+                          />
+                          A/B test the subject line
+                        </label>
+                        {abOn && (
+                          <div className="mt-2 space-y-2">
+                            <div>
+                              <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Subject B</label>
+                              <input
+                                data-tour="campaign-subject-b"
+                                value={subjectB}
+                                onChange={(e) => setSubjectB(e.target.value)}
+                                disabled={isEditMode && editStatus !== "draft"}
+                                placeholder="A different subject line to test"
+                                className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm focus:outline-none"
+                              />
+                              <p className="text-[11px] text-slate-500 mt-0.5">Both get the same email body below.</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Pick the winner by</label>
+                                <select
+                                  data-tour="campaign-ab-metric"
+                                  value={abMetric}
+                                  onChange={(e) => setAbMetric(e.target.value as AbMetric)}
+                                  disabled={!!abTest}
+                                  className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                                >
+                                  <option value="open_rate">Opens</option>
+                                  <option value="click_rate">Clicks</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Who gets the test</label>
+                                <select
+                                  data-tour="campaign-ab-split"
+                                  value={abSplit}
+                                  onChange={(e) => setAbSplit(Number(e.target.value) === 40 ? 40 : 100)}
+                                  disabled={!!abTest}
+                                  className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                                >
+                                  <option value={100}>Everyone, half and half</option>
+                                  <option value={40}>A test group of 40%, then the winner goes to the rest</option>
+                                </select>
+                              </div>
+                            </div>
+                            {abTest && (
+                              <p className="text-[11px] text-slate-600">
+                                {abStateSentence(abTest)} The winner rule and who gets the test were set when the test was made.{" "}
+                                <a href={`/app/services/spark_ab_tests?test=${abTest.id}`} className="font-medium hover:underline" style={{ color: SPARK_COLOR }}>
+                                  Results
+                                </a>
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
