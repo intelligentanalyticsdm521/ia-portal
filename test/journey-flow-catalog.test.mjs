@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   STEP_CATALOG, CANONICAL_OF, catalogEntry, isForkStep, catalogByGroup, STEP_GROUPS,
-  stepSummary, readConfigKey, writeConfigKey, parseStepConfig,
+  stepSummary, readConfigKey, writeConfigKey, parseStepConfig, toCanonical,
 } from "../src/components/spark/journeyFlow/stepCatalog.ts";
 import { PRODUCT_COLORS, IA_ACCENT } from "../src/config/productTheme.ts";
 
@@ -92,6 +92,16 @@ test("the card's one line reads the key setting", () => {
   assert.equal(stepSummary("goal", { when: { contact_field: "lifecycle_stage", equals: "customer" } }), "Stage is customer");
   assert.equal(stepSummary("crm_task_create", { title: "Call them", due_in_days: 2 }), "Call them, due in 2 days");
   assert.match(stepSummary("mystery", {}), /Unknown step/);
+});
+
+test("an alias step opens as the canonical step the engine runs", () => {
+  assert.deepEqual(toCanonical("add_tag", { tag: "VIP" }), { stepType: "tag", config: { tag: "VIP", tag_name: "VIP" } });
+  assert.deepEqual(toCanonical("move_stage", { stage: "customer" }), { stepType: "update_field", config: { stage: "customer", field: "lifecycle_stage", value: "customer" } });
+  assert.deepEqual(toCanonical("wait_n_days", { amount: 2, unit: "weeks" }).config.days, 14);
+  assert.deepEqual(toCanonical("wait_n_days", { amount: 3, unit: "hours" }).config.hours, 3);
+  assert.equal(toCanonical("task_call", { task_id: 4 }).stepType, "subautomation_call");
+  assert.equal(toCanonical("untag", {}).stepType, "remove_tag");
+  assert.equal(toCanonical("send_email", {}).stepType, "send_email");
 });
 
 test("dotted config keys read and write nested values; empty removes", () => {

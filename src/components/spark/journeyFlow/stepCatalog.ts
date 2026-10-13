@@ -216,6 +216,32 @@ export const CANONICAL_OF: Record<string, string> = {
 
 const BY_TYPE = new Map(STEP_CATALOG.map((e) => [e.type, e]));
 
+/**
+ * An alias step as the canonical step + config the engine turns it into.
+ * Mirrors normalizeStep (automationRuntime.js lines 180-200) so the form can
+ * edit an older alias step with the canonical fields, and saving it stores
+ * what the engine would run anyway.
+ */
+export function toCanonical(stepType: string, cfg: Record<string, unknown>): { stepType: string; config: Record<string, unknown> } {
+  const t = String(stepType || "").trim();
+  switch (t) {
+    case "add_tag":
+      return { stepType: "tag", config: { ...cfg, tag_name: cfg.tag_name || cfg.tag } };
+    case "move_stage":
+      return { stepType: "update_field", config: { ...cfg, field: "lifecycle_stage", value: cfg.stage ?? cfg.value } };
+    case "wait_n_days": {
+      const amount = Number(cfg.amount);
+      const n = Number.isFinite(amount) && amount > 0 ? amount : 1;
+      const unit = String(cfg.unit || "days").toLowerCase();
+      if (unit === "hours") return { stepType: "wait", config: { ...cfg, hours: n } };
+      if (unit === "weeks") return { stepType: "wait", config: { ...cfg, days: n * 7 } };
+      return { stepType: "wait", config: { ...cfg, days: n } };
+    }
+    default:
+      return { stepType: CANONICAL_OF[t] || t, config: cfg };
+  }
+}
+
 /** The catalog row for a stored step type (aliases resolved), or null when unknown. */
 export function catalogEntry(stepType: string | null | undefined): StepCatalogEntry | null {
   const t = String(stepType || "").trim();
