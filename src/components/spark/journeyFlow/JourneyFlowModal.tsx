@@ -457,7 +457,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
                   <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700"><LogIn className="h-4 w-4" /></span>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-slate-900">How people enter</span>
-                    <span className="line-clamp-2 block text-[11px] leading-snug text-slate-600">{entry.short}</span>
+                    <span className="line-clamp-2 text-[11px] leading-snug text-slate-600">{entry.short}</span>
                   </span>
                 </div>
 
@@ -557,7 +557,7 @@ function StepCard({ node, pos, selected, problem, orphan, onClick }: {
   const ring = problem === "error" ? "ring-2 ring-rose-400" : problem === "warning" ? "ring-2 ring-amber-400" : "";
   return (
     <button type="button" onClick={onClick} data-journey-step={node.id} data-step-type={node.step.step_type}
-      className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
+      className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
       style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H, borderColor: selected && color ? color : undefined }}
       title={c ? `${c.label}: ${stepSummary(node.step.step_type, node.step.config)}` : `Unknown step "${node.step.step_type}"`}>
       <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-300 text-slate-700"}`}
