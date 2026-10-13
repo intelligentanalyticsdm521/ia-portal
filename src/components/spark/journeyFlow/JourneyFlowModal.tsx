@@ -19,7 +19,8 @@
 // Every change is written to the journey API as it is made (the engine and
 // its routes are unchanged): adding a step POSTs it pointing at the old child
 // and then points the parent at it; deleting points the parent at the child
-// first. Any answer that is not a success puts its sentence in the banner.
+// first. Any answer that is not a success puts its sentence in the banner,
+// and the steps are loaded again so the canvas matches what is stored.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, LogIn,
@@ -45,6 +46,8 @@ export interface JourneyRow {
   type?: string | null;
   template_key?: string | null;
   is_active: boolean | number | null;
+  /** JSON the journey was created with; an IL suggestion records its source here. */
+  config?: unknown;
 }
 
 interface StepRow extends FlowStep {
@@ -58,6 +61,16 @@ interface Lookups {
   tags: Array<{ id: number; name: string }>;
   sparkTasks: Array<{ task_id: number; name: string }>;
 }
+
+type LookupKey = keyof Lookups;
+type LookupErrors = Partial<Record<LookupKey, string>>;
+/** The words for each list when it could not be loaded. */
+const LOOKUP_NAMES: Record<LookupKey, string> = {
+  emailTemplates: "Your email templates",
+  smsTemplates: "Your text templates",
+  tags: "Your tags",
+  sparkTasks: "Your saved tasks",
+};
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 type PanelMode = { kind: "idle" } | { kind: "step"; id: number } | { kind: "palette"; fromId: number | null; side: Side };
@@ -78,7 +91,12 @@ function writeDirection(d: FlowDirection) {
  * How people get into this journey, read ONLY from what the journey row
  * stores. A template_key that is one of the four recipes means the recipe
  * enroller adds people (LUMEN lib/recipeEnroller.js); anything else has no
- * automatic way in of its own.
+ * automatic way in of its own. No screen adds people by hand.
+ *
+ * A journey made by accepting a SPARK IL suggestion is stored with type
+ * 'il_suggested' and config.source naming what made it (LUMEN
+ * routes/ilRules.js "il_ruleset", routes/sparkCampaignSuggest.js
+ * "il_campaign_suggest"); the start card says so.
  */
 const RECIPE_ENTRY: Record<string, { short: string; long: string }> = {
   welcome: { short: "Automatically: the Welcome recipe adds each new contact.", long: "The Welcome recipe adds each new contact from the day it was switched on." },
@@ -86,13 +104,32 @@ const RECIPE_ENTRY: Record<string, { short: string; long: string }> = {
   win_back: { short: "Automatically: the Win-back recipe adds past customers.", long: "The Win-back recipe adds past customers whose last job was a while ago." },
   birthday: { short: "Automatically: the Birthday recipe adds people on their birthday.", long: "The Birthday recipe adds contacts on their birthday." },
 };
-export function entryText(j: Pick<JourneyRow, "template_key">): { short: string; long: string } {
+const NO_RECIPE = "It has no recipe, so nobody enters on their own. The Lead Responder sends people here when it is set to this journey.";
+export function entryText(j: Pick<JourneyRow, "template_key" | "type" | "config">): { short: string; long: string } {
   const r = j.template_key ? RECIPE_ENTRY[j.template_key] : undefined;
   if (r) return r;
-  return {
-    short: "By hand, or by the Lead Responder when it is set to this journey.",
-    long: "People are enrolled into this journey by hand, or by a feature set to use it (such as the Lead Responder). It has no recipe, so it does not add people on its own.",
-  };
+  const source = parseStepConfig(j.config).source;
+  if (source === "il_ruleset") {
+    return {
+      short: "Made from a SPARK IL rule's suggestion.",
+      long: `This journey was made when a suggestion from a SPARK Intelligence Layer (IL) rule was accepted, and the contact it was about was added then. ${NO_RECIPE}`,
+    };
+  }
+  if (source === "il_campaign_suggest") {
+    return {
+      short: "Made from a SPARK IL campaign suggestion.",
+      long: `This journey was made when a SPARK Intelligence Layer (IL) campaign suggestion was accepted, and the people it suggested were added then. ${NO_RECIPE}`,
+    };
+  }
+  if (j.type === "il_suggested") {
+    return {
+      short: "Made from a SPARK IL suggestion.",
+      long: `This journey was made when a SPARK Intelligence Layer (IL) suggestion was accepted. ${NO_RECIPE}`,
+    };
+  }
+  // The card has room for two short lines; the whole sentence is in the
+  // card's tooltip and in the panel beside the canvas.
+  return { short: "No recipe. The Lead Responder sends people here.", long: NO_RECIPE };
 }
 
 /** Dark or light text on a product color, so the icon stays readable on OLIVER yellow. */
@@ -168,22 +205,28 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
   const [check, setCheck] = useState<JourneyCheck | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [lookups, setLookups] = useState<Lookups>({ emailTemplates: [], smsTemplates: [], tags: [], sparkTasks: [] });
+  const [lookupErrors, setLookupErrors] = useState<LookupErrors>({});
 
   const journeyId = journey?.id ?? null;
   useEffect(() => { setIsActive(Boolean(journey?.is_active)); }, [journey?.id, journey?.is_active]);
 
-  const reload = useCallback(async (): Promise<StepRow[] | null> => {
+  /** Load the stored steps onto the canvas. Throws when the load fails. */
+  const fetchSteps = useCallback(async (): Promise<StepRow[] | null> => {
     if (!journeyId || !ready) return null;
-    try {
-      const r = await get<{ data: StepRow[] }>(`/api/v1/automations/${journeyId}/steps`);
-      const rows = Array.isArray(r?.data) ? r.data : [];
-      setSteps(rows);
-      return rows;
-    } catch (err) {
+    const r = await get<{ data: StepRow[] }>(`/api/v1/automations/${journeyId}/steps`);
+    const rows = Array.isArray(r?.data) ? r.data : [];
+    setSteps(rows);
+    return rows;
+  }, [get, journeyId, ready]);
+
+  /** fetchSteps, with a failure put in the banner instead of thrown. */
+  const reload = useCallback(async (): Promise<StepRow[] | null> => {
+    try { return await fetchSteps(); }
+    catch (err) {
       setBanner({ kind: "error", text: `The steps could not be loaded. ${apiErrorMessage(err)}` });
       return null;
     }
-  }, [get, journeyId, ready]);
+  }, [fetchSteps]);
 
   useEffect(() => {
     if (!open || !journeyId || !ready) return;
@@ -192,14 +235,24 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
     reload().finally(() => setLoading(false));
   }, [open, journeyId, ready, reload]);
 
-  // The lists the forms pick from. Best effort: a list that does not load
-  // leaves its picker with a typed value instead.
+  // The lists the forms pick from. A list that does not load leaves its
+  // picker empty (a value already saved still shows) and says so under the
+  // picker with the server's sentence; never a silent blank.
   useEffect(() => {
     if (!open || !ready) return;
-    get<{ items: Lookups["emailTemplates"] }>("/api/v1/email-templates").then((r) => setLookups((l) => ({ ...l, emailTemplates: r?.items || [] }))).catch(() => {});
-    get<{ items: Lookups["smsTemplates"] }>("/api/v1/sms-templates").then((r) => setLookups((l) => ({ ...l, smsTemplates: r?.items || [] }))).catch(() => {});
-    get<{ data: Lookups["tags"] }>("/api/v1/tags").then((r) => setLookups((l) => ({ ...l, tags: r?.data || [] }))).catch(() => {});
-    get<{ data: Lookups["sparkTasks"] }>("/api/v1/spark_tasks").then((r) => setLookups((l) => ({ ...l, sparkTasks: r?.data || [] }))).catch(() => {});
+    setLookupErrors({});
+    function load<K extends LookupKey>(key: K, url: string, listKey: "items" | "data") {
+      get<Record<string, Lookups[K] | undefined>>(url)
+        .then((r) => {
+          setLookups((l) => ({ ...l, [key]: r?.[listKey] || [] }));
+          setLookupErrors((e) => { const rest = { ...e }; delete rest[key]; return rest; });
+        })
+        .catch((err) => setLookupErrors((e) => ({ ...e, [key]: `${LOOKUP_NAMES[key]} could not be loaded. ${apiErrorMessage(err)}` })));
+    }
+    load("emailTemplates", "/api/v1/email-templates", "items");
+    load("smsTemplates", "/api/v1/sms-templates", "items");
+    load("tags", "/api/v1/tags", "data");
+    load("sparkTasks", "/api/v1/spark_tasks", "data");
   }, [open, ready, get]);
 
   const layout = useMemo(() => layoutJourney(steps, direction, { rankOffset: 1 }), [steps, direction]);
@@ -219,11 +272,25 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
 
   function chooseDirection(d: FlowDirection) { setDirection(d); writeDirection(d); }
 
-  /** Run one change against the API; any failure becomes the banner's sentence. */
-  async function run(what: string, fn: () => Promise<void>) {
+  /**
+   * Run one change against the API; any failure becomes the banner's
+   * sentence. Answers true when the change went through.
+   *
+   * A change is several writes (a delete rewires the parent first; Save
+   * writes one order per step), so a failure can leave some of them stored.
+   * After a failure the steps are loaded again, so the canvas shows the
+   * pointers the database really holds.
+   */
+  async function run(what: string, fn: () => Promise<void>): Promise<boolean> {
     setBusy(true); setBanner(null);
-    try { await fn(); }
-    catch (err) { setBanner({ kind: "error", text: `${what} did not work. ${apiErrorMessage(err)}` }); }
+    try { await fn(); return true; }
+    catch (err) {
+      let text = `${what} did not work. ${apiErrorMessage(err)}`;
+      try { await fetchSteps(); }
+      catch (loadErr) { text += ` The steps could not be loaded again, so the picture may not match what is saved; close and reopen the journey. ${apiErrorMessage(loadErr)}`; }
+      setBanner({ kind: "error", text });
+      return false;
+    }
     finally { setBusy(false); }
   }
 
@@ -237,7 +304,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
       if (up) {
         try { await put(`/api/v1/automation-steps/${up.id}`, up.patch); }
         catch (err) {
-          await reload();
+          // run() loads the steps again, so the new step shows under Not connected.
           setPanel({ kind: "step", id: newId });
           throw new Error(`The step was added but could not be connected, so it is under Not connected. ${apiErrorMessage(err)}`);
         }
@@ -298,18 +365,23 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
     return result;
   }
 
-  /** Save: check, then put the saved order in line with the picture so the engine starts at the first card. */
-  async function saveAll(): Promise<boolean> {
+  /**
+   * Save: put the saved order in line with the picture so the engine starts
+   * at the first card, then check. `failed`: a write or the reload did not
+   * work, and run() has put the server's sentence in the banner. `ok`: the
+   * check ran and found nothing to fix.
+   */
+  async function saveAll(): Promise<{ ok: boolean; failed: boolean }> {
     let ok = false;
-    await run("Saving", async () => {
+    const done = await run("Saving", async () => {
       const ups = orderUpdates(layout);
       for (const u of ups) await put(`/api/v1/automation-steps/${u.id}`, u.patch);
-      const rows = (ups.length ? await reload() : steps) || steps;
-      const result = runCheck(rows);
+      const rows = ups.length ? await fetchSteps() : steps;
+      const result = runCheck(rows || steps);
       ok = result.ok;
-      setBanner({ kind: "info", text: result.ok ? "Saved. Every step is connected." : "Saved. The check found things to fix before this journey can be switched on." });
+      setBanner({ kind: "info", text: result.ok ? "Saved. Every step is connected and has what it needs." : "Saved. The check found things to fix before this journey can be switched on." });
     });
-    return ok;
+    return { ok: done && ok, failed: !done };
   }
 
   async function toggleActive() {
@@ -317,7 +389,9 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
     const next = !isActive;
     if (next) {
       const saved = await saveAll();
-      if (!saved) { setBanner({ kind: "error", text: "Fix the problems the check lists before switching this journey on." }); return; }
+      // A failed save already shows the server's sentence; leave it there.
+      if (saved.failed) return;
+      if (!saved.ok) { setBanner({ kind: "error", text: "Fix the problems the check lists before switching this journey on." }); return; }
     }
     await run(next ? "Switching the journey on" : "Pausing the journey", async () => {
       const r = await put<{ data: JourneyRow | null }>(`/api/v1/automations/${journey.id}`, { is_active: next });
@@ -392,7 +466,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading}
-              title="Check that every step is connected and has what comes next" onClick={() => { setBanner(null); const r = runCheck(); if (r.ok && !r.problems.length) setBanner({ kind: "info", text: "Every step is connected and has what comes next." }); }}>
+              title="Check that every step is connected, has what comes next and has its settings filled in" onClick={() => { setBanner(null); const r = runCheck(); if (r.ok && !r.problems.length) setBanner({ kind: "info", text: "Every step is connected, has what comes next and has what it needs." }); }}>
               <ShieldCheck className="h-3.5 w-3.5" /> Check
             </button>
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !steps.length}
@@ -515,7 +589,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
             {panel.kind === "step" && selected && (
               <StepPanel key={[selected.id, selected.step_type, JSON.stringify(selected.config ?? null),
                 selected.next_step_id_default, selected.next_step_id_branch_yes, selected.next_step_id_branch_no].join("|")}
-                step={selected} steps={steps} lookups={lookups} busy={busy}
+                step={selected} steps={steps} lookups={lookups} lookupErrors={lookupErrors} busy={busy}
                 onClose={() => setPanel({ kind: "idle" })}
                 onSave={(t, c) => { void saveStepConfig(selected, t, c); }}
                 onSaveBranch={(y, n) => { void saveBranch(selected.id, y, n); }}
@@ -527,6 +601,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
                 <div className="font-semibold text-slate-900">Build the journey</div>
                 <p>Click a <strong>+</strong> to add a step there. Click a step to change it, pick where it goes next, or delete it.</p>
                 <p>Every change is saved as you make it. <strong>Save</strong> checks the journey and puts the steps in the order shown; <strong>Switch on</strong> does the same and then starts moving people through it.</p>
+                <p data-journey-entry-long><strong>How people enter:</strong> {entry.long}</p>
                 <p className="text-xs text-slate-500">{steps.length} step{steps.length === 1 ? "" : "s"}{layout.orphans.length ? `, ${layout.orphans.length} not connected` : ""}.</p>
               </div>
             )}
@@ -613,8 +688,8 @@ function stepOptionLabel(s: FlowStep): string {
   return `${c?.label || s.step_type}: ${stepSummary(s.step_type, s.config)}`;
 }
 
-function StepPanel({ step, steps, lookups, busy, onClose, onSave, onSaveBranch, onSaveNext, onDelete }: {
-  step: StepRow; steps: StepRow[]; lookups: Lookups; busy: boolean;
+function StepPanel({ step, steps, lookups, lookupErrors, busy, onClose, onSave, onSaveBranch, onSaveNext, onDelete }: {
+  step: StepRow; steps: StepRow[]; lookups: Lookups; lookupErrors: LookupErrors; busy: boolean;
   onClose: () => void;
   onSave: (stepType: string, config: Record<string, unknown>) => void;
   onSaveBranch: (yes: number | null, no: number | null) => void;
@@ -655,6 +730,7 @@ function StepPanel({ step, steps, lookups, busy, onClose, onSave, onSaveBranch, 
         <div className="space-y-3">
           {entry.fields.map((f) => (
             <FieldInput key={f.key} field={f} value={readConfigKey(draft, f.key)} lookups={lookups}
+              loadError={f.source && f.source !== "static" ? lookupErrors[f.source] : undefined}
               onChange={(v) => setDraft((d) => writeConfigKey(d, f.key, v))} />
           ))}
           <IadmButton variant="accent" product="spark" disabled={busy || !dirty} onClick={() => onSave(canonical.stepType, draft)}
@@ -729,10 +805,15 @@ function TargetPicker({ label, value, onChange, options }: { label: string; valu
   );
 }
 
-function FieldInput({ field, value, lookups, onChange }: { field: StepField; value: unknown; lookups: Lookups; onChange: (v: unknown) => void }) {
+function FieldInput({ field, value, lookups, loadError, onChange }: { field: StepField; value: unknown; lookups: Lookups; loadError?: string; onChange: (v: unknown) => void }) {
   const str = value === undefined || value === null ? "" : String(value);
   const label = <span className="spark-field-label">{field.label}</span>;
-  const help = field.help ? <span className="mt-0.5 block text-[11px] text-slate-500">{field.help}</span> : null;
+  const help = (
+    <>
+      {loadError && <span role="alert" className="mt-0.5 block text-[11px] text-rose-700" data-lookup-error={field.source}>{loadError}</span>}
+      {field.help && <span className="mt-0.5 block text-[11px] text-slate-500">{field.help}</span>}
+    </>
+  );
 
   if (field.kind === "number") {
     return (

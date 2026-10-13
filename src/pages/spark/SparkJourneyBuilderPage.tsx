@@ -12,8 +12,12 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { JourneyFlowModal, type JourneyRow } from "../../components/spark/journeyFlow/JourneyFlowModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { productColor } from "../../config/productTheme";
 
 type Automation = JourneyRow;
+
+/** SPARK's color, for the "Name this journey" box (40% border, 5% fill). */
+const SPARK = productColor("spark");
 
 const RECIPE_NAMES: Record<string, string> = {
   welcome: "Welcome recipe",
@@ -83,7 +87,7 @@ export function SparkJourneyBuilderPage() {
       error={error}
     >
       {creating && (
-        <div className="mb-3 rounded border border-[#EF6C33]/40 bg-[#EF6C33]/5 p-3">
+        <div className="mb-3 rounded border p-3" style={{ borderColor: `${SPARK}66`, background: `${SPARK}0D` }}>
           <div className="text-sm font-medium text-slate-800">Name this journey</div>
           <p className="mt-0.5 text-xs text-slate-600">
             It starts paused, so you can lay out the steps before anybody enters it.
