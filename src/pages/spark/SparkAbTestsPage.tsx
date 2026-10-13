@@ -21,6 +21,17 @@ interface ABTest {
 
 interface Campaign { id: number; name: string; status: string; }
 
+/**
+ * split_pct is the TEST GROUP's share of the list (LUMEN abTestPct, 5-100),
+ * not an A-versus-B ratio. The page offers the composer's two choices only;
+ * the old free 10-90 slider made tests the clamp no longer matched.
+ */
+type AbSplit = 100 | 40;
+function splitLabel(pct: number): string {
+  if (Number(pct) >= 100) return "Everyone, half and half";
+  return `Test group of ${pct}%, then the winner goes to the rest`;
+}
+
 interface VariantResults {
   campaign_id: number;
   delivered: number;
@@ -40,7 +51,7 @@ export function SparkAbTestsPage() {
   const [aiMode, setAiMode] = useState(false);
   const [aiSource, setAiSource] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
-  const [form, setForm] = useState({ name: "", a: "", b: "", split: 50, metric: "open_rate" });
+  const [form, setForm] = useState<{ name: string; a: string; b: string; split: AbSplit; metric: string }>({ name: "", a: "", b: "", split: 100, metric: "open_rate" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
 
@@ -117,7 +128,7 @@ export function SparkAbTestsPage() {
         winner_metric: form.metric,
       });
       setCreating(false);
-      setForm({ name: "", a: "", b: "", split: 50, metric: "open_rate" });
+      setForm({ name: "", a: "", b: "", split: 100, metric: "open_rate" });
       await fetchTests();
     } catch (err) { alert(`Failed: ${(err as Error).message}`); }
   }
@@ -160,7 +171,7 @@ export function SparkAbTestsPage() {
               <tr key={t.id} className="cursor-pointer hover:bg-slate-50" onClick={() => viewResults(t)}>
                 <td className="font-medium">{t.name}</td>
                 <td className="text-xs text-slate-600">#{t.variant_a_campaign_id} vs #{t.variant_b_campaign_id}</td>
-                <td className="text-xs">{t.split_pct}% / {100 - t.split_pct}%</td>
+                <td className="text-xs">{splitLabel(t.split_pct)}</td>
                 <td className="text-xs uppercase">{t.winner_metric.replace("_", " ")}</td>
                 <td><span className={`px-2 py-0.5 rounded text-[11px] border ${t.status === "completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : t.status === "running" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>{t.status}</span></td>
                 <td>{t.winner_variant ? <span className="font-bold text-[#EF6C33]">{t.winner_variant}</span> : <span className="text-slate-400">—</span>}</td>
@@ -225,8 +236,11 @@ export function SparkAbTestsPage() {
               </select>
             </div>
             <div>
-              <label className="text-xs text-slate-600">Split: {form.split}% / {100 - form.split}%</label>
-              <input type="range" min={10} max={90} value={form.split} onChange={(e) => setForm({ ...form, split: Number(e.target.value) })} className="w-full" />
+              <label className="text-xs text-slate-600">Who gets the test</label>
+              <select value={form.split} onChange={(e) => setForm({ ...form, split: Number(e.target.value) === 40 ? 40 : 100 })} className="w-full text-sm border border-slate-300 rounded p-2">
+                <option value={100}>Everyone, half and half</option>
+                <option value={40}>A test group of 40%, then the winner goes to the rest</option>
+              </select>
             </div>
             <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className="w-full text-sm border border-slate-300 rounded p-2">
               <option value="open_rate">Open rate</option>
