@@ -407,10 +407,14 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
 
   const selected = panel.kind === "step" ? steps.find((s) => s.id === panel.id) || null : null;
   const entryPos = slotPosition(0, 0, direction);
-  const entryCard = { x: entryPos.x + PAD, y: entryPos.y + PAD };
-  const at = (n: FlowNode): Pt => ({ x: n.x + PAD, y: n.y + PAD });
   const canvasW = layout.width + PAD * 2 + LOOP * 2 + 40;
   const canvasH = layout.height + PAD * 2 + LOOP * 2 + 40;
+  // The drawing sits in the middle of its own canvas (the loop-arrow room is split
+  // evenly), and the canvas sits in the middle of the view when it fits (m-auto).
+  const offX = Math.round((canvasW - layout.width) / 2);
+  const offY = Math.round((canvasH - layout.height) / 2);
+  const entryCard = { x: entryPos.x + offX, y: entryPos.y + offY };
+  const at = (n: FlowNode): Pt => ({ x: n.x + offX, y: n.y + offY });
   const entry = entryText(journey);
   const firstNode = layout.entryId != null ? nodeById.get(layout.entryId) : undefined;
 
