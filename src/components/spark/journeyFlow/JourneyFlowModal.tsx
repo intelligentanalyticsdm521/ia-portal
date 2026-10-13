@@ -411,8 +411,10 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
   const canvasH = layout.height + PAD * 2 + LOOP * 2 + 40;
   // The drawing sits in the middle of its own canvas (the loop-arrow room is split
   // evenly), and the canvas sits in the middle of the view when it fits (m-auto).
-  const offX = Math.round((canvasW - layout.width) / 2);
-  const offY = Math.round((canvasH - layout.height) / 2);
+  // Top to bottom: the flow hangs from the top, centered left-right.
+  // Left to right: the flow starts at the left, centered top-bottom. (Brandon, 13 Oct)
+  const offX = direction === "TB" ? Math.round((canvasW - layout.width) / 2) : PAD + LOOP;
+  const offY = direction === "TB" ? PAD + LOOP : Math.round((canvasH - layout.height) / 2);
   const entryCard = { x: entryPos.x + offX, y: entryPos.y + offY };
   const at = (n: FlowNode): Pt => ({ x: n.x + offX, y: n.y + offY });
   const entry = entryText(journey);
@@ -518,7 +520,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
               <div className="p-10 text-center text-sm text-slate-500">Loading the steps...</div>
             ) : (
               <div className="flex min-h-full min-w-full">
-              <div className="relative m-auto" style={{ width: canvasW, height: canvasH }}>
+              <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }}>
                 <svg className="pointer-events-none absolute inset-0" width={canvasW} height={canvasH} aria-hidden="true">
                   {firstNode && (() => {
                     const s = edgeShape(entryCard, at(firstNode), direction, false, 0);
