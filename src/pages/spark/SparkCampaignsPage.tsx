@@ -102,17 +102,28 @@ export function SparkCampaignsPage() {
   useEffect(() => { load(); }, [load]);
 
   const byId = useMemo(() => new Map(campaigns.map((c) => [c.id, c])), [campaigns]);
-  /** Test keyed by its A campaign, and the set of B ids folded under an A. */
-  const { abByA, foldedB } = useMemo(() => {
+  /**
+   * Test keyed by its A campaign, the B ids folded under an A, and a note for
+   * each B that stays on its own row. B folds only when its status equals A's:
+   * a B whose send or schedule failed stays a draft, and folding it would hide
+   * the one row that shows it never went out.
+   */
+  const { abByA, foldedB, bNote } = useMemo(() => {
     const abByA = new Map<number, AbTestRow>();
     const foldedB = new Set<number>();
+    const bNote = new Map<number, string>();
     for (const t of abTests) {
       const a = Number(t.variant_a_campaign_id), b = Number(t.variant_b_campaign_id);
-      if (!byId.has(a)) continue;
+      const ca = byId.get(a);
+      if (!ca) continue;
       abByA.set(a, t);
-      if (byId.has(b)) foldedB.add(b);
+      const cb = byId.get(b);
+      if (!cb) continue;
+      const sa = String(ca.status || "").toLowerCase(), sb = String(cb.status || "").toLowerCase();
+      if (sa === sb) foldedB.add(b);
+      else bNote.set(b, sb === "draft" ? "B half not sent" : `B half ${sb}, A is ${sa}`);
     }
-    return { abByA, foldedB };
+    return { abByA, foldedB, bNote };
   }, [abTests, byId]);
   const filtered = campaigns.filter((c) => c.type === tab && !foldedB.has(c.id));
 
@@ -231,6 +242,11 @@ export function SparkCampaignsPage() {
                 >
                   <td className="px-4 py-3 font-medium text-slate-900">
                     {c.name}
+                    {bNote.has(c.id) && (
+                      <div className="mt-0.5 text-xs font-normal text-amber-700" data-tour="campaign-ab-b-unsent">
+                        {bNote.get(c.id)}
+                      </div>
+                    )}
                     {(() => {
                       const t = abByA.get(c.id);
                       if (!t) return null;

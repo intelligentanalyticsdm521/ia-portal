@@ -509,11 +509,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
 
   async function scheduleSend() {
     if (!scheduleAt || !canSave()) return;
-    setScheduling(true); setScheduleMsg(null);
+    setScheduling(true); setScheduleMsg(null); setError(null);
     try {
       // Saves first when this campaign has never been saved, so Schedule works
-      // straight from a freshly composed campaign.
-      const id = await ensureSaved();
+      // straight from a freshly composed campaign. The page is told (and closes
+      // the composer) only at the end, once every half is scheduled.
+      const id = await ensureSaved({ notify: false });
       if (!id) { setScheduleMsg("Could not save this campaign, so it was not scheduled."); return; }
       // datetime-local has no timezone; it is wall-clock in the user's zone.
       // new Date() reads it that way and toISOString converts to UTC, so the
@@ -526,9 +527,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         try {
           await post(`/api/v1/campaigns/${pairB}/schedule`, { scheduled_at: iso });
         } catch (e) {
+          // The composer stays open so this is seen; the list reloads on close.
           setEditStatus("scheduled");
           setScheduleOpen(false);
-          setScheduleMsg(`Campaign A is scheduled for ${new Date(iso).toLocaleString()}; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
+          setError(`Campaign A was scheduled; the B half was not: ${(e as Error).message || "unknown error"}. Open the campaign and try again.`);
           return;
         }
       }
@@ -557,7 +559,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
    * PUT /campaigns/:id only accepts edits on a draft row; the backend rejects
    * anything else, which is what keeps a sent campaign from being rewritten.
    */
-  async function ensureSaved(): Promise<number | null> {
+  async function ensureSaved(opts: { notify?: boolean } = {}): Promise<number | null> {
     const payload = buildPayload();
     let aId: number | null = null;
     if (effectiveCampaignId) {
@@ -576,7 +578,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     // A half-made pair throws before onCreated, because the page closes the
     // composer on onCreated and the banner saying what was saved must stay.
     if (aId && wantsAbPair()) await ensureAbPair(aId, payload);
-    if (aId) onCreated?.(aId);
+    // Send and Schedule pass notify:false and tell the page once, after BOTH
+    // halves went out. Telling it here closed the composer before a failed B
+    // send or schedule could say so, and B then hid under A on the list.
+    if (aId && opts.notify !== false) onCreated?.(aId);
     return aId;
   }
 
@@ -681,8 +686,18 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     try {
       await post(`/api/v1/campaigns/${effectiveCampaignId}/unschedule`, {});
       // An A/B pair was scheduled together, so it comes off together.
+      // B has its own try: A is already a draft when B fails, and the screen
+      // must say that rather than still showing A as scheduled.
       const pairB = abPairB();
-      if (pairB) await post(`/api/v1/campaigns/${pairB}/unschedule`, {});
+      if (pairB) {
+        try {
+          await post(`/api/v1/campaigns/${pairB}/unschedule`, {});
+        } catch (e) {
+          setEditStatus("draft");
+          setError(`Campaign A is a draft again; the B half is still scheduled: ${(e as Error).message || "unknown error"}`);
+          return;
+        }
+      }
       setEditStatus("draft");
       setScheduleMsg("Unscheduled — this is a draft again, so you can edit or re-time it.");
       onCreated?.(effectiveCampaignId);
@@ -716,7 +731,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       // checked at build time.
       // Creates the campaign when it has never been saved, and otherwise
       // pushes the latest edits, so the send always uses what is on screen.
-      const id = await ensureSaved();
+      // The page is told (and closes the composer) only after every half sent.
+      const id = await ensureSaved({ notify: false });
       if (!id) { setError("Could not save this campaign, so nothing was sent."); return; }
       const r = await post<{
         data: {
@@ -735,8 +751,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         try {
           rb = await post<typeof r>(`/api/v1/campaigns/${pairB}/send`, {});
         } catch (e) {
-          setEditStatus("sending");
-          setError(`Campaign A was sent; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
+          // The composer stays open so this is seen; the list reloads on close.
+          setEditStatus(r?.data?.status || "sent");
+          setError(`Campaign A was sent; the B half was not: ${(e as Error).message || "unknown error"}. Open the campaign and try again.`);
           return;
         }
       }
