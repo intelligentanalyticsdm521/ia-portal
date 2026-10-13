@@ -513,7 +513,8 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
             {loading ? (
               <div className="p-10 text-center text-sm text-slate-500">Loading the steps...</div>
             ) : (
-              <div className="relative" style={{ width: canvasW, height: canvasH }}>
+              <div className="flex min-h-full min-w-full">
+              <div className="relative m-auto" style={{ width: canvasW, height: canvasH }}>
                 <svg className="pointer-events-none absolute inset-0" width={canvasW} height={canvasH} aria-hidden="true">
                   {firstNode && (() => {
                     const s = edgeShape(entryCard, at(firstNode), direction, false, 0);
@@ -574,6 +575,7 @@ export function JourneyFlowModal({ open, journey, onClose, onChanged }: {
                   return <div className="absolute text-[11px] font-semibold uppercase tracking-wide text-slate-500"
                     style={{ left: p.x, top: p.y - 18 }}>Not connected</div>;
                 })()}
+              </div>
               </div>
             )}
           </div>
@@ -648,6 +650,12 @@ function StepCard({ node, pos, selected, problem, orphan, onClick }: {
 }
 
 function Palette({ onPick, onCancel, busy, where }: { onPick: (e: StepCatalogEntry) => void; onCancel: () => void; busy: boolean; where: string }) {
+  // Brandon, 13 Oct: a search box on the step list. Filters by name, description or group as you type.
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const groups = catalogByGroup()
+    .map((g) => ({ ...g, entries: needle ? g.entries.filter((e) => `${e.label} ${e.description} ${g.group}`.toLowerCase().includes(needle)) : g.entries }))
+    .filter((g) => g.entries.length > 0);
   return (
     <div className="p-4" data-journey-palette>
       <div className="mb-3 flex items-center justify-between">
@@ -657,7 +665,20 @@ function Palette({ onPick, onCancel, busy, where }: { onPick: (e: StepCatalogEnt
         </div>
         <button type="button" onClick={onCancel} title="Close" aria-label="Close" className="spark-btn spark-btn-icon"><X className="h-4 w-4" /></button>
       </div>
-      {catalogByGroup().map((g) => (
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search steps"
+        aria-label="Search steps"
+        autoFocus
+        className="mb-3 w-full rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+        data-journey-palette-search
+      />
+      {groups.length === 0 && (
+        <div className="text-xs text-slate-500">No step matches "{q}".</div>
+      )}
+      {groups.map((g) => (
         <div key={g.group} className="mb-3">
           <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{g.group}</div>
           <div className="space-y-1">
