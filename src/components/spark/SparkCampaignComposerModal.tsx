@@ -529,7 +529,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           setEditStatus("scheduled");
           setScheduleOpen(false);
           setScheduleMsg(`Campaign A is scheduled for ${new Date(iso).toLocaleString()}; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
-          onCreated?.(id);
           return;
         }
       }
@@ -574,15 +573,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         setEditStatus("draft");
       }
     }
-    if (aId && wantsAbPair()) {
-      try {
-        await ensureAbPair(aId, payload);
-      } finally {
-        onCreated?.(aId);
-      }
-    } else if (aId) {
-      onCreated?.(aId);
-    }
+    // A half-made pair throws before onCreated, because the page closes the
+    // composer on onCreated and the banner saying what was saved must stay.
+    if (aId && wantsAbPair()) await ensureAbPair(aId, payload);
+    if (aId) onCreated?.(aId);
     return aId;
   }
 
@@ -741,7 +735,6 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         try {
           rb = await post<typeof r>(`/api/v1/campaigns/${pairB}/send`, {});
         } catch (e) {
-          onCreated?.(id);
           setEditStatus("sending");
           setError(`Campaign A was sent; the B half was not: ${(e as Error).message || "unknown error"}. Open it and try again.`);
           return;

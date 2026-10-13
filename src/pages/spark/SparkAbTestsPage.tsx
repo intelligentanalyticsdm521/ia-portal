@@ -1,5 +1,6 @@
 // SparkAbTestsPage — A/B test campaigns
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { Plus, Trophy, Beaker, Sparkles } from "lucide-react";
@@ -62,6 +63,18 @@ export function SparkAbTestsPage() {
   }, [get, ready]);
 
   useEffect(() => { fetchTests(); }, [fetchTests]);
+
+  // The campaigns list's "Results" link lands here with ?test=<id>: open that
+  // test's results straight away (13 Oct: the test now lives in the campaign).
+  const [searchParams] = useSearchParams();
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (openedFromLink.current || !tests.length) return;
+    const wanted = Number(searchParams.get("test"));
+    const t = wanted ? tests.find((x) => x.id === wanted) : undefined;
+    if (t) { openedFromLink.current = true; viewResults(t); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tests, searchParams]);
 
   async function viewResults(t: ABTest) {
     setSelected(t);

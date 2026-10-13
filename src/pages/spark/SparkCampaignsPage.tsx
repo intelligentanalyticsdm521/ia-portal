@@ -9,6 +9,17 @@ import { EmbeddedReportChart, type ReportSeriesResponse } from "../../components
 import { SparkCampaignComposerModal } from "../../components/spark/SparkCampaignComposerModal";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
+import { PRODUCT_COLORS } from "../../config/productTheme";
+
+/** lumen.campaign_ab_test rows, as GET /api/v1/ab-tests returns them. */
+interface AbTestRow {
+  id: number;
+  variant_a_campaign_id: number;
+  variant_b_campaign_id: number;
+  winner_metric: string;
+  status: string;
+  winner_variant: string | null;
+}
 
 /** Open rate from the campaign's own counters. Shows "—" only when nothing
  *  has actually been sent yet, rather than for every row. */
@@ -36,6 +47,7 @@ interface Campaign {
   total_clicked?: number;
   sent_at: string | null;
   created_at: string;
+  subject?: string | null;
 }
 
 export function SparkCampaignsPage() {
@@ -45,6 +57,9 @@ export function SparkCampaignsPage() {
 
   const { get, ready } = useSparkApi();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  // A/B tests live inside the campaign now (13 Oct): the list shows A with a
+  // badge and folds B under it instead of listing it as its own row.
+  const [abTests, setAbTests] = useState<AbTestRow[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"email" | "sms">("email");
@@ -74,6 +89,9 @@ export function SparkCampaignsPage() {
     try {
       const raw = await get<{ data: Campaign[] }>("/api/v1/campaigns");
       setCampaigns(raw.data || []);
+      // Not fatal: without it the list shows every campaign as a plain row.
+      const ab = await get<{ data: AbTestRow[] }>("/api/v1/ab-tests").catch(() => null);
+      setAbTests(ab?.data || []);
     } catch (err) {
       setError(err);
     } finally {
@@ -83,7 +101,20 @@ export function SparkCampaignsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = campaigns.filter((c) => c.type === tab);
+  const byId = useMemo(() => new Map(campaigns.map((c) => [c.id, c])), [campaigns]);
+  /** Test keyed by its A campaign, and the set of B ids folded under an A. */
+  const { abByA, foldedB } = useMemo(() => {
+    const abByA = new Map<number, AbTestRow>();
+    const foldedB = new Set<number>();
+    for (const t of abTests) {
+      const a = Number(t.variant_a_campaign_id), b = Number(t.variant_b_campaign_id);
+      if (!byId.has(a)) continue;
+      abByA.set(a, t);
+      if (byId.has(b)) foldedB.add(b);
+    }
+    return { abByA, foldedB };
+  }, [abTests, byId]);
+  const filtered = campaigns.filter((c) => c.type === tab && !foldedB.has(c.id));
 
   // v7.2 — Embedded campaign performance chart. Fetcher closes over the
   // current tab (email vs sms) so toggling the tab refreshes the chart.
@@ -198,7 +229,35 @@ export function SparkCampaignsPage() {
                   className="hover:bg-gray-50 cursor-pointer"
                   title={c.status === "draft" ? "Open to edit + send" : "Open to view"}
                 >
-                  <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    {c.name}
+                    {(() => {
+                      const t = abByA.get(c.id);
+                      if (!t) return null;
+                      const b = byId.get(Number(t.variant_b_campaign_id));
+                      return (
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-normal text-slate-500" data-tour="campaign-ab-badge">
+                          <span
+                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{ color: PRODUCT_COLORS.spark, border: `1px solid ${PRODUCT_COLORS.spark}` }}
+                          >
+                            A/B
+                          </span>
+                          <span>
+                            {(c.subject || "No subject")} / {(b?.subject || "No subject")}, winner by {t.winner_metric === "click_rate" ? "clicks" : "opens"}
+                          </span>
+                          <Link
+                            to={`/app/services/spark_ab_tests?test=${t.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-medium hover:underline"
+                            style={{ color: PRODUCT_COLORS.spark }}
+                          >
+                            Results
+                          </Link>
+                        </div>
+                      );
+                    })()}
+                  </td>
                   <td className="px-4 py-3">{statusBadge(c.status)}</td>
                   <td className="px-4 py-3 text-slate-600">{(c.recipient_count ?? 0).toLocaleString()}</td>
                   <td className="px-4 py-3 text-slate-600" data-tour="campaign-open-rate">{openRate(c)}</td>
@@ -219,7 +278,7 @@ export function SparkCampaignsPage() {
 
       <SparkCampaignComposerModal
         open={composerOpen}
-        onClose={() => { setComposerOpen(false); setEditCampaignId(null); }}
+        onClose={() => { setComposerOpen(false); setEditCampaignId(null); load(); }}
         onCreated={(id) => {
           // Remember the new draft's id so its row carries the walkthrough
           // hook. Deleting it clears the mark (the row is gone), and editing
