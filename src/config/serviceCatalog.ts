@@ -339,6 +339,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // spark_social DELETED 2026-09-09 (SPARK pack 2): it scheduled posts nothing
   // would ever publish. The row stays out of the catalog entirely; the route
   // redirects to My Brand, which has the composer that actually sends.
+  { key: 'spark_call_list', displayName: 'Call list', section: 'LUMEN', route: '/app/services/spark_call_list', description: 'The calls your journeys asked for, hottest first, with a button for how each call went.' },
   { key: 'spark_conversations', displayName: 'Conversations', section: 'LUMEN', route: '/app/services/spark_conversations', description: 'Every text, call, voicemail and website chat, including the ones that have not become a lead yet.' },
   { key: 'spark_newsletter', displayName: 'Newsletter Studio', section: 'LUMEN', route: '/app/services/spark_newsletter', description: 'Newsletter editions with auto-publish to WordPress (Pro).' },
   { key: 'spark_calendar', displayName: 'Content Calendar', section: 'LUMEN', route: '/app/services/spark_calendar', description: 'Unified content calendar: campaigns, social, newsletters (Pro).' },

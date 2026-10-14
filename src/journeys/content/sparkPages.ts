@@ -330,6 +330,10 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "New enquiries in one queue, before they become contacts or deals. Work it daily — speed of first reply is the strongest predictor of whether you win the job.",
   },
+  spark_call_list: {
+    body:
+      "The people your journeys asked you to call, hottest first. Each row has five buttons for how the call went, and each one tags the contact so the journey knows what happened.",
+  },
   spark_lead_sources: {
     body:
       "The places that already collect enquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",

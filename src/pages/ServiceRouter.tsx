@@ -227,6 +227,7 @@ const SparkStellaPage = lazyNamed(() => import('./spark/SparkStellaPage'), 'Spar
 const SparkScheduledReportsPage = lazyNamed(() => import('./spark/SparkScheduledReportsPage'), 'SparkScheduledReportsPage');
 const SparkAudienceSyncPage = lazyNamed(() => import('./spark/SparkAudienceSyncPage'), 'SparkAudienceSyncPage');
 const SparkJourneyBuilderPage = lazyNamed(() => import('./spark/SparkJourneyBuilderPage'), 'SparkJourneyBuilderPage');
+const SparkCallListPage = lazyNamed(() => import('./spark/SparkCallListPage'), 'SparkCallListPage');
 const SparkTrackingPage = lazyNamed(() => import('./spark/SparkTrackingPage'), 'SparkTrackingPage');
 const SparkSenderDomainsPage = lazyNamed(() => import('./spark/SparkSenderDomainsPage'), 'SparkSenderDomainsPage');
 // SPARK Composer v1.1 (2026-06-24) — Senders + Signatures CRUD live in
@@ -986,6 +987,7 @@ function ServiceRouterInner() {
       case 'spark_scheduled_reports': sparkPage = <SparkScheduledReportsPage />; break;
       case 'spark_audience_sync': sparkPage = <SparkAudienceSyncPage />; break;
       case 'spark_journey_builder': sparkPage = <SparkJourneyBuilderPage />; break;
+      case 'spark_call_list': sparkPage = <SparkCallListPage />; break;
       case 'spark_tracking': sparkPage = <SparkTrackingPage />; break;
       case 'spark_sender_domains': sparkPage = <SparkSenderDomainsPage />; break;
       // SPARK Composer v1.1 (2026-06-24)

@@ -625,6 +625,9 @@ const SPARK_NAV: SubNavConfig = {
         // connect is a Leads-package question the API answers at runtime, and
         // connecting the first one is how the inbox fills at all.
         { key: "spark_lead_inbox", label: "Lead Inbox", route: "/app/services/spark_lead_inbox" },
+        // Process-flow phase 1 (2026-10-14): the calls a journey's "Create a
+        // call task" step puts on the list, hottest first, five outcome buttons.
+        { key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" },
         // SPARK pack 2 (2026-09-09). Every text, call, voicemail and website
         // chat was reachable only THROUGH a lead, and both "is this a lead"
         // decisions refuse a greeting — so a live chat, or a text that had not
@@ -1231,7 +1234,7 @@ function getDefaultSection(path: string): string | null {
   // expand the right group.
   if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
-  if (path.includes("/spark_leads") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
+  if (path.includes("/spark_leads") || path.includes("/spark_call_list") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
   if (path.includes("/spark_ai_writer") || path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return "spark_intelligence";
   if (path.includes("/spark_ia_insights_") || path.includes("/spark_stella") || path.includes("/spark_anomaly_alerts")) return "spark_ia_insights";
