@@ -9,7 +9,7 @@
 // The answers are read tolerantly: a body may be bare or wrapped in { data }.
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { PlatformApiError } from "./platformApi";
-import { normalizeCatalog, normalizeRuns, parseDefinition, parseTags, type CatalogConnector, type FlowDefinition, type FlowRun, type ValidateResult } from "./flowDefinition";
+import { normalizeCatalog, normalizeRuns, normalizeTemplates, parseDefinition, parseTags, type CatalogConnector, type FlowDefinition, type FlowRun, type FlowTemplate, type ValidateResult } from "./flowDefinition";
 
 export interface FlowCallParams {
   baseUrl: string;
@@ -191,4 +191,14 @@ export async function listApprovals(params: FlowCallParams, flowId: string): Pro
 
 export async function decideApproval(params: FlowCallParams, flowId: string, approvalId: string, decision: "approve" | "decline"): Promise<void> {
   await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/approvals/${encodeURIComponent(approvalId)}/${decision}`, { method: "POST", body: {} });
+}
+
+/** GET /me/flows/templates (?tag= narrows it to one menu's). The templates a flow can start from. */
+export async function listTemplates(params: FlowCallParams, tag?: string | null): Promise<FlowTemplate[]> {
+  return normalizeTemplates(await flowRequest<unknown>(params, `/me/flows/templates${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`));
+}
+
+/** POST /me/flows/from-template { template_key, name?, tags? } -> the new flow (paused), ready to open in the builder. */
+export async function createFromTemplate(params: FlowCallParams, input: { template_key: string; name?: string; tags?: string[] }): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, "/me/flows/from-template", { method: "POST", body: input }));
 }

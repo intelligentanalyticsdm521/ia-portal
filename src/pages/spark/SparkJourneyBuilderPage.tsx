@@ -8,6 +8,11 @@
 // rows) that still run on SPARK's own engine; each opens in the legacy visual
 // editor (journeyFlow/JourneyFlowModal) exactly as before. New journeys are
 // made only on the new engine.
+//
+// Phase 2 (2026-10-14): "Start from a template" makes a journey from a flow
+// template (the four recipes that used to be switches on the deleted
+// Automations page: welcome, nudge quiet contacts, win back, birthday). The
+// legacy section is marked Legacy; the legacy editor goes in phase 3.
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -48,16 +53,19 @@ export function SparkJourneyBuilderPage() {
     <SparkPageShell
       title="Journeys"
       subtitle="Steps that run for each person on their own: emails, waits, tags and calls."
-      help="New journey makes a journey and opens it in the builder. Pick how people enter (on a schedule, when something happens, or by hand), then click a + to add each step. Switch on starts it. Older journeys are listed underneath and open in the editor they were made in."
+      help="New journey makes a journey and opens it in the builder; Start from a template makes one with its steps laid out. Pick how people enter (on a schedule, when something happens, or by hand), then click a + to add each step. Switch on starts it. Older journeys are listed underneath, marked Legacy, and open in the editor they were made in."
       loading={false}
       error={null}
     >
-      <FlowsList tag="spark" newTags={["spark"]} newLabel="New journey" noun="journey" eyebrow="SPARK · Journey"
-        emptyWords="No journeys yet. Start one with New journey." />
+      <FlowsList tag="spark" newTags={["spark"]} newLabel="New journey" noun="journey" eyebrow="SPARK · Journey" product="spark" templates
+        emptyWords="No journeys yet. Start one with New journey, or from a template." />
 
       <section data-legacy-journeys>
-        <h2 className="mb-1 text-sm font-semibold text-slate-900">Legacy journeys</h2>
-        <p className="mb-2 text-xs text-slate-500">Journeys made before the new builder. They keep running as they are and open in the editor they were made in.</p>
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-900">
+          Legacy journeys
+          <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-700" data-legacy-badge>Legacy</span>
+        </h2>
+        <p className="mb-2 text-xs text-slate-500">Journeys made before the new builder. They keep running as they are and open in the editor they were made in. Make new journeys above.</p>
         {legacyError && <div role="alert" className="mb-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200">{legacyError}</div>}
         {legacyLoading ? (
           <div className="rounded border border-slate-200 p-6 text-center text-sm text-slate-500">Loading...</div>

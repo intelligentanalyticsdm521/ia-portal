@@ -1,22 +1,27 @@
 // FlowsList - the list of flows on the process-flow engine, each opening in
 // FlowBuilderModal. One component for every place a flow list shows:
 //   SPARK -> Journeys & Automations -> Journeys   tag "spark", New journey
+//   OLIVER -> Workflow & Automations -> Workflows  tag "oliver", New workflow
 //   ARGUS -> Workflows -> All                      no tag (every flow)
 // New creates a flow with the given tags and opens the builder on it.
+// "Start from a template" (phase 2) lists GET /me/flows/templates for this
+// menu and makes a flow from one with POST /me/flows/from-template; the four
+// SPARK recipes that used to be switches arrive here as templates and flows.
 import { useCallback, useEffect, useState } from "react";
-import { Plus, ChevronRight } from "lucide-react";
+import { Plus, ChevronRight, LayoutTemplate, Lock, X } from "lucide-react";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { emptyDefinition, valueWords } from "../../lib/flowDefinition";
+import { emptyDefinition, templatesFor, valueWords, type FlowTemplate } from "../../lib/flowDefinition";
 import type { FlowSummary } from "../../lib/flowsApi";
 import { productColor } from "../../config/productTheme";
+import type { IadmModalProduct } from "../IadmModal";
 import { FlowBuilderModal } from "./FlowBuilderModal";
 
 /** The product name a tag stands for (the catalog's connectors use these keys). */
 const TAG_NAMES: Record<string, string> = { spark: "SPARK", oliver: "OLIVER", arion: "ARION", stella: "STELLA", argus: "ARGUS", global: "Global", custom: "Custom" };
 export function tagName(tag: string): string { return TAG_NAMES[tag] || valueWords(tag); }
 
-export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "journey", eyebrow, emptyWords, title }: {
+export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "journey", eyebrow, emptyWords, title, product, templates = false }: {
   /** Only flows with this tag; omit for every flow. */
   tag?: string;
   /** Tags a new flow is created with; omit to hide the New button. */
@@ -26,6 +31,10 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
   eyebrow?: string;
   emptyWords?: string;
   title?: string;
+  /** The builder's accent; defaults to the tag's product (ARGUS when there is no tag). */
+  product?: IadmModalProduct;
+  /** Show "Start from a template". */
+  templates?: boolean;
 }) {
   const flows = useFlowsApi();
   const [rows, setRows] = useState<FlowSummary[]>([]);
@@ -35,7 +44,12 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
-  const SPARK = productColor("spark");
+  const [picking, setPicking] = useState(false);
+  const [templateRows, setTemplateRows] = useState<FlowTemplate[] | null>(null);
+  const [templateError, setTemplateError] = useState<string | null>(null);
+  const [templateBusy, setTemplateBusy] = useState<string | null>(null);
+  const accentProduct: IadmModalProduct = product || (tag === "oliver" ? "oliver" : tag === "spark" ? "spark" : tag === "arion" ? "arion" : tag === "stella" ? "stella" : "argus");
+  const ACCENT = productColor(accentProduct);
 
   const load = useCallback(async () => {
     if (!flows.ready) return;
@@ -59,24 +73,87 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
     } catch (err) { setCreateError(apiErrorMessage(err)); }
   }
 
+  async function openTemplates() {
+    setPicking(true); setCreating(false); setTemplateError(null);
+    if (templateRows) return;
+    try { setTemplateRows(templatesFor(await flows.templates(tag || null), tag || null)); }
+    catch (err) { setTemplateError(`The templates could not be loaded. ${apiErrorMessage(err)}`); }
+  }
+
+  async function startFromTemplate(t: FlowTemplate) {
+    setTemplateBusy(t.template_key); setTemplateError(null);
+    try {
+      const f = await flows.fromTemplate({ template_key: t.template_key, name: t.name, ...(newTags ? { tags: newTags } : {}) });
+      if (!f.flow_id) { setTemplateError(`The ${noun} was not made: the server sent nothing back. Try again.`); return; }
+      setPicking(false);
+      await load();
+      setOpenId(f.flow_id);
+    } catch (err) { setTemplateError(`"${t.name}" was not made. ${apiErrorMessage(err)}`); }
+    finally { setTemplateBusy(null); }
+  }
+
   return (
     <section className="mb-6" data-flows-list={tag || "all"}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}
-        {newTags && (
-          <button type="button" onClick={() => { setCreating(true); setCreateError(null); }} className="spark-btn spark-btn-accent spark-btn-sm" data-flows-new>
-            <Plus className="h-3.5 w-3.5" /> {newLabel}
-          </button>
-        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {templates && (
+            <button type="button" onClick={() => void openTemplates()} className="spark-btn spark-btn-secondary spark-btn-sm" data-flows-templates>
+              <LayoutTemplate className="h-3.5 w-3.5" /> Start from a template
+            </button>
+          )}
+          {newTags && (
+            <button type="button" onClick={() => { setCreating(true); setPicking(false); setCreateError(null); }} className="spark-btn spark-btn-accent spark-btn-sm" data-flows-new>
+              <Plus className="h-3.5 w-3.5" /> {newLabel}
+            </button>
+          )}
+        </div>
       </div>
+      {picking && (
+        <div className="mb-3 rounded border p-3" style={{ borderColor: `${ACCENT}66`, background: `${ACCENT}0D` }} data-flows-template-list>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-sm font-medium text-slate-800">Start from a template</div>
+              <p className="mt-0.5 text-xs text-slate-600">It is made paused, with its steps laid out. Open it, check the steps, then switch it on.</p>
+            </div>
+            <button type="button" onClick={() => setPicking(false)} aria-label="Close" title="Close" className="text-slate-500 hover:text-slate-800"><X className="h-4 w-4" /></button>
+          </div>
+          {templateError && <div role="alert" className="mt-2 text-xs text-rose-700">{templateError}</div>}
+          {!templateRows && !templateError && <div className="mt-2 text-xs text-slate-500">Loading...</div>}
+          {templateRows && templateRows.length === 0 && <div className="mt-2 text-xs text-slate-500">No templates here yet.</div>}
+          {templateRows && templateRows.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {templateRows.map((t) => {
+                const locked = t.allowed === false;
+                return (
+                  <li key={t.template_key} className="flex flex-wrap items-start gap-2 rounded border border-slate-200 bg-white p-2" data-flow-template={t.template_key}>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-slate-900">{t.name}</div>
+                      {t.description && <div className="text-xs text-slate-600">{t.description}</div>}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
+                        {t.tags.map((x) => <span key={x} className="rounded px-1 font-bold uppercase ring-1 ring-slate-300">{tagName(x)}</span>)}
+                        {locked && <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Lock className="h-3 w-3" />Needs {t.needs || "a higher plan"}</span>}
+                      </div>
+                    </div>
+                    <button type="button" disabled={locked || templateBusy !== null} onClick={() => void startFromTemplate(t)} className="spark-btn spark-btn-secondary spark-btn-sm"
+                      title={locked ? `Needs ${t.needs || "a higher plan"}` : `Make a ${noun} from this template`}>
+                      {templateBusy === t.template_key ? "Making it..." : "Use this"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
       {creating && (
-        <div className="mb-3 rounded border p-3" style={{ borderColor: `${SPARK}66`, background: `${SPARK}0D` }}>
+        <div className="mb-3 rounded border p-3" style={{ borderColor: `${ACCENT}66`, background: `${ACCENT}0D` }}>
           <div className="text-sm font-medium text-slate-800">Name this {noun}</div>
           <p className="mt-0.5 text-xs text-slate-600">It starts paused, so you can lay out the steps before anybody enters it.</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }}
-              placeholder="Weekly new-lead outreach" className="min-w-[16rem] flex-1 rounded border border-slate-300 px-2 py-1 text-sm" />
+              placeholder={noun === "journey" ? "Weekly new-lead outreach" : "Booking confirmed follow-up"} className="min-w-[16rem] flex-1 rounded border border-slate-300 px-2 py-1 text-sm" />
             <button type="button" onClick={() => void create()} disabled={!newName.trim()} className="spark-btn spark-btn-accent spark-btn-sm">Create</button>
             <button type="button" onClick={() => { setCreating(false); setNewName(""); setCreateError(null); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
           </div>
@@ -117,7 +194,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
           ))}
         </div>
       )}
-      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow={eyebrow} onClose={() => { setOpenId(null); void load(); }}
+      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow={eyebrow} product={accentProduct} noun={noun} onClose={() => { setOpenId(null); void load(); }}
         onChanged={(f) => setRows((list) => list.map((x) => (x.flow_id === f.flow_id ? { ...x, name: f.name, status: f.status, tags: f.tags, published_version: f.published_version } : x)))} />
     </section>
   );

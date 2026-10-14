@@ -32,9 +32,11 @@ export function useFlowsApi() {
   const catalog = useCallback(async () => api.getCatalog(await params()), [params]);
   const approvals = useCallback(async (id: string) => api.listApprovals(await params(), id), [params]);
   const decide = useCallback(async (id: string, approvalId: string, d: "approve" | "decline") => api.decideApproval(await params(), id, approvalId, d), [params]);
+  const templates = useCallback(async (tag?: string | null) => api.listTemplates(await params(), tag), [params]);
+  const fromTemplate = useCallback(async (input: { template_key: string; name?: string; tags?: string[] }) => api.createFromTemplate(await params(), input), [params]);
 
   return useMemo(
-    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide }),
-    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide],
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate],
   );
 }

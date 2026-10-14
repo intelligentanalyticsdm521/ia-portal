@@ -51,7 +51,9 @@ import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { ChatWorkflowSteps } from "../../components/spark/ChatWorkflowTree";
 import { OnboardingObservePanel } from "../../components/argus/OnboardingObservePanel";
 // Process-flow phase 1 (2026-10-14): every flow on the one engine, any tag.
+// Phase 2: Start from a template on All; Needs you and History read every flow.
 import { FlowsList } from "../../components/flows/FlowsList";
+import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import {
   ADD_TO_CHAT_LABEL, ADD_TO_CHAT_WORDS, CHAT_WF, LEAD_SOURCES_ROUTE, NO_SPARK_WORDS,
   buildDisplayTree, enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
@@ -262,8 +264,9 @@ export function ArgusWorkflowsPage() {
     }
   }
 
-  // The tab count is the sum: the chat's items and every employee's.
-  const needsCount = needsYou.length + needs.rows.length;
+  // The tab count is the sum: the chat's items, every employee's and the flows'.
+  const [flowNeeds, setFlowNeeds] = useState(0);
+  const needsCount = needsYou.length + needs.rows.length + flowNeeds;
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: "all", label: "All" },
     { key: "needs-you", label: `Needs you (${needsCount})` },
@@ -323,8 +326,8 @@ export function ArgusWorkflowsPage() {
       )}
 
       {tab === "all" && (
-        <FlowsList title="Journeys and workflows" noun="workflow" eyebrow="ARGUS · Workflow"
-          emptyWords="No journeys or workflows yet. A journey made in SPARK, Journeys & Automations, Journeys shows here too." />
+        <FlowsList title="Journeys and workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
+          emptyWords="No journeys or workflows yet. Start one from a template; a journey made in SPARK, Journeys & Automations, Journeys shows here too." />
       )}
 
       {!loading && tab === "all" && (
@@ -477,6 +480,11 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
+      {/* Mounted on every tab so the Needs you count includes the flows' items. */}
+      <div hidden={tab !== "needs-you"}>
+        <FlowsNeedsYou onCount={setFlowNeeds} />
+      </div>
+
       {!loading && tab === "needs-you" && (
         <div className="mb-3">
           <NeedsYouList
@@ -588,8 +596,11 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
+      {tab === "history" && <FlowsHistory />}
+
       {!loading && !noSpark && !loadError && tab === "history" && (
         <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+          <h2 className="mb-2 text-sm font-semibold text-slate-900">Website chat</h2>
           {historyError && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-rose-700" role="alert">
               <span>We couldn&rsquo;t load the history: {historyError}</span>

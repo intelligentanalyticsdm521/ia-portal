@@ -20,7 +20,7 @@
 // -- wire shapes -------------------------------------------------------------
 
 export type StepKind = "start" | "action" | "split" | "wait" | "end";
-export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea";
+export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook";
 
 export interface FormField {
   key: string;
@@ -128,7 +128,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
   return v as T;
 }
 
-const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea"];
+const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook"];
 
 /** form_json (a string or a parsed list) -> the fields, options in plain words. */
 export function parseForm(formJson: unknown): FormField[] {
@@ -270,7 +270,7 @@ export function fromFormValue(f: FormField, s: string): unknown {
     const n = Number(s);
     return Number.isFinite(n) ? n : s;
   }
-  if (f.type === "campaign" || f.type === "list") {
+  if (f.type === "campaign" || f.type === "list" || f.type === "webhook") {
     if (s.trim() === "") return "";
     const n = Number(s);
     return Number.isFinite(n) && /^\d+$/.test(s.trim()) ? n : s;
@@ -338,6 +338,51 @@ export function stepSummary(step: CatalogStep | undefined, config: Record<string
   if (k.endsWith("rescore")) return "Scores them again now";
   if (k.endsWith(".end")) return "They leave the journey";
   return step.description || step.display_name;
+}
+
+// -- the Send a campaign picker ---------------------------------------------------
+
+/** A row of GET /api/v1/campaigns, as far as the picker reads it. */
+export interface CampaignChoiceRow {
+  id: number | string;
+  name: string;
+  type?: string | null;
+  kind?: string | null;
+  category?: string | null;
+  campaign_type?: string | null;
+  is_transactional?: boolean | number | null;
+}
+
+/** A row of GET /api/v1/ab-tests (lumen.campaign_ab_test). */
+export interface AbPairRow { variant_a_campaign_id: number | string; variant_b_campaign_id: number | string }
+
+function isTransactionalCampaign(c: CampaignChoiceRow): boolean {
+  if (c.is_transactional === true || c.is_transactional === 1) return true;
+  for (const v of [c.kind, c.category, c.campaign_type]) if (String(v || "").toLowerCase() === "transactional") return true;
+  // System sends are stored as campaigns named "TRANSACTIONAL — ..." (owner alerts, "Lead search complete").
+  return /^\s*transactional\b/i.test(String(c.name || ""));
+}
+
+/**
+ * What the Send a campaign step can pick: marketing email campaigns only, and
+ * of an A/B pair only the A side (the step sends A or B per person itself).
+ * Transactional system sends, text campaigns and "(B)" halves are left out
+ * (dev click 14 Oct 21:40Z). `ab` marks the A side of a running test.
+ */
+export function journeyCampaignChoices(campaigns: CampaignChoiceRow[], abTests: AbPairRow[] = []): Array<{ id: number | string; name: string; ab: boolean }> {
+  const bIds = new Set(abTests.map((t) => String(t.variant_b_campaign_id)));
+  const aIds = new Set(abTests.map((t) => String(t.variant_a_campaign_id)));
+  const out: Array<{ id: number | string; name: string; ab: boolean }> = [];
+  for (const c of campaigns || []) {
+    if (!c || c.id == null) continue;
+    if (isTransactionalCampaign(c)) continue;
+    if (String(c.type || "email").toLowerCase() === "sms") continue;
+    const name = String(c.name || "");
+    if (bIds.has(String(c.id)) || /\(B\)\s*$/.test(name)) continue;
+    const ab = aIds.has(String(c.id)) || /\(A\)\s*$/.test(name);
+    out.push({ id: c.id, name: ab ? name.replace(/\s*\(A\)\s*$/, "") : name, ab });
+  }
+  return out;
 }
 
 // -- the definition --------------------------------------------------------------
@@ -550,13 +595,56 @@ export function checkLines(result: ValidateResult | null | undefined, def: FlowD
     if (id) errorIds.add(id);
     lines.push({ level: "error", nodeId: id, text: `${where(id)}${e.message}` });
   }
+  // A step nobody can reach never runs, so it is something to fix even
+  // though the server lists it as a warning (dev click 14 Oct 21:50Z).
+  const reachable = reachableIds(def, index);
+  const known = new Set(def.nodes.map((n) => n.id));
+  const warnLines: typeof lines = [];
   for (const w of result?.warnings || []) {
     const id = typeof w === "string" ? null : (w.node_id ? String(w.node_id) : null);
     const msg = typeof w === "string" ? w : w.message;
-    if (id) warningIds.add(id);
-    lines.push({ level: "warning", nodeId: id, text: `${where(id)}${msg}` });
+    const unreachable = !!id && known.has(id) && !reachable.has(id);
+    if (unreachable) {
+      errorIds.add(id as string);
+      lines.push({ level: "error", nodeId: id, text: `${where(id)}${msg}` });
+    } else {
+      if (id) warningIds.add(id);
+      warnLines.push({ level: "warning", nodeId: id, text: `${where(id)}${msg}` });
+    }
   }
-  return { lines, errorIds, warningIds };
+  return { lines: [...lines, ...warnLines], errorIds, warningIds };
+}
+
+/** The node ids a person can reach from the first step. */
+export function reachableIds(def: FlowDefinition, index: Map<string, CatalogStep>): Set<string> {
+  const seen = new Set<string>();
+  const byId = new Map(def.nodes.map((n) => [n.id, n]));
+  const stack = def.entry ? [def.entry] : [];
+  while (stack.length) {
+    const id = stack.pop() as string;
+    if (seen.has(id) || !byId.has(id)) continue;
+    seen.add(id);
+    const n = byId.get(id) as FlowNodeDef;
+    for (const x of nodeExits(n, index.get(n.step_key))) if (x.to) stack.push(x.to);
+  }
+  return seen;
+}
+
+/** The line over the check's list: "2 to fix, 1 to look at" or "Nothing to fix, 3 to look at". */
+export function checkSummary(lines: Array<{ level: "error" | "warning" }>): string {
+  const fix = lines.filter((l) => l.level === "error").length;
+  const look = lines.filter((l) => l.level === "warning").length;
+  const fixWords = fix ? `${fix} to fix` : "Nothing to fix";
+  return look ? `${fixWords}, ${look} to look at` : fixWords;
+}
+
+/** The banner after Check, from the same lines. */
+export function checkBanner(lines: Array<{ level: "error" | "warning" }>): { kind: "error" | "info"; text: string } {
+  const fix = lines.filter((l) => l.level === "error").length;
+  const look = lines.filter((l) => l.level === "warning").length;
+  if (fix) return { kind: "error", text: "The check found things to fix. They are listed above the canvas." };
+  if (look) return { kind: "info", text: `Nothing to fix. ${look === 1 ? "One thing" : `${look} things`} to look at ${look === 1 ? "is" : "are"} listed above the canvas.` };
+  return { kind: "info", text: "Every step is connected and has what it needs." };
 }
 
 /** An activate or validate refusal body -> its errors list (or null when it has none). */
@@ -587,7 +675,9 @@ export function parseTags(raw: unknown): string[] {
  */
 export function tagToOffer(tags: string[], step: Pick<CatalogStep, "connector_key">): string | null {
   const k = step.connector_key;
-  if (!k || k === "global" || k === "custom") return null;
+  // Global and custom steps belong to no product's menu; ARGUS -> Workflows
+  // already lists every flow, so an ARGUS step never needs the question.
+  if (!k || k === "global" || k === "custom" || k === "argus") return null;
   return tags.includes(k) ? null : k;
 }
 
@@ -680,6 +770,8 @@ export function stepStatusWords(s: string): string { return STEP_STATUS_WORDS[s]
 /** Why a run ended, in words. */
 export function endReasonWords(r: string | null): string | null {
   if (!r) return null;
+  // "end" = the End step finished the run; its own History line already says so.
+  if (r === "end") return null;
   if (r === "no_next") return "There was no step after the last one.";
   if (r === "goal") return "They reached the goal.";
   if (r.startsWith("exit_tag")) return `They got an exit tag${r.includes(":") ? ` (${r.split(":").slice(1).join(":")})` : ""}.`;
@@ -713,4 +805,118 @@ export function enrollWords(r: { entered?: number; skipped?: { already_in?: numb
   if (already) parts.push(`${already} already in it`);
   if (notYours) parts.push(`${notYours} not found in your contacts`);
   return `${parts.join(", ")}.`;
+}
+
+// -- templates ("Start from a template") ----------------------------------------
+
+export interface FlowTemplate {
+  template_key: string;
+  name: string;
+  description: string;
+  /** Which menus a flow made from it shows under (its connector tags). */
+  tags: string[];
+  /** false = the plan does not include what it needs; null = could not tell. */
+  allowed: boolean | null;
+  needs: string | null;
+}
+
+/** GET /me/flows/templates -> the templates, in the order sent. Bare list, { data } or { templates }. */
+export function normalizeTemplates(body: unknown): FlowTemplate[] {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : {};
+  const list = Array.isArray(body) ? body : Array.isArray(b.data) ? b.data : Array.isArray(b.templates) ? b.templates : [];
+  const out: FlowTemplate[] = [];
+  for (const t of list as unknown[]) {
+    if (!t || typeof t !== "object") continue;
+    const o = t as Record<string, unknown>;
+    const key = String(o.template_key ?? o.key ?? o.id ?? "").trim();
+    if (!key) continue;
+    const tags = parseTags(o.tags ?? o.home_product ?? o.product ?? "");
+    out.push({
+      template_key: key,
+      name: String(o.name ?? o.display_name ?? o.title ?? valueWords(key)),
+      description: String(o.description ?? ""),
+      tags,
+      allowed: o.allowed === false ? false : o.allowed === true ? true : o.allowed === undefined ? true : null,
+      needs: o.needs ? String(o.needs) : null,
+    });
+  }
+  return out;
+}
+
+/** The templates one menu offers: its own tag's (or untagged ones); no tag (ARGUS) = every template. */
+export function templatesFor(templates: FlowTemplate[], tag?: string | null): FlowTemplate[] {
+  if (!tag) return templates;
+  return templates.filter((t) => t.tags.length === 0 || t.tags.includes(tag));
+}
+
+// -- ARGUS -> Workflows: Needs you and History across every flow ----------------
+
+export interface FlowRef { flow_id: string; name: string; tags: string[] }
+
+/** One thing waiting for the owner, from any flow. */
+export type FlowNeedsYouItem =
+  | { kind: "approval"; flow: FlowRef; approval_id: string; send_day: string; held_runs: number }
+  | { kind: "draft"; flow: FlowRef; run_id: string; person: string; step: string; sentence: string | null; since: string | null };
+
+/**
+ * What waits for the owner across every flow: each flow's pending send-day
+ * approvals, and runs held on an ARGUS step (an employee's draft that has not
+ * been approved yet). A run held only because the plan could not be read is
+ * not the owner's to decide (the engine asks again in 15 minutes), so it is
+ * left out; runs held on an approval card are counted by the card.
+ */
+export function flowNeedsYou(
+  perFlow: Array<{ flow: FlowRef; approvals: Array<{ flow_approval_id: string; send_day: string; status: string; held_runs: number }>; heldRuns: FlowRun[] }>,
+  stepName: (stepKey: string | null) => string,
+): FlowNeedsYouItem[] {
+  const out: FlowNeedsYouItem[] = [];
+  for (const f of perFlow) {
+    for (const a of f.approvals) {
+      if (a.status !== "pending") continue;
+      out.push({ kind: "approval", flow: f.flow, approval_id: a.flow_approval_id, send_day: a.send_day, held_runs: a.held_runs });
+    }
+    for (const r of f.heldRuns) {
+      if (r.status !== "held") continue;
+      const last = r.steps.length ? r.steps[r.steps.length - 1] : null;
+      const key = last?.step_key || null;
+      if (!key || !key.startsWith("argus.")) continue;
+      out.push({
+        kind: "draft", flow: f.flow, run_id: r.flow_run_id,
+        person: r.person_name || (contactIdOf(r.person_key) != null ? `Contact ${contactIdOf(r.person_key)}` : r.person_key),
+        step: stepName(key), sentence: last?.sentence || null, since: last?.started_at || r.entered_at,
+      });
+    }
+  }
+  return out.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "approval" ? -1 : 1));
+}
+
+/** History across flows: every run with its flow, failed first, then newest first. */
+export function mergeFlowHistory(perFlow: Array<{ flow: FlowRef; runs: FlowRun[] }>, limit = 100): Array<FlowRun & { flow: FlowRef }> {
+  const all = perFlow.flatMap((f) => f.runs.map((r) => ({ ...r, flow: f.flow })));
+  const t = (r: FlowRun) => { const n = Date.parse(r.ended_at || r.entered_at || ""); return Number.isNaN(n) ? 0 : n; };
+  all.sort((a, b) => (a.status === "failed" ? 0 : 1) - (b.status === "failed" ? 0 : 1) || t(b) - t(a));
+  return all.slice(0, limit);
+}
+
+// -- SPARK -> Webhooks -> Use in a flow -----------------------------------------
+
+/** The catalog's "Call a webhook" step (custom.call_webhook), if this business's list has it. */
+export function findWebhookStep(catalog: CatalogConnector[]): CatalogStep | null {
+  for (const c of catalog) for (const s of c.steps) if (s.step_key === "custom.call_webhook" || /\.call_webhook$/.test(s.step_key)) return s;
+  return null;
+}
+
+/** Which form field holds the webhook connection: a "webhook" picker, else a key naming it, else webhook_id. */
+export function webhookFieldKey(step: Pick<CatalogStep, "form">): string {
+  const byType = step.form.find((f) => f.type === "webhook");
+  if (byType) return byType.key;
+  const byKey = step.form.find((f) => /webhook|connection|subscription/i.test(f.key));
+  return byKey ? byKey.key : "webhook_id";
+}
+
+/** A new flow whose one step calls this webhook connection (people are added by hand until a start is picked). */
+export function webhookFlowDefinition(step: CatalogStep, webhookId: number | string): FlowDefinition {
+  const def = emptyDefinition();
+  const config = { ...defaultConfig(step.form), [webhookFieldKey(step)]: webhookId };
+  return { ...def, nodes: [{ id: "n1", step_key: step.step_key, config, next: null }], entry: "n1" };
 }

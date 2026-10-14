@@ -1,0 +1,180 @@
+// FlowsActivity - ARGUS -> Workflows, the flows' share of "Needs you" and
+// "History" across EVERY flow of the business (process-flow phase 2).
+//
+// Built only on the phase-1 routes (FLOW_ENGINE_API_2026-10-14): the flow list
+// (GET /me/flows), each flow's approval cards (GET /me/flows/:id/approvals),
+// its held runs (GET /me/flows/:id/runs?status=held) and its runs (History).
+// One read per flow, together (Promise.allSettled), when the tab opens; a flow
+// that could not be read is said in its own line, never dropped silently.
+//
+//   FlowsNeedsYou  send-day approval cards (Send them / Don't send) and runs
+//                  held on an ARGUS step: an employee's draft waiting for the
+//                  owner (approved in the team's Needs you list, below).
+//   FlowsHistory   every run of every flow, failed first, then newest.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFlowsApi } from "../../hooks/useFlows";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import {
+  catalogIndex, contactIdOf, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, stepStatusWords, valueWords,
+  type CatalogStep, type FlowNeedsYouItem, type FlowRef, type FlowRun,
+} from "../../lib/flowDefinition";
+import { FlowBuilderModal } from "./FlowBuilderModal";
+import { tagName } from "./FlowsList";
+
+function when(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function failedWords(n: number): string | null {
+  return n ? `${n} ${n === 1 ? "workflow" : "workflows"} could not be read, so ${n === 1 ? "it is" : "they are"} not in this list. Try again in a moment.` : null;
+}
+
+function useStepNames() {
+  const flows = useFlowsApi();
+  const [index, setIndex] = useState<Map<string, CatalogStep>>(new Map());
+  useEffect(() => {
+    if (!flows.ready) return;
+    flows.catalog().then((c) => setIndex(catalogIndex(c))).catch(() => undefined);
+  }, [flows]);
+  return useCallback((key: string | null) => (key ? index.get(key)?.display_name || valueWords(key.split(".").pop() || key) : "A step"), [index]);
+}
+
+export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
+  const flows = useFlowsApi();
+  const stepName = useStepNames();
+  const [raw, setRaw] = useState<Parameters<typeof flowNeedsYou>[0] | null>(null);
+  const [failed, setFailed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!flows.ready) return;
+    setError(null);
+    try {
+      const list = await flows.list(null);
+      const reads = await Promise.allSettled(list.map(async (f) => {
+        const ref: FlowRef = { flow_id: f.flow_id, name: f.name, tags: f.tags };
+        const [approvals, heldRuns] = await Promise.all([flows.approvals(f.flow_id), flows.runs(f.flow_id, { status: "held", limit: 50 })]);
+        return { flow: ref, approvals, heldRuns };
+      }));
+      const ok = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      setFailed(reads.length - ok.length);
+      setRaw(ok);
+    } catch (err) {
+      setError(`Your workflows could not be read. ${apiErrorMessage(err)}`);
+      setRaw([]);
+    }
+  }, [flows]);
+  useEffect(() => { void load(); }, [load]);
+  // Step names come with the catalog; naming them never reads the flows again.
+  const items = useMemo<FlowNeedsYouItem[] | null>(() => (raw ? flowNeedsYou(raw, stepName) : null), [raw, stepName]);
+  useEffect(() => { if (items) onCount?.(items.length); }, [items, onCount]);
+
+  async function decide(it: Extract<FlowNeedsYouItem, { kind: "approval" }>, d: "approve" | "decline") {
+    setBusy(it.approval_id); setNotice(null); setError(null);
+    try {
+      await flows.decide(it.flow.flow_id, it.approval_id, d);
+      setNotice(d === "approve" ? `Approved. ${it.flow.name}'s emails for ${it.send_day} go out now.` : `Declined. Nothing goes out from ${it.flow.name} for ${it.send_day}.`);
+      await load();
+    } catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
+
+  return (
+    <section className="mb-4" data-flows-needs-you>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">From your journeys and workflows</h2>
+      {notice && <div role="status" className="mb-2 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200">{notice}</div>}
+      {error && <div role="alert" className="mb-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200">{error}</div>}
+      {failedWords(failed) && <div role="alert" className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{failedWords(failed)}</div>}
+      {items === null && <p className="text-xs text-slate-500">Loading...</p>}
+      {items && items.length === 0 && !error && <p className="text-xs text-slate-500">Nothing from your journeys or workflows needs you right now.</p>}
+      <div className="space-y-2">
+        {items?.map((it) => it.kind === "approval" ? (
+          <div key={`a${it.approval_id}`} className="rounded-xl bg-white p-3 ring-1 ring-amber-200" data-flow-needs="approval">
+            <div className="text-sm font-semibold text-slate-900">Emails for {it.send_day} are waiting for you ({it.held_runs} {it.held_runs === 1 ? "person" : "people"})</div>
+            <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name} · {it.flow.tags.map(tagName).join(", ")}</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" disabled={busy === it.approval_id} onClick={() => void decide(it, "approve")} className="spark-btn spark-btn-accent spark-btn-sm">Send them</button>
+              <button type="button" disabled={busy === it.approval_id} onClick={() => void decide(it, "decline")} className="spark-btn spark-btn-secondary spark-btn-sm">Don't send</button>
+              <button type="button" onClick={() => setOpenId(it.flow.flow_id)} className="text-xs font-semibold text-slate-700 underline">Open it</button>
+            </div>
+          </div>
+        ) : (
+          <div key={`d${it.run_id}`} className="rounded-xl bg-white p-3 ring-1 ring-slate-200" data-flow-needs="draft">
+            <div className="text-sm font-semibold text-slate-900">{it.person} is waiting on {it.step}</div>
+            <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name}{it.since ? ` · since ${when(it.since)}` : ""}</div>
+            <p className="mt-1 text-xs text-slate-700">{it.sentence || "The draft is waiting for your answer. Approve or change it in your team's list below; the workflow moves on when you do."}</p>
+            <button type="button" onClick={() => setOpenId(it.flow.flow_id)} className="mt-1 text-xs font-semibold text-slate-700 underline">Open it</button>
+          </div>
+        ))}
+      </div>
+      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow="ARGUS · Workflow" product="argus" noun="workflow" onClose={() => { setOpenId(null); void load(); }} />
+    </section>
+  );
+}
+
+export function FlowsHistory() {
+  const flows = useFlowsApi();
+  const stepName = useStepNames();
+  const [perFlow, setPerFlow] = useState<Array<{ flow: FlowRef; runs: FlowRun[] }> | null>(null);
+  const [failed, setFailed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!flows.ready) return;
+    setError(null);
+    try {
+      const list = await flows.list(null);
+      const reads = await Promise.allSettled(list.map(async (f) => ({ flow: { flow_id: f.flow_id, name: f.name, tags: f.tags }, runs: await flows.runs(f.flow_id, { limit: 20 }) })));
+      const ok = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+      setFailed(reads.length - ok.length);
+      setPerFlow(ok);
+    } catch (err) {
+      setError(`Your workflows could not be read. ${apiErrorMessage(err)}`);
+      setPerFlow([]);
+    }
+  }, [flows]);
+  useEffect(() => { void load(); }, [load]);
+  const rows = useMemo(() => (perFlow ? mergeFlowHistory(perFlow, 100) : []), [perFlow]);
+
+  return (
+    <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-slate-200" data-flows-history>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">Journeys and workflows</h2>
+      {error && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-xs text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button></div>}
+      {failedWords(failed) && <div role="alert" className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{failedWords(failed)}</div>}
+      {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
+      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">Nobody has gone through a journey or workflow yet.</p>}
+      {rows.length > 0 && (
+        <ul className="divide-y divide-slate-100">
+          {rows.map((r) => {
+            const last = r.steps.length ? r.steps[r.steps.length - 1] : null;
+            const person = r.person_name || (contactIdOf(r.person_key) != null ? `Contact ${contactIdOf(r.person_key)}` : r.person_key);
+            const reason = endReasonWords(r.end_reason);
+            return (
+              <li key={r.flow_run_id} className="py-2 text-xs" data-flow-history-run={r.flow_run_id}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <button type="button" onClick={() => setOpenId(r.flow.flow_id)} className="min-w-0 text-left">
+                    <span className="font-semibold text-slate-900">{person}</span>
+                    <span className="text-slate-500"> in {r.flow.name}</span>
+                  </button>
+                  <span className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? "bg-rose-100 text-rose-800" : r.status === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
+                    {when(r.ended_at || r.entered_at)}
+                  </span>
+                </div>
+                {last && <div className="text-[11px] text-slate-600">{stepName(last.step_key)}: {stepStatusWords(last.status)}{last.outcome ? ` (${valueWords(last.outcome)})` : ""}{last.sentence ? `. ${last.sentence}` : ""}</div>}
+                {reason && <div className="text-[11px] text-slate-500">{reason}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow="ARGUS · Workflow" product="argus" noun="workflow" onClose={() => { setOpenId(null); void load(); }} />
+    </section>
+  );
+}

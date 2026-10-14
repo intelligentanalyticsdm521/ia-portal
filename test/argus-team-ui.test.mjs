@@ -322,7 +322,8 @@ test("a business without SPARK still sees its jobs and its team's Needs you", ()
   assert.match(workflows, /\{!loading && tab === "all" && \(\s*<div className="mb-3 space-y-3">/, "the job rows are not behind noSpark");
   assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the team's Needs you");
   assert.match(workflows, /chips=\{\{ picked, onPick: pick \}\}/);
-  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length;/, "the tab count is the sum");
+  // Process-flow phase 2: the flows' Needs you items (approval cards, held agent drafts) count too.
+  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds;/, "the tab count is the sum");
 });
 
 /* ── doors in place: the Responder and ARION → Reviews ───────────────── */

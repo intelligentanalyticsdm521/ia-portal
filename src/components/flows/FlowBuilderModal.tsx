@@ -24,7 +24,7 @@ import {
   CircleAlert, TriangleAlert, RotateCcw, Lock,
 } from "lucide-react";
 import { sameDefinition } from "../../lib/flowDefinition";
-import { IadmModal } from "../IadmModal";
+import { IadmModal, type IadmModalProduct } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -33,11 +33,11 @@ import {
   layoutGraph, slotPosition, NODE_W, NODE_H, RANK_GAP, type FlowDirection, type GraphPlaced,
 } from "../spark/journeyFlow/layout";
 import {
-  catalogIndex, checkLines, connectorOf, contactIdOf, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
+  catalogIndex, checkBanner, checkLines, checkSummary, connectorOf, journeyCampaignChoices, contactIdOf, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
   insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, setExit, setNodeConfig, setStart,
   stepLock, stepStatusWords, stepSummary, tagToOffer, timeWords, toFormValue, toGraph, valueWords, visibleFields, WEEKDAYS,
   defaultConfig,
-  type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
+  type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
 import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
@@ -52,9 +52,13 @@ type Panel =
   | { kind: "enroll" };
 
 interface Lookups {
-  campaigns: Array<{ id: number; name: string }>;
+  /** Every campaign row (names for summaries); the picker shows journeyCampaignChoices of these. */
+  campaigns: CampaignChoiceRow[];
+  abTests: AbPairRow[];
   lists: Array<{ id: number; name: string; contact_count?: number }>;
   tags: Array<{ id: number; name: string }>;
+  /** Outbound webhook connections (SPARK -> Journeys & Automations -> Webhooks). */
+  webhooks: Array<{ id: number; name: string; is_active?: boolean }>;
 }
 
 const PAD = 40;
@@ -127,7 +131,7 @@ function dateWords(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow" }: {
+export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey" }: {
   open: boolean;
   flowId: string | null;
   onClose: () => void;
@@ -135,6 +139,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   onChanged?: (flow: FlowDetail) => void;
   /** The small line above the title ("SPARK · Journey", "ARGUS · Workflow"). */
   eyebrow?: string;
+  /** Whose menu opened it: the modal's accent ("oliver" from OLIVER -> Workflows). */
+  product?: IadmModalProduct;
+  /** What the screen calls it: "journey" in SPARK, "workflow" in OLIVER and ARGUS. */
+  noun?: string;
 }) {
   const flows = useFlowsApi();
   const spark = useSparkApi();
@@ -154,7 +162,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [panel, setPanel] = useState<Panel>({ kind: "idle" });
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
-  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], lists: [], tags: [] });
+  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [] });
   const [tagOffer, setTagOffer] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
@@ -195,6 +203,9 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     spark.get<{ data: Lookups["campaigns"] }>("/api/v1/campaigns").then((r) => setLookups((l) => ({ ...l, campaigns: r?.data || [] }))).catch(failed("Your campaigns"));
     spark.get<{ data: Lookups["lists"] }>("/api/v1/lists").then((r) => setLookups((l) => ({ ...l, lists: r?.data || [] }))).catch(failed("Your lists"));
     spark.get<{ data: Lookups["tags"] }>("/api/v1/tags").then((r) => setLookups((l) => ({ ...l, tags: r?.data || [] }))).catch(failed("Your tags"));
+    // Which campaigns are the B half of an A/B test, so the picker lists only A. Not fatal: without it the "(B)" names still drop.
+    spark.get<{ data: Lookups["abTests"] }>("/api/v1/ab-tests").then((r) => setLookups((l) => ({ ...l, abTests: r?.data || [] }))).catch(() => null);
+    spark.get<{ data: Lookups["webhooks"] }>("/api/v1/webhook-subscriptions").then((r) => setLookups((l) => ({ ...l, webhooks: r?.data || [] }))).catch(failed("Your webhooks"));
   }, [open, spark]);
 
   const layout = useMemo(
@@ -232,7 +243,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       setDirty(false);
       onChanged?.(saved);
       const stillOld = saved.status === "active" && saved.published_definition && !sameDefinition(def, saved.published_definition);
-      setBanner({ kind: "info", text: stillOld ? `Saved as a draft. The journey keeps running version ${saved.published_version ?? 1} until you apply the changes.` : "Saved." });
+      setBanner({ kind: "info", text: stillOld ? `Saved as a draft. The ${noun} keeps running version ${saved.published_version ?? 1} until you apply the changes.` : "Saved." });
     });
   }
 
@@ -243,7 +254,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       const r = await flows.validate(flow.flow_id);
       const lines = checkLines(r, def, index);
       setCheck(lines);
-      setBanner(r.errors.length ? { kind: "error", text: "The check found things to fix. They are listed above the canvas." } : { kind: "info", text: "Every step is connected and has what it needs." });
+      setBanner(checkBanner(lines.lines));
     });
   }
 
@@ -256,7 +267,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       setFlow({ ...f, definition: def });
       onChanged?.(f);
       setCheck(null);
-      setBanner({ kind: "info", text: `This journey is on (version ${f.published_version ?? 1}). People who enter it start at the first step.` });
+      setBanner({ kind: "info", text: `This ${noun} is on (version ${f.published_version ?? 1}). People who enter it start at the first step.` });
     } catch (err) {
       const refused = err instanceof PlatformApiError ? errorsFromBody(err.body) : null;
       if (refused && refused.errors.length) {
@@ -358,7 +369,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     : "Your business has no time zone set, so times use the platform's default (Central time). Set yours in Settings, Your business.";
 
   return (
-    <IadmModal open={open} onClose={onClose} product="spark" eyebrow={eyebrow} title={header} size="xl">
+    <IadmModal open={open} onClose={onClose} product={product} eyebrow={eyebrow} title={header} size="xl">
       <div className="flex h-full min-h-0 flex-col">
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
@@ -391,7 +402,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               <History className="h-3.5 w-3.5" /> History
             </button>
             {def?.start.step_key.endsWith("start_manual") && (
-              <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "enroll" })} title="Add the people on a list to this journey">
+              <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "enroll" })} title={`Add the people on a list to this ${noun}`}>
                 <UserPlus className="h-3.5 w-3.5" /> Enroll people
               </button>
             )}
@@ -434,9 +445,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
         )}
         {check && check.lines.length > 0 && (
           <div className="max-h-32 overflow-y-auto border-b border-slate-200 bg-white px-4 py-2" data-flow-check>
-            <div className="mb-1 text-xs font-semibold text-slate-700">
-              {check.lines.filter((l) => l.level === "error").length} to fix, {check.lines.filter((l) => l.level === "warning").length} to look at
-            </div>
+            <div className="mb-1 text-xs font-semibold text-slate-700" data-flow-check-summary>{checkSummary(check.lines)}</div>
             <ul className="space-y-0.5">
               {check.lines.map((l, i) => (
                 <li key={i}>
@@ -489,7 +498,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                   </button>
 
                   <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
-                    title={firstNode ? "Add a step before the first one" : "Add the first step"} disabled={busy || !catalog.length}
+                    size={firstNode ? "sm" : "md"}
+                    title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
                     onClick={() => setPanel({ kind: "palette", at: { fromId: null, exit: "next" } })} />
 
                   {shaped.map(({ e, shape }, i) => (
@@ -498,7 +508,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                         <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-[10px] font-bold uppercase text-slate-700"
                           style={{ left: shape.label.x, top: shape.label.y }}>{valueWords(e.label)}</span>
                       )}
-                      <PlusButton p={shape.mid} disabled={busy || !catalog.length} title={e.back ? "Add a step on this loop" : "Add a step here"}
+                      {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
+                      <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
                         onClick={() => setPanel({ kind: "palette", at: { fromId: e.from, exit: e.label } })} />
                     </div>
                   ))}
@@ -536,7 +547,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                 onChange={(key, config) => change(setStart(def, key, config))} />
             )}
             {panel.kind === "step" && selected && def && (
-              <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords}
+              <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
                 onClose={() => setPanel({ kind: "idle" })}
                 onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
                 onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
@@ -549,7 +560,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               <EnrollPanel flowId={flow.flow_id} lists={lookups.lists} isActive={!!isActive} onClose={() => setPanel({ kind: "idle" })} />
             )}
             {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && (
-              <SettingsPanel name={name} onName={(v) => { setName(v); setDirty(true); }}
+              <SettingsPanel noun={noun} name={name} onName={(v) => { setName(v); setDirty(true); }}
                 reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
                 approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
                 def={def} onDef={change} tagNames={lookups.tags.map((t) => t.name)} />
@@ -561,12 +572,15 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   );
 }
 
-function PlusButton({ p, onClick, title, disabled, label }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string }) {
+/** "md" = the plus under a card or an open outcome; "sm" = the plus on a line between two cards. */
+export const PLUS_SIZES = { md: "h-6 min-w-6 px-1", sm: "h-4 min-w-4 px-0" } as const;
+
+function PlusButton({ p, onClick, title, disabled, label, size = "md" }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string; size?: keyof typeof PLUS_SIZES }) {
   return (
-    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus
-      className="absolute z-10 inline-flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-slate-300 bg-white px-1 text-slate-600 shadow-sm transition hover:border-slate-500 hover:text-slate-900 disabled:opacity-50"
+    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus={size}
+      className={`absolute z-10 inline-flex ${PLUS_SIZES[size]} -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm transition hover:border-slate-500 hover:text-slate-900 disabled:opacity-50`}
       style={{ left: p.x, top: p.y }}>
-      <Plus className="h-3.5 w-3.5" />
+      <Plus className={size === "sm" ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} />
       {label && <span className="pr-0.5 text-[10px] font-semibold uppercase">{label}</span>}
     </button>
   );
@@ -594,7 +608,10 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1">
           <span className="block truncate text-sm font-semibold text-slate-900">{step?.display_name || "Unknown step"}</span>
-          {cross && <span className="flex-shrink-0 rounded px-1 text-[9px] font-bold uppercase ring-1 ring-slate-300">{cross}</span>}
+          {cross && (
+            <span className="flex-shrink-0 rounded px-1 text-[9px] font-bold uppercase text-slate-800" data-flow-badge={step?.connector_key}
+              style={{ boxShadow: `inset 0 0 0 1.5px ${color || "currentColor"}` }}>{cross}</span>
+          )}
         </span>
         <span className={`block truncate text-xs ${lock?.locked ? "text-amber-700" : "text-slate-500"}`}>{lock?.locked ? lock.words : summary}</span>
       </span>
@@ -633,7 +650,10 @@ function Palette({ catalog, onPick, onCancel, busy, where }: {
       {groups.length === 0 && <div className="text-xs text-slate-500">{catalog.length ? `No step matches "${q}".` : "The list of steps has not loaded."}</div>}
       {groups.map(({ c, steps }) => (
         <div key={c.connector_key} className="mb-3">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{c.display_name}</div>
+          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-palette-group={c.connector_key}>
+            {c.product_key && <span className="h-2.5 w-2.5 rounded-full" style={{ background: stepColor({ connector_key: c.connector_key }, catalog) || undefined }} aria-hidden="true" />}
+            {c.display_name}
+          </div>
           <div className="space-y-1">
             {steps.map((s) => {
               const Icon = stepIcon(s.step_key, s.kind);
@@ -759,17 +779,25 @@ function FieldInput({ field, value, lookups, onChange }: { field: FormField; val
       </label>
     );
   }
-  if (field.type === "campaign" || field.type === "list") {
-    const rows = field.type === "campaign" ? lookups.campaigns : lookups.lists;
-    const options = rows.map((r) => ({ value: String(r.id), label: r.name }));
-    if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: `${field.type === "campaign" ? "Campaign" : "List"} ${value}` });
+  if (field.type === "campaign" || field.type === "list" || field.type === "webhook") {
+    const options = field.type === "campaign"
+      ? journeyCampaignChoices(lookups.campaigns, lookups.abTests).map((c) => ({ value: String(c.id), label: c.ab ? `${c.name} (A/B test)` : c.name }))
+      : field.type === "webhook"
+        ? lookups.webhooks.map((w) => ({ value: String(w.id), label: w.is_active === false ? `${w.name} (switched off)` : w.name }))
+        : lookups.lists.map((r) => ({ value: String(r.id), label: r.name }));
+    if (value && !options.some((o) => o.value === value)) {
+      const known = field.type === "campaign" ? lookups.campaigns.find((c) => String(c.id) === value)?.name : null;
+      options.unshift({ value, label: known || `${field.type === "campaign" ? "Campaign" : field.type === "webhook" ? "Webhook" : "List"} ${value}` });
+    }
+    const pickWords = field.type === "campaign" ? "Pick a campaign" : field.type === "webhook" ? "Pick a webhook" : "Pick a list";
     return (
       <label className="block">{label}
         <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{field.type === "campaign" ? "Pick a campaign" : "Pick a list"}</option>
+          <option value="">{pickWords}</option>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">If the campaign is testing two subject lines, each person gets the one picked for them.</span>}
+        {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">Only marketing email campaigns are listed. If the campaign is an A/B test, each person gets A or B, picked for them.</span>}
+        {field.type === "webhook" && <span className="mt-0.5 block text-[11px] text-slate-500">Add or change web addresses in SPARK, Journeys &amp; Automations, Webhooks.</span>}
       </label>
     );
   }
@@ -796,8 +824,8 @@ function FieldInput({ field, value, lookups, onChange }: { field: FormField; val
   );
 }
 
-function StepPanel({ node, def, index, lookups, zoneWords, onClose, onConfig, onWire, onDelete }: {
-  node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string;
+function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onWire, onDelete }: {
+  node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string; noun: string;
   onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onWire: (exit: string, to: string | null) => void; onDelete: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -815,7 +843,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, onClose, onConfig, on
       <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />{step?.display_name || "Unknown step"}</span>} />
       {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
       {step && <p className="text-xs text-slate-500">{step.description}</p>}
-      {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then this step is skipped and people move on.` : lock.words}</p>}
+      {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
       {step && step.form.length > 0 && (
         <div className="border-t border-slate-200 pt-3">
           <StepForm form={step.form} config={node.config} lookups={lookups} onChange={onConfig} />
@@ -830,7 +858,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, onClose, onConfig, on
             <label key={x.label} className="block">
               <span className="spark-field-label">{x.label === "next" ? "Then go to" : `If "${valueWords(x.label)}", go to`}</span>
               <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
-                <option value="">{x.label === "next" ? "Nothing: the journey ends here" : "Nothing yet"}</option>
+                <option value="">{x.label === "next" ? `Nothing: the ${noun} ends here` : "Nothing yet"}</option>
                 {others.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
               </select>
             </label>
@@ -856,8 +884,8 @@ function StepPanel({ node, def, index, lookups, zoneWords, onClose, onConfig, on
   );
 }
 
-function SettingsPanel({ name, onName, reentry, onReentry, approvalRequired, onApproval, def, onDef, tagNames }: {
-  name: string; onName: (v: string) => void;
+function SettingsPanel({ noun, name, onName, reentry, onReentry, approvalRequired, onApproval, def, onDef, tagNames }: {
+  noun: string; name: string; onName: (v: string) => void;
   reentry: "once" | "always"; onReentry: (v: "once" | "always") => void;
   approvalRequired: boolean; onApproval: (v: boolean) => void;
   def: FlowDefinition; onDef: (d: FlowDefinition) => void; tagNames: string[];
@@ -871,7 +899,7 @@ function SettingsPanel({ name, onName, reentry, onReentry, approvalRequired, onA
   };
   return (
     <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-settings>
-      <div className="font-semibold text-slate-900">Build the journey</div>
+      <div className="font-semibold text-slate-900">Build the {noun}</div>
       <p className="text-xs text-slate-600">Click a <strong>+</strong> to add a step there. Click a step to fill in its form or pick where it goes next. Click <strong>How people enter</strong> to choose what starts it. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
       <label className="block">
         <span className="spark-field-label">Name</span>
@@ -889,7 +917,7 @@ function SettingsPanel({ name, onName, reentry, onReentry, approvalRequired, onA
         <span>Ask me before each day's emails go out. The day's sends wait in History until you approve them.</span>
       </label>
       <div className="space-y-1 border-t border-slate-200 pt-3">
-        <div className="text-xs font-semibold text-slate-700">People leave the journey when they get one of these tags</div>
+        <div className="text-xs font-semibold text-slate-700">People leave the {noun} when they get one of these tags</div>
         <div className="flex flex-wrap gap-1">
           {def.exit_tags.map((t) => (
             <span key={t} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">

@@ -72,7 +72,8 @@ test("Journeys: the new flows tagged spark with New journey, ABOVE the legacy jo
   const flows = code.indexOf('<FlowsList tag="spark" newTags={["spark"]}');
   const legacy = code.indexOf("data-legacy-journeys");
   assert.ok(flows > 0 && legacy > flows, "new flows first, then Legacy journeys");
-  assert.match(code, />Legacy journeys</);
+  assert.match(code, />\s*Legacy journeys\s*</);
+  assert.match(code, /data-legacy-badge>Legacy</, "phase 2: the legacy section is marked Legacy until phase 3 deletes it");
   assert.match(code, /<JourneyFlowModal/);
   assert.match(code, /get<\{ data: Automation\[\] \}>\("\/api\/v1\/automations"\)/);
   assert.equal(/post<[^>]*>\("\/api\/v1\/automations"/.test(code), false, "new journeys are made on the new engine only");
@@ -175,7 +176,7 @@ test("the select offers the browser's zones and keeps a saved one this browser d
 test("an active journey keeps running its published version: a differing saved draft is named and can be applied", () => {
   // The engine joins core.flow_version on published_version; Save alone never changes what runs.
   assert.match(builder, /sameDefinition\(def, flow\.published_definition\)/);
-  assert.match(builder, /Saved as a draft\. The journey keeps running version/);
+  assert.match(builder, /Saved as a draft\. The \$\{noun\} keeps running version/);
   assert.match(builder, /Apply changes/);
   assert.match(builder, /data-flow-apply="true"/);
   assert.match(builder, /Draft changes not applied/);

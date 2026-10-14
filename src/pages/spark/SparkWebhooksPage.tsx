@@ -17,16 +17,26 @@
 //
 // This is that API. Nothing new was built on the server for it.
 //
+// PROCESS-FLOW PHASE 2 (2026-10-14): a webhook here is a CONNECTION that any
+// flow can call. "Use in a flow" makes a paused journey whose one step is the
+// catalog's "Call a webhook" (custom.call_webhook) pointed at this connection
+// and opens it in the flow builder. The Workflow Triggers page that used to
+// call webhooks is deleted.
+//
 // THE SIGNING SECRET IS SHOWN ONCE, on create, and never again — the server
 // returns it from POST and stores it for verification, so this page cannot fetch
 // it back later and says so plainly rather than leaving somebody hunting.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Webhook, Plus, Trash2, Send, X, Copy as CopyIcon, Check, AlertTriangle, ChevronRight,
+  Webhook, Plus, Trash2, Send, X, Copy as CopyIcon, Check, AlertTriangle, ChevronRight, Workflow,
 } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useFlowsApi } from "../../hooks/useFlows";
+import { FlowBuilderModal } from "../../components/flows/FlowBuilderModal";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { findWebhookStep, stepLock, webhookFlowDefinition } from "../../lib/flowDefinition";
 
 interface Subscription {
   id: number;
@@ -94,6 +104,27 @@ export function SparkWebhooksPage() {
   const [formError, setFormError] = useState<string | null>(null);
   /** Shown ONCE, right after create. Never re-fetchable. */
   const [freshSecret, setFreshSecret] = useState<{ name: string; secret: string } | null>(null);
+
+  // Use in a flow: the journey made for a connection, open in the builder.
+  const flows = useFlowsApi();
+  const [flowBusy, setFlowBusy] = useState<number | null>(null);
+  const [flowError, setFlowError] = useState<{ id: number; text: string } | null>(null);
+  const [openFlowId, setOpenFlowId] = useState<string | null>(null);
+
+  async function startFlowFor(row: Subscription) {
+    setFlowBusy(row.id); setFlowError(null);
+    try {
+      const step = findWebhookStep(await flows.catalog());
+      if (!step) { setFlowError({ id: row.id, text: "The Call a webhook step is not in your list of steps yet, so a flow cannot call this web address." }); return; }
+      const lock = stepLock(step);
+      if (lock.locked) { setFlowError({ id: row.id, text: `Calling a webhook from a flow ${lock.words?.replace(/^Needs/, "needs")}.` }); return; }
+      const f = await flows.create({ name: `Send to ${row.name}`, tags: ["spark"], definition: webhookFlowDefinition(step, row.id) });
+      if (!f.flow_id) { setFlowError({ id: row.id, text: "The journey was not made: the server sent nothing back. Try again." }); return; }
+      setOpenFlowId(f.flow_id);
+    } catch (err) {
+      setFlowError({ id: row.id, text: `The journey was not made. ${apiErrorMessage(err)}` });
+    } finally { setFlowBusy(null); }
+  }
 
   // The delivery log for whichever subscription is expanded.
   const [openLog, setOpenLog] = useState<number | null>(null);
@@ -307,6 +338,11 @@ export function SparkWebhooksPage() {
                     <div className="mt-1 text-[11px] text-slate-500">Last sent {when(row.last_fire_at)}</div>
                   </div>
                   <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5">
+                    <button type="button" onClick={() => void startFlowFor(row)} disabled={flowBusy !== null} data-webhook-use-in-flow={row.id}
+                      title="Make a journey whose step sends to this web address, and open it in the builder"
+                      className="rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                      <Workflow className="mr-1 inline h-3 w-3" /> {flowBusy === row.id ? "Making it..." : "Use in a flow"}
+                    </button>
                     <button type="button" onClick={() => sendTest(row)} className="rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
                       <Send className="mr-1 inline h-3 w-3" /> Send test
                     </button>
@@ -322,6 +358,9 @@ export function SparkWebhooksPage() {
                   </div>
                 </div>
 
+                {flowError?.id === row.id && (
+                  <div role="alert" className="mx-3 mb-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-800">{flowError.text}</div>
+                )}
                 <button type="button" onClick={() => toggleLog(row)} className="flex w-full items-center gap-1 border-t border-slate-100 px-3 py-2 text-left text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                   <ChevronRight className={`h-3 w-3 transition-transform ${logOpen ? "rotate-90" : ""}`} />
                   What we sent it
@@ -363,6 +402,8 @@ export function SparkWebhooksPage() {
           })}
         </ul>
       )}
+
+      <FlowBuilderModal open={!!openFlowId} flowId={openFlowId} eyebrow="SPARK · Journey" product="spark" noun="journey" onClose={() => setOpenFlowId(null)} />
 
       {/* Create / edit drawer */}
       {drawer && (
