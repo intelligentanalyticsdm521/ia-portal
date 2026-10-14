@@ -1,0 +1,1071 @@
+// FlowBuilderModal - the one visual builder for flows on the process-flow
+// engine (SCOPE_PROCESS_FLOW_PLATFORM_2026-10-13, phase 1: SPARK journeys).
+//
+// The look is convention_flow_builder_look (Brandon, 13 Oct 2026): a modal, a
+// top-down flow by default with a per-user left-to-right toggle, a start card,
+// one card per step with its icon and its product's color, a "+" on every
+// arrow and every open outcome, forms (never a JSON box), Check and Switch on.
+//
+// What is different from the legacy journey editor (journeyFlow/*, still used
+// for the older lumen.automation journeys):
+//   - the flow is ONE definition (lib/flowDefinition.ts) saved whole with
+//     PUT /me/flows/:id; changes are made on screen and Save writes them;
+//   - the step list is GET /me/flows/catalog (never a list in this file); a
+//     step the plan does not include shows "Needs <plan>" and cannot be added;
+//   - a split has one lane per named outcome (opened / clicked / did not open),
+//     laid out by journeyFlow/layout.ts layoutGraph;
+//   - Check asks the server (POST validate); Switch on publishes a version and
+//     lists the server's refusals when it says no;
+//   - History lists each person's run, step by step, with Retry on a failed one;
+//   - Enroll people adds the contacts of a list when the flow starts by hand.
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
+  CircleAlert, TriangleAlert, RotateCcw, Lock,
+} from "lucide-react";
+import { IadmModal } from "../IadmModal";
+import { useFlowsApi } from "../../hooks/useFlows";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { PlatformApiError, getBusinessProfile } from "../../lib/platformApi";
+import {
+  layoutGraph, slotPosition, NODE_W, NODE_H, RANK_GAP, type FlowDirection, type GraphPlaced,
+} from "../spark/journeyFlow/layout";
+import {
+  catalogIndex, checkLines, connectorOf, contactIdOf, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
+  insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, setExit, setNodeConfig, setStart,
+  stepLock, stepStatusWords, stepSummary, tagToOffer, timeWords, toFormValue, toGraph, valueWords, visibleFields, WEEKDAYS,
+  defaultConfig,
+  type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
+} from "../../lib/flowDefinition";
+import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
+import { inkOn, stepColor, stepIcon } from "./flowLook";
+
+type Banner = { kind: "error" | "info"; text: string } | null;
+type Panel =
+  | { kind: "idle" }
+  | { kind: "start" }
+  | { kind: "step"; id: string }
+  | { kind: "palette"; at: InsertAt }
+  | { kind: "history" }
+  | { kind: "enroll" };
+
+interface Lookups {
+  campaigns: Array<{ id: number; name: string }>;
+  lists: Array<{ id: number; name: string; contact_count?: number }>;
+  tags: Array<{ id: number; name: string }>;
+}
+
+const PAD = 40;
+const LOOP = 36;
+const DIR_KEY = "iadm.flows.builder.direction";
+function readDirection(): FlowDirection {
+  try { return window.localStorage.getItem(DIR_KEY) === "LR" ? "LR" : "TB"; } catch { return "TB"; }
+}
+function writeDirection(d: FlowDirection) {
+  try { window.localStorage.setItem(DIR_KEY, d); } catch { /* private window: the toggle still works for this visit */ }
+}
+
+type Pt = { x: number; y: number };
+function cubic(p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt {
+  const u = 1 - t;
+  return {
+    x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+    y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
+  };
+}
+
+/** Where along a card's edge an exit leaves: one exit from the middle, n exits spread evenly. */
+function along(slot: number, count: number): number {
+  return count <= 1 ? 0.5 : (slot + 1) / (count + 1);
+}
+
+function edgeShape(a: Pt, b: Pt, dir: FlowDirection, back: boolean, at: number, nudge: number): { d: string; mid: Pt; label: Pt } {
+  let p0: Pt, p1: Pt, p2: Pt, p3: Pt;
+  if (back) {
+    if (dir === "TB") {
+      p0 = { x: a.x + NODE_W, y: a.y + NODE_H / 2 }; p3 = { x: b.x + NODE_W, y: b.y + NODE_H / 2 };
+      const out = Math.max(p0.x, p3.x) + LOOP + nudge;
+      p1 = { x: out, y: p0.y }; p2 = { x: out, y: p3.y };
+    } else {
+      p0 = { x: a.x + NODE_W / 2, y: a.y + NODE_H }; p3 = { x: b.x + NODE_W / 2, y: b.y + NODE_H };
+      const out = Math.max(p0.y, p3.y) + LOOP + nudge;
+      p1 = { x: p0.x, y: out }; p2 = { x: p3.x, y: out };
+    }
+  } else if (dir === "TB") {
+    p0 = { x: a.x + NODE_W * at + nudge, y: a.y + NODE_H }; p3 = { x: b.x + NODE_W / 2, y: b.y };
+    const my = (p0.y + p3.y) / 2;
+    p1 = { x: p0.x, y: my }; p2 = { x: p3.x, y: my };
+  } else {
+    p0 = { x: a.x + NODE_W, y: a.y + NODE_H * at + nudge }; p3 = { x: b.x, y: b.y + NODE_H / 2 };
+    const mx = (p0.x + p3.x) / 2;
+    p1 = { x: mx, y: p0.y }; p2 = { x: mx, y: p3.y };
+  }
+  return {
+    d: `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`,
+    mid: cubic(p0, p1, p2, p3, 0.5),
+    label: cubic(p0, p1, p2, p3, 0.25),
+  };
+}
+
+function openExitPoint(n: Pt, dir: FlowDirection, at: number): Pt {
+  return dir === "TB"
+    ? { x: n.x + NODE_W * at, y: n.y + NODE_H + RANK_GAP / 2 }
+    : { x: n.x + NODE_W + RANK_GAP / 2, y: n.y + NODE_H * at };
+}
+
+function personWords(r: FlowRun): string {
+  if (r.person_name) return r.person_name;
+  const id = contactIdOf(r.person_key);
+  return id != null ? `Contact ${id}` : r.person_key;
+}
+
+function dateWords(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow" }: {
+  open: boolean;
+  flowId: string | null;
+  onClose: () => void;
+  /** Called with the flow after it is saved, switched on or paused. */
+  onChanged?: (flow: FlowDetail) => void;
+  /** The small line above the title ("SPARK · Journey", "ARGUS · Workflow"). */
+  eyebrow?: string;
+}) {
+  const flows = useFlowsApi();
+  const spark = useSparkApi();
+  const [flow, setFlow] = useState<FlowDetail | null>(null);
+  const [def, setDef] = useState<FlowDefinition | null>(null);
+  const [name, setName] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [approvalRequired, setApprovalRequired] = useState(false);
+  const [reentry, setReentry] = useState<"once" | "always">("once");
+  const [dirty, setDirty] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogConnector[]>([]);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [banner, setBanner] = useState<Banner>(null);
+  const [direction, setDirection] = useState<FlowDirection>(readDirection);
+  const [panel, setPanel] = useState<Panel>({ kind: "idle" });
+  const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
+  const [timeZone, setTimeZone] = useState<string | null>(null);
+  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], lists: [], tags: [] });
+  const [tagOffer, setTagOffer] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const index = useMemo(() => catalogIndex(catalog), [catalog]);
+
+  // Load the flow, the step list and the business's time zone together.
+  useEffect(() => {
+    if (!open || !flowId || !flows.ready) return;
+    let cancelled = false;
+    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setDirty(false); setTagOffer(null);
+    (async () => {
+      const [f, c, tz] = await Promise.allSettled([
+        flows.get(flowId),
+        flows.catalog(),
+        (async () => (await getBusinessProfile(await flows.params())).profile?.timeZone ?? null)(),
+      ]);
+      if (cancelled) return;
+      if (f.status === "fulfilled") {
+        setFlow(f.value); setDef(f.value.definition); setName(f.value.name); setTags(f.value.tags);
+        setApprovalRequired(f.value.approval_required); setReentry(f.value.reentry);
+      } else {
+        setBanner({ kind: "error", text: `This workflow could not be loaded. ${apiErrorMessage(f.reason)}` });
+      }
+      if (c.status === "fulfilled") { setCatalog(c.value); setCatalogError(null); }
+      else setCatalogError(`The list of steps could not be loaded, so steps cannot be added. ${apiErrorMessage(c.reason)}`);
+      setTimeZone(tz.status === "fulfilled" ? tz.value : null);
+      setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [open, flowId, flows]);
+
+  // The lists the forms pick from (SPARK's campaigns, lists and tags).
+  useEffect(() => {
+    if (!open || !spark.ready) return;
+    // A list that does not load leaves its picker empty and says so (never a silent blank).
+    setLookupError(null);
+    const failed = (what: string) => (err: unknown) => setLookupError(`${what} could not be loaded, so its picker is empty. ${apiErrorMessage(err)}`);
+    spark.get<{ data: Lookups["campaigns"] }>("/api/v1/campaigns").then((r) => setLookups((l) => ({ ...l, campaigns: r?.data || [] }))).catch(failed("Your campaigns"));
+    spark.get<{ data: Lookups["lists"] }>("/api/v1/lists").then((r) => setLookups((l) => ({ ...l, lists: r?.data || [] }))).catch(failed("Your lists"));
+    spark.get<{ data: Lookups["tags"] }>("/api/v1/tags").then((r) => setLookups((l) => ({ ...l, tags: r?.data || [] }))).catch(failed("Your tags"));
+  }, [open, spark]);
+
+  const layout = useMemo(
+    () => (def ? layoutGraph(toGraph(def, index), direction, { entryId: def.entry, rankOffset: 1 }) : null),
+    [def, index, direction],
+  );
+  const placed = useMemo(() => {
+    const m = new Map<string, GraphPlaced<string, FlowNodeDef>>();
+    if (layout) for (const n of [...layout.nodes, ...layout.orphans]) m.set(n.id, n);
+    return m;
+  }, [layout]);
+
+  function change(next: FlowDefinition) { setDef(next); setDirty(true); setCheck(null); }
+  function chooseDirection(d: FlowDirection) { setDirection(d); writeDirection(d); }
+
+  const isActive = flow?.status === "active";
+  const startStep = def ? index.get(def.start.step_key) : undefined;
+  const startSteps = catalog.flatMap((c) => c.steps.filter((s) => s.kind === "start"));
+  const campaignName = useCallback((id: unknown) => lookups.campaigns.find((c) => String(c.id) === String(id))?.name ?? null, [lookups.campaigns]);
+
+  async function run(what: string, fn: () => Promise<void>): Promise<boolean> {
+    setBusy(true); setBanner(null);
+    try { await fn(); return true; }
+    catch (err) { setBanner({ kind: "error", text: `${what} did not work. ${apiErrorMessage(err)}` }); return false; }
+    finally { setBusy(false); }
+  }
+
+  async function saveNow(): Promise<boolean> {
+    if (!flow || !def) return false;
+    return run("Saving", async () => {
+      const saved = await flows.save(flow.flow_id, { name: name.trim() || flow.name, tags, definition: def, approval_required: approvalRequired, reentry });
+      setFlow({ ...saved, definition: def });
+      setDirty(false);
+      onChanged?.(saved);
+      setBanner({ kind: "info", text: "Saved." });
+    });
+  }
+
+  async function runCheck() {
+    if (!flow || !def) return;
+    if (dirty && !(await saveNow())) return;
+    await run("Checking", async () => {
+      const r = await flows.validate(flow.flow_id);
+      const lines = checkLines(r, def, index);
+      setCheck(lines);
+      setBanner(r.errors.length ? { kind: "error", text: "The check found things to fix. They are listed above the canvas." } : { kind: "info", text: "Every step is connected and has what it needs." });
+    });
+  }
+
+  async function switchOn() {
+    if (!flow || !def) return;
+    if (dirty && !(await saveNow())) return;
+    setBusy(true); setBanner(null);
+    try {
+      const f = await flows.activate(flow.flow_id);
+      setFlow({ ...f, definition: def });
+      onChanged?.(f);
+      setCheck(null);
+      setBanner({ kind: "info", text: `This journey is on (version ${f.published_version ?? 1}). People who enter it start at the first step.` });
+    } catch (err) {
+      const refused = err instanceof PlatformApiError ? errorsFromBody(err.body) : null;
+      if (refused && refused.errors.length) {
+        setCheck(checkLines(refused, def, index));
+        setBanner({ kind: "error", text: "It was not switched on. Fix what the check lists above the canvas, then try again." });
+      } else {
+        setBanner({ kind: "error", text: `Switching it on did not work. ${apiErrorMessage(err)}` });
+      }
+    } finally { setBusy(false); }
+  }
+
+  async function pauseIt() {
+    if (!flow) return;
+    await run("Pausing", async () => {
+      const f = await flows.pause(flow.flow_id);
+      setFlow({ ...f, definition: def || f.definition });
+      onChanged?.(f);
+      setBanner({ kind: "info", text: "Paused. Nobody moves on until it is switched back on." });
+    });
+  }
+
+  function addStep(step: CatalogStep, at: InsertAt) {
+    if (!def) return;
+    if (stepLock(step).locked) return;
+    const r = insertNode(def, at, step);
+    change(r.def);
+    setPanel({ kind: "step", id: r.id });
+    if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
+    const offer = tagToOffer(tags, step);
+    setTagOffer(offer);
+  }
+
+  function deleteStep(id: string) {
+    if (!def) return;
+    const r = removeNode(def, id, index);
+    change(r.def);
+    setPanel({ kind: "idle" });
+    if (r.detached.length) setBanner({ kind: "info", text: "Deleted. The other outcomes of that split are now under Not connected; connect them or delete them." });
+  }
+
+  function wire(at: InsertAt, to: string | null) {
+    if (!def) return;
+    const r = setExit(def, at, to);
+    if (!r.ok) { setBanner({ kind: "error", text: r.error }); return; }
+    change(r.def);
+  }
+
+  if (!open) return null;
+
+  const header = (
+    <span className="inline-flex items-center gap-2">
+      <span className="truncate">{name || flow?.name || "Workflow"}</span>
+      {flow && (
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isActive ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`} data-flow-state={isActive ? "active" : "paused"}>
+          {isActive ? "Active" : "Paused"}
+        </span>
+      )}
+      {dirty && <span className="text-[11px] font-normal text-slate-500">Not saved yet</span>}
+    </span>
+  );
+
+  // Canvas geometry
+  const canvasW = (layout?.width || NODE_W) + PAD * 2 + LOOP * 2 + 60;
+  const canvasH = (layout?.height || NODE_H) + PAD * 2 + LOOP * 2 + 60;
+  const offX = direction === "TB" ? Math.round((canvasW - (layout?.width || NODE_W)) / 2) : PAD + LOOP;
+  const offY = direction === "TB" ? PAD + LOOP : Math.round((canvasH - (layout?.height || NODE_H)) / 2);
+  const startPos = slotPosition(0, 0, direction);
+  const startCard = { x: startPos.x + offX, y: startPos.y + offY };
+  const at = (n: GraphPlaced<string, FlowNodeDef>): Pt => ({ x: n.x + offX, y: n.y + offY });
+  const firstNode = def?.entry ? placed.get(def.entry) : undefined;
+
+  const pairCount = new Map<string, number>();
+  const shaped = (layout?.edges || []).map((e) => {
+    const key = `${e.from}>${e.to}`;
+    const k = pairCount.get(key) || 0;
+    pairCount.set(key, k + 1);
+    const a = placed.get(e.from)!, b = placed.get(e.to)!;
+    const node = a.data;
+    const count = nodeExits(node, index.get(node.step_key)).length;
+    return { e, shape: edgeShape(at(a), at(b), direction, e.back, along(e.slot, count), k * 12) };
+  });
+
+  const openExits: Array<{ fromId: string; exit: string; p: Pt; label: string | null }> = [];
+  if (def && layout) {
+    const ids = new Set(def.nodes.map((n) => n.id));
+    for (const n of layout.nodes) {
+      const exits = nodeExits(n.data, index.get(n.data.step_key));
+      exits.forEach((x, slot) => {
+        if (x.to && ids.has(x.to)) return;
+        openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? null : valueWords(x.label) });
+      });
+    }
+  }
+
+  const selected = panel.kind === "step" && def ? def.nodes.find((n) => n.id === panel.id) || null : null;
+  const zoneWords = timeZone
+    ? `Times are in your business time zone, ${timeZone}.`
+    : "Your business has no time zone set, so times use the platform's default (Central time). Set yours in Settings, Your business.";
+
+  return (
+    <IadmModal open={open} onClose={onClose} product="spark" eyebrow={eyebrow} title={header} size="xl">
+      <div className="flex h-full min-h-0 flex-col">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
+          <div className="inline-flex overflow-hidden rounded border border-slate-300" role="group" aria-label="Layout direction">
+            <button type="button" title="Steps run down the page" onClick={() => chooseDirection("TB")}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs ${direction === "TB" ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}>
+              <ArrowDown className="h-3.5 w-3.5" /> Top to bottom
+            </button>
+            <button type="button" title="Steps run across the page" onClick={() => chooseDirection("LR")}
+              className={`inline-flex items-center gap-1 border-l border-slate-300 px-2.5 py-1 text-xs ${direction === "LR" ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}>
+              <ArrowRight className="h-3.5 w-3.5" /> Left to right
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-1" data-flow-tags aria-label="Shows under">
+            <span className="text-[11px] text-slate-500">Shows under:</span>
+            {tags.map((t, i) => (
+              <span key={t} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-300">
+                {connectorOf(catalog, t)?.display_name || valueWords(t)} Workflows
+                {i > 0 && (
+                  <button type="button" aria-label={`Stop showing this under ${connectorOf(catalog, t)?.display_name || t}`} title="Stop showing it there"
+                    onClick={() => { setTags(tags.filter((x) => x !== t)); setDirty(true); }} className="text-slate-400 hover:text-slate-700">
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "history" })} title="Who went through it and what each step did">
+              <History className="h-3.5 w-3.5" /> History
+            </button>
+            {def?.start.step_key.endsWith("start_manual") && (
+              <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "enroll" })} title="Add the people on a list to this journey">
+                <UserPlus className="h-3.5 w-3.5" /> Enroll people
+              </button>
+            )}
+            <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow} onClick={() => { void runCheck(); }}
+              title="Save, then check that every step is connected and has what it needs">
+              <ShieldCheck className="h-3.5 w-3.5" /> Check
+            </button>
+            <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow || !dirty} onClick={() => { void saveNow(); }} title="Save the changes">
+              <Save className="h-3.5 w-3.5" /> Save
+            </button>
+            <button type="button" className={`spark-btn spark-btn-sm ${isActive ? "spark-btn-secondary" : "spark-btn-accent"}`} disabled={busy || loading || !flow}
+              onClick={() => { void (isActive ? pauseIt() : switchOn()); }}
+              title={isActive ? "Stop moving people through it" : "Save, check and start moving people through it"}>
+              {isActive ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Switch on</>}
+            </button>
+          </div>
+        </div>
+
+        {banner && (
+          <div role={banner.kind === "error" ? "alert" : "status"}
+            className={`flex items-start gap-2 border-b px-4 py-2 text-sm ${banner.kind === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+            <span className="flex-1">{banner.text}</span>
+            <button type="button" aria-label="Dismiss" title="Dismiss" onClick={() => setBanner(null)} className="text-current opacity-60 hover:opacity-100"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+        {catalogError && <div role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{catalogError}</div>}
+        {lookupError && <div role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900" data-flow-lookup-error>{lookupError}</div>}
+        {tagOffer && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-900" data-flow-tag-offer={tagOffer}>
+            <span className="flex-1">Also show this under {connectorOf(catalog, tagOffer)?.display_name || valueWords(tagOffer)} Workflows?</span>
+            <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={() => { setTags([...tags, tagOffer]); setDirty(true); setTagOffer(null); }}>Yes, show it there</button>
+            <button type="button" className="text-xs text-sky-800 underline" onClick={() => setTagOffer(null)}>No</button>
+          </div>
+        )}
+        {check && check.lines.length > 0 && (
+          <div className="max-h-32 overflow-y-auto border-b border-slate-200 bg-white px-4 py-2" data-flow-check>
+            <div className="mb-1 text-xs font-semibold text-slate-700">
+              {check.lines.filter((l) => l.level === "error").length} to fix, {check.lines.filter((l) => l.level === "warning").length} to look at
+            </div>
+            <ul className="space-y-0.5">
+              {check.lines.map((l, i) => (
+                <li key={i}>
+                  <button type="button" disabled={!l.nodeId} onClick={() => l.nodeId && setPanel(l.nodeId === "start" ? { kind: "start" } : { kind: "step", id: l.nodeId })}
+                    className={`inline-flex items-start gap-1.5 text-left text-xs ${l.level === "error" ? "text-rose-700" : "text-amber-800"} ${l.nodeId ? "hover:underline" : ""}`}>
+                    {l.level === "error" ? <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />}
+                    {l.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex min-h-0 flex-1">
+          {/* Canvas */}
+          <div className="relative min-w-0 flex-1 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction}>
+            {loading || !def ? (
+              <div className="p-10 text-center text-sm text-slate-500">{loading ? "Loading the workflow..." : ""}</div>
+            ) : (
+              <div className="flex min-h-full min-w-full">
+                <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }}>
+                  <svg className="pointer-events-none absolute inset-0" width={canvasW} height={canvasH} aria-hidden="true">
+                    {firstNode && <path d={edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).d} fill="none" className="stroke-slate-400" strokeWidth={1.5} />}
+                    {shaped.map(({ e, shape }, i) => (
+                      <path key={i} d={shape.d} fill="none" strokeWidth={1.5} strokeDasharray={e.back ? "6 5" : undefined}
+                        className={e.label === "next" ? "stroke-slate-400" : e.slot === 0 ? "stroke-emerald-500" : "stroke-sky-500"} />
+                    ))}
+                  </svg>
+
+                  {/* Start card */}
+                  <button type="button" onClick={() => setPanel({ kind: "start" })} data-flow-start={def.start.step_key}
+                    className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-dashed bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? "border-rose-400" : "border-slate-400"}`}
+                    style={{ left: startCard.x, top: startCard.y, width: NODE_W, height: NODE_H }}>
+                    {(() => {
+                      const Icon = stepIcon(def.start.step_key, "start");
+                      const color = stepColor(startStep, catalog);
+                      return (
+                        <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      );
+                    })()}
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-900">How people enter</span>
+                      <span className="line-clamp-2 text-[11px] leading-snug text-slate-600">
+                        {startStep ? `${startStep.display_name}: ${stepSummary(startStep, def.start.config)}` : "Pick how people enter"}
+                      </span>
+                    </span>
+                  </button>
+
+                  <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
+                    title={firstNode ? "Add a step before the first one" : "Add the first step"} disabled={busy || !catalog.length}
+                    onClick={() => setPanel({ kind: "palette", at: { fromId: null, exit: "next" } })} />
+
+                  {shaped.map(({ e, shape }, i) => (
+                    <div key={`l${i}`}>
+                      {e.label !== "next" && (
+                        <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-[10px] font-bold uppercase text-slate-700"
+                          style={{ left: shape.label.x, top: shape.label.y }}>{valueWords(e.label)}</span>
+                      )}
+                      <PlusButton p={shape.mid} disabled={busy || !catalog.length} title={e.back ? "Add a step on this loop" : "Add a step here"}
+                        onClick={() => setPanel({ kind: "palette", at: { fromId: e.from, exit: e.label } })} />
+                    </div>
+                  ))}
+
+                  {openExits.map((o) => (
+                    <PlusButton key={`o${o.fromId}${o.exit}`} p={o.p} disabled={busy || !catalog.length} label={o.label || undefined}
+                      title={o.label ? `Add a step for "${o.label}"` : "Add the next step"}
+                      onClick={() => setPanel({ kind: "palette", at: { fromId: o.fromId, exit: o.exit } })} />
+                  ))}
+
+                  {layout && [...layout.nodes, ...layout.orphans].map((n) => (
+                    <NodeCard key={n.id} node={n.data} pos={at(n)} step={index.get(n.data.step_key)} catalog={catalog} homeTag={tags[0]}
+                      selected={panel.kind === "step" && panel.id === n.id} orphan={!layout.nodes.includes(n)}
+                      problem={check?.errorIds.has(n.id) ? "error" : check?.warningIds.has(n.id) ? "warning" : undefined}
+                      summary={stepSummary(index.get(n.data.step_key), n.data.config, { campaign: campaignName })}
+                      onClick={() => setPanel({ kind: "step", id: n.id })} />
+                  ))}
+                  {layout && layout.orphans.length > 0 && (() => {
+                    const p = at(layout.orphans[0]);
+                    return <div className="absolute text-[11px] font-semibold uppercase tracking-wide text-slate-500" style={{ left: p.x, top: p.y - 18 }}>Not connected</div>;
+                  })()}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right-hand panel */}
+          <aside className="flex w-[360px] flex-shrink-0 flex-col overflow-y-auto border-l border-slate-200 bg-white" data-flow-panel={panel.kind}>
+            {panel.kind === "palette" && def && (
+              <Palette catalog={catalog} busy={busy} onCancel={() => setPanel({ kind: "idle" })} onPick={(s) => addStep(s, panel.at)}
+                where={panel.at.fromId == null ? (firstNode ? "before the first step" : "as the first step") : panel.at.exit === "next" ? "after this step" : `for "${valueWords(panel.at.exit)}"`} />
+            )}
+            {panel.kind === "start" && def && (
+              <StartPanel def={def} startSteps={startSteps} lookups={lookups} zoneWords={zoneWords} onClose={() => setPanel({ kind: "idle" })}
+                onChange={(key, config) => change(setStart(def, key, config))} />
+            )}
+            {panel.kind === "step" && selected && def && (
+              <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords}
+                onClose={() => setPanel({ kind: "idle" })}
+                onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
+                onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
+                onDelete={() => deleteStep(selected.id)} />
+            )}
+            {panel.kind === "history" && flow && (
+              <HistoryPanel flowId={flow.flow_id} def={def} index={index} approvalRequired={approvalRequired} onClose={() => setPanel({ kind: "idle" })} />
+            )}
+            {panel.kind === "enroll" && flow && (
+              <EnrollPanel flowId={flow.flow_id} lists={lookups.lists} isActive={!!isActive} onClose={() => setPanel({ kind: "idle" })} />
+            )}
+            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && (
+              <SettingsPanel name={name} onName={(v) => { setName(v); setDirty(true); }}
+                reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
+                approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
+                def={def} onDef={change} tagNames={lookups.tags.map((t) => t.name)} />
+            )}
+          </aside>
+        </div>
+      </div>
+    </IadmModal>
+  );
+}
+
+function PlusButton({ p, onClick, title, disabled, label }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string }) {
+  return (
+    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus
+      className="absolute z-10 inline-flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-slate-300 bg-white px-1 text-slate-600 shadow-sm transition hover:border-slate-500 hover:text-slate-900 disabled:opacity-50"
+      style={{ left: p.x, top: p.y }}>
+      <Plus className="h-3.5 w-3.5" />
+      {label && <span className="pr-0.5 text-[10px] font-semibold uppercase">{label}</span>}
+    </button>
+  );
+}
+
+function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem, summary, onClick }: {
+  node: FlowNodeDef; pos: Pt; step: CatalogStep | undefined; catalog: CatalogConnector[]; homeTag: string | undefined;
+  selected: boolean; orphan: boolean; problem?: "error" | "warning"; summary: string; onClick: () => void;
+}) {
+  const Icon = stepIcon(node.step_key, step?.kind);
+  const color = stepColor(step, catalog);
+  const lock = step ? stepLock(step) : null;
+  const ring = problem === "error" ? "ring-2 ring-rose-400" : problem === "warning" ? "ring-2 ring-amber-400" : "";
+  // A step another product owns carries that product's badge (an OLIVER task in a SPARK journey).
+  const cross = step && step.connector_key !== homeTag && step.connector_key !== "global" && step.connector_key !== "custom"
+    ? connectorOf(catalog, step.connector_key)?.display_name || null : null;
+  return (
+    <button type="button" onClick={onClick} data-flow-node={node.id} data-step-key={node.step_key}
+      className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
+      style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H, borderColor: selected && color ? color : undefined }}
+      title={step ? `${step.display_name}: ${summary}` : "This step is not in the list any more"}>
+      <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1">
+          <span className="block truncate text-sm font-semibold text-slate-900">{step?.display_name || "Unknown step"}</span>
+          {cross && <span className="flex-shrink-0 rounded px-1 text-[9px] font-bold uppercase ring-1 ring-slate-300">{cross}</span>}
+        </span>
+        <span className={`block truncate text-xs ${lock?.locked ? "text-amber-700" : "text-slate-500"}`}>{lock?.locked ? lock.words : summary}</span>
+      </span>
+    </button>
+  );
+}
+
+function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <div className="text-sm font-semibold text-slate-900">{title}</div>
+      <button type="button" onClick={onClose} title="Close" aria-label="Close" className="spark-btn spark-btn-icon"><X className="h-4 w-4" /></button>
+    </div>
+  );
+}
+
+function Palette({ catalog, onPick, onCancel, busy, where }: {
+  catalog: CatalogConnector[]; onPick: (s: CatalogStep) => void; onCancel: () => void; busy: boolean; where: string;
+}) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const groups = catalog
+    .map((c) => ({ c, steps: c.steps.filter((s) => s.kind !== "start" && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
+    .filter((g) => g.steps.length > 0);
+  return (
+    <div className="p-4" data-flow-palette>
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <div className="text-sm font-semibold text-slate-900">Add a step</div>
+          <div className="text-xs text-slate-500">It goes {where}.</div>
+        </div>
+        <button type="button" onClick={onCancel} title="Close" aria-label="Close" className="spark-btn spark-btn-icon"><X className="h-4 w-4" /></button>
+      </div>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps" autoFocus
+        className="mb-3 w-full rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none" />
+      {groups.length === 0 && <div className="text-xs text-slate-500">{catalog.length ? `No step matches "${q}".` : "The list of steps has not loaded."}</div>}
+      {groups.map(({ c, steps }) => (
+        <div key={c.connector_key} className="mb-3">
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{c.display_name}</div>
+          <div className="space-y-1">
+            {steps.map((s) => {
+              const Icon = stepIcon(s.step_key, s.kind);
+              const color = stepColor(s, catalog);
+              const lock = stepLock(s);
+              return (
+                <button key={s.step_key} type="button" disabled={busy || lock.locked} onClick={() => onPick(s)} data-palette-step={s.step_key} data-locked={lock.locked ? "1" : undefined}
+                  title={lock.words || s.description}
+                  className="flex w-full items-start gap-2 rounded border border-slate-200 px-2 py-1.5 text-left hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
+                  <span className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
+                    <span className="block text-xs text-slate-500">{s.description}</span>
+                    {lock.words && (
+                      <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>
+                        {lock.locked && <Lock className="h-3 w-3" />}{lock.words}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StartPanel({ def, startSteps, lookups, zoneWords, onChange, onClose }: {
+  def: FlowDefinition; startSteps: CatalogStep[]; lookups: Lookups; zoneWords: string;
+  onChange: (stepKey: string, config: Record<string, unknown>) => void; onClose: () => void;
+}) {
+  const current = startSteps.find(function isCurrent(s) { return s.step_key === def.start.step_key; });
+  return (
+    <div className="space-y-4 p-4" data-flow-start-panel>
+      <PanelHead title="How people enter" onClose={onClose} />
+      <div className="space-y-1" role="radiogroup" aria-label="How people enter">
+        {startSteps.map((s) => {
+          const lock = stepLock(s);
+          const Icon = stepIcon(s.step_key, "start");
+          const on = s.step_key === def.start.step_key;
+          return (
+            <button key={s.step_key} type="button" role="radio" aria-checked={on} disabled={lock.locked && !on}
+              onClick={() => !on && onChange(s.step_key, defaultConfig(s.form))} data-start-option={s.step_key}
+              className={`flex w-full items-start gap-2 rounded border px-2 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${on ? "border-slate-900 bg-slate-50" : "border-slate-200 hover:border-slate-400"}`}>
+              <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-600" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
+                <span className="block text-xs text-slate-500">{s.description}</span>
+                {lock.words && <span className={`mt-0.5 block text-[11px] font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.words}</span>}
+              </span>
+            </button>
+          );
+        })}
+        {startSteps.length === 0 && <p className="text-xs text-slate-500">The ways to start have not loaded.</p>}
+      </div>
+      {current && current.form.length > 0 && (
+        <div className="space-y-3 border-t border-slate-200 pt-3">
+          <StepForm form={current.form} config={def.start.config} lookups={lookups} onChange={(cfg) => onChange(current.step_key, cfg)} />
+          {current.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="text-[11px] text-slate-500" data-flow-zone>{zoneWords}</p>}
+        </div>
+      )}
+      {current?.step_key.endsWith("start_manual") && (
+        <p className="text-xs text-slate-600">Nobody enters on their own. Use <strong>Enroll people</strong> in the toolbar to add the people on a list.</p>
+      )}
+    </div>
+  );
+}
+
+function StepForm({ form, config, lookups, onChange }: {
+  form: FormField[]; config: Record<string, unknown>; lookups: Lookups; onChange: (cfg: Record<string, unknown>) => void;
+}) {
+  const shown = visibleFields(form, config);
+  const missing = missingRequired(form, config);
+  return (
+    <div className="space-y-3">
+      {shown.map((f) => (
+        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups}
+          onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })} />
+      ))}
+      {missing.length > 0 && <p className="text-[11px] text-amber-700">Still needed: {missing.join(", ")}.</p>}
+    </div>
+  );
+}
+
+function FieldInput({ field, value, lookups, onChange }: { field: FormField; value: string; lookups: Lookups; onChange: (v: string) => void }) {
+  const label = <span className="spark-field-label">{field.label}{field.required ? " (needed)" : ""}</span>;
+  if (field.type === "weekday") {
+    return (
+      <label className="block">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Pick a day</option>
+          {WEEKDAYS.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
+        </select>
+      </label>
+    );
+  }
+  if (field.type === "time") {
+    return (
+      <label className="block">{label}
+        <input type="time" className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
+        {value && <span className="mt-0.5 block text-[11px] text-slate-500">{timeWords(value)}</span>}
+      </label>
+    );
+  }
+  if (field.type === "number" || field.type === "days") {
+    return (
+      <label className="block">{label}
+        <input type="number" min={0} className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+  }
+  if (field.type === "select") {
+    return (
+      <label className="block">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Pick one</option>
+          {(field.options || []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+    );
+  }
+  if (field.type === "campaign" || field.type === "list") {
+    const rows = field.type === "campaign" ? lookups.campaigns : lookups.lists;
+    const options = rows.map((r) => ({ value: String(r.id), label: r.name }));
+    if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: `${field.type === "campaign" ? "Campaign" : "List"} ${value}` });
+    return (
+      <label className="block">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{field.type === "campaign" ? "Pick a campaign" : "Pick a list"}</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">If the campaign is testing two subject lines, each person gets the one picked for them.</span>}
+      </label>
+    );
+  }
+  if (field.type === "tag") {
+    const listId = `flow-tags-${field.key}`;
+    return (
+      <label className="block">{label}
+        <input className="spark-field-input w-full" list={listId} value={value} placeholder="Pick or type a tag" onChange={(e) => onChange(e.target.value)} />
+        <datalist id={listId}>{lookups.tags.map((t) => <option key={t.id} value={t.name} />)}</datalist>
+      </label>
+    );
+  }
+  if (field.type === "textarea" || field.key === "body_html") {
+    return (
+      <label className="block">{label}
+        <textarea className="spark-field-textarea w-full" rows={5} value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+  }
+  return (
+    <label className="block">{label}
+      <input className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+function StepPanel({ node, def, index, lookups, zoneWords, onClose, onConfig, onWire, onDelete }: {
+  node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string;
+  onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onWire: (exit: string, to: string | null) => void; onDelete: () => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const step = index.get(node.step_key);
+  const others = def.nodes.filter((n) => n.id !== node.id);
+  const exits = nodeExits(node, step);
+  const Icon = stepIcon(node.step_key, step?.kind);
+  const lock = step ? stepLock(step) : null;
+  const optionLabel = (n: FlowNodeDef) => {
+    const s = index.get(n.step_key);
+    return `Step ${def.nodes.indexOf(n) + 1}: ${s?.display_name || "Unknown step"}`;
+  };
+  return (
+    <div className="space-y-4 p-4" data-flow-step-panel={node.id}>
+      <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />{step?.display_name || "Unknown step"}</span>} />
+      {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
+      {step && <p className="text-xs text-slate-500">{step.description}</p>}
+      {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then this step is skipped and people move on.` : lock.words}</p>}
+      {step && step.form.length > 0 && (
+        <div className="border-t border-slate-200 pt-3">
+          <StepForm form={step.form} config={node.config} lookups={lookups} onChange={onConfig} />
+          {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
+        </div>
+      )}
+      {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
+      {exits.length > 0 && (
+        <div className="space-y-2 border-t border-slate-200 pt-3">
+          <div className="text-xs font-semibold text-slate-700">{exits.length > 1 ? "Where each answer goes" : "What comes next"}</div>
+          {exits.map((x) => (
+            <label key={x.label} className="block">
+              <span className="spark-field-label">{x.label === "next" ? "Then go to" : `If "${valueWords(x.label)}", go to`}</span>
+              <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
+                <option value="">{x.label === "next" ? "Nothing: the journey ends here" : "Nothing yet"}</option>
+                {others.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="border-t border-slate-200 pt-3">
+        {!confirm ? (
+          <button type="button" onClick={() => setConfirm(true)} className="inline-flex items-center gap-1 rounded border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+            <Trash2 className="h-3.5 w-3.5" /> Delete step
+          </button>
+        ) : (
+          <div className="space-y-2 rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">
+            <p>Delete this step? What came before it will lead to what came after it. Save to keep the change.</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={onDelete} className="rounded bg-rose-600 px-3 py-1 font-semibold text-white hover:bg-rose-700">Yes, delete</button>
+              <button type="button" onClick={() => setConfirm(false)} className="rounded border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:bg-slate-100">Keep it</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel({ name, onName, reentry, onReentry, approvalRequired, onApproval, def, onDef, tagNames }: {
+  name: string; onName: (v: string) => void;
+  reentry: "once" | "always"; onReentry: (v: "once" | "always") => void;
+  approvalRequired: boolean; onApproval: (v: boolean) => void;
+  def: FlowDefinition; onDef: (d: FlowDefinition) => void; tagNames: string[];
+}) {
+  const [newTag, setNewTag] = useState("");
+  const addTag = () => {
+    const t = newTag.trim();
+    if (!t || def.exit_tags.includes(t)) { setNewTag(""); return; }
+    onDef({ ...def, exit_tags: [...def.exit_tags, t] });
+    setNewTag("");
+  };
+  return (
+    <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-settings>
+      <div className="font-semibold text-slate-900">Build the journey</div>
+      <p className="text-xs text-slate-600">Click a <strong>+</strong> to add a step there. Click a step to fill in its form or pick where it goes next. Click <strong>How people enter</strong> to choose what starts it. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
+      <label className="block">
+        <span className="spark-field-label">Name</span>
+        <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />
+      </label>
+      <label className="block">
+        <span className="spark-field-label">Can someone go through it more than once?</span>
+        <select className="spark-field-select w-full" value={reentry} onChange={(e) => onReentry(e.target.value === "always" ? "always" : "once")}>
+          <option value="once">No, once per person</option>
+          <option value="always">Yes, each time they qualify again (never twice at the same time)</option>
+        </select>
+      </label>
+      <label className="flex items-start gap-2 text-xs">
+        <input type="checkbox" className="mt-0.5" checked={approvalRequired} onChange={(e) => onApproval(e.target.checked)} />
+        <span>Ask me before each day's emails go out. The day's sends wait in History until you approve them.</span>
+      </label>
+      <div className="space-y-1 border-t border-slate-200 pt-3">
+        <div className="text-xs font-semibold text-slate-700">People leave the journey when they get one of these tags</div>
+        <div className="flex flex-wrap gap-1">
+          {def.exit_tags.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              {t}
+              <button type="button" aria-label={`Remove ${t}`} onClick={() => onDef({ ...def, exit_tags: def.exit_tags.filter((x) => x !== t) })} className="text-slate-400 hover:text-slate-700"><X className="h-3 w-3" /></button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-1">
+          <input className="spark-field-input flex-1" list="flow-exit-tags" value={newTag} placeholder="Add a tag" onChange={(e) => setNewTag(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} />
+          <datalist id="flow-exit-tags">{tagNames.map((t) => <option key={t} value={t} />)}</datalist>
+          <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={addTag}>Add</button>
+        </div>
+      </div>
+      <label className="block border-t border-slate-200 pt-3">
+        <span className="spark-field-label">They also leave when their stage becomes</span>
+        <input className="spark-field-input w-full" value={def.goal?.equals || ""} placeholder="booked"
+          onChange={(e) => onDef({ ...def, goal: e.target.value.trim() ? { field: def.goal?.field || "lifecycle_stage", equals: e.target.value } : null })} />
+      </label>
+    </div>
+  );
+}
+
+function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
+  flowId: string; def: FlowDefinition | null; index: Map<string, CatalogStep>; approvalRequired: boolean; onClose: () => void;
+}) {
+  const flows = useFlowsApi();
+  const [runs, setRuns] = useState<FlowRun[] | null>(null);
+  const [approvals, setApprovals] = useState<FlowApproval[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setRuns(await flows.runs(flowId, { status: status || undefined, limit: 50 }));
+      if (approvalRequired) setApprovals(await flows.approvals(flowId));
+    } catch (err) { setError(`History could not be loaded. ${apiErrorMessage(err)}`); }
+  }, [flows, flowId, status, approvalRequired]);
+  useEffect(() => { void load(); }, [load]);
+
+  const stepName = (s: { node_id: string | null; step_key: string | null }) => {
+    const key = s.step_key || def?.nodes.find((n) => n.id === s.node_id)?.step_key || "";
+    return index.get(key)?.display_name || (s.node_id === "start" ? "How people enter" : "A step");
+  };
+
+  async function retry(runId: string) {
+    setBusy(runId); setNotice(null);
+    try { await flows.retry(flowId, runId); setNotice("It will try that step again in a moment."); await load(); }
+    catch (err) { setError(`Trying again did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
+  async function decide(a: FlowApproval, d: "approve" | "decline") {
+    setBusy(a.flow_approval_id); setNotice(null);
+    try { await flows.decide(flowId, a.flow_approval_id, d); setNotice(d === "approve" ? "Approved. The day's emails go out now." : "Declined. Nothing goes out for that day."); await load(); }
+    catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
+
+  return (
+    <div className="space-y-3 p-4" data-flow-history>
+      <PanelHead title="History" onClose={onClose} />
+      <label className="block">
+        <span className="spark-field-label">Show</span>
+        <select className="spark-field-select w-full" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Everyone</option>
+          <option value="active">Moving through</option>
+          <option value="waiting">Waiting</option>
+          <option value="held">Held</option>
+          <option value="failed">Stopped on a problem</option>
+          <option value="done">Finished</option>
+          <option value="exited">Left early</option>
+        </select>
+      </label>
+      {notice && <div role="status" className="rounded bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800">{notice}</div>}
+      {error && <div role="alert" className="rounded bg-rose-50 px-2 py-1.5 text-xs text-rose-800">{error}</div>}
+      {approvals.filter((a) => a.status === "pending").map((a) => (
+        <div key={a.flow_approval_id} className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+          <div className="font-semibold">Emails for {a.send_day} are waiting for you ({a.held_runs} {a.held_runs === 1 ? "person" : "people"})</div>
+          <div className="mt-1 flex gap-2">
+            <button type="button" disabled={busy === a.flow_approval_id} onClick={() => void decide(a, "approve")} className="spark-btn spark-btn-accent spark-btn-sm">Send them</button>
+            <button type="button" disabled={busy === a.flow_approval_id} onClick={() => void decide(a, "decline")} className="spark-btn spark-btn-secondary spark-btn-sm">Don't send</button>
+          </div>
+        </div>
+      ))}
+      {runs === null && !error && <p className="text-xs text-slate-500">Loading...</p>}
+      {runs && runs.length === 0 && <p className="text-xs text-slate-500">Nobody has gone through it yet.</p>}
+      {runs?.map((r) => (
+        <div key={r.flow_run_id} className="rounded border border-slate-200 p-2" data-flow-run={r.flow_run_id}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-slate-900">{personWords(r)}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? "bg-rose-100 text-rose-800" : r.status === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
+          </div>
+          <div className="text-[11px] text-slate-500">Entered {dateWords(r.entered_at)}{r.ended_at ? `, ended ${dateWords(r.ended_at)}` : ""}</div>
+          {endReasonWords(r.end_reason) && <div className="text-[11px] text-slate-600">{endReasonWords(r.end_reason)}</div>}
+          <ol className="mt-1 space-y-0.5">
+            {r.steps.map((s, i) => (
+              <li key={i} className="text-[11px] text-slate-700">
+                <span className="font-semibold">{stepName(s)}</span>: {stepStatusWords(s.status)}{s.outcome ? ` (${valueWords(s.outcome)})` : ""}{s.attempt > 1 ? `, try ${s.attempt}` : ""}
+                {s.sentence && <span className="block text-slate-500">{s.sentence}</span>}
+              </li>
+            ))}
+          </ol>
+          {r.status === "failed" && (
+            <button type="button" disabled={busy === r.flow_run_id} onClick={() => void retry(r.flow_run_id)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-700 underline">
+              <RotateCcw className="h-3 w-3" /> Try again
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EnrollPanel({ flowId, lists, isActive, onClose }: {
+  flowId: string; lists: Lookups["lists"]; isActive: boolean; onClose: () => void;
+}) {
+  const flows = useFlowsApi();
+  const spark = useSparkApi();
+  const [listId, setListId] = useState("");
+  const [people, setPeople] = useState<Array<{ id: number; label: string }>>([]);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [words, setWords] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!listId) { setPeople([]); setPicked(new Set()); return; }
+    let cancelled = false;
+    setLoading(true); setWords(null);
+    spark.get<{ data: Array<{ id: number; first_name?: string | null; last_name?: string | null; email?: string | null }> }>(`/api/v1/lists/${encodeURIComponent(listId)}/contacts?limit=500`)
+      .then((r) => {
+        if (cancelled) return;
+        const rows = (r?.data || []).map((m) => ({ id: Number(m.id), label: [m.first_name, m.last_name].filter(Boolean).join(" ") || m.email || `Contact ${m.id}` }));
+        setPeople(rows);
+        setPicked(new Set(rows.map((x) => x.id)));
+      })
+      .catch((err) => { if (!cancelled) setWords({ ok: false, text: `The people on that list could not be loaded. ${apiErrorMessage(err)}` }); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [listId, spark]);
+
+  async function enroll() {
+    const keys = personKeysFor([...picked]);
+    if (!keys.length) return;
+    setBusy(true); setWords(null);
+    try { setWords({ ok: true, text: enrollWords(await flows.enroll(flowId, keys)) }); }
+    catch (err) { setWords({ ok: false, text: `Nobody was added. ${apiErrorMessage(err)}` }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="space-y-3 p-4" data-flow-enroll>
+      <PanelHead title="Enroll people" onClose={onClose} />
+      {!isActive && <p className="text-xs text-amber-800">This journey is paused. People you add wait at the start until it is switched on.</p>}
+      <label className="block">
+        <span className="spark-field-label">From the list</span>
+        <select className="spark-field-select w-full" value={listId} onChange={(e) => setListId(e.target.value)}>
+          <option value="">Pick a list</option>
+          {lists.map((l) => <option key={l.id} value={String(l.id)}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>)}
+        </select>
+      </label>
+      {loading && <p className="text-xs text-slate-500">Loading the people on that list...</p>}
+      {people.length > 0 && (
+        <div className="max-h-64 space-y-0.5 overflow-y-auto rounded border border-slate-200 p-2">
+          {people.map((p) => (
+            <label key={p.id} className="flex items-center gap-2 text-xs text-slate-700">
+              <input type="checkbox" checked={picked.has(p.id)} onChange={(e) => {
+                const next = new Set(picked);
+                if (e.target.checked) next.add(p.id); else next.delete(p.id);
+                setPicked(next);
+              }} />
+              {p.label}
+            </label>
+          ))}
+        </div>
+      )}
+      <button type="button" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy || picked.size === 0} onClick={() => void enroll()}>
+        <UserPlus className="h-3.5 w-3.5" /> Enroll {picked.size} {picked.size === 1 ? "person" : "people"}
+      </button>
+      {words && <div role={words.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${words.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{words.text}</div>}
+      <p className="text-[11px] text-slate-500">Someone already in this journey is not added twice.</p>
+    </div>
+  );
+}
+
+export default FlowBuilderModal;

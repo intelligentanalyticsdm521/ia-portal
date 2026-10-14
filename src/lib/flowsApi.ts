@@ -1,0 +1,194 @@
+// flowsApi.ts - the Portal's client for platform-api /me/flows (the one
+// process-flow engine, phase 1: SPARK journeys).
+//
+// Contract: SCOPE_PROCESS_FLOW_PLATFORM_2026-10-13. Same base, token and
+// business header as the other /me calls (lib/platformApi.ts teamRequest).
+// A refusal keeps its status and body, so an activate that the check refused
+// can list its errors (lib/flowDefinition.ts errorsFromBody).
+//
+// The answers are read tolerantly: a body may be bare or wrapped in { data }.
+import { emergencyActAsHeaders } from "./emergencyActAs";
+import { PlatformApiError } from "./platformApi";
+import { normalizeCatalog, normalizeRuns, parseDefinition, parseTags, type CatalogConnector, type FlowDefinition, type FlowRun, type ValidateResult } from "./flowDefinition";
+
+export interface FlowCallParams {
+  baseUrl: string;
+  bearerToken: string;
+  tenantId: string;
+}
+
+export interface FlowSummary {
+  flow_id: string;
+  name: string;
+  tags: string[];
+  status: "active" | "paused" | string;
+  published_version: number | null;
+  updated_at: string | null;
+  runs_active: number;
+  runs_done: number;
+}
+
+export interface FlowDetail extends FlowSummary {
+  definition: FlowDefinition;
+  published_definition: FlowDefinition | null;
+  approval_required: boolean;
+  reentry: "once" | "always";
+}
+
+export interface FlowApproval {
+  flow_approval_id: string;
+  send_day: string;
+  status: "pending" | "approved" | "declined" | string;
+  held_runs: number;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+
+export interface EnrollAnswer { entered: number; skipped: { already_in: number; not_yours: number } }
+
+async function flowRequest<T>(params: FlowCallParams, path: string, init: { method: string; body?: unknown } = { method: "GET" }): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let res: Response;
+  try {
+    res = await fetch(`${params.baseUrl.replace(/\/$/, "")}${path}`, {
+      method: init.method,
+      headers: {
+        Authorization: `Bearer ${params.bearerToken}`,
+        "Content-Type": "application/json",
+        "x-tenant-key": params.tenantId,
+        ...emergencyActAsHeaders(),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const e = err as { name?: string; message?: string };
+    throw new PlatformApiError(e?.name === "AbortError" ? "The platform did not answer in 20 seconds. Try again." : (e?.message || "The platform could not be reached."), 0, null);
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = await res.text();
+  let body: unknown = null;
+  if (text) { try { body = JSON.parse(text); } catch { body = { raw: text }; } }
+  if (!res.ok) {
+    const b = body as { words?: string; message?: string; error?: string } | null;
+    throw new PlatformApiError(b?.words || b?.message || b?.error || `Request failed (${res.status})`, res.status, body);
+  }
+  return body as T;
+}
+
+function unwrap(body: unknown): Record<string, unknown> {
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const b = body as Record<string, unknown>;
+    if (b.data && typeof b.data === "object" && !Array.isArray(b.data)) return b.data as Record<string, unknown>;
+    if (b.flow && typeof b.flow === "object") return b.flow as Record<string, unknown>;
+    return b;
+  }
+  return {};
+}
+
+export function toSummary(o: Record<string, unknown>): FlowSummary {
+  return {
+    flow_id: String(o.flow_id || o.id || ""),
+    name: String(o.name || ""),
+    tags: parseTags(o.tags),
+    status: String(o.status || "paused"),
+    published_version: o.published_version == null ? null : Number(o.published_version),
+    updated_at: o.updated_at ? String(o.updated_at) : null,
+    runs_active: Number(o.runs_active || 0),
+    runs_done: Number(o.runs_done || 0),
+  };
+}
+
+export function toDetail(body: unknown): FlowDetail {
+  const o = unwrap(body);
+  const published = o.published_definition ?? o.published_definition_json ?? null;
+  return {
+    ...toSummary(o),
+    definition: parseDefinition(o.definition ?? o.definition_json),
+    published_definition: published ? parseDefinition(published) : null,
+    approval_required: o.approval_required === true || o.approval_required === 1,
+    reentry: o.reentry === "always" ? "always" : "once",
+  };
+}
+
+/** GET /me/flows?tag= (no tag = every flow, ARGUS -> Workflows -> All). */
+export async function listFlows(params: FlowCallParams, tag?: string | null): Promise<FlowSummary[]> {
+  const body = await flowRequest<unknown>(params, `/me/flows${tag ? `?tag=${encodeURIComponent(tag)}` : ""}`);
+  const b = body as { data?: unknown; flows?: unknown } | unknown[];
+  const list = Array.isArray(b) ? b : Array.isArray((b as { data?: unknown }).data) ? (b as { data: unknown[] }).data : Array.isArray((b as { flows?: unknown }).flows) ? (b as { flows: unknown[] }).flows : [];
+  return (list as unknown[]).filter((x) => x && typeof x === "object").map((x) => toSummary(x as Record<string, unknown>));
+}
+
+export async function createFlow(params: FlowCallParams, input: { name: string; tags: string[]; definition: FlowDefinition }): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, "/me/flows", { method: "POST", body: input }));
+}
+
+export async function getFlow(params: FlowCallParams, flowId: string): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}`));
+}
+
+export async function saveFlow(
+  params: FlowCallParams,
+  flowId: string,
+  patch: { name?: string; tags?: string[]; definition?: FlowDefinition; approval_required?: boolean; reentry?: "once" | "always" },
+): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}`, { method: "PUT", body: patch }));
+}
+
+export async function validateFlow(params: FlowCallParams, flowId: string): Promise<ValidateResult> {
+  const o = unwrap(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/validate`, { method: "POST", body: {} }));
+  return { errors: Array.isArray(o.errors) ? o.errors as ValidateResult["errors"] : [], warnings: Array.isArray(o.warnings) ? o.warnings as ValidateResult["warnings"] : [] };
+}
+
+/** Switch on. A refusal is a PlatformApiError whose body carries the errors list. */
+export async function activateFlow(params: FlowCallParams, flowId: string): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/activate`, { method: "POST", body: {} }));
+}
+
+export async function pauseFlow(params: FlowCallParams, flowId: string): Promise<FlowDetail> {
+  return toDetail(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/pause`, { method: "POST", body: {} }));
+}
+
+export async function enrollPeople(params: FlowCallParams, flowId: string, personKeys: string[]): Promise<EnrollAnswer> {
+  const o = unwrap(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/enroll`, { method: "POST", body: { person_keys: personKeys } }));
+  const s = (o.skipped && typeof o.skipped === "object") ? o.skipped as Record<string, unknown> : {};
+  return { entered: Number(o.entered || 0), skipped: { already_in: Number(s.already_in || 0), not_yours: Number(s.not_yours || 0) } };
+}
+
+export async function listRuns(params: FlowCallParams, flowId: string, opts: { status?: string; limit?: number } = {}): Promise<FlowRun[]> {
+  const q = new URLSearchParams();
+  if (opts.status) q.set("status", opts.status);
+  q.set("limit", String(opts.limit ?? 50));
+  return normalizeRuns(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/runs?${q.toString()}`));
+}
+
+export async function retryRun(params: FlowCallParams, flowId: string, runId: string): Promise<void> {
+  await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}/retry`, { method: "POST", body: {} });
+}
+
+export async function getCatalog(params: FlowCallParams): Promise<CatalogConnector[]> {
+  return normalizeCatalog(await flowRequest<unknown>(params, "/me/flows/catalog"));
+}
+
+export async function listApprovals(params: FlowCallParams, flowId: string): Promise<FlowApproval[]> {
+  const body = await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/approvals`);
+  const b = body as { data?: unknown } | unknown[];
+  const list = Array.isArray(b) ? b : Array.isArray((b as { data?: unknown }).data) ? (b as { data: unknown[] }).data : [];
+  return (list as unknown[]).filter((x) => x && typeof x === "object").map((x) => {
+    const o = x as Record<string, unknown>;
+    return {
+      flow_approval_id: String(o.flow_approval_id || o.id || ""),
+      send_day: String(o.send_day || "").slice(0, 10),
+      status: String(o.status || "pending"),
+      held_runs: Number(o.held_runs || 0),
+      decided_at: o.decided_at ? String(o.decided_at) : null,
+      decided_by: o.decided_by ? String(o.decided_by) : null,
+    };
+  });
+}
+
+export async function decideApproval(params: FlowCallParams, flowId: string, approvalId: string, decision: "approve" | "decline"): Promise<void> {
+  await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/approvals/${encodeURIComponent(approvalId)}/${decision}`, { method: "POST", body: {} });
+}

@@ -1,0 +1,700 @@
+// flowDefinition.ts - everything the new flow builder decides about a flow,
+// kept PURE (no React, no fetch, no import.meta) so test/ imports it directly.
+//
+// Contract: SCOPE_PROCESS_FLOW_PLATFORM_2026-10-13, phase 1 (SPARK journeys on
+// the one process-flow engine). One definition shape everywhere:
+//
+//   { version: 1,
+//     start: { step_key, config },
+//     nodes: [ { id, step_key, config, next? , outcomes? } ],
+//     entry: "n1",
+//     exit_tags: [...], goal: { field, equals } }
+//
+// The step list is never written here: it comes from GET /me/flows/catalog
+// (core.flow_step_type), each entry with its form (form_json), its outcomes
+// (splits) and whether this business's plan allows it (allowed / needs).
+// This file turns that answer into what the screen shows, turns a node's
+// config into form values and back, and makes every change to the graph
+// (insert, delete, re-point) as a new definition.
+
+// -- wire shapes -------------------------------------------------------------
+
+export type StepKind = "start" | "action" | "split" | "wait" | "end";
+export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea";
+
+export interface FormField {
+  key: string;
+  label: string;
+  type: FieldType;
+  options?: Array<{ value: string; label: string }>;
+  required?: boolean;
+}
+
+export interface CatalogStep {
+  step_key: string;
+  connector_key: string;
+  kind: StepKind;
+  display_name: string;
+  description: string;
+  form: FormField[];
+  outcomes: string[];
+  feature_key: string | null;
+  /** true = in this business's plan; false = locked; null = could not tell. */
+  allowed: boolean | null;
+  /** The plan that unlocks it ("SPARK Pro"), when locked. */
+  needs: string | null;
+}
+
+export interface CatalogConnector {
+  connector_key: string;
+  product_key: string | null;
+  display_name: string;
+  sort: number;
+  steps: CatalogStep[];
+}
+
+export interface FlowNodeDef {
+  id: string;
+  step_key: string;
+  config: Record<string, unknown>;
+  next?: string | null;
+  outcomes?: Record<string, string | null>;
+}
+
+export interface FlowDefinition {
+  version: 1;
+  start: { step_key: string; config: Record<string, unknown> };
+  nodes: FlowNodeDef[];
+  entry: string | null;
+  exit_tags: string[];
+  goal: { field: string; equals: string } | null;
+}
+
+export interface ValidateResult {
+  errors: Array<{ node_id: string | null; message: string }>;
+  warnings: Array<{ node_id: string | null; message: string } | string>;
+}
+
+// -- the words ---------------------------------------------------------------
+
+/** Plain words for the machine values a form or an outcome can carry. */
+const VALUE_WORDS: Record<string, string> = {
+  new_leads_days: "New leads from the last few days",
+  on_list: "People on a list",
+  has_tag: "People with a tag",
+  lead_promoted: "A lead becomes a contact",
+  list_added: "Someone is added to a list",
+  tag_added: "A tag is added to someone",
+  form_submitted: "A website inquiry comes in",
+  low: "Low",
+  normal: "Normal",
+  high: "High",
+  urgent: "Urgent",
+  from_score: "From their score (hot leads first)",
+  opened: "Opened",
+  clicked: "Clicked",
+  not_opened: "Did not open",
+  yes: "Yes",
+  no: "No",
+  next: "Next",
+};
+
+/** "not_opened" -> "Did not open"; an unknown value -> its words with spaces. */
+export function valueWords(v: string): string {
+  if (VALUE_WORDS[v]) return VALUE_WORDS[v];
+  const s = String(v || "").replace(/[_-]+/g, " ").trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "09:30" -> "9:30 AM". Anything else comes back as given. */
+export function timeWords(t: unknown): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t ?? ""));
+  if (!m) return String(t ?? "");
+  const h = Number(m[1]);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m[2]} ${ampm}`;
+}
+
+// -- the catalog answer --------------------------------------------------------
+
+function parseJsonish<T>(v: unknown, fallback: T): T {
+  if (v == null || v === "") return fallback;
+  if (typeof v === "string") {
+    try { return JSON.parse(v) as T; } catch { return fallback; }
+  }
+  return v as T;
+}
+
+const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea"];
+
+/** form_json (a string or a parsed list) -> the fields, options in plain words. */
+export function parseForm(formJson: unknown): FormField[] {
+  const raw = parseJsonish<unknown>(formJson, []);
+  const list = Array.isArray(raw) ? raw : (raw && typeof raw === "object" && Array.isArray((raw as { fields?: unknown }).fields) ? (raw as { fields: unknown[] }).fields : []);
+  const out: FormField[] = [];
+  for (const f of list) {
+    if (!f || typeof f !== "object") continue;
+    const o = f as Record<string, unknown>;
+    const key = String(o.key || "").trim();
+    if (!key) continue;
+    const type = (FIELD_TYPES as string[]).includes(String(o.type)) ? (o.type as FieldType) : "text";
+    const options = Array.isArray(o.options)
+      ? (o.options as unknown[]).map((x) => {
+          if (x && typeof x === "object") {
+            const ox = x as Record<string, unknown>;
+            const value = String(ox.value ?? ox.key ?? "");
+            return { value, label: String(ox.label ?? valueWords(value)) };
+          }
+          return { value: String(x), label: valueWords(String(x)) };
+        })
+      : undefined;
+    out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(o.required ? { required: true } : {}) });
+  }
+  return out;
+}
+
+function normalizeStep(s: Record<string, unknown>, connectorKey: string): CatalogStep | null {
+  const step_key = String(s.step_key || s.key || "").trim();
+  if (!step_key) return null;
+  const kind = String(s.kind || "action") as StepKind;
+  const outcomes = parseJsonish<unknown>(s.outcomes ?? s.outcomes_json, []);
+  const allowedRaw = s.allowed;
+  return {
+    step_key,
+    connector_key: String(s.connector_key || connectorKey || step_key.split(".")[0]),
+    kind: (["start", "action", "split", "wait", "end"] as string[]).includes(kind) ? kind : "action",
+    display_name: String(s.display_name || s.label || valueWords(step_key.split(".").pop() || step_key)),
+    description: String(s.description || ""),
+    form: parseForm(s.form ?? s.form_json),
+    outcomes: Array.isArray(outcomes) ? (outcomes as unknown[]).map(String) : [],
+    feature_key: s.feature_key ? String(s.feature_key) : null,
+    allowed: allowedRaw === true ? true : allowedRaw === false ? false : s.feature_key ? null : true,
+    needs: s.needs ? String(s.needs) : null,
+  };
+}
+
+/**
+ * GET /me/flows/catalog -> connectors with their steps, sorted. Accepts the
+ * groups as `data`, `connectors` or a bare list, each group's steps as
+ * `steps` or `step_types`; a flat list of steps is grouped by connector_key.
+ */
+export function normalizeCatalog(body: unknown): CatalogConnector[] {
+  const b = (body && typeof body === "object" && !Array.isArray(body)) ? body as Record<string, unknown> : {};
+  const top = Array.isArray(body) ? body : Array.isArray(b.data) ? b.data : Array.isArray(b.connectors) ? b.connectors : (b.data && typeof b.data === "object" && Array.isArray((b.data as Record<string, unknown>).connectors)) ? (b.data as Record<string, unknown>).connectors as unknown[] : [];
+  const groups = new Map<string, CatalogConnector>();
+  const ensure = (key: string, g: Record<string, unknown> = {}): CatalogConnector => {
+    let c = groups.get(key);
+    if (!c) {
+      c = {
+        connector_key: key,
+        product_key: g.product_key ? String(g.product_key) : null,
+        display_name: String(g.display_name || valueWords(key)),
+        sort: Number(g.sort ?? 999),
+        steps: [],
+      };
+      groups.set(key, c);
+    }
+    return c;
+  };
+  for (const item of top as unknown[]) {
+    if (!item || typeof item !== "object") continue;
+    const g = item as Record<string, unknown>;
+    const steps = Array.isArray(g.steps) ? g.steps : Array.isArray(g.step_types) ? g.step_types : null;
+    if (steps) {
+      const key = String(g.connector_key || g.key || "custom");
+      const c = ensure(key, g);
+      for (const s of steps as unknown[]) {
+        const n = s && typeof s === "object" ? normalizeStep(s as Record<string, unknown>, key) : null;
+        if (n) c.steps.push(n);
+      }
+    } else if (g.step_key) {
+      const n = normalizeStep(g, String(g.connector_key || ""));
+      if (n) ensure(n.connector_key).steps.push(n);
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.sort - b.sort || a.display_name.localeCompare(b.display_name));
+}
+
+export function catalogIndex(catalog: CatalogConnector[]): Map<string, CatalogStep> {
+  const m = new Map<string, CatalogStep>();
+  for (const c of catalog) for (const s of c.steps) m.set(s.step_key, s);
+  return m;
+}
+
+export function connectorOf(catalog: CatalogConnector[], connectorKey: string): CatalogConnector | undefined {
+  return catalog.find((c) => c.connector_key === connectorKey);
+}
+
+/**
+ * Can this step be picked? Locked (allowed false) says what the plan needs;
+ * undecided (null) can be picked and the engine holds it until the answer is
+ * known, which the screen says.
+ */
+export function stepLock(step: Pick<CatalogStep, "allowed" | "needs">): { locked: boolean; words: string | null } {
+  if (step.allowed === false) return { locked: true, words: `Needs ${step.needs || "a higher plan"}` };
+  if (step.allowed === null) return { locked: false, words: "We could not check your plan; it runs once we can." };
+  return { locked: false, words: null };
+}
+
+// -- forms ---------------------------------------------------------------------
+
+/** The value a fresh step starts with, per field type. */
+function fieldDefault(f: FormField): unknown {
+  if (f.type === "weekday") return 1;
+  if (f.type === "time") return "09:00";
+  if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
+  if (f.type === "number") return f.key === "minutes" || f.key === "hours" ? 0 : "";
+  if (f.type === "select") return f.options && f.options.length ? f.options[0].value : "";
+  return "";
+}
+
+export function defaultConfig(form: FormField[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of form) out[f.key] = fieldDefault(f);
+  return out;
+}
+
+/** A stored config value -> what the input holds (always a string). */
+export function toFormValue(f: FormField, v: unknown): string {
+  if (v === undefined || v === null) return "";
+  return String(v);
+}
+
+/** What the input holds -> the stored config value (numbers for number-like fields; "" stays ""). */
+export function fromFormValue(f: FormField, s: string): unknown {
+  if (f.type === "weekday" || f.type === "number" || f.type === "days") {
+    if (s.trim() === "") return "";
+    const n = Number(s);
+    return Number.isFinite(n) ? n : s;
+  }
+  if (f.type === "campaign" || f.type === "list") {
+    if (s.trim() === "") return "";
+    const n = Number(s);
+    return Number.isFinite(n) && /^\d+$/.test(s.trim()) ? n : s;
+  }
+  return s;
+}
+
+/**
+ * Which fields the form shows for the values picked so far. A start's rule or
+ * event picks which one of days / list / tag it needs; every other field always
+ * shows.
+ */
+export function visibleFields(form: FormField[], config: Record<string, unknown>): FormField[] {
+  const rule = String(config.rule ?? config.event ?? "");
+  const hasChooser = form.some((f) => f.key === "rule" || f.key === "event");
+  if (!hasChooser) return form;
+  const needs: Record<string, string[]> = {
+    days: ["new_leads_days"],
+    list_id: ["on_list", "list_added"],
+    tag: ["has_tag", "tag_added"],
+  };
+  return form.filter((f) => !needs[f.key] || needs[f.key].includes(rule));
+}
+
+/** Required fields (of those shown) that are empty: the form says so before the server does. */
+export function missingRequired(form: FormField[], config: Record<string, unknown>): string[] {
+  return visibleFields(form, config)
+    .filter((f) => f.required && (config[f.key] === undefined || config[f.key] === null || String(config[f.key]).trim() === ""))
+    .map((f) => f.label);
+}
+
+/** One line under a card's name: what this step does with what is filled in. */
+export function stepSummary(step: CatalogStep | undefined, config: Record<string, unknown>, names: { campaign?: (id: unknown) => string | null; list?: (id: unknown) => string | null } = {}): string {
+  if (!step) return "This step is not in the list any more";
+  const c = config || {};
+  const k = step.step_key;
+  if (k.endsWith("start_schedule")) {
+    const day = WEEKDAYS[Number(c.weekday)] ?? "a day";
+    return `Every ${day} at ${timeWords(c.time || "09:00")}`;
+  }
+  if (k.endsWith("start_event")) return c.event ? valueWords(String(c.event)) : "Pick what starts it";
+  if (k.endsWith("start_manual")) return "You add people yourself";
+  if (k.endsWith("wait_until")) return `Until ${WEEKDAYS[Number(c.weekday)] ?? "a day"} at ${timeWords(c.time || "09:00")}`;
+  if (k.endsWith(".wait")) {
+    const parts: string[] = [];
+    const d = Number(c.days) || 0, h = Number(c.hours) || 0, m = Number(c.minutes) || 0;
+    if (d) parts.push(`${d} day${d === 1 ? "" : "s"}`);
+    if (h) parts.push(`${h} hour${h === 1 ? "" : "s"}`);
+    if (m) parts.push(`${m} minute${m === 1 ? "" : "s"}`);
+    return parts.length ? `For ${parts.join(", ")}` : "Set how long";
+  }
+  if (k.endsWith("send_campaign")) {
+    const n = names.campaign?.(c.campaign_id);
+    return c.campaign_id ? `Sends ${n || `campaign ${c.campaign_id}`}` : "Pick a campaign";
+  }
+  if (k.endsWith("send_email")) return c.subject ? `"${String(c.subject)}"` : c.template_key ? `Template ${String(c.template_key)}` : "Write the email";
+  if (k.endsWith("add_tag")) return c.tag_name ? `Adds "${String(c.tag_name)}"` : "Pick a tag";
+  if (k.endsWith("remove_tag")) return c.tag_name ? `Removes "${String(c.tag_name)}"` : "Pick a tag";
+  if (k.endsWith("split_tag")) return c.tag_name ? `Do they have "${String(c.tag_name)}"?` : "Pick a tag";
+  if (k.endsWith("split_score")) return c.gte !== undefined && c.gte !== "" ? `Is their score ${String(c.gte)} or more?` : "Set the score";
+  if (k.endsWith("split_engagement")) return "Did they open or click the last email?";
+  if (k.endsWith("update_field")) return c.field ? `Sets ${String(c.field)}` : "Pick a field";
+  if (k.endsWith("set_stage")) return c.stage ? `Stage: ${valueWords(String(c.stage))}` : "Pick a stage";
+  if (k.endsWith("create_call_task")) return c.title ? `"${String(c.title)}"` : "A call for your team";
+  if (k.endsWith("rescore")) return "Scores them again now";
+  if (k.endsWith(".end")) return "They leave the journey";
+  return step.description || step.display_name;
+}
+
+// -- the definition --------------------------------------------------------------
+
+export const DEFAULT_EXIT_TAGS = ["replied", "booked", "not-now", "dnc"];
+
+export function emptyDefinition(startKey = "spark.start_manual"): FlowDefinition {
+  return {
+    version: 1,
+    start: { step_key: startKey, config: {} },
+    nodes: [],
+    entry: null,
+    exit_tags: [...DEFAULT_EXIT_TAGS],
+    goal: { field: "lifecycle_stage", equals: "booked" },
+  };
+}
+
+/** Whatever the server stored (a string or an object) -> a complete definition. */
+export function parseDefinition(raw: unknown): FlowDefinition {
+  const d = parseJsonish<Record<string, unknown> | null>(raw, null);
+  if (!d || typeof d !== "object") return emptyDefinition();
+  const start = (d.start && typeof d.start === "object") ? d.start as Record<string, unknown> : {};
+  const nodes = Array.isArray(d.nodes) ? (d.nodes as unknown[]) : [];
+  return {
+    version: 1,
+    start: { step_key: String(start.step_key || "spark.start_manual"), config: (start.config && typeof start.config === "object") ? { ...(start.config as Record<string, unknown>) } : {} },
+    nodes: nodes.filter((n) => n && typeof n === "object" && (n as FlowNodeDef).id).map((n) => {
+      const o = n as Record<string, unknown>;
+      const node: FlowNodeDef = { id: String(o.id), step_key: String(o.step_key || ""), config: (o.config && typeof o.config === "object") ? { ...(o.config as Record<string, unknown>) } : {} };
+      if (o.next !== undefined) node.next = o.next == null ? null : String(o.next);
+      if (o.outcomes && typeof o.outcomes === "object") {
+        node.outcomes = Object.fromEntries(Object.entries(o.outcomes as Record<string, unknown>).map(([k, v]) => [k, v == null ? null : String(v)]));
+      }
+      return node;
+    }),
+    entry: d.entry == null ? null : String(d.entry),
+    exit_tags: Array.isArray(d.exit_tags) ? (d.exit_tags as unknown[]).map(String) : [...DEFAULT_EXIT_TAGS],
+    goal: d.goal && typeof d.goal === "object" && (d.goal as Record<string, unknown>).field
+      ? { field: String((d.goal as Record<string, unknown>).field), equals: String((d.goal as Record<string, unknown>).equals ?? "") }
+      : null,
+  };
+}
+
+/** The next free id: n1, n2, ... */
+export function nextNodeId(def: FlowDefinition): string {
+  let max = 0;
+  for (const n of def.nodes) {
+    const m = /^n(\d+)$/.exec(n.id);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `n${max + 1}`;
+}
+
+/** Where a node goes, in drawing order: a split's outcomes in the catalog's order, else its one next. */
+export function nodeExits(node: FlowNodeDef, step: CatalogStep | undefined): Array<{ label: string; to: string | null }> {
+  if (step?.kind === "end") return [];
+  if (step?.kind === "split" || (node.outcomes && !step)) {
+    const names = step?.outcomes.length ? step.outcomes : Object.keys(node.outcomes || {});
+    return names.map((o) => ({ label: o, to: node.outcomes?.[o] ?? null }));
+  }
+  return [{ label: "next", to: node.next ?? null }];
+}
+
+/** The graph layout.ts lays out: one node per step, one edge per wired exit. */
+export function toGraph(def: FlowDefinition, index: Map<string, CatalogStep>) {
+  return def.nodes.map((n) => ({
+    id: n.id,
+    data: n,
+    edges: nodeExits(n, index.get(n.step_key))
+      .map((e, slot) => ({ to: e.to as string, label: e.label, slot }))
+      .filter((e) => e.to != null && e.to !== ""),
+  }));
+}
+
+export type InsertAt = { fromId: string | null; exit: string };
+
+function clone(def: FlowDefinition): FlowDefinition {
+  return JSON.parse(JSON.stringify(def)) as FlowDefinition;
+}
+
+/** Who points at `id` right now (the start, or a node's exit). */
+function pointersTo(def: FlowDefinition, id: string): Array<{ fromId: string | null; exit: string }> {
+  const out: Array<{ fromId: string | null; exit: string }> = [];
+  if (def.entry === id) out.push({ fromId: null, exit: "next" });
+  for (const n of def.nodes) {
+    if (n.next === id) out.push({ fromId: n.id, exit: "next" });
+    for (const [o, to] of Object.entries(n.outcomes || {})) if (to === id) out.push({ fromId: n.id, exit: o });
+  }
+  return out;
+}
+
+function targetAt(def: FlowDefinition, at: InsertAt): string | null {
+  if (at.fromId == null) return def.entry;
+  const n = def.nodes.find((x) => x.id === at.fromId);
+  if (!n) return null;
+  return at.exit === "next" ? n.next ?? null : n.outcomes?.[at.exit] ?? null;
+}
+
+function pointAt(def: FlowDefinition, at: InsertAt, to: string | null) {
+  if (at.fromId == null) { def.entry = to; return; }
+  const n = def.nodes.find((x) => x.id === at.fromId);
+  if (!n) return;
+  if (at.exit === "next") n.next = to;
+  else n.outcomes = { ...(n.outcomes || {}), [at.exit]: to };
+}
+
+/**
+ * Put a new step where a "+" was clicked. What used to follow that spot
+ * follows the new step (a split: on its first outcome; an end: nothing, so
+ * what followed is left Not connected and the result says so).
+ */
+export function insertNode(def: FlowDefinition, at: InsertAt, step: CatalogStep): { def: FlowDefinition; id: string; detached: string | null } {
+  const out = clone(def);
+  const id = nextNodeId(out);
+  const old = targetAt(out, at);
+  const node: FlowNodeDef = { id, step_key: step.step_key, config: defaultConfig(step.form) };
+  let detached: string | null = null;
+  if (step.kind === "split") {
+    node.outcomes = Object.fromEntries(step.outcomes.map((o, i) => [o, i === 0 ? old : null]));
+  } else if (step.kind === "end") {
+    detached = old;
+  } else {
+    node.next = old;
+  }
+  out.nodes.push(node);
+  pointAt(out, at, id);
+  return { def: out, id, detached };
+}
+
+/**
+ * Delete a step. Whatever pointed at it now points where it went (a split:
+ * its first outcome's step). A split's other outcomes are left Not connected
+ * and returned in `detached`.
+ */
+export function removeNode(def: FlowDefinition, id: string, index: Map<string, CatalogStep>): { def: FlowDefinition; detached: string[] } {
+  const out = clone(def);
+  const node = out.nodes.find((n) => n.id === id);
+  if (!node) return { def: out, detached: [] };
+  const exits = nodeExits(node, index.get(node.step_key));
+  const cont = exits.length ? exits[0].to : null;
+  const detached = exits.slice(1).map((e) => e.to).filter((t): t is string => !!t && t !== cont);
+  for (const p of pointersTo(out, id)) pointAt(out, p, cont === id ? null : cont);
+  out.nodes = out.nodes.filter((n) => n.id !== id);
+  return { def: out, detached };
+}
+
+/** Point one exit of a node (or the start) at another node, or at nothing. */
+export function setExit(def: FlowDefinition, at: InsertAt, to: string | null): { ok: true; def: FlowDefinition } | { ok: false; error: string } {
+  if (at.fromId != null && at.fromId === to) return { ok: false, error: "A step cannot lead to itself." };
+  if (to != null && !def.nodes.some((n) => n.id === to)) return { ok: false, error: "That step is not in this journey." };
+  const out = clone(def);
+  pointAt(out, at, to);
+  return { ok: true, def: out };
+}
+
+export function setNodeConfig(def: FlowDefinition, id: string, config: Record<string, unknown>): FlowDefinition {
+  const out = clone(def);
+  const n = out.nodes.find((x) => x.id === id);
+  if (n) n.config = { ...config };
+  return out;
+}
+
+export function setStart(def: FlowDefinition, stepKey: string, config: Record<string, unknown>): FlowDefinition {
+  const out = clone(def);
+  out.start = { step_key: stepKey, config: { ...config } };
+  return out;
+}
+
+// -- the check -----------------------------------------------------------------
+
+/**
+ * The server's validate answer -> the lines the screen lists, each naming the
+ * step in words ("Send a campaign (step 2): Pick a campaign"), errors first,
+ * and the set of node ids to ring.
+ */
+export function checkLines(result: ValidateResult | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): {
+  lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string }>;
+  errorIds: Set<string>;
+  warningIds: Set<string>;
+} {
+  const lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string }> = [];
+  const errorIds = new Set<string>();
+  const warningIds = new Set<string>();
+  const where = (nodeId: string | null): string => {
+    if (!nodeId) return "";
+    if (nodeId === "start") return "How people enter: ";
+    const i = def.nodes.findIndex((n) => n.id === nodeId);
+    if (i < 0) return "";
+    const s = index.get(def.nodes[i].step_key);
+    return `${s?.display_name || "A step"} (step ${i + 1}): `;
+  };
+  for (const e of result?.errors || []) {
+    const id = e && e.node_id ? String(e.node_id) : null;
+    if (id) errorIds.add(id);
+    lines.push({ level: "error", nodeId: id, text: `${where(id)}${e.message}` });
+  }
+  for (const w of result?.warnings || []) {
+    const id = typeof w === "string" ? null : (w.node_id ? String(w.node_id) : null);
+    const msg = typeof w === "string" ? w : w.message;
+    if (id) warningIds.add(id);
+    lines.push({ level: "warning", nodeId: id, text: `${where(id)}${msg}` });
+  }
+  return { lines, errorIds, warningIds };
+}
+
+/** An activate or validate refusal body -> its errors list (or null when it has none). */
+export function errorsFromBody(body: unknown): ValidateResult | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as Record<string, unknown>;
+  const inner = (b.data && typeof b.data === "object") ? b.data as Record<string, unknown> : b;
+  const errors = Array.isArray(inner.errors) ? inner.errors : Array.isArray(b.errors) ? b.errors : null;
+  if (!errors) return null;
+  const warnings = Array.isArray(inner.warnings) ? inner.warnings : [];
+  return {
+    errors: (errors as unknown[]).map((e) => (typeof e === "string" ? { node_id: null, message: e } : { node_id: (e as Record<string, unknown>).node_id ? String((e as Record<string, unknown>).node_id) : null, message: String((e as Record<string, unknown>).message || "") })),
+    warnings: warnings as ValidateResult["warnings"],
+  };
+}
+
+// -- tags (which product's Workflows a flow shows under) --------------------------
+
+/** "spark,argus" or ["spark","argus"] -> ["spark","argus"]. */
+export function parseTags(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw.map(String) : String(raw ?? "").split(",");
+  return [...new Set(list.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+}
+
+/**
+ * Adding a step from another product: the connector to offer as a new tag, or
+ * null when the flow already shows there (global and custom steps never ask).
+ */
+export function tagToOffer(tags: string[], step: Pick<CatalogStep, "connector_key">): string | null {
+  const k = step.connector_key;
+  if (!k || k === "global" || k === "custom") return null;
+  return tags.includes(k) ? null : k;
+}
+
+// -- runs (History) ----------------------------------------------------------------
+
+export interface RunStep {
+  node_id: string | null;
+  step_key: string | null;
+  status: string;
+  outcome: string | null;
+  sentence: string | null;
+  started_at: string | null;
+  attempt: number;
+}
+
+export interface FlowRun {
+  flow_run_id: string;
+  person_key: string;
+  person_name: string | null;
+  status: string;
+  current_node_id: string | null;
+  entered_at: string | null;
+  ended_at: string | null;
+  end_reason: string | null;
+  steps: RunStep[];
+}
+
+function sentenceOf(detail: unknown): string | null {
+  const d = parseJsonish<unknown>(detail, null);
+  if (!d) return null;
+  if (typeof d === "string") return d;
+  if (typeof d === "object") {
+    const o = d as Record<string, unknown>;
+    const s = o.sentence ?? o.message ?? o.words ?? o.reason ?? o.error;
+    return s == null ? null : String(s);
+  }
+  return null;
+}
+
+export function normalizeRuns(body: unknown): FlowRun[] {
+  const b = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const list = Array.isArray(body) ? body : Array.isArray(b.data) ? b.data : Array.isArray(b.runs) ? b.runs : [];
+  return (list as unknown[]).filter((r) => r && typeof r === "object").map((r) => {
+    const o = r as Record<string, unknown>;
+    const steps = Array.isArray(o.steps) ? o.steps as unknown[] : [];
+    return {
+      flow_run_id: String(o.flow_run_id || o.id || ""),
+      person_key: String(o.person_key || ""),
+      person_name: o.person_name ? String(o.person_name) : o.name ? String(o.name) : null,
+      status: String(o.status || ""),
+      current_node_id: o.current_node_id ? String(o.current_node_id) : null,
+      entered_at: o.entered_at ? String(o.entered_at) : null,
+      ended_at: o.ended_at ? String(o.ended_at) : null,
+      end_reason: o.end_reason ? String(o.end_reason) : null,
+      steps: steps.filter((s) => s && typeof s === "object").map((s) => {
+        const x = s as Record<string, unknown>;
+        return {
+          node_id: x.node_id ? String(x.node_id) : null,
+          step_key: x.step_key ? String(x.step_key) : null,
+          status: String(x.status || ""),
+          outcome: x.outcome ? String(x.outcome) : null,
+          sentence: sentenceOf(x.detail ?? x.detail_json),
+          started_at: x.started_at ? String(x.started_at) : null,
+          attempt: Number(x.attempt || 1),
+        };
+      }),
+    };
+  });
+}
+
+const RUN_STATUS_WORDS: Record<string, string> = {
+  active: "Moving through",
+  waiting: "Waiting",
+  held: "Held",
+  done: "Finished",
+  exited: "Left early",
+  failed: "Stopped on a problem",
+};
+export function runStatusWords(s: string): string { return RUN_STATUS_WORDS[s] || valueWords(s); }
+
+const STEP_STATUS_WORDS: Record<string, string> = {
+  ok: "Done",
+  skipped: "Skipped",
+  failed: "Did not work",
+  held: "Held",
+  waiting: "Waiting",
+};
+export function stepStatusWords(s: string): string { return STEP_STATUS_WORDS[s] || valueWords(s); }
+
+/** Why a run ended, in words. */
+export function endReasonWords(r: string | null): string | null {
+  if (!r) return null;
+  if (r === "no_next") return "There was no step after the last one.";
+  if (r === "goal") return "They reached the goal.";
+  if (r.startsWith("exit_tag")) return `They got an exit tag${r.includes(":") ? ` (${r.split(":").slice(1).join(":")})` : ""}.`;
+  return r;
+}
+
+/** "contact:123" -> 123 (or null). */
+export function contactIdOf(personKey: string): number | null {
+  const m = /^contact:(\d+)$/.exec(String(personKey || ""));
+  return m ? Number(m[1]) : null;
+}
+
+/** Contact ids -> the person keys the enroll route takes, deduplicated. */
+export function personKeysFor(contactIds: Array<number | string>): string[] {
+  const out: string[] = [];
+  for (const id of contactIds) {
+    const s = String(id).trim();
+    if (!/^\d+$/.test(s)) continue;
+    const k = `contact:${s}`;
+    if (!out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+/** The enroll answer in one sentence. */
+export function enrollWords(r: { entered?: number; skipped?: { already_in?: number; not_yours?: number } } | null | undefined): string {
+  const entered = Number(r?.entered || 0);
+  const already = Number(r?.skipped?.already_in || 0);
+  const notYours = Number(r?.skipped?.not_yours || 0);
+  const parts = [`${entered} ${entered === 1 ? "person" : "people"} entered`];
+  if (already) parts.push(`${already} already in it`);
+  if (notYours) parts.push(`${notYours} not found in your contacts`);
+  return `${parts.join(", ")}.`;
+}

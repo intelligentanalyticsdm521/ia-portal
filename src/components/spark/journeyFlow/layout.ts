@@ -139,31 +139,72 @@ export function findEntryId(steps: FlowStep[]): number | null {
 }
 
 /**
- * Lay a journey out on the grid.
- *
- * `rankOffset` reserves that many ranks before the first step (the renderer
- * puts the "How people enter" card in rank 0).
+ * One node of any flow graph, for layoutGraph: its id and where it goes next,
+ * in drawing order. `slot` is the edge's place in the node's declared outcome
+ * order; slot 0 keeps the parent's lane, every other slot opens the next free
+ * lane to the right. (A yes/no branch: yes is slot 0, no is slot 1. A split
+ * with named outcomes, e.g. opened / clicked / not opened: one lane each, in
+ * that order.)
  */
-export function layoutJourney(
-  steps: FlowStep[],
+export interface GraphNode<Id extends string | number = string | number, T = unknown> {
+  id: Id;
+  data: T;
+  edges: Array<{ to: Id; label: string; slot: number }>;
+}
+
+export interface GraphEdge<Id extends string | number = string | number> {
+  from: Id;
+  to: Id;
+  label: string;
+  slot: number;
+  /** True when this edge points back up the flow (closes a cycle). */
+  back: boolean;
+}
+
+export interface GraphPlaced<Id extends string | number = string | number, T = unknown> {
+  id: Id;
+  data: T;
+  rank: number;
+  lane: number;
+  x: number;
+  y: number;
+}
+
+export interface GraphLayout<Id extends string | number = string | number, T = unknown> {
+  direction: FlowDirection;
+  entryId: Id | null;
+  nodes: GraphPlaced<Id, T>[];
+  edges: GraphEdge<Id>[];
+  orphans: GraphPlaced<Id, T>[];
+  width: number;
+  height: number;
+}
+
+/**
+ * Lay any flow graph out on the grid (the one algorithm both builders use).
+ * Edges to ids that are not in `graph` are ignored. Orphans keep the order
+ * they have in `graph`.
+ */
+export function layoutGraph<Id extends string | number, T>(
+  graph: GraphNode<Id, T>[],
   direction: FlowDirection = "TB",
-  options: { entryId?: number | null; rankOffset?: number } = {},
-): FlowLayout {
+  options: { entryId?: Id | null; rankOffset?: number } = {},
+): GraphLayout<Id, T> {
   const rankOffset = options.rankOffset ?? 0;
-  const byId = new Map(steps.map((s) => [s.id, s]));
-  const ids = new Set(byId.keys());
-  const entryId = options.entryId != null && ids.has(options.entryId) ? options.entryId : findEntryId(steps);
-  const out = new Map<number, Array<{ to: number; label: EdgeLabel }>>();
-  for (const s of steps) out.set(s.id, outgoing(s, ids));
+  const byId = new Map<Id, GraphNode<Id, T>>(graph.map((g) => [g.id, g]));
+  const entryId = options.entryId != null && byId.has(options.entryId) ? options.entryId : null;
+  const out = new Map<Id, Array<{ to: Id; label: string; slot: number }>>();
+  for (const g of graph) out.set(g.id, g.edges.filter((e) => byId.has(e.to)));
+  const ek = (from: Id, to: Id, label: string) => `${from}>${to}>${label}`;
 
   // 1. Depth-first from the entry (iterative): the reachable set, the order
-  //    steps are first met in, and which edges point back to a step still on
+  //    nodes are first met in, and which edges point back to a node still on
   //    the current path (those close a cycle).
-  const reach: number[] = [];
-  const state = new Map<number, 1 | 2>(); // 1 = on the path, 2 = finished
+  const reach: Id[] = [];
+  const state = new Map<Id, 1 | 2>(); // 1 = on the path, 2 = finished
   const backKeys = new Set<string>();
   if (entryId != null) {
-    const stack: Array<{ id: number; i: number }> = [{ id: entryId, i: 0 }];
+    const stack: Array<{ id: Id; i: number }> = [{ id: entryId, i: 0 }];
     state.set(entryId, 1);
     reach.push(entryId);
     while (stack.length) {
@@ -172,7 +213,7 @@ export function layoutJourney(
       if (top.i >= kids.length) { state.set(top.id, 2); stack.pop(); continue; }
       const e = kids[top.i++];
       const st = state.get(e.to);
-      if (st === 1) { backKeys.add(`${top.id}>${e.to}>${e.label}`); continue; }
+      if (st === 1) { backKeys.add(ek(top.id, e.to, e.label)); continue; }
       if (st === 2) continue;
       state.set(e.to, 1);
       reach.push(e.to);
@@ -180,18 +221,18 @@ export function layoutJourney(
     }
   }
   const reachable = new Set(reach);
-  const edges: FlowEdge[] = [];
+  const edges: GraphEdge<Id>[] = [];
   for (const id of reach) {
     for (const e of out.get(id) || []) {
-      edges.push({ from: id, to: e.to, label: e.label, back: backKeys.has(`${id}>${e.to}>${e.label}`) });
+      edges.push({ from: id, to: e.to, label: e.label, slot: e.slot, back: backKeys.has(ek(id, e.to, e.label)) });
     }
   }
   const forward = edges.filter((e) => !e.back);
 
   // 2. Ranks: longest path from the entry over the forward edges (Kahn's
   //    order), so a merge sits below every parent.
-  const rank = new Map<number, number>();
-  const indeg = new Map<number, number>();
+  const rank = new Map<Id, number>();
+  const indeg = new Map<Id, number>();
   for (const id of reach) indeg.set(id, 0);
   for (const e of forward) indeg.set(e.to, (indeg.get(e.to) || 0) + 1);
   const queue = reach.filter((id) => (indeg.get(id) || 0) === 0);
@@ -206,24 +247,24 @@ export function layoutJourney(
     }
   }
 
-  // 3. Lanes, in first-met order: next and yes keep the parent's lane, no
-  //    opens the next free lane to the right.
-  const lane = new Map<number, number>();
+  // 3. Lanes, in first-met order: slot 0 keeps the parent's lane, every other
+  //    slot opens the next free lane to the right.
+  const lane = new Map<Id, number>();
   let nextLane = 1;
   if (entryId != null) {
-    const stack: Array<{ id: number; lane: number | null }> = [{ id: entryId, lane: 0 }];
+    const stack: Array<{ id: Id; lane: number | null }> = [{ id: entryId, lane: 0 }];
     while (stack.length) {
       const cur = stack.pop()!;
       if (lane.has(cur.id)) continue;
       lane.set(cur.id, cur.lane ?? nextLane++);
-      const kids = (out.get(cur.id) || []).filter((e) => !backKeys.has(`${cur.id}>${e.to}>${e.label}`));
+      const kids = (out.get(cur.id) || []).filter((e) => !backKeys.has(ek(cur.id, e.to, e.label)));
       for (let i = kids.length - 1; i >= 0; i--) {
         const k = kids[i];
-        if (!lane.has(k.to)) stack.push({ id: k.to, lane: k.label === "no" ? null : lane.get(cur.id)! });
+        if (!lane.has(k.to)) stack.push({ id: k.to, lane: k.slot > 0 ? null : lane.get(cur.id)! });
       }
     }
   }
-  // Two steps in one slot (possible when a merge inherits a lane another step
+  // Two nodes in one slot (possible when a merge inherits a lane another node
   // already holds at that rank): the later one moves to a fresh lane.
   const taken = new Set<string>();
   const order = [...reach].sort((a, b) => (rank.get(a)! - rank.get(b)!) || reach.indexOf(a) - reach.indexOf(b));
@@ -233,16 +274,15 @@ export function layoutJourney(
     taken.add(key);
   }
 
-  const place = (s: FlowStep, r: number, l: number): FlowNode => {
+  const place = (g: GraphNode<Id, T>, r: number, l: number): GraphPlaced<Id, T> => {
     const p = slotPosition(r + rankOffset, l, direction);
-    return { id: s.id, step: s, rank: r, lane: l, x: p.x, y: p.y };
+    return { id: g.id, data: g.data, rank: r, lane: l, x: p.x, y: p.y };
   };
   const nodes = reach.map((id) => place(byId.get(id)!, rank.get(id) ?? 0, lane.get(id) ?? 0));
 
-  // 4. Orphans: a strip of their own, one rank past the journey's last.
+  // 4. Orphans: a strip of their own, one rank past the flow's last.
   const maxRank = nodes.reduce((m, n) => Math.max(m, n.rank), -1);
-  const orphanSteps = steps.filter((s) => !reachable.has(s.id)).sort(byOrder);
-  const orphans = orphanSteps.map((s, i) => place(s, maxRank + 2, i));
+  const orphans = graph.filter((g) => !reachable.has(g.id)).map((g, i) => place(g, maxRank + 2, i));
 
   let width = 0, height = 0;
   for (const n of [...nodes, ...orphans]) {
@@ -256,4 +296,36 @@ export function layoutJourney(
     height = Math.max(height, p.y + NODE_H);
   }
   return { direction, entryId, nodes, edges, orphans, width, height };
+}
+
+/**
+ * Lay a journey out on the grid.
+ *
+ * `rankOffset` reserves that many ranks before the first step (the renderer
+ * puts the "How people enter" card in rank 0).
+ */
+export function layoutJourney(
+  steps: FlowStep[],
+  direction: FlowDirection = "TB",
+  options: { entryId?: number | null; rankOffset?: number } = {},
+): FlowLayout {
+  const ids = new Set(steps.map((s) => s.id));
+  const entryId = options.entryId != null && ids.has(options.entryId) ? options.entryId : findEntryId(steps);
+  // Orphans are listed in saved order, so the graph is handed over in that order.
+  const graph: GraphNode<number, FlowStep>[] = [...steps].sort(byOrder).map((s) => ({
+    id: s.id,
+    data: s,
+    edges: outgoing(s, ids).map((e) => ({ to: e.to, label: e.label, slot: e.label === "no" ? 1 : 0 })),
+  }));
+  const g = layoutGraph(graph, direction, { entryId, rankOffset: options.rankOffset ?? 0 });
+  const toNode = (n: GraphPlaced<number, FlowStep>): FlowNode => ({ id: n.id, step: n.data, rank: n.rank, lane: n.lane, x: n.x, y: n.y });
+  return {
+    direction,
+    entryId: g.entryId,
+    nodes: g.nodes.map(toNode),
+    edges: g.edges.map((e) => ({ from: e.from, to: e.to, label: e.label as EdgeLabel, back: e.back })),
+    orphans: g.orphans.map(toNode),
+    width: g.width,
+    height: g.height,
+  };
 }

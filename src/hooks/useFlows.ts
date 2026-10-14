@@ -1,0 +1,40 @@
+// useFlows - platform-api /me/flows bound to the signed-in business, the way
+// useTeamApi binds /me/team. The returned object is memoised (stable
+// identity), so a screen that lists it in an effect's deps fetches once
+// (convention_data_fetching).
+import { useCallback, useMemo } from "react";
+import { useAccessToken } from "../auth/useAccessToken";
+import { useEffectiveTenantId } from "../lib/tenantContext";
+import * as api from "../lib/flowsApi";
+import type { FlowDefinition } from "../lib/flowDefinition";
+
+const PLATFORM_API_BASE = (import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || "";
+
+export function useFlowsApi() {
+  const tenantId = useEffectiveTenantId();
+  const { getToken } = useAccessToken();
+  const params = useCallback(async (): Promise<api.FlowCallParams> => {
+    const t = await getToken();
+    return { baseUrl: PLATFORM_API_BASE, bearerToken: t.accessToken, tenantId: tenantId as string };
+  }, [tenantId, getToken]);
+  const ready = !!tenantId && !!PLATFORM_API_BASE;
+
+  const list = useCallback(async (tag?: string | null) => api.listFlows(await params(), tag), [params]);
+  const create = useCallback(async (input: { name: string; tags: string[]; definition: FlowDefinition }) => api.createFlow(await params(), input), [params]);
+  const get = useCallback(async (id: string) => api.getFlow(await params(), id), [params]);
+  const save = useCallback(async (id: string, patch: Parameters<typeof api.saveFlow>[2]) => api.saveFlow(await params(), id, patch), [params]);
+  const validate = useCallback(async (id: string) => api.validateFlow(await params(), id), [params]);
+  const activate = useCallback(async (id: string) => api.activateFlow(await params(), id), [params]);
+  const pause = useCallback(async (id: string) => api.pauseFlow(await params(), id), [params]);
+  const enroll = useCallback(async (id: string, keys: string[]) => api.enrollPeople(await params(), id, keys), [params]);
+  const runs = useCallback(async (id: string, opts?: { status?: string; limit?: number }) => api.listRuns(await params(), id, opts), [params]);
+  const retry = useCallback(async (id: string, runId: string) => api.retryRun(await params(), id, runId), [params]);
+  const catalog = useCallback(async () => api.getCatalog(await params()), [params]);
+  const approvals = useCallback(async (id: string) => api.listApprovals(await params(), id), [params]);
+  const decide = useCallback(async (id: string, approvalId: string, d: "approve" | "decline") => api.decideApproval(await params(), id, approvalId, d), [params]);
+
+  return useMemo(
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide],
+  );
+}
