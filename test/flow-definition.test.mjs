@@ -17,6 +17,7 @@ import {
   missingRequired, emptyDefinition, parseDefinition, nextNodeId, insertNode, removeNode, setExit, setNodeConfig, setStart,
   nodeExits, checkLines, errorsFromBody, parseTags, tagToOffer, normalizeRuns, personKeysFor, enrollWords, contactIdOf,
   stepSummary, valueWords, timeWords, endReasonWords, runStatusWords,
+  sameDefinition, stableDefinitionJson,
 } from "../src/lib/flowDefinition.ts";
 
 // The catalog exactly as the contract's rows read (form_json and outcomes_json as stored strings).
@@ -267,4 +268,13 @@ test("enroll sends person keys for contact ids, once each, and its answer reads 
   assert.equal(enrollWords({ entered: 3, skipped: { already_in: 1, not_yours: 0 } }), "3 people entered, 1 already in it.");
   assert.equal(enrollWords({ entered: 1, skipped: { already_in: 0, not_yours: 2 } }), "1 person entered, 2 not found in your contacts.");
   assert.equal(enrollWords(null), "0 people entered.");
+});
+
+test("two definitions compare by meaning: key order and undefined fields do not count, a changed setting does", () => {
+  const a = { version: 1, start: { step_key: "spark.start_schedule", config: { weekday: 2, time: "09:00" } }, nodes: [{ id: "n1", step_key: "global.end", config: {} }], entry: "n1", exit_tags: ["dnc"], goal: null };
+  const b = { goal: null, exit_tags: ["dnc"], entry: "n1", nodes: [{ config: {}, step_key: "global.end", id: "n1", next: undefined }], start: { config: { time: "09:00", weekday: 2 }, step_key: "spark.start_schedule" }, version: 1 };
+  assert.equal(sameDefinition(a, b), true);
+  assert.equal(sameDefinition(a, { ...b, start: { ...b.start, config: { time: "16:36", weekday: 3 } } }), false);
+  assert.equal(sameDefinition(a, null), false);
+  assert.equal(stableDefinitionJson({ b: 1, a: [2, { d: 1, c: 2 }] }), '{"a":[2,{"c":2,"d":1}],"b":1}');
 });

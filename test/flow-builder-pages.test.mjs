@@ -171,3 +171,12 @@ test("the select offers the browser's zones and keeps a saved one this browser d
   assert.match(profilePage, /set\(\{ timeZone: e\.target\.value \}\)/);
   assert.match(profilePage, /timeZoneChoices\(draft\.timeZone\)/);
 });
+
+test("an active journey keeps running its published version: a differing saved draft is named and can be applied", () => {
+  // The engine joins core.flow_version on published_version; Save alone never changes what runs.
+  assert.match(builder, /sameDefinition\(def, flow\.published_definition\)/);
+  assert.match(builder, /Saved as a draft\. The journey keeps running version/);
+  assert.match(builder, /Apply changes/);
+  assert.match(builder, /data-flow-apply="true"/);
+  assert.match(builder, /Draft changes not applied/);
+});

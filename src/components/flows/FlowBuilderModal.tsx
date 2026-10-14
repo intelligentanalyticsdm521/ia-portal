@@ -23,6 +23,7 @@ import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock,
 } from "lucide-react";
+import { sameDefinition } from "../../lib/flowDefinition";
 import { IadmModal } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -210,6 +211,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   function chooseDirection(d: FlowDirection) { setDirection(d); writeDirection(d); }
 
   const isActive = flow?.status === "active";
+  // An active journey keeps running its published version; a saved draft that differs is not live until it is applied.
+  const draftDiffers = Boolean(isActive && def && flow?.published_definition && !sameDefinition(def, flow.published_definition));
   const startStep = def ? index.get(def.start.step_key) : undefined;
   const startSteps = catalog.flatMap((c) => c.steps.filter((s) => s.kind === "start"));
   const campaignName = useCallback((id: unknown) => lookups.campaigns.find((c) => String(c.id) === String(id))?.name ?? null, [lookups.campaigns]);
@@ -228,7 +231,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       setFlow({ ...saved, definition: def });
       setDirty(false);
       onChanged?.(saved);
-      setBanner({ kind: "info", text: "Saved." });
+      const stillOld = saved.status === "active" && saved.published_definition && !sameDefinition(def, saved.published_definition);
+      setBanner({ kind: "info", text: stillOld ? `Saved as a draft. The journey keeps running version ${saved.published_version ?? 1} until you apply the changes.` : "Saved." });
     });
   }
 
@@ -311,6 +315,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
         </span>
       )}
       {dirty && <span className="text-[11px] font-normal text-slate-500">Not saved yet</span>}
+      {!dirty && draftDiffers && <span className="text-[11px] font-normal text-amber-700">Draft changes not applied</span>}
     </span>
   );
 
@@ -397,6 +402,12 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow || !dirty} onClick={() => { void saveNow(); }} title="Save the changes">
               <Save className="h-3.5 w-3.5" /> Save
             </button>
+            {draftDiffers && !dirty && (
+              <button type="button" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy || loading || !flow} onClick={() => { void switchOn(); }}
+                title="Publish the saved changes so people go through the new version" data-flow-apply="true">
+                <Play className="h-3.5 w-3.5" /> Apply changes
+              </button>
+            )}
             <button type="button" className={`spark-btn spark-btn-sm ${isActive ? "spark-btn-secondary" : "spark-btn-accent"}`} disabled={busy || loading || !flow}
               onClick={() => { void (isActive ? pauseIt() : switchOn()); }}
               title={isActive ? "Stop moving people through it" : "Save, check and start moving people through it"}>

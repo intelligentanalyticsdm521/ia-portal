@@ -493,6 +493,22 @@ export function setExit(def: FlowDefinition, at: InsertAt, to: string | null): {
   return { ok: true, def: out };
 }
 
+/** Stable JSON: object keys sorted at every level, so two definitions compare by meaning. */
+export function stableDefinitionJson(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(stableDefinitionJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    return '{' + Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => JSON.stringify(k) + ':' + stableDefinitionJson(o[k])).join(',') + '}';
+  }
+  return JSON.stringify(value ?? null);
+}
+
+/** True when two definitions mean the same journey (key order and undefined fields ignored). */
+export function sameDefinition(a: FlowDefinition | null | undefined, b: FlowDefinition | null | undefined): boolean {
+  if (!a || !b) return false;
+  return stableDefinitionJson(a) === stableDefinitionJson(b);
+}
+
 export function setNodeConfig(def: FlowDefinition, id: string, config: Record<string, unknown>): FlowDefinition {
   const out = clone(def);
   const n = out.nodes.find((x) => x.id === id);
