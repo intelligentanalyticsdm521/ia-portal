@@ -8,6 +8,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation } from "../../lib/oliverLocations";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useFlowsApi } from "../../hooks/useFlows";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader, Button, StatusBadge } from "../../components/oliver/ui";
 import { EngagementAlertCallout } from "../../components/insights/EngagementAlertCallout";
@@ -169,9 +170,9 @@ export function OliverDashboardPage() {
   const [onboarding, setOnboarding] = useState<OnboardingStatus | null>(null);
   const [today, setToday] = useState<TodaySummary | null>(null);
   // FIX B4 (2026-06-22) — real signals for the two SetupHints that were
-  // previously hardcoded `show: true`. `activeAutomationsCount` counts
-  // enabled rule rows from /automations/rules (the same shape
-  // OliverAutomationsPage uses). `signupFormPublished` is best-effort —
+  // previously hardcoded `show: true`. `activeAutomationsCount` counts the
+  // switched-on OLIVER workflows (GET /me/flows?tag=oliver, process-flow
+  // phase 2; the rule switches page it used to count is deleted). `signupFormPublished` is best-effort —
   // see the TODO above the hint definition; today the endpoint always
   // returns a config so we treat it as "always published" until backend
   // exposes a real `published` flag.
@@ -259,7 +260,7 @@ export function OliverDashboardPage() {
     (async () => {
       setLoading(true); setError(null);
       try {
-        const [s, a, b, o, ar, st, ob, t, ru] = await Promise.all([
+        const [s, a, b, o, ar, st, ob, t] = await Promise.all([
           get<DashboardStats>(withLocation("/dashboard/stats", sel)),
           get<ActivityEvent[]>(withLocation("/dashboard/activity", sel)),
           get<BillingOverview>(withLocation("/overview/billing", sel)),
@@ -268,19 +269,24 @@ export function OliverDashboardPage() {
           get<StripeStatus>("/settings/stripe").catch(() => null),
           get<OnboardingStatus>("/onboarding/status").catch(() => null),
           get<TodaySummary>(withLocation("/dashboard/today", sel)).catch(() => null),
-          // FIX B4 (2026-06-22) — count enabled automation rules so the
-          // "Turn on automations" SetupHint can read from real data
-          // instead of a hardcoded `show: true`. Same endpoint OLIVER
-          // Automations page uses. Soft-fail so a flake doesn't blow up
-          // the whole dashboard.
-          get<Array<{ key: string; is_enabled?: boolean }>>("/automations/rules").catch(() => null),
         ]);
         setStats(s); setActivity(a || []); setBilling(b); setOps(o); setArrears(ar || []); setStripeStatus(st); setOnboarding(ob); setToday(t);
-        setActiveAutomationsCount(Array.isArray(ru) ? ru.filter((r) => r.is_enabled).length : null);
       } catch (e) { setError(e); }
       finally { setLoading(false); }
     })();
   }, [get, ready, sel]);
+
+  // The "Turn on a workflow" hint: switched-on OLIVER workflows. Soft-fail
+  // (null hides the hint) so a flake never nags.
+  const flows = useFlowsApi();
+  useEffect(() => {
+    if (!flows.ready) return;
+    let cancelled = false;
+    flows.list("oliver")
+      .then((rows) => { if (!cancelled) setActiveAutomationsCount(rows.filter((f) => f.status === "active").length); })
+      .catch(() => { if (!cancelled) setActiveAutomationsCount(null); });
+    return () => { cancelled = true; };
+  }, [flows]);
 
   // Prefer the guided onboarding banner when wizard hasn't been completed.
   // Falls back to the original Stripe-only banner if /onboarding/status fails.
@@ -316,11 +322,11 @@ export function OliverDashboardPage() {
     {
       id: "oliver_no_automations",
       icon: Zap,
-      title: "Turn on automations",
-      body: "Booking confirmations, on-the-way SMS, auto-invoicing — automations run when you're not looking. Start with one.",
-      cta: { label: "Open automations", to: "/app/services/oliver_automations" },
+      title: "Switch on a workflow",
+      body: "A booking is confirmed, a job is finished, an invoice is paid: a workflow does the next step for you. Start with one from a template.",
+      cta: { label: "Open Workflows", to: "/app/services/oliver_automations" },
       // FIX B4 (2026-06-22) — was hardcoded `show: true`. Now reads the
-      // count of enabled rules pulled from /automations/rules. `null` =
+      // count of switched-on OLIVER workflows. `null` =
       // request didn't complete; hide so we don't nag on a flake.
       show: activeAutomationsCount === 0,
       accent: "#16A34A",

@@ -147,8 +147,8 @@ export function OliverClientExperiencePage() {
              className="card flex items-center gap-3 px-4 py-3 hover:ring-2 hover:ring-[#1A7DB5]/30 transition">
             <Sparkles className="h-5 w-5 text-[#1A7DB5]" />
             <div>
-              <div className="font-semibold text-slate-800 text-sm">Automations & Notifications</div>
-              <div className="text-xs text-slate-500">Notification copy, triggers, reminder cadence</div>
+              <div className="font-semibold text-slate-800 text-sm">Workflows</div>
+              <div className="text-xs text-slate-500">What happens on its own after a booking, a job or an invoice</div>
             </div>
           </a>
         </div>

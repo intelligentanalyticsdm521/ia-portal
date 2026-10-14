@@ -10,6 +10,7 @@ import {
 import type { ProductKey } from "./IconRail";
 import {
   featureContext,
+  groupIsExpanded,
   isEntitled,
   isHiddenFeature,
   myBrandLockedOnRail,
@@ -216,7 +217,10 @@ const OLIVER_NAV: SubNavConfig = {
         // automate without jobs, so Standard+ in the menu. The Pro+
         // orchestration rules (tierFeatures automations_engine) are still
         // gated inside the page; Standard keeps its comms rules.
-        { key: "oliver_automations", label: "Automations", route: "/app/services/oliver_automations" },
+        // Process-flow phase 2 (2026-10-14): Automations became Workflows, the
+        // flow list tagged "oliver" in the one builder. The rule-switch page is
+        // deleted; the key stays so bookmarks and the plan answer still match.
+        { key: "oliver_automations", label: "Workflows", route: "/app/services/oliver_automations" },
         { key: "oliver_addons", label: "Add-ons", route: "/app/services/oliver_addons" },
         // F-114 — Portals hub replaces the standalone Portals & Domains page;
         // the old page stays reachable by URL but no longer surfaces in nav.
@@ -571,11 +575,12 @@ const SPARK_NAV: SubNavConfig = {
       // ("that's just a report").
       label: "Journeys & Automations", icon: Zap, collapsible: true, sectionId: "spark_workflow",
       items: [
-        // Phase 3A merger (2026-06-16) — Automations + Rules + Workflow
-        // Triggers consolidated into ONE list page. The page exposes a
-        // segmented filter for "All / Automations / Rules" and a single
-        // "New workflow" button that opens the unified chooser modal.
-        { key: "spark_workflows_automations", label: "Automations", route: "/app/services/spark_workflows_automations" },
+        // Process-flow phase 2 (2026-10-14): the Automations row (the four
+        // recipe switches) and the Workflow Triggers page are DELETED. The
+        // recipes are flows now (Journeys -> Start from a template), and the
+        // triggers' one real job, calling another system, is the "Call a
+        // webhook" step (Webhooks -> Use in a flow). Old links redirect to
+        // Journeys (ServiceRouter).
         // F-CS.6 — admin for the lumen.spark_task rows that `task_call`
         // steps reference. Sits next to Workflows & Automations because
         // tasks ARE workflow building blocks — same mental model, same
@@ -1501,9 +1506,7 @@ export function SubNav({ config }: SubNavProps) {
       <nav className="flex-1 overflow-y-auto px-2 py-2">
         {config.groups.map((group, gi) => {
           const sid = group.sectionId;
-          const isExpanded = hasSectionIds && sid
-            ? activeSection === sid
-            : !group.collapsible || expanded.has(gi);
+          const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
           const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route));
           const Icon = group.icon;
 

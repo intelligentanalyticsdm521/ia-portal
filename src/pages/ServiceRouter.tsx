@@ -173,7 +173,6 @@ const SparkListsPage = lazyNamed(() => import('./spark/SparkListsPage'), 'SparkL
 const SparkSegmentsPage = lazyNamed(() => import('./spark/SparkSegmentsPage'), 'SparkSegmentsPage');
 const SparkCampaignsPage = lazyNamed(() => import('./spark/SparkCampaignsPage'), 'SparkCampaignsPage');
 const SparkFormsPage = lazyNamed(() => import('./spark/SparkFormsPage'), 'SparkFormsPage');
-const SparkAutomationsPage = lazyNamed(() => import('./spark/SparkAutomationsPage'), 'SparkAutomationsPage');
 // Unified Lead Inbox (2026-06-25) — single tabbed page hosting Lead Inbox +
 // Suppressed Domains + Territories. The three legacy route keys
 // (spark_leads, spark_lead_suppression, spark_lead_territories) all resolve
@@ -240,7 +239,6 @@ const SparkTemplatesPage = lazyNamed(() => import('./spark/SparkTemplatesPage'),
 const SparkRulesPage = lazyNamed(() => import('./spark/SparkRulesPage'), 'SparkRulesPage');
 // Phase 3A merger — unified Workflows + Rules list page.
 const SparkWorkflowsAutomationsPage = lazyNamed(() => import('./spark/SparkWorkflowsAutomationsPage'), 'SparkWorkflowsAutomationsPage');
-const SparkAutomationsSimplePage = lazyNamed(() => import('./spark/SparkAutomationsSimplePage'), 'SparkAutomationsSimplePage');
 // F-CS.6 Phase 1 admin surface for lumen.spark_task rows (named sub-automations
 // invoked via task_call). Backs the F-CS.3 dropdown in the IL Customize editor.
 const SparkTasksPage = lazyNamed(() => import('./spark/SparkTasksPage'), 'SparkTasksPage');
@@ -266,7 +264,6 @@ const SparkNpsSchedulesPage = lazyNamed(() => import('./spark/SparkNpsSchedulesP
 // deleted, not left beside it; the route key stays so every link, the nav
 // entry and the journey content keep pointing at the page that exists.
 const SparkCustomFieldsPage = lazyNamed(() => import('./settings/CustomFieldsPage'), 'CustomFieldsPage');
-const SparkWorkflowTriggersPage = lazyNamed(() => import('./spark/SparkWorkflowTriggersPage'), 'SparkWorkflowTriggersPage');
 const SparkConfigBackupPage = lazyNamed(() => import('./spark/SparkConfigBackupPage'), 'SparkConfigBackupPage');
 const SparkServiceCategoryPage = lazyNamed(() => import('./spark/SparkServiceCategoryPage'), 'SparkServiceCategoryPage');
 const SparkFormBuilderPage = lazyNamed(() => import('./spark/SparkFormBuilderPage'), 'SparkFormBuilderPage');
@@ -320,7 +317,7 @@ const OliverProposalsPage = lazyNamed(() => import('./oliver/OliverProposalsPage
 const OliverUsagePage = lazyNamed(() => import('./oliver/OliverUsagePage'), 'OliverUsagePage');
 const OliverFeesPage = lazyNamed(() => import('./oliver/OliverFeesPage'), 'OliverFeesPage');
 const OliverClientExperiencePage = lazyNamed(() => import('./oliver/OliverClientExperiencePage'), 'OliverClientExperiencePage');
-const OliverAutomationsPage = lazyNamed(() => import('./oliver/OliverAutomationsPage'), 'OliverAutomationsPage');
+const OliverWorkflowsPage = lazyNamed(() => import('./oliver/OliverWorkflowsPage'), 'OliverWorkflowsPage');
 const OliverAddonsPage = lazyNamed(() => import('./oliver/OliverAddonsPage'), 'OliverAddonsPage');
 const OliverPortalDomainsPage = lazyNamed(() => import('./oliver/OliverPortalDomainsPage'), 'OliverPortalDomainsPage');
 // F-114 — unified portals hub
@@ -437,6 +434,9 @@ const OLD_AGENTS_PAGES: Record<string, string> = {
   oliver_agents: 'argus_team_office',
 };
 
+/** Deleted SPARK automation pages; their old links land on Journeys. */
+export const RETIRED_AUTOMATION_KEYS = ['spark_workflows_automations', 'spark_automations', 'spark_workflow_triggers'];
+
 function ServiceRouterInner() {
   const { serviceKey } = useParams<{ serviceKey: string }>();
   const { features } = useEnabledServices();
@@ -505,6 +505,14 @@ function ServiceRouterInner() {
   // and "Service not found" is a worse answer than the right page.
   if (serviceKey === 'spark_sms_inbox') {
     return <Navigate to="/app/services/spark_lead_inbox" replace />;
+  }
+
+  // Process-flow phase 2 (2026-10-14) — the SPARK Automations page (four
+  // recipe switches), its older alias and the Workflow Triggers page are
+  // DELETED with their catalog rows: the recipes are flows on Journeys (Start
+  // from a template). A REDIRECT, for the same reason spark_sms_inbox has one.
+  if (serviceKey && RETIRED_AUTOMATION_KEYS.includes(serviceKey)) {
+    return <Navigate to="/app/services/spark_journey_builder" replace />;
   }
 
   // SPARK pack 2 (2026-09-09) — the SPARK Social Scheduler is DELETED. It stored
@@ -824,7 +832,8 @@ function ServiceRouterInner() {
       case 'oliver_usage': oliverPage = <OliverUsagePage />; break;
       case 'oliver_fees': oliverPage = <OliverFeesPage />; break;
       case 'oliver_client_experience': oliverPage = <OliverClientExperiencePage />; break;
-      case 'oliver_automations': oliverPage = <OliverAutomationsPage />; break;
+      // Process-flow phase 2: OLIVER -> Workflows (the flow list tagged "oliver").
+      case 'oliver_automations': oliverPage = <OliverWorkflowsPage />; break;
       case 'oliver_addons': oliverPage = <OliverAddonsPage />; break;
       case 'oliver_portal_domains': oliverPage = <OliverPortalDomainsPage />; break;
       case 'oliver_portals_hub': oliverPage = <OliverPortalsHubPage />; break;
@@ -913,17 +922,6 @@ function ServiceRouterInner() {
       case 'spark_segments': sparkPage = <SparkSegmentsPage />; break;
       case 'spark_campaigns': sparkPage = <SparkCampaignsPage />; break;
       case 'spark_forms': sparkPage = <SparkFormsPage />; break;
-      // Phase 3A — unified Workflows & Automations list page. The old
-      // automation/rules/workflow-triggers keys redirect here for back-compat.
-      // 2026-07-30 — the four builders collapse into ONE page of prebuilt
-      // toggles (feature map: "ONE page: ~4 prebuilt toggle-on automations").
-      // The old builder is still imported and reachable at
-      // /spark_automation_builder for anything already wired up; it is no
-      // longer what a client meets when they click Automations.
-      case 'spark_workflows_automations':
-      case 'spark_automations':
-      case 'spark_workflow_triggers':
-        sparkPage = <SparkAutomationsSimplePage />; break;
       // F-CS.6 — named-task admin (lumen.spark_task)
       case 'spark_tasks': sparkPage = <SparkTasksPage />; break;
       // Unified Lead Inbox (2026-06-25). `spark_lead_inbox` is the new canonical
@@ -1019,8 +1017,6 @@ function ServiceRouterInner() {
       case 'spark_quiet_hours': sparkPage = <SparkQuietHoursPage />; break;
       case 'spark_nps_schedules': sparkPage = <SparkNpsSchedulesPage />; break;
       case 'spark_custom_fields': sparkPage = <SparkCustomFieldsPage />; break;
-      // spark_workflow_triggers handled at top via unified Workflows page;
-      // SparkWorkflowTriggersPage component retained for back-compat imports.
       case 'spark_config_backup': sparkPage = <SparkConfigBackupPage />; break;
       // v5.x IA Insights architecture
       case 'spark_ia_insights_health': sparkPage = <SparkIAInsightsHealthPage />; break;

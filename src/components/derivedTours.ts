@@ -76,7 +76,7 @@ function describeItem(product: string, item: SubNavItem): string {
     oliver_templates: "Email, SMS, and document templates OLIVER sends automatically.",
     oliver_workers: "Your crew — availability, territories, skills, portal invitations.",
     oliver_crew_performance: "Per-worker scorecard — jobs completed, on-time %, repeat-customer rate.",
-    oliver_automations: "Event-driven rules — when X happens, do Y.",
+    oliver_automations: "Workflows: when something happens, the steps that follow run on their own.",
     oliver_addons: "Optional add-on services surfaced during checkout / booking.",
     oliver_portals_hub: "Customer + Crew portal domains, branding, custom domains.",
     oliver_workflow_settings: "Post-booking + reschedule + signup-form + notification policy.",

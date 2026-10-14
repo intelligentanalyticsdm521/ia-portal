@@ -249,11 +249,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_usage', displayName: 'Plan & Pricing', section: 'OLIVER', route: '/app/services/oliver_usage', description: 'OLIVER tier comparison + live plan total. See your current seats/jobs usage and switch tiers.' },
   { key: 'oliver_fees', displayName: 'Fees', section: 'OLIVER', route: '/app/services/oliver_fees', description: 'Full processing-fee breakdown by tier — Stripe portion, platform portion, and per-transaction caps.' },
   { key: 'oliver_client_experience', displayName: 'Client Experience', section: 'OLIVER', route: '/app/services/oliver_client_experience', description: 'Client Experience add-on — Essentials / Growth / Authority. Automations and retention tools.' },
-  // LOCKED 2026-05-26 r2 — Workflow & Automations is the new nav home for
-  // the Automations engine (Pro+ rule library + tenant message customization).
-  // Replaces the deprecated Client Experience add-on stub; routes to the
-  // re-implemented OliverAutomationsPage that talks to /automations/* API.
-  { key: 'oliver_automations', displayName: 'Workflow & Automations', section: 'OLIVER', route: '/app/services/oliver_automations', description: 'Pre-built automation rules (booking confirmations, job reminders, auto-invoicing, on-the-way SMS, auto-assign workers) + customizable message templates. Each rule shows whether your plan includes it.' },
+  // Process-flow phase 2 (2026-10-14): OLIVER -> Workflows, the flow list tagged "oliver" (OliverWorkflowsPage).
+  { key: 'oliver_automations', displayName: 'Workflows', section: 'OLIVER', route: '/app/services/oliver_automations', description: 'Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as SPARK Journeys. Start from a template or build one.' },
   { key: 'oliver_addons', displayName: 'Add-ons', section: 'OLIVER', route: '/app/services/oliver_addons', description: 'Stack-on subscriptions: SMS Essentials/Growth/Authority for operational notifications. Future: native mobile apps for each business.' },
   { key: 'oliver_portal_domains', displayName: 'Portals & Domains', section: 'OLIVER', route: '/app/services/oliver_portal_domains', description: 'Customer + crew portal URLs. Default subdomains (xxx.customer.ia-dm.com) free; bring your own domain when your plan includes it.' },
   // F-114 — Unified Customer & Crew portals hub (replaces 3 scattered surfaces).
@@ -309,7 +306,6 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_api_reference', displayName: 'API Reference', section: 'LUMEN', route: '/app/services/spark_api_reference', description: 'Self-service API reference: all SPARK endpoints grouped by feature with example bodies, method colors, tier requirements, and copy buttons.' },
   { key: 'spark_engine_docs', displayName: 'IA Insights Engine Docs', section: 'LUMEN', route: '/app/services/spark_engine_docs', description: 'Per-report documentation for ARION/SPARK/OLIVER trend engines: business question, score inputs, weights, data sources, and industry benchmarks.' },
   { key: 'spark_smoke_test', displayName: 'Business Smoke Test', section: 'LUMEN', route: '/app/services/spark_smoke_test', description: '24-test read-only smoke test of every major SPARK + IA Insights endpoint. Results persist per business in localStorage. Useful for manual-testing sessions and post-deploy verification.' },
-  { key: 'spark_automations', displayName: 'Automations', section: 'LUMEN', route: '/app/services/spark_automations', description: 'Welcome and re-engagement email sequences.' },
   // Unified Lead Inbox (2026-06-25) — single page with three tabs:
   // Lead Inbox, Suppressed Domains, Territories. `spark_lead_inbox` is the
   // canonical key; `spark_leads` is retained as a back-compat alias.
@@ -394,7 +390,6 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // new unified Workflows & Automations page.
   { key: 'spark_rules', displayName: 'Rules', section: 'LUMEN', route: '/app/services/spark_rules', description: 'Unified scoring + routing + auto-tag rules library. Replaces 3 separate pages.' },
   // Phase 3A merger — one page for Automations (triggers) + Rules.
-  { key: 'spark_workflows_automations', displayName: 'Automations', section: 'LUMEN', route: '/app/services/spark_workflows_automations', description: 'Single inventory for trigger-based automations + passive rules (scoring, routing, auto-tag). One New Workflow button opens the unified chooser modal.' },
   // F-CS.6 — admin surface for the lumen.spark_task rows referenced by
   // automation steps of kind `task_call`. Backs the F-CS.3 dropdown in
   // the IL Customize editor. Phase 1: create/rename/delete + read-only
@@ -434,7 +429,6 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"
   // placeholder (ServiceRouter redirects that old key here). Settings nav only.
   { key: 'argus_settings', displayName: 'ARGUS settings', section: 'ARGUS', route: '/app/services/argus_settings', description: 'Where you set up your team, the workflows that run for your business, and your ARGUS data plan.' },
-  { key: 'spark_workflow_triggers', displayName: 'Workflow Triggers', section: 'LUMEN', route: '/app/services/spark_workflow_triggers', description: 'Per-contact triggers (health tier change / lead score threshold / activity silence / tag added) that fire an action.' },
   { key: 'spark_config_backup', displayName: 'Configuration Backup', section: 'LUMEN', route: '/app/services/spark_config_backup', description: 'Export and import the tenant SPARK configuration (dashboards, reports, fields, rules, templates).' },
   // ── FORGE › HESTIA — non-profit case management (MS Moments is tenant #1) ──
   // Gated on the per-software key `forge_hestia`, not the `forge` line key.

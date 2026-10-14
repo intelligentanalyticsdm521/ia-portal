@@ -223,3 +223,19 @@ export function stepsShown<T extends { id: string }>(steps: T[], ctx: Visibility
 export function myBrandLockedOnRail(arionLocked: boolean | null, sparkLocked: boolean | null): boolean {
   return arionLocked === true && sparkLocked === true;
 }
+
+/**
+ * Is a group's list of rows drawn? A group marked `collapsible: false` always
+ * is: it has no header to open it with, so hiding it hid its rows for good
+ * (ARGUS -> Workflows vanished while an Agents page was open, dev click
+ * 14 Oct 22:55Z). Collapsible groups follow the one open section (products
+ * with section ids) or the expanded set.
+ */
+export function groupIsExpanded(
+  group: { collapsible?: boolean; sectionId?: string },
+  state: { hasSectionIds: boolean; activeSection: string | null; expanded: Set<number>; index: number },
+): boolean {
+  if (!group.collapsible) return true;
+  if (state.hasSectionIds && group.sectionId) return state.activeSection === group.sectionId;
+  return state.expanded.has(state.index);
+}

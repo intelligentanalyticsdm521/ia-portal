@@ -474,8 +474,8 @@ export const OLIVER_QUICK_TOUR: TourDef = {
     },
     // ── Workflow & Automations ─────────────────────────────────────────────
     {
-      title: "Workflow — Automations",
-      body: "Pre-built rules: booking confirmations, on-the-way SMS, auto-invoice on completion, auto-assign workers.",
+      title: "Workflow — Workflows",
+      body: "Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid. Start one from a template.",
       targetSelector: "a[href='/app/services/oliver_automations']",
       placement: "right",
     },
@@ -618,14 +618,8 @@ export const SPARK_QUICK_TOUR: TourDef = {
       placement: "right",
     },
     {
-      title: "Journeys & Automations — Automations",
-      body: "Unified library of triggers + rules + automations. One 'New workflow' button opens a chooser. JSON-free builders — pick an action, the right fields appear.",
-      targetSelector: "a[href='/app/services/spark_workflows_automations']",
-      placement: "right",
-    },
-    {
       title: "Journeys & Automations — Journeys",
-      body: "Multi-step visual journey builder. Branch on contact properties for personalized paths.",
+      body: "Journeys run steps for each person on their own: emails, waits, splits on what they opened, tags and calls. Start one from a template (welcome, nudge quiet contacts, win back, birthday) or from scratch.",
       targetSelector: "a[href='/app/services/spark_journey_builder']",
       placement: "right",
     },

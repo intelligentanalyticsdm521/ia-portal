@@ -160,8 +160,9 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // ── Workflow & Automations ──────────────────────────────────────────────
   oliver_automations: {
+    title: "Workflows",
     body:
-      "\"When this happens, do that\" — reminders before a job, a thank-you after, a nudge on an unpaid invoice. Set up once and they run forever, which is how a small team behaves like a bigger one.",
+      "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. Start from a template or build one; it is the same builder as SPARK Journeys, and a journey with an OLIVER step can show here too.",
   },
   oliver_addons: {
     body:

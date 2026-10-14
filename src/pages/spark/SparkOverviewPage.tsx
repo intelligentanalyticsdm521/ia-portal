@@ -206,9 +206,9 @@ export function SparkOverviewPage() {
           {
             id: "spark_automations",
             icon: ZapIcon,
-            title: "Set up a welcome automation",
-            body: "Send a welcome email the moment someone signs up — set it once, it runs forever.",
-            cta: { label: "Open automations", to: "/app/services/spark_automations" },
+            title: "Start a welcome journey",
+            body: "Send a welcome email the moment someone signs up: Journeys, Start from a template, Welcome new contacts.",
+            cta: { label: "Open Journeys", to: "/app/services/spark_journey_builder" },
             // FIX B3 (2026-06-22) — was hardcoded `show: true`. growth
             // velocity already returns active_automations as part of
             // /api/v1/insights/growth-velocity (see GrowthVelocity type)

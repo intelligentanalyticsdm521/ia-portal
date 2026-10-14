@@ -231,9 +231,8 @@ describe("6. the in-page tier maps stay deleted", () => {
     assert.doesNotMatch(read("src/lib/oliverLocations.ts"), /MULTI_LOCATION_PLAN_LABEL/);
     const domains = read("src/pages/oliver/OliverPortalDomainsPage.tsx");
     assert.doesNotMatch(domains, /tierGate|Pro\+|Standard\+/);
-    const autos = read("src/pages/oliver/OliverAutomationsPage.tsx");
-    assert.match(autos, /const locked = rule\.in_plan === false;/, "every Pro rule read locked, even for a Pro business");
-    assert.doesNotMatch(autos, /required_tier === "pro"|Pro\+/);
+    // OLIVER Automations (the rule switches) was deleted 2026-10-14; OLIVER ->
+    // Workflows is the flow list, whose locks come from GET /me/flows/catalog.
     const steps = read("src/lib/onboardingRunner/oliverSteps.ts");
     assert.doesNotMatch(steps, /tier === "pro" \|\| tier === "business"/);
   });
