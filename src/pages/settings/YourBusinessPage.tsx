@@ -58,6 +58,7 @@ import {
   describeValue,
   saveRefusalWords,
   PAIR_SEPARATOR,
+  timeZoneChoices,
   type BusinessProfileDraft,
   type CatalogueOption,
 } from '../../lib/businessProfileForm';
@@ -536,6 +537,16 @@ export function YourBusinessPage() {
       <Question n={11} title="Which languages do you serve customers in?" drives="Replies and pages are written in a language the customer reads.">
         <Field label="Languages, separated by commas">
           <input className={input} value={draft.languages} onChange={(e) => set({ languages: e.target.value })} placeholder="en, es" />
+        </Field>
+      </Question>
+
+      {/* 12 - process-flow phase 1: journeys send and wait in this time zone. */}
+      <Question n={12} title="What time zone is your business in?" drives="Journeys send, wait and schedule calls by this clock (for example, Tuesday at 9:00 AM)." ids={['timeZone']}>
+        <Field label={FIELD_LABELS.timeZone} hint="Until you pick one, journeys use the platform's default time zone (Central time).">
+          <select className={input} value={draft.timeZone} onChange={(e) => set({ timeZone: e.target.value })} data-time-zone-select>
+            <option value="">Not set</option>
+            {timeZoneChoices(draft.timeZone).map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+          </select>
         </Field>
       </Question>
 

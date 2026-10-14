@@ -849,6 +849,8 @@ export interface BusinessProfileFields {
   responsePromiseText: string | null;
   escalation: { name?: string; phone?: string; email?: string; when?: string } | null;
   languages: string[] | null;
+  /** The business's IANA time zone ("America/Chicago"). NULL = not set; the journey engine then uses the platform default. */
+  timeZone?: string | null;
   // ── What your team knows (contract ARGUS employees phase 1 §E.2). NULL = not
   // set. The jobs read only what is SAVED here; a starter or a prefill is a
   // suggestion until the owner presses Save.

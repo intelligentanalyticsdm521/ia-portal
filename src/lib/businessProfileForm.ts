@@ -17,6 +17,7 @@
  */
 
 import type { BusinessProfileFields } from './platformApi';
+import { timeZoneOptions } from './chatWorkflows';
 
 /** The form's own shape: strings, because that is what inputs hold. */
 export interface BusinessProfileDraft {
@@ -54,6 +55,8 @@ export interface BusinessProfileDraft {
   escalationEmail: string;
   escalationWhen: string;
   languages: string;
+  /** The business's time zone ("America/Chicago"); '' = not set. Journeys send and wait in it. */
+  timeZone: string;
   // ── What your team knows (ARGUS employees phase 1 §E.2): one per line.
   /** "10% off a yearly plan — for new customers" (the part after " — " is the note). */
   offersAllowedText: string;
@@ -76,6 +79,7 @@ export const EMPTY_DRAFT: BusinessProfileDraft = {
   rulesPlainText: '', responsePromiseMinutes: '', responsePromiseText: '',
   escalationName: '', escalationPhone: '', escalationEmail: '', escalationWhen: '',
   languages: '',
+  timeZone: '',
   offersAllowedText: '', proofAllowedText: '', namesNeverMentionText: '',
   namesYouMayMentionText: '', competitorsText: '', customerWordsText: '',
 };
@@ -182,6 +186,7 @@ export function toDraft(profile: BusinessProfileFields | null): BusinessProfileD
     escalationEmail: str(esc.email),
     escalationWhen: str(esc.when),
     languages: list(profile.languages),
+    timeZone: str(profile.timeZone),
     offersAllowedText: offersText(profile.offersAllowed),
     proofAllowedText: proofText(profile.proofAllowed),
     namesNeverMentionText: lines(profile.namesNeverMention),
@@ -254,6 +259,7 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
     responsePromiseText: text(draft.responsePromiseText),
     escalation: Object.keys(escalation).length ? escalation : null,
     languages: parseList(draft.languages).length ? parseList(draft.languages) : null,
+    timeZone: text(draft.timeZone),
     offersAllowed: listOrNull(parseLines(draft.offersAllowedText).map((l) => {
       const { head, tail } = splitPair(l);
       return tail ? { words: head, note: tail } : { words: head };
@@ -358,6 +364,7 @@ export const FIELD_LABELS: Record<string, string> = {
   responsePromiseText: 'Your response promise',
   escalation: 'Who to call when something is wrong',
   languages: 'Languages you serve',
+  timeZone: 'Time zone',
   offersAllowed: 'Offers you allow',
   proofAllowed: 'Proof you allow',
   namesNeverMention: 'Names never to mention',
@@ -410,4 +417,14 @@ export function describeValue(v: unknown): string {
     return entries.map(([k, val]) => `${k.replace(/_/g, ' ')}: ${Array.isArray(val) ? val.join('/') : String(val)}`).join('; ');
   }
   return String(v);
+}
+
+/**
+ * The time zones the Time zone select offers: the browser's own list
+ * (Intl.supportedValuesOf, through chatWorkflows.timeZoneOptions), with the
+ * saved one kept even when this browser does not list it.
+ */
+export function timeZoneChoices(current: string): string[] {
+  const all = timeZoneOptions();
+  return current && !all.includes(current) ? [current, ...all] : all;
 }

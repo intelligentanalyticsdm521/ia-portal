@@ -1,0 +1,173 @@
+// Process-flow phase 1 (2026-10-14), the Portal screens. Source-pinned where a
+// screen is React (the runner imports pure modules only); executed where the
+// decision is pure (the time zone in the business profile form).
+//
+//   SPARK -> Journeys & Automations -> Journeys: the new flows (tag spark) with
+//     New journey, above a "Legacy journeys" section that still opens the old
+//     editor.
+//   ARGUS -> Workflows -> All: every flow, no tag filter, the same builder.
+//   SPARK -> Sales -> Call list: a menu row after Lead Inbox, a catalog page,
+//     a router case, a page guide.
+//   Settings -> Your business: a Time zone select saved by the profile PUT.
+//   The builder reads its steps from GET /me/flows/catalog, never a list of
+//   its own; a locked step cannot be added; no JSON on screen.
+//
+// MUTATIONS RUN (edit -> npm test -> restore):
+//   P1 move the Call list row above Lead Inbox in SubNav    -> "after Lead Inbox" RED
+//   P2 give ARGUS's FlowsList a tag="spark"                 -> "every flow" RED
+//   P3 drop `lock.locked` from the palette button's disabled -> "a locked step cannot be added" RED
+//   P4 drop timeZone from toFields                           -> "the time zone saves" RED
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { stripComments, screenWords } from "./helpers/screenWords.mjs";
+import { SERVICE_CATALOG } from "../src/config/serviceCatalog.ts";
+import { toDraft, toFields, changedFields, EMPTY_DRAFT, FIELD_LABELS, timeZoneChoices } from "../src/lib/businessProfileForm.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+
+const nav = read("src/components/SubNav.tsx");
+const router = read("src/pages/ServiceRouter.tsx");
+const journeys = read("src/pages/spark/SparkJourneyBuilderPage.tsx");
+const argus = read("src/pages/argus/ArgusWorkflowsPage.tsx");
+const builder = read("src/components/flows/FlowBuilderModal.tsx");
+const list = read("src/components/flows/FlowsList.tsx");
+const callPage = read("src/pages/spark/SparkCallListPage.tsx");
+const api = read("src/lib/flowsApi.ts");
+const profilePage = read("src/pages/settings/YourBusinessPage.tsx");
+const guide = read("src/journeys/content/sparkPages.ts");
+const tick = (s) => stripComments(s);
+
+test("SPARK -> Sales -> Call list sits right after Lead Inbox (P1)", () => {
+  const code = tick(nav);
+  const inbox = code.indexOf('{ key: "spark_lead_inbox"');
+  const calls = code.indexOf('{ key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" }');
+  const conv = code.indexOf('{ key: "spark_conversations"');
+  assert.ok(inbox > 0 && calls > inbox && calls < conv, `Lead Inbox ${inbox}, Call list ${calls}, Conversations ${conv}`);
+  assert.match(code, /path\.includes\("\/spark_call_list"\)[^\n]*return "spark_sales"/, "opening the page expands Sales");
+});
+
+test("the Call list is a catalog page with a router case and a page guide", () => {
+  const row = SERVICE_CATALOG.find((s) => s.key === "spark_call_list");
+  assert.ok(row, "serviceCatalog row");
+  assert.equal(row.route, "/app/services/spark_call_list");
+  assert.equal(row.section, "LUMEN");
+  assert.match(router, /case 'spark_call_list': sparkPage = <SparkCallListPage \/>; break;/);
+  assert.match(router, /const SparkCallListPage = lazyNamed\(\(\) => import\('\.\/spark\/SparkCallListPage'\), 'SparkCallListPage'\);/);
+  assert.match(guide, /spark_call_list: \{/);
+});
+
+test("the Call list page reads the open calls and posts the outcome the contract names", () => {
+  assert.match(callPage, /get<.+>\("\/api\/v1\/call-tasks\?status=open"\)/);
+  assert.match(callPage, /post<.+>\(`\/api\/v1\/call-tasks\/\$\{t\.task_id\}\/outcome`, \{ outcome \}\)/);
+  assert.match(callPage, /sortCallTasks\(/);
+  assert.match(callPage, /CALL_OUTCOMES\.map/);
+});
+
+test("Journeys: the new flows tagged spark with New journey, ABOVE the legacy journeys, which keep the old editor", () => {
+  const code = tick(journeys);
+  const flows = code.indexOf('<FlowsList tag="spark" newTags={["spark"]}');
+  const legacy = code.indexOf("data-legacy-journeys");
+  assert.ok(flows > 0 && legacy > flows, "new flows first, then Legacy journeys");
+  assert.match(code, />Legacy journeys</);
+  assert.match(code, /<JourneyFlowModal/);
+  assert.match(code, /get<\{ data: Automation\[\] \}>\("\/api\/v1\/automations"\)/);
+  assert.equal(/post<[^>]*>\("\/api\/v1\/automations"/.test(code), false, "new journeys are made on the new engine only");
+});
+
+test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P2)", () => {
+  const code = tick(argus);
+  const m = /<FlowsList([^>]*)\/>/.exec(code);
+  assert.ok(m, "FlowsList on the page");
+  assert.equal(/\btag=/.test(m[1]), false, "no tag filter");
+  assert.equal(/newTags=/.test(m[1]), false);
+  assert.match(code, /\{tab === "all" && \(\s*<FlowsList/);
+  assert.match(list, /<FlowBuilderModal /);
+});
+
+test("the builder's steps come from the catalog route, never a list in the file", () => {
+  const code = tick(builder);
+  assert.match(code, /flows\.catalog\(\)/);
+  assert.equal(/["'`]spark\.(send|add|remove|split|update|rescore|create|set)_[a-z_]+["'`]/.test(code), false, "no SPARK step key written in the builder");
+  assert.equal(/JSON\.stringify\(/.test(code), false, "nothing is shown as JSON");
+});
+
+test("a locked step cannot be added and says what the plan needs (P3)", () => {
+  const code = tick(builder);
+  assert.match(code, /disabled=\{busy \|\| lock\.locked\} onClick=\{\(\) => onPick\(s\)\}/);
+  assert.match(code, /if \(stepLock\(step\)\.locked\) return;/, "addStep refuses a locked step too");
+  assert.match(code, /\{lock\.words\}/);
+});
+
+test("Check validates on the server, Switch on activates and lists the refusals, Pause pauses", () => {
+  const code = tick(builder);
+  assert.match(code, /await flows\.validate\(flow\.flow_id\)/);
+  assert.match(code, /await flows\.activate\(flow\.flow_id\)/);
+  assert.match(code, /errorsFromBody\(err\.body\)/);
+  assert.match(code, /await flows\.pause\(flow\.flow_id\)/);
+  assert.match(code, /flows\.save\(flow\.flow_id, \{ name: [^}]+tags, definition: def, approval_required: approvalRequired, reentry \}\)/);
+});
+
+test("the time zone is named on the start card's form and the wait forms", () => {
+  assert.match(builder, /Times are in your business time zone, \$\{timeZone\}\./);
+  assert.match(builder, /getBusinessProfile\(await flows\.params\(\)\)\)\.profile\?\.timeZone/);
+});
+
+test("the client calls exactly the contract's paths", () => {
+  for (const p of [
+    "`/me/flows${tag ? `?tag=${encodeURIComponent(tag)}` : \"\"}`",
+    '"/me/flows", { method: "POST"',
+    "`/me/flows/${encodeURIComponent(flowId)}/validate`",
+    "`/me/flows/${encodeURIComponent(flowId)}/activate`",
+    "`/me/flows/${encodeURIComponent(flowId)}/pause`",
+    "`/me/flows/${encodeURIComponent(flowId)}/enroll`, { method: \"POST\", body: { person_keys: personKeys } }",
+    "`/me/flows/${encodeURIComponent(flowId)}/runs?${q.toString()}`",
+    "`/me/flows/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}/retry`",
+    '"/me/flows/catalog"',
+    "`/me/flows/${encodeURIComponent(flowId)}/approvals`",
+    "`/me/flows/${encodeURIComponent(flowId)}/approvals/${encodeURIComponent(approvalId)}/${decision}`",
+  ]) assert.ok(api.includes(p), `flowsApi calls ${p}`);
+  assert.match(api, /"x-tenant-key": params\.tenantId/);
+});
+
+test("the words on these screens: no account-record word, no JSON, no machine names", () => {
+  const words = [builder, list, journeys, callPage].flatMap((s) => screenWords(s)).join(" | ");
+  for (const bad of [/\btenant\b/i, /\bJSON\b/, /\bpayload\b/i, /\bstep_key\b/, /\bnode_id\b/, /\bflow_run\b/, /\bundefined\b/]) {
+    assert.equal(bad.test(words), false, `${bad} on screen`);
+  }
+  assert.equal(/enquir|colour|optimis/i.test(words), false, "American spelling");
+});
+
+test("no color is written outside productTheme in the new files", () => {
+  for (const [name, src] of [["builder", builder], ["list", list], ["call page", callPage], ["look", read("src/components/flows/flowLook.ts")]]) {
+    assert.equal(/#[0-9a-fA-F]{6}\b/.test(tick(src)), false, `${name} has a hex color`);
+  }
+});
+
+// -- Settings -> Your business: the time zone (executed) ------------------------
+
+const PROFILE = { industry: "Gutters", languages: ["en"], timeZone: "America/Denver" };
+
+test("the time zone loads, saves when changed, clears to null, and is labelled (P4)", () => {
+  const d = toDraft(PROFILE);
+  assert.equal(d.timeZone, "America/Denver");
+  assert.deepEqual(changedFields(PROFILE, d), {}, "loaded and untouched: nothing to save");
+  assert.deepEqual(changedFields(PROFILE, { ...d, timeZone: "America/New_York" }), { timeZone: "America/New_York" });
+  assert.deepEqual(changedFields(PROFILE, { ...d, timeZone: "" }), { timeZone: null });
+  assert.equal(toFields(EMPTY_DRAFT).timeZone, null);
+  assert.equal(EMPTY_DRAFT.timeZone, "");
+  assert.deepEqual(changedFields({ industry: "Gutters", languages: ["en"] }, toDraft({ industry: "Gutters", languages: ["en"] })), {}, "a server that has no time zone yet sees no change");
+  assert.equal(FIELD_LABELS.timeZone, "Time zone");
+});
+
+test("the select offers the browser's zones and keeps a saved one this browser does not list", () => {
+  const all = timeZoneChoices("");
+  assert.ok(all.includes("America/Chicago"));
+  assert.equal(timeZoneChoices("Mars/Olympus_Mons")[0], "Mars/Olympus_Mons");
+  assert.match(profilePage, /data-time-zone-select/);
+  assert.match(profilePage, /set\(\{ timeZone: e\.target\.value \}\)/);
+  assert.match(profilePage, /timeZoneChoices\(draft\.timeZone\)/);
+});
