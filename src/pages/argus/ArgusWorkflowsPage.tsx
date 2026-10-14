@@ -50,6 +50,8 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { ChatWorkflowSteps } from "../../components/spark/ChatWorkflowTree";
 import { OnboardingObservePanel } from "../../components/argus/OnboardingObservePanel";
+// Process-flow phase 1 (2026-10-14): every flow on the one engine, any tag.
+import { FlowsList } from "../../components/flows/FlowsList";
 import {
   ADD_TO_CHAT_LABEL, ADD_TO_CHAT_WORDS, CHAT_WF, LEAD_SOURCES_ROUTE, NO_SPARK_WORDS,
   buildDisplayTree, enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
@@ -318,6 +320,11 @@ export function ArgusWorkflowsPage() {
         <div className="mb-3 rounded-lg bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200">
           {loadFailedWords([loadError])}
         </div>
+      )}
+
+      {tab === "all" && (
+        <FlowsList title="Journeys and workflows" noun="workflow" eyebrow="ARGUS · Workflow"
+          emptyWords="No journeys or workflows yet. A journey made in SPARK, Journeys & Automations, Journeys shows here too." />
       )}
 
       {!loading && tab === "all" && (
