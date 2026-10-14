@@ -16,6 +16,13 @@ import {
 import { PRODUCT_COLORS, IA_ACCENT } from "../src/config/productTheme.ts";
 
 const LUMEN = path.resolve(process.cwd(), "..", "LUMEN-API-septa", "src", "lib", "automationRuntime.js");
+// The step cases read their settings in three files since LUMEN a9e5bc9: the
+// runtime, the journey email sender and the contact writers. Join them.
+const LUMEN_LIB = path.dirname(LUMEN);
+const LUMEN_STEP_FILES = ["automationRuntime.js", "journeyEmail.js", "contactWriters.js"].map((f) => path.join(LUMEN_LIB, f));
+function readStepSources() {
+  return LUMEN_STEP_FILES.filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join(String.fromCharCode(10));
+}
 
 function frozenList(src, name) {
   const m = src.match(new RegExp("const " + name + " = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\)"));
@@ -44,7 +51,7 @@ test("the engine's executable list is the catalog plus the aliases the catalog r
 });
 
 test("each field key is one the engine's case for that step reads", { skip: !existsSync(LUMEN) && `LUMEN not found at ${LUMEN}` }, () => {
-  const src = readFileSync(LUMEN, "utf8");
+  const src = readStepSources();
   for (const e of STEP_CATALOG) {
     for (const f of e.fields) {
       const leaf = f.key.split(".").pop();
