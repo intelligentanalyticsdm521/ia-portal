@@ -20,6 +20,7 @@ import {
 } from "../../lib/flowDefinition";
 import { FlowBuilderModal } from "./FlowBuilderModal";
 import { tagName } from "./FlowsList";
+import { TONE } from "../../config/productTheme";
 
 function when(iso: string | null): string {
   if (!iso) return "";
@@ -87,14 +88,14 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
   return (
     <section className="mb-4" data-flows-needs-you>
       <h2 className="mb-2 text-sm font-semibold text-slate-900">From your journeys and workflows</h2>
-      {notice && <div role="status" className="mb-2 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200">{notice}</div>}
-      {error && <div role="alert" className="mb-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200">{error}</div>}
-      {failedWords(failed) && <div role="alert" className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{failedWords(failed)}</div>}
+      {notice && <div role="status" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.ok.box} ${TONE.ok.ring}`}>{notice}</div>}
+      {error && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.bad.box} ${TONE.bad.ring}`}>{error}</div>}
+      {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {items === null && <p className="text-xs text-slate-500">Loading...</p>}
       {items && items.length === 0 && !error && <p className="text-xs text-slate-500">Nothing from your journeys or workflows needs you right now.</p>}
       <div className="space-y-2">
         {items?.map((it) => it.kind === "approval" ? (
-          <div key={`a${it.approval_id}`} className="rounded-xl bg-white p-3 ring-1 ring-amber-200" data-flow-needs="approval">
+          <div key={`a${it.approval_id}`} className={`rounded-xl bg-white p-3 ring-1 ${TONE.warn.ring}`} data-flow-needs="approval">
             <div className="text-sm font-semibold text-slate-900">Emails for {it.send_day} are waiting for you ({it.held_runs} {it.held_runs === 1 ? "person" : "people"})</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name} · {it.flow.tags.map(tagName).join(", ")}</div>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -145,8 +146,8 @@ export function FlowsHistory() {
   return (
     <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-slate-200" data-flows-history>
       <h2 className="mb-2 text-sm font-semibold text-slate-900">Journeys and workflows</h2>
-      {error && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-xs text-rose-700"><span>{error}</span><button type="button" onClick={() => void load()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button></div>}
-      {failedWords(failed) && <div role="alert" className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">{failedWords(failed)}</div>}
+      {error && <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${TONE.bad.text}`}><span>{error}</span><button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button></div>}
+      {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
       {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">Nobody has gone through a journey or workflow yet.</p>}
       {rows.length > 0 && (
@@ -163,7 +164,7 @@ export function FlowsHistory() {
                     <span className="text-slate-500"> in {r.flow.name}</span>
                   </button>
                   <span className="flex items-center gap-2 text-[11px] text-slate-500">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? "bg-rose-100 text-rose-800" : r.status === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? TONE.bad.pill : r.status === "done" ? TONE.ok.pill : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
                     {when(r.ended_at || r.entered_at)}
                   </span>
                 </div>

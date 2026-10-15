@@ -13,7 +13,7 @@ import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { emptyDefinition, templatesFor, valueWords, type FlowTemplate } from "../../lib/flowDefinition";
 import type { FlowSummary } from "../../lib/flowsApi";
-import { productColor } from "../../config/productTheme";
+import { productColor, TONE } from "../../config/productTheme";
 import type { IadmModalProduct } from "../IadmModal";
 import { FlowBuilderModal } from "./FlowBuilderModal";
 
@@ -118,7 +118,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
             </div>
             <button type="button" onClick={() => setPicking(false)} aria-label="Close" title="Close" className="text-slate-500 hover:text-slate-800"><X className="h-4 w-4" /></button>
           </div>
-          {templateError && <div role="alert" className="mt-2 text-xs text-rose-700">{templateError}</div>}
+          {templateError && <div role="alert" className={`mt-2 text-xs ${TONE.bad.text}`}>{templateError}</div>}
           {!templateRows && !templateError && <div className="mt-2 text-xs text-slate-500">Loading...</div>}
           {templateRows && templateRows.length === 0 && <div className="mt-2 text-xs text-slate-500">No templates here yet.</div>}
           {templateRows && templateRows.length > 0 && (
@@ -132,7 +132,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
                       {t.description && <div className="text-xs text-slate-600">{t.description}</div>}
                       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]">
                         {t.tags.map((x) => <span key={x} className="rounded px-1 font-bold uppercase ring-1 ring-slate-300">{tagName(x)}</span>)}
-                        {locked && <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Lock className="h-3 w-3" />Needs {t.needs || "a higher plan"}</span>}
+                        {locked && <span className={`inline-flex items-center gap-1 font-semibold ${TONE.warn.text}`} data-template-needs><Lock className="h-3 w-3" />Needs {t.needs || "a higher plan"}</span>}
                       </div>
                     </div>
                     <button type="button" disabled={locked || templateBusy !== null} onClick={() => void startFromTemplate(t)} className="spark-btn spark-btn-secondary spark-btn-sm"
@@ -157,13 +157,13 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
             <button type="button" onClick={() => void create()} disabled={!newName.trim()} className="spark-btn spark-btn-accent spark-btn-sm">Create</button>
             <button type="button" onClick={() => { setCreating(false); setNewName(""); setCreateError(null); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
           </div>
-          {createError && <div role="alert" className="mt-2 text-xs text-rose-700">{createError}</div>}
+          {createError && <div role="alert" className={`mt-2 text-xs ${TONE.bad.text}`}>{createError}</div>}
         </div>
       )}
       {error && (
-        <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200">
+        <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 rounded px-3 py-2 text-xs ring-1 ${TONE.bad.box} ${TONE.bad.ring}`}>
           <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => void load()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button>
+          <button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button>
         </div>
       )}
       {loading ? (
@@ -186,7 +186,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
                   {f.published_version != null && <span>· version {f.published_version}</span>}
                 </div>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${f.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${f.status === "active" ? TONE.ok.pill : TONE.warn.pill}`}>
                 {f.status === "active" ? "Active" : "Paused"}
               </span>
               <ChevronRight className="h-4 w-4 text-slate-400" />

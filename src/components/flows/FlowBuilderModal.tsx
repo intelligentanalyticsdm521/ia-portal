@@ -41,6 +41,7 @@ import {
 } from "../../lib/flowDefinition";
 import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
+import { TONE } from "../../config/productTheme";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 type Panel =
@@ -321,12 +322,12 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     <span className="inline-flex items-center gap-2">
       <span className="truncate">{name || flow?.name || "Workflow"}</span>
       {flow && (
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isActive ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`} data-flow-state={isActive ? "active" : "paused"}>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isActive ? TONE.ok.pill : TONE.warn.pill}`} data-flow-state={isActive ? "active" : "paused"}>
           {isActive ? "Active" : "Paused"}
         </span>
       )}
       {dirty && <span className="text-[11px] font-normal text-slate-500">Not saved yet</span>}
-      {!dirty && draftDiffers && <span className="text-[11px] font-normal text-amber-700">Draft changes not applied</span>}
+      {!dirty && draftDiffers && <span className={`text-[11px] font-normal ${TONE.warn.text}`}>Draft changes not applied</span>}
     </span>
   );
 
@@ -429,18 +430,18 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
         {banner && (
           <div role={banner.kind === "error" ? "alert" : "status"}
-            className={`flex items-start gap-2 border-b px-4 py-2 text-sm ${banner.kind === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+            className={`flex items-start gap-2 border-b px-4 py-2 text-sm ${banner.kind === "error" ? `${TONE.bad.box} ${TONE.bad.border}` : `${TONE.ok.box} ${TONE.ok.border}`}`}>
             <span className="flex-1">{banner.text}</span>
             <button type="button" aria-label="Dismiss" title="Dismiss" onClick={() => setBanner(null)} className="text-current opacity-60 hover:opacity-100"><X className="h-4 w-4" /></button>
           </div>
         )}
-        {catalogError && <div role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{catalogError}</div>}
-        {lookupError && <div role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900" data-flow-lookup-error>{lookupError}</div>}
+        {catalogError && <div role="alert" className={`border-b px-4 py-2 text-sm ${TONE.bad.box} ${TONE.bad.border}`}>{catalogError}</div>}
+        {lookupError && <div role="alert" className={`border-b px-4 py-2 text-xs ${TONE.warn.box} ${TONE.warn.border}`} data-flow-lookup-error>{lookupError}</div>}
         {tagOffer && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-900" data-flow-tag-offer={tagOffer}>
+          <div className={`flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm ${TONE.info.box} ${TONE.info.border}`} data-flow-tag-offer={tagOffer}>
             <span className="flex-1">Also show this under {connectorOf(catalog, tagOffer)?.display_name || valueWords(tagOffer)} Workflows?</span>
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={() => { setTags([...tags, tagOffer]); setDirty(true); setTagOffer(null); }}>Yes, show it there</button>
-            <button type="button" className="text-xs text-sky-800 underline" onClick={() => setTagOffer(null)}>No</button>
+            <button type="button" className={`text-xs underline ${TONE.info.text}`} onClick={() => setTagOffer(null)}>No</button>
           </div>
         )}
         {check && check.lines.length > 0 && (
@@ -450,7 +451,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               {check.lines.map((l, i) => (
                 <li key={i}>
                   <button type="button" disabled={!l.nodeId} onClick={() => l.nodeId && setPanel(l.nodeId === "start" ? { kind: "start" } : { kind: "step", id: l.nodeId })}
-                    className={`inline-flex items-start gap-1.5 text-left text-xs ${l.level === "error" ? "text-rose-700" : "text-amber-800"} ${l.nodeId ? "hover:underline" : ""}`}>
+                    className={`inline-flex items-start gap-1.5 text-left text-xs ${l.level === "error" ? TONE.bad.text : TONE.warn.strong} ${l.nodeId ? "hover:underline" : ""}`}>
                     {l.level === "error" ? <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />}
                     {l.text}
                   </button>
@@ -472,13 +473,13 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     {firstNode && <path d={edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).d} fill="none" className="stroke-slate-400" strokeWidth={1.5} />}
                     {shaped.map(({ e, shape }, i) => (
                       <path key={i} d={shape.d} fill="none" strokeWidth={1.5} strokeDasharray={e.back ? "6 5" : undefined}
-                        className={e.label === "next" ? "stroke-slate-400" : e.slot === 0 ? "stroke-emerald-500" : "stroke-sky-500"} />
+                        className={e.label === "next" ? "stroke-slate-400" : e.slot === 0 ? TONE.ok.line : TONE.info.line} />
                     ))}
                   </svg>
 
                   {/* Start card */}
                   <button type="button" onClick={() => setPanel({ kind: "start" })} data-flow-start={def.start.step_key}
-                    className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-dashed bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? "border-rose-400" : "border-slate-400"}`}
+                    className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-dashed bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? TONE.bad.focusBorder : "border-slate-400"}`}
                     style={{ left: startCard.x, top: startCard.y, width: NODE_W, height: NODE_H }}>
                     {(() => {
                       const Icon = stepIcon(def.start.step_key, "start");
@@ -593,7 +594,7 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
   const Icon = stepIcon(node.step_key, step?.kind);
   const color = stepColor(step, catalog);
   const lock = step ? stepLock(step) : null;
-  const ring = problem === "error" ? "ring-2 ring-rose-400" : problem === "warning" ? "ring-2 ring-amber-400" : "";
+  const ring = problem === "error" ? `ring-2 ${TONE.bad.focus}` : problem === "warning" ? `ring-2 ${TONE.warn.focus}` : "";
   // A step another product owns carries that product's badge (an OLIVER task in a SPARK journey).
   const cross = step && step.connector_key !== homeTag && step.connector_key !== "global" && step.connector_key !== "custom"
     ? connectorOf(catalog, step.connector_key)?.display_name || null : null;
@@ -613,7 +614,7 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
               style={{ boxShadow: `inset 0 0 0 1.5px ${color || "currentColor"}` }}>{cross}</span>
           )}
         </span>
-        <span className={`block truncate text-xs ${lock?.locked ? "text-amber-700" : "text-slate-500"}`}>{lock?.locked ? lock.words : summary}</span>
+        <span className={`block truncate text-xs ${lock?.locked ? TONE.warn.text : "text-slate-500"}`}>{lock?.locked ? lock.words : summary}</span>
       </span>
     </button>
   );
@@ -670,7 +671,7 @@ function Palette({ catalog, onPick, onCancel, busy, where }: {
                     <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
                     <span className="block text-xs text-slate-500">{s.description}</span>
                     {lock.words && (
-                      <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>
+                      <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>
                         {lock.locked && <Lock className="h-3 w-3" />}{lock.words}
                       </span>
                     )}
@@ -706,7 +707,7 @@ function StartPanel({ def, startSteps, lookups, zoneWords, onChange, onClose }: 
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
                 <span className="block text-xs text-slate-500">{s.description}</span>
-                {lock.words && <span className={`mt-0.5 block text-[11px] font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.words}</span>}
+                {lock.words && <span className={`mt-0.5 block text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.words}</span>}
               </span>
             </button>
           );
@@ -737,7 +738,7 @@ function StepForm({ form, config, lookups, onChange }: {
         <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups}
           onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })} />
       ))}
-      {missing.length > 0 && <p className="text-[11px] text-amber-700">Still needed: {missing.join(", ")}.</p>}
+      {missing.length > 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Still needed: {missing.join(", ")}.</p>}
     </div>
   );
 }
@@ -843,7 +844,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />{step?.display_name || "Unknown step"}</span>} />
       {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
       {step && <p className="text-xs text-slate-500">{step.description}</p>}
-      {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? "text-amber-700" : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
+      {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
       {step && step.form.length > 0 && (
         <div className="border-t border-slate-200 pt-3">
           <StepForm form={step.form} config={node.config} lookups={lookups} onChange={onConfig} />
@@ -867,14 +868,14 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       )}
       <div className="border-t border-slate-200 pt-3">
         {!confirm ? (
-          <button type="button" onClick={() => setConfirm(true)} className="inline-flex items-center gap-1 rounded border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+          <button type="button" onClick={() => setConfirm(true)} className={`inline-flex items-center gap-1 rounded border bg-white px-3 py-1.5 text-xs font-semibold ${TONE.bad.strongBorder} ${TONE.bad.text} ${TONE.bad.hover}`}>
             <Trash2 className="h-3.5 w-3.5" /> Delete step
           </button>
         ) : (
-          <div className="space-y-2 rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">
+          <div className={`space-y-2 rounded border p-2 text-xs ${TONE.bad.box} ${TONE.bad.border}`}>
             <p>Delete this step? What came before it will lead to what came after it. Save to keep the change.</p>
             <div className="flex gap-2">
-              <button type="button" onClick={onDelete} className="rounded bg-rose-600 px-3 py-1 font-semibold text-white hover:bg-rose-700">Yes, delete</button>
+              <button type="button" onClick={onDelete} className={`rounded px-3 py-1 font-semibold ${TONE.bad.solid}`}>Yes, delete</button>
               <button type="button" onClick={() => setConfirm(false)} className="rounded border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:bg-slate-100">Keep it</button>
             </div>
           </div>
@@ -995,10 +996,10 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
           <option value="exited">Left early</option>
         </select>
       </label>
-      {notice && <div role="status" className="rounded bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800">{notice}</div>}
-      {error && <div role="alert" className="rounded bg-rose-50 px-2 py-1.5 text-xs text-rose-800">{error}</div>}
+      {notice && <div role="status" className={`rounded px-2 py-1.5 text-xs ${TONE.ok.box}`}>{notice}</div>}
+      {error && <div role="alert" className={`rounded px-2 py-1.5 text-xs ${TONE.bad.box}`}>{error}</div>}
       {approvals.filter((a) => a.status === "pending").map((a) => (
-        <div key={a.flow_approval_id} className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+        <div key={a.flow_approval_id} className={`rounded border p-2 text-xs ${TONE.warn.box} ${TONE.warn.border}`}>
           <div className="font-semibold">Emails for {a.send_day} are waiting for you ({a.held_runs} {a.held_runs === 1 ? "person" : "people"})</div>
           <div className="mt-1 flex gap-2">
             <button type="button" disabled={busy === a.flow_approval_id} onClick={() => void decide(a, "approve")} className="spark-btn spark-btn-accent spark-btn-sm">Send them</button>
@@ -1012,7 +1013,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
         <div key={r.flow_run_id} className="rounded border border-slate-200 p-2" data-flow-run={r.flow_run_id}>
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-sm font-semibold text-slate-900">{personWords(r)}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? "bg-rose-100 text-rose-800" : r.status === "done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? TONE.bad.pill : r.status === "done" ? TONE.ok.pill : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
           </div>
           <div className="text-[11px] text-slate-500">Entered {dateWords(r.entered_at)}{r.ended_at ? `, ended ${dateWords(r.ended_at)}` : ""}</div>
           {endReasonWords(r.end_reason) && <div className="text-[11px] text-slate-600">{endReasonWords(r.end_reason)}</div>}
@@ -1075,7 +1076,7 @@ function EnrollPanel({ flowId, lists, isActive, onClose }: {
   return (
     <div className="space-y-3 p-4" data-flow-enroll>
       <PanelHead title="Enroll people" onClose={onClose} />
-      {!isActive && <p className="text-xs text-amber-800">This journey is paused. People you add wait at the start until it is switched on.</p>}
+      {!isActive && <p className={`text-xs ${TONE.warn.strong}`}>This journey is paused. People you add wait at the start until it is switched on.</p>}
       <label className="block">
         <span className="spark-field-label">From the list</span>
         <select className="spark-field-select w-full" value={listId} onChange={(e) => setListId(e.target.value)}>
@@ -1101,7 +1102,7 @@ function EnrollPanel({ flowId, lists, isActive, onClose }: {
       <button type="button" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy || picked.size === 0} onClick={() => void enroll()}>
         <UserPlus className="h-3.5 w-3.5" /> Enroll {picked.size} {picked.size === 1 ? "person" : "people"}
       </button>
-      {words && <div role={words.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${words.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>{words.text}</div>}
+      {words && <div role={words.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${words.ok ? TONE.ok.box : TONE.bad.box}`}>{words.text}</div>}
       <p className="text-[11px] text-slate-500">Someone already in this journey is not added twice.</p>
     </div>
   );

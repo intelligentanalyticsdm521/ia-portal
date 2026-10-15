@@ -37,6 +37,7 @@ import { useFlowsApi } from "../../hooks/useFlows";
 import { FlowBuilderModal } from "../../components/flows/FlowBuilderModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { findWebhookStep, stepLock, webhookFlowDefinition } from "../../lib/flowDefinition";
+import { TONE } from "../../config/productTheme";
 
 interface Subscription {
   id: number;
@@ -359,7 +360,7 @@ export function SparkWebhooksPage() {
                 </div>
 
                 {flowError?.id === row.id && (
-                  <div role="alert" className="mx-3 mb-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-800">{flowError.text}</div>
+                  <div role="alert" className={`mx-3 mb-2 rounded border px-2 py-1 text-[11px] ${TONE.bad.box} ${TONE.bad.border}`}>{flowError.text}</div>
                 )}
                 <button type="button" onClick={() => toggleLog(row)} className="flex w-full items-center gap-1 border-t border-slate-100 px-3 py-2 text-left text-[11px] font-semibold text-slate-600 hover:bg-slate-50">
                   <ChevronRight className={`h-3 w-3 transition-transform ${logOpen ? "rotate-90" : ""}`} />
