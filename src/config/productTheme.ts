@@ -89,12 +89,3 @@ export const TONE = {
     line: "stroke-sky-500",
   },
 } as const;
-
-/** A switch that is on (the rule runs) and off. */
-export const SWITCH_TONE = { on: "bg-emerald-500", off: "bg-slate-300" } as const;
-
-/** The tab pills on an OLIVER page: the selected one in OLIVER's deep teal. */
-export const OLIVER_TAB = {
-  on: "border-oliver-teal bg-oliver-teal text-white",
-  off: "border-slate-300 bg-white text-slate-700",
-} as const;

@@ -172,14 +172,7 @@ export const FIELDOPS_NOBODY_ROW = Object.freeze({
   decide: { skip: { path: "/fieldops-agent/suggestions/f1/dismiss", reason: "optional" } },
 });
 
-/* ── oliver GET /automations/runs?rule_key= (routes/automations.js:343-355; statuses lib/automationDispatcher.js:829-859) ── */
-export const RULE_RUNS = Object.freeze([
-  { run_id: 3, rule_key: "review_request_after_job", status: "skipped", skip_reason: "tier_gate(rule=pro, tenant=standard)", error_message: null, fired_at: "2026-10-08T10:00:00Z" },
-  { run_id: 2, rule_key: "review_request_after_job", status: "failed", skip_reason: null, error_message: "x", fired_at: "2026-10-07T10:00:00Z" },
-  { run_id: 1, rule_key: "review_request_after_job", status: "success", skip_reason: null, error_message: null, fired_at: "2026-10-01T10:00:00Z" },
-]);
-
-/** oliver PATCH /automations/rules/:key below the rule's tier (routes/automations.js:160-166), as oliverApi throws it. */
+/** A refused switch (403 with its sentence), as the API client throws it. The rule routes it was copied from (oliver PATCH /automations/rules/:key) were deleted in flow phase 3; the review ask now switches its flow through platform-api. */
 export function tierNotMetError() {
   const e = new Error(`OLIVER API 403: {"error":"tier_not_met","message":"Automation rule 'review_request_after_job' requires pro tier or higher."}`);
   e.status = 403;

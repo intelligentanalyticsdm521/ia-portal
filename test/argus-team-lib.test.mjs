@@ -626,33 +626,36 @@ const settings = {
 test("a door reads the home the switch already has", () => {
   assert.deepEqual(doorReads({ kind: "oliver_agent", section: "qtc" }), ["/agents/settings"]);
   assert.deepEqual(doorReads({ kind: "oliver_rule", rule_key: "review_request_after_job" }),
-    ["/automations/rules/review_request_after_job", "/automations/runs?rule_key=review_request_after_job&limit=20"]);
-  const q = doorState({ kind: "oliver_agent", section: "qtc" }, settings, null, null);
+    ["/me/flows/by-source?source_ref=setting%3Aoliver_rule%3Areview_request_after_job"], "the review ask is a flow its setting owns (flow phase 3)");
+  const q = doorState({ kind: "oliver_agent", section: "qtc" }, settings, null);
   assert.equal(q.enabled, true);
   assert.equal(q.paused, true);
   assert.deepEqual(q.knobs.map((k) => k.label), ["Chase a quote after", "Remind about an unpaid invoice after"]);
   assert.equal(q.values.quote_followup_days, 3);
-  assert.equal(doorState({ kind: "oliver_agent", section: "fieldops" }, settings, null, null).enabled, false);
-  const unread = doorState({ kind: "oliver_agent", section: "qtc" }, null, null, null);
+  assert.equal(doorState({ kind: "oliver_agent", section: "fieldops" }, settings, null).enabled, false);
+  const unread = doorState({ kind: "oliver_agent", section: "qtc" }, null, null);
   assert.equal(unread.enabled, null, "could not read is not 'off'");
-  const rule = doorState({ kind: "oliver_rule", rule_key: "review_request_after_job" }, null, { key: "review_request_after_job", is_enabled: true }, [{ fired_at: "2026-10-07T12:00:00Z", status: "success" }]);
+  const rule = doorState({ kind: "oliver_rule", rule_key: "review_request_after_job" }, null, { flow: { flow_id: "f", status: "active" }, last_sent_at: "2026-10-07T12:00:00Z", last_miss_at: null });
   assert.equal(rule.enabled, true);
   assert.equal(rule.lastSentAt, "2026-10-07T12:00:00Z");
-  assert.equal(doorState({ kind: "oliver_rule", rule_key: "x" }, null, null, null).enabled, null);
+  assert.equal(doorState({ kind: "oliver_rule", rule_key: "x" }, null, { flow: null, last_sent_at: null, last_miss_at: null }).enabled, false, "never switched on is off");
+  assert.equal(doorState({ kind: "oliver_rule", rule_key: "x" }, null, { flow: { flow_id: "f", status: "paused" }, last_sent_at: null, last_miss_at: null }).enabled, false);
+  assert.equal(doorState({ kind: "oliver_rule", rule_key: "x" }, null, null).enabled, null, "could not read is not 'off'");
 });
 
-test("a door writes the home with the route it already answers; a rule has only its switch", () => {
+test("a door writes the home with the route it already answers; the review ask switches its flow (P2)", () => {
   assert.deepEqual(doorWrite({ kind: "oliver_agent", section: "qtc" }, { enabled: true }), { method: "PUT", path: "/agents/settings", body: { qtc: { enabled: true } } });
   assert.deepEqual(doorWrite({ kind: "oliver_agent", section: "fieldops" }, { knob: { field: "confidence_percent", value: 50 } }),
     { method: "PUT", path: "/agents/settings", body: { fieldops: { confidence_percent: 50 } } });
   assert.deepEqual(doorWrite({ kind: "oliver_agent", section: "qtc" }, { resume: true }), { method: "PUT", path: "/agents/settings", body: { qtc: { paused: false } } });
   assert.deepEqual(doorWrite({ kind: "oliver_rule", rule_key: "review_request_after_job" }, { enabled: false }),
-    { method: "PATCH", path: "/automations/rules/review_request_after_job", body: { is_enabled: false } });
+    { method: "POST", path: "/me/flows/by-source/switch", body: { source_ref: "setting:oliver_rule:review_request_after_job", template_key: "oliver_review_request", on: false } });
+  assert.equal(doorWrite({ kind: "oliver_rule", rule_key: "a_rule_no_flow_replaces" }, { enabled: true }), null, "never a guessed template");
   assert.equal(doorWrite({ kind: "oliver_rule", rule_key: "review_request_after_job" }, { knob: { field: "x", value: 1 } }), null,
     "a change the rule has no control for sends nothing — never a write that means something else");
   assert.equal(doorWrite({ kind: "oliver_agent" }, { enabled: true }), null, "a door with no section writes nothing (never the Quote-to-Cash switch by guess)");
   assert.equal(doorWrite({ kind: "oliver_agent", section: "elsewhere" }, { enabled: true }), null);
-  assert.equal(doorPlace({ kind: "oliver_rule" }), "OLIVER → Jobs → Settings");
+  assert.equal(doorPlace({ kind: "oliver_rule" }), "OLIVER → Workflow & Automations → Workflows");
   assert.equal(DOOR_KNOBS.fieldops[0].label, "Only name someone when it is at least");
 });
 
@@ -798,13 +801,12 @@ test("the toast follows the server's answer, never the request", () => {
   assert.equal(jobWriteWords("Blog posts", { vars: { posts_per_week: 2 } }, kept), "Saved: Blog posts.");
 });
 
-test("a rule door: Last sent is the last run that SENT; a newer skipped or failed run is said as such", () => {
-  const st = doorState({ kind: "oliver_rule", rule_key: "review_request_after_job" }, null, { key: "review_request_after_job", is_enabled: true }, WIRE.RULE_RUNS);
+test("a rule door: Last sent and the newer miss come from the flow's own History, as platform-api says them", () => {
+  const st = doorState({ kind: "oliver_rule", rule_key: "review_request_after_job" }, null, { flow: { flow_id: "f", status: "active" }, last_sent_at: "2026-10-01T10:00:00Z", last_miss_at: "2026-10-08T10:00:00Z" });
   assert.equal(st.lastSentAt, "2026-10-01T10:00:00Z");
   assert.equal(st.lastMissAt, "2026-10-08T10:00:00Z");
-  const never = doorState({ kind: "oliver_rule", rule_key: "x" }, null, { key: "x", is_enabled: true }, [WIRE.RULE_RUNS[0]]);
-  assert.equal(never.lastSentAt, null, "a skipped run never reads as Last sent");
-  assert.match(doorReads({ kind: "oliver_rule", rule_key: "x" })[1], /limit=20$/, "enough runs to find the last one that sent");
+  const never = doorState({ kind: "oliver_rule", rule_key: "x" }, null, { flow: { flow_id: "f", status: "active" }, last_sent_at: null, last_miss_at: "2026-10-08T10:00:00Z" });
+  assert.equal(never.lastSentAt, null, "a miss never reads as Last sent");
 });
 
 test("a door's row: not owned says so; a plan refusal is its plain sentence; unread is never shown as off", () => {

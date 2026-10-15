@@ -4,12 +4,18 @@
 // PURE (no React, no import.meta) so test/argus-team-lib reads the shapes.
 //
 // In phase 1 the three OLIVER jobs keep their own homes: the Quote-to-Cash and
-// Field Ops switches in oliver.*_agent_tenant_config (read by the hourly
-// chasers too, so moving the bit would send a second email about the same
-// money), and the review ask as automation rule review_request_after_job.
-// The employee page is a DOOR onto those homes: it reads them with the routes
-// the OLIVER Agents page used and writes them with the same routes. One store,
-// two doors — never a second copy of the switch.
+// Field Ops switches in oliver.*_agent_tenant_config (the chaser flows'
+// reminder steps read the Quote-to-Cash bit too, so moving it would send a
+// second email about the same money), and the review ask. The employee page is
+// a DOOR onto those homes: it reads and writes them with the routes they
+// already answer. One store, two doors — never a second copy of the switch.
+//
+// The review ask (flow phase 3, 15 Oct 2026): it was the OLIVER automation rule
+// review_request_after_job, and oliver-api's rule routes (/automations/rules,
+// /automations/runs) were deleted with the rule engine. It is now the system
+// flow oliver_review_request, owned by setting:oliver_rule:review_request_after_job;
+// the door reads it with platform-api GET /me/flows/by-source and switches it
+// with POST /me/flows/by-source/switch.
 //
 // The words for the knobs are the OLIVER Agents page's own, moved here when
 // that page was deleted.
@@ -54,16 +60,28 @@ export const DOOR_KNOBS: Readonly<Record<"qtc" | "fieldops", DoorKnob[]>> = Obje
   ],
 });
 
-/** oliver GET /automations/rules/:key → data (oliverApi strips the envelope). */
-export interface DoorRule { key: string; is_enabled: boolean; required_tier?: string | null }
 /**
- * oliver GET /automations/runs → data[]. status is success | skipped | failed
- * (oliver lib/automationDispatcher.js); only a success sent anything.
+ * platform-api GET /me/flows/by-source → data: the flow the rule's setting owns
+ * (null: never switched on), when its last message went, and whether the
+ * newest run missed since (from the flow's own History).
  */
-export interface DoorRuleRun { fired_at: string | null; status?: string | null }
+export interface DoorSettingFlow {
+  flow: { flow_id: string; name?: string | null; status: string; template_key?: string | null } | null;
+  last_sent_at: string | null;
+  last_miss_at: string | null;
+}
 
-/** How many recent runs a rule door reads, to find the last one that sent. */
-export const DOOR_RUNS_LIMIT = 20;
+/**
+ * The OLIVER rule a door names -> the system flow template that replaced it
+ * (oliver-api lib/systemFlows.js RULE_TEMPLATES, the one map). Only the rules a
+ * door can name are here.
+ */
+export const RULE_DOOR_TEMPLATES: Readonly<Record<string, string>> = Object.freeze({
+  review_request_after_job: "oliver_review_request",
+});
+
+/** The setting that owns a rule's flow (core.flow.source_ref). */
+export const ruleDoorSource = (ruleKey: string): string => `setting:oliver_rule:${ruleKey}`;
 
 export interface DoorState {
   /** null = we could not read the home, so the switch is not shown as off. */
@@ -79,19 +97,17 @@ export interface DoorState {
   lastMissAt: string | null;
 }
 
-/** The read paths a door needs, by kind. */
+/** The read paths a door needs, by kind: oliver-api for an agent, platform-api for a rule's flow. */
 export function doorReads(door: JobDoor): string[] {
   if (door.kind === "oliver_agent") return ["/agents/settings"];
-  const key = encodeURIComponent(door.rule_key || "");
-  return [`/automations/rules/${key}`, `/automations/runs?rule_key=${key}&limit=${DOOR_RUNS_LIMIT}`];
+  return [`/me/flows/by-source?source_ref=${encodeURIComponent(ruleDoorSource(door.rule_key || ""))}`];
 }
 
 /** What the door's home says, in the shape a job row shows. */
 export function doorState(
   door: JobDoor,
   agents: AgentSettingsResponse | null,
-  rule: DoorRule | null,
-  lastRun: DoorRuleRun[] | null,
+  ruleFlow: DoorSettingFlow | null,
 ): DoorState {
   if (door.kind === "oliver_agent") {
     const a: AgentSummary | undefined = agents?.agents?.find((x) => x.key === door.section);
@@ -106,19 +122,17 @@ export function doorState(
       lastMissAt: null,
     };
   }
-  const runs = (lastRun || []).filter((r) => r && r.fired_at)
-    .sort((x, y) => Date.parse(y.fired_at as string) - Date.parse(x.fired_at as string));
-  const sent = runs.find((r) => r.status === "success") || null;
-  const newest = runs[0] || null;
+  // Read: on when its flow is switched on; a flow never made, or paused, is off.
+  // Not read: null, never shown as off.
   return {
-    enabled: rule ? !!rule.is_enabled : null,
+    enabled: ruleFlow ? ruleFlow.flow?.status === "active" : null,
     knobs: [],
     values: {},
     paused: false,
     pausedReason: null,
     haltedAt: null,
-    lastSentAt: sent?.fired_at || null,
-    lastMissAt: newest && newest.status !== "success" ? newest.fired_at : null,
+    lastSentAt: ruleFlow?.last_sent_at || null,
+    lastMissAt: ruleFlow?.last_miss_at || null,
   };
 }
 
@@ -132,7 +146,7 @@ export type DoorChange =
  * null when that home has no such control (a rule has only its switch) — the
  * caller sends nothing, rather than a write that means something else.
  */
-export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | "PATCH"; path: string; body: Record<string, unknown> } | null {
+export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | "POST"; path: string; body: Record<string, unknown> } | null {
   if (door.kind === "oliver_agent") {
     // No section, no write: a guessed section would switch some other job.
     if (door.section !== "qtc" && door.section !== "fieldops") return null;
@@ -144,13 +158,15 @@ export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | 
     return { method: "PUT", path: "/agents/settings", body: { [section]: patch } };
   }
   if (!("enabled" in change) || !door.rule_key) return null;
-  const key = encodeURIComponent(door.rule_key);
-  return { method: "PATCH", path: `/automations/rules/${key}`, body: { is_enabled: change.enabled } };
+  const template = RULE_DOOR_TEMPLATES[door.rule_key];
+  // A rule no flow replaces has no switch to write (never a guessed template).
+  if (!template) return null;
+  return { method: "POST", path: "/me/flows/by-source/switch", body: { source_ref: ruleDoorSource(door.rule_key), template_key: template, on: change.enabled } };
 }
 
 /** Where a door's switch lives, for the refusal sentence ("switched where it lives"). */
 export function doorPlace(door: JobDoor): string {
-  if (door.kind === "oliver_rule") return "OLIVER → Jobs → Settings";
+  if (door.kind === "oliver_rule") return "OLIVER → Workflow & Automations → Workflows";
   return "ARGUS → Your team → The office administrator → Jobs";
 }
 

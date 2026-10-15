@@ -247,9 +247,10 @@ test("the drawer: When I do it, the steps, allowed / never, How much, what it re
   assert.match(drawer, /<DoorKnobs knobs=\{door\.state\.knobs\}/, "a door job shows its door's knobs");
 });
 
-test("doors write the home OLIVER already has, never the team table", () => {
+test("doors write the home the switch already has, never the team table: OLIVER's agent settings, or the review ask's flow (flow phase 3)", () => {
   assert.match(page, /if \(w\.method === "PUT"\) setSettings\(await fns\.current\.oliver\.put<AgentSettingsResponse>\(w\.path, w\.body\)\);/);
-  assert.match(page, /else setRule\(await fns\.current\.oliver\.patch<DoorRule>\(w\.path, w\.body\)\);/);
+  assert.match(page, /await flowsRef\.current\.switchSetting\(w\.body as \{ source_ref: string; template_key: string; on: boolean \}\);/);
+  assert.match(page, /if \(door\.rule_key\) await loadRule\(door\.rule_key\);/, "the row reads the flow again after the switch, never the asked value");
   assert.match(doors, /return \{ method: "PUT", path: "\/agents\/settings", body: \{ \[section\]: patch \} \};/);
 });
 

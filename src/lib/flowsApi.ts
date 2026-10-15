@@ -204,6 +204,30 @@ export async function createFromTemplate(params: FlowCallParams, input: { templa
   return toDetail(await flowRequest<unknown>(params, "/me/flows/from-template", { method: "POST", body: input }));
 }
 
+// -- a setting's own flow (phase 3) ---------------------------------------------
+// A switch that lives on another page (ARGUS -> Your team -> the office
+// administrator's review asks, which was the OLIVER rule review_request_after_job)
+// reads and writes the system flow its setting owns.
+
+export interface SettingFlow {
+  flow: { flow_id: string; name?: string | null; status: string; template_key?: string | null } | null;
+  last_sent_at: string | null;
+  last_miss_at: string | null;
+}
+
+/** GET /me/flows/by-source?source_ref= -> the flow the setting owns (null: never switched on), last sent, last missed. */
+export async function getSettingFlow(params: FlowCallParams, sourceRef: string): Promise<SettingFlow> {
+  const b = await flowRequest<{ data?: SettingFlow }>(params, `/me/flows/by-source?source_ref=${encodeURIComponent(sourceRef)}`);
+  const d = (b && b.data) || { flow: null, last_sent_at: null, last_miss_at: null };
+  return { flow: d.flow || null, last_sent_at: d.last_sent_at || null, last_miss_at: d.last_miss_at || null };
+}
+
+/** POST /me/flows/by-source/switch { source_ref, template_key, on }: made from its template the first time, switched on, or paused. */
+export async function switchSettingFlow(params: FlowCallParams, input: { source_ref: string; template_key: string; on: boolean }): Promise<{ switched_on: boolean; action: string; paused_reason: string | null }> {
+  const b = await flowRequest<{ switched_on?: boolean; action?: string; paused_reason?: string | null }>(params, "/me/flows/by-source/switch", { method: "POST", body: input });
+  return { switched_on: !!b?.switched_on, action: b?.action || "none", paused_reason: b?.paused_reason ?? null };
+}
+
 // -- inbound webhook connections (phase 3, the Custom connector) ---------------
 // GET/POST /me/flows/connections, PUT/DELETE /me/flows/connections/:id and
 // POST /me/flows/connections/:id/secret (platform-api routes/me/flowConnections.js).

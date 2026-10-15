@@ -39,9 +39,11 @@ export function useFlowsApi() {
   const updateConnection = useCallback(async (id: string, patch: { name?: string; is_active?: boolean }) => api.updateConnection(await params(), id, patch), [params]);
   const deleteConnection = useCallback(async (id: string) => api.deleteConnection(await params(), id), [params]);
   const rotateConnectionSecret = useCallback(async (id: string) => api.rotateConnectionSecret(await params(), id), [params]);
+  const settingFlow = useCallback(async (sourceRef: string) => api.getSettingFlow(await params(), sourceRef), [params]);
+  const switchSetting = useCallback(async (input: { source_ref: string; template_key: string; on: boolean }) => api.switchSettingFlow(await params(), input), [params]);
 
   return useMemo(
-    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret }),
-    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret],
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting],
   );
 }

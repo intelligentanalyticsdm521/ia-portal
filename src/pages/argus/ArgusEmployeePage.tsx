@@ -40,6 +40,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
 import { useArionTeam, useTeamApi } from "../../hooks/useTeam";
+import { useFlowsApi } from "../../hooks/useFlows";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { AgentRunHistoryPanel } from "../../components/agents/AgentRunHistoryPanel";
@@ -49,7 +50,7 @@ import { JobDrawer } from "../../components/argus/team/JobDrawer";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import {
-  doorReads, doorRefusalWords, doorRowView, doorState, doorWrite, type DoorRule, type DoorRuleRun,
+  doorRefusalWords, doorRowView, doorState, doorWrite, ruleDoorSource, type DoorSettingFlow,
 } from "../../components/argus/team/doors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import type { ArionLearnedVoice } from "../../lib/arionApi";
@@ -93,8 +94,7 @@ export function ArgusEmployeePage({ employeeKey }: { employeeKey: EmployeeKey })
   const [runs, setRuns] = useState<AgentRunRow[] | null>(null);
   const [runsError, setRunsError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AgentSettingsResponse | null>(null);
-  const [rule, setRule] = useState<DoorRule | null>(null);
-  const [ruleRuns, setRuleRuns] = useState<DoorRuleRun[] | null>(null);
+  const [ruleFlow, setRuleFlow] = useState<DoorSettingFlow | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pageAlert, setPageAlert] = useState<string | null>(null);
   const [doorBusy, setDoorBusy] = useState<string | null>(null);
@@ -106,6 +106,9 @@ export function ArgusEmployeePage({ employeeKey }: { employeeKey: EmployeeKey })
 
   const fns = useRef({ arion, spark, oliver });
   fns.current = { arion, spark, oliver };
+  const flowsApi = useFlowsApi();
+  const flowsRef = useRef(flowsApi);
+  flowsRef.current = flowsApi;
   const ready = team.ready && arion.ready && spark.ready && oliver.ready;
 
   const setTab = (t: EmployeeTab) => setParams(t === "today" ? {} : { tab: t }, { replace: true });
@@ -142,12 +145,14 @@ export function ArgusEmployeePage({ employeeKey }: { employeeKey: EmployeeKey })
     }
   }, [source]);
 
+  // The review ask's door: the flow its setting owns, on platform-api (flow phase 3).
   const loadRule = useCallback(async (ruleKey: string) => {
-    const { oliver: o } = fns.current;
-    const [ruleRead, runsRead] = doorReads({ kind: "oliver_rule", rule_key: ruleKey });
-    const [r, rr] = await Promise.allSettled([o.get<DoorRule>(ruleRead), o.get<DoorRuleRun[]>(runsRead)]);
-    setRule(r.status === "fulfilled" ? r.value : null);
-    setRuleRuns(rr.status === "fulfilled" && Array.isArray(rr.value) ? rr.value : null);
+    try {
+      setRuleFlow(await flowsRef.current.settingFlow(ruleDoorSource(ruleKey)));
+    } catch {
+      // Unknown, not "off".
+      setRuleFlow(null);
+    }
   }, []);
 
   const load = useCallback(async () => {
@@ -223,7 +228,7 @@ export function ArgusEmployeePage({ employeeKey }: { employeeKey: EmployeeKey })
   const doorFor = (job: JobView): DoorView | null => {
     if (!job.door) return null;
     const door = job.door;
-    const state = doorState(door, settings, rule, ruleRuns);
+    const state = doorState(door, settings, ruleFlow);
     // A business without the product is told so, not that its switch "couldn't be read".
     const row = doorRowView(job, state, standing === "not_owned" ? productNotOwnedWords(employeeKey) : null);
     const writeDoor = async (change: Parameters<typeof doorWrite>[1], done: string) => {
@@ -233,7 +238,10 @@ export function ArgusEmployeePage({ employeeKey }: { employeeKey: EmployeeKey })
       setDoorRefusal((r) => ({ ...r, [job.job_key]: null }));
       try {
         if (w.method === "PUT") setSettings(await fns.current.oliver.put<AgentSettingsResponse>(w.path, w.body));
-        else setRule(await fns.current.oliver.patch<DoorRule>(w.path, w.body));
+        else {
+          await flowsRef.current.switchSetting(w.body as { source_ref: string; template_key: string; on: boolean });
+          if (door.rule_key) await loadRule(door.rule_key);
+        }
         setNotice(done);
       } catch (err) {
         setDoorRefusal((r) => ({ ...r, [job.job_key]: doorRefusalWords(err, job) }));
