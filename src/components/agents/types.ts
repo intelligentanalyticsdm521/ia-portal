@@ -76,12 +76,12 @@ export interface AgentActivityRow {
   decide_href?: string | null;
   attribution: string;
   links: AgentLink[];
-  // ── ARGUS → Your team, phase 1 (contract §F.1). Optional: a product that has
+  // ── ARGUS → Agents (contract §F.1). Optional: a product that has
   // not tagged its rows yet still renders; a row without `decide` shows no
   // buttons rather than guessing at a route.
-  /** The job that made it, e.g. "arion.blog_posts". */
+  /** The role that made it, e.g. "arion.blog" (an old job key such as "arion.blog_posts" reads as its role, lib/team.ts roleKeyOf). */
   job_key?: string;
-  /** Which employee: web | marketer | office. */
+  /** Which agent: arion | spark | oliver (web | marketer | office from a server before the rename). */
   employee_key?: string;
   /** Which saved version of Your business it was written from, and what it used. */
   brief_cited?: BriefCited | null;

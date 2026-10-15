@@ -22,7 +22,8 @@
 //   · agent switch-ons  the plan answer's agent_<key> rows (§2.4); prices are
 //                       not set yet, so the button is a "Contact us" line
 import {
-  AGENT_COMING_SOON, AGENT_FEATURE_KEY, AGENT_KEYS, AGENT_NAME, AGENT_PRODUCT, ROLES,
+  AGENT_COMING_SOON, AGENT_FEATURE_KEY, AGENT_KEYS, AGENT_NAME, AGENT_PRODUCT, ROLES, SWITCH_ON_CONTACT_WORDS,
+  agentTrial, trialEndedWords, trialWords,
   type AgentKey,
 } from "./team";
 
@@ -46,7 +47,7 @@ export const USAGE_PLANS: ReadonlyArray<{ key: UsagePlanKey; name: string; featu
 
 interface FeatureLike { allowed: boolean | null; needs?: string | null }
 /** payload.agents[<agent>] (bought, allowed, needs), or a features entry (allowed, needs) from an older server. */
-interface AgentAnswerLike extends FeatureLike { bought?: boolean | null }
+interface AgentAnswerLike extends FeatureLike { bought?: boolean | null; trial_ends_at?: string | null }
 
 /**
  * The plan this business is on: the plan answer's usage_plan.tier
@@ -218,13 +219,14 @@ export function topUpBody(credits: number): { credits: number; mode: "onetime" }
 const AGENT_MIN_TIER = "pro";
 const RANK: Readonly<Record<string, number>> = Object.freeze({ lite: 1, standard: 2, pro: 3, business: 4, enterprise: 5 });
 
-export type SwitchOnState = "on" | "available" | "needs_plan" | "coming_soon" | "unknown";
+export type SwitchOnState = "on" | "trial" | "available" | "needs_plan" | "coming_soon" | "unknown";
 
 export interface ProductNodeLike { owned?: boolean; tier?: string | null; decided?: boolean }
 
 /**
  * Where one agent's switch-on stands, and the words for it.
  *   on           bought (payload.agents says so, or the catalog allows agent_<key>), or on the team by agreement
+ *   trial        on its two-week trial (trial_ends_at still ahead): "ARION is on a two-week trial until 29 Oct."
  *   available    the product is on Pro or above: it can be switched on
  *   needs_plan   the product is missing or below Pro: what to add first
  *   coming_soon  not released yet (STELLA)
@@ -235,9 +237,24 @@ export function agentSwitchOn(
   entry: AgentAnswerLike | null | undefined,
   products: Record<string, ProductNodeLike> | null | undefined,
   onTeam?: boolean | null,
+  now: number = Date.now(),
 ): { state: SwitchOnState; words: string } {
   const name = AGENT_NAME[agent];
   if (AGENT_COMING_SOON.has(agent)) return { state: "coming_soon", words: `${name} is coming soon.` };
+  const trial = agentTrial(entry, now);
+  if (trial?.state === "on") return { state: "trial", words: trialWords(agent, trial.endsAt) };
+  const out = switchOnWithoutTrial(agent, entry, products, onTeam);
+  // A trial that ended without a switch-on says so first.
+  return trial && out.state !== "on" ? { ...out, words: `${trialEndedWords(agent, trial.endsAt)} ${out.words}` } : out;
+}
+
+function switchOnWithoutTrial(
+  agent: AgentKey,
+  entry: AgentAnswerLike | null | undefined,
+  products: Record<string, ProductNodeLike> | null | undefined,
+  onTeam?: boolean | null,
+): { state: SwitchOnState; words: string } {
+  const name = AGENT_NAME[agent];
   const bought = entry && entry.bought !== undefined ? entry.bought : entry?.allowed === true ? true : null;
   if (bought === true || (bought === null && onTeam === true)) {
     return { state: "on", words: `${name} is switched on. Every one of its roles is yours to switch on or off.` };
@@ -260,8 +277,8 @@ export function agentSwitchOn(
   return { state: "available", words: `${name} can be switched on for your business.` };
 }
 
-/** Prices for the agents are not set yet: the switch-on is a request, said plainly. */
-export const SWITCH_ON_CONTACT_WORDS = "Contact us to switch it on. Agents are priced per month, separately from your plan.";
+/** Prices for the agents are not set yet: the switch-on is a request, said plainly (lib/team.ts, where the agent page reads it too). */
+export { SWITCH_ON_CONTACT_WORDS };
 
 /** One line per agent's switch-on feature key, for the test and the page. */
 export const AGENT_SWITCH_KEYS: ReadonlyArray<{ agent: AgentKey; featureKey: string }> =

@@ -59,7 +59,7 @@ import { JobDrawer } from "../../components/argus/team/JobDrawer";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import {
-  doorRefusalWords, doorRowView, doorState, doorWrite, ruleDoorSource, type DoorSettingFlow,
+  doorId, doorLabel, doorRefusalWords, doorRowView, doorState, doorWrite, roleDoors, ruleDoorSource, type DoorSettingFlow,
 } from "../../components/argus/team/doors";
 import { productColor } from "../../config/productTheme";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -67,7 +67,8 @@ import { USAGE_PLAN_ROUTE } from "../../lib/usagePlan";
 import type { ArionLearnedVoice } from "../../lib/arionApi";
 import type { AgentRunRow, AgentRunsPayload, AgentSettingsResponse } from "../../components/agents/types";
 import {
-  AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_NAME, AGENT_SOURCES, AGENT_TABS, agentLine,
+  AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_NAME, AGENT_SOURCES, AGENT_TABS, agentLine, agentTrial,
+  NOT_SWITCHED_ON_WORDS, trialWords,
   PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfJobView, agentOfRow, agentRow, agentStanding,
   agentTabFrom, belongsTo, briefFieldRoute, comingSoonWords, haltedLine, jobNameMap, knowFields, knownJobKeys,
   lastRunByJob, needCountWords, needsPlanWords, nextRunWords, notBoughtWords, notOnTeamWords, productNotOwnedWords, relativeTime,
@@ -219,9 +220,10 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       const mine = all.filter((j, i) => agentOfJobView(j) === agent && all.findIndex((x) => x.job_key === j.job_key) === i);
       setEmployee(own.status === "fulfilled" ? own.value.employee : null);
       setJobs(mine);
-      const ruleDoor = mine.find((j) => j.door?.kind === "oliver_rule");
+      // The review ask's flow, wherever it hangs: its own row (old keys) or Customer Outreach (roleDoors).
+      const ruleDoor = mine.flatMap((j) => roleDoors(j)).find((d) => d.kind === "oliver_rule");
       await Promise.all([
-        ruleDoor?.door?.rule_key ? loadRule(ruleDoor.door.rule_key) : Promise.resolve(),
+        ruleDoor?.rule_key ? loadRule(ruleDoor.rule_key) : Promise.resolve(),
         loadChanges(mine),
       ]);
     } catch (err) {
@@ -286,20 +288,32 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const switchOn = payload?.agents?.[agent] || features?.[AGENT_FEATURE_KEY[agent]] || null;
   const row = agentRow(agent, listed) || (employee ? { ...employee } : null);
   const standing = agentStanding(agent, listed ? row : null, jobs, switchOn);
+  // The two-week trial (scope §0): on until its date, then "Not switched on" with the contact line.
+  const trial = agentTrial(switchOn);
   const notOwned = standing === "not_owned";
 
-  /** A door onto the switch OLIVER already has. */
-  const doorFor = (job: JobView): DoorView | null => {
-    if (!job.door) return null;
-    const door = job.door;
+  /**
+   * The doors onto the switches OLIVER already has: one per home the role
+   * keeps a switch in (Customer Outreach: the quote and invoice follow-ups and
+   * the review asks, each with its own switch and its own name).
+   */
+  const doorsFor = (job: JobView): DoorView[] => {
+    const list = roleDoors(job);
+    return list.map((door) => doorView(job, door, list.length > 1 ? doorLabel(door) : null));
+  };
+
+  /** One door onto the switch OLIVER already has. */
+  const doorView = (job: JobView, door: NonNullable<JobView["door"]>, label: string | null): DoorView => {
+    const id = `${job.job_key}|${doorId(door)}`;
+    const part = label || job.display_name;
     const state = doorState(door, settings.oliver ?? null, ruleFlow);
     // A business without the product is told so, not that its switch "couldn't be read".
-    const view = doorRowView(job, state, notOwned ? productNotOwnedWords(agent) : null);
+    const view = doorRowView(label ? { ...job, display_name: label } : job, state, notOwned ? productNotOwnedWords(agent) : null);
     const writeDoor = async (change: Parameters<typeof doorWrite>[1], done: string) => {
       const w = doorWrite(door, change);
       if (!w) return;
-      setDoorBusy(job.job_key);
-      setDoorRefusal((r) => ({ ...r, [job.job_key]: null }));
+      setDoorBusy(id);
+      setDoorRefusal((r) => ({ ...r, [id]: null }));
       try {
         if (w.method === "PUT") {
           const next = await fns.current.oliver.put<AgentSettingsResponse>(w.path, w.body);
@@ -310,18 +324,19 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         }
         setNotice(done);
       } catch (err) {
-        setDoorRefusal((r) => ({ ...r, [job.job_key]: doorRefusalWords(err, job) }));
+        setDoorRefusal((r) => ({ ...r, [id]: doorRefusalWords(err, job) }));
       } finally {
         setDoorBusy(null);
       }
     };
     return {
+      label,
       state,
       row: view,
-      busy: doorBusy === job.job_key,
-      refusal: doorRefusal[job.job_key] || null,
-      onToggle: (enabled) => void writeDoor({ enabled }, enabled ? `Switched on: ${job.display_name}.` : `Switched off: ${job.display_name}.`),
-      onKnob: (field, value) => void writeDoor({ knob: { field, value } }, `Saved: ${job.display_name}.`),
+      busy: doorBusy === id,
+      refusal: doorRefusal[id] || null,
+      onToggle: (enabled) => void writeDoor({ enabled }, enabled ? `Switched on: ${part}.` : `Switched off: ${part}.`),
+      onKnob: (field, value) => void writeDoor({ knob: { field, value } }, `Saved: ${part}.`),
     };
   };
 
@@ -403,7 +418,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         halted={haltedFor(job)}
         onRunNow={call ? () => void runNow(job) : null}
         running={running === job.job_key}
-        door={doorFor(job)}
+        doors={doorsFor(job)}
         nextRun={nextRunWords(job)}
         changed={ch === false ? "we couldn't read it just now." : ch ? ch.words : null}
       />
@@ -435,10 +450,19 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <Link to={PLAN_PRICING_ROUTE} className="font-semibold underline">Plan &amp; Pricing</Link>
         </div>
       )}
+      {standing === "trial" && trial && (
+        <div className="mb-3 rounded-lg bg-violet-50 px-4 py-2.5 text-xs text-slate-800 ring-1 ring-violet-200" data-agent-standing="trial">
+          {trialWords(agent, trial.endsAt)}{" "}
+          <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+        </div>
+      )}
       {standing === "not_bought" && (
         <div className="mb-3 rounded-lg bg-violet-50 px-4 py-2.5 text-xs text-slate-800 ring-1 ring-violet-200" data-agent-standing="not_bought">
-          {notBoughtWords(agent, switchOn?.needs)}{" "}
-          <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+          <p className="font-semibold">{NOT_SWITCHED_ON_WORDS}</p>
+          <p className="mt-0.5">
+            {notBoughtWords(agent, switchOn?.needs, trial?.state === "ended" ? trial.endsAt : null)}{" "}
+            <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+          </p>
         </div>
       )}
       {standing === "needs_plan" && (
@@ -668,7 +692,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           onChanged={replaceJob}
           onNotice={setNotice}
           runs={myRuns.filter((r) => belongsTo(r, [openJobView.job_key]))}
-          door={doorFor(openJobView)}
+          doors={doorsFor(openJobView)}
           loadChanges={team.changes}
         />
       )}

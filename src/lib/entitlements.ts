@@ -137,6 +137,8 @@ export interface AgentAnswer {
   reason?: string;
   needs: string | null;
   availability?: string | null;
+  /** The two-week trial's end (ISO), when the agent is on one (scope §0). Not sent by platform-api yet. */
+  trial_ends_at?: string | null;
   roles: Record<string, { feature: string; name: string; allowed: boolean | null; availability?: string | null; reason?: string; needs?: string | null; automatic_allowed: boolean | null }>;
 }
 

@@ -14,14 +14,16 @@
 //   · an agent not on the team                → no switch (the page says why once)
 //   · can't be switched on (plan)             → the switch is off and locked, with the plan sentence
 //   · "always asks" jobs                      → no Automatic, ever (M19)
+//   · the plan answer says no Automatic       → "Automatic needs the Business plan." (roles[role].automatic_allowed)
 // The screen shows what the server answered, never an optimistic guess. A
 // refusal shows in rose on the row; the green notice is only for what worked.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Lock, Play, Settings2 } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
+import { useProductAccess } from "../../../hooks/useProductAccess";
 import {
-  briefFieldRoute, canRunNow, jobRowState, lastDidWords, needCountWords, pausedWords, relativeTime, roleName, shownMode,
+  briefFieldRoute, canRunNow, jobRowState, lastDidWords, needCountWords, pausedWords, planAutomaticFor, relativeTime, roleName, shownMode,
   waitingForBriefWords, type JobMode, type JobView,
 } from "../../../lib/team";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
@@ -61,8 +63,10 @@ interface ControlsProps {
 
 export function JobControls({ job, onChanged, onNotice, hideSwitch, hideMode }: ControlsProps) {
   const writer = useJobWriter();
+  // The plan answer (shared one-minute cache): may this role go out by itself? (scope §2.3)
+  const { payload } = useProductAccess();
   const [refusal, setRefusal] = useState<string | null>(null);
-  const st = jobRowState(job);
+  const st = jobRowState(job, planAutomaticFor(payload?.agents, job.job_key));
   const busy = writer.busy === job.job_key;
 
   const change = async (patch: { enabled?: boolean; mode?: JobMode }) => {
@@ -143,6 +147,8 @@ export function JobControls({ job, onChanged, onNotice, hideSwitch, hideMode }: 
 
 /** A door: the switch where the role's setting already lives (OLIVER's follow-ups and crew suggestions). */
 export interface DoorView {
+  /** The part's name when a role keeps switches in more than one home (doors.ts doorLabel); null for a role's only door. */
+  label?: string | null;
   state: DoorState;
   /** What the row shows: the switch, the locked words, or that it could not be read (doors.ts doorRowView). */
   row: DoorRowView;
@@ -176,7 +182,7 @@ export function DoorControls({ job, door }: { job: JobView; door: DoorView }) {
             disabled={door.busy || (st.enabled !== true && !view.canSwitchOn)}
             onChange={(e) => door.onToggle(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300"
-            aria-label={`${job.display_name} on`}
+            aria-label={`${door.label || job.display_name} on`}
           />
           {st.enabled ? "On" : "Off"}
         </label>
@@ -186,7 +192,7 @@ export function DoorControls({ job, door }: { job: JobView; door: DoorView }) {
           <GateLink line={{ ...view.gate, words: pausedWords(view.gate.words) }} />
         </p>
       )}
-      {view.control === "switch" && job.lock_words && <p className="text-[11px] text-slate-600">{job.lock_words}</p>}
+      {view.control === "switch" && !door.label && job.lock_words && <p className="text-[11px] text-slate-600">{job.lock_words}</p>}
       {st.lastSentAt && relativeTime(st.lastSentAt) && (
         <p className="text-[11px] text-slate-500">Last sent {relativeTime(st.lastSentAt)}</p>
       )}
@@ -249,18 +255,23 @@ interface RowProps {
   /** Run it now, where the job has a run route. */
   onRunNow?: (() => void) | null;
   running?: boolean;
-  door?: DoorView | null;
+  /** The role's doors: one, or one per part (OLIVER's Customer Outreach: follow-ups and review asks). */
+  doors?: DoorView[] | null;
   /** "Next run: every Monday morning" (lib/team.ts nextRunWords). */
   nextRun?: string | null;
   /** What it last changed, in the server's words ("Switched on by Dana Ruiz"); null when nothing yet. */
   changed?: string | null;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, door, nextRun, changed }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
-  const isOn = st.control === "door" ? door?.state.enabled === true : job.enabled === true;
+  const doorList = st.control === "door" ? doors || [] : [];
+  // One door: its switch sits on the card. Several: each part gets its own row below.
+  const door = doorList.length === 1 ? doorList[0] : null;
+  const parts = doorList.length > 1 ? doorList : [];
+  const isOn = st.control === "door" ? doorList.some((d) => d.state.enabled === true) : job.enabled === true;
   const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem });
   const name = roleName(job);
 
@@ -283,7 +294,7 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
           {changed && <span className="mt-1 block text-[11px] text-slate-500" data-role-changed>What it changed: {changed}</span>}
         </div>
         <div className="flex flex-col items-end gap-2">
-          {st.control === "door" && door ? <DoorControls job={job} door={door} /> : (
+          {st.control === "door" ? (door ? <DoorControls job={job} door={door} /> : null) : (
             <JobControls job={job} onChanged={onChanged} onNotice={onNotice} />
           )}
           {st.control === "door" && st.problemLine && <ProblemLine words={st.problemLine} />}
@@ -303,6 +314,23 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
       {st.control === "door" && door && door.row.control === "switch" && door.state.enabled === true && door.state.knobs.length > 0 && (
         <div className="mt-3 border-t border-slate-100 pt-3">
           <DoorKnobs knobs={door.state.knobs} values={door.state.values} busy={door.busy} onKnob={door.onKnob} />
+        </div>
+      )}
+
+      {parts.length > 0 && (
+        <div className="mt-3 space-y-3 border-t border-slate-100 pt-3" data-role-parts>
+          {job.lock_words && <p className="text-[11px] text-slate-600">{job.lock_words}</p>}
+          {parts.map((part) => (
+            <div key={part.label || ""} className="space-y-2" data-role-part={part.label || ""}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <span className="text-xs font-semibold text-slate-800">{part.label}</span>
+                <DoorControls job={job} door={part} />
+              </div>
+              {part.row.control === "switch" && part.state.enabled === true && part.state.knobs.length > 0 && (
+                <DoorKnobs knobs={part.state.knobs} values={part.state.values} busy={part.busy} onKnob={part.onKnob} />
+              )}
+            </div>
+          ))}
         </div>
       )}
 

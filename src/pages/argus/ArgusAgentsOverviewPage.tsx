@@ -192,7 +192,7 @@ export function ArgusAgentsOverviewPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-bold text-slate-900">{AGENT_NAME[a]}</span>
                   <span className="text-[11px] font-semibold text-slate-600" data-agent-state={sw.state}>
-                    {sw.state === "on" ? "Switched on" : sw.state === "coming_soon" ? (
+                    {sw.state === "on" ? "Switched on" : sw.state === "trial" ? "On trial" : sw.state === "coming_soon" ? (
                       <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />Coming soon</span>
                     ) : sw.state === "unknown" ? "" : "Not switched on"}
                   </span>

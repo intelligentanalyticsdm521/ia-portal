@@ -382,6 +382,8 @@ export interface JobView {
   automatic: JobGate;
   on_team: boolean;
   door: JobDoor | null;
+  /** Every door of a role that keeps its switches in more than one home, when the server lists them (doors.ts roleDoors reads both). */
+  doors?: JobDoor[] | null;
   playbook: JobPlaybookView | null;
   waiting_for_brief: Array<{ field: string; label: string }>;
   /**
@@ -479,7 +481,9 @@ export interface JobRowState {
  * always-asks job never shows Automatic (mutation M19).
  */
 export function jobRowState(job: Pick<JobView,
-  "state" | "setting_home" | "mode_rule" | "lock_words" | "on_team" | "enabled" | "available" | "automatic" | "problem">): JobRowState {
+  "state" | "setting_home" | "mode_rule" | "lock_words" | "on_team" | "enabled" | "available" | "automatic" | "problem">,
+  /** The plan answer's roles[role].automatic_allowed for this job (planAutomaticFor); null/absent = it doesn't say. */
+  planAutomatic: boolean | null = null): JobRowState {
   const words = (job.lock_words || "").trim() || null;
   const base: JobRowState = {
     control: "none", switchLocked: false, lockLine: null, modeControl: false,
@@ -507,10 +511,35 @@ export function jobRowState(job: Pick<JobView,
     problemLine,
     modeControl,
     modeLine: words,
-    automaticLine: modeControl && auto.decided === true && auto.ok === false
-      ? { words: (auto.words || "").trim() || "Automatic isn't available for this job yet.", link: auto.link }
-      : null,
+    // The plan answer is the rule (scope §2.3: Automatic needs Business on the
+    // agent's product; on Pro every role waits for a human); the job's own
+    // gate words come second.
+    automaticLine: !modeControl ? null
+      : planAutomatic === false ? { words: AUTOMATIC_NEEDS_BUSINESS_WORDS, link: { label: "Plan & Pricing", to: PLAN_PRICING_ROUTE } }
+        : auto.decided === true && auto.ok === false
+          ? { words: (auto.words || "").trim() || "Automatic isn't available for this job yet.", link: auto.link }
+          : null,
   };
+}
+
+export const AUTOMATIC_NEEDS_BUSINESS_WORDS = "Automatic needs the Business plan.";
+
+/** The plan answer's agents (payload.agents), as much of it as the role cards read. */
+export type AgentsAnswerLike = Record<string, { roles?: Record<string, { automatic_allowed?: boolean | null }> } | null | undefined>;
+
+/**
+ * May this job's role go out by itself, by the plan answer?
+ * payload.agents[agent].roles[role].automatic_allowed (platform-api
+ * lib/agents.js), read under the role a job key (new or old) is now. true /
+ * false as the answer says; null when it says nothing (an older server, an
+ * undecided answer), so the screen never refuses on "we don't know".
+ */
+export function planAutomaticFor(agents: AgentsAnswerLike | null | undefined, jobKey: string | null | undefined): boolean | null {
+  const role = roleKeyOf(jobKey);
+  const agent = agentOfJob(role);
+  if (!agent) return null;
+  const v = agents?.[agent]?.roles?.[role]?.automatic_allowed;
+  return typeof v === "boolean" ? v : null;
 }
 
 /** The server's sentence for a job that is on but does nothing, or null. */
@@ -596,13 +625,52 @@ export function haltedLine(reason: string | null | undefined, atIso?: string | n
  * needs; platform-api lib/agents.js), or, from a server without it, the
  * catalog's features[agent_<key>] entry (allowed and needs only).
  */
-export interface AgentAnswerLike { bought?: boolean | null; allowed: boolean | null; needs?: string | null }
+export interface AgentAnswerLike {
+  bought?: boolean | null;
+  allowed: boolean | null;
+  needs?: string | null;
+  /**
+   * The two-week trial of one agent on Pro (scope §0, Brandon 15 Oct): when
+   * it ends (ISO). Absent or null = no trial. platform-api does not send it
+   * yet; the page shows it the day it does.
+   */
+  trial_ends_at?: string | null;
+}
+
+/** The trial, read from the plan answer: on until its end date, then ended. null = no trial (or a date that isn't one). */
+export function agentTrial(answer: AgentAnswerLike | null | undefined, now: number = Date.now()): { state: "on" | "ended"; endsAt: string } | null {
+  const iso = answer?.trial_ends_at;
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return null;
+  return { state: t > now ? "on" : "ended", endsAt: iso };
+}
+
+/** "ARION is on a two-week trial until 29 Oct." */
+export function trialWords(key: AgentKey, endsAt: string): string {
+  const on = dayMonth(endsAt);
+  return on ? `${AGENT_NAME[key]} is on a two-week trial until ${on}.` : `${AGENT_NAME[key]} is on a two-week trial.`;
+}
+
+/** "ARION's two-week trial ended on 29 Oct." */
+export function trialEndedWords(key: AgentKey, endsAt: string): string {
+  const on = dayMonth(endsAt);
+  return on ? `${AGENT_NAME[key]}'s two-week trial ended on ${on}.` : `${AGENT_NAME[key]}'s two-week trial has ended.`;
+}
+
+/** The heading over an agent whose switch-on is not bought (the Overview and Usage plan say the same). */
+export const NOT_SWITCHED_ON_WORDS = "Not switched on";
+
+/** Prices for the agents are not set yet: the switch-on is a request, said plainly. */
+export const SWITCH_ON_CONTACT_WORDS = "Contact us to switch it on. Agents are priced per month, separately from your plan.";
 
 /**
  * Where this agent stands for this business:
  *   coming_soon  not released yet (STELLA): its roles show as coming soon
  *   not_owned    the business doesn't have the product: say so, with Plan & Pricing
+ *   trial        on its two-week trial (the plan answer's trial_ends_at is still ahead)
  *   not_bought   it has the product, but the agent's switch-on (agent_<key>, scope §2.4) is not bought
+ *                (a trial that ended without a switch-on lands here too)
  *   needs_plan   switched on, but the product's plan is below what the agent needs (Pro)
  *   not_on_team  the older hire record says it was never added (a server without the agents answer)
  *   unknown      nothing could be read: say nothing either way (never deny on "we don't know")
@@ -610,15 +678,17 @@ export interface AgentAnswerLike { bought?: boolean | null; allowed: boolean | n
  * product_owned and on_team come from GET /me/team (GET /me/team/:key carries
  * neither); the switch-on comes from the plan answer.
  */
-export type AgentStanding = "coming_soon" | "not_owned" | "not_bought" | "needs_plan" | "not_on_team" | "unknown" | "ok";
+export type AgentStanding = "coming_soon" | "not_owned" | "trial" | "not_bought" | "needs_plan" | "not_on_team" | "unknown" | "ok";
 export function agentStanding(
   agent: AgentKey,
   row: Pick<TeamEmployee, "product_owned" | "on_team"> | null | undefined,
   jobs: Array<Pick<JobView, "hire_required" | "on_team">> = [],
   answer?: AgentAnswerLike | null,
+  now: number = Date.now(),
 ): AgentStanding {
   if (AGENT_COMING_SOON.has(agent)) return "coming_soon";
   if (row && row.product_owned === false) return "not_owned";
+  if (agentTrial(answer, now)?.state === "on") return "trial";
   if (answer) {
     // A features entry carries no `bought`: its refusal reads as not bought.
     const bought = answer.bought !== undefined ? answer.bought : answer.allowed === false ? false : null;
@@ -650,12 +720,18 @@ export function productNotOwnedWords(key: AgentKey): string {
   return `${p} works inside ${p}. Add ${p} to your plan, then switch the agent on.`;
 }
 
-/** The agent's switch-on is not bought: where to switch it on, and from which plan. */
-export function notBoughtWords(key: AgentKey, needs?: string | null): string {
+/**
+ * The line under "Not switched on": the trial that ended (when there was
+ * one), the plan it can be switched on from, and the contact line (agent
+ * prices are not set, so the switch-on is a request).
+ */
+export function notBoughtWords(key: AgentKey, needs?: string | null, trialEndedAt?: string | null): string {
   const n = (needs || "").trim();
-  return n
-    ? `${agentName(key)} isn't switched on for your business. You can switch it on from ${n}, on Settings → Usage plan.`
-    : `${agentName(key)} isn't switched on for your business. Switch it on from Settings → Usage plan.`;
+  const parts: string[] = [];
+  if (trialEndedAt) parts.push(trialEndedWords(key, trialEndedAt));
+  if (n) parts.push(`${agentName(key)} can be switched on from ${n}.`);
+  parts.push(SWITCH_ON_CONTACT_WORDS);
+  return parts.join(" ");
 }
 
 export function comingSoonWords(key: AgentKey): string {

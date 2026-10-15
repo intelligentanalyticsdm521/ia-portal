@@ -108,7 +108,7 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
           <div key={`d${it.run_id}`} className="rounded-xl bg-white p-3 ring-1 ring-slate-200" data-flow-needs="draft">
             <div className="text-sm font-semibold text-slate-900">{it.person} is waiting on {it.step}</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name}{it.since ? ` · since ${when(it.since)}` : ""}</div>
-            <p className="mt-1 text-xs text-slate-700">{it.sentence || "The draft is waiting for your answer. Approve or change it in your team's list below; the workflow moves on when you do."}</p>
+            <p className="mt-1 text-xs text-slate-700">{it.sentence || "The draft is waiting for your answer. Approve or change it in your agents' list below; the workflow moves on when you do."}</p>
             <button type="button" onClick={() => setOpenId(it.flow.flow_id)} className="mt-1 text-xs font-semibold text-slate-700 underline">Open it</button>
           </div>
         ))}

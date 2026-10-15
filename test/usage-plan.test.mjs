@@ -138,6 +138,13 @@ test("each agent's switch-on: bought, can be switched on from Pro, needs a plan 
   assert.equal(agentSwitchOn("arion", { bought: false, allowed: false }, pro, true).state, "available", "the plan answer's 'not bought' wins over an old hire flag");
   assert.equal(agentSwitchOn("arion", { allowed: true }, pro).state, "on", "an older server's features entry");
   assert.equal(agentSwitchOn("arion", null, { arion: { owned: true, tier: "pro", decided: false } }).state, "unknown");
+  const NOW = Date.parse("2026-10-15T12:00:00Z");
+  assert.deepEqual(agentSwitchOn("arion", { bought: false, allowed: false, trial_ends_at: "2026-10-29T12:00:00Z" }, pro, null, NOW),
+    { state: "trial", words: "ARION is on a two-week trial until 29 Oct." }, "the trial");
+  assert.deepEqual(agentSwitchOn("arion", { bought: false, allowed: false, trial_ends_at: "2026-10-01T12:00:00Z" }, pro, null, NOW),
+    { state: "available", words: "ARION's two-week trial ended on 1 Oct. ARION can be switched on for your business." }, "after the trial");
+  assert.equal(agentSwitchOn("arion", { bought: true, allowed: true, trial_ends_at: "2026-10-01T12:00:00Z" }, pro, null, NOW).words,
+    "ARION is switched on. Every one of its roles is yours to switch on or off.", "switched on after the trial: no trial words");
   assert.match(SWITCH_ON_CONTACT_WORDS, /^Contact us to switch it on\./);
   assert.match(page, /\{st\.state === 'available' && <p className="mt-1 text-xs font-semibold text-slate-800">\{SWITCH_ON_CONTACT_WORDS\}<\/p>\}/);
   assert.match(page, /agentSwitchOn\(a, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a\]\] \|\| null, payload\?\.products \|\| null, row\?\.on_team\?\.yes \?\? null\)/);

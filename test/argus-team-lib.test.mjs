@@ -40,9 +40,12 @@ import {
   varsPayload, varText, varLimitWords, teamRefusal, madeByWords, pausedWords,
   dayMonth, relativeTime, WAITING_PATHS, TEAM_PATHS, NOT_BUILT_WORDS, UNDECIDED_WORDS, NOT_ADMIN_WORDS,
   UNREACHABLE_WORDS, runNowFailure, jobProblem, RUN_SERVER_FAULT_WORDS, RUN_NO_ANSWER_WORDS,
+  agentTrial, trialWords, trialEndedWords, NOT_SWITCHED_ON_WORDS, SWITCH_ON_CONTACT_WORDS,
+  planAutomaticFor, AUTOMATIC_NEEDS_BUSINESS_WORDS, PLAN_PRICING_ROUTE,
 } from "../src/lib/team.ts";
 import {
   DOOR_KNOBS, doorReads, doorState, doorWrite, doorPlace, doorRowView, doorRefusalWords,
+  ABSORBED_DOORS, roleDoors, doorId, doorLabel,
 } from "../src/components/argus/team/doors.ts";
 import * as WIRE from "./fixtures/argus-team-server-shapes.mjs";
 import {
@@ -178,8 +181,8 @@ test("where an agent stands: from GET /me/team and the plan answer's agents (pla
   assert.equal(agentStanding("arion", null, [], { allowed: false, needs: "ARION Pro" }), "not_bought", "an older server's features entry: a refusal reads as not bought");
   assert.equal(agentStanding("arion", agentRow("arion", WIRE.TEAM_LIST_NO_ARION.employees), [], null), "not_owned", "the old keys still read");
   assert.equal(agentStanding("oliver", { product_owned: true, on_team: { yes: false, source: null } }, [{ hire_required: true, on_team: false }], null), "not_on_team");
-  assert.equal(notBoughtWords("spark", "SPARK Pro"), "SPARK isn't switched on for your business. You can switch it on from SPARK Pro, on Settings → Usage plan.");
-  assert.equal(notBoughtWords("spark"), "SPARK isn't switched on for your business. Switch it on from Settings → Usage plan.");
+  assert.equal(notBoughtWords("spark", "SPARK Pro"), "SPARK can be switched on from SPARK Pro. Contact us to switch it on. Agents are priced per month, separately from your plan.");
+  assert.equal(notBoughtWords("spark"), "Contact us to switch it on. Agents are priced per month, separately from your plan.");
   assert.equal(needsPlanWords("oliver", "OLIVER Pro"), "OLIVER is switched on, but it needs OLIVER Pro to run. Its roles wait until then.");
   assert.equal(comingSoonWords("stella"), "STELLA is coming soon. Its roles are listed so you can see what it will do.");
 });
@@ -981,4 +984,78 @@ test("roleName: the server's name, else 2.1's", () => {
   assert.equal(roleName({ job_key: "oliver.assistant", display_name: "" }), "Virtual Assistant");
   assert.equal(roleName({ job_key: "oliver.assistant", display_name: "Answers inquiries" }), "Answers inquiries");
   assert.equal(roleName(null), "");
+});
+
+/* -- phase A fixes (15 Oct verdict) -- */
+
+const NOW = Date.parse("2026-10-15T12:00:00Z");
+
+test("the two-week trial: on until its date, then not switched on with the contact line", () => {
+  const on = { bought: false, allowed: false, needs: "ARION Pro", trial_ends_at: "2026-10-29T12:00:00Z" };
+  const ended = { ...on, trial_ends_at: "2026-10-01T12:00:00Z" };
+  const row = { product_owned: true, on_team: { yes: false, source: null } };
+  assert.deepEqual(agentTrial(on, NOW), { state: "on", endsAt: "2026-10-29T12:00:00Z" });
+  assert.deepEqual(agentTrial(ended, NOW), { state: "ended", endsAt: "2026-10-01T12:00:00Z" });
+  assert.equal(agentTrial({ allowed: true }, NOW), null, "no trial date: no trial");
+  assert.equal(agentTrial({ allowed: true, trial_ends_at: "soon" }, NOW), null, "a date that isn't one is no trial");
+  assert.equal(agentStanding("arion", row, [], on, NOW), "trial");
+  assert.equal(agentStanding("arion", row, [], ended, NOW), "not_bought", "after the trial: not switched on");
+  assert.equal(agentStanding("arion", { product_owned: false, on_team: null }, [], on, NOW), "not_owned", "no ARION: add ARION first, trial or not");
+  assert.equal(agentStanding("stella", row, [], on, NOW), "coming_soon");
+  assert.equal(trialWords("arion", "2026-10-29T12:00:00Z"), "ARION is on a two-week trial until 29 Oct.");
+  assert.equal(trialEndedWords("arion", "2026-10-01T12:00:00Z"), "ARION's two-week trial ended on 1 Oct.");
+  assert.equal(notBoughtWords("arion", "ARION Pro", "2026-10-01T12:00:00Z"),
+    "ARION's two-week trial ended on 1 Oct. ARION can be switched on from ARION Pro. Contact us to switch it on. Agents are priced per month, separately from your plan.");
+  assert.equal(NOT_SWITCHED_ON_WORDS, "Not switched on");
+  assert.match(SWITCH_ON_CONTACT_WORDS, /^Contact us to switch it on\./);
+});
+
+test("Automatic needs the Business plan: the plan answer's roles[role].automatic_allowed decides the card", () => {
+  const agents = {
+    arion: { roles: { "arion.blog": { automatic_allowed: false }, "arion.social": { automatic_allowed: true }, "arion.reviews": { automatic_allowed: null } } },
+  };
+  assert.equal(planAutomaticFor(agents, "arion.blog"), false);
+  assert.equal(planAutomaticFor(agents, "arion.blog_posts"), false, "an old job key reads as its role");
+  assert.equal(planAutomaticFor(agents, "arion.social"), true);
+  assert.equal(planAutomaticFor(agents, "arion.reviews"), null, "undecided is not a no");
+  assert.equal(planAutomaticFor(null, "arion.blog"), null, "an older server: says nothing");
+  assert.equal(planAutomaticFor(agents, "spark.bulk"), null);
+
+  const either = job({ job_key: "arion.blog", mode_rule: "either", mode: "review" });
+  const refused = jobRowState(either, false);
+  assert.deepEqual(refused.automaticLine, { words: AUTOMATIC_NEEDS_BUSINESS_WORDS, link: { label: "Plan & Pricing", to: PLAN_PRICING_ROUTE } });
+  assert.equal(AUTOMATIC_NEEDS_BUSINESS_WORDS, "Automatic needs the Business plan.");
+  assert.equal(refused.modeControl, true, "Ask me first stays choosable; only Automatic is held");
+  assert.equal(jobRowState(either, true).automaticLine, null, "Business: Automatic is open");
+  assert.equal(jobRowState(either, null).automaticLine, null, "the plan says nothing: never refused on 'we don't know'");
+  assert.equal(jobRowState(either).automaticLine, null);
+  const serverSaysNo = job({ job_key: "arion.blog", automatic: { ok: false, decided: true, words: "Not yet." } });
+  assert.equal(jobRowState(serverSaysNo, false).automaticLine.words, AUTOMATIC_NEEDS_BUSINESS_WORDS, "the plan's sentence wins over the job's own");
+  assert.equal(jobRowState(serverSaysNo, null).automaticLine.words, "Not yet.", "without the plan answer, the job's own words");
+  assert.equal(jobRowState(job({ mode_rule: "always_asks" }), false).automaticLine, null, "an always-asks role never shows Automatic at all");
+});
+
+test("Customer Outreach's doors: the quote and invoice follow-ups and the review asks, each once, each named", () => {
+  const outreach = job({ job_key: "oliver.outreach", setting_home: "door", door: { kind: "oliver_agent", section: "qtc" } });
+  assert.deepEqual(roleDoors(outreach), [
+    { kind: "oliver_agent", section: "qtc" },
+    { kind: "oliver_rule", rule_key: "review_request_after_job" },
+  ]);
+  assert.deepEqual(roleDoors(outreach).map(doorLabel), ["Quote and invoice follow-ups", "Review asks after a job"]);
+  assert.deepEqual(ABSORBED_DOORS["oliver.outreach"], [{ kind: "oliver_rule", rule_key: "review_request_after_job" }]);
+  // A server still on the old keys: each old job carries its own door, and nothing is shown twice.
+  assert.deepEqual(roleDoors(job({ job_key: "oliver.quote_payment_followups", setting_home: "door", door: { kind: "oliver_agent", section: "qtc" } })),
+    [{ kind: "oliver_agent", section: "qtc" }]);
+  assert.deepEqual(roleDoors(job({ job_key: "oliver.review_asks", setting_home: "door", door: { kind: "oliver_rule", rule_key: "review_request_after_job" } })),
+    [{ kind: "oliver_rule", rule_key: "review_request_after_job" }]);
+  // A server that lists both doors itself: each once.
+  assert.equal(roleDoors({ ...outreach, doors: [{ kind: "oliver_agent", section: "qtc" }, { kind: "oliver_rule", rule_key: "review_request_after_job" }] }).length, 2);
+  assert.deepEqual(roleDoors(job({ job_key: "oliver.scheduling", setting_home: "door", door: { kind: "oliver_agent", section: "fieldops" } })),
+    [{ kind: "oliver_agent", section: "fieldops" }], "Scheduling keeps its one door");
+  assert.deepEqual(roleDoors(job({ job_key: "oliver.outreach", door: null })), [], "no door of its own: none");
+  assert.equal(doorId({ kind: "oliver_agent", section: "qtc" }), "oliver_agent:qtc");
+  assert.equal(doorId({ kind: "oliver_rule", rule_key: "review_request_after_job" }), "oliver_rule:review_request_after_job");
+  // The unread line names the part, not the whole role.
+  assert.equal(doorRowView({ display_name: "Review asks after a job", available: { ok: true, decided: true } }, { enabled: null }, null).words,
+    "We couldn't read whether Review asks after a job is on just now. Open the page again to retry.");
 });

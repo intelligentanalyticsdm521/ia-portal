@@ -316,7 +316,7 @@ export function UsagePlanPage() {
                 <div className="flex items-center justify-between">
                   <Link to={agentRoute(a)} className="text-sm font-semibold text-slate-900 underline-offset-2 hover:underline">{AGENT_NAME[a]}</Link>
                   <span className="text-[11px] font-semibold text-slate-600">
-                    {st.state === 'on' ? 'Switched on' : st.state === 'coming_soon' ? 'Coming soon' : st.state === 'unknown' ? '' : 'Not switched on'}
+                    {st.state === 'on' ? 'Switched on' : st.state === 'trial' ? 'On trial' : st.state === 'coming_soon' ? 'Coming soon' : st.state === 'unknown' ? '' : 'Not switched on'}
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">Roles: {roles}</p>

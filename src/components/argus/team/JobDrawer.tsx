@@ -30,7 +30,8 @@ interface Props {
   onChanged: (job: JobView) => void;
   onNotice: (words: string) => void;
   runs: AgentRunRow[];
-  door?: DoorView | null;
+  /** A door role's doors: one, or one per part (each part's knobs under its name). */
+  doors?: DoorView[] | null;
   loadChanges: (jobKey: string) => Promise<TeamJobChange[]>;
 }
 
@@ -77,7 +78,7 @@ function VarBox({ name, def, value, onChange, disabled }: {
   );
 }
 
-export function JobDrawer({ job, onClose, onChanged, onNotice, runs, door, loadChanges }: Props) {
+export function JobDrawer({ job, onClose, onChanged, onNotice, runs, doors, loadChanges }: Props) {
   const writer = useJobWriter();
   const defs = job.var_defs || {};
   const initial = () => Object.fromEntries(Object.keys(defs).map((k) => [k, varText(job.vars?.[k])]));
@@ -157,8 +158,19 @@ export function JobDrawer({ job, onClose, onChanged, onNotice, runs, door, loadC
           )}
 
           <Section title="How much">
-            {door ? (
-              <DoorKnobs knobs={door.state.knobs} values={door.state.values} busy={door.busy} onKnob={door.onKnob} />
+            {doors && doors.length ? (
+              <div className="space-y-3">
+                {doors.map((door) => (
+                  <div key={door.label || "door"}>
+                    {door.label && <p className="mb-1 text-xs font-semibold text-slate-800">{door.label}</p>}
+                    {door.state.knobs.length ? (
+                      <DoorKnobs knobs={door.state.knobs} values={door.state.values} busy={door.busy} onKnob={door.onKnob} />
+                    ) : (
+                      <p className="text-slate-500">Only its switch: on or off.</p>
+                    )}
+                  </div>
+                ))}
+              </div>
             ) : Object.keys(defs).length === 0 ? (
               <p className="text-slate-500">There is nothing to set for this one.</p>
             ) : (
