@@ -67,6 +67,9 @@ function applyConsultingNavFilter(
   return { ...config, groups: filteredGroups };
 }
 
+/** Platform pages whose key names no product, and the rail product whose menu lists them. */
+const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "forge" };
+
 /** Derive the active product from the current URL path */
 function deriveProduct(pathname: string): ProductKey {
   // 2026-06-29 — Founder-side Consulting moved to /app/admin/consulting/*.
@@ -105,6 +108,11 @@ function deriveProduct(pathname: string): ProductKey {
   // extracted "my" → no product → "overview" → the whole SubNav unmounted
   // the moment you entered Image Studio (Brandon's "nav bar doesn't work").
   if (keyMatch && keyMatch[1].startsWith("my_brand_")) return "arion";
+
+  // A platform page whose key names no product (process-flow phase 3:
+  // flow_custom_steps is Integrations -> Webhook connections) keeps the rail
+  // on the product whose menu lists it.
+  if (keyMatch && PLATFORM_PAGE_PRODUCT[keyMatch[1]]) return PLATFORM_PAGE_PRODUCT[keyMatch[1]];
 
   const map: Record<string, ProductKey> = {
     arion: "arion",

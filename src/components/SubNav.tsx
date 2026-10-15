@@ -446,6 +446,14 @@ const ARION_NAV: SubNavConfig = {
     // Cosmetic pass 2026-07-22 (Brandon): IA Insights is ALWAYS the bottom
     // section of every platform nav; Service Area Config removed from it
     // (it's a setting — lives in Settings > ARION only).
+    // Process-flow phase 3 (2026-10-15): ARION's flows, the one flow list
+    // filtered by the "arion" tag (pages/flows/ProductWorkflowsPage).
+    {
+      label: "Workflows", icon: Zap, collapsible: false, sectionId: "arion_workflow",
+      items: [
+        { key: "arion_flows", label: "Workflows", route: "/app/services/arion_flows" },
+      ],
+    },
     {
       label: "IA Insights", icon: Sparkles, collapsible: true, sectionId: "ia_insights",
       items: [
@@ -787,6 +795,10 @@ const FORGE_NAV: SubNavConfig = {
       landingRoute: "/app/services/forge_integrations",
       items: [
         { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations" },
+        // Process-flow phase 3 (2026-10-15): webhook connections in and out,
+        // made once and used in any flow (scope 0.1). Gated by the platform's
+        // Custom flow steps (flow_custom_steps, a Business plan on any product).
+        { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
       ],
     },
   ],
@@ -912,6 +924,14 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/stella_report_scheduled", planBadge: STELLA_TAG },
         { key: "stella_report_sql", label: "SQL Editor", route: "/app/services/stella_report_sql", planBadge: STELLA_TAG },
         { key: "stella_report_exports", label: "Exports", route: "/app/services/stella_report_exports", planBadge: STELLA_TAG },
+      ],
+    },
+    // Process-flow phase 3 (2026-10-15): STELLA's flows, the one flow list
+    // filtered by the "stella" tag (pages/flows/ProductWorkflowsPage).
+    {
+      label: "Workflows", icon: Zap, collapsible: false, sectionId: "stella_workflow",
+      items: [
+        { key: "stella_flows", label: "Workflows", route: "/app/services/stella_flows" },
       ],
     },
   ],

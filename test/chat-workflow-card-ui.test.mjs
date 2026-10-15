@@ -37,7 +37,6 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 const DEF = JSON.parse(read("test/fixtures/chat-workflow-definition.json"));
 
 const card = read("src/components/spark/ChatWorkflowCard.tsx");
-const treeTsx = read("src/components/spark/ChatWorkflowTree.tsx");
 const lib = read("src/lib/chatWorkflows.ts");
 const sources = read("src/pages/spark/SparkLeadSourcesPage.tsx");
 
@@ -267,9 +266,15 @@ describe("the workflow card on Lead sources", () => {
     assert.match(sources, /<ChatOwnTools\b/);
   });
 
-  test("the card renders the tree in words", () => {
-    assert.match(card, /<ChatWorkflowSteps steps=\{p\.steps\} \/>/);
-    assert.match(treeTsx, /ARGUS says: &ldquo;\{s\.text\}&rdquo;/);
+  test("the card opens the chat's steps in the one builder, and keeps a switch per path", () => {
+    // Phase 3 (2026-10-15): the read-only tree (ChatWorkflowTree.tsx) is deleted;
+    // the steps open in FlowBuilderModal through LUMEN's as-flow route.
+    assert.match(card, /onClick=\{\(\) => setBuilderOpen\(true\)\}/);
+    assert.match(card, /> Open in the builder/);
+    assert.match(card, /chat=\{\{ playbookId: playbook\.playbook_id \}\}/);
+    assert.match(card, /\{tree\.services\.map\(\(s\) => \(/);
+    assert.match(card, /\{s\.paths\.map\(renderPath\)\}/);
+    assert.equal(/ChatWorkflowSteps|ChatWorkflowTree/.test(stripComments(card)), false, "no tree renderer");
     for (const w of ["Saves them as a lead", "Runs your tool: ", "Tells you: ", "Shows your phone number", "Asks their email"]) {
       assert.ok(lib.includes(w), `the step words must include "${w}"`);
     }
@@ -367,7 +372,6 @@ describe("Your own tools", () => {
 describe("words on these screens (P1) and nothing hardcoded for any business (§0.2)", () => {
   const SCREENS = [
     "src/components/spark/ChatWorkflowCard.tsx",
-    "src/components/spark/ChatWorkflowTree.tsx",
     "src/lib/chatWorkflows.ts",
   ];
   const BANNED = /\b(tenant|playbooks?|node|nodes|intent|confidence|HMAC|webhooks?|payload|JSON)\b|anthropic|claude|openai|gpt-|sonnet|haiku|opus/i;

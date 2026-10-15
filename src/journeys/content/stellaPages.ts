@@ -413,4 +413,11 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Closing a period locks it, so a stray edit can't quietly change a month you've already reported on. It checks the ledger balances before it will let you close, and reopening is deliberate and recorded. Close a month once you're confident in it, not before.",
   },
+
+  // Process-flow phase 3 (2026-10-15): the one flow list, filtered to STELLA.
+  stella_flows: {
+    title: "Workflows",
+    body:
+      "Steps that run on their own when something happens in your books: an expense is booked, a month is closed, a report is due. It is the same builder as every other workflow, so a job finished in OLIVER can add an expense line here.",
+  },
 };

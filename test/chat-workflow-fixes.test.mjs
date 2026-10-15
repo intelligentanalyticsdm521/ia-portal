@@ -32,7 +32,6 @@ const page = stripComments(read("src/pages/argus/ArgusWorkflowsPage.tsx"));
 const card = stripComments(read("src/components/spark/ChatWorkflowCard.tsx"));
 const sources = stripComments(read("src/pages/spark/SparkLeadSourcesPage.tsx"));
 const panel = stripComments(read("src/components/spark/LeadChatPanel.tsx"));
-const treeTsx = stripComments(read("src/components/spark/ChatWorkflowTree.tsx"));
 
 const apiErr = (status, body) => new Error(`SPARK API ${status}: ${JSON.stringify(body)}`);
 
@@ -196,13 +195,13 @@ describe("ARGUS → Workflows: tabs, retries, paging", () => {
     assert.match(page, /const tab = workflowsTabFrom\(params\.get\("tab"\), isFounder\);/);
   });
 
-  test("a failed History load can be asked again, and the step error clears on a retry", () => {
+  test("a failed History load can be asked again", () => {
     const body = fnBody(page.replace("const loadHistory = useCallback(async (", "async function loadHistory("), "loadHistory");
     assert.match(catchOf(body), /if \(!older\) historyAsked\.current = false;/);
     assert.match(page, />\s*Try again\s*</);
-    const open = fnBody(page, "openRow");
-    assert.ok(open.indexOf("setTreeError(null);") > 0 && open.indexOf("setTreeError(null);") < open.indexOf("await get"),
-      "the old step error is cleared before the retry");
+    // Phase 3: the row's steps open in the builder, which says its own load error
+    // and loads again each time it opens; the page's step retry (openRow) is gone.
+    assert.equal(/function openRow|setTreeError/.test(page), false);
   });
 
   test("Show older never skips a run that shares the boundary's millisecond, and never repeats one", () => {
@@ -249,7 +248,6 @@ describe("the read-only tree", () => {
     const steps = t2.services[0].paths[0].steps;
     assert.deepEqual(steps[steps.length - 1], { kind: "more", text: MORE_STEPS_WORDS });
     assert.equal(MORE_STEPS_WORDS, "More steps than we can show here.");
-    assert.match(treeTsx, /case "more":/);
   });
 
   test("an answer into a switched-off path reads off", () => {
@@ -267,8 +265,6 @@ describe("the read-only tree", () => {
       { kind: "goto", label: "Call a rep now", on: true },
       { kind: "goto", label: "Get a custom quote", on: false },
     ]);
-    assert.match(treeTsx, /<Chip label=\{s\.label\} off=\{s\.on === false\} \/>/);
-    assert.match(treeTsx, /\{off \? " \(off\)" : ""\}/);
   });
 });
 

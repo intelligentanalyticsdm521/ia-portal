@@ -9,9 +9,11 @@
 //     where every workflow's mode lives);
 //   • Needs you: n, only when there is something;
 //   • who replies — the name visitors read in "{owner} will reply";
-//   • the services, each with its paths, each path with its switch and its
-//     steps as a read-only tree (the full editor comes with the client
-//     rollout, §H);
+//   • "Open in the builder": the chat's steps drawn and edited in the one flow
+//     builder (FlowBuilderModal, read and saved through LUMEN's as-flow route,
+//     lib/chatFlow.ts). Process-flow phase 3 (2026-10-15) DELETED the old
+//     read-only tree (ChatWorkflowTree.tsx); the paths keep their switches
+//     here, one row each under their service;
 //   • drafts and warnings, and the time-zone picker right where the warning is;
 //   • Links: the web pages the chat's buttons open (the booking page, the
 //     trial page…), one field each, saved on the workflow. A button whose link
@@ -32,13 +34,15 @@
 // Writes only — the page (SparkLeadSourcesPage) does the one load. What a
 // click did is said on the card itself (role=status), next to the control,
 // not at the top of a long page; a refusal is said there too, in rose.
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ChevronDown, ChevronRight, Copy, Check, Workflow, Wrench } from "lucide-react";
+import { AlertTriangle, Copy, Check, Workflow, Wrench, PencilRuler } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { ConfirmDialog, type ConfirmAsk } from "../ConfirmDialog";
-import { ChatWorkflowSteps } from "./ChatWorkflowTree";
+// The one flow builder, loaded when the owner opens it (it is big, and this
+// card sits on the Lead sources page every SPARK business opens).
+const FlowBuilderModal = lazy(() => import("../flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
   CHAT_WF, NEEDS_YOU_ROUTE, WORKFLOWS_ROUTE, SECRET_SENTENCE, TOOL_FIELDS,
   buildDisplayTree, buttonsByLink, cardWarningLines, isTimezoneWarning, linkAddress, linkSavedWords,
@@ -133,8 +137,7 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
   // the row still names its buttons once the address is set.
   const linkButtons = useRef<Record<string, string[]>>({});
   const [said, setSaid] = useState<string | null>(null);
-  const [openServices, setOpenServices] = useState<Set<string>>(new Set());
-  const [openPaths, setOpenPaths] = useState<Set<string>>(new Set());
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [pathOverride, setPathOverride] = useState<Record<string, boolean>>({});
   const [ownerDraft, setOwnerDraft] = useState(playbook.owner_display || "");
   const [tzSaved, setTzSaved] = useState<string | null>(null);
@@ -161,12 +164,6 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
   const amber = cardWarningLines(warnings, tree.notes, tzAnswered, tree.hiddenLinks, links);
   const tzTargets = zoneTargets(sites);
   const tzWarning = !tzAnswered && warnings.some(isTimezoneWarning);
-
-  function toggleIn(set: Set<string>, key: string): Set<string> {
-    const next = new Set(set);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  }
 
   /** Takes the server's answer to a write. The answer may be the stored row
    *  without the read-only parts (tree, warnings, gate), so those are kept
@@ -320,32 +317,16 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
   // A render function, not a component: a component declared inside this one
   // would remount every row (and drop the focused switch) on each render.
   function renderPath(p: TreePath) {
-    const open = openPaths.has(p.key);
     const on = enabledOf(p);
     return (
-      <li key={p.key} className="rounded border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
-          <button
-            type="button"
-            onClick={() => setOpenPaths((s) => toggleIn(s, p.key))}
-            aria-expanded={open}
-            className={`flex min-w-0 items-center gap-1 text-left text-xs font-semibold ${on ? "text-slate-900" : "text-slate-400 line-through"}`}
-          >
-            {open ? <ChevronDown className="h-3.5 w-3.5 flex-shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 flex-shrink-0" />}
-            <span className="truncate">{p.label}</span>
-          </button>
-          <Switch
-            checked={on}
-            disabled={busy.has(`path:${p.key}`)}
-            onChange={(v) => setPath(p, v)}
-            label={`${p.label} — shown to visitors`}
-          />
-        </div>
-        {open && (
-          <div className="border-t border-slate-100 px-3 py-2">
-            <ChatWorkflowSteps steps={p.steps} />
-          </div>
-        )}
+      <li key={p.key} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-white px-2.5 py-1.5" data-chat-path={p.key}>
+        <span className={`min-w-0 truncate text-xs font-semibold ${on ? "text-slate-900" : "text-slate-400 line-through"}`}>{p.label}</span>
+        <Switch
+          checked={on}
+          disabled={busy.has(`path:${p.key}`)}
+          onChange={(v) => setPath(p, v)}
+          label={`${p.label} — shown to visitors`}
+        />
       </li>
     );
   }
@@ -487,62 +468,38 @@ export function ChatWorkflowCard({ playbook, businessName, sites, onChanged, onZ
         </div>
       )}
 
-      <div className="mt-3">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What ARGUS walks visitors through</div>
-        <ul className="mt-1 space-y-1.5">
-          {tree.services.map((s) => {
-            const open = openServices.has(s.key);
-            return (
-              <li key={s.key} className="rounded-lg bg-slate-50 ring-1 ring-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setOpenServices((x) => toggleIn(x, s.key))}
-                  aria-expanded={open}
-                  className="flex w-full items-center gap-1.5 px-2.5 py-2 text-left text-xs font-semibold text-slate-900"
-                >
-                  {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                  {s.label}
-                  <span className="font-normal text-slate-500">· {s.paths.length} {s.paths.length === 1 ? "path" : "paths"}</span>
-                </button>
-                {open && (
-                  <div className="space-y-2 px-2.5 pb-2.5">
-                    {s.intro.length > 0 && (
-                      <div className="rounded bg-white px-2.5 py-2 ring-1 ring-slate-100">
-                        <ChatWorkflowSteps steps={s.intro} />
-                      </div>
-                    )}
-                    <ul className="space-y-1.5">
-                      {s.paths.map(renderPath)}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-          {tree.shared.length > 0 && (
-            <li className="rounded-lg bg-slate-50 ring-1 ring-slate-200">
-              <button
-                type="button"
-                onClick={() => setOpenServices((x) => toggleIn(x, "__shared"))}
-                aria-expanded={openServices.has("__shared")}
-                className="flex w-full items-center gap-1.5 px-2.5 py-2 text-left text-xs font-semibold text-slate-900"
-              >
-                {openServices.has("__shared") ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                Used by every service
-                <span className="font-normal text-slate-500">· one switch turns each off everywhere</span>
-              </button>
-              {openServices.has("__shared") && (
-                <ul className="space-y-1.5 px-2.5 pb-2.5">
-                  {tree.shared.map(renderPath)}
-                </ul>
-              )}
-            </li>
-          )}
-        </ul>
+      <div className="mt-3" data-chat-steps="">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">What ARGUS walks visitors through</div>
+          <button type="button" onClick={() => setBuilderOpen(true)} className="spark-btn spark-btn-secondary spark-btn-sm" data-chat-open-builder="">
+            <PencilRuler className="h-3.5 w-3.5" /> Open in the builder
+          </button>
+        </div>
+        <p className="mt-0.5 text-[11px] text-slate-600">
+          The builder shows every step ARGUS takes with a visitor and lets you change the words, the buttons and where each one goes. Switch a path off here to hide its button from visitors.
+        </p>
+        {tree.services.map((s) => (
+          <div key={s.key} className="mt-2">
+            <div className="text-[11px] font-semibold text-slate-800">{s.label}</div>
+            <ul className="mt-1 space-y-1">{s.paths.map(renderPath)}</ul>
+          </div>
+        ))}
+        {tree.shared.length > 0 && (
+          <div className="mt-2">
+            <div className="text-[11px] font-semibold text-slate-800">Used by every service <span className="font-normal text-slate-500">· one switch turns each off everywhere</span></div>
+            <ul className="mt-1 space-y-1">{tree.shared.map(renderPath)}</ul>
+          </div>
+        )}
         {tree.services.length === 0 && tree.shared.length === 0 && (
           <p className="mt-1 text-[11px] text-slate-500">This workflow has no services to show yet.</p>
         )}
       </div>
+      {builderOpen && (
+        <Suspense fallback={null}>
+          <FlowBuilderModal open flowId={null} chat={{ playbookId: playbook.playbook_id }} eyebrow="SPARK · Website chat" product="spark" noun="chat"
+            onClose={() => { setBuilderOpen(false); void refreshCard(); }} />
+        </Suspense>
+      )}
 
       {tree.drafts.length > 0 && (
         <ul className="mt-3 space-y-1">

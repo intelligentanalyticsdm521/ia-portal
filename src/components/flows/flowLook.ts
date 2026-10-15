@@ -8,6 +8,8 @@ import type { ComponentType } from "react";
 import {
   CalendarClock, Zap, UserPlus, Megaphone, Mail, Tag, Tags, PencilLine, RefreshCw, PhoneCall, Flag,
   MailOpen, Gauge, GitBranch, Clock, Hourglass, CircleStop, CircleQuestionMark,
+  Webhook, Send, Wrench, FileInput, Star, Inbox, Newspaper, PenLine, Receipt, ChartColumn, CalendarCheck,
+  MessagesSquare, MessageSquare, MessageCircleQuestionMark, MousePointerClick, Headset, FileText,
 } from "lucide-react";
 import { productColor } from "../../config/productTheme";
 import type { CatalogConnector, CatalogStep } from "../../lib/flowDefinition";
@@ -29,6 +31,29 @@ const BY_SUFFIX: Array<[RegExp, Icon]> = [
   [/split_engagement$/, MailOpen],
   [/split_score$/, Gauge],
   [/split_/, GitBranch],
+  // Phase 3: the Custom connector (a web address in and out), ARION, STELLA,
+  // OLIVER records and the website chat's steps. Matched by what the key says,
+  // so a new row of the same kind gets the same icon without a change here.
+  [/start_webhook$|webhook_received$|hook_in$/, Webhook],
+  [/start_weekly$/, CalendarClock],
+  [/web_writer|marketer/, PenLine],
+  [/call_webhook$|send_webhook$/, Send],
+  [/run_tool$|call_tool$/, Wrench],
+  [/chat_message$|start_chat/, MessagesSquare],
+  [/\.say$/, MessageSquare],
+  [/\.ask$/, MessageCircleQuestionMark],
+  [/\.choose$/, MousePointerClick],
+  [/\.handoff$/, Headset],
+  [/form/, FileInput],
+  [/review/, Star],
+  [/inquiry/, Inbox],
+  [/publish/, Newspaper],
+  [/draft/, PenLine],
+  [/expense|invoice/, Receipt],
+  [/report/, ChartColumn],
+  [/month_close|period_close|booking/, CalendarCheck],
+  [/quote/, FileText],
+  [/job/, Wrench],
   [/wait_until$/, CalendarClock],
   [/\.wait$/, Hourglass],
   [/\.end$/, CircleStop],

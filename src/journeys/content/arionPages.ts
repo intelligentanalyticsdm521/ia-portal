@@ -291,4 +291,11 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "Installs and configures the IA plugin on your site, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
   },
+
+  // Process-flow phase 3 (2026-10-15): the one flow list, filtered to ARION.
+  arion_flows: {
+    title: "Workflows",
+    body:
+      "Steps that run on their own when something happens on your website: a form is sent, a review comes in, a page is published. It is the same builder as SPARK Journeys and OLIVER Workflows; a workflow made there with a website step can show here too. A step your plan does not include shows the plan it needs.",
+  },
 };

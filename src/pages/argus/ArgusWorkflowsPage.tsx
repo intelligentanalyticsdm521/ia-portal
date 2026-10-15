@@ -9,14 +9,19 @@
 // from GET /argus/workflows so a new kind is a new row, not a new page.
 //
 //   All       — one row per workflow: mode (Automatic / Send me first), on/off,
-//               last ran, runs this month. A row opens its steps read-only
-//               (the same tree as SPARK → Lead sources); paths are switched
-//               on or off THERE, where the chat is set up.
+//               last ran, runs this month. "Open in the builder" opens the
+//               chat's steps in the one flow builder (process-flow phase 3,
+//               2026-10-15: the read-only tree, ChatWorkflowTree.tsx, is
+//               DELETED); paths are switched on or off in SPARK → Lead
+//               sources, where the chat is set up.
 //   Needs you — held steps (Send it now / Don't send) and chat messages ARGUS
 //               could not place (Reply now opens the lead's Conversation tab
 //               right here; Save for when you edit the chat; Ignore). The tree
 //               only learns from what the owner approves.
 //   History   — what each step did, with the report link when there is one.
+//   Automations — every per-feature knob across the products with a link to
+//               each (lib/automationKnobs.ts; phase 3, scope 0.1 "ARGUS ->
+//               Automations lists the per-feature knobs").
 //   Set-up runs — the founder's onboarding observe view (moved unchanged).
 //
 // ARGUS → Your team (contract ARGUS employees phase 1 §F.4) widened two tabs:
@@ -31,11 +36,11 @@
 // chat would be — it no longer hides the jobs or the other Needs-you sources.
 //
 // Data: one load on mount (workflows + needs-you + the switched-on jobs
-// together); History, the trees and Set-up runs load on their first open. No
+// together); History and Set-up runs load on their first open. No
 // polling (convention_data_fetching).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, ChevronDown, ChevronRight, CheckCircle2, MessageSquare, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, MessageSquare, PencilRuler, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
 import { useTeamApi } from "../../hooks/useTeam";
@@ -48,18 +53,20 @@ import {
 } from "../../lib/team";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
-import { ChatWorkflowSteps } from "../../components/spark/ChatWorkflowTree";
 import { OnboardingObservePanel } from "../../components/argus/OnboardingObservePanel";
 // Process-flow phase 1 (2026-10-14): every flow on the one engine, any tag.
 // Phase 2: Start from a template on All; Needs you and History read every flow.
 import { FlowsList } from "../../components/flows/FlowsList";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
+import { AutomationsList } from "../../components/flows/AutomationsList";
+// The one builder, for a chat workflow's steps (loaded when a row opens it).
+const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
   ADD_TO_CHAT_LABEL, ADD_TO_CHAT_WORDS, CHAT_WF, LEAD_SOURCES_ROUTE, NO_SPARK_WORDS,
-  buildDisplayTree, enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
+  enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
   isPackageRefusal, loadFailedWords, mergeHistory, modeChangedWords, openResultWords, refusalSentences,
   relativeTime, workflowGate, workflowsTabFrom,
-  type ArgusWorkflowRow, type ChatPlaybookRow, type ChatWorkflowMode, type NeedsYouItem,
+  type ArgusWorkflowRow, type ChatWorkflowMode, type NeedsYouItem,
   type WorkflowHistoryRow, type WorkflowsTab as Tab,
 } from "../../lib/chatWorkflows";
 
@@ -107,11 +114,8 @@ export function ArgusWorkflowsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [rowWords, setRowWords] = useState<Record<string, { ok: boolean; lines: string[] }>>({});
 
-  // the read-only trees, loaded the first time a row is opened
-  const [open, setOpen] = useState<string | null>(null);
-  const [trees, setTrees] = useState<ChatPlaybookRow[] | null>(null);
-  const [treeError, setTreeError] = useState<string | null>(null);
-  const treesAsked = useRef(false);
+  // The chat workflow open in the builder (its id), or none.
+  const [builderFor, setBuilderFor] = useState<string | null>(null);
 
   // History, loaded the first time its tab opens
   const [history, setHistory] = useState<WorkflowHistoryRow[]>([]);
@@ -205,20 +209,6 @@ export function ArgusWorkflowsPage() {
     void loadHistory(false);
   }, [ready, tab, loadHistory]);
 
-  async function openRow(id: string) {
-    setOpen((o) => (o === id ? null : id));
-    if (treesAsked.current) return;
-    treesAsked.current = true;
-    setTreeError(null);
-    try {
-      const r = await get<{ data: ChatPlaybookRow[] }>(CHAT_WF.playbooks);
-      setTrees(r.data || []);
-    } catch (err) {
-      setTreeError(refusalSentences(err).join(" "));
-      treesAsked.current = false;
-    }
-  }
-
   async function setMode(w: ArgusWorkflowRow, mode: ChatWorkflowMode) {
     setBusy(`mode:${w.workflow_id}`);
     setRowError((e) => ({ ...e, [w.workflow_id]: [] }));
@@ -271,6 +261,7 @@ export function ArgusWorkflowsPage() {
     { key: "all", label: "All" },
     { key: "needs-you", label: `Needs you (${needsCount})` },
     { key: "history", label: "History" },
+    { key: "automations", label: "Automations" },
     ...(isFounder ? [{ key: "setup" as Tab, label: "Set-up runs" }] : []),
   ];
 
@@ -314,12 +305,13 @@ export function ArgusWorkflowsPage() {
       )}
 
       {tab === "setup" && isFounder && <OnboardingObservePanel />}
+      {tab === "automations" && <AutomationsList />}
 
-      {tab !== "setup" && loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
-      {tab !== "setup" && !loading && noSpark && (
+      {tab !== "setup" && tab !== "automations" && loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
+      {tab !== "setup" && tab !== "automations" && !loading && noSpark && (
         <div className="mb-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">{NO_SPARK_WORDS}</div>
       )}
-      {tab !== "setup" && !loading && loadError && (
+      {tab !== "setup" && tab !== "automations" && !loading && loadError && (
         <div className="mb-3 rounded-lg bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200">
           {loadFailedWords([loadError])}
         </div>
@@ -368,21 +360,12 @@ export function ArgusWorkflowsPage() {
             </div>
           )}
           {workflows.map((w) => {
-            const isOpen = open === w.workflow_id;
             const ran = relativeTime(w.last_ran_at);
-            const pb = trees?.find((t) => t.playbook_id === w.workflow_id) || null;
-            const tree = pb ? buildDisplayTree(pb.tree, { owner: pb.owner_display }) : null;
             const gate = workflowGate(w);
             return (
               <div key={w.workflow_id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => void openRow(w.workflow_id)}
-                    aria-expanded={isOpen}
-                    className="flex min-w-0 items-center gap-2 text-left"
-                  >
-                    {isOpen ? <ChevronDown className="h-4 w-4 flex-shrink-0 text-slate-500" /> : <ChevronRight className="h-4 w-4 flex-shrink-0 text-slate-500" />}
+                  <div className="flex min-w-0 items-center gap-2 text-left">
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-bold text-slate-900">{w.name}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
@@ -395,7 +378,7 @@ export function ArgusWorkflowsPage() {
                         {w.needs_you_count > 0 && <span className="font-semibold text-amber-800">· {w.needs_you_count} need you</span>}
                       </span>
                     </span>
-                  </button>
+                  </div>
                   {!gate.controls ? (
                     <p className="max-w-xs text-xs text-slate-600">{gate.words}</p>
                   ) : (
@@ -429,47 +412,12 @@ export function ArgusWorkflowsPage() {
                   )}
                 </div>
                 <Refusal lines={rowError[w.workflow_id]} />
-                {isOpen && (
-                  <div className="mt-3 border-t border-slate-100 pt-3">
-                    {treeError && <p className="text-xs text-rose-700" role="alert">We couldn&rsquo;t load its steps: {treeError} Close it and open it again to retry.</p>}
-                    {!treeError && !trees && <p className="text-xs text-slate-500">Loading its steps…</p>}
-                    {tree && (
-                      <div className="space-y-3">
-                        {tree.services.map((s) => (
-                          <div key={s.key}>
-                            <div className="text-xs font-bold text-slate-900">{s.label}</div>
-                            {s.intro.length > 0 && <div className="mt-1"><ChatWorkflowSteps steps={s.intro} /></div>}
-                            <ul className="mt-1 space-y-2">
-                              {s.paths.map((p) => (
-                                <li key={p.key} className="rounded bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
-                                  <div className={`text-[11px] font-semibold ${p.enabled ? "text-slate-800" : "text-slate-400 line-through"}`}>
-                                    {p.label}{p.enabled ? "" : " (off)"}
-                                  </div>
-                                  <div className="mt-1"><ChatWorkflowSteps steps={p.steps} /></div>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                        {tree.shared.length > 0 && (
-                          <div>
-                            <div className="text-xs font-bold text-slate-900">Used by every service</div>
-                            <ul className="mt-1 space-y-2">
-                              {tree.shared.map((p) => (
-                                <li key={p.key} className="rounded bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
-                                  <div className={`text-[11px] font-semibold ${p.enabled ? "text-slate-800" : "text-slate-400 line-through"}`}>
-                                    {p.label}{p.enabled ? "" : " (off)"}
-                                  </div>
-                                  <div className="mt-1"><ChatWorkflowSteps steps={p.steps} /></div>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {trees && !pb && <p className="text-xs text-slate-500">This workflow has no steps to show.</p>}
-                    <Link to={LEAD_SOURCES_ROUTE} className="mt-3 inline-block text-xs font-semibold text-slate-700 underline">
+                {gate.controls && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+                    <button type="button" onClick={() => setBuilderFor(w.workflow_id)} className="spark-btn spark-btn-secondary spark-btn-sm" data-chat-open-builder={w.workflow_id}>
+                      <PencilRuler className="h-3.5 w-3.5" /> Open in the builder
+                    </button>
+                    <Link to={LEAD_SOURCES_ROUTE} className="text-xs font-semibold text-slate-700 underline">
                       Switch paths on or off in SPARK → Lead sources
                     </Link>
                   </div>
@@ -478,6 +426,13 @@ export function ArgusWorkflowsPage() {
             );
           })}
         </div>
+      )}
+
+      {builderFor && (
+        <Suspense fallback={null}>
+          <FlowBuilderModal open flowId={null} chat={{ playbookId: builderFor }} eyebrow="ARGUS · Website chat" product="argus" noun="chat"
+            onClose={() => setBuilderFor(null)} />
+        </Suspense>
       )}
 
       {/* Mounted on every tab so the Needs you count includes the flows' items. */}

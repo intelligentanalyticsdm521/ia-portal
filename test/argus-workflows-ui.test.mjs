@@ -64,15 +64,16 @@ test("three tabs for every owner, and ?tab=needs-you opens that one", () => {
 test("one load on arrival: the workflows and Needs you together; History on its first open", () => {
   assert.match(page, /await Promise\.all\(\[\s*get<[^>]+>\(CHAT_WF\.workflows\),\s*get<[^>]+>\(CHAT_WF\.needsYou\),\s*\]\)/);
   assert.match(page, /if \(!ready \|\| tab !== "history" \|\| historyAsked\.current\) return;/);
-  // the steps load the first time a row is opened, once
-  assert.match(page, /if \(treesAsked\.current\) return;\s*treesAsked\.current = true;/);
+  // Phase 3: a row's steps open in the one builder (read through LUMEN's as-flow
+  // route), loaded only when it is opened; the read-only tree load is gone.
+  assert.equal(/treesAsked|CHAT_WF\.playbooks/.test(page), false, "no tree load on this page");
+  assert.match(page, /const FlowBuilderModal = lazy\(/);
 });
 
 test("no polling on the new screens (P2)", () => {
   for (const f of [
     "src/pages/argus/ArgusWorkflowsPage.tsx",
     "src/components/spark/ChatWorkflowCard.tsx",
-    "src/components/spark/ChatWorkflowTree.tsx",
     "src/lib/chatWorkflows.ts",
   ]) {
     assert.equal(/setInterval\s*\(/.test(stripComments(read(f))), false, `${f} must not poll`);
@@ -98,7 +99,9 @@ test("All: the trigger, the mode in words, the switch, last ran and this month",
   assert.match(page, /ran \? `Last ran \$\{ran\}` : "Hasn't run yet"/);
   assert.match(page, /\{w\.runs_this_month\} this month/);
   assert.match(page, /Switch paths on or off in SPARK → Lead sources/);
-  assert.match(page, /<ChatWorkflowSteps steps=\{p\.steps\} \/>/);
+  assert.match(page, /onClick=\{\(\) => setBuilderFor\(w\.workflow_id\)\}/, "Open in the builder opens that chat workflow");
+  assert.match(page, /chat=\{\{ playbookId: builderFor \}\}/);
+  assert.equal(existsSync(path.join(ROOT, "src/components/spark/ChatWorkflowTree.tsx")), false, "the read-only tree is deleted");
 });
 
 test("Needs you: Send it now / Don't send call approve / skip", () => {

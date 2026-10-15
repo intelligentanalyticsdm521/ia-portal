@@ -10,6 +10,7 @@
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { PlatformApiError } from "./platformApi";
 import { normalizeCatalog, normalizeRuns, normalizeTemplates, parseDefinition, parseTags, type CatalogConnector, type FlowDefinition, type FlowRun, type FlowTemplate, type ValidateResult } from "./flowDefinition";
+import { createdInbound, normalizeInbound, type InboundConnection } from "./webhookConnections";
 
 export interface FlowCallParams {
   baseUrl: string;
@@ -201,4 +202,35 @@ export async function listTemplates(params: FlowCallParams, tag?: string | null)
 /** POST /me/flows/from-template { template_key, name?, tags? } -> the new flow (paused), ready to open in the builder. */
 export async function createFromTemplate(params: FlowCallParams, input: { template_key: string; name?: string; tags?: string[] }): Promise<FlowDetail> {
   return toDetail(await flowRequest<unknown>(params, "/me/flows/from-template", { method: "POST", body: input }));
+}
+
+// -- inbound webhook connections (phase 3, the Custom connector) ---------------
+// GET/POST /me/flows/connections, PUT/DELETE /me/flows/connections/:id and
+// POST /me/flows/connections/:id/secret (platform-api routes/me/flowConnections.js).
+// Read through lib/webhookConnections.ts.
+
+export async function listConnections(params: FlowCallParams): Promise<InboundConnection[]> {
+  return normalizeInbound(await flowRequest<unknown>(params, "/me/flows/connections"), params.baseUrl);
+}
+
+/** Makes one; the secret comes back this once and is never shown again. */
+export async function createConnection(params: FlowCallParams, input: { name: string }): Promise<{ connection: InboundConnection; secret: string | null }> {
+  return createdInbound(await flowRequest<unknown>(params, "/me/flows/connections", { method: "POST", body: input }), params.baseUrl);
+}
+
+/** Rename and / or switch: the route takes { name?, status: "active" | "paused" }. */
+export async function updateConnection(params: FlowCallParams, id: string, patch: { name?: string; is_active?: boolean }): Promise<void> {
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name;
+  if (patch.is_active !== undefined) body.status = patch.is_active ? "active" : "paused";
+  await flowRequest<unknown>(params, `/me/flows/connections/${encodeURIComponent(id)}`, { method: "PUT", body });
+}
+
+/** A new secret; the old one stops at once. Comes back this once. */
+export async function rotateConnectionSecret(params: FlowCallParams, id: string): Promise<{ connection: InboundConnection; secret: string | null }> {
+  return createdInbound(await flowRequest<unknown>(params, `/me/flows/connections/${encodeURIComponent(id)}/secret`, { method: "POST", body: {} }), params.baseUrl);
+}
+
+export async function deleteConnection(params: FlowCallParams, id: string): Promise<void> {
+  await flowRequest<unknown>(params, `/me/flows/connections/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

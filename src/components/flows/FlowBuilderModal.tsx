@@ -19,6 +19,16 @@
 //     lists the server's refusals when it says no;
 //   - History lists each person's run, step by step, with Retry on a failed one;
 //   - Enroll people adds the contacts of a list when the flow starts by hand.
+//
+// Phase 3 (2026-10-15): the palette shows every connector the catalog sends
+// (ARION, STELLA and Custom beside SPARK, OLIVER and ARGUS), each group in its
+// product's color, a group the plan does not include saying what it needs.
+// The same builder also opens a WEBSITE CHAT workflow (prop `chat`): it reads
+// and saves the playbook through LUMEN's as-flow route (lib/chatFlow.ts), its
+// steps are the chat connector's, Check is the builder's own check and the
+// save's refusal list; the chat's Live switch, links and paths stay on the
+// Website chat card, and there is no History, Enroll or Switch on here (the
+// chat runs on its own real-time runner).
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
@@ -28,6 +38,7 @@ import { sameDefinition } from "../../lib/flowDefinition";
 import { IadmModal, type IadmModalProduct } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useStellaApi } from "../../hooks/useStellaApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PlatformApiError, getBusinessProfile } from "../../lib/platformApi";
 import {
@@ -41,6 +52,10 @@ import {
   type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
 import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
+import { groupLock, connectionValue } from "../../lib/flowDefinition";
+import { CHAT_AS_FLOW, hasOwnOutcomes, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
+import { CHAT_WF } from "../../lib/chatWorkflows";
+import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
 
@@ -59,8 +74,14 @@ interface Lookups {
   abTests: AbPairRow[];
   lists: Array<{ id: number; name: string; contact_count?: number }>;
   tags: Array<{ id: number; name: string }>;
-  /** Outbound webhook connections (SPARK -> Journeys & Automations -> Webhooks). */
+  /** Outbound webhook connections (Integrations -> Webhook connections; SPARK -> Webhooks). */
   webhooks: Array<{ id: number; name: string; is_active?: boolean }>;
+  /** Inbound webhook connections (Integrations -> Webhook connections), for the Custom start. */
+  connections: InboundConnection[];
+  /** STELLA saved reports, for "Run a report and email it". */
+  reports: Array<{ saved_report_id: string; name: string }>;
+  /** The business's own tools a website chat step can run. */
+  tools: Array<{ action_id: string; name: string; status?: string }>;
 }
 
 const PAD = 40;
@@ -133,9 +154,11 @@ function dateWords(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey" }: {
+export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey", chat }: {
   open: boolean;
   flowId: string | null;
+  /** A website chat workflow to open instead of a flow (read and saved through LUMEN's as-flow route). */
+  chat?: { playbookId: string } | null;
   onClose: () => void;
   /** Called with the flow after it is saved, switched on or paused. */
   onChanged?: (flow: FlowDetail) => void;
@@ -148,6 +171,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 }) {
   const flows = useFlowsApi();
   const spark = useSparkApi();
+  const stella = useStellaApi();
   const [flow, setFlow] = useState<FlowDetail | null>(null);
   const [def, setDef] = useState<FlowDefinition | null>(null);
   const [name, setName] = useState("");
@@ -164,15 +188,35 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [panel, setPanel] = useState<Panel>({ kind: "idle" });
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
-  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [] });
+  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [] });
+  const isChat = !!chat;
+  const chatId = chat?.playbookId ?? null;
   const [tagOffer, setTagOffer] = useState<string | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
   const index = useMemo(() => catalogIndex(catalog), [catalog]);
 
+  // A website chat workflow: the playbook as a flow, with its own step list.
+  useEffect(() => {
+    if (!open || !chatId || !spark.ready) return;
+    let cancelled = false;
+    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setDirty(false); setTagOffer(null);
+    spark.get<unknown>(CHAT_AS_FLOW(chatId))
+      .then((body) => {
+        if (cancelled) return;
+        const c = normalizeChatFlow(body, chatId);
+        setFlow(chatAsDetail(c.playbook_id, c.name, c.live, c.definition));
+        setDef(c.definition); setName(c.name); setTags([]);
+        setCatalog(c.catalog); setCatalogError(null);
+      })
+      .catch((err) => { if (!cancelled) setBanner({ kind: "error", text: `This chat workflow could not be loaded. ${apiErrorMessage(err)}` }); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [open, chatId, spark]);
+
   // Load the flow, the step list and the business's time zone together.
   useEffect(() => {
-    if (!open || !flowId || !flows.ready) return;
+    if (!open || !flowId || isChat || !flows.ready) return;
     let cancelled = false;
     setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setDirty(false); setTagOffer(null);
     (async () => {
@@ -194,11 +238,11 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [open, flowId, flows]);
+  }, [open, flowId, isChat, flows]);
 
-  // The lists the forms pick from (SPARK's campaigns, lists and tags).
+  // The lists the forms pick from (SPARK's campaigns, lists and tags). A chat's steps pick none of them.
   useEffect(() => {
-    if (!open || !spark.ready) return;
+    if (!open || !spark.ready || isChat) return;
     // A list that does not load leaves its picker empty and says so (never a silent blank).
     setLookupError(null);
     const failed = (what: string) => (err: unknown) => setLookupError(`${what} could not be loaded, so its picker is empty. ${apiErrorMessage(err)}`);
@@ -208,7 +252,25 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     // Which campaigns are the B half of an A/B test, so the picker lists only A. Not fatal: without it the "(B)" names still drop.
     spark.get<{ data: Lookups["abTests"] }>("/api/v1/ab-tests").then((r) => setLookups((l) => ({ ...l, abTests: r?.data || [] }))).catch(() => null);
     spark.get<{ data: Lookups["webhooks"] }>("/api/v1/webhook-subscriptions").then((r) => setLookups((l) => ({ ...l, webhooks: r?.data || [] }))).catch(failed("Your webhooks"));
-  }, [open, spark]);
+  }, [open, spark, isChat]);
+
+  // The pickers only some steps need, loaded when the step list has such a field.
+  const needsField = useCallback((t: FormField["type"]) => catalog.some((c) => c.steps.some((s) => s.form.some((f) => f.type === t))), [catalog]);
+  useEffect(() => {
+    if (!open || !flows.ready || !needsField("webhook_in")) return;
+    flows.connections().then((rows) => setLookups((l) => ({ ...l, connections: rows })))
+      .catch((err) => setLookupError(`Your incoming webhook connections could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
+  }, [open, flows, needsField]);
+  useEffect(() => {
+    if (!open || !stella.ready || !needsField("stella_report")) return;
+    stella.getFull<{ data: Lookups["reports"] }>("/reporting/saved").then((r) => setLookups((l) => ({ ...l, reports: r?.data || [] })))
+      .catch((err) => setLookupError(`Your saved reports could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
+  }, [open, stella, needsField]);
+  useEffect(() => {
+    if (!open || !spark.ready || !needsField("tool")) return;
+    spark.get<{ data: Lookups["tools"] }>(CHAT_WF.actions).then((r) => setLookups((l) => ({ ...l, tools: r?.data || [] })))
+      .catch((err) => setLookupError(`Your tools could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
+  }, [open, spark, needsField]);
 
   const layout = useMemo(
     () => (def ? layoutGraph(toGraph(def, index), direction, { entryId: def.entry, rankOffset: 1 }) : null),
@@ -237,7 +299,30 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     finally { setBusy(false); }
   }
 
+  async function saveChat(): Promise<boolean> {
+    if (!chatId || !def) return false;
+    setBusy(true); setBanner(null);
+    try {
+      const body = await spark.put<unknown>(CHAT_AS_FLOW(chatId), { definition: def, name: name.trim() || flow?.name });
+      const c = normalizeChatFlow(body, chatId);
+      setFlow(chatAsDetail(c.playbook_id, c.name, c.live, def));
+      setDirty(false);
+      setBanner({ kind: "info", text: c.live ? "Saved. Visitors get the new steps from their next message." : "Saved. The chat is off, so visitors see it once it is switched on." });
+      return true;
+    } catch (err) {
+      const refused = errorsFromBody(sparkErrorBody(err));
+      if (refused && refused.errors.length) {
+        setCheck(checkLines(refused, def, index));
+        setBanner({ kind: "error", text: "It was not saved. Fix what the check lists above the canvas, then save again." });
+      } else {
+        setBanner({ kind: "error", text: `Saving did not work. ${apiErrorMessage(err)}` });
+      }
+      return false;
+    } finally { setBusy(false); }
+  }
+
   async function saveNow(): Promise<boolean> {
+    if (isChat) return saveChat();
     if (!flow || !def) return false;
     return run("Saving", async () => {
       const saved = await flows.save(flow.flow_id, { name: name.trim() || flow.name, tags, definition: def, approval_required: approvalRequired, reentry });
@@ -251,6 +336,13 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
   async function runCheck() {
     if (!flow || !def) return;
+    if (isChat) {
+      // The builder's own check; a save then asks the server for its list too.
+      const lines = checkLines(localCheck(def, index), def, index);
+      setCheck(lines);
+      setBanner(checkBanner(lines.lines));
+      return;
+    }
     if (dirty && !(await saveNow())) return;
     await run("Checking", async () => {
       const r = await flows.validate(flow.flow_id);
@@ -298,8 +390,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     change(r.def);
     setPanel({ kind: "step", id: r.id });
     if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
-    const offer = tagToOffer(tags, step);
-    setTagOffer(offer);
+    // A chat workflow is not a flow in a product's menu, so it never asks to show elsewhere.
+    setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
   function deleteStep(id: string) {
@@ -324,7 +416,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       <span className="truncate">{name || flow?.name || "Workflow"}</span>
       {flow && (
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isActive ? TONE.ok.pill : TONE.warn.pill}`} data-flow-state={isActive ? "active" : "paused"}>
-          {isActive ? "Active" : "Paused"}
+          {isChat ? (isActive ? "Live" : "Off") : isActive ? "Active" : "Paused"}
         </span>
       )}
       {dirty && <span className="text-[11px] font-normal text-slate-500">Not saved yet</span>}
@@ -385,7 +477,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               <ArrowRight className="h-3.5 w-3.5" /> Left to right
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-1" data-flow-tags aria-label="Shows under">
+          {!isChat && <div className="flex flex-wrap items-center gap-1" data-flow-tags aria-label="Shows under">
             <span className="text-[11px] text-slate-500">Shows under:</span>
             {tags.map((t, i) => (
               <span key={t} className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-300">
@@ -398,34 +490,38 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                 )}
               </span>
             ))}
-          </div>
+          </div>}
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "history" })} title="Who went through it and what each step did">
-              <History className="h-3.5 w-3.5" /> History
-            </button>
-            {def?.start.step_key.endsWith("start_manual") && (
+            {!isChat && (
+              <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "history" })} title="Who went through it and what each step did">
+                <History className="h-3.5 w-3.5" /> History
+              </button>
+            )}
+            {!isChat && def?.start.step_key.endsWith("start_manual") && (
               <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flow} onClick={() => setPanel({ kind: "enroll" })} title={`Add the people on a list to this ${noun}`}>
                 <UserPlus className="h-3.5 w-3.5" /> Enroll people
               </button>
             )}
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow} onClick={() => { void runCheck(); }}
-              title="Save, then check that every step is connected and has what it needs">
+              title={isChat ? "Check that every step is connected and has what it needs" : "Save, then check that every step is connected and has what it needs"}>
               <ShieldCheck className="h-3.5 w-3.5" /> Check
             </button>
             <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={busy || loading || !flow || !dirty} onClick={() => { void saveNow(); }} title="Save the changes">
               <Save className="h-3.5 w-3.5" /> Save
             </button>
-            {draftDiffers && !dirty && (
+            {!isChat && draftDiffers && !dirty && (
               <button type="button" className="spark-btn spark-btn-accent spark-btn-sm" disabled={busy || loading || !flow} onClick={() => { void switchOn(); }}
                 title="Publish the saved changes so people go through the new version" data-flow-apply="true">
                 <Play className="h-3.5 w-3.5" /> Apply changes
               </button>
             )}
-            <button type="button" className={`spark-btn spark-btn-sm ${isActive ? "spark-btn-secondary" : "spark-btn-accent"}`} disabled={busy || loading || !flow}
-              onClick={() => { void (isActive ? pauseIt() : switchOn()); }}
-              title={isActive ? "Stop moving people through it" : "Save, check and start moving people through it"}>
-              {isActive ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Switch on</>}
-            </button>
+            {!isChat && (
+              <button type="button" className={`spark-btn spark-btn-sm ${isActive ? "spark-btn-secondary" : "spark-btn-accent"}`} disabled={busy || loading || !flow}
+                onClick={() => { void (isActive ? pauseIt() : switchOn()); }}
+                title={isActive ? "Stop moving people through it" : "Save, check and start moving people through it"}>
+                {isActive ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Switch on</>}
+              </button>
+            )}
           </div>
         </div>
 
@@ -466,7 +562,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
           {/* Canvas */}
           <div className="relative min-w-0 flex-1 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction}>
             {loading || !def ? (
-              <div className="p-10 text-center text-sm text-slate-500">{loading ? "Loading the workflow..." : ""}</div>
+              <div className="p-10 text-center text-sm text-slate-500">{loading ? (isChat ? "Loading the chat..." : "Loading the workflow...") : ""}</div>
             ) : (
               <div className="flex min-h-full min-w-full">
                 <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }}>
@@ -492,7 +588,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                       );
                     })()}
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900">How people enter</span>
+                      <span className="block text-sm font-semibold text-slate-900">{isChat ? "How it starts" : "How people enter"}</span>
                       <span className="line-clamp-2 text-[11px] leading-snug text-slate-600">
                         {startStep ? `${startStep.display_name}: ${stepSummary(startStep, def.start.config)}` : "Pick how people enter"}
                       </span>
@@ -552,6 +648,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
                 onClose={() => setPanel({ kind: "idle" })}
                 onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
+                onOutcomes={(labels, renamed) => change(setNodeOutcomes(def, selected.id, labels, renamed))}
                 onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
                 onDelete={() => deleteStep(selected.id)} />
             )}
@@ -561,7 +658,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
             {panel.kind === "enroll" && flow && (
               <EnrollPanel flowId={flow.flow_id} lists={lookups.lists} isActive={!!isActive} onClose={() => setPanel({ kind: "idle" })} />
             )}
-            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && (
+            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && isChat && (
+              <ChatSettingsPanel name={name} onName={(v) => { setName(v); setDirty(true); }} />
+            )}
+            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && !isChat && (
               <SettingsPanel noun={noun} name={name} onName={(v) => { setName(v); setDirty(true); }}
                 reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
                 approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
@@ -655,6 +755,11 @@ function Palette({ catalog, onPick, onCancel, busy, where }: {
           <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-palette-group={c.connector_key}>
             {c.product_key && <span className="h-2.5 w-2.5 rounded-full" style={{ background: stepColor({ connector_key: c.connector_key }, catalog) || undefined }} aria-hidden="true" />}
             {c.display_name}
+            {groupLock(c.steps.filter((s) => s.kind !== "start")) && (
+              <span className={`ml-auto inline-flex items-center gap-1 normal-case tracking-normal ${TONE.warn.text}`} data-palette-group-lock={c.connector_key}>
+                <Lock className="h-3 w-3" />{groupLock(c.steps.filter((s) => s.kind !== "start"))}
+              </span>
+            )}
           </div>
           <div className="space-y-1">
             {steps.map((s) => {
@@ -799,7 +904,29 @@ function FieldInput({ field, value, lookups, onChange }: { field: FormField; val
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">Only marketing email campaigns are listed. If the campaign is an A/B test, each person gets A or B, picked for them.</span>}
-        {field.type === "webhook" && <span className="mt-0.5 block text-[11px] text-slate-500">Add or change web addresses in SPARK, Journeys &amp; Automations, Webhooks.</span>}
+        {field.type === "webhook" && <span className="mt-0.5 block text-[11px] text-slate-500">Add or change web addresses in Integrations, Webhook connections.</span>}
+      </label>
+    );
+  }
+  if (field.type === "webhook_in" || field.type === "stella_report" || field.type === "tool") {
+    const options = field.type === "webhook_in"
+      ? lookups.connections.map((c) => ({ value: connectionValue(field.key, c), label: c.is_active ? c.name : `${c.name} (switched off)` }))
+      : field.type === "stella_report"
+        ? lookups.reports.map((r) => ({ value: r.saved_report_id, label: r.name }))
+        : lookups.tools.map((t) => ({ value: t.action_id, label: t.status === "off" ? `${t.name} (switched off)` : t.name }));
+    const what = field.type === "webhook_in" ? "Webhook" : field.type === "stella_report" ? "Report" : "Tool";
+    if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: `${what} ${value}` });
+    return (
+      <label className="block">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{field.type === "webhook_in" ? "Pick a webhook" : field.type === "stella_report" ? (field.required ? "Pick a report" : "The report this flow started from") : "Pick a tool"}</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <span className="mt-0.5 block text-[11px] text-slate-500">
+          {field.type === "webhook_in" ? "Make or change incoming web addresses in Integrations, Webhook connections."
+            : field.type === "stella_report" ? "Save a report in STELLA, Custom Reporting, Report Builder to pick it here."
+            : "Add or test your tools in SPARK, Sales, Lead sources, Website chat, Your own tools."}
+        </span>
       </label>
     );
   }
@@ -826,9 +953,10 @@ function FieldInput({ field, value, lookups, onChange }: { field: FormField; val
   );
 }
 
-function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onWire, onDelete }: {
+function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete }: {
   node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string; noun: string;
-  onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onWire: (exit: string, to: string | null) => void; onDelete: () => void;
+  onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onOutcomes: (labels: string[], renamed?: Record<string, string>) => void;
+  onWire: (exit: string, to: string | null) => void; onDelete: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
   const step = index.get(node.step_key);
@@ -853,6 +981,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
         </div>
       )}
       {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
+      {hasOwnOutcomes(step) && <OutcomesEditor labels={exits.map((x) => x.label)} onChange={onOutcomes} />}
       {exits.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-3">
           <div className="text-xs font-semibold text-slate-700">{exits.length > 1 ? "Where each answer goes" : "What comes next"}</div>
@@ -1105,6 +1234,59 @@ function EnrollPanel({ flowId, lists, isActive, onClose }: {
       </button>
       {words && <div role={words.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${words.ok ? TONE.ok.box : TONE.bad.box}`}>{words.text}</div>}
       <p className="text-[11px] text-slate-500">Someone already in this journey is not added twice.</p>
+    </div>
+  );
+}
+
+/** A chat workflow in the shape the toolbar and header read (status "active" = live on the website). */
+function chatAsDetail(playbookId: string, name: string, live: boolean, definition: FlowDefinition): FlowDetail {
+  return {
+    flow_id: playbookId, name, tags: [], status: live ? "active" : "paused", published_version: null, updated_at: null,
+    runs_active: 0, runs_done: 0, definition, published_definition: null, approval_required: false, reentry: "always",
+  };
+}
+
+function ChatSettingsPanel({ name, onName }: { name: string; onName: (v: string) => void }) {
+  return (
+    <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-chat-settings>
+      <div className="font-semibold text-slate-900">Build the chat</div>
+      <p className="text-xs text-slate-600">Click a <strong>+</strong> to add what ARGUS says or asks next. <strong>Offer buttons</strong> splits the chat: each button goes its own way. Click a step to change its words. <strong>Save</strong> keeps your changes; visitors get them from their next message.</p>
+      <label className="block">
+        <span className="spark-field-label">Name</span>
+        <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />
+      </label>
+      <p className="border-t border-slate-200 pt-3 text-xs text-slate-600">The chat&apos;s Live switch, its links and which paths visitors see stay on the Website chat card in SPARK, Sales, Lead sources.</p>
+    </div>
+  );
+}
+
+/** The answers of a split whose answers are its own (a chat's buttons): rename, add, remove. */
+function OutcomesEditor({ labels, onChange }: { labels: string[]; onChange: (labels: string[], renamed?: Record<string, string>) => void }) {
+  const [adding, setAdding] = useState("");
+  const add = () => {
+    const t = adding.trim();
+    if (!t || labels.includes(t)) { setAdding(""); return; }
+    onChange([...labels, t]);
+    setAdding("");
+  };
+  return (
+    <div className="space-y-2 border-t border-slate-200 pt-3" data-flow-outcomes>
+      <div className="text-xs font-semibold text-slate-700">Buttons</div>
+      {labels.length === 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Add at least one button.</p>}
+      {labels.map((l, i) => (
+        <div key={`${i}-${l}`} className="flex items-center gap-1">
+          <input className="spark-field-input flex-1" defaultValue={l} aria-label={`Button ${i + 1}`}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== l && !labels.includes(v)) onChange(labels.map((x, j) => (j === i ? v : x)), { [v]: l }); else e.target.value = l; }} />
+          <button type="button" aria-label={`Remove ${l}`} title="Remove this button" onClick={() => onChange(labels.filter((_, j) => j !== i))}
+            className="spark-btn spark-btn-icon"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      ))}
+      <div className="flex gap-1">
+        <input className="spark-field-input flex-1" value={adding} placeholder="Add a button" onChange={(e) => setAdding(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+        <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={add}>Add</button>
+      </div>
+      <p className="text-[11px] text-slate-500">A renamed button keeps where it goes. Pick where each one goes below.</p>
     </div>
   );
 }

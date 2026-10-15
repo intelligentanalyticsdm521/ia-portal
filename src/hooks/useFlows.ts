@@ -34,9 +34,14 @@ export function useFlowsApi() {
   const decide = useCallback(async (id: string, approvalId: string, d: "approve" | "decline") => api.decideApproval(await params(), id, approvalId, d), [params]);
   const templates = useCallback(async (tag?: string | null) => api.listTemplates(await params(), tag), [params]);
   const fromTemplate = useCallback(async (input: { template_key: string; name?: string; tags?: string[] }) => api.createFromTemplate(await params(), input), [params]);
+  const connections = useCallback(async () => api.listConnections(await params()), [params]);
+  const createConnection = useCallback(async (input: { name: string }) => api.createConnection(await params(), input), [params]);
+  const updateConnection = useCallback(async (id: string, patch: { name?: string; is_active?: boolean }) => api.updateConnection(await params(), id, patch), [params]);
+  const deleteConnection = useCallback(async (id: string) => api.deleteConnection(await params(), id), [params]);
+  const rotateConnectionSecret = useCallback(async (id: string) => api.rotateConnectionSecret(await params(), id), [params]);
 
   return useMemo(
-    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate }),
-    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate],
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret],
   );
 }

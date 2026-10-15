@@ -330,9 +330,9 @@ export const ADD_TO_CHAT_LABEL = "Save for when you edit the chat";
 export const ADD_TO_CHAT_WORDS = "Saved for when you edit the chat. Nothing visitors see has changed yet.";
 
 /** The tab ?tab= opens. "Set-up runs" is the founder's; anyone else lands on All. */
-export type WorkflowsTab = "all" | "needs-you" | "history" | "setup";
+export type WorkflowsTab = "all" | "needs-you" | "history" | "automations" | "setup";
 export function workflowsTabFrom(v: string | null, isFounder: boolean): WorkflowsTab {
-  if (v === "needs-you" || v === "history") return v;
+  if (v === "needs-you" || v === "history" || v === "automations") return v;
   if (v === "setup" && isFounder) return "setup";
   return "all";
 }
@@ -883,7 +883,12 @@ function walkedPath(p: Rec, facts: TreeFacts, tools: Set<string>): TreePath {
   };
 }
 
-/** Reads `tree` (either shape) into what ChatWorkflowTree renders. Pure, never throws. */
+/**
+ * Reads `tree` (either shape) into services, paths and their step words. Pure,
+ * never throws. The card lists the paths (with their switches), the link and
+ * draft warnings and the tools in use from it; the steps themselves are drawn
+ * in the flow builder (process-flow phase 3 deleted ChatWorkflowTree.tsx).
+ */
 export function buildDisplayTree(tree: unknown, facts: TreeFacts = {}): DisplayTree {
   if (!isRec(tree)) return EMPTY_TREE;
   if (isRec(tree.nodes)) return walkDefinition(tree, facts);

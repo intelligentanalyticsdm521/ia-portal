@@ -23,4 +23,11 @@ export const FORGE_PAGES: PageContentMap = {
     body:
       "The planned home for cross-product integrations and the data plumbing between them. Nothing runs from this page today.",
   },
+
+  // Process-flow phase 3 (2026-10-15).
+  flow_custom_steps: {
+    title: "Webhook connections — a web address in or out",
+    body:
+      "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
+  },
 };

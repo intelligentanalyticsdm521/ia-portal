@@ -133,6 +133,9 @@ const ArgusHealthPage = lazyNamed(() => import('./argus/ArgusHealthPage'), 'Argu
 const ArgusTrendsPage = lazyNamed(() => import('./argus/ArgusTrendsPage'), 'ArgusTrendsPage');
 const ArgusIntelligencePage = lazyNamed(() => import('./argus/ArgusIntelligencePage'), 'ArgusIntelligencePage');
 const ArgusWorkflowsPage = lazyNamed(() => import('./argus/ArgusWorkflowsPage'), 'ArgusWorkflowsPage');
+// Process-flow phase 3: ARION / STELLA Workflows (the flow list by tag) and Integrations -> Webhook connections.
+const ProductWorkflowsPage = lazyNamed(() => import('./flows/ProductWorkflowsPage'), 'ProductWorkflowsPage');
+const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
 const ArgusSettingsPage = lazyNamed(() => import('./argus/ArgusSettingsPage'), 'ArgusSettingsPage');
@@ -567,6 +570,7 @@ function ServiceRouterInner() {
     let arionPage: React.ReactNode = null;
     switch (service.key) {
       case 'arion_dashboard': arionPage = <ArionOverviewPage service={service} status={status} />; break;
+      case 'arion_flows': arionPage = <ProductWorkflowsPage product="arion" />; break;
       case 'arion_onboarding': arionPage = <ArionOnboardingPage />; break;
       case 'arion_website_overview': arionPage = <WebsiteOverview />; break;
       case 'arion_website_content': arionPage = <WebsiteContent />; break;
@@ -704,6 +708,7 @@ function ServiceRouterInner() {
       // rail icon opens; the cross-feature layer (setup, what needs you, a way
       // into each part). The Ledger keeps its own Overview below.
       case 'stella_dashboard': stellaPage = <StellaDashboardPage />; break;
+      case 'stella_flows': stellaPage = <ProductWorkflowsPage product="stella" />; break;
       // Ledger (Layer 1 — live; 2026-07-30 consolidation, 8-item nav cap)
       case 'stella_ledger_overview': stellaPage = <StellaOverviewPage />; break;
       case 'stella_ledger_inbox': stellaPage = <StellaLedgerInboxPage />; break;
@@ -784,6 +789,15 @@ function ServiceRouterInner() {
     // into whatever builds this tenant owns. It reads no client data, so every
     // tenant may see it.
     if (service.key === 'forge_overview') return <ForgeLinePage />;
+    // Integrations -> Webhook connections (process-flow phase 3). Its key is
+    // the platform's Custom flow steps feature, so the page wall reads it.
+    if (service.key === 'flow_custom_steps') {
+      return (
+        <PageErrorBoundary scope="flows/webhook-connections">
+          <Suspense fallback={<RouteLoading />}><WebhookConnectionsPage /></Suspense>
+        </PageErrorBoundary>
+      );
+    }
     // Every other legacy forge_* key is a screen that moved under
     // /app/services/forge/<software>/. Redirect so an old bookmark or an
     // emailed link lands on the real page instead of a generic stub.

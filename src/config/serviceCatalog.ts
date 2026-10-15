@@ -425,6 +425,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // (STELLA's old stella_coming Overview MLP is retired — see the STELLA block
   // above; legacy /app/services/stella_coming links redirect to the STELLA
   // Dashboard.)
+  // Process-flow phase 3 (2026-10-15): each product's menu is the one flow
+  // list filtered by its tag; Integrations holds the webhook connections.
+  { key: 'arion_flows', displayName: 'Workflows', section: 'ARION', route: '/app/services/arion_flows', description: 'Steps that run on their own when something happens on your website, in the same builder as every workflow.' },
+  { key: 'stella_flows', displayName: 'Workflows', section: 'STELLA', route: '/app/services/stella_flows', description: 'Steps that run on their own when something happens in your books, in the same builder as every workflow.' },
+  { key: 'flow_custom_steps', displayName: 'Webhook connections', section: 'FORGE', route: '/app/services/flow_custom_steps', description: 'A web address in or out, made once and used in any workflow: another system calls yours to start a workflow, or a workflow calls theirs.' },
   { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"
   // placeholder (ServiceRouter redirects that old key here). Settings nav only.

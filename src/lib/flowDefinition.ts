@@ -20,7 +20,12 @@
 // -- wire shapes -------------------------------------------------------------
 
 export type StepKind = "start" | "action" | "split" | "wait" | "end";
-export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook";
+// "webhook" picks an outbound webhook connection (LUMEN webhook subscriptions);
+// "webhook_in" picks an inbound one (platform-api /me/flows/connections, the
+// Custom connector's "A webhook receives a call", migration 057);
+// "stella_report" picks a STELLA saved report (stella.run_report, 058); "tool"
+// picks one of the business's own tools a website chat step can call.
+export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool";
 
 export interface FormField {
   key: string;
@@ -128,7 +133,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
   return v as T;
 }
 
-const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook"];
+const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool"];
 
 /** form_json (a string or a parsed list) -> the fields, options in plain words. */
 export function parseForm(formJson: unknown): FormField[] {
@@ -239,6 +244,17 @@ export function stepLock(step: Pick<CatalogStep, "allowed" | "needs">): { locked
   return { locked: false, words: null };
 }
 
+/**
+ * A whole palette group the plan does not include (every step locked, an
+ * ARION group for a business without ARION Pro): the one line its header says,
+ * naming the plan when the steps agree on it. null = something in it can be added.
+ */
+export function groupLock(steps: Array<Pick<CatalogStep, "allowed" | "needs">>): string | null {
+  if (!steps.length || steps.some((s) => s.allowed !== false)) return null;
+  const needs = [...new Set(steps.map((s) => s.needs || ""))];
+  return needs.length === 1 && needs[0] ? `Needs ${needs[0]}` : "Not in your plan";
+}
+
 // -- forms ---------------------------------------------------------------------
 
 /** The value a fresh step starts with, per field type. */
@@ -270,7 +286,7 @@ export function fromFormValue(f: FormField, s: string): unknown {
     const n = Number(s);
     return Number.isFinite(n) ? n : s;
   }
-  if (f.type === "campaign" || f.type === "list" || f.type === "webhook") {
+  if (f.type === "campaign" || f.type === "list" || f.type === "webhook" || f.type === "tool") {
     if (s.trim() === "") return "";
     const n = Number(s);
     return Number.isFinite(n) && /^\d+$/.test(s.trim()) ? n : s;
@@ -337,6 +353,12 @@ export function stepSummary(step: CatalogStep | undefined, config: Record<string
   if (k.endsWith("create_call_task")) return c.title ? `"${String(c.title)}"` : "A call for your team";
   if (k.endsWith("rescore")) return "Scores them again now";
   if (k.endsWith(".end")) return "They leave the journey";
+  // Website chat steps (the chat connector) and other steps that carry words.
+  if (k.endsWith(".ask")) return c.prompt || c.text ? `Asks "${String(c.prompt || c.text)}"` : "Write the question";
+  if (k.endsWith(".choose")) return c.text ? `"${String(c.text)}" with buttons` : "Offers buttons";
+  if (k.endsWith(".handoff")) return c.text ? `"${String(c.text)}", then you answer` : "Hands the chat to you";
+  if (k.endsWith(".run_tool") || k.endsWith(".call_tool")) return c.tool_name || c.tool ? `Runs ${String(c.tool_name || c.tool)}` : "Pick a tool";
+  if (typeof c.text === "string" && c.text.trim()) return `"${c.text.trim()}"`;
   return step.description || step.display_name;
 }
 
@@ -500,7 +522,11 @@ export function insertNode(def: FlowDefinition, at: InsertAt, step: CatalogStep)
   const old = targetAt(out, at);
   const node: FlowNodeDef = { id, step_key: step.step_key, config: defaultConfig(step.form) };
   let detached: string | null = null;
-  if (step.kind === "split") {
+  if (step.kind === "split" && step.outcomes.length === 0) {
+    // A split whose answers are its own (a chat's buttons) starts with one,
+    // carrying on to what followed, so nothing after this spot is lost.
+    node.outcomes = { "Button 1": old };
+  } else if (step.kind === "split") {
     node.outcomes = Object.fromEntries(step.outcomes.map((o, i) => [o, i === 0 ? old : null]));
   } else if (step.kind === "end") {
     detached = old;
@@ -931,6 +957,41 @@ export function webhookFieldKey(step: Pick<CatalogStep, "form">): string {
   if (byType) return byType.key;
   const byKey = step.form.find((f) => /webhook|connection|subscription/i.test(f.key));
   return byKey ? byKey.key : "webhook_id";
+}
+
+/**
+ * The Custom connector's start "A webhook receives a call" (custom.start_webhook,
+ * phase 3), if this business's list has it: a start on the custom connector
+ * with an inbound connection picker, or whose key names a webhook.
+ */
+export function findWebhookStart(catalog: CatalogConnector[]): CatalogStep | null {
+  for (const c of catalog) {
+    for (const s of c.steps) {
+      if (s.kind !== "start" || s.connector_key !== "custom") continue;
+      if (s.form.some((f) => f.type === "webhook_in") || /webhook|hook/.test(s.step_key)) return s;
+    }
+  }
+  return null;
+}
+
+/** Which form field of that start holds the connection: the "webhook_in" picker, else a key naming it, else connection_id. */
+export function connectionFieldKey(step: Pick<CatalogStep, "form">): string {
+  const byType = step.form.find((f) => f.type === "webhook_in");
+  if (byType) return byType.key;
+  const byKey = step.form.find((f) => /connection|hook/i.test(f.key));
+  return byKey ? byKey.key : "connection_id";
+}
+
+/** What a connection field stores: the connection's id when the field is named for an id (connection_id), else its key. */
+export function connectionValue(fieldKey: string, conn: { id: string; key: string }): string {
+  return /(^|_)id$/i.test(fieldKey) ? conn.id : conn.key;
+}
+
+/** A new flow that starts when this inbound connection receives a call (no steps yet). */
+export function webhookStartDefinition(step: CatalogStep, conn: { id: string; key: string }): FlowDefinition {
+  const def = emptyDefinition(step.step_key);
+  const field = connectionFieldKey(step);
+  return { ...def, start: { step_key: step.step_key, config: { ...defaultConfig(step.form), [field]: connectionValue(field, conn) } } };
 }
 
 /** A new flow whose one step calls this webhook connection (people are added by hand until a start is picked). */
