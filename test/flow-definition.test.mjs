@@ -225,7 +225,7 @@ test("the check names the step in words, errors first, and marks the cards to ri
   assert.deepEqual(out.lines.map((l) => [l.level, l.text]), [
     ["error", "Send a campaign (step 1): Pick a campaign."],
     ["error", "Did they open it? (step 2): Wire every answer: clicked, did not open."],
-    ["error", "How people enter: Pick a day."],
+    ["error", "Trigger: Pick a day."],
     ["warning", "This journey has no end step."],
   ]);
   assert.deepEqual([...out.errorIds].sort(), ["n1", "n2", "start"]);

@@ -104,7 +104,8 @@ test("the builder's steps come from the catalog route, never a list in the file"
 
 test("a locked step cannot be added and says what the plan needs (P3)", () => {
   const code = tick(builder);
-  assert.match(code, /disabled=\{busy \|\| lock\.locked\} onClick=\{\(\) => onPick\(s\)\}/);
+  // Phase 4: one tile for triggers and steps alike; the current trigger stays clickable so its settings can be opened.
+  assert.match(code, /disabled=\{busy \|\| \(lock\.locked && !on\)\} onClick=\{\(\) => \(isTrigger \? onPickTrigger\(s\) : onPick\(s\)\)\}/);
   assert.match(code, /if \(stepLock\(step\)\.locked\) return;/, "addStep refuses a locked step too");
   assert.match(code, /\{lock\.words\}/);
 });

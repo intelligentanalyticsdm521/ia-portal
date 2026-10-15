@@ -50,6 +50,8 @@ export interface CatalogStep {
   allowed: boolean | null;
   /** The plan that unlocks it ("SPARK Pro"), when locked. */
   needs: string | null;
+  /** What the step does (trigger, condition, message, people, agent, timing, control) when the catalog says; stepCategory reads it. */
+  category: string | null;
 }
 
 export interface CatalogConnector {
@@ -185,6 +187,7 @@ function normalizeStep(s: Record<string, unknown>, connectorKey: string): Catalo
     feature_key: s.feature_key ? String(s.feature_key) : null,
     allowed: allowedRaw === true ? true : allowedRaw === false ? false : s.feature_key ? null : true,
     needs: s.needs ? String(s.needs) : null,
+    category: s.category ? String(s.category) : null,
   };
 }
 
@@ -260,6 +263,108 @@ export function groupLock(steps: Array<Pick<CatalogStep, "allowed" | "needs">>):
   if (!steps.length || steps.some((s) => s.allowed !== false)) return null;
   const needs = [...new Set(steps.map((s) => s.needs || ""))];
   return needs.length === 1 && needs[0] ? `Needs ${needs[0]}` : "Not in your plan";
+}
+
+// -- the steps library (phase 4, Brandon 15 Oct 2026) ---------------------------
+//
+// The builder's left pane groups steps by WHAT THEY DO, the way Power Automate
+// does, never by product: Triggers, Conditions, Messages, People and records,
+// Agents, Timing and control. The product is only a tile's color and badge (an
+// ARION trigger sits under Triggers in ARION's color). The catalog's `category`
+// column decides when the server sends it; until it does, the kind and the key
+// say what the step does.
+
+export type FlowStepCategory = "trigger" | "condition" | "message" | "people" | "agent" | "timing" | "control";
+
+const CATEGORIES: FlowStepCategory[] = ["trigger", "condition", "message", "people", "agent", "timing", "control"];
+
+/** The left pane's groups, in order. */
+export const LIBRARY_GROUPS: Array<{ key: string; label: string; categories: FlowStepCategory[]; blurb: string }> = [
+  { key: "triggers", label: "Triggers", categories: ["trigger"], blurb: "What starts it. Pick one; it goes on the Trigger card." },
+  { key: "conditions", label: "Conditions", categories: ["condition"], blurb: "Ask a question and go one way or the other." },
+  { key: "messages", label: "Messages", categories: ["message"], blurb: "What gets sent." },
+  { key: "people", label: "People and records", categories: ["people"], blurb: "Change the person or a record." },
+  { key: "agents", label: "Agents", categories: ["agent"], blurb: "Have an agent draft or do something." },
+  { key: "timing", label: "Timing and control", categories: ["timing", "control"], blurb: "Wait, end, or hand off." },
+];
+
+/** What a step does: the catalog's category when it says, else the kind and the key. */
+export function stepCategory(step: Pick<CatalogStep, "step_key" | "kind" | "category">): FlowStepCategory {
+  if (step.category && (CATEGORIES as string[]).includes(step.category)) return step.category as FlowStepCategory;
+  if (step.kind === "start") return "trigger";
+  if (step.kind === "split") return "condition";
+  if (step.kind === "wait" || step.kind === "end") return "timing";
+  const k = step.step_key.split(".").pop() || step.step_key;
+  if (/^wait|^end$/.test(k)) return "timing";
+  if (/^ask_|^run_marketer|^publish|research|playbook|^draft/.test(k)) return "agent";
+  if (/webhook|run_tool|call_tool|run_report|start_workflow|approval/.test(k)) return "control";
+  if (/send_inquiry_to_spark/.test(k)) return "people";
+  if (/^send_|^notify|message|^say$|^ask$|^choose$|^handoff$|^chat/.test(k)) return "message";
+  return "people";
+}
+
+/** The group a step is listed under. */
+export function libraryGroupOf(step: Pick<CatalogStep, "step_key" | "kind" | "category">): string {
+  const c = stepCategory(step);
+  return (LIBRARY_GROUPS.find((g) => g.categories.includes(c)) || LIBRARY_GROUPS[LIBRARY_GROUPS.length - 1]).key;
+}
+
+function lowerFirst(s: string): string {
+  // "A booking is confirmed" -> "a booking is confirmed"; "SPARK ..." keeps its name.
+  return /^[A-Z][A-Z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+/** The Trigger card's line: "When this runs: every Tuesday at 9:00 AM" / "When a booking is confirmed". */
+export function triggerWords(step: CatalogStep | undefined, config: Record<string, unknown>): string {
+  if (!step) return "Pick a trigger under Triggers on the left";
+  const k = step.step_key;
+  const c = config || {};
+  if (k.endsWith("start_schedule")) return `When this runs: ${lowerFirst(stepSummary(step, c))}`;
+  if (k.endsWith("start_daily")) return `When this runs: every day${c.time ? ` at ${timeWords(c.time)}` : ""}`;
+  if (k.endsWith("start_weekly")) return `When this runs: every week${c.weekday !== undefined && c.weekday !== "" ? ` on ${WEEKDAYS[Number(c.weekday)] ?? "a day"}` : ""}`;
+  if (k.endsWith("start_event")) return c.event ? `When ${lowerFirst(valueWords(String(c.event)))}` : "Pick what starts it";
+  if (k.endsWith("start_manual")) return "When you add people";
+  return `When ${lowerFirst(step.display_name)}`;
+}
+
+/** Where a tile lands when nothing was picked: the end of the main line (before its End, if it has one). */
+export function lineEnd(def: FlowDefinition, index: Map<string, CatalogStep>): InsertAt {
+  let at: InsertAt = { fromId: null, exit: "next" };
+  const seen = new Set<string>();
+  let id: string | null = def.entry;
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    const node = def.nodes.find((n) => n.id === id);
+    if (!node) break;
+    const exits = nodeExits(node, index.get(node.step_key));
+    if (!exits.length) return at;
+    const open = exits.find((x) => !x.to) || exits[0];
+    at = { fromId: node.id, exit: open.label };
+    id = open.to;
+  }
+  return at;
+}
+
+/** Where a tile lands after the selected card: its first open exit, or the line into an End. */
+export function insertAfter(def: FlowDefinition, id: string, index: Map<string, CatalogStep>): InsertAt {
+  const node = def.nodes.find((n) => n.id === id);
+  if (!node) return lineEnd(def, index);
+  const exits = nodeExits(node, index.get(node.step_key));
+  if (exits.length) return { fromId: id, exit: (exits.find((x) => !x.to) || exits[0]).label };
+  if (def.entry === id) return { fromId: null, exit: "next" };
+  for (const n of def.nodes) {
+    if (n.next === id) return { fromId: n.id, exit: "next" };
+    for (const [o, to] of Object.entries(n.outcomes || {})) if (to === id) return { fromId: n.id, exit: o };
+  }
+  return lineEnd(def, index);
+}
+
+/** "after Score is at least (Yes)", "as the first step": where the next tile goes, in words. */
+export function insertWords(at: InsertAt, def: FlowDefinition, index: Map<string, CatalogStep>): string {
+  if (at.fromId == null) return def.entry ? "before the first step" : "as the first step";
+  const i = def.nodes.findIndex((n) => n.id === at.fromId);
+  const name = i >= 0 ? index.get(def.nodes[i].step_key)?.display_name || `step ${i + 1}` : "that step";
+  return at.exit === "next" ? `after ${name}` : `after ${name}, for "${valueWords(at.exit)}"`;
 }
 
 // -- forms ---------------------------------------------------------------------
@@ -620,7 +725,7 @@ export function checkLines(result: ValidateResult | null | undefined, def: FlowD
   const warningIds = new Set<string>();
   const where = (nodeId: string | null): string => {
     if (!nodeId) return "";
-    if (nodeId === "start") return "How people enter: ";
+    if (nodeId === "start") return "Trigger: ";
     const i = def.nodes.findIndex((n) => n.id === nodeId);
     if (i < 0) return "";
     const s = index.get(def.nodes[i].step_key);

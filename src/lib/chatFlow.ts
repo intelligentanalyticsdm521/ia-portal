@@ -54,7 +54,7 @@ const CHAT_DO_KINDS = [
 ];
 
 const chatStep = (key: string, kind: CatalogStep["kind"], display_name: string, description: string, form: CatalogStep["form"] = []): CatalogStep => ({
-  step_key: `chat.${key}`, connector_key: "chat", kind, display_name, description, form, outcomes: [], feature_key: null, allowed: true, needs: null,
+  step_key: `chat.${key}`, connector_key: "chat", kind, display_name, description, form, outcomes: [], feature_key: null, allowed: true, needs: null, category: null,
 });
 
 /**
