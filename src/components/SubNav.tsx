@@ -1066,7 +1066,7 @@ const SETTINGS_NAV: SubNavConfig = {
       label: "ARGUS", icon: Sparkles, collapsible: true, sectionId: "settings_argus",
       items: [
         // 2026-10-08 — was ONE "Coming Soon" row (argus_coming) while ARGUS was
-        // live. Now the real settings page: Your team, Workflows, data plan.
+        // live. Now the real settings page: Agents, Workflows, the usage plan.
         // NEVER add this key to ARGUS_NAV (SETTINGS_KEYS would hijack it).
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
       ],
@@ -1099,16 +1099,21 @@ const ARGUS_NAV: SubNavConfig = {
   productName: "ARGUS",
   tagline: "AI & Agents",
   groups: [
-    // ARGUS → Your team (2026-10-08, contract ARGUS employees phase 1 §F.5): the
-    // three employees, always shown — a business without the product reads
-    // why on the page (show, don't hide). The per-product Agents entries in
-    // Settings were deleted with their pages.
+    // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5, the ARGUS
+    // menu Brandon gave on 13 Oct): the Overview, then one page per agent, each
+    // always shown — an agent not switched on, or a product not owned, says why
+    // on its page (show, don't hide). Replaced the "Your team" group and its
+    // three employee rows (argus_team_web / _marketer / _office, deleted; their
+    // links redirect to the agent that does that work).
     {
-      label: "Your team", icon: Users, collapsible: false, sectionId: "argus_team",
+      label: "Agents", icon: Users, collapsible: false, sectionId: "argus_agents",
       items: [
-        { key: "argus_team_web",      label: "The web person",           route: "/app/services/argus_team_web" },
-        { key: "argus_team_marketer", label: "The marketer",             route: "/app/services/argus_team_marketer" },
-        { key: "argus_team_office",   label: "The office administrator", route: "/app/services/argus_team_office" },
+        { key: "argus_agents",       label: "Overview",             route: "/app/services/argus_agents" },
+        { key: "argus_agent_arion",  label: "ARION",                route: "/app/services/argus_agent_arion" },
+        { key: "argus_agent_spark",  label: "SPARK",                route: "/app/services/argus_agent_spark" },
+        { key: "argus_agent_oliver", label: "OLIVER",               route: "/app/services/argus_agent_oliver" },
+        { key: "argus_agent_stella", label: "STELLA (coming soon)", route: "/app/services/argus_agent_stella" },
+        { key: "argus_agent_argus",  label: "ARGUS",                route: "/app/services/argus_agent_argus" },
       ],
     },
     {

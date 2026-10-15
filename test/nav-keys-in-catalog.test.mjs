@@ -341,7 +341,7 @@ describe("5. the product gate covers every product the payload answers", () => {
       "the rail never reads an ARGUS billing row as ENDED");
   });
   test("ARGUS pages that control work under other products stay open; the reports close", () => {
-    for (const k of ["argus_team_web", "argus_team_marketer", "argus_team_office", "argus_workflows", "argus_settings"]) {
+    for (const k of ["argus_agents", "argus_agent_arion", "argus_agent_spark", "argus_agent_oliver", "argus_agent_stella", "argus_agent_argus", "argus_workflows", "argus_settings"]) {
       assert.equal(gateExemptServiceKey(k), true, k);
       assert.ok(ARGUS_PAGES_OPEN_WHEN_OFF.includes(k), k);
     }
@@ -349,7 +349,9 @@ describe("5. the product gate covers every product the payload answers", () => {
       assert.equal(gateExemptServiceKey(k), false, k);
       assert.equal(offNoticeShownByPage(`/app/services/${k}`, "argus"), true, k);
     }
-    assert.equal(offNoticeShownByPage("/app/services/argus_team_web", "argus"), false);
+    assert.equal(offNoticeShownByPage("/app/services/argus_agent_arion", "argus"), false);
+    // The deleted employee pages are not kept open: they are not pages any more.
+    for (const k of ["argus_team_web", "argus_team_marketer", "argus_team_office"]) assert.equal(ARGUS_PAGES_OPEN_WHEN_OFF.includes(k), false, k);
     const off = { tenant_id: "t", resolved_at: "x", decided: true, products: { argus: { owned: false, decided: true } }, addons: {}, limits: {} };
     assert.equal(productSwitchedOff(off, "argus"), true);
   });

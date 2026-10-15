@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { ForgeLinePage } from './forge/ForgeLinePage';
 import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { employeeFromServiceKey } from '../lib/team';
+import { AGENTS_OVERVIEW_KEY, OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
@@ -282,10 +282,12 @@ const OliverJobBoardPage = lazyNamed(() => import('./oliver/OliverJobBoardPage')
 const OliverJobsArchivePage = lazyNamed(() => import('./oliver/OliverJobsArchivePage'), 'OliverJobsArchivePage');
 const OliverSchedulePage = lazyNamed(() => import('./oliver/OliverSchedulePage'), 'OliverSchedulePage');
 const OliverDispatchPage = lazyNamed(() => import('./oliver/OliverDispatchPage'), 'OliverDispatchPage');
-// ARGUS → Your team (2026-10-08, contract ARGUS employees phase 1 §F.2). One
-// page per employee replaced, and deleted, the three per-product Agents pages;
-// their old keys redirect (OLD_AGENTS_PAGES below) so old links land.
-const ArgusEmployeePage = lazyNamed(() => import('./argus/ArgusEmployeePage'), 'ArgusEmployeePage');
+// ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5). One page per
+// agent and the Overview replaced, and deleted, the three employee pages (which
+// had replaced the per-product Agents pages); every old key redirects
+// (lib/team.ts OLD_TEAM_PAGES) so old links land.
+const ArgusAgentPage = lazyNamed(() => import('./argus/ArgusAgentPage'), 'ArgusAgentPage');
+const ArgusAgentsOverviewPage = lazyNamed(() => import('./argus/ArgusAgentsOverviewPage'), 'ArgusAgentsOverviewPage');
 const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 'OliverWorkersPage');
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
 const OliverContactsPage = lazyNamed(() => import('./oliver/OliverContactsPage'), 'OliverContactsPage');
@@ -431,12 +433,6 @@ const CONSULTING_FOUNDER_RELOCATIONS: Record<string, string> = {
   consulting_documents: '/app/admin/consulting/document-library',
 };
 
-/** The deleted Agents pages → the employee who does that work now. */
-const OLD_AGENTS_PAGES: Record<string, string> = {
-  arion_agents: 'argus_team_web',
-  spark_agents: 'argus_team_marketer',
-  oliver_agents: 'argus_team_office',
-};
 
 /** Deleted SPARK automation pages; their old links land on Journeys. */
 export const RETIRED_AUTOMATION_KEYS = ['spark_workflows_automations', 'spark_automations', 'spark_workflow_triggers'];
@@ -446,14 +442,14 @@ function ServiceRouterInner() {
   const { features } = useEnabledServices();
   const isFounder = useIsFounder();
   const leadgenAccess = useLeadgenAccess();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const actingAsClient = /^\/c\/[0-9a-f-]{8,}/i.test(pathname);
   const effectiveIsFounder = isFounder && !actingAsClient;
   // Every hook BEFORE the first early return. This lookup used to sit below the
   // redirects, so one ServiceRouterInner that redirected (fewer hooks) and then
   // rendered the page it landed on (one more hook) threw "Rendered more hooks
   // than during the previous render" and drew nothing — found 2026-10-08 on the
-  // dev pane when /oliver_agents redirected to /argus_team_office.
+  // dev pane when /oliver_agents redirected to /argus_team_office (now /argus_agent_oliver).
   const service: PortalService | null = useMemo(
     () => SERVICE_CATALOG.find((s) => s.key === serviceKey) ?? null,
     [serviceKey]
@@ -482,12 +478,14 @@ function ServiceRouterInner() {
     return <Navigate to="/app/services/spark_ia_insights_trends" replace />;
   }
 
-  // ARGUS → Your team (2026-10-08). The three per-product Agents pages are
-  // DELETED (replace means delete); their work lives on the employee's page.
-  // Redirected BEFORE the catalog lookup — their catalog rows are gone — so a
-  // bookmark, an alert email or the ARGUS assistant lands on the right page.
-  if (serviceKey && OLD_AGENTS_PAGES[serviceKey]) {
-    return <Navigate to={`/app/services/${OLD_AGENTS_PAGES[serviceKey]}`} replace />;
+  // ARGUS → Agents (2026-10-15). The three employee pages (argus_team_web,
+  // argus_team_marketer, argus_team_office) and, before them, the three
+  // per-product Agents pages are DELETED (replace means delete); their work
+  // lives on the agent's page. Redirected BEFORE the catalog lookup — their
+  // catalog rows are gone — so a bookmark, an alert email or the ARGUS
+  // assistant lands on the right page, with its ?tab= and ?job= kept.
+  if (serviceKey && OLD_TEAM_PAGES[serviceKey]) {
+    return <Navigate to={`/app/services/${OLD_TEAM_PAGES[serviceKey]}${search}`} replace />;
   }
 
   // Settings → ARGUS (2026-10-08). The argus_coming "Coming soon" placeholder
@@ -914,7 +912,7 @@ function ServiceRouterInner() {
   if (service.key === 'argus_automations') {
     return <Suspense fallback={<RouteLoading />}><ArgusAutomationsPage /></Suspense>;
   }
-  // Settings → ARGUS — links to Your team, Workflows and the ARGUS data plan.
+  // Settings → ARGUS — links to Agents, Workflows and the usage plan.
   if (service.key === ARGUS_SETTINGS_KEY) {
     return (
       <PageErrorBoundary scope={`argus/${service.key}`}>
@@ -922,12 +920,19 @@ function ServiceRouterInner() {
       </PageErrorBoundary>
     );
   }
-  // ARGUS → Your team → the web person / the marketer / the office administrator.
-  const teamEmployee = employeeFromServiceKey(service.key);
-  if (teamEmployee) {
+  // ARGUS → Agents → Overview, and ARGUS → Agents → ARION / SPARK / OLIVER / STELLA / ARGUS.
+  if (service.key === AGENTS_OVERVIEW_KEY) {
     return (
       <PageErrorBoundary scope={`argus/${service.key}`}>
-        <Suspense fallback={<RouteLoading />}><ArgusEmployeePage key={teamEmployee} employeeKey={teamEmployee} /></Suspense>
+        <Suspense fallback={<RouteLoading />}><ArgusAgentsOverviewPage /></Suspense>
+      </PageErrorBoundary>
+    );
+  }
+  const agentPage = agentFromServiceKey(service.key);
+  if (agentPage) {
+    return (
+      <PageErrorBoundary scope={`argus/${service.key}`}>
+        <Suspense fallback={<RouteLoading />}><ArgusAgentPage key={agentPage} agent={agentPage} /></Suspense>
       </PageErrorBoundary>
     );
   }

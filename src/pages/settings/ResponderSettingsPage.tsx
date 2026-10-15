@@ -16,11 +16,12 @@
  * D3 lives here as the $500 default on the send-by-itself limit, with the
  * sentence that a complaint always waits regardless.
  *
- * ARGUS employees phase 1 §F.5: "write the reply for me" and "let it send by
- * itself" are now your marketer's job, Replies to new inquiries — its On switch
- * and its Automatic / Send me first. They write the job's row (PUT
- * /me/team/jobs/spark.inquiry_reply on platform-api), the same row ARGUS → Your
- * team → The marketer writes, so the two pages can never disagree. Everything
+ * ARGUS employees phase 1 §F.5, agents scope 15 Oct §2.1: "write the reply for
+ * me" and "let it send by itself" are OLIVER's Virtual Assistant role (it
+ * absorbed SPARK's inquiry replies) — its On switch and its Automatic / Ask me
+ * first. They write the role's row (PUT /me/team/jobs/:key on platform-api),
+ * the same row ARGUS → Agents → OLIVER writes, so the two pages can never
+ * disagree. Everything
  * else here (answering at all, the acknowledgement, your alerts, the sequence,
  * the quote, the send-by-itself limit) is the Responder add-on's own and stays.
  *
@@ -34,7 +35,7 @@ import { useFlowsApi } from '../../hooks/useFlows';
 import { sequenceChoices, storedSequence, type SequenceFlow } from '../../lib/responderSequence';
 import { useTeamJob } from '../../hooks/useTeam';
 import { JobControls } from '../../components/argus/team/JobRow';
-import { employeeRoute } from '../../lib/team';
+import { agentRoute } from '../../lib/team';
 
 interface ResponderConfig {
   enabled: boolean;
@@ -95,8 +96,8 @@ function Toggle({ label, hint, checked, onChange, disabled, lockedNote }: {
 
 export function ResponderSettingsPage() {
   const { get, put, post, ready } = useSparkApi();
-  // Your marketer's job "Replies to new inquiries": its switch and its mode.
-  const reply = useTeamJob('marketer', 'spark.inquiry_reply');
+  // OLIVER's Virtual Assistant role (it answers new inquiries): its switch and its mode.
+  const reply = useTeamJob('oliver', 'oliver.assistant');
   const [jobNotice, setJobNotice] = useState<string | null>(null);
   const [data, setData] = useState<ResponderSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -306,17 +307,17 @@ export function ResponderSettingsPage() {
             reply in your voice and, with OLIVER, attaches a quote from your price list.
           </div>
         )}
-        {/* Your marketer's job: Replies to new inquiries (On / Off). */}
+        {/* OLIVER's Virtual Assistant role (On / Off). */}
         <div className="rounded-lg border border-gray-200 bg-white p-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <span className="flex-1">
               <span className="block text-sm font-medium text-gray-900">Draft the reply for me</span>
               <span className="mt-0.5 block text-xs text-gray-500">
                 A short answer grounded in what you told us about your business — never a price you don't charge, never
-                a date you didn't promise. This is your marketer's job, Replies to new inquiries.
+                a date you didn't promise. This is OLIVER's Virtual Assistant role.
               </span>
-              <Link to={employeeRoute('marketer', 'jobs')} className="mt-1 inline-block text-xs font-medium text-gray-600 underline">
-                See it with your marketer's other jobs
+              <Link to={agentRoute('oliver')} className="mt-1 inline-block text-xs font-medium text-gray-600 underline">
+                See it with OLIVER's other roles
               </Link>
             </span>
             {reply.job ? (
@@ -373,7 +374,7 @@ export function ResponderSettingsPage() {
               <span className="block text-sm font-medium text-gray-900">Let small quotes send themselves</span>
               <span className="mt-0.5 block text-xs text-gray-500">
                 Automatic sends the ones under your limit, and only when nothing about the message needs a person.
-                Send me first keeps every reply waiting for you.
+                Ask me first keeps every reply waiting for you.
               </span>
             </span>
             {reply.job ? (

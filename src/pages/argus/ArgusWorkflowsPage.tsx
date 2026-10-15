@@ -24,14 +24,15 @@
 //               Automations lists the per-feature knobs").
 //   Set-up runs — the founder's onboarding observe view (moved unchanged).
 //
-// ARGUS → Your team (contract ARGUS employees phase 1 §F.4) widened two tabs:
-//   All       also one row per switched-on job (GET /me/team/jobs?enabled=1):
-//             its name, when it runs, "Made by: your web person", the same mode
-//             control and On switch as the employee page (both write PUT
+// ARGUS → Agents (scope SCOPE_PLATFORM_AGENTS_2026-10-15 §2.5; contract ARGUS
+// employees phase 1 §F.4) widened two tabs:
+//   All       also one row per switched-on role (GET /me/team/jobs?enabled=1):
+//             its name, when it runs, "Made by: ARION, Social Media", the same
+//             mode control and On switch as the agent page (both write PUT
 //             /me/team/jobs/:key — one row, no second copy), and Open.
 //   Needs you also every waiting item from ARION, SPARK and OLIVER (each
 //             product's own ?waiting=1, Promise.allSettled), with a chip per
-//             employee. A source that failed says so in its own line.
+//             agent. A source that failed says so in its own line.
 // A business without SPARK reads "The website chat comes with SPARK." where the
 // chat would be — it no longer hides the jobs or the other Needs-you sources.
 //
@@ -48,8 +49,8 @@ import { useNeedsYou } from "../../hooks/useNeedsYou";
 import { JobControls } from "../../components/argus/team/JobRow";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import {
-  EMPLOYEE_KEYS, employeeRoute, madeByWords, teamLoadWords,
-  type EmployeeKey, type JobView,
+  agentKeyOf, agentOfJobView, agentRoute, jobNameMap, madeByWords, roleName, teamLoadWords,
+  type AgentKey, type JobView,
 } from "../../lib/team";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
@@ -94,12 +95,11 @@ export function ArgusWorkflowsPage() {
   const moved = workflowsTabMoved(params.get("tab"));
   useEffect(() => { if (moved) navigate(moved, { replace: true }); }, [moved, navigate]);
   const setTab = (t: Tab) => setParams(t === "all" ? {} : { tab: t }, { replace: true });
-  // Needs you → the employee chip, kept in the URL (?from=web).
-  const fromParam = params.get("from");
-  const picked: EmployeeKey | null = (EMPLOYEE_KEYS as readonly string[]).includes(fromParam || "") ? (fromParam as EmployeeKey) : null;
-  const pick = (k: EmployeeKey | null) => setParams(k ? { tab: "needs-you", from: k } : { tab: "needs-you" }, { replace: true });
+  // Needs you → the agent chip, kept in the URL (?from=arion; an old ?from=web still works).
+  const picked: AgentKey | null = agentKeyOf(params.get("from"));
+  const pick = (k: AgentKey | null) => setParams(k ? { tab: "needs-you", from: k } : { tab: "needs-you" }, { replace: true });
 
-  // The switched-on jobs (ARGUS → Your team), one row each on All.
+  // The switched-on roles (ARGUS → Agents), one row each on All.
   const [jobs, setJobs] = useState<JobView[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState<string | null>(null);
@@ -171,7 +171,7 @@ export function ArgusWorkflowsPage() {
       const r = await team.jobsOn();
       setJobs(r.jobs || []);
     } catch (err) {
-      setJobsError(`We couldn't load your team's jobs. ${teamLoadWords(err)}`);
+      setJobsError(`We couldn't load your agents' roles. ${teamLoadWords(err)}`);
     } finally {
       setJobsLoading(false);
     }
@@ -257,7 +257,7 @@ export function ArgusWorkflowsPage() {
     }
   }
 
-  // The tab count is the sum: the chat's items, every employee's and the flows'.
+  // The tab count is the sum: the chat's items, every agent's and the flows'.
   const [flowNeeds, setFlowNeeds] = useState(0);
   const needsCount = needsYou.length + needs.rows.length + flowNeeds;
   const tabs: Array<{ key: Tab; label: string }> = [
@@ -335,17 +335,19 @@ export function ArgusWorkflowsPage() {
             <div key={j.job_key} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="block truncate text-[15px] font-bold text-slate-900">{j.display_name}</span>
+                  <span className="block truncate text-[15px] font-bold text-slate-900">{roleName(j)}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-200">
                       {j.trigger_words}
                     </span>
-                    <span>· {madeByWords(j.employee_key)}</span>
+                    <span>· {madeByWords(j)}</span>
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <JobControls job={j} onChanged={replaceJob} onNotice={setNotice} />
-                  <Link to={employeeRoute(j.employee_key, "jobs")} className="text-xs font-semibold text-slate-700 underline">Open</Link>
+                  {agentOfJobView(j) && (
+                    <Link to={agentRoute(agentOfJobView(j) as AgentKey, null, j.job_key)} className="text-xs font-semibold text-slate-700 underline">Open</Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -357,7 +359,7 @@ export function ArgusWorkflowsPage() {
         <div className="space-y-3">
           {workflows.length === 0 && jobs.length === 0 && !jobsLoading && (
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">
-              No workflows yet. A website chat workflow appears here once it is set up for your website, and a job appears here once you switch it on in ARGUS → Your team.
+              No workflows yet. A website chat workflow appears here once it is set up for your website, and a role appears here once you switch it on in ARGUS → Agents.
             </div>
           )}
           {workflows.map((w) => {
@@ -449,11 +451,11 @@ export function ArgusWorkflowsPage() {
             loading={needs.loading}
             onDecide={needs.decide}
             onRetry={() => void needs.reload()}
-            jobNames={Object.fromEntries(jobs.map((j) => [j.job_key, j.display_name]))}
+            jobNames={jobNameMap(jobs)}
             chips={{ picked, onPick: pick }}
             emptyWords={picked
               ? "Nothing from them needs you right now."
-              : needsYou.length > 0 ? "Nothing from your team needs you right now." : "Nothing needs you right now."}
+              : needsYou.length > 0 ? "Nothing from your agents needs you right now." : "Nothing needs you right now."}
           />
         </div>
       )}

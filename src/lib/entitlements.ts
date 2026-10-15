@@ -120,6 +120,34 @@ export interface EntitlementPayload {
   /** The catalog's version (newest row's updated_at), or null. */
   catalog_version?: string | null;
   sources?: Record<string, unknown>;
+  /** Each agent's switch-on and its roles (platform-api lib/agents.js, 15 Oct). Absent from an older platform-api. */
+  agents?: Record<string, AgentAnswer>;
+  /** The one usage plan, from the credit meter (platform-api lib/agents.js). Absent from an older platform-api. */
+  usage_plan?: UsagePlanAnswer;
+}
+
+/** payload.agents[<agent>]: bought = the switch-on is held (null = couldn't tell); allowed = the catalog's decision. */
+export interface AgentAnswer {
+  product: string | null;
+  feature: string;
+  bought: boolean | null;
+  allowed: boolean | null;
+  decided: boolean;
+  source?: string;
+  reason?: string;
+  needs: string | null;
+  availability?: string | null;
+  roles: Record<string, { feature: string; name: string; allowed: boolean | null; availability?: string | null; reason?: string; needs?: string | null; automatic_allowed: boolean | null }>;
+}
+
+/** payload.usage_plan: the tier (free | standard | pro | max) and this month's credits; nulls when the meter couldn't be read. */
+export interface UsagePlanAnswer {
+  tier: string | null;
+  credits_month: number | null;
+  credits_used: number | null;
+  credits_left: number | null;
+  decided: boolean;
+  source?: string;
 }
 
 /** May this business USE a feature? An entry we could not decide ALLOWS. */

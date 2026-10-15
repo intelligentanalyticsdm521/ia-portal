@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOliverApi } from '../hooks/useOliverApi';
 import { IadmModal, CORE_BLUE, PRODUCT_ACCENT } from './IadmModal';
+import { USAGE_PLAN_ROUTE } from '../lib/usagePlan';
 
 interface ArgusCreditsResponse {
   balance_credits: number;
@@ -113,8 +114,8 @@ export function ArgusBalanceBadge() {
 
   function handleBuyMore() {
     setOpen(false);
-    // Per scope, link to the existing data plan route (verified in App.tsx).
-    navigate('/app/settings/argus-data-plan');
+    // Settings → Usage plan (15 Oct; it replaced the ARGUS AI Data Plan screen).
+    navigate(USAGE_PLAN_ROUTE);
   }
 
   return (

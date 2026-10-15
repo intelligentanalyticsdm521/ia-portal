@@ -1,15 +1,18 @@
-// NeedsYouList — the waiting items, from one employee (their page) or from all
-// three (ARGUS → Workflows → Needs you), contract ARGUS employees phase 1 §F.3–F.4.
+// NeedsYouList — the waiting items, from one agent (its page) or from every
+// agent (ARGUS → Workflows → Needs you), contract ARGUS employees phase 1 §F.3–F.4.
 //
 // A source that could not be read says so, one line each with Try again; it is
 // never shown as an empty list. The filter chips (Workflows only) narrow by
-// employee and are kept in the URL by the page that owns them.
+// agent and are kept in the URL by the page that owns them.
 import { AlertTriangle } from "lucide-react";
 import { NeedsYouCard } from "./NeedsYouCard";
 import {
-  EMPLOYEE_KEYS, EMPLOYEE_NAME, employeeOfRow,
-  type EmployeeKey, type NeedsSource, type NeedsYouRow,
+  AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, agentOfRow, roleKeyOf,
+  type AgentKey, type NeedsSource, type NeedsYouRow,
 } from "../../../lib/team";
+
+/** The agents that can leave something waiting (the ones with a product to read from). */
+export const CHIP_AGENTS: readonly AgentKey[] = AGENT_KEYS.filter((k) => AGENT_SOURCES[k].length > 0);
 import type { DecideInput } from "../../../hooks/useNeedsYou";
 
 interface Props {
@@ -20,13 +23,13 @@ interface Props {
   jobNames?: Record<string, string>;
   onDecide: (row: NeedsYouRow, which: "approve" | "skip" | "publish", input?: DecideInput) => Promise<{ ok: boolean; words: string }>;
   onRetry: () => void;
-  /** Show the employee chips, with the one picked (null = everyone). */
-  chips?: { picked: EmployeeKey | null; onPick: (k: EmployeeKey | null) => void } | null;
+  /** Show the agent chips, with the one picked (null = every agent). */
+  chips?: { picked: AgentKey | null; onPick: (k: AgentKey | null) => void } | null;
   emptyWords?: string;
 }
 
 export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords }: Props) {
-  const shown = chips?.picked ? rows.filter((r) => employeeOfRow(r) === chips.picked) : rows;
+  const shown = chips?.picked ? rows.filter((r) => agentOfRow(r) === chips.picked) : rows;
   return (
     <div className="space-y-3">
       {chips && (
@@ -37,9 +40,9 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
             aria-pressed={chips.picked === null}
             className={`rounded-full px-3 py-1 text-[11px] font-semibold ring-1 ${chips.picked === null ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300"}`}
           >
-            Everyone
+            Every agent
           </button>
-          {EMPLOYEE_KEYS.map((k) => (
+          {CHIP_AGENTS.map((k) => (
             <button
               key={k}
               type="button"
@@ -47,7 +50,7 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
               aria-pressed={chips.picked === k}
               className={`rounded-full px-3 py-1 text-[11px] font-semibold ring-1 ${chips.picked === k ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300"}`}
             >
-              {EMPLOYEE_NAME[k]}
+              {AGENT_NAME[k]}
             </button>
           ))}
         </div>
@@ -74,7 +77,7 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
         <NeedsYouCard
           key={`${r.source}:${r.agent}:${r.id}`}
           row={r}
-          jobName={r.job_key ? jobNames?.[r.job_key] ?? null : null}
+          jobName={r.job_key ? jobNames?.[r.job_key] ?? jobNames?.[roleKeyOf(r.job_key)] ?? null : null}
           onDecide={onDecide}
         />
       ))}

@@ -1,4 +1,4 @@
-// LearnedVoice — "What I've learned about your writing" on the web person's
+// LearnedVoice — "What I've learned about your writing" on ARION's
 // What I know tab (contract ARGUS employees phase 1 §F.2). Moved unchanged
 // from the deleted ARION Agents page; the data is GET /arion/content-agent/style.
 //

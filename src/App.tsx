@@ -47,7 +47,7 @@ import { YourBusinessPage } from './pages/settings/YourBusinessPage';
 import { ResponderSettingsPage } from './pages/settings/ResponderSettingsPage';
 // F-79 per-tenant custom email sender domain (task #116).
 import { SenderDomainPage } from './pages/settings/SenderDomainPage';
-import { ArgusDataPlanPage } from './pages/settings/ArgusDataPlanPage';
+import { UsagePlanPage } from './pages/settings/UsagePlanPage';
 // §4.8 — the client's own Phone & texting page, and the carrier form behind it.
 import { PhoneTextingSettingsPage } from './pages/settings/PhoneTextingSettingsPage';
 import { PhoneRegistrationPage } from './pages/settings/PhoneRegistrationPage';
@@ -284,7 +284,9 @@ export function App() {
             <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
             <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
             <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
-            <Route path="settings/argus-data-plan" element={<ArgusDataPlanPage />} />
+            <Route path="settings/usage-plan" element={<UsagePlanPage />} />
+            {/* Settings → Usage plan replaced the ARGUS AI Data Plan screen (15 Oct): its old address lands there. */}
+            <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />
             <Route path="settings/phone-texting" element={<PhoneTextingSettingsPage />} />
             <Route path="settings/phone-texting/registration" element={<PhoneRegistrationPage />} />
             <Route path="admin/argus-margin" element={<ArgusMarginPage />} />

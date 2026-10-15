@@ -1,23 +1,27 @@
-// JobRow — one of an employee's jobs on the Jobs tab, and JobControls — the
-// job's On switch and its mode, wherever the job's switch is shown
-// (contract ARGUS employees phase 1 §F.2, §F.4, §F.5).
+// JobRow — one role's card on an agent's page (ARGUS → Agents → <agent>), and
+// JobControls — the role's On switch and its mode, wherever the switch is
+// shown (scope SCOPE_PLATFORM_AGENTS_2026-10-15 §2.6; contract ARGUS employees
+// phase 1 §F.2, §F.4, §F.5).
 //
-// JobControls is the ONE control for a team-home job. The Jobs tab, ARGUS →
-// Workflows, Settings → The Responder and ARION → My Business → Reviews all
-// render it, and it writes PUT /me/team/jobs/:key, so the four places read and
-// write the same row. What it shows is decided by lib/team.ts jobRowState:
+// The card carries only what §2.6 lets it: On / Off, Ask me first | Automatic,
+// the next run, and what it last changed. Its parameters sit behind the gear
+// (the drawer). JobControls is the ONE control for a team-home role. The agent
+// page, ARGUS → Workflows, Settings → The Responder and ARION → My Business →
+// Reviews all render it, and it writes PUT /me/team/jobs/:key, so the four
+// places read and write the same row. What it shows is decided by lib/team.ts
+// jobRowState:
 //   · planned / locked / no switch of its own → the words, no switch
-//   · an employee not on the team             → no switch (the page says why once)
+//   · an agent not on the team                → no switch (the page says why once)
 //   · can't be switched on (plan)             → the switch is off and locked, with the plan sentence
 //   · "always asks" jobs                      → no Automatic, ever (M19)
 // The screen shows what the server answered, never an optimistic guess. A
 // refusal shows in rose on the row; the green notice is only for what worked.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ChevronRight, Lock, Play } from "lucide-react";
+import { AlertTriangle, Lock, Play, Settings2 } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
 import {
-  briefFieldRoute, canRunNow, jobRowState, lastDidWords, needCountWords, pausedWords, relativeTime, shownMode,
+  briefFieldRoute, canRunNow, jobRowState, lastDidWords, needCountWords, pausedWords, relativeTime, roleName, shownMode,
   waitingForBriefWords, type JobMode, type JobView,
 } from "../../../lib/team";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
@@ -95,7 +99,7 @@ export function JobControls({ job, onChanged, onNotice, hideSwitch, hideMode }: 
               aria-label={`How ${job.display_name} runs`}
             >
               <option value="automatic" disabled={!!st.automaticLine}>Automatic</option>
-              <option value="review">Send me first</option>
+              <option value="review">Ask me first</option>
             </select>
           </label>
         ) : null}
@@ -137,7 +141,7 @@ export function JobControls({ job, onChanged, onNotice, hideSwitch, hideMode }: 
   );
 }
 
-/** A door: the switch where the job's setting already lives (the office administrator's jobs). */
+/** A door: the switch where the role's setting already lives (OLIVER's follow-ups and crew suggestions). */
 export interface DoorView {
   state: DoorState;
   /** What the row shows: the switch, the locked words, or that it could not be read (doors.ts doorRowView). */
@@ -246,31 +250,38 @@ interface RowProps {
   onRunNow?: (() => void) | null;
   running?: boolean;
   door?: DoorView | null;
+  /** "Next run: every Monday morning" (lib/team.ts nextRunWords). */
+  nextRun?: string | null;
+  /** What it last changed, in the server's words ("Switched on by Dana Ruiz"); null when nothing yet. */
+  changed?: string | null;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, door }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, door, nextRun, changed }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
   const isOn = st.control === "door" ? door?.state.enabled === true : job.enabled === true;
   const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem });
+  const name = roleName(job);
 
   return (
-    <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200" id={`job-${job.job_key}`}>
+    <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200" id={`job-${job.job_key}`} data-role-card={job.job_key}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <span className="flex items-center gap-1 text-[15px] font-bold text-slate-900">
-            {job.display_name}<ChevronRight className="h-4 w-4 text-slate-400" />
+        <div className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <button type="button" onClick={onOpen} className="text-left text-[15px] font-bold text-slate-900 hover:underline">{name}</button>
+            <button type="button" onClick={onOpen} aria-label={`${name}: settings`} title="Settings" className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+              <Settings2 className="h-4 w-4" />
+            </button>
           </span>
           <span className="mt-0.5 block text-xs text-slate-600">{job.description_plain}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-            {job.trigger_words && (
-              <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-200">{job.trigger_words}</span>
-            )}
+            {nextRun && <span className="font-semibold text-slate-700" data-next-run>{nextRun}</span>}
             {last && <span>· {last}</span>}
             {need && <span className="font-semibold text-amber-800">· {need}</span>}
           </span>
-        </button>
+          {changed && <span className="mt-1 block text-[11px] text-slate-500" data-role-changed>What it changed: {changed}</span>}
+        </div>
         <div className="flex flex-col items-end gap-2">
           {st.control === "door" && door ? <DoorControls job={job} door={door} /> : (
             <JobControls job={job} onChanged={onChanged} onNotice={onNotice} />

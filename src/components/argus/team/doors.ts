@@ -1,12 +1,12 @@
-// doors.ts — the office administrator's jobs, switched where they live
-// (contract ARGUS employees phase 1 §0.1.4, §C.5).
+// doors.ts — OLIVER's roles, switched where they live
+// (contract ARGUS employees phase 1 §0.1.4, §C.5; OLIVER's roles since 15 Oct).
 //
 // PURE (no React, no import.meta) so test/argus-team-lib reads the shapes.
 //
 // In phase 1 the three OLIVER jobs keep their own homes: the Quote-to-Cash and
 // Field Ops switches in oliver.*_agent_tenant_config (the chaser flows'
 // reminder steps read the Quote-to-Cash bit too, so moving it would send a
-// second email about the same money), and the review ask. The employee page is
+// second email about the same money), and the review ask. The agent page is
 // a DOOR onto those homes: it reads and writes them with the routes they
 // already answer. One store, two doors — never a second copy of the switch.
 //
@@ -21,7 +21,7 @@
 // that page was deleted.
 
 import type { AgentSettingsResponse, AgentSummary } from "../../agents/types";
-import { PLAN_PRICING_ROUTE, statusOfError, teamRefusal, type JobDoor, type JobView, type TeamLink } from "../../../lib/team";
+import { NOT_ADMIN_WORDS, PLAN_PRICING_ROUTE, statusOfError, teamRefusal, type JobDoor, type JobView, type TeamLink } from "../../../lib/team";
 
 export interface DoorKnob {
   field: string;
@@ -167,7 +167,7 @@ export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | 
 /** Where a door's switch lives, for the refusal sentence ("switched where it lives"). */
 export function doorPlace(door: JobDoor): string {
   if (door.kind === "oliver_rule") return "OLIVER → Workflow & Automations → Workflows";
-  return "ARGUS → Your team → The office administrator → Jobs";
+  return "ARGUS → Agents → OLIVER";
 }
 
 /**
@@ -214,6 +214,6 @@ export function doorRefusalWords(err: unknown, job: Pick<JobView, "available">):
     const w = (job.available?.words || "").trim();
     return w || "Your plan doesn't include this job yet, so nothing changed. See Plan & Pricing.";
   }
-  if (statusOfError(err) === 403) return "Only the business owner or an admin can change what your team does.";
+  if (statusOfError(err) === 403) return NOT_ADMIN_WORDS;
   return teamRefusal(err);
 }

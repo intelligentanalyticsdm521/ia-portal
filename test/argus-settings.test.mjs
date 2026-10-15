@@ -8,6 +8,10 @@
 // Each block below goes red if Settings → ARGUS falls back to coming soon:
 // the nav row, the catalog status, the router dispatch, the old-key redirect
 // and the words on the page.
+//
+// 2026-10-15 (scope SCOPE_PLATFORM_AGENTS §2.5): Your team became ARGUS →
+// Agents (Brandon's word, so "agent" is a screen word now), and the ARGUS data
+// plan became Settings → Usage plan.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,9 +20,10 @@ import { fileURLToPath } from "node:url";
 
 import { SERVICE_CATALOG, resolveServiceStatus } from "../src/config/serviceCatalog.ts";
 import {
-  ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE, ARGUS_DATA_PLAN_ROUTE,
+  ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE,
   ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO,
 } from "../src/lib/argusSettings.ts";
+import { USAGE_PLAN_ROUTE } from "../src/lib/usagePlan.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,7 +54,7 @@ test("the catalog row is enabled, so the page never resolves to coming soon", ()
   assert.equal(row.route, ARGUS_SETTINGS_ROUTE);
   assert.equal(row.section, "ARGUS");
   assert.equal(resolveServiceStatus(row, new Set()), "enabled");
-  assert.doesNotMatch(`${row.displayName} ${row.description}`, /coming|planned|\bAI\b|agents?|tenant/i);
+  assert.doesNotMatch(`${row.displayName} ${row.description}`, /coming|planned|\bAI\b|tenant/i);
   assert.equal(SERVICE_CATALOG.some((s) => s.key === ARGUS_SETTINGS_OLD_KEY), false, "the argus_coming placeholder row is deleted");
 });
 
@@ -69,18 +74,20 @@ test("the old argus_coming route still works: it redirects to Settings → ARGUS
   assert.equal(ARGUS_SETTINGS_ROUTE, "/app/services/argus_settings");
 });
 
-test("the page links to Your team, Workflows and the ARGUS data plan, one plain sentence each", () => {
-  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Your team", "Workflows", "ARGUS data plan"]);
+test("the page links to Agents, Workflows and the usage plan, one plain sentence each", () => {
+  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Agents", "Workflows", "Usage plan"]);
   const byLabel = Object.fromEntries(ARGUS_SETTINGS_LINKS.map((l) => [l.label, l]));
-  assert.equal(byLabel["Your team"].to, "/app/services/argus_team_web");
-  assert.deepEqual(byLabel["Your team"].more.map((m) => m.to),
-    ["/app/services/argus_team_web", "/app/services/argus_team_marketer", "/app/services/argus_team_office"]);
-  assert.deepEqual(byLabel["Your team"].more.map((m) => m.label), ["The web person", "The marketer", "The office administrator"]);
+  assert.equal(byLabel["Agents"].to, "/app/services/argus_agents");
+  assert.deepEqual(byLabel["Agents"].more.map((m) => m.to),
+    ["/app/services/argus_agent_arion", "/app/services/argus_agent_spark", "/app/services/argus_agent_oliver",
+      "/app/services/argus_agent_stella", "/app/services/argus_agent_argus"]);
+  assert.deepEqual(byLabel["Agents"].more.map((m) => m.label), ["ARION", "SPARK", "OLIVER", "STELLA", "ARGUS"]);
   assert.equal(byLabel["Workflows"].to, "/app/services/argus_workflows");
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.label), ["All", "Needs you", "History"]);
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.to),
     ["/app/services/argus_workflows", "/app/services/argus_workflows?tab=needs-you", "/app/services/argus_workflows?tab=history"]);
-  assert.equal(byLabel["ARGUS data plan"].to, ARGUS_DATA_PLAN_ROUTE);
+  assert.equal(byLabel["Usage plan"].to, USAGE_PLAN_ROUTE);
+  assert.equal(USAGE_PLAN_ROUTE, "/app/settings/usage-plan");
   // Every destination is a route that exists today.
   const catalogRoutes = new Set(SERVICE_CATALOG.map((s) => s.route));
   for (const l of ARGUS_SETTINGS_LINKS) {
@@ -102,7 +109,7 @@ test("the page links to Your team, Workflows and the ARGUS data plan, one plain 
   assert.match(page, /<Link to=\{m\.to\}/);
 });
 
-test("the words checklist: no coming soon, no agent, no AI, no tenant, no vendor", () => {
+test("the words checklist: no coming soon, no AI, no tenant, no vendor, no old employee name", () => {
   const row = SERVICE_CATALOG.find((s) => s.key === ARGUS_SETTINGS_KEY);
   const words = [
     ARGUS_SETTINGS_TITLE, ARGUS_SETTINGS_INTRO,
@@ -110,8 +117,8 @@ test("the words checklist: no coming soon, no agent, no AI, no tenant, no vendor
     ARGUS_PAGES.argus_settings.title, ARGUS_PAGES.argus_settings.body,
     row.displayName, row.description,
   ];
-  assert.ok(words.includes("Your team"), "the checklist sees the page's words");
-  const BANNED = /coming soon|planned|not available yet|\bagents?\b|\bAI\b|tenant|guardrails?|anthropic|claude|openai|gpt-|sonnet|haiku|opus/i;
+  assert.ok(words.includes("Agents"), "the checklist sees the page's words");
+  const BANNED = /coming soon|planned|not available yet|\bAI\b|tenant|guardrails?|anthropic|claude|openai|gpt-|sonnet|haiku|opus|web person|marketer|office administrator|data plan/i;
   assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
   assert.equal(ARGUS_PAGES.argus_coming, undefined, "the placeholder's guide copy is gone");
   // The page file carries no screen words of its own beyond the back link.

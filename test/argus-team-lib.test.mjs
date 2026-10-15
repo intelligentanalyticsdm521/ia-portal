@@ -1,9 +1,9 @@
-// test/argus-team-lib.test.mjs — ARGUS → Your team, the pure half
-// (contract CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08 §C, §E, §F, §H.5).
+// test/argus-team-lib.test.mjs — ARGUS → Agents, the pure half
+// (scope SCOPE_PLATFORM_AGENTS_2026-10-15; contract CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08 §C, §E, §F, §H.5).
 //
 // src/lib/team.ts, src/components/argus/team/doors.ts and the six new answers in
 // src/lib/businessProfileForm.ts decide every sentence and every request the
-// employee pages, ARGUS → Workflows and the in-place doors make. Pinned here:
+// agent pages, ARGUS → Workflows and the in-place doors make. Pinned here:
 //   · what a job row shows for every state (a switch, a door, the words), and
 //     that an always-asks job never offers Automatic (M19)
 //   · the toast, the halted line, the "not on your team" and "add the product" lines
@@ -16,7 +16,7 @@
 //   · the six Brief answers round-trip, and a refused save says the label
 //   · (fixer, 8 Oct) what the screen derives from the servers' COMMITTED answers
 //     (test/fixtures/argus-team-server-shapes.mjs): Run it now's sentence for
-//     every runner shape, the employee's standing from GET /me/team, a skip-only
+//     every runner shape, the agent's standing from GET /me/team, a skip-only
 //     row's button, a 2xx decision that failed, the door's words and Last sent
 //
 // MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (every line must say RED).
@@ -24,17 +24,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  EMPLOYEE_KEYS, TEAM_SERVICE_KEY, employeeFromServiceKey, employeeRoute, yourEmployee, YourEmployee,
+  AGENT_KEYS, AGENT_SERVICE_KEY, AGENT_NAME, AGENT_SOURCES, AGENT_JOB_HOMES, OLD_TEAM_PAGES, ROLES,
+  agentFromServiceKey, agentRoute, agentName, agentKeyOf, agentOfJob, agentOfJobView, agentOfRow, roleKeyOf, sameRole,
+  roleCards, roleName, nextRunWords, serverKeyFor, teamKeysFor, jobNameMap, agentStanding, agentRow, notBoughtWords,
+  needsPlanWords, comingSoonWords, agentTabFrom, agentLoadWords, runnerOfJob, agentLine, AGENT_LINE,
   jobRowState, shownMode, modeToast, enabledToast, needCountWords, lastDidWords, haltedLine,
   notOnTeamWords, productNotOwnedWords, versionLine, briefCitedLine, briefPhrase, briefFieldRoute,
   waitingForBriefWords, knowFields, sourceResult, mergeNeedsYou, sourceFailedWords, statusOfError,
   fromJobLine, heldWordsOf, skipPrompt, approveAllowed, isWaitingItem, teamLoadWords, knownJobKeys, decidePathOk, approveBody, tomorrowAtTen,
   localToIso, runNowCall, runResult, belongsTo, lastRunByJob, waitingByJob, whatIDid,
-  canRunNow, decisionResult, cardKind, cardRow, employeeStanding, withStanding, jobWriteWords, whenWords,
-  choiceLabel, employeeLoadWords, reviewRepliesIntro, productNotOwnedWords as notOwnedWords,
+  canRunNow, decisionResult, cardKind, cardRow, jobWriteWords, whenWords,
+  choiceLabel, reviewRepliesIntro, productNotOwnedWords as notOwnedWords,
   RUN_SPEND_LIMIT_WORDS, RUN_HALTED_WORDS, RUN_OFF_WORDS, RUN_FAILED_WORDS, RUN_PAUSED_WORDS, RUN_NOT_OWNED_WORDS,
   RUN_UNKNOWN_WORDS, RUN_NOTHING_WORDS, RUN_PART_FAILED_WORDS, SCHEDULE_FAILED_WORDS, NOTHING_CHANGED_SAVED_WORDS, NEVER_WORDS,
-  varsPayload, varText, varLimitWords, teamRefusal, madeByWords, employeeTabFrom, pausedWords,
+  varsPayload, varText, varLimitWords, teamRefusal, madeByWords, pausedWords,
   dayMonth, relativeTime, WAITING_PATHS, TEAM_PATHS, NOT_BUILT_WORDS, UNDECIDED_WORDS, NOT_ADMIN_WORDS,
   UNREACHABLE_WORDS, runNowFailure, jobProblem, RUN_SERVER_FAULT_WORDS, RUN_NO_ANSWER_WORDS,
 } from "../src/lib/team.ts";
@@ -59,21 +62,126 @@ function job(over = {}) {
   };
 }
 
-/* ── the three employees ─────────────────────────────────────────────── */
+/* ── the agents (scope SCOPE_PLATFORM_AGENTS 2.1, 2.5) ───────────────── */
 
-test("three employees, three pages, plain names", () => {
-  assert.deepEqual([...EMPLOYEE_KEYS], ["web", "marketer", "office"]);
-  assert.equal(TEAM_SERVICE_KEY.web, "argus_team_web");
-  assert.equal(employeeFromServiceKey("argus_team_office"), "office");
-  assert.equal(employeeFromServiceKey("arion_agents"), null);
-  assert.equal(employeeRoute("marketer"), "/app/services/argus_team_marketer");
-  assert.equal(employeeRoute("web", "jobs"), "/app/services/argus_team_web?tab=jobs");
-  assert.equal(yourEmployee("office"), "your office administrator");
-  assert.equal(YourEmployee("web"), "Your web person");
-  assert.equal(madeByWords("marketer"), "Made by: your marketer");
-  assert.equal(employeeTabFrom("know"), "know");
-  assert.equal(employeeTabFrom("anything"), "today");
-  assert.equal(employeeTabFrom(null), "today");
+test("five agents, five pages, the products' own names", () => {
+  assert.deepEqual([...AGENT_KEYS], ["arion", "spark", "oliver", "stella", "argus"]);
+  assert.deepEqual(AGENT_KEYS.map((k) => AGENT_NAME[k]), ["ARION", "SPARK", "OLIVER", "STELLA", "ARGUS"]);
+  assert.equal(AGENT_SERVICE_KEY.arion, "argus_agent_arion");
+  assert.equal(agentFromServiceKey("argus_agent_oliver"), "oliver");
+  assert.equal(agentFromServiceKey("argus_team_office"), null, "the old page key is not a page");
+  assert.equal(agentRoute("spark"), "/app/services/argus_agent_spark");
+  assert.equal(agentRoute("arion", "needs-you"), "/app/services/argus_agent_arion?tab=needs-you");
+  assert.equal(agentRoute("oliver", null, "oliver.assistant"), "/app/services/argus_agent_oliver?job=oliver.assistant");
+  assert.equal(agentName("oliver"), "OLIVER");
+  assert.equal(madeByWords({ job_key: "oliver.assistant", employee_key: "oliver", display_name: "Virtual Assistant" }), "Made by: OLIVER, Virtual Assistant");
+  assert.equal(madeByWords({ job_key: "spark.inquiry_reply", employee_key: "marketer", display_name: "" }), "Made by: OLIVER, Virtual Assistant", "an old key reads as the role that absorbed it");
+  assert.equal(agentTabFrom("know"), "know");
+  assert.equal(agentTabFrom("jobs"), "today", "the old Jobs tab is the role cards now, above every tab");
+  assert.equal(agentTabFrom(null), "today");
+});
+
+test("the old pages redirect to the agent that does that work now", () => {
+  assert.equal(OLD_TEAM_PAGES.argus_team_web, "argus_agent_arion");
+  assert.equal(OLD_TEAM_PAGES.argus_team_marketer, "argus_agent_spark");
+  assert.equal(OLD_TEAM_PAGES.argus_team_office, "argus_agent_oliver");
+  assert.equal(OLD_TEAM_PAGES.arion_agents, "argus_agent_arion");
+  assert.equal(OLD_TEAM_PAGES.oliver_agents, "argus_agent_oliver");
+});
+
+test("the keys before and after the rename read the same: agentKeyOf and roleKeyOf (platform-api lib/team/roles.js)", () => {
+  assert.equal(agentKeyOf("web"), "arion");
+  assert.equal(agentKeyOf("marketer"), "spark");
+  assert.equal(agentKeyOf("office"), "oliver");
+  assert.equal(agentKeyOf("bookkeeper"), "stella");
+  assert.equal(agentKeyOf("ARGUS"), "argus");
+  assert.equal(agentKeyOf("nobody"), null);
+  // The same map as platform-api ABSORBED (arion.brand_changes was deleted, so it maps nowhere here).
+  const absorbed = {
+    "arion.seo_fixes": "arion.seo", "arion.social_posts": "arion.social", "arion.google_posts": "arion.social",
+    "arion.blog_posts": "arion.blog", "arion.review_replies": "arion.reviews", "spark.winback": "spark.bulk",
+    "spark.campaign_from_brief": "spark.bulk", "spark.lead_digest": "spark.bulk", "oliver.quote_payment_followups": "oliver.outreach",
+    "oliver.review_asks": "oliver.outreach", "spark.inquiry_reply": "oliver.assistant", "oliver.crew_suggestions": "oliver.scheduling",
+  };
+  for (const [old, role] of Object.entries(absorbed)) assert.equal(roleKeyOf(old), role, old);
+  assert.equal(roleKeyOf("oliver.assistant"), "oliver.assistant", "a role key is itself");
+  assert.equal(agentOfJob("spark.inquiry_reply"), "oliver", "the Responder's replies are OLIVER's Virtual Assistant's");
+  assert.equal(agentOfJob("argus.research"), "argus");
+  assert.equal(sameRole("arion.blog_posts", "arion.blog"), true);
+  assert.equal(sameRole("arion.blog", "arion.social"), false);
+  assert.equal(sameRole("", ""), false, "nothing is not a role");
+  assert.equal(agentOfJobView({ job_key: "x.unknown", employee_key: "office" }), "oliver", "an unknown role sits with the agent the server filed it under");
+});
+
+test("the role cards: every role of 2.1 in order, a role with no job is coming soon, never hidden", () => {
+  const jobs = [
+    job({ job_key: "arion.social", employee_key: "arion", display_name: "Social Media", description_plain: "Posts." }),
+    job({ job_key: "arion.blog_posts", employee_key: "web", display_name: "Blog posts" }),
+    job({ job_key: "spark.bulk", employee_key: "spark", display_name: "Bulk Marketing" }),
+  ];
+  const cards = roleCards("arion", jobs);
+  assert.deepEqual(cards.map((c) => c.key), ["arion.seo", "arion.social", "arion.blog", "arion.reviews"]);
+  assert.deepEqual(cards.map((c) => c.soon), [true, false, false, true]);
+  assert.equal(cards[1].name, "Social Media");
+  assert.equal(cards[1].line, "Posts.", "the server's sentence wins");
+  assert.equal(cards[2].jobs[0].job_key, "arion.blog_posts", "an old key sits in the role that absorbed it");
+  assert.equal(cards.every((c) => c.jobs.every((j) => j.job_key.startsWith("arion."))), true, "SPARK's role is not on ARION's page");
+  const stella = roleCards("stella", []);
+  assert.deepEqual(stella.map((c) => [c.name, c.soon]), [["Accounting", true], ["Database Management", true]]);
+  const extra = roleCards("oliver", [job({ job_key: "oliver.new_thing", employee_key: "oliver", display_name: "A new thing" })]);
+  assert.ok(extra.some((c) => c.key === "oliver.new_thing" && !c.soon), "a role this build doesn't know is shown, never dropped");
+  assert.equal(ROLES.filter((r) => r.agent === "spark").map((r) => r.name).join(", "), "Bulk Marketing, Social Marketing, SE Marketing, Promotions");
+  const deleted = roleCards("arion", [job({ job_key: "arion.brand_changes", employee_key: "web", display_name: "Brand changes", state: "locked" })]);
+  assert.equal(deleted.some((c) => c.jobs.length > 0), false, "a job the rename deleted is never shown as a role");
+});
+
+test("the agent's line: the server's once it files the agent under its new key, else 2.1's (never the old employee's)", () => {
+  assert.equal(agentLine("arion", { employee_key: "arion", job_line: "Your digital presence, all of it." }), "Your digital presence, all of it.");
+  assert.equal(agentLine("arion", { employee_key: "web", job_line: "Writes your blog and social posts." }), AGENT_LINE.arion);
+  assert.equal(agentLine("argus", null), AGENT_LINE.argus);
+});
+
+test("the next run: the server's time when it sends one, else when the role works; an off role says so", () => {
+  const now = Date.parse("2026-10-15T12:00:00Z");
+  assert.equal(nextRunWords(job({ enabled: true, trigger_words: "Every Monday morning" }), now), "Next run: every Monday morning");
+  assert.equal(nextRunWords(job({ enabled: false }), now), "Off: it does nothing until you switch it on.");
+  assert.equal(nextRunWords(job({ state: "planned" }), now), null);
+  assert.match(nextRunWords(job({ enabled: true, next_run_at: "2026-10-19T14:00:00Z" }), now), /^Next run: Mon, Oct 19, /);
+  assert.equal(nextRunWords(job({ enabled: true, next_run_at: "2026-10-01T14:00:00Z", trigger_words: "Every day" }), now), "Next run: every day", "a time in the past is not a next run");
+});
+
+test("the server's key for each agent, and where its roles may still be filed", () => {
+  assert.equal(serverKeyFor("arion", WIRE.TEAM_LIST_NO_ARION.employees), "web", "before the rename, the old key");
+  assert.equal(serverKeyFor("arion", WIRE.TEAM_LIST_RENAMED.employees), "arion");
+  assert.equal(serverKeyFor("argus", WIRE.TEAM_LIST_NO_ARION.employees), "argus", "not listed: the new key, and a 404 is not an error");
+  assert.deepEqual(AGENT_JOB_HOMES.oliver, ["oliver", "spark"], "OLIVER's page also reads SPARK's rows (the inquiry replies)");
+  assert.deepEqual(teamKeysFor("oliver"), ["oliver", "office", "spark", "marketer"]);
+  assert.deepEqual(teamKeysFor("arion"), ["arion", "web"]);
+  assert.deepEqual(AGENT_SOURCES.oliver, ["oliver", "spark"]);
+  assert.deepEqual(AGENT_SOURCES.argus, []);
+  assert.deepEqual(jobNameMap([{ job_key: "spark.inquiry_reply", display_name: "Replies to new inquiries" }]),
+    { "spark.inquiry_reply": "Replies to new inquiries", "oliver.assistant": "Replies to new inquiries" });
+  assert.deepEqual(runnerOfJob("oliver.assistant"), { agentKey: "responder", source: "spark" });
+  assert.deepEqual(runnerOfJob("arion.blog"), { agentKey: "content", source: "arion" });
+  assert.equal(runnerOfJob("argus.research"), null);
+});
+
+test("where an agent stands: from GET /me/team and the plan answer's agents (platform-api lib/agents.js)", () => {
+  const list = WIRE.TEAM_LIST_RENAMED.employees;
+  const A = WIRE.AGENTS_ANSWER;
+  assert.equal(agentStanding("stella", null), "coming_soon");
+  assert.equal(agentStanding("arion", agentRow("arion", list), [], A.arion), "ok");
+  assert.equal(agentStanding("spark", agentRow("spark", list), [], A.spark), "not_owned", "no SPARK: add SPARK first, before any switch-on");
+  assert.equal(agentStanding("spark", { product_owned: true, on_team: { yes: false, source: null } }, [], A.spark), "not_bought");
+  assert.equal(agentStanding("oliver", agentRow("oliver", list), [], A.oliver), "needs_plan", "bought, but the plan is below Pro");
+  assert.equal(agentStanding("argus", agentRow("argus", list), [], A.argus), "unknown", "undecided says nothing either way");
+  assert.equal(agentStanding("arion", null, [], { allowed: false, needs: "ARION Pro" }), "not_bought", "an older server's features entry: a refusal reads as not bought");
+  assert.equal(agentStanding("arion", agentRow("arion", WIRE.TEAM_LIST_NO_ARION.employees), [], null), "not_owned", "the old keys still read");
+  assert.equal(agentStanding("oliver", { product_owned: true, on_team: { yes: false, source: null } }, [{ hire_required: true, on_team: false }], null), "not_on_team");
+  assert.equal(notBoughtWords("spark", "SPARK Pro"), "SPARK isn't switched on for your business. You can switch it on from SPARK Pro, on Settings → Usage plan.");
+  assert.equal(notBoughtWords("spark"), "SPARK isn't switched on for your business. Switch it on from Settings → Usage plan.");
+  assert.equal(needsPlanWords("oliver", "OLIVER Pro"), "OLIVER is switched on, but it needs OLIVER Pro to run. Its roles wait until then.");
+  assert.equal(comingSoonWords("stella"), "STELLA is coming soon. Its roles are listed so you can see what it will do.");
 });
 
 /* ── a job row ───────────────────────────────────────────────────────── */
@@ -121,7 +229,7 @@ test("an either job shows the mode control, and the review line under it", () =>
   assert.equal(st.modeLine, "Reviews of 3 stars or fewer always wait for you");
 });
 
-test("an employee not on the team: no switch, and no words on the row (the page says it once)", () => {
+test("an agent not on the team: no switch, and no words on the row (the page says it once)", () => {
   const st = jobRowState(job({ on_team: false }));
   assert.equal(st.control, "none");
   assert.equal(st.lockLine, null);
@@ -188,10 +296,10 @@ test("the halted line says when and why; the button beside it is Start it again"
 });
 
 test("not on the team, and the product not owned — show, don't hide", () => {
-  assert.equal(notOnTeamWords("web"), "Your web person isn't on your team yet. Ask your account contact to add them.");
-  assert.equal(productNotOwnedWords("web"), "Your web person works on ARION. Add ARION to have them on your team.");
-  assert.equal(productNotOwnedWords("marketer"), "Your marketer works on SPARK. Add SPARK to have them on your team.");
-  assert.equal(productNotOwnedWords("office"), "Your office administrator works on OLIVER. Add OLIVER to have them on your team.");
+  assert.equal(notOnTeamWords("arion"), "ARION isn't switched on for your business yet. Ask your account contact to add it.");
+  assert.equal(productNotOwnedWords("arion"), "ARION works inside ARION. Add ARION to your plan, then switch the agent on.");
+  assert.equal(productNotOwnedWords("spark"), "SPARK works inside SPARK. Add SPARK to your plan, then switch the agent on.");
+  assert.equal(productNotOwnedWords("oliver"), "OLIVER works inside OLIVER. Add OLIVER to your plan, then switch the agent on.");
 });
 
 test("the version line", () => {
@@ -261,12 +369,12 @@ test("any other failure is a line of its own, never a silent empty list (M20)", 
   assert.equal(offline.failed, true);
   const merged = mergeNeedsYou([ok, broken, offline]);
   assert.deepEqual(merged.failures, [
-    { source: "oliver", words: "We couldn't load what your office administrator left for you. Try again." },
-    { source: "spark", words: "We couldn't load what your marketer left for you. Try again." },
+    { source: "oliver", words: "We couldn't load what's waiting from OLIVER. Try again." },
+    { source: "spark", words: "We couldn't load what's waiting from SPARK. Try again." },
   ]);
   assert.equal(merged.rows.length, 1);
   assert.equal(merged.rows[0].source, "arion");
-  assert.equal(sourceFailedWords("arion"), "We couldn't load what your web person left for you. Try again.");
+  assert.equal(sourceFailedWords("arion"), "We couldn't load what's waiting from ARION. Try again.");
 });
 
 test("only what a person can act on, from the team's jobs, counts as waiting", () => {
@@ -298,12 +406,17 @@ test("the status inside whatever a client threw", () => {
 });
 
 test("the card's words: from which job, why it waited, the Skip question", () => {
-  assert.equal(fromJobLine({ employee_key: "web", job_key: "arion.blog_posts", agent_label: "Content" }, "Blog posts"), "from your web person · Blog posts");
-  assert.equal(fromJobLine({ source: "oliver", agent_label: "Quote follow-up" }), "from your office administrator · Quote follow-up");
+  assert.equal(fromJobLine({ employee_key: "web", job_key: "arion.blog_posts", agent_label: "Content" }, "Blog Posts"), "from ARION · Blog Posts");
+  assert.equal(fromJobLine({ source: "oliver", agent_label: "Quote follow-up" }), "from OLIVER · Quote follow-up");
+  // The Responder's reply comes from SPARK's endpoint, but it is OLIVER's Virtual Assistant's work.
+  assert.equal(fromJobLine({ source: "spark", agent: "responder", agent_label: "Reply" }, "Virtual Assistant"), "from OLIVER · Virtual Assistant");
+  assert.equal(agentOfRow({ source: "spark", job_key: "spark.inquiry_reply" }), "oliver");
+  assert.equal(agentOfRow({ source: "spark", agent: "campaign" }), "spark");
+  assert.equal(agentOfRow({ source: "oliver", employee_key: "office" }), "oliver");
   assert.equal(heldWordsOf({ held_words: "Reviews of 3 stars or fewer always wait for you.", hold_note: "x" }), "Reviews of 3 stars or fewer always wait for you.");
   assert.equal(heldWordsOf({ held_words: null, hold_note: "Held: a price." }), "Held: a price.");
   assert.equal(heldWordsOf({}), "It's waiting for you to look.");
-  assert.equal(skipPrompt("optional"), "Why? (optional — it helps your team learn)");
+  assert.equal(skipPrompt("optional"), "Why? (optional — it helps your agents learn)");
   assert.equal(skipPrompt("required"), "Why? (needed)");
 });
 
@@ -382,15 +495,21 @@ test("a job that is On but can't read its job description says so, and Run it no
 
 /* ── Run it now ──────────────────────────────────────────────────────── */
 
-test("Run it now calls each runner's own route", () => {
+test("Run it now calls each runner's own route, by role, with the key the server named the row with", () => {
   assert.deepEqual(runNowCall("arion.blog_posts"), { source: "arion", path: "/arion/agents/run", body: { job_key: "arion.blog_posts" }, asksBrief: false });
+  assert.deepEqual(runNowCall("arion.blog"), { source: "arion", path: "/arion/agents/run", body: { job_key: "arion.blog" }, asksBrief: false });
   assert.deepEqual(runNowCall("arion.social_posts").body, { job_key: "arion.social_posts" });
+  assert.deepEqual(runNowCall("arion.social").body, { job_key: "arion.social" });
   assert.equal(runNowCall("arion.review_replies").path, "/arion/review-replies/run");
+  assert.equal(runNowCall("arion.reviews").path, "/arion/review-replies/run");
   assert.equal(runNowCall("spark.winback").path, "/api/v1/campaign-agent/run-winback");
   assert.deepEqual(runNowCall("spark.campaign_from_brief", " Spring "), { source: "spark", path: "/api/v1/campaign-agent/draft", body: { brief: "Spring" }, asksBrief: true });
+  assert.deepEqual(runNowCall("spark.bulk", " Spring "), { source: "spark", path: "/api/v1/campaign-agent/draft", body: { brief: "Spring" }, asksBrief: true });
   assert.equal(runNowCall("oliver.quote_payment_followups").path, "/qtc-agent/run");
+  assert.equal(runNowCall("oliver.outreach").path, "/qtc-agent/run");
   assert.equal(runNowCall("oliver.crew_suggestions").path, "/fieldops-agent/run");
-  for (const k of ["spark.inquiry_reply", "spark.lead_digest", "oliver.review_asks", "arion.brand_changes", "arion.seo_fixes"]) {
+  assert.equal(runNowCall("oliver.scheduling").path, "/fieldops-agent/run");
+  for (const k of ["spark.inquiry_reply", "oliver.assistant", "spark.lead_digest", "oliver.review_asks", "arion.brand_changes", "arion.seo_fixes", "arion.seo", "arion.google_posts", "argus.research", "spark.paid_social"]) {
     assert.equal(runNowCall(k), null, `${k} has no Run it now`);
   }
 });
@@ -513,11 +632,19 @@ test("Run it now is offered only for a job that is on, not paused and not stoppe
 
 /* ── runs and counts per job ─────────────────────────────────────────── */
 
-test("runs belong to a job by its key, else by the product's agent; oversight is nobody's", () => {
+test("runs belong to a role by its key (old or new), else by the product's agent; oversight is nobody's", () => {
   const web = ["arion.blog_posts", "arion.social_posts", "arion.review_replies"];
   assert.equal(belongsTo({ job_key: "arion.blog_posts" }, web), true);
   assert.equal(belongsTo({ agent: "content" }, web), true);
   assert.equal(belongsTo({ agent: "governance" }, ["oliver.quote_payment_followups"]), false);
+  // After the rename the page holds role keys while the runners still stamp the old ones.
+  const roles = ["arion.blog", "arion.social", "arion.reviews"];
+  assert.equal(belongsTo({ job_key: "arion.blog_posts" }, roles), true, "an old run belongs to the role that absorbed it");
+  assert.equal(belongsTo({ agent: "review_replies" }, roles), true);
+  assert.equal(belongsTo({ job_key: "spark.inquiry_reply" }, ["oliver.assistant"]), true);
+  assert.equal(belongsTo({ job_key: "spark.winback" }, ["oliver.assistant"]), false);
+  assert.deepEqual(lastRunByJob([{ started_at: "2026-10-08T05:41:00Z", job_key: "arion.blog_posts" }], roles), { "arion.blog": "2026-10-08T05:41:00Z" });
+  assert.deepEqual(waitingByJob([{ job_key: "spark.inquiry_reply" }, { agent: "responder" }], ["oliver.assistant"]), { "oliver.assistant": 2 });
   const runs = [
     { started_at: "2026-10-08T05:41:00Z", agent: "content", job_key: "arion.blog_posts" },
     { started_at: "2026-10-01T05:41:00Z", agent: "content", job_key: "arion.blog_posts" },
@@ -536,6 +663,11 @@ test("Today: the last 7 days of runs, newest first", () => {
     { run_id: "c", started_at: "2026-10-08T05:00:00Z", outcome_label: "Nothing to do this week", agent_label: "x" },
   ], now);
   assert.deepEqual(out.map((r) => r.words), ["Nothing to do this week", "Wrote a blog post: waiting for you"]);
+  const named = whatIDid([
+    { run_id: "d", started_at: "2026-10-08T05:00:00Z", outcome_label: "Wrote 2 drafts", agent_label: "x", agent: "content", job_key: "arion.blog_posts" },
+    { run_id: "e", started_at: "2026-10-08T04:00:00Z", outcome_label: "Nothing to do", agent_label: "x", agent: "governance" },
+  ], now, { "arion.blog": "Blog Posts" });
+  assert.deepEqual(named.map((r) => r.words), ["Blog Posts: wrote 2 drafts", "Nothing to do"], "each line starts with the role that ran, when it has one");
 });
 
 /* ── How much ────────────────────────────────────────────────────────── */
@@ -678,11 +810,13 @@ test("the six answers round-trip through the form and a page nobody touched send
   const d = toDraft(SAVED);
   assert.equal(d.offersAllowedText, "10% off a yearly plan\nA free first visit — new customers only");
   assert.equal(d.proofAllowedText, "Came the same day — Google review, March 2026");
-  assert.equal(d.namesNeverMentionText, "Smith, Jones & Co", "a name with a comma stays one name");
+  // The deny-list is gone (confidentiality is the rule, Brief rework 1.4): never read into the form, never sent.
+  assert.equal("namesNeverMentionText" in d, false);
   const f = toFields(d);
   assert.deepEqual(f.offersAllowed, SAVED.offersAllowed);
   assert.deepEqual(f.proofAllowed, SAVED.proofAllowed);
-  assert.deepEqual(f.namesNeverMention, ["Smith, Jones & Co"]);
+  assert.equal("namesNeverMention" in f, false);
+  assert.deepEqual(toFields({ ...d, namesYouMayMentionText: "Smith, Jones & Co" }).namesYouMayMention, ["Smith, Jones & Co"], "a name with a comma stays one name");
   assert.deepEqual(changedFields(SAVED, d), {});
 });
 
@@ -724,30 +858,28 @@ test("a failed READ never says nothing changed; the fallback job keys are the pr
   assert.equal(teamLoadWords(new TypeError("Failed to fetch")), "We couldn't reach the server. Check your connection and try again.");
   assert.equal(teamLoadWords(e(404, { words: "That isn't one of your team." })), "That isn't one of your team.");
   assert.equal(/nothing changed/.test(teamLoadWords(e(500, {}))), false);
-  assert.deepEqual(knownJobKeys("web").sort(), ["arion.blog_posts", "arion.review_replies", "arion.social_posts"]);
-  assert.deepEqual(knownJobKeys("office").sort(), ["oliver.crew_suggestions", "oliver.quote_payment_followups"]);
+  assert.deepEqual(knownJobKeys("arion").sort(), ["arion.blog_posts", "arion.review_replies", "arion.social_posts"]);
+  assert.deepEqual(knownJobKeys("oliver").sort(), ["oliver.crew_suggestions", "oliver.quote_payment_followups", "spark.inquiry_reply"], "the inquiry replies are OLIVER's now");
+  assert.deepEqual(knownJobKeys("spark").sort(), ["spark.campaign_from_brief", "spark.winback"]);
 });
 
 /* ── the fixer's pins, from the servers' committed answers ───────────── */
 
-test("the employee's standing comes from GET /me/team; GET /me/team/:key carries neither field", () => {
+test("the agent's standing comes from GET /me/team (old or new keys); GET /me/team/:key carries neither field", () => {
   const emp = WIRE.EMPLOYEE_ANSWER.employee;
   assert.equal("product_owned" in emp, false, "the fixture is the real route: no product_owned on /:employeeKey");
-  assert.equal(employeeStanding(emp), "unknown", "the :key answer alone says nothing either way");
-  const merged = withStanding(emp, WIRE.TEAM_LIST_NO_ARION.employees);
-  assert.equal(merged.product_owned, false);
+  assert.equal(agentStanding("arion", null), "unknown", "no list and no plan answer: nothing either way");
+  const row = agentRow("arion", WIRE.TEAM_LIST_NO_ARION.employees);
+  assert.equal(row.employee_key, "web", "found under its old key");
   const hireJobs = [{ hire_required: true, on_team: false }];
-  assert.equal(employeeStanding(merged, hireJobs), "not_owned", "a business without ARION is told to add ARION…");
-  assert.notEqual(employeeStanding(merged, hireJobs), "not_on_team", "…never to ask its account contact to add the web person");
-  assert.equal(notOwnedWords("web"), "Your web person works on ARION. Add ARION to have them on your team.");
-  const marketer = withStanding({ ...emp, employee_key: "marketer", product: "spark" }, WIRE.TEAM_LIST_NO_ARION.employees);
-  assert.equal(employeeStanding(marketer, hireJobs), "ok", "on the team (founder grant)");
-  const office = withStanding({ ...emp, employee_key: "office", product: "oliver" }, WIRE.TEAM_LIST_NO_ARION.employees);
-  assert.equal(employeeStanding(office, hireJobs), "unknown", "plan not readable: nothing is said either way");
-  assert.equal(employeeStanding({ product_owned: true, on_team: { yes: false, source: null } }, hireJobs), "not_on_team");
-  assert.equal(employeeStanding({ product_owned: true, on_team: { yes: false, source: null } }, [{ hire_required: false, on_team: false }]), "ok",
-    "jobs without a hire keep their switches, so there is nothing to say");
-  assert.equal(withStanding(emp, null), emp, "the list could not be read: the :key answer as it is");
+  assert.equal(agentStanding("arion", row, hireJobs), "not_owned", "a business without ARION is told to add ARION…");
+  assert.notEqual(agentStanding("arion", row, hireJobs), "not_on_team", "…never to ask its account contact to add the agent");
+  assert.equal(notOwnedWords("arion"), "ARION works inside ARION. Add ARION to your plan, then switch the agent on.");
+  assert.equal(agentStanding("spark", agentRow("spark", WIRE.TEAM_LIST_NO_ARION.employees), hireJobs), "ok", "on the team (founder grant)");
+  assert.equal(agentStanding("oliver", agentRow("oliver", WIRE.TEAM_LIST_NO_ARION.employees), hireJobs), "unknown", "plan not readable: nothing is said either way");
+  assert.equal(agentStanding("oliver", { product_owned: true, on_team: { yes: false, source: null } }, [{ hire_required: false, on_team: false }]), "ok",
+    "roles without a hire keep their switches, so there is nothing to say");
+  assert.equal(agentRow("argus", null), null, "the list could not be read");
 });
 
 test("a skip-only row (Quote-to-Cash escalated, a crew suggestion that names nobody) gets its Skip button", () => {
@@ -766,7 +898,7 @@ test("the Needs-you card never draws the products' attribution line (it names a 
   for (const r of [WIRE.QTC_ESCALATED_ROW, WIRE.FIELDOPS_NOBODY_ROW]) {
     const shown = cardRow({ ...r, source: "oliver" }, "Quote and payment follow-ups");
     assert.equal(shown.attribution, "");
-    assert.equal(shown.agent_label, "from your office administrator · Quote and payment follow-ups");
+    assert.equal(shown.agent_label, "from OLIVER · Quote and payment follow-ups");
     assert.equal(/Agent|Created by/.test(JSON.stringify([shown.attribution, shown.agent_label, shown.hold_note])), false);
   }
 });
@@ -812,9 +944,9 @@ test("a rule door: Last sent and the newer miss come from the flow's own History
 test("a door's row: not owned says so; a plan refusal is its plain sentence; unread is never shown as off", () => {
   const avail = { ok: false, decided: true, words: "Review asks come with OLIVER Pro.", link: { label: "Plan & Pricing", to: "/app/settings/plan-pricing" } };
   const j = (over = {}) => ({ display_name: "Review asks after a job", available: { ok: true, decided: true }, ...over });
-  const notOwned = doorRowView(j(), { enabled: null }, notOwnedWords("office"));
+  const notOwned = doorRowView(j(), { enabled: null }, notOwnedWords("oliver"));
   assert.equal(notOwned.control, "locked");
-  assert.equal(notOwned.words, "Your office administrator works on OLIVER. Add OLIVER to have them on your team.");
+  assert.equal(notOwned.words, "OLIVER works inside OLIVER. Add OLIVER to your plan, then switch the agent on.");
   assert.equal(notOwned.link.to, "/app/settings/plan-pricing");
   assert.equal(/couldn.t read/.test(notOwned.words), false, "a business without OLIVER is not told something failed");
   assert.deepEqual(doorRowView(j(), { enabled: null }, null), { control: "unread", words: "We couldn't read whether Review asks after a job is on just now. Open the page again to retry." });
@@ -832,15 +964,21 @@ test("a door's row: not owned says so; a plan refusal is its plain sentence; unr
 
 test("the page's load-failure line is said once", () => {
   const e = (status, body) => Object.assign(new Error("x"), { status, body });
-  assert.equal(employeeLoadWords("web", e(500, { error: "We couldn't load your team just now. Try again in a minute.", message: "We couldn't load your team just now. Try again in a minute." })),
+  assert.equal(agentLoadWords("arion", e(500, { error: "We couldn't load your team just now. Try again in a minute.", message: "We couldn't load your team just now. Try again in a minute." })),
     "We couldn't load your team just now. Try again in a minute.");
-  assert.equal(employeeLoadWords("web", e(404, {})), "We couldn't load your web person's jobs. Try again in a minute.");
-  assert.equal(employeeLoadWords("office", new TypeError("Failed to fetch")),
-    "We couldn't load your office administrator's jobs. We couldn't reach the server. Check your connection and try again.");
+  assert.equal(agentLoadWords("arion", e(404, {})), "We couldn't load ARION's roles. Try again in a minute.");
+  assert.equal(agentLoadWords("oliver", new TypeError("Failed to fetch")),
+    "We couldn't load OLIVER's roles. We couldn't reach the server. Check your connection and try again.");
 });
 
-test("ARION → Reviews says the web person answers reviews only while the job is on", () => {
-  assert.equal(reviewRepliesIntro(true), "Your web person writes a reply to each new review in your voice.");
-  assert.equal(/^Your web person writes/.test(reviewRepliesIntro(false)), false);
-  assert.equal(/^Your web person writes/.test(reviewRepliesIntro(null)), false);
+test("ARION → Reviews says ARION answers reviews only while the role is on", () => {
+  assert.equal(reviewRepliesIntro(true), "ARION writes a reply to each new review in your voice.");
+  assert.equal(/^ARION writes/.test(reviewRepliesIntro(false)), false);
+  assert.equal(/^ARION writes/.test(reviewRepliesIntro(null)), false);
+});
+
+test("roleName: the server's name, else 2.1's", () => {
+  assert.equal(roleName({ job_key: "oliver.assistant", display_name: "" }), "Virtual Assistant");
+  assert.equal(roleName({ job_key: "oliver.assistant", display_name: "Answers inquiries" }), "Answers inquiries");
+  assert.equal(roleName(null), "");
 });

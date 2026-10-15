@@ -1,9 +1,10 @@
-// useTeam — the plumbing for ARGUS → Your team (contract ARGUS employees
-// phase 1 §C.1, §F), kept out of the screens.
+// useTeam — the plumbing for ARGUS → Agents (scope SCOPE_PLATFORM_AGENTS
+// 2026-10-15 §2.5; contract ARGUS employees phase 1 §C.1, §F), kept out of the
+// screens.
 //
-//   useTeamApi()   platform-api /me/team: the employee and its jobs, the
-//                  switched-on jobs, one job's change, its notes.
-//   useArionTeam() arion-api: the web person's waiting items, runs, the
+//   useTeamApi()   platform-api /me/team: the agents, one agent and its roles,
+//                  every role, the switched-on roles, one role's change, its notes.
+//   useArionTeam() arion-api: ARION's waiting items, runs, the
 //                  founder's knobs, what it learned about your writing, and the
 //                  one POST every ARION button goes through.
 //   useJobWriter() one PUT /me/team/jobs/:key with its sentence: the green
@@ -16,13 +17,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from '../app/AppState';
 import {
-  getTeam, getTeamEmployee, getTeamJobsOn, putTeamJob, getTeamJobChanges,
+  getTeam, getTeamEmployee, getTeamJobs, getTeamJobsOn, putTeamJob, getTeamJobChanges,
 } from '../lib/platformApi';
 import {
   getArionAgentActivity, getArionAgentRuns, getArionAgentSettings, putArionAgentSettings,
   getArionLearnedVoice, postArionTeam,
 } from '../lib/arionApi';
-import { jobWriteWords, teamLoadWords, teamRefusal, type JobMode, type JobView } from '../lib/team';
+import {
+  jobWriteWords, sameRole, statusOfError, teamKeysFor, teamLoadWords, teamRefusal,
+  type AgentKey, type JobMode, type JobView,
+} from '../lib/team';
 
 const PLATFORM_API_BASE = (import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || '';
 const ARION_API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string) || '';
@@ -43,13 +47,15 @@ export function useTeamApi() {
   const list = useCallback(async () => getTeam(await params()), [params]);
   const employee = useCallback(async (employeeKey: string) => getTeamEmployee({ ...(await params()), employeeKey }), [params]);
   const jobsOn = useCallback(async () => getTeamJobsOn(await params()), [params]);
+  /** GET /me/team/jobs: every role with its switch on the team row, on or off (the Overview's on/off counts). */
+  const jobs = useCallback(async () => getTeamJobs(await params()), [params]);
   const putJob = useCallback(
     async (jobKey: string, patch: { enabled?: boolean; mode?: JobMode; vars?: Record<string, unknown> }) =>
       putTeamJob({ ...(await params()), jobKey, patch }),
     [params],
   );
   const changes = useCallback(async (jobKey: string) => getTeamJobChanges({ ...(await params()), jobKey }), [params]);
-  return useMemo(() => ({ ready, list, employee, jobsOn, putJob, changes }), [ready, list, employee, jobsOn, putJob, changes]);
+  return useMemo(() => ({ ready, list, employee, jobs, jobsOn, putJob, changes }), [ready, list, employee, jobs, jobsOn, putJob, changes]);
 }
 
 export function useArionTeam() {
@@ -105,12 +111,15 @@ export function useJobWriter() {
 }
 
 /**
- * One job's row, for a page that shows that job's switch where the work lives
- * (Settings → The Responder; ARION → My Business → Reviews). Read once per
- * page. No job and no error means still loading; an error means we could not
- * read it, and the page shows no switch rather than a guessed one.
+ * One role's row, for a page that shows that role's switch where the work
+ * lives (Settings → The Responder; ARION → My Business → Reviews). Read once
+ * per page. The role is matched by role, so the old job key and the new role
+ * key find the same row, and the agent is asked by its new key, then its old
+ * one (lib/team.ts teamKeysFor) until the 15 Oct rename reaches the server.
+ * No job and no error means still loading; an error means we could not read
+ * it, and the page shows no switch rather than a guessed one.
  */
-export function useTeamJob(employeeKey: string, jobKey: string) {
+export function useTeamJob(agent: AgentKey, jobKey: string) {
   const team = useTeamApi();
   const [job, setJob] = useState<JobView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,15 +127,26 @@ export function useTeamJob(employeeKey: string, jobKey: string) {
     if (!team.ready) return;
     let cancelled = false;
     setError(null);
-    team.employee(employeeKey)
-      .then((r) => {
+    (async () => {
+      for (const key of teamKeysFor(agent)) {
+        try {
+          const r = await team.employee(key);
+          const j = (r.jobs || []).find((x) => sameRole(x.job_key, jobKey)) || null;
+          if (j) return j;
+        } catch (err) {
+          // A key the server doesn't know answers 404: try the next. Anything else is said.
+          if (statusOfError(err) !== 404) throw err;
+        }
+      }
+      return null;
+    })()
+      .then((j) => {
         if (cancelled) return;
-        const j = (r.jobs || []).find((x) => x.job_key === jobKey) || null;
         if (j) setJob(j);
-        else setError("We couldn't find this job on your team's list just now.");
+        else setError("We couldn't find this role on your agents' list just now.");
       })
       .catch((err) => { if (!cancelled) setError(`We couldn't load this switch. ${teamLoadWords(err)}`); });
     return () => { cancelled = true; };
-  }, [team, employeeKey, jobKey]);
+  }, [team, agent, jobKey]);
   return { job, setJob, error };
 }

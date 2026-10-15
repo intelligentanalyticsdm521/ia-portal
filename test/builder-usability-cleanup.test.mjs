@@ -382,8 +382,9 @@ describe("§11.11 · ONE confirm mechanism, and it is the app's modal", () => {
 
   test("the agents page asks its one question in the ONE-field dialog", () => {
     // 2026-10-08: the SPARK Agents page was deleted; the campaign-from-a-brief
-    // question moved to ARGUS → Your team → The marketer (one page per employee).
-    const agents = SRC("pages/argus/ArgusEmployeePage.tsx");
+    // question moved to ARGUS → Your team → The marketer, then (15 Oct) to
+    // ARGUS → Agents → SPARK, Bulk Marketing (one page per agent).
+    const agents = SRC("pages/argus/ArgusAgentPage.tsx");
     const nameDialog = SRC("builder/NameBlockDialog.tsx");
     assert.match(agents, /<NameBlockDialog/);
     assert.match(agents, /askNote=\{false\}/);

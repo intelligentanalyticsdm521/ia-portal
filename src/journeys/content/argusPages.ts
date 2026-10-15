@@ -30,29 +30,47 @@ export const ARGUS_PAGES: PageContentMap = {
       "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Send me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
-  // ARGUS → Your team (2026-10-08). The same page for each employee.
-  argus_team_web: {
-    title: "The web person — your blog, your social posts, your Google reviews",
+  // ARGUS → Agents (2026-10-15). The Overview, and the same page for each agent.
+  argus_agents: {
+    title: "Agents — who works for you, and what they did",
     body:
-      "Each job has its own switch, and every new job starts off and set to Send me first. Today says what it did this week; Needs you is what it left for you to approve, change or skip; What I know is what it read from Your business — only what you saved there.",
+      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and the credits it used. Open an agent to switch a role on, and to choose Ask me first or Automatic.",
   },
 
-  argus_team_marketer: {
-    title: "The marketer — new inquiries, quiet customers, campaigns",
+  argus_agent_arion: {
+    title: "ARION — search, social posts, blog posts, review replies",
     body:
-      "It answers new inquiries, finds customers you haven't seen for a while and writes the campaigns you ask for. A campaign it writes is a draft: approving it makes the draft in SPARK, and you send it from there.",
+      "Each role has its own switch, and every new role starts off and set to Ask me first. Today says what it did this week and what it changed; Needs you is what it left for you to approve, change or skip; What I know is what it read from Your business — only what you saved there.",
   },
 
-  argus_team_office: {
-    title: "The office administrator — quotes, unpaid invoices, crews",
+  argus_agent_spark: {
+    title: "SPARK — campaigns, boosted posts, ads, promotions",
     body:
-      "It chases quotes and unpaid invoices, suggests who takes each job and asks for a review once a job is done. These switches are the same ones OLIVER uses, so changing one here changes it there.",
+      "Bulk Marketing writes your email and text campaigns. A campaign it writes is a draft until you approve it. Boosted posts, ads and promotions are coming, and will spend only within the budget you set.",
+  },
+
+  argus_agent_oliver: {
+    title: "OLIVER — new inquiries, follow-ups, reviews, scheduling",
+    body:
+      "The Virtual Assistant answers new inquiries; Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job. The follow-up switches are the same ones OLIVER uses, so changing one here changes it there.",
+  },
+
+  argus_agent_stella: {
+    title: "STELLA — coming soon",
+    body:
+      "STELLA's roles, Accounting and Database Management, are listed so you can see what it will do. Nothing runs yet.",
+  },
+
+  argus_agent_argus: {
+    title: "ARGUS — Research",
+    body:
+      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It never acts on its own.",
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
   argus_settings: {
-    title: "ARGUS settings — your team, your workflows, your credits",
+    title: "ARGUS settings — your agents, your workflows, your credits",
     body:
-      "Three places to set ARGUS up. Your team has one page for each person who works for you; Workflows lists everything that runs for your business; the ARGUS data plan says what credits cost and how many you have left.",
+      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; the usage plan says how many credits you have, what each agent used, and how to top up.",
   },
 };

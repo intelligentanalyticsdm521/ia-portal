@@ -143,7 +143,7 @@ export interface AgentRunRow {
   failure: { reason: string } | null;
   rung?: string | null;
   intent?: string | null;
-  /** ARGUS → Your team (§G.4): the job this run belongs to, when the product tags it. */
+  /** ARGUS → Agents (§G.4): the job (role) this run belongs to, when the product tags it. */
   job_key?: string | null;
 }
 

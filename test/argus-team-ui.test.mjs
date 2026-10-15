@@ -1,9 +1,15 @@
-// ARGUS → Your team, the screens (contract CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08
-// §F, §E.2, §F.5, §H.5). Source-pinned: which page each route lands on, which
-// old route redirects where, what each control calls, the words, and that
-// nothing on these screens names a business.
+// ARGUS → Agents, the screens (scope SCOPE_PLATFORM_AGENTS_2026-10-15 §2.5-2.6;
+// contract CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08 §F, §E.2, §F.5, §H.5 for
+// the parts the agent pages keep). Source-pinned: which page each route lands
+// on, which old route redirects where, what each control calls, the words, and
+// that nothing on these screens names a business.
 //
-// The pure half (every sentence, every request body) is test/argus-team-lib.
+// 15 Oct: the three employee pages (the web person, the marketer, the office
+// administrator) became one page per agent (ARION, SPARK, OLIVER, STELLA,
+// ARGUS) plus an Overview; their routes, catalog rows and menu rows are
+// deleted and their links redirect. The pure half (every sentence, every
+// request body) is test/argus-team-lib; Settings → Usage plan is
+// test/usage-plan; the Brief is test/business-profile-form.
 //
 // MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (every line must say RED).
 import { test } from "node:test";
@@ -15,7 +21,8 @@ import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 
-const page = read("src/pages/argus/ArgusEmployeePage.tsx");
+const page = read("src/pages/argus/ArgusAgentPage.tsx");
+const overview = read("src/pages/argus/ArgusAgentsOverviewPage.tsx");
 const jobRow = read("src/components/argus/team/JobRow.tsx");
 const drawer = read("src/components/argus/team/JobDrawer.tsx");
 const list = read("src/components/argus/team/NeedsYouList.tsx");
@@ -38,38 +45,62 @@ const arionCtx = read("src/arion/useArionContext.ts");
 const platformApi = read("src/lib/platformApi.ts");
 const guide = read("src/journeys/content/argusPages.ts");
 const approvalCard = read("src/components/agents/AgentApprovalCard.tsx");
+const knobs = read("src/lib/automationKnobs.ts");
+const productAccess = read("src/lib/productAccess.ts");
+
+const AGENT_PAGES = [
+  ["argus_agent_arion", "ARION"], ["argus_agent_spark", "SPARK"], ["argus_agent_oliver", "OLIVER"],
+  ["argus_agent_stella", "STELLA"], ["argus_agent_argus", "ARGUS"],
+];
 
 /* ── where it lives ──────────────────────────────────────────────────── */
 
-test("three employee pages in the catalog, all the same page", () => {
-  for (const [key, name] of [["argus_team_web", "The web person"], ["argus_team_marketer", "The marketer"], ["argus_team_office", "The office administrator"]]) {
+test("the Overview and five agent pages are in the catalog; the agent pages are all the same page", () => {
+  assert.match(catalog, /\{ key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '\/app\/services\/argus_agents'/);
+  for (const [key, name] of AGENT_PAGES) {
     assert.match(catalog, new RegExp(`\\{ key: '${key}', displayName: '${name}', section: 'ARGUS', route: '/app/services/${key}'`));
   }
-  assert.match(router, /const ArgusEmployeePage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusEmployeePage'\), 'ArgusEmployeePage'\);/);
-  assert.match(router, /const teamEmployee = employeeFromServiceKey\(service\.key\);/);
-  assert.match(router, /<ArgusEmployeePage key=\{teamEmployee\} employeeKey=\{teamEmployee\} \/>/);
+  assert.match(router, /const ArgusAgentPage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusAgentPage'\), 'ArgusAgentPage'\);/);
+  assert.match(router, /const ArgusAgentsOverviewPage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusAgentsOverviewPage'\), 'ArgusAgentsOverviewPage'\);/);
+  assert.match(router, /if \(service\.key === AGENTS_OVERVIEW_KEY\) \{/);
+  assert.match(router, /const agentPage = agentFromServiceKey\(service\.key\);/);
+  assert.match(router, /<ArgusAgentPage key=\{agentPage\} agent=\{agentPage\} \/>/);
 });
 
-test("the menu: a 'Your team' group first in ARGUS, with the three plain names; no Agents entries anywhere", () => {
+test("replace means delete: the employee page, its routes, catalog rows, menu rows, knobs and guides are gone", () => {
+  assert.equal(existsSync(path.join(ROOT, "src/pages/argus/ArgusEmployeePage.tsx")), false);
+  for (const k of ["argus_team_web", "argus_team_marketer", "argus_team_office"]) {
+    assert.equal(new RegExp(`key: '${k}'`).test(catalog), false, `${k} catalog row`);
+    assert.equal(new RegExp(`key: "${k}"`).test(subnav), false, `${k} menu row`);
+    assert.equal(new RegExp(`key: "${k}"`).test(knobs), false, `${k} Automations knob`);
+    assert.equal(new RegExp(`${k}: \\{`).test(guide), false, `${k} page guide`);
+    assert.equal(productAccess.includes(`'${k}'`), false, `${k} kept open`);
+  }
+  for (const w of ["The web person", "The marketer", "The office administrator"]) {
+    assert.equal(stripComments(catalog + subnav + guide).includes(w), false, `"${w}" is not on any menu or guide`);
+  }
+  assert.equal(/employeeFromServiceKey|EMPLOYEE_NAME|EMPLOYEE_KEYS|yourEmployee/.test(stripComments(lib + router + list + workflows)), false);
+});
+
+test("the menu: an Agents group first in ARGUS — Overview, then one row per agent; no Your team group", () => {
   const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
-  const team = argus.indexOf('label: "Your team"');
-  assert.ok(team > 0 && team < argus.indexOf('label: "Workflows"'), "Your team is the first ARGUS group");
-  assert.match(argus, /\{ key: "argus_team_web",\s+label: "The web person",\s+route: "\/app\/services\/argus_team_web" \}/);
-  assert.match(argus, /\{ key: "argus_team_marketer", label: "The marketer",\s+route: "\/app\/services\/argus_team_marketer" \}/);
-  assert.match(argus, /\{ key: "argus_team_office",\s+label: "The office administrator", route: "\/app\/services\/argus_team_office" \}/);
+  const agents = argus.indexOf('label: "Agents"');
+  assert.ok(agents > 0 && agents < argus.indexOf('label: "Workflows"'), "Agents is the first ARGUS group");
+  assert.equal(/label: "Your team"/.test(argus), false);
+  assert.match(argus, /\{ key: "argus_agents",\s+label: "Overview",\s+route: "\/app\/services\/argus_agents" \}/);
+  const order = AGENT_PAGES.map(([k]) => argus.indexOf(`key: "${k}"`));
+  assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])), "ARION, SPARK, OLIVER, STELLA, ARGUS, in that order");
+  assert.match(argus, /label: "STELLA \(coming soon\)"/);
   assert.equal(/key: "(arion|oliver|spark)_agents"/.test(subnav), false);
-  assert.equal(/_agents"\)\) return "settings_/.test(subnav), false);
-  assert.equal(/key: '(arion|oliver|spark)_agents'/.test(catalog), false);
   assert.equal(/\/app\/services\/(arion|oliver|spark)_agents/.test(settingsRoutes), false, "the Settings index has no Agents tiles");
 });
 
-test("the three old Agents routes redirect to the employee who does that work, before the catalog lookup", () => {
-  assert.match(router, /arion_agents: 'argus_team_web',/);
-  assert.match(router, /spark_agents: 'argus_team_marketer',/);
-  assert.match(router, /oliver_agents: 'argus_team_office',/);
-  const redirect = router.indexOf("if (serviceKey && OLD_AGENTS_PAGES[serviceKey])");
-  assert.ok(redirect > 0, "the redirect exists");
-  assert.ok(redirect < router.indexOf("  if (!service) {"), "it runs before 'Service not found' (the old catalog rows are gone)");
+test("every old link redirects to the agent that does that work, with its query kept, before the catalog lookup", () => {
+  assert.match(router, /if \(serviceKey && OLD_TEAM_PAGES\[serviceKey\]\) \{\s*return <Navigate to=\{`\/app\/services\/\$\{OLD_TEAM_PAGES\[serviceKey\]\}\$\{search\}`\} replace \/>;/);
+  const redirect = router.indexOf("if (serviceKey && OLD_TEAM_PAGES[serviceKey])");
+  assert.ok(redirect > 0 && redirect < router.indexOf("  if (!service) {"), "it runs before 'Service not found' (the old catalog rows are gone)");
+  assert.match(router, /const \{ pathname, search \} = useLocation\(\);/);
+  assert.equal(/OLD_AGENTS_PAGES/.test(router), false, "one redirect map, in lib/team.ts");
 });
 
 test("the router calls every hook before its first redirect (one instance redirects, then renders)", () => {
@@ -82,80 +113,122 @@ test("the router calls every hook before its first redirect (one instance redire
   assert.ok(lookup > 0 && lookup < firstReturn, "the catalog useMemo sits above the first early return");
   const body = inner.slice(firstReturn, inner.indexOf("\nfunction ", 10) > 0 ? inner.indexOf("\nfunction ", 10) : undefined);
   assert.equal(/\buse(Memo|State|Effect|Callback|Ref)\(/.test(body), false, "no hook after an early return");
-  assert.match(router, /return <Navigate to=\{`\/app\/services\/\$\{OLD_AGENTS_PAGES\[serviceKey\]\}`\} replace \/>;/);
 });
 
-test("each employee page has its page guide", () => {
-  for (const k of ["argus_team_web", "argus_team_marketer", "argus_team_office"]) assert.match(guide, new RegExp(`${k}: \\{`));
+test("each agents page has its page guide; the Automations list points at the agent pages", () => {
+  for (const k of ["argus_agents", ...AGENT_PAGES.map(([k]) => k)]) assert.match(guide, new RegExp(`${k}: \\{`), k);
+  for (const k of ["argus_agent_arion", "argus_agent_spark", "argus_agent_oliver"]) {
+    assert.match(knobs, new RegExp(`key: "${k}", product: "argus"[^\\n]*route: "/app/services/${k}", feature_key: "${k}"`));
+  }
 });
 
-/* ── the employee page ───────────────────────────────────────────────── */
+/* ── the agent page ──────────────────────────────────────────────────── */
 
-test("Back is the first thing top left, and pops one level: the drawer, else Workflows", () => {
+test("Back is the first thing top left, and pops one level: the drawer, else the Overview", () => {
   const ret = page.slice(page.indexOf("  return (\n    <OliverPageWrapper"));
   const firstButton = ret.indexOf("<button");
   assert.ok(firstButton > 0 && firstButton < ret.indexOf("<header"), "Back comes before the header");
   assert.match(ret.slice(firstButton, firstButton + 200), /onClick=\{back\}/);
-  assert.match(page, /const back = \(\) => \(openJobKey \? closeJob\(\) : navigate\(WORKFLOWS_ROUTE\)\);/);
+  assert.match(page, /const back = \(\) => \(openJobKey \? closeJob\(\) : navigate\(AGENTS_OVERVIEW_ROUTE\)\);/);
 });
 
-test("five tabs, in the URL; the open job is in the URL too", () => {
-  assert.match(lib, /\{ key: "today", label: "Today" \},\s*\{ key: "needs-you", label: "Needs you" \},\s*\{ key: "jobs", label: "Jobs" \},\s*\{ key: "history", label: "History" \},\s*\{ key: "know", label: "What I know" \},/);
-  assert.match(page, /const tab = employeeTabFrom\(params\.get\("tab"\)\);/);
+test("four tabs, in the URL; the role cards sit above them; the open role is in the URL too", () => {
+  assert.match(lib, /\{ key: "today", label: "Today" \},\s*\{ key: "needs-you", label: "Needs you" \},\s*\{ key: "history", label: "History" \},\s*\{ key: "know", label: "What I know" \},/);
+  assert.match(page, /const tab = agentTabFrom\(params\.get\("tab"\)\);/);
   assert.match(page, /const openJobKey = params\.get\("job"\);/);
+  assert.match(page, /const openJobView = openJobKey \? jobs\.find\(\(j\) => sameRole\(j\.job_key, openJobKey\)\) \|\| null : null;/, "an old ?job= link opens the role that absorbed it");
   assert.match(page, /\{t\.key === "needs-you" \? `Needs you \(\$\{myRows\.length\}\)` : t\.label\}/);
+  const roles = page.indexOf('aria-label="Roles"');
+  const tabs = page.indexOf('role="tablist"');
+  assert.ok(roles > 0 && roles < tabs, "the role cards come before the tabs");
 });
 
-test("the header: the name, the job line, '{n} need you'", () => {
-  assert.match(page, /const name = employee\?\.display_name \|\| EMPLOYEE_NAME\[employeeKey\];/);
-  assert.match(page, /\{employee\?\.job_line && <p/);
+test("the header: the product's name (whatever an un-renamed server calls the row), its line, '{n} need you'", () => {
+  assert.match(page, /const name = AGENT_NAME\[agent\];/);
+  assert.match(page, /const line = agentLine\(agent, employee\);/);
+  assert.match(overview, /<span className="text-\[15px\] font-bold text-slate-900">\{AGENT_NAME\[a\]\}<\/span>/);
+  assert.match(overview, /\{agentLine\(a, row\)\}/);
   assert.match(page, /const need = needCountWords\(myRows\.length\);/);
 });
 
-test("show, don't hide: the product not owned and not on the team each say so once", () => {
-  assert.match(page, /\{productNotOwnedWords\(employeeKey\)\}/);
-  assert.match(page, /to=\{PLAN_PRICING_ROUTE\}/);
-  assert.match(page, /\{notOnTeamWords\(employeeKey\)\}/);
-  // The two lines are decided from GET /me/team (the only answer with
-  // product_owned / on_team), merged onto GET /me/team/:key — see argus-team-lib.
-  assert.match(page, /setEmployee\(withStanding\(emp\.employee, listed\)\);/);
-  assert.match(page, /const standing = employeeStanding\(employee, jobs\);/);
-  assert.match(page, /const notOwned = standing === "not_owned";/);
-  assert.match(page, /const notOnTeam = standing === "not_on_team";/);
-  assert.match(useTeam, /const list = useCallback\(async \(\) => getTeam\(await params\(\)\), \[params\]\);/);
-});
-
-test("a business without the product: its doors and its History say so, never 'couldn't read'", () => {
-  assert.match(page, /const row = doorRowView\(job, state, standing === "not_owned" \? productNotOwnedWords\(employeeKey\) : null\);/);
-  assert.match(page, /\{runsError && !notOwned && \(/);
-  assert.match(page, /emptyBody=\{notOwned\s*\? productNotOwnedWords\(employeeKey\)/);
-  assert.match(jobRow, /\{view\.control === "locked" && \(/);
-  assert.match(jobRow, /\{view\.control === "unread" && \(/);
-  assert.match(page, /setDoorRefusal\(\(r\) => \(\{ \.\.\.r, \[job\.job_key\]: doorRefusalWords\(err, job\) \}\)\);/, "a door's refusal is a plain sentence");
-});
-
-test("one load on arrival; the learned voice on its first open; no polling", () => {
-  assert.match(page, /await Promise\.all\(\[\s*team\.employee\(employeeKey\),\s*team\.list\(\)[^\n]*\n\s*loadRuns\(\), loadSettings\(\),\s*\]\)/);
-  assert.match(page, /if \(!ready \|\| tab !== "know" \|\| employeeKey !== "web" \|\| voiceAsked\.current\) return;/);
-  for (const [name, src] of [["page", page], ["useNeedsYou", useNeeds], ["useTeam", useTeam], ["JobDrawer", drawer]]) {
-    assert.equal(/setInterval\s*\(/.test(stripComments(src)), false, `${name} must not poll`);
-  }
-  assert.match(useTeam, /return useMemo\(\(\) => \(\{ ready, list, employee, jobsOn, putJob, changes \}\)/, "a stable api object");
-});
-
-test("Today: what I did, and the first three that need you, each opening Needs you", () => {
-  assert.match(page, /const did = whatIDid\(myRuns\);/);
-  assert.match(page, /myRows\.slice\(0, 3\)\.map/);
-  assert.match(page, /onClick=\{\(\) => setTab\("needs-you"\)\}/);
-});
-
-test("Jobs: every row through JobRow, with its last run, its count, the halted line, Run it now and the door", () => {
+test("the role cards: every role of 2.1, a role with no job shown as coming soon, each through JobRow with its next run and what it changed", () => {
+  assert.match(page, /const cards = useMemo\(\(\) => roleCards\(agent, jobs\), \[agent, jobs\]\);/);
+  assert.match(page, /if \(c\.soon\) \{/);
+  assert.match(page, /<Clock className="h-3 w-3" \/>Coming soon/);
   assert.match(page, /<JobRow\s+key=\{job\.job_key\}/);
+  assert.match(page, /nextRun=\{nextRunWords\(job\)\}/);
+  assert.match(page, /changed=\{ch === false \? "we couldn't read it just now\." : ch \? ch\.words : null\}/, "a change that couldn't be read is said, never a quiet blank");
   assert.match(page, /lastDidIso=\{lastRun\[job\.job_key\] \|\| null\}/);
   assert.match(page, /needCount=\{waitingCount\[job\.job_key\] \|\| 0\}/);
   assert.match(page, /halted=\{haltedFor\(job\)\}/);
   assert.match(page, /onRunNow=\{call \? \(\) => void runNow\(job\) : null\}/);
   assert.match(page, /door=\{doorFor\(job\)\}/);
+});
+
+test("the card carries only on/off, Ask me first | Automatic, the next run and what it changed; its settings sit behind the gear", () => {
+  assert.match(jobRow, /<Settings2 className="h-4 w-4" \/>/);
+  assert.match(jobRow, /aria-label=\{`\$\{name\}: settings`\}/);
+  assert.match(jobRow, /\{nextRun && <span className="font-semibold text-slate-700" data-next-run>\{nextRun\}<\/span>\}/);
+  assert.match(jobRow, /\{changed && <span className="mt-1 block text-\[11px\] text-slate-500" data-role-changed>What it changed: \{changed\}<\/span>\}/);
+  assert.match(jobRow, /<option value="review">Ask me first<\/option>/);
+  assert.equal(/Send me first/.test(stripComments(jobRow)), false, "Brandon's words: Ask me first");
+});
+
+test("the page finds the agent by the key the server knows, and reads the rows of every agent that may hold its roles", () => {
+  assert.match(page, /const homes = AGENT_JOB_HOMES\[agent\];/);
+  assert.match(page, /const settled = await Promise\.allSettled\(homes\.map\(\(h\) => team\.employee\(serverKeyFor\(h, list\)\)\)\);/);
+  assert.match(page, /if \(own\.status === "rejected" && statusOfError\(own\.reason\) !== 404\) throw own\.reason;/, "an agent the server doesn't have yet (404) is not an error");
+  assert.match(page, /const mine = all\.filter\(\(j, i\) => agentOfJobView\(j\) === agent/, "only this agent's roles, once each");
+  assert.match(useTeam, /for \(const key of teamKeysFor\(agent\)\) \{/, "the in-place doors try the new key, then the old");
+  assert.match(useTeam, /if \(statusOfError\(err\) !== 404\) throw err;/);
+});
+
+test("show, don't hide: coming soon, product not owned, not switched on, below its plan and not on the team each say so once", () => {
+  assert.match(page, /\{comingSoonWords\(agent\)\}/);
+  assert.match(page, /\{productNotOwnedWords\(agent\)\}\{" "\}\s*<Link to=\{PLAN_PRICING_ROUTE\}/);
+  assert.match(page, /\{notBoughtWords\(agent, switchOn\?\.needs\)\}\{" "\}\s*<Link to=\{USAGE_PLAN_ROUTE\}/);
+  assert.match(page, /\{needsPlanWords\(agent, switchOn\?\.needs\)\}/);
+  assert.match(page, /\{notOnTeamWords\(agent\)\}/);
+  // The plan answer's agents (platform-api lib/agents.js), else the catalog's agent_<key> row.
+  assert.match(page, /const switchOn = payload\?\.agents\?\.\[agent\] \|\| features\?\.\[AGENT_FEATURE_KEY\[agent\]\] \|\| null;/);
+  assert.match(page, /const standing = agentStanding\(agent, listed \? row : null, jobs, switchOn\);/);
+  assert.match(page, /setListed\(list\);/, "GET /me/team is read: the only answer with product_owned and on_team");
+});
+
+test("a business without the product: its doors and its History say so, never 'couldn't read'", () => {
+  assert.match(page, /const view = doorRowView\(job, state, notOwned \? productNotOwnedWords\(agent\) : null\);/);
+  assert.match(page, /\{runsError && !notOwned && \(/);
+  assert.match(page, /emptyBody=\{notOwned\s*\? productNotOwnedWords\(agent\)/);
+  assert.match(jobRow, /\{view\.control === "locked" && \(/);
+  assert.match(jobRow, /\{view\.control === "unread" && \(/);
+  assert.match(page, /setDoorRefusal\(\(r\) => \(\{ \.\.\.r, \[job\.job_key\]: doorRefusalWords\(err, job\) \}\)\);/, "a door's refusal is a plain sentence");
+});
+
+test("one load on arrival; each role's latest change once its roles are known; the learned voice on its first open; no polling", () => {
+  assert.match(page, /const \[list\] = await Promise\.all\(\[\s*team\.list\(\)[^\n]*\n\s*loadRuns\(\), loadSettings\(\),\s*\]\);/);
+  assert.match(page, /loadChanges\(mine\),/);
+  assert.match(page, /const settled = await Promise\.allSettled\(live\.map\(\(j\) => team\.changes\(j\.job_key\)\)\);/);
+  assert.match(page, /if \(!ready \|\| tab !== "know" \|\| agent !== "arion" \|\| voiceAsked\.current\) return;/);
+  for (const [name, src] of [["page", page], ["overview", overview], ["useNeedsYou", useNeeds], ["useTeam", useTeam], ["JobDrawer", drawer]]) {
+    assert.equal(/setInterval\s*\(/.test(stripComments(src)), false, `${name} must not poll`);
+  }
+  assert.match(useTeam, /return useMemo\(\(\) => \(\{ ready, list, employee, jobs, jobsOn, putJob, changes \}\)/, "a stable api object");
+});
+
+test("runs and waiting items come from every product the agent's roles run in (OLIVER reads SPARK for the Virtual Assistant)", () => {
+  assert.match(page, /const sources = AGENT_SOURCES\[agent\];/);
+  assert.match(page, /const needs = useNeedsYou\(sources\);/);
+  assert.match(page, /const settled = await Promise\.allSettled\(sources\.map\(\(s\) => runsFrom\(s\)\)\);/);
+  assert.match(page, /const myRows = useMemo\(\(\) => needs\.rows\.filter\(\(r\) => agentOfRow\(r\) === agent\), \[needs\.rows, agent\]\);/);
+  assert.match(page, /const myRuns = useMemo\(\(\) => \(runs \|\| \[\]\)\.filter\(\(r\) => belongsTo\(r, jobKeys\)\), \[runs, jobKeys\]\);/);
+});
+
+test("Today: what I did (by role), the first three that need you, and what I changed", () => {
+  assert.match(page, /const did = whatIDid\(myRuns, Date\.now\(\), jobNames\);/);
+  assert.match(page, /myRows\.slice\(0, 3\)\.map/);
+  assert.match(page, /onClick=\{\(\) => setTab\("needs-you"\)\}/);
+  assert.match(page, /<h2 className="text-sm font-bold text-slate-900">What I changed<\/h2>/);
+  assert.match(page, /Your rules on Your business never change by themselves\./);
 });
 
 test("Run it now: what came of it is green only when it worked, rose otherwise; the button follows canRunNow", () => {
@@ -172,11 +245,9 @@ test("Run it now refused or broken: the page says runNowFailure's sentence, neve
 });
 
 test("On, but it can't read its job description: the row and the drawer say the server's sentence in rose", () => {
-  // The row: one ProblemLine, rose, role=alert, drawn from jobRowState's problemLine.
   assert.match(jobRow, /export function ProblemLine\(\{ words \}: \{ words: string \}\) \{\s*return \(\s*<div className="[^"]*bg-rose-50[^"]*text-rose-800[^"]*" role="alert" data-job-problem>\s*<AlertTriangle[^>]*\/>\s*<span>\{words\}<\/span>/);
   assert.match(jobRow, /\{st\.problemLine && !hideSwitch && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on the switch, wherever the switch is shown");
-  assert.match(jobRow, /\{st\.control === "door" && st\.problemLine && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on a door job's row too");
-  // The drawer: the same sentence at the top, rose, role=alert.
+  assert.match(jobRow, /\{st\.control === "door" && st\.problemLine && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on a door role's card too");
   assert.match(drawer, /const problem = jobProblem\(job\);/);
   assert.match(drawer, /\{problem && \(\s*<div className="[^"]*bg-rose-50[^"]*text-rose-800[^"]*" role="alert" data-job-problem>\s*<AlertTriangle[^>]*\/>\s*<span>\{problem\}<\/span>/);
 });
@@ -187,7 +258,7 @@ test("What I never do: the drawer shows the server's sentences as sent and write
     "no rule sentence is written in the Portal: whether a list is empty is the server's to say");
 });
 
-test("Run it now: the runners' own routes; campaign from a brief asks one line in the app's dialog", () => {
+test("Run it now: the runners' own routes; a campaign from one line asks in the app's dialog", () => {
   assert.match(page, /const call = runNowCall\(job\.job_key, brief\);/);
   assert.match(page, /if \(call\.asksBrief && !brief\) \{ setAskingBrief\(job\.job_key\); return; \}/);
   assert.match(page, /title="What should it be about\?"/);
@@ -195,27 +266,48 @@ test("Run it now: the runners' own routes; campaign from a brief asks one line i
   assert.equal(/(?<![.\w$])(?:window\s*\.\s*)?(confirm|prompt|alert)\s*\(/.test(stripComments(page)), false);
 });
 
-test("the founder's knobs show only for the founder, on the web person's Jobs tab", () => {
-  assert.match(page, /\{employeeKey === "web" && isFounder && contentAgent && \(/);
+test("the founder's knobs show only for the founder, on ARION's page", () => {
+  assert.match(page, /\{agent === "arion" && isFounder && contentAgent && \(/);
   assert.match(page, /saveFounderKnob\(\{ price_usd_monthly:/);
   assert.match(page, /saveFounderKnob\(\{ keyword_provider: e\.target\.value \}\)/);
 });
 
-test("What I know: the answers the live jobs read, set or not set, each linked to its box", () => {
+test("What I know: the answers the live roles read, set or not set, each linked to its box; the hard rules never move", () => {
   assert.match(page, /const know = knowFields\(jobs\);/);
   assert.match(page, /<Link to=\{briefFieldRoute\(f\.field\)\} className="font-semibold underline">Change it<\/Link>/);
-  assert.match(page, /\{employeeKey === "web" && <LearnedVoice voice=\{voice\} \/>\}/);
+  assert.match(page, /\{agent === "arion" && <LearnedVoice voice=\{voice\} \/>\}/);
+  assert.match(page, /never change by themselves\./);
   assert.match(voice, /What I&apos;ve learned about your writing/);
-  assert.equal(existsSync(path.join(ROOT, "src/components/argus/team/LearnedVoice.tsx")), true);
 });
 
-/* ── the job row and the switch ──────────────────────────────────────── */
+/* ── the Overview ────────────────────────────────────────────────────── */
 
-test("the row decides through jobRowState; the mode select exists only when it says so (M19)", () => {
+test("the Overview: every agent, bought or not, its roles on or off, this week's results and credits; one card each, opening its page", () => {
+  assert.match(overview, /\{AGENT_KEYS\.map\(\(a\) => \{/);
+  assert.match(overview, /const sw = agentSwitchOn\(a, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a\]\] \|\| null, payload\?\.products \|\| null, row\?\.on_team\?\.yes \?\? null\);/);
+  assert.match(overview, /const cards = roleCards\(a, jobs\.filter\(\(j\) => agentOfJobView\(j\) === a\)\);/);
+  assert.match(overview, /\{c\.name\}: \{c\.soon \? "coming soon" : isOn \? "on" : "off"\}/);
+  assert.match(overview, /nothing ran this week/);
+  assert.match(overview, /credits this month/);
+  assert.match(overview, /to=\{agentRoute\(a\)\}/);
+  assert.match(overview, /const settled = await Promise\.allSettled\(list\.map\(\(e\) => team\.employee\(e\.employee_key\)\)\);/, "each agent's roles, doors included, by the server's own key");
+  assert.match(overview, /credits\.usage\(daysThisMonth\(\)\)/);
+});
+
+test("the Overview's card: the four answers the agents can't work without, done or not, each opening its box", () => {
+  assert.match(overview, /Tell your agents about the business/);
+  assert.match(overview, /const essentials = briefEssentials\(brief\);/);
+  assert.match(overview, /<Link to=\{`\$\{YOUR_BUSINESS_ROUTE\}#\$\{e\.anchor\}`\}/);
+  assert.match(overview, /\{e\.done \? "Done" : "Not yet"\}/);
+  assert.match(overview, /We couldn&rsquo;t read Your business just now\./, "a failed read is said, never shown as Not yet");
+});
+
+/* ── the role card and the switch ────────────────────────────────────── */
+
+test("the card decides through jobRowState; the mode select exists only when it says so (M19)", () => {
   assert.match(jobRow, /const st = jobRowState\(job\);/);
   assert.match(jobRow, /\{st\.modeControl && !hideMode \? \(/);
   assert.match(jobRow, /<option value="automatic" disabled=\{!!st\.automaticLine\}>Automatic<\/option>/);
-  assert.match(jobRow, /<option value="review">Send me first<\/option>/);
   assert.match(jobRow, /disabled=\{busy \|\| st\.switchLocked\}/);
 });
 
@@ -223,14 +315,14 @@ test("one writer: the switch and the mode PUT /me/team/jobs/:key and show what t
   assert.match(jobRow, /const out = await writer\.write\(job, patch\);/);
   assert.match(jobRow, /if \(out\.ok\) \{\s*onChanged\(out\.job\);/);
   assert.equal((stripComments(jobRow).match(/onChanged\(/g) || []).length, 1,
-    "the row changes only to what the server answered — never an optimistic guess first");
+    "the card changes only to what the server answered — never an optimistic guess first");
   assert.match(useTeam, /const next = await team\.putJob\(job\.job_key, patch\);/);
   assert.match(platformApi, /return teamRequest<JobView & \{ changed\?: boolean \}>\(params, `\/me\/team\/jobs\/\$\{encodeURIComponent\(params\.jobKey\)\}`, \{\s*method: 'PUT',/);
   assert.match(useTeam, /return \{ ok: true, job: next, words: jobWriteWords\(job\.display_name, patch, next\) \};/, "the toast is built from the server's answer");
   assert.equal(/setJobs\(\(list\) => list\.map\(\(j\) => \(j\.job_key === job\.job_key \? \{ \.\.\.j, enabled/.test(page), false, "no optimistic switch");
 });
 
-test("a refusal shows in rose on the row; the green notice is only for what worked", () => {
+test("a refusal shows in rose on the card; the green notice is only for what worked", () => {
   assert.match(jobRow, /setRefusal\(out\.words\);/);
   assert.match(jobRow, /bg-rose-50[^"]*" role="alert">\s*<AlertTriangle[^>]*\/>\s*<span>\{refusal\}<\/span>/);
 });
@@ -244,13 +336,13 @@ test("the drawer: When I do it, the steps, allowed / never, How much, what it re
   assert.match(drawer, /const checked = varsPayload\(defs, only\);/);
   assert.match(drawer, /const out = await writer\.write\(job, \{ vars: checked\.vars \}\);/);
   assert.match(drawer, /loadChanges\(job\.job_key\)/);
-  assert.match(drawer, /<DoorKnobs knobs=\{door\.state\.knobs\}/, "a door job shows its door's knobs");
+  assert.match(drawer, /<DoorKnobs knobs=\{door\.state\.knobs\}/, "a door role shows its door's knobs");
 });
 
 test("doors write the home the switch already has, never the team table: OLIVER's agent settings, or the review ask's flow (flow phase 3)", () => {
-  assert.match(page, /if \(w\.method === "PUT"\) setSettings\(await fns\.current\.oliver\.put<AgentSettingsResponse>\(w\.path, w\.body\)\);/);
+  assert.match(page, /const next = await fns\.current\.oliver\.put<AgentSettingsResponse>\(w\.path, w\.body\);/);
   assert.match(page, /await flowsRef\.current\.switchSetting\(w\.body as \{ source_ref: string; template_key: string; on: boolean \}\);/);
-  assert.match(page, /if \(door\.rule_key\) await loadRule\(door\.rule_key\);/, "the row reads the flow again after the switch, never the asked value");
+  assert.match(page, /if \(door\.rule_key\) await loadRule\(door\.rule_key\);/, "the card reads the flow again after the switch, never the asked value");
   assert.match(doors, /return \{ method: "PUT", path: "\/agents\/settings", body: \{ \[section\]: patch \} \};/);
 });
 
@@ -307,63 +399,75 @@ test("the drawer's When I do it and choice options are words", () => {
   assert.match(drawer, /\{whenWords\(job\)\}/);
   assert.match(drawer, /<option key=\{o\} value=\{o\}>\{choiceLabel\(name, o\)\}<\/option>/);
   assert.match(reviews, /\{reviewRepliesIntro\(job \? job\.enabled : null\)\}/);
-  assert.equal(/Used by:<\/span> your agents/.test(yourBusiness), false, "Your business never says agents");
 });
 
 /* ── ARGUS → Workflows ───────────────────────────────────────────────── */
 
-test("All: one row per switched-on job, made by whom, with the same controls; Open goes to the employee", () => {
+test("All: one row per switched-on role, made by which agent and role, with the same controls; Open goes to the agent's page with the role open", () => {
   assert.match(workflows, /const r = await team\.jobsOn\(\);/);
-  assert.match(workflows, /<span>· \{madeByWords\(j\.employee_key\)\}<\/span>/);
+  assert.match(workflows, /<span>· \{madeByWords\(j\)\}<\/span>/);
   assert.match(workflows, /<JobControls job=\{j\} onChanged=\{replaceJob\} onNotice=\{setNotice\} \/>/);
-  assert.match(workflows, /<Link to=\{employeeRoute\(j\.employee_key, "jobs"\)\}[^>]*>Open<\/Link>/);
+  assert.match(workflows, /<Link to=\{agentRoute\(agentOfJobView\(j\) as AgentKey, null, j\.job_key\)\}[^>]*>Open<\/Link>/);
+  assert.match(workflows, /const picked: AgentKey \| null = agentKeyOf\(params\.get\("from"\)\);/, "the chip reads ?from=arion and an old ?from=web alike");
 });
 
-test("a business without SPARK still sees its jobs and its team's Needs you", () => {
-  assert.match(workflows, /\{!loading && tab === "all" && \(\s*<div className="mb-3 space-y-3">/, "the job rows are not behind noSpark");
-  assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the team's Needs you");
+test("a business without SPARK still sees its roles and its agents' Needs you", () => {
+  assert.match(workflows, /\{!loading && tab === "all" && \(\s*<div className="mb-3 space-y-3">/, "the role rows are not behind noSpark");
+  assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the agents' Needs you");
   assert.match(workflows, /chips=\{\{ picked, onPick: pick \}\}/);
-  // Process-flow phase 2: the flows' Needs you items (approval cards, held agent drafts) count too.
   assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds;/, "the tab count is the sum");
+  assert.match(list, /export const CHIP_AGENTS: readonly AgentKey\[\] = AGENT_KEYS\.filter\(\(k\) => AGENT_SOURCES\[k\]\.length > 0\);/);
 });
 
 /* ── doors in place: the Responder and ARION → Reviews ───────────────── */
 
-test("Settings → The Responder: draft and send-by-itself are the inquiry-reply job's switch and mode", () => {
-  assert.match(responder, /const reply = useTeamJob\('marketer', 'spark\.inquiry_reply'\);/);
+test("Settings → The Responder: draft and send-by-itself are OLIVER's Virtual Assistant role's switch and mode", () => {
+  assert.match(responder, /const reply = useTeamJob\('oliver', 'oliver\.assistant'\);/);
   assert.match(responder, /<JobControls job=\{reply\.job\} hideMode onChanged=\{reply\.setJob\} onNotice=\{setJobNotice\} \/>/);
   assert.match(responder, /<JobControls job=\{reply\.job\} hideSwitch onChanged=\{reply\.setJob\} onNotice=\{setJobNotice\} \/>/);
+  assert.match(responder, /<Link to=\{agentRoute\('oliver'\)\}/);
 });
 
-test("ARION → Reviews: the review-reply job's switch, mode and star limit; the old auto-reply is gone", () => {
-  assert.match(reviews, /const reply = useTeamJob\('web', 'arion\.review_replies'\);/);
+test("ARION → Reviews: the Reviews role's switch, mode and star limit; the old auto-reply is gone", () => {
+  assert.match(reviews, /const reply = useTeamJob\('arion', 'arion\.reviews'\);/);
   assert.match(reviews, /<JobControls job=\{job\} onChanged=\{reply\.setJob\} onNotice=\{setNotice\} \/>/);
   assert.match(reviews, /writer\.write\(job, \{ vars: \{ automatic_min_stars: n \} \}\)/);
+  assert.match(reviews, /<Link to=\{agentRoute\('arion', 'needs-you'\)\}/);
   for (const [name, src] of [["BusinessReviews", reviews], ["arionApi", arionApi], ["useArionContext", arionCtx]]) {
     assert.equal(/GbpAutoReply|reviews\/auto-reply/.test(src), false, `${name} must not keep the old auto-reply`);
   }
 });
 
-/* ── Your business → What your team knows ────────────────────────────── */
+/* ── Your business → What your agents may use ────────────────────────── */
 
-test("the six answers are a new section on the same page, each with its anchor, saved by the one Save", () => {
-  assert.match(yourBusiness, /<h2 className="text-base font-semibold text-gray-900">What your team knows<\/h2>/);
-  for (const f of ["offersAllowed", "proofAllowed", "namesNeverMention", "namesYouMayMention", "competitors", "customerWords"]) {
+test("the team answers keep their anchors, saved by the one Save; the deny-list's anchor lands on the confidentiality rule", () => {
+  assert.match(yourBusiness, /<h2 className="text-base font-semibold text-gray-900">What your agents may use<\/h2>/);
+  for (const f of ["offersAllowed", "proofAllowed", "namesYouMayMention", "competitors", "customerWords"]) {
     assert.match(yourBusiness, new RegExp(`<div id="${f}">`), `${f} has its anchor`);
     assert.match(yourBusiness, new RegExp(`label=\\{FIELD_LABELS\\.${f}\\}`), `${f} uses its label`);
   }
+  assert.match(yourBusiness, /<div id="namesNeverMention">\s*<HardRule/, "an old 'Change it' link lands on the rule that replaced the list");
   assert.equal((yourBusiness.match(/updateBusinessProfile\(/g) || []).length, 1, "one Save for the whole page");
-  for (const f of ["services", "servicesSummary", "serviceArea", "brandVoice", "doNotSay", "noGoList", "idealCustomer", "differentiators", "responsePromiseText"]) {
+  for (const f of ["businessKind", "services", "servicesSummary", "serviceArea", "brandVoice", "doNotSay", "noGoList", "idealCustomer", "differentiators", "responsePromiseText", "escalation", "rulesPlainText", "languages"]) {
     assert.match(yourBusiness, new RegExp(`ids=\\{\\[[^\\]]*'${f}'`), `"Change it" for ${f} has somewhere to land`);
   }
   assert.match(yourBusiness, /const el = document\.getElementById\(decodeURIComponent\(hash\.slice\(1\)\)\);/);
   assert.match(yourBusiness, /saveRefusalWords\(body, \(e as Error\)\.message\)/);
 });
 
+test("the kind of business is the first question, and the words follow it", () => {
+  const first = yourBusiness.indexOf("<Question n={next()}");
+  assert.ok(first > 0 && yourBusiness.slice(first, first + 120).includes('title="What kind of business are you?"'), "kind first");
+  assert.match(yourBusiness, /const w = kindWords\(draft\.businessKind\);/);
+  assert.match(yourBusiness, /\{w\.busy && \(/, "a business whose kind isn't busy-by-capacity is never asked");
+  assert.match(yourBusiness, /title=\{`Who is your best \$\{w\.customer\}, and what work do you love or never take\?`\}/);
+});
+
 /* ── the words, and no business named ────────────────────────────────── */
 
 const SCREENS = [
-  "src/pages/argus/ArgusEmployeePage.tsx",
+  "src/pages/argus/ArgusAgentPage.tsx",
+  "src/pages/argus/ArgusAgentsOverviewPage.tsx",
   "src/components/argus/team/JobRow.tsx",
   "src/components/argus/team/JobDrawer.tsx",
   "src/components/argus/team/NeedsYouList.tsx",
@@ -373,26 +477,29 @@ const SCREENS = [
   "src/lib/team.ts",
 ];
 
-test("the words checklist: no jargon, no account-record word, no vendor or model name", () => {
+test("the words checklist: no jargon, no account-record word, no vendor or model name, no old employee name", () => {
   const slices = [
-    yourBusiness.slice(yourBusiness.indexOf("What your team knows — ARGUS"), yourBusiness.indexOf("Borrowed basics, for completeness")),
-    responder.slice(responder.indexOf("Your marketer's job: Replies"), responder.indexOf("How you want it to sound")),
+    yourBusiness.slice(yourBusiness.indexOf("What your agents may use. One Save"), yourBusiness.indexOf("Borrowed basics, for completeness")),
+    responder.slice(responder.indexOf("OLIVER's Virtual Assistant role (On / Off)"), responder.indexOf("How you want it to sound")),
     reviews.slice(reviews.indexOf("function ReviewRepliesCard"), reviews.indexOf("function Stars")),
-    guide.slice(guide.indexOf("argus_team_web:"), guide.indexOf("argus_settings:")),
+    guide.slice(guide.indexOf("argus_agents:"), guide.indexOf("argus_settings:")),
   ];
   // The extractor reads JSX text between > and <, which also catches a TypeScript
   // generic spanning code (get<{ … }>(…) … get<); those fragments are code, not words.
   const isCode = (w) => /;\s*\n|\bawait\b|\)\)\.|: [A-Z][A-Za-z]+(\[\])? \| null;/.test(w);
   const words = [...SCREENS.map(read), ...slices].flatMap(screenWords).filter((w) => !isCode(w));
   assert.ok(words.some((w) => w.includes("What I know about your business")), "the extractor must see the page's words");
-  assert.ok(words.some((w) => w.includes("What your team knows")));
-  const BANNED = /\b(tenant|playbooks?|skills?|agents?|guardrails?|JSON|toggle|queue|runner|escalated)\b|anthropic|claude|openai|gpt-|gemini|sonnet|haiku|opus|llama/i;
+  assert.ok(words.some((w) => w.includes("What your agents may use")));
+  assert.ok(words.some((w) => w.includes("Tell your agents about the business")));
+  // "Agents" is Brandon's word for the menu and the pages now (13 and 15 Oct); the rest stay banned.
+  const BANNED = /\b(tenant|playbooks?|skills?|guardrails?|JSON|toggle|queue|runner|escalated)\b|web person|the marketer|office administrator|anthropic|claude|openai|gpt-|gemini|sonnet|haiku|opus|llama/i;
   assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
 });
 
 test("no business is named and no id is written in this build's code", () => {
   const BAD = /Intelligent Analytics|intelligentanalyticsdm|ia-dm\.com|Web Design|Website audit|walkthrough|Des Moines|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-  const NEW = [...SCREENS, "src/hooks/useTeam.ts", "src/hooks/useNeedsYou.ts"];
+  const NEW = [...SCREENS, "src/hooks/useTeam.ts", "src/hooks/useNeedsYou.ts", "src/hooks/useCredits.ts", "src/lib/usagePlan.ts",
+    "src/pages/settings/UsagePlanPage.tsx", "src/pages/settings/YourBusinessPage.tsx", "src/lib/businessProfileForm.ts"];
   for (const f of NEW) {
     const hit = stripComments(read(f)).split("\n").find((l) => BAD.test(l));
     assert.equal(hit, undefined, `${f}: ${hit}`);
@@ -400,8 +507,6 @@ test("no business is named and no id is written in this build's code", () => {
   // Shared files this build changed: every hit must be one that was there before
   // this build (findings, not this build's to fix), named here exactly.
   const PRE_EXISTING = [
-    'placeholder="We clean and repair gutters for homes across the Des Moines metro."',
-    'placeholder="Ankeny, Des Moines"',
     "Intelligent Analytics only</h2>",
     '"https://intelligentanalyticsdm.com/forge",',
     "xxx.customer.ia-dm.com",
@@ -410,13 +515,12 @@ test("no business is named and no id is written in this build's code", () => {
     '// long: "Google USA · Des Moines, Iowa · EN"',
   ];
   for (const f of [
-    "src/pages/settings/YourBusinessPage.tsx", "src/pages/settings/ResponderSettingsPage.tsx",
+    "src/pages/settings/ResponderSettingsPage.tsx",
     "src/arion/pages/business/BusinessReviews.tsx", "src/pages/argus/ArgusWorkflowsPage.tsx",
     "src/pages/ServiceRouter.tsx", "src/components/SubNav.tsx", "src/config/serviceCatalog.ts",
-    "src/pages/settings/SettingsRoutes.tsx", "src/lib/businessProfileForm.ts", "src/lib/chatWorkflows.ts",
+    "src/pages/settings/SettingsRoutes.tsx", "src/lib/chatWorkflows.ts",
     "src/components/agents/AgentApprovalCard.tsx", "src/components/agents/types.ts",
     "src/journeys/content/argusPages.ts", "src/lib/platformApi.ts",
-    // Changed by this build too (contract §0.2: every file the build adds or changes).
     "src/lib/arionApi.ts", "src/arion/useArionContext.ts",
   ]) {
     const hits = stripComments(read(f)).split("\n").filter((l) => BAD.test(l));
@@ -431,4 +535,12 @@ test("the guard itself catches a name (presence)", () => {
   assert.equal(BAD.test(stripComments('const x = "Des Moines";')), true);
   assert.equal(BAD.test(stripComments("const id = '6f616b42-0ed8-571e-823f-ee4aca6b7ce9';")), true);
   assert.equal(BAD.test(stripComments("// Intelligent Analytics in a comment\nconst y = 1;")), false);
+});
+
+test("no color outside the product theme: the agent page and the Overview take each agent's color from productTheme", () => {
+  for (const [name, src] of [["agent page", page], ["overview", overview], ["usage plan", read("src/pages/settings/UsagePlanPage.tsx")], ["your business", yourBusiness]]) {
+    assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(stripComments(src)), false, `${name} writes a hex color`);
+  }
+  assert.match(page, /const accent = productColor\(agent\);/);
+  assert.match(overview, /style=\{\{ borderLeftColor: productColor\(a\) \}\}/);
 });

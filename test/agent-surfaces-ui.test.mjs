@@ -29,13 +29,13 @@ const founder = read("pages/admin/AgentsAcrossBusinessesPage.tsx");
 const app = read("App.tsx");
 const router = read("pages/ServiceRouter.tsx");
 const platformAdmin = read("pages/PlatformAdminPage.tsx");
-const employeePage = read("pages/argus/ArgusEmployeePage.tsx");
+const employeePage = read("pages/argus/ArgusAgentPage.tsx");
 const needsCard = read("components/argus/team/NeedsYouCard.tsx");
 
 const CLIENT_SURFACES = [
   ["the approval card", card],
   ["the run history panel", runsPanel],
-  ["the employee page", employeePage],
+  ["the agent page", employeePage],
   ["the Needs-you card", needsCard],
 ];
 
@@ -197,10 +197,11 @@ test("the oversight layer's numbers are never counted as runs or as cost", () =>
   assert.match(founder, /no spend/);
 });
 
-test("the Responder keeps ONE settings page; its draft and send-by-itself are the job's controls", () => {
+test("the Responder keeps ONE settings page; its draft and send-by-itself are the Virtual Assistant role's controls", () => {
   const responderSettings = read("pages/settings/ResponderSettingsPage.tsx");
   assert.match(responderSettings, /Answer new inquiries for me/, "the Responder's own switch stays on its page");
-  assert.match(responderSettings, /useTeamJob\('marketer', 'spark\.inquiry_reply'\)/);
+  // 15 Oct: the inquiry reply is OLIVER's Virtual Assistant role (it absorbed spark.inquiry_reply).
+  assert.match(responderSettings, /useTeamJob\('oliver', 'oliver\.assistant'\)/);
   assert.equal(/save\(\{ draft_enabled/.test(responderSettings), false, "the old draft switch is gone");
   assert.equal(/save\(\{ auto_send_enabled/.test(responderSettings), false, "the old send-by-itself switch is gone");
 });

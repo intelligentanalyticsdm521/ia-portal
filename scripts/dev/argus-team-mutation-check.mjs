@@ -1,7 +1,9 @@
 // scripts/dev/argus-team-mutation-check.mjs
 //
-// ARGUS → Your team (contract ARGUS employees phase 1 §H.4): a green guard proves
-// nothing until it is made to fail on purpose (feedback_mutation_test_your_guards).
+// ARGUS → Agents (scope SCOPE_PLATFORM_AGENTS_2026-10-15; contract ARGUS
+// employees phase 1 §H.4), Settings → Usage plan and the Brief rework: a green
+// guard proves nothing until it is made to fail on purpose
+// (feedback_mutation_test_your_guards).
 //
 // Each mutation below BREAKS one guard this build added, runs the test that is
 // supposed to catch it, and asserts that test goes RED. Then it puts the file
@@ -23,6 +25,8 @@ const abs = (p) => path.join(REPO, p);
 const LIB = "test/argus-team-lib.test.mjs";
 const UI = "test/argus-team-ui.test.mjs";
 const SURFACES = "test/agent-surfaces-ui.test.mjs";
+const USAGE = "test/usage-plan.test.mjs";
+const BRIEF = "test/business-profile-form.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -61,7 +65,7 @@ const MUTATIONS = [
     find: "  if (c.version <= 0) {", to: "  if (false) {", test: LIB },
   { id: "T10", what: "a business without SPARK loses its jobs on Workflows again", file: "src/pages/argus/ArgusWorkflowsPage.tsx",
     find: '{!loading && tab === "all" && (\n        <div className="mb-3 space-y-3">', to: '{!loading && !noSpark && tab === "all" && (\n        <div className="mb-3 space-y-3">', test: UI },
-  { id: "T11", what: "the employee page starts polling", file: "src/pages/argus/ArgusEmployeePage.tsx",
+  { id: "T11", what: "the agent page starts polling", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "    if (!ready) return;\n    void load();\n  }, [ready, load]);", to: "    if (!ready) return;\n    void load();\n    const t = setInterval(load, 5000);\n    return () => clearInterval(t);\n  }, [ready, load]);", test: UI },
   { id: "T12", what: "an answer loses its anchor, so Change it lands nowhere", file: "src/pages/settings/YourBusinessPage.tsx",
     find: '<div id="offersAllowed">', to: "<div>", test: UI },
@@ -74,7 +78,7 @@ const MUTATIONS = [
   { id: "T16", what: "a refused save shows the api name instead of the question's label", file: "src/lib/businessProfileForm.ts",
     find: "  const label = (f: string | undefined) => (f && FIELD_LABELS[f]) || 'One answer';", to: "  const label = (f: string | undefined) => f || 'One answer';", test: LIB },
   { id: "T17", what: "an old Agents link stops redirecting", file: "src/pages/ServiceRouter.tsx",
-    find: "  if (serviceKey && OLD_AGENTS_PAGES[serviceKey]) {", to: "  if (false && serviceKey && OLD_AGENTS_PAGES[serviceKey]) {", test: UI },
+    find: "  if (serviceKey && OLD_TEAM_PAGES[serviceKey]) {", to: "  if (false && serviceKey && OLD_TEAM_PAGES[serviceKey]) {", test: UI },
   { id: "T18", what: "the word for the account record reaches a job row", file: "src/components/argus/team/JobRow.tsx",
     find: '{running ? "Running…" : "Run it now"}', to: '{running ? "Running…" : "Run it now for this tenant"}', test: UI },
   { id: "T19", what: "a business's town is written into the code", file: "src/lib/team.ts",
@@ -87,14 +91,14 @@ const MUTATIONS = [
     find: "  const failed = runFailure(d);\n  if (failed) return { ok: false, words: failed };\n", to: "", test: LIB },
   { id: "F1b", what: "a tick's blocked, failed or halted entries are ignored", file: "src/lib/team.ts",
     find: "    const failures = entries.map(runFailure).filter((w): w is string => !!w);", to: "    const failures: string[] = [];", test: LIB },
-  { id: "F1c", what: "the page shows a failed run in the green notice", file: "src/pages/argus/ArgusEmployeePage.tsx",
+  { id: "F1c", what: "the page shows a failed run in the green notice", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "      else setPageAlert(result.words);", to: "      else setNotice(result.words);", test: UI },
   { id: "F1d", what: "a review run whose Google read failed reads as nothing to do", file: "src/lib/team.ts",
     find: "    if (Array.isArray(d.errors) && d.errors.length) failures.push(RUN_PART_FAILED_WORDS);\n", to: "", test: LIB },
   { id: "F2a", what: "a business without the product is not told so", file: "src/lib/team.ts",
-    find: '  if (row.product_owned === false) return "not_owned";\n', to: "", test: LIB },
-  { id: "F2b", what: "the page stops reading GET /me/team (standing from the :key answer alone)", file: "src/pages/argus/ArgusEmployeePage.tsx",
-    find: "      setEmployee(withStanding(emp.employee, listed));", to: "      setEmployee(emp.employee);", test: UI },
+    find: '  if (row && row.product_owned === false) return "not_owned";\n', to: "", test: LIB },
+  { id: "F2b", what: "the page stops reading GET /me/team (standing from the :key answer alone)", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "      setListed(list);", to: "      setListed(null);", test: UI },
   { id: "F2c", what: "a door of a product not owned says 'couldn't read' again", file: "src/components/argus/team/doors.ts",
     find: '  if (notOwnedWords) return { control: "locked", words: notOwnedWords, link: { label: "Plan & Pricing", to: PLAN_PRICING_ROUTE } };\n', to: "", test: LIB },
   { id: "F3a", what: "a social post approved but not scheduled reads green", file: "src/lib/team.ts",
@@ -126,7 +130,7 @@ const MUTATIONS = [
     find: '    if (door.section !== "qtc" && door.section !== "fieldops") return null;\n    const section = door.section;', to: '    const section = door.section || "qtc";', test: LIB },
   { id: "F15a", what: "a plan refusal on a door shows the machine message", file: "src/components/argus/team/doors.ts",
     find: "  if (TIER_CODES.test(code)) {", to: "  if (false) {", test: LIB },
-  { id: "F15b", what: "the page shows a door refusal through apiErrorMessage again", file: "src/pages/argus/ArgusEmployeePage.tsx",
+  { id: "F15b", what: "the page shows a door refusal through apiErrorMessage again", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "[job.job_key]: doorRefusalWords(err, job) }", to: "[job.job_key]: apiErrorMessage(err) }", test: UI },
   { id: "F15c", what: "a door the plan refuses can be switched on", file: "src/components/argus/team/doors.ts",
     find: '  if (refused && state.enabled !== true) return { control: "locked", words: gateLine!.words, link: gateLine!.link };\n', to: "", test: LIB },
@@ -139,7 +143,7 @@ const MUTATIONS = [
   { id: "F19a", what: "an Off job's mode toast promises it will go out", file: "src/lib/team.ts",
     find: "  const later = enabled === true ? \"\" : \" once it's on\";", to: "  const later = \"\";", test: LIB },
   { id: "F19b", what: "ARION → Reviews says it answers reviews while the job is off", file: "src/lib/team.ts",
-    find: '  if (enabled === true) return "Your web person writes a reply', to: '  if (true) return "Your web person writes a reply', test: LIB },
+    find: '  if (enabled === true) return "ARION writes a reply', to: '  if (true) return "ARION writes a reply', test: LIB },
   { id: "F19c", what: "a choice option shows its code", file: "src/lib/team.ts",
     find: "  const w = CHOICE_WORDS[varKey]?.[option];", to: "  const w = option;", test: LIB },
   { id: "F20", what: "the load-failure line says itself twice", file: "src/lib/team.ts",
@@ -159,7 +163,7 @@ const MUTATIONS = [
     find: '" role="alert" data-job-problem>', to: '" data-job-problem>', test: UI },
   { id: "B3a", what: "a 500 on Run it now shows the server's body", file: "src/lib/team.ts",
     find: "  if (status !== null && status >= 500) return RUN_SERVER_FAULT_WORDS;\n", to: "", test: LIB },
-  { id: "B3b", what: "the page shows a Run it now failure through apiErrorMessage again", file: "src/pages/argus/ArgusEmployeePage.tsx",
+  { id: "B3b", what: "the page shows a Run it now failure through apiErrorMessage again", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "      setPageAlert(runNowFailure(err));", to: "      setPageAlert(apiErrorMessage(err));", test: UI },
   { id: "B3c", what: "a 4xx body that is not a sentence reaches the alert", file: "src/lib/team.ts",
     find: "    const said = runnerSentence(b.words) || runnerSentence(b.message) || runnerSentence(inner);",
@@ -182,6 +186,48 @@ const MUTATIONS = [
   { id: "B5", what: "the drawer writes its own 'never' sentence", file: "src/components/argus/team/JobDrawer.tsx",
     find: '<p className="text-slate-500">Nothing listed.</p>}\n              </Section>\n            </>',
     to: '<p className="text-slate-500">Nothing listed.</p>}\n                <p>Never names a competitor.</p>\n              </Section>\n            </>', test: UI },
+
+  // ── the agents, the usage plan and the Brief rework (15 Oct) ──
+  { id: "A1", what: "an old job key no longer reads as the role that absorbed it", file: "src/lib/team.ts",
+    find: "  return LEGACY_JOB_ROLE[k] || k;", to: "  return k;", test: LIB },
+  { id: "A2", what: "the Responder's replies land on SPARK's page instead of OLIVER's (row read by source, not role)", file: "src/lib/team.ts",
+    find: "  const byJob = row.job_key ? agentOfJob(row.job_key) : null;", to: "  const byJob = null;", test: LIB },
+  { id: "A3", what: "an agent that isn't bought reads as switched on", file: "src/lib/team.ts",
+    find: '    if (bought === false) return "not_bought";\n', to: "", test: LIB },
+  { id: "A4", what: "a role with no job yet is hidden instead of shown as coming soon", file: "src/lib/team.ts",
+    find: "      soon: inRole.length === 0,", to: "      soon: false,", test: LIB },
+  { id: "A5", what: "a run stamped with an old job key no longer belongs to its role", file: "src/lib/team.ts",
+    find: "  if (row.job_key) return matchingKeys([row.job_key], jobKeys).length > 0;", to: "  if (row.job_key) return jobKeys.includes(row.job_key);", test: LIB },
+  { id: "A6", what: "the agent page reads only its own rows (the Virtual Assistant's inquiry replies vanish from OLIVER)", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "      const homes = AGENT_JOB_HOMES[agent];", to: "      const homes = [agent];", test: UI },
+  { id: "A7", what: "an agent the server doesn't have yet (404) breaks the page", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: '      if (own.status === "rejected" && statusOfError(own.reason) !== 404) throw own.reason;', to: '      if (own.status === "rejected") throw own.reason;', test: UI },
+  { id: "A8", what: "the role card's next run is not drawn", file: "src/components/argus/team/JobRow.tsx",
+    find: "            {nextRun && <span", to: "            {false && nextRun && <span", test: UI },
+  { id: "A9", what: "the mode reads Send me first again instead of Brandon's Ask me first", file: "src/components/argus/team/JobRow.tsx",
+    find: '<option value="review">Ask me first</option>', to: '<option value="review">Send me first</option>', test: UI },
+  { id: "A10", what: "the Responder's credits are counted as SPARK's", file: "src/lib/usagePlan.ts",
+    find: '  "spark.responder_draft": "oliver.assistant",', to: '  "spark.responder_draft": "spark.bulk",', test: USAGE },
+  { id: "A11", what: "a top-up of a size the checkout refuses is sent anyway", file: "src/lib/usagePlan.ts",
+    find: '  return PACK_SIZES.includes(credits) ? { credits, mode: "onetime" } : null;', to: '  return { credits, mode: "onetime" };', test: USAGE },
+  { id: "A12", what: "an agent reads as switched on without the plan answer saying it was bought", file: "src/lib/usagePlan.ts",
+    find: "  if (bought === true || (bought === null && onTeam === true)) {", to: "  if (bought === true || onTeam === true) {", test: USAGE },
+  { id: "A13", what: "unknown credits read as zero left", file: "src/lib/usagePlan.ts",
+    find: '  if (!b || !Number.isFinite(b.remaining)) return "We couldn\'t read your credits just now.";', to: '  if (!b || !Number.isFinite(b.remaining)) return "0 credits left";', test: USAGE },
+  { id: "A14", what: "the catalog can't be read and the stored items are dropped (the 2026-06-17 lesson)", file: "src/lib/businessProfileForm.ts",
+    find: "  const readCatalog = catalogue.length > 0;", to: "  const readCatalog = true;", test: BRIEF },
+  { id: "A15", what: "items saved before the tick-list went silently become known (the owner's old choice dropped)", file: "src/lib/businessProfileForm.ts",
+    find: "  return catalogue.filter((c) => !picked.has(c.offeringId)).map((c) => c.offeringId);", to: "  return [];", test: BRIEF },
+  { id: "A16", what: "the kind of business is not kept in capacity, so a server without the field loses it", file: "src/lib/businessProfileForm.ts",
+    find: "  if (kind) capacity.kind = kind;\n", to: "", test: BRIEF },
+  { id: "A17", what: "the deny-list is sent again", file: "src/lib/businessProfileForm.ts",
+    find: "    namesYouMayMention: listOrNull(parseLines(draft.namesYouMayMentionText)),", to: "    namesYouMayMention: listOrNull(parseLines(draft.namesYouMayMentionText)),\n    namesNeverMention: null,", test: BRIEF },
+  { id: "A18", what: "the confidentiality rule is taken off the page", file: "src/pages/settings/YourBusinessPage.tsx",
+    find: "              uses their own name, of course. This rule is always on.", to: "              uses their own name, of course.", test: BRIEF },
+  { id: "A19", what: "the page promises an agent answers phone calls (the sentence is dropped)", file: "src/pages/settings/YourBusinessPage.tsx",
+    find: "            Phone calls are never answered by an agent.\n", to: "", test: BRIEF },
+  { id: "A20", what: "the old employee pages stay open when ARGUS is off (kept-open list not moved to the agent pages)", file: "src/lib/productAccess.ts",
+    find: "  'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',", to: "  'argus_team_web', 'argus_team_marketer', 'argus_team_office',", test: UI },
 ];
 
 function runTest(file) {
@@ -191,8 +237,8 @@ function runTest(file) {
   return { failed: m ? Number(m[1]) : (r.status === 0 ? 0 : 1), out };
 }
 
-console.log("ARGUS → Your team — Portal mutation check");
-for (const f of [LIB, UI, SURFACES]) {
+console.log("ARGUS → Agents — Portal mutation check");
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -229,7 +275,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

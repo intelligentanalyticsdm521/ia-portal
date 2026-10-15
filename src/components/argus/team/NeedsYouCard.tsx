@@ -1,8 +1,8 @@
-// NeedsYouCard — one thing an employee left for the owner
+// NeedsYouCard — one thing an agent left for the owner
 // (contract ARGUS employees phase 1 §F.3), built on AgentApprovalCard.
 //
 // It answers four things in words before any button: WHAT it is (the summary),
-// FROM WHICH JOB ("from your web person · Blog posts"), WHY IT WAITED (the
+// FROM WHICH ROLE ("from ARION · Blog Posts"), WHY IT WAITED (the
 // server's held_words) and WHAT APPROVE DOES (the button's own label, from the
 // product that owns the decision). Under them, which saved version of Your
 // business it was written from.

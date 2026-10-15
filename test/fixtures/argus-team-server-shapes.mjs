@@ -19,13 +19,43 @@ export const EMPLOYEE_ANSWER = Object.freeze({
   jobs: [],
 });
 
-/** GET /me/team (routes/me/team.js:104-120): the only answer with product_owned and on_team. */
+/**
+ * GET /me/team before the 15 Oct rename (routes/me/team.js:104-120): the only
+ * answer with product_owned and on_team. The Portal still reads these keys
+ * (lib/team.ts agentKeyOf) until migration 060 reaches every database.
+ */
 export const TEAM_LIST_NO_ARION = Object.freeze({
   employees: [
     { employee_key: "web", display_name: "The web person", job_line: "x", product: "arion", product_owned: false, on_team: { yes: false, source: null } },
     { employee_key: "marketer", display_name: "The marketer", job_line: "x", product: "spark", product_owned: true, on_team: { yes: true, source: "founder" } },
     { employee_key: "office", display_name: "The office administrator", job_line: "x", product: "oliver", product_owned: null, on_team: { yes: false, source: null } },
   ],
+});
+
+/**
+ * GET /me/team after platform-api e7f9081 (migration 060: web -> arion,
+ * marketer -> spark, office -> oliver, bookkeeper -> stella, argus added). The
+ * agent page asks GET /me/team/:key with these keys.
+ */
+export const TEAM_LIST_RENAMED = Object.freeze({
+  employees: [
+    { employee_key: "arion", display_name: "ARION", job_line: "Your digital presence.", product: "arion", product_owned: true, on_team: { yes: true, source: "founder" } },
+    { employee_key: "spark", display_name: "SPARK", job_line: "Your marketing.", product: "spark", product_owned: false, on_team: { yes: false, source: null } },
+    { employee_key: "oliver", display_name: "OLIVER", job_line: "Your office.", product: "oliver", product_owned: true, on_team: { yes: false, source: null } },
+    { employee_key: "argus", display_name: "ARGUS", job_line: "Research.", product: "argus", product_owned: null, on_team: { yes: false, source: null } },
+  ],
+});
+
+/**
+ * payload.agents from GET /me/entitlements after platform-api e7f9081
+ * (lib/agents.js buildAgents): bought = the switch-on is held, allowed = the
+ * catalog's decision for agent_<product>.
+ */
+export const AGENTS_ANSWER = Object.freeze({
+  arion: { product: "arion", feature: "agent_arion", bought: true, allowed: true, decided: true, needs: null, roles: {} },
+  spark: { product: "spark", feature: "agent_spark", bought: false, allowed: false, decided: true, needs: "the SPARK agent", roles: {} },
+  oliver: { product: "oliver", feature: "agent_oliver", bought: true, allowed: false, decided: true, needs: "OLIVER Pro", roles: {} },
+  argus: { product: null, feature: "agent_argus", bought: null, allowed: null, decided: false, needs: null, roles: {} },
 });
 
 /**

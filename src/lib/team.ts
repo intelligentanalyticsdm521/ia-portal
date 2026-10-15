@@ -1,71 +1,316 @@
-// team.ts — the Portal's side of ARGUS → Your team (contract
-// CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08 §C.1, §F).
+// team.ts — the Portal's side of ARGUS → Agents (scope
+// SCOPE_PLATFORM_AGENTS_2026-10-15 §2.1, §2.5-2.6; data from platform-api
+// /me/team, contract CONTRACT_ARGUS_EMPLOYEES_PHASE1_2026-10-08 §C.1).
 //
 // PURE: no React, no MSAL, no import.meta — so test/argus-team-lib imports it
-// directly. Everything a screen SAYS about an employee, a job or a waiting item
-// is decided here, once: what a job row shows (a switch, a door, or the lock
+// directly. Everything a screen SAYS about an agent, a role or a waiting item
+// is decided here, once: what a role card shows (a switch, a door, or the lock
 // words), the mode sentences, the toast, "why it waited", the "Written from
 // your business details" line, the per-source failure line in Needs you, and
 // the request each button sends. The screens only lay them out.
 //
-// Nothing in this file knows any business. The job rows, their names, their
+// An agent is a product employee (ARION, SPARK, OLIVER, STELLA, ARGUS); a role
+// is one job it does (one core.team_job row). The 15 Oct rename moves the
+// server's keys (web -> arion, marketer -> spark, office -> oliver, and the old
+// job keys into the roles of §2.1). Until that reaches every server, this file
+// reads both: agentKeyOf() and roleKeyOf() turn an old key into the new one,
+// and nothing on screen ever shows a key.
+//
+// Nothing in this file knows any business. The role rows, their names, their
 // sentences and their limits come from platform-api (core.team_job, seeded
 // generically); the only words written here are the platform's own.
 //
-// On screen the words are: Your team, the web person, the marketer, the office
-// administrator, Jobs, On / Off, Automatic / Send me first, Needs you, History,
-// Today. Never the word for the account record, never the machine word for a
-// job description, never a vendor or model name.
+// On screen the words are: Agents, ARION, SPARK, OLIVER, STELLA, ARGUS, roles,
+// On / Off, Automatic / Ask me first, Needs you, History, Today, What I know.
+// Never the word for the account record, never the machine word for a job
+// description, never a vendor or model name.
 
 import type { AgentActivityRow, AgentRunRow } from "../components/agents/types";
 
-// ── the three employees phase 1 shows ───────────────────────────────────────
+// ── the agents ──────────────────────────────────────────────────────────────
 
-export type EmployeeKey = "web" | "marketer" | "office";
-export const EMPLOYEE_KEYS: readonly EmployeeKey[] = Object.freeze(["web", "marketer", "office"]);
+export type AgentKey = "arion" | "spark" | "oliver" | "stella" | "argus";
+/** Menu order (ARGUS menu, 13 Oct). */
+export const AGENT_KEYS: readonly AgentKey[] = Object.freeze(["arion", "spark", "oliver", "stella", "argus"]);
 
-/** The page each employee lives on (/app/services/<key>). */
-export const TEAM_SERVICE_KEY: Readonly<Record<EmployeeKey, string>> = Object.freeze({
-  web: "argus_team_web",
-  marketer: "argus_team_marketer",
-  office: "argus_team_office",
+/** The keys the server used before the 15 Oct rename, read as the agent they became. */
+export const LEGACY_AGENT_KEY: Readonly<Record<string, AgentKey>> = Object.freeze({
+  web: "arion",
+  marketer: "spark",
+  office: "oliver",
+  bookkeeper: "stella",
 });
 
-export function employeeFromServiceKey(serviceKey: string | null | undefined): EmployeeKey | null {
-  for (const k of EMPLOYEE_KEYS) if (TEAM_SERVICE_KEY[k] === serviceKey) return k;
+/** Any key the server sends for an agent (new or old) → the agent, or null. */
+export function agentKeyOf(key: string | null | undefined): AgentKey | null {
+  const k = String(key || "").trim().toLowerCase();
+  if ((AGENT_KEYS as readonly string[]).includes(k)) return k as AgentKey;
+  return LEGACY_AGENT_KEY[k] || null;
+}
+
+/** ARGUS → Agents → Overview. */
+export const AGENTS_OVERVIEW_KEY = "argus_agents";
+export const AGENTS_OVERVIEW_ROUTE = `/app/services/${AGENTS_OVERVIEW_KEY}`;
+
+/** The page each agent lives on (/app/services/<key>). */
+export const AGENT_SERVICE_KEY: Readonly<Record<AgentKey, string>> = Object.freeze({
+  arion: "argus_agent_arion",
+  spark: "argus_agent_spark",
+  oliver: "argus_agent_oliver",
+  stella: "argus_agent_stella",
+  argus: "argus_agent_argus",
+});
+
+/** The deleted pages → the agent page that does that work now (old links redirect). */
+export const OLD_TEAM_PAGES: Readonly<Record<string, string>> = Object.freeze({
+  argus_team_web: AGENT_SERVICE_KEY.arion,
+  argus_team_marketer: AGENT_SERVICE_KEY.spark,
+  argus_team_office: AGENT_SERVICE_KEY.oliver,
+  // The per-product Agents pages deleted on 8 Oct land on the same agent.
+  arion_agents: AGENT_SERVICE_KEY.arion,
+  spark_agents: AGENT_SERVICE_KEY.spark,
+  oliver_agents: AGENT_SERVICE_KEY.oliver,
+});
+
+export function agentFromServiceKey(serviceKey: string | null | undefined): AgentKey | null {
+  for (const k of AGENT_KEYS) if (AGENT_SERVICE_KEY[k] === serviceKey) return k;
   return null;
 }
 
-export function employeeRoute(key: EmployeeKey, tab?: EmployeeTab | null): string {
-  const base = `/app/services/${TEAM_SERVICE_KEY[key]}`;
-  return tab && tab !== "today" ? `${base}?tab=${tab}` : base;
+export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null): string {
+  const base = `/app/services/${AGENT_SERVICE_KEY[key]}`;
+  const q = new URLSearchParams();
+  if (tab && tab !== "today") q.set("tab", tab);
+  if (roleKey) q.set("job", roleKey);
+  const s = q.toString();
+  return s ? `${base}?${s}` : base;
 }
 
-/** The name on the page header and in the menu (the server sends the same). */
-export const EMPLOYEE_NAME: Readonly<Record<EmployeeKey, string>> = Object.freeze({
-  web: "The web person",
-  marketer: "The marketer",
-  office: "The office administrator",
+/** The name on the page header and in the menu: the product's own name (the server sends the same). */
+export const AGENT_NAME: Readonly<Record<AgentKey, string>> = Object.freeze({
+  arion: "ARION",
+  spark: "SPARK",
+  oliver: "OLIVER",
+  stella: "STELLA",
+  argus: "ARGUS",
 });
 
-/** "your web person" — the words inside a sentence. */
-export function yourEmployee(key: EmployeeKey | null | undefined): string {
-  if (!key) return "your team";
-  return `your ${EMPLOYEE_NAME[key].replace(/^The /, "").toLowerCase()}`;
-}
-
-/** "Your web person" — at the start of a sentence. */
-export function YourEmployee(key: EmployeeKey | null | undefined): string {
-  const s = yourEmployee(key);
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-/** The product each employee works on, and how the owner knows it. */
-export const EMPLOYEE_PRODUCT: Readonly<Record<EmployeeKey, { key: string; name: string }>> = Object.freeze({
-  web: { key: "arion", name: "ARION" },
-  marketer: { key: "spark", name: "SPARK" },
-  office: { key: "oliver", name: "OLIVER" },
+/** What each agent specializes in: the line under its name when the server sends none. */
+export const AGENT_LINE: Readonly<Record<AgentKey, string>> = Object.freeze({
+  arion: "Your digital presence: search, social posts, blog posts and review replies.",
+  spark: "Your marketing: email and text campaigns, boosted posts, ads and promotions.",
+  oliver: "Your office: new inquiries, follow-ups on quotes and invoices, and who takes each job.",
+  stella: "Your books and your records.",
+  argus: "Research: answers from your own data and the web, with where each answer came from.",
 });
+
+/** The product each agent works on (ARGUS is its own product). */
+export const AGENT_PRODUCT: Readonly<Record<AgentKey, string>> = Object.freeze({
+  arion: "arion", spark: "spark", oliver: "oliver", stella: "stella", argus: "argus",
+});
+
+/** Agents not released yet: shown, with their roles, as coming soon (never hidden). */
+export const AGENT_COMING_SOON: ReadonlySet<AgentKey> = new Set<AgentKey>(["stella"]);
+
+/** The switch-on each agent is bought with (catalog add-on rows, scope §2.4). */
+export const AGENT_FEATURE_KEY: Readonly<Record<AgentKey, string>> = Object.freeze({
+  arion: "agent_arion",
+  spark: "agent_spark",
+  oliver: "agent_oliver",
+  stella: "agent_stella",
+  argus: "agent_argus",
+});
+
+/**
+ * The line under an agent's name: the server's, once it files the agent under
+ * its new key (its words then describe the agent); before the rename the old
+ * employee's line would describe someone who no longer exists, so §2.1's line.
+ */
+export function agentLine(agent: AgentKey, row: Pick<TeamEmployee, "employee_key" | "job_line"> | null | undefined): string {
+  const said = (row?.job_line || "").trim();
+  return said && row?.employee_key === agent ? said : AGENT_LINE[agent];
+}
+
+/** The agent's name inside a sentence: the product name, always. */
+export function agentName(key: AgentKey | null | undefined): string {
+  return key ? AGENT_NAME[key] : "your agents";
+}
+
+// ── the roles (scope §2.1): one per job; data from the server, names here as the fallback ──
+
+export interface RoleDef { key: string; agent: AgentKey; name: string; line: string; soon?: boolean }
+
+/** Every role of §2.1, in the order each agent page shows them. */
+export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
+  { key: "arion.seo", agent: "arion", name: "SEO", line: "Reviews your search reports, fixes wording and keywords, and writes seasonal banners." },
+  { key: "arion.social", agent: "arion", name: "Social Media", line: "Writes your posts with their pictures, schedules them, and learns what worked." },
+  { key: "arion.blog", agent: "arion", name: "Blog Posts", line: "Writes your blog posts with their pictures, and learns what worked." },
+  { key: "arion.reviews", agent: "arion", name: "Reviews", line: "Writes a reply to each new review in your voice." },
+  { key: "spark.bulk", agent: "spark", name: "Bulk Marketing", line: "Writes, sends and adjusts your email and text campaigns." },
+  { key: "spark.paid_social", agent: "spark", name: "Social Marketing", line: "Picks your best posts to boost and runs the boosts, within your budget.", soon: true },
+  { key: "spark.sem", agent: "spark", name: "SE Marketing", line: "Runs your Google Ads campaigns, within your budget.", soon: true },
+  { key: "spark.promotions", agent: "spark", name: "Promotions", line: "A landing page, an email and a post for a season or a campaign.", soon: true },
+  { key: "oliver.outreach", agent: "oliver", name: "Customer Outreach", line: "Asks for reviews after a job and follows up on quotes and invoices." },
+  { key: "oliver.assistant", agent: "oliver", name: "Virtual Assistant", line: "Answers new inquiries, and drafts quotes and proposals." },
+  { key: "oliver.scheduling", agent: "oliver", name: "Scheduling", line: "Suggests who takes each job." },
+  { key: "stella.accounting", agent: "stella", name: "Accounting", line: "Keeps your books in order.", soon: true },
+  { key: "stella.database", agent: "stella", name: "Database Management", line: "Keeps your records tidy.", soon: true },
+  { key: "argus.research", agent: "argus", name: "Research", line: "Answers from your own data and the web, with sources, and drafts other agents can take.", soon: true },
+]);
+
+/** The old job keys each role absorbed (§2.1), read as that role. */
+export const LEGACY_JOB_ROLE: Readonly<Record<string, string>> = Object.freeze({
+  "arion.seo_fixes": "arion.seo",
+  "arion.social_posts": "arion.social",
+  "arion.google_posts": "arion.social",
+  "arion.blog_posts": "arion.blog",
+  "arion.review_replies": "arion.reviews",
+  "spark.campaign_from_brief": "spark.bulk",
+  "spark.winback": "spark.bulk",
+  "spark.lead_digest": "spark.bulk",
+  "spark.inquiry_reply": "oliver.assistant",
+  "oliver.quote_payment_followups": "oliver.outreach",
+  "oliver.review_asks": "oliver.outreach",
+  "oliver.crew_suggestions": "oliver.scheduling",
+});
+
+/** Old job keys the rename deleted with no role to live under (platform-api ABSORBED → null): never shown as a role. */
+export const DELETED_JOBS: ReadonlySet<string> = new Set(["arion.brand_changes"]);
+
+/** Any job key (new or old) → the role key it is now. An unknown key is its own role. */
+export function roleKeyOf(jobKey: string | null | undefined): string {
+  const k = String(jobKey || "").trim();
+  return LEGACY_JOB_ROLE[k] || k;
+}
+
+/** Do two job keys (new or old) name the same role? */
+export function sameRole(a: string | null | undefined, b: string | null | undefined): boolean {
+  const ka = roleKeyOf(a);
+  return !!ka && ka === roleKeyOf(b);
+}
+
+export function roleDef(jobKey: string | null | undefined): RoleDef | null {
+  const k = roleKeyOf(jobKey);
+  return ROLES.find((r) => r.key === k) || null;
+}
+
+/** The agent a job belongs to, from its role (a role's key starts with its agent's). */
+export function agentOfJob(jobKey: string | null | undefined): AgentKey | null {
+  const def = roleDef(jobKey);
+  if (def) return def.agent;
+  return agentKeyOf(roleKeyOf(jobKey).split(".")[0]);
+}
+
+/** The agent a job row belongs to: its role first, else the agent the server filed it under. */
+export function agentOfJobView(job: Pick<JobView, "job_key" | "employee_key">): AgentKey | null {
+  return agentOfJob(job.job_key) || agentKeyOf(job.employee_key);
+}
+
+/** The role's name: the server's when it sends one, else §2.1's. */
+export function roleName(job: Pick<JobView, "job_key" | "display_name"> | null | undefined): string {
+  if (!job) return "";
+  return (job.display_name || "").trim() || roleDef(job.job_key)?.name || "";
+}
+
+/**
+ * The agents whose server rows may hold this agent's roles. The Virtual
+ * Assistant's inquiry replies were filed under SPARK's employee row before the
+ * 15 Oct rename, so OLIVER's page also reads SPARK's rows (and keeps only its
+ * own roles from them).
+ */
+export const AGENT_JOB_HOMES: Readonly<Record<AgentKey, AgentKey[]>> = Object.freeze({
+  arion: ["arion"],
+  spark: ["spark"],
+  oliver: ["oliver", "spark"],
+  stella: ["stella"],
+  argus: ["argus"],
+});
+
+/**
+ * The keys to ask GET /me/team/:key with for an agent's roles when the list is
+ * not at hand: its own new and old keys, then those of the agents whose rows
+ * may hold its roles (AGENT_JOB_HOMES). A server that does not know a key
+ * answers 404, and the next one is tried.
+ */
+export function teamKeysFor(agent: AgentKey): string[] {
+  const out: string[] = [];
+  for (const home of AGENT_JOB_HOMES[agent]) {
+    out.push(home, ...Object.keys(LEGACY_AGENT_KEY).filter((k) => LEGACY_AGENT_KEY[k] === home));
+  }
+  return out;
+}
+
+/** job key → the role's name on screen, also under its role key (a waiting item may name the old job key or the new one). */
+export function jobNameMap(jobs: Array<Pick<JobView, "job_key" | "display_name">>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const j of jobs) {
+    const name = roleName(j);
+    out[j.job_key] = name;
+    out[roleKeyOf(j.job_key)] = out[roleKeyOf(j.job_key)] || name;
+  }
+  return out;
+}
+
+/** The key the server knows an agent by, from GET /me/team (new or old), else the new key. */
+export function serverKeyFor(agent: AgentKey, list: Array<Pick<TeamEmployee, "employee_key">> | null | undefined): string {
+  const row = (list || []).find((e) => agentKeyOf(e.employee_key) === agent);
+  return row ? row.employee_key : agent;
+}
+
+export interface RoleCardView {
+  role: RoleDef | null;
+  key: string;
+  name: string;
+  line: string;
+  /** The server's job rows in this role (one after the rename; several while old keys remain). */
+  jobs: JobView[];
+  /** No job row yet: shown as coming soon, never hidden. */
+  soon: boolean;
+}
+
+/**
+ * The role cards for one agent page: every job the server sent for this agent,
+ * grouped by role in §2.1's order, then the roles with no job yet as coming
+ * soon. A job in a role §2.1 does not list keeps its own card (the server
+ * added a role this build does not know: shown, never dropped).
+ */
+export function roleCards(agent: AgentKey, jobs: JobView[]): RoleCardView[] {
+  const mine = jobs.filter((j) => agentOfJobView(j) === agent && !DELETED_JOBS.has(j.job_key));
+  const out: RoleCardView[] = [];
+  for (const def of ROLES.filter((r) => r.agent === agent)) {
+    const inRole = mine.filter((j) => roleKeyOf(j.job_key) === def.key);
+    const only = inRole.length === 1 ? inRole[0] : null;
+    out.push({
+      role: def,
+      key: def.key,
+      name: (only && roleName(only)) || def.name,
+      line: (only && (only.description_plain || "").trim()) || def.line,
+      jobs: inRole,
+      soon: inRole.length === 0,
+    });
+  }
+  for (const j of mine) {
+    if (ROLES.some((r) => r.key === roleKeyOf(j.job_key))) continue;
+    out.push({ role: null, key: j.job_key, name: roleName(j) || "A new role", line: (j.description_plain || "").trim(), jobs: [j], soon: false });
+  }
+  return out;
+}
+
+/** "Next run: every Monday morning" — the server's next run when it sends one, else when the role works. */
+export function nextRunWords(
+  job: Pick<JobView, "state" | "trigger_words" | "enabled"> & { next_run_at?: string | null },
+  now: number = Date.now(),
+): string | null {
+  if (job.state !== "live") return null;
+  if (job.enabled === false) return "Off: it does nothing until you switch it on.";
+  const at = job.next_run_at ? Date.parse(job.next_run_at) : NaN;
+  if (Number.isFinite(at) && at > now) {
+    const d = new Date(at);
+    return `Next run: ${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  }
+  const t = (job.trigger_words || "").trim();
+  return t ? `Next run: ${t.charAt(0).toLowerCase()}${t.slice(1)}` : null;
+}
 
 // ── wire shapes (platform-api routes/me/team.js, §C.1) ──────────────────────
 
@@ -77,7 +322,8 @@ export type ModeRule = "either" | "always_asks" | "none";
 export interface TeamLink { label: string; to: string }
 
 export interface TeamEmployee {
-  employee_key: EmployeeKey;
+  /** The agent's key as the server sends it (arion, or web before the rename). */
+  employee_key: string;
   display_name: string;
   job_line: string;
   product: string;
@@ -114,7 +360,8 @@ export interface JobGate { ok: boolean; decided: boolean; words?: string; link?:
 
 export interface JobView {
   job_key: string;
-  employee_key: EmployeeKey;
+  /** The agent the server files it under (new or old key). */
+  employee_key: string;
   display_name: string;
   description_plain: string;
   state: JobState;
@@ -143,6 +390,8 @@ export interface JobView {
    * server's own sentence; null when there is nothing wrong.
    */
   problem?: string | null;
+  /** When the role runs next, when the server says (the role's flow, phase B). */
+  next_run_at?: string | null;
 }
 
 export interface TeamJobChange { at: string; words: string; actor?: string | null }
@@ -150,24 +399,25 @@ export interface TeamJobChange { at: string; words: string; actor?: string | nul
 export const TEAM_PATHS = Object.freeze({
   list: "/me/team",
   employee: (k: string) => `/me/team/${encodeURIComponent(k)}`,
+  jobs: "/me/team/jobs",
   jobsOn: "/me/team/jobs?enabled=1",
   job: (jobKey: string) => `/me/team/jobs/${encodeURIComponent(jobKey)}`,
   changes: (jobKey: string) => `/me/team/jobs/${encodeURIComponent(jobKey)}/changes`,
 });
 
-// ── the employee page's tabs (?tab=) ────────────────────────────────────────
+// ── the agent page's tabs (?tab=) ───────────────────────────────────────────
 
-export type EmployeeTab = "today" | "needs-you" | "jobs" | "history" | "know";
-export const EMPLOYEE_TABS: ReadonlyArray<{ key: EmployeeTab; label: string }> = Object.freeze([
+export type AgentTab = "today" | "needs-you" | "history" | "know";
+export const AGENT_TABS: ReadonlyArray<{ key: AgentTab; label: string }> = Object.freeze([
   { key: "today", label: "Today" },
   { key: "needs-you", label: "Needs you" },
-  { key: "jobs", label: "Jobs" },
   { key: "history", label: "History" },
   { key: "know", label: "What I know" },
 ]);
 
-export function employeeTabFrom(v: string | null | undefined): EmployeeTab {
-  return EMPLOYEE_TABS.some((t) => t.key === v) ? (v as EmployeeTab) : "today";
+/** ?tab= → the tab. The old Jobs tab is the role cards now, which sit above every tab: it opens Today. */
+export function agentTabFrom(v: string | null | undefined): AgentTab {
+  return AGENT_TABS.some((t) => t.key === v) ? (v as AgentTab) : "today";
 }
 
 // ── dates, in the owner's words ─────────────────────────────────────────────
@@ -224,7 +474,7 @@ export interface JobRowState {
  * the doors on the Responder and Reviews pages can never disagree.
  *
  * Guards fail closed: a job that is planned, locked, has no switch of its own,
- * or belongs to an employee who is not on the team, gets no switch at all. The
+ * or belongs to an agent that is not on the team, gets no switch at all. The
  * mode control is offered ONLY for a job whose rule is "either": an
  * always-asks job never shows Automatic (mutation M19).
  */
@@ -314,9 +564,9 @@ export function jobWriteWords(
 
 /** ARION → Reviews' line about the review-reply job: true only while it is on. */
 export function reviewRepliesIntro(enabled: boolean | null | undefined): string {
-  if (enabled === true) return "Your web person writes a reply to each new review in your voice.";
-  if (enabled === false) return "Switch this on and your web person writes a reply to each new review in your voice.";
-  return "Your web person can write a reply to each new review in your voice.";
+  if (enabled === true) return "ARION writes a reply to each new review in your voice.";
+  if (enabled === false) return "Switch this on and ARION writes a reply to each new review in your voice.";
+  return "ARION can write a reply to each new review in your voice.";
 }
 
 export function enabledToast(name: string, enabled: boolean): string {
@@ -342,39 +592,74 @@ export function haltedLine(reason: string | null | undefined, atIso?: string | n
 }
 
 /**
- * Where this employee stands for this business, from GET /me/team (the only
- * answer that carries product_owned and on_team; GET /me/team/:key does not).
- *   not_owned    the business doesn't have the product: say so, with Plan & Pricing
- *   not_on_team  it has the product, but the employee was never added
- *   unknown      the list could not be read: say nothing either way (never deny on "we don't know")
- *   ok           on the team
+ * The plan answer about one agent: payload.agents[<agent>] (bought, allowed,
+ * needs; platform-api lib/agents.js), or, from a server without it, the
+ * catalog's features[agent_<key>] entry (allowed and needs only).
  */
-export type EmployeeStanding = "not_owned" | "not_on_team" | "unknown" | "ok";
-export function employeeStanding(
+export interface AgentAnswerLike { bought?: boolean | null; allowed: boolean | null; needs?: string | null }
+
+/**
+ * Where this agent stands for this business:
+ *   coming_soon  not released yet (STELLA): its roles show as coming soon
+ *   not_owned    the business doesn't have the product: say so, with Plan & Pricing
+ *   not_bought   it has the product, but the agent's switch-on (agent_<key>, scope §2.4) is not bought
+ *   needs_plan   switched on, but the product's plan is below what the agent needs (Pro)
+ *   not_on_team  the older hire record says it was never added (a server without the agents answer)
+ *   unknown      nothing could be read: say nothing either way (never deny on "we don't know")
+ *   ok           switched on
+ * product_owned and on_team come from GET /me/team (GET /me/team/:key carries
+ * neither); the switch-on comes from the plan answer.
+ */
+export type AgentStanding = "coming_soon" | "not_owned" | "not_bought" | "needs_plan" | "not_on_team" | "unknown" | "ok";
+export function agentStanding(
+  agent: AgentKey,
   row: Pick<TeamEmployee, "product_owned" | "on_team"> | null | undefined,
   jobs: Array<Pick<JobView, "hire_required" | "on_team">> = [],
-): EmployeeStanding {
-  if (!row) return "unknown";
-  if (row.product_owned === false) return "not_owned";
-  if (row.product_owned !== true) return "unknown";
+  answer?: AgentAnswerLike | null,
+): AgentStanding {
+  if (AGENT_COMING_SOON.has(agent)) return "coming_soon";
+  if (row && row.product_owned === false) return "not_owned";
+  if (answer) {
+    // A features entry carries no `bought`: its refusal reads as not bought.
+    const bought = answer.bought !== undefined ? answer.bought : answer.allowed === false ? false : null;
+    if (bought === false) return "not_bought";
+    if (bought === true) return answer.allowed === false ? "needs_plan" : "ok";
+  }
+  if (!row || row.product_owned !== true) return "unknown";
   if (row.on_team && row.on_team.yes === false && jobs.some((j) => j.hire_required && !j.on_team)) return "not_on_team";
   return "ok";
 }
 
-/** The employee's row on GET /me/team, merged onto the GET /me/team/:key answer. */
-export function withStanding(employee: TeamEmployee | null, list: TeamEmployee[] | null | undefined): TeamEmployee | null {
-  if (!employee) return null;
-  const row = (list || []).find((e) => e.employee_key === employee.employee_key);
-  return row ? { ...employee, product_owned: row.product_owned ?? null, on_team: row.on_team } : employee;
+/** Switched on, but the plan is below what the agent needs: its roles wait. */
+export function needsPlanWords(key: AgentKey, needs?: string | null): string {
+  const n = (needs || "").trim() || `${AGENT_NAME[key]} Pro`;
+  return `${agentName(key)} is switched on, but it needs ${n} to run. Its roles wait until then.`;
 }
 
-export function notOnTeamWords(key: EmployeeKey): string {
-  return `${YourEmployee(key)} isn't on your team yet. Ask your account contact to add them.`;
+/** The agent's row on GET /me/team (filed under its new or old key), or null. */
+export function agentRow(agent: AgentKey, list: TeamEmployee[] | null | undefined): TeamEmployee | null {
+  return (list || []).find((e) => agentKeyOf(e.employee_key) === agent) || null;
 }
 
-export function productNotOwnedWords(key: EmployeeKey): string {
-  const p = EMPLOYEE_PRODUCT[key].name;
-  return `${YourEmployee(key)} works on ${p}. Add ${p} to have them on your team.`;
+export function notOnTeamWords(key: AgentKey): string {
+  return `${agentName(key)} isn't switched on for your business yet. Ask your account contact to add it.`;
+}
+
+export function productNotOwnedWords(key: AgentKey): string {
+  const p = AGENT_NAME[key];
+  return `${p} works inside ${p}. Add ${p} to your plan, then switch the agent on.`;
+}
+
+/** The agent's switch-on is not bought: where to switch it on, and from which plan. */
+export function notBoughtWords(key: AgentKey, needs?: string | null): string {
+  const n = (needs || "").trim();
+  return n
+    ? `${agentName(key)} isn't switched on for your business. You can switch it on from ${n}, on Settings → Usage plan.`
+    : `${agentName(key)} isn't switched on for your business. Switch it on from Settings → Usage plan.`;
+}
+
+export function comingSoonWords(key: AgentKey): string {
+  return `${agentName(key)} is coming soon. Its roles are listed so you can see what it will do.`;
 }
 
 export const PLAN_PRICING_ROUTE = "/app/settings/plan-pricing";
@@ -476,7 +761,7 @@ export function briefCitedLine(c: BriefCited | null | undefined): { words: strin
   return { words: used.length ? `${head}: ${used.join(", ")}.` : `${head}.`, link: false };
 }
 
-/** Everything an employee's live jobs read, once each, with whether it is saved. */
+/** Everything an agent's live roles read, once each, with whether it is saved. */
 export function knowFields(jobs: Array<Pick<JobView, "state" | "playbook">>): Array<{ field: string; label: string; set: boolean }> {
   const seen = new Map<string, { field: string; label: string; set: boolean }>();
   for (const j of jobs) {
@@ -492,16 +777,27 @@ export function knowFields(jobs: Array<Pick<JobView, "state" | "playbook">>): Ar
 // ── the waiting items (each product's /agents/activity?waiting=1, §F.1) ─────
 
 export type NeedsSource = "arion" | "spark" | "oliver";
-export const SOURCE_EMPLOYEE: Readonly<Record<NeedsSource, EmployeeKey>> = Object.freeze({
-  arion: "web",
-  spark: "marketer",
-  oliver: "office",
+/** The agent a source's rows belong to when the row names no job. */
+export const SOURCE_AGENT: Readonly<Record<NeedsSource, AgentKey>> = Object.freeze({
+  arion: "arion",
+  spark: "spark",
+  oliver: "oliver",
 });
-export const EMPLOYEE_SOURCE: Readonly<Record<EmployeeKey, NeedsSource>> = Object.freeze({
-  web: "arion",
-  marketer: "spark",
-  office: "oliver",
+/**
+ * The products each agent page reads its runs and waiting items from. OLIVER's
+ * Virtual Assistant still answers inquiries through SPARK's Responder, so its
+ * page reads SPARK too and keeps only its own roles' rows. STELLA and ARGUS
+ * have no runs yet.
+ */
+export const AGENT_SOURCES: Readonly<Record<AgentKey, NeedsSource[]>> = Object.freeze({
+  arion: ["arion"],
+  spark: ["spark"],
+  oliver: ["oliver", "spark"],
+  stella: [],
+  argus: [],
 });
+/** The product names, for a source's failure line. */
+const SOURCE_NAME: Readonly<Record<NeedsSource, string>> = Object.freeze({ arion: "ARION", spark: "SPARK", oliver: "OLIVER" });
 
 /** The activity endpoint, per source, asking only for what a person can act on. */
 export const WAITING_PATHS: Readonly<Record<NeedsSource, string>> = Object.freeze({
@@ -531,15 +827,24 @@ export interface Decide { approve?: DecideApprove; skip?: DecideSkip; publish?: 
 /** One waiting item: the shared activity row plus what phase 1 adds (§F.1). */
 export type NeedsYouRow = AgentActivityRow & { source: NeedsSource };
 
-/** Which employee left this item: the row says, else the source it came from. */
-export function employeeOfRow(row: Pick<AgentActivityRow, "employee_key"> & { source?: NeedsSource }): EmployeeKey | null {
-  if (row.employee_key && (EMPLOYEE_KEYS as readonly string[]).includes(row.employee_key)) return row.employee_key as EmployeeKey;
-  return row.source ? SOURCE_EMPLOYEE[row.source] : null;
+/**
+ * Which agent left this item: its job's role first (the Responder's replies are
+ * OLIVER's Virtual Assistant's, though SPARK sends them), else the agent the
+ * row names, else the product agent's jobs, else the source it came from.
+ */
+export function agentOfRow(row: Pick<AgentActivityRow, "employee_key"> & { job_key?: string | null; agent?: string | null; source?: NeedsSource }): AgentKey | null {
+  const byJob = row.job_key ? agentOfJob(row.job_key) : null;
+  if (byJob) return byJob;
+  const named = agentKeyOf(row.employee_key);
+  if (named) return named;
+  const viaAgent = (AGENT_JOBS[row.agent || ""] || [])[0];
+  if (viaAgent) return agentOfJob(viaAgent);
+  return row.source ? SOURCE_AGENT[row.source] : null;
 }
 
 /** The failure line for one source: never a silent empty list (§F.4). */
 export function sourceFailedWords(source: NeedsSource): string {
-  return `We couldn't load what ${yourEmployee(SOURCE_EMPLOYEE[source])} left for you. Try again.`;
+  return `We couldn't load what's waiting from ${SOURCE_NAME[source]}. Try again.`;
 }
 
 /** The HTTP status inside whatever an api client threw, or null when it is not one. */
@@ -599,9 +904,9 @@ export function mergeNeedsYou(results: SourceResult[]): { rows: NeedsYouRow[]; f
   return { rows, failures };
 }
 
-/** "from your web person · Blog posts" */
-export function fromJobLine(row: Pick<AgentActivityRow, "employee_key" | "job_key" | "agent_label"> & { source?: NeedsSource }, jobName?: string | null): string {
-  const who = yourEmployee(employeeOfRow(row));
+/** "from ARION · Blog Posts" */
+export function fromJobLine(row: Pick<AgentActivityRow, "employee_key" | "job_key" | "agent_label"> & { agent?: string | null; source?: NeedsSource }, jobName?: string | null): string {
+  const who = agentName(agentOfRow(row));
   const what = (jobName || "").trim() || (row.agent_label || "").trim();
   return what ? `from ${who} · ${what}` : `from ${who}`;
 }
@@ -612,7 +917,7 @@ export function heldWordsOf(row: Pick<AgentActivityRow, "held_words" | "hold_not
 }
 
 export function skipPrompt(reason: "optional" | "required" | undefined): string {
-  return reason === "required" ? "Why? (needed)" : "Why? (optional — it helps your team learn)";
+  return reason === "required" ? "Why? (needed)" : "Why? (optional — it helps your agents learn)";
 }
 
 /** Approve is pressable: an "edits required" item only once a word has changed. */
@@ -728,21 +1033,32 @@ export function localToIso(value: string | null | undefined): string | null {
 
 export interface RunCall { source: NeedsSource; path: string; body: Record<string, unknown>; asksBrief: boolean }
 
-/** The route each job's Run it now calls — the runners' own, never a second start path. */
+/**
+ * The route each role's Run it now calls — the runners' own, never a second
+ * start path. Read by role, so an old job key and its new role key run the
+ * same way; the job key sent is the one the server named the row with.
+ * The old win-back job keeps its own route; Bulk Marketing writes a campaign
+ * from one line.
+ */
 export function runNowCall(jobKey: string, brief?: string | null): RunCall | null {
-  switch (jobKey) {
-    case "arion.blog_posts":
-    case "arion.social_posts":
+  if (jobKey === "spark.winback") {
+    return { source: "spark", path: "/api/v1/campaign-agent/run-winback", body: {}, asksBrief: false };
+  }
+  switch (roleKeyOf(jobKey)) {
+    case "arion.blog":
+    case "arion.social":
+      // The posts runner reads the job key it is given; the Google profile posts it absorbed have no runner yet.
+      if (jobKey === "arion.google_posts") return null;
       return { source: "arion", path: "/arion/agents/run", body: { job_key: jobKey }, asksBrief: false };
-    case "arion.review_replies":
+    case "arion.reviews":
       return { source: "arion", path: "/arion/review-replies/run", body: {}, asksBrief: false };
-    case "spark.winback":
-      return { source: "spark", path: "/api/v1/campaign-agent/run-winback", body: {}, asksBrief: false };
-    case "spark.campaign_from_brief":
+    case "spark.bulk":
+      if (jobKey === "spark.lead_digest") return null;
       return { source: "spark", path: "/api/v1/campaign-agent/draft", body: { brief: (brief || "").trim() }, asksBrief: true };
-    case "oliver.quote_payment_followups":
+    case "oliver.outreach":
+      if (jobKey === "oliver.review_asks") return null;
       return { source: "oliver", path: "/qtc-agent/run", body: {}, asksBrief: false };
-    case "oliver.crew_suggestions":
+    case "oliver.scheduling":
       return { source: "oliver", path: "/fieldops-agent/run", body: {}, asksBrief: false };
     default:
       return null;
@@ -755,7 +1071,7 @@ export const RUN_SPEND_LIMIT_WORDS = "Nothing ran: it has reached its spending l
 export const RUN_HALTED_WORDS = "Nothing ran: it has stopped itself. Press Start it again on its row first.";
 export const RUN_OFF_WORDS = "Nothing ran: that job is off. Switch it on first.";
 export const RUN_FAILED_WORDS = "It couldn't finish this time, so nothing new is waiting for you. Try again in a minute.";
-export const RUN_PAUSED_WORDS = "Nothing ran: your team's writing is paused for everyone just now. Try again later.";
+export const RUN_PAUSED_WORDS = "Nothing ran: your agents' writing is paused for everyone just now. Try again later.";
 export const RUN_NOT_OWNED_WORDS = "Nothing ran: your plan doesn't include this job.";
 export const RUN_PART_FAILED_WORDS = "Part of it didn't work this time (it couldn't read or answer some of your reviews). Try again in a minute.";
 export const RUN_NO_CREDITS_WORDS = "It ran out of credits before it finished.";
@@ -808,9 +1124,9 @@ function didWords(posted: number, waiting: number): string {
  * alert: a run that was stopped by its spending limit, blocked by a missing
  * answer, switched off, halted or failed is NEVER said in green
  * (never catch-swallow-report-success). Reads each runner's committed shape:
- *   · one run   (OLIVER Quote-to-Cash / Field Ops, the marketer's runs):
+ *   · one run   (OLIVER Quote-to-Cash / Field Ops, SPARK's runs):
  *               { status, outcome, drafted | suggestions, words? }
- *   · a tick    (the web person's posts):   { disabled?, jobStateUnreadable?, productOff, results: [...] }
+ *   · a tick    (ARION's posts):           { disabled?, jobStateUnreadable?, productOff, results: [...] }
  *   · a tick    (review replies):           { drafted, held, posted, failed, errors: [...], runs: [...] }
  * A count it did not send is unknown, never 0.
  */
@@ -834,7 +1150,7 @@ export function runResult(out: unknown): { ok: boolean; words: string } {
     let waiting = 0;
     let known = false;
     if (Array.isArray(d.results)) {
-      // The web person's posts: drafted includes the ones that went out by themselves.
+      // ARION's posts: drafted includes the ones that went out by themselves.
       for (const e of entries) {
         if (runFailure(e)) continue;
         const dr = num(e.drafted);
@@ -935,7 +1251,7 @@ export function canRunNow(p: {
 
 // ── which agent of each product belongs to which job (rows with no job_key) ─
 
-/** The product's own agent key → the job keys it runs. A row that names its job_key wins. */
+/** The product's own agent key → the job keys it runs (old keys; read through roleKeyOf). A row that names its job_key wins. */
 export const AGENT_JOBS: Readonly<Record<string, string[]>> = Object.freeze({
   content: ["arion.blog_posts", "arion.social_posts"],
   review_replies: ["arion.review_replies"],
@@ -945,43 +1261,83 @@ export const AGENT_JOBS: Readonly<Record<string, string[]>> = Object.freeze({
   fieldops: ["oliver.crew_suggestions"],
 });
 
-/** Is this run (or row) one of this employee's? The founder's oversight runs are nobody's job. */
-export function belongsTo(row: { job_key?: string | null; agent?: string | null; employee_key?: string | null }, jobKeys: string[]): boolean {
-  if (row.job_key) return jobKeys.includes(row.job_key);
-  const keys = AGENT_JOBS[row.agent || ""] || [];
-  return keys.some((k) => jobKeys.includes(k));
+/** The job keys on this page that name the same role as one of these keys. */
+function matchingKeys(keys: string[], jobKeys: string[]): string[] {
+  return jobKeys.filter((j) => keys.some((k) => sameRole(k, j)));
 }
 
-/** The latest run per job: "Last did …" only when a run exists. */
+/**
+ * Is this run (or row) one of these roles'? Matched by role, so a run stamped
+ * with an old job key belongs to the role that absorbed it. The founder's
+ * oversight runs are nobody's job.
+ */
+export function belongsTo(row: { job_key?: string | null; agent?: string | null; employee_key?: string | null }, jobKeys: string[]): boolean {
+  if (row.job_key) return matchingKeys([row.job_key], jobKeys).length > 0;
+  return matchingKeys(AGENT_JOBS[row.agent || ""] || [], jobKeys).length > 0;
+}
+
+/** The latest run per job on this page: "Last did …" only when a run exists. */
 export function lastRunByJob(runs: Array<Pick<AgentRunRow, "started_at" | "agent"> & { job_key?: string | null }>, jobKeys: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const r of runs) {
-    const keys = r.job_key ? [r.job_key] : (AGENT_JOBS[r.agent || ""] || []);
+    if (!r.started_at) continue;
+    const keys = matchingKeys(r.job_key ? [r.job_key] : (AGENT_JOBS[r.agent || ""] || []), jobKeys);
     for (const k of keys) {
-      if (!jobKeys.includes(k) || !r.started_at) continue;
       if (!out[k] || Date.parse(r.started_at) > Date.parse(out[k])) out[k] = r.started_at;
     }
   }
   return out;
 }
 
-/** Waiting items per job, for "{n} need you" on each job row. */
+/** Waiting items per job on this page, for "{n} need you" on each role card. */
 export function waitingByJob(rows: Array<{ job_key?: string | null; agent?: string | null }>, jobKeys: string[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const r of rows) {
-    const keys = r.job_key ? [r.job_key] : (AGENT_JOBS[r.agent || ""] || []).slice(0, 1);
-    for (const k of keys) if (jobKeys.includes(k)) out[k] = (out[k] || 0) + 1;
+    const keys = matchingKeys(r.job_key ? [r.job_key] : (AGENT_JOBS[r.agent || ""] || []).slice(0, 1), jobKeys).slice(0, 1);
+    for (const k of keys) out[k] = (out[k] || 0) + 1;
   }
   return out;
 }
 
-/** Today → "What I did": the last 7 days of runs, one plain line each, newest first. */
-export function whatIDid(runs: Array<Pick<AgentRunRow, "run_id" | "started_at" | "outcome_label" | "agent_label">>, now: number = Date.now()): Array<{ id: string; at: string; words: string }> {
+/**
+ * Today → "What I did": the last 7 days of runs, one plain line each, newest
+ * first. Given the page's role names (jobNameMap), each line starts with the
+ * role that ran: "Blog Posts: wrote 2 drafts for you".
+ */
+export function whatIDid(
+  runs: Array<Pick<AgentRunRow, "run_id" | "started_at" | "outcome_label" | "agent_label"> & { agent?: string | null; job_key?: string | null }>,
+  now: number = Date.now(),
+  names: Record<string, string> = {},
+): Array<{ id: string; at: string; words: string }> {
   const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const roleOf = (r: { agent?: string | null; job_key?: string | null }): string | null => {
+    const key = r.job_key || (AGENT_JOBS[r.agent || ""] || [])[0];
+    return key ? names[key] || names[roleKeyOf(key)] || null : null;
+  };
   return runs
     .filter((r) => r.started_at && Date.parse(r.started_at) >= weekAgo)
     .sort((a, b) => Date.parse(b.started_at || "") - Date.parse(a.started_at || ""))
-    .map((r) => ({ id: r.run_id, at: r.started_at as string, words: (r.outcome_label || "").trim() || "Had a look." }));
+    .map((r) => {
+      const said = (r.outcome_label || "").trim() || "Had a look.";
+      const role = roleOf(r);
+      return { id: r.run_id, at: r.started_at as string, words: role ? `${role}: ${said.charAt(0).toLowerCase()}${said.slice(1)}` : said };
+    });
+}
+
+/** Which product's runner does a job's work, and its agent key there (the halted line and Run it now read that product). */
+export const RUNNER_SOURCE: Readonly<Record<string, NeedsSource>> = Object.freeze({
+  content: "arion",
+  review_replies: "arion",
+  campaign: "spark",
+  responder: "spark",
+  qtc: "oliver",
+  fieldops: "oliver",
+});
+export function runnerOfJob(jobKey: string): { agentKey: string; source: NeedsSource } | null {
+  for (const [agentKey, keys] of Object.entries(AGENT_JOBS)) {
+    if (keys.some((k) => sameRole(k, jobKey)) && RUNNER_SOURCE[agentKey]) return { agentKey, source: RUNNER_SOURCE[agentKey] };
+  }
+  return null;
 }
 
 // ── job settings ("How much") ───────────────────────────────────────────────
@@ -1055,7 +1411,7 @@ export function varLimitWords(def: VarDef): string | null {
 
 export const UNREACHABLE_WORDS = "We couldn't reach the server, so nothing changed. Check your connection and try again.";
 export const UNDECIDED_WORDS = "We couldn't check just now, so nothing changed. Try again in a minute.";
-export const NOT_ADMIN_WORDS = "Only the business owner or an admin can change what your team does.";
+export const NOT_ADMIN_WORDS = "Only the business owner or an admin can change what your agents do.";
 export const NOTHING_CHANGED_WORDS = "That didn't go through, so nothing changed. Try again in a minute.";
 
 /**
@@ -1095,13 +1451,15 @@ export function teamRefusal(err: unknown): string {
 
 // ── ARGUS → Workflows: a job row ────────────────────────────────────────────
 
-/** "Made by: your web person" */
-export function madeByWords(key: EmployeeKey | null | undefined): string {
-  return `Made by: ${yourEmployee(key)}`;
+/** "Made by: ARION, Social Media" — the agent, and the role when there is one. */
+export function madeByWords(job: Pick<JobView, "job_key" | "employee_key" | "display_name">): string {
+  const agent = agentOfJobView(job);
+  const role = roleName(job);
+  return role ? `Made by: ${agentName(agent)}, ${role}` : `Made by: ${agentName(agent)}`;
 }
 
 /**
- * A READ that failed (the employee's jobs, the switched-on jobs). Unlike a
+ * A READ that failed (the agent's roles, the switched-on roles). Unlike a
  * refused write it changed nothing, so it never says "nothing changed": the
  * server's sentence when it sent one, else what happened and what to do.
  */
@@ -1112,23 +1470,22 @@ export function teamLoadWords(err: unknown): string {
   for (const v of [body?.words, body?.message]) {
     if (typeof v === "string" && /\s/.test(v.trim()) && !/tenant|\bjson\b|playbook/i.test(v)) return v.trim();
   }
-  if (status === 403) return "Only people on this business's account can see its team.";
+  if (status === 403) return "Only people on this business's account can see its agents.";
   return "Try again in a minute.";
 }
 
 /**
- * The page's line when the employee's jobs could not be read: the server's own
+ * The page's line when the agent's roles could not be read: the server's own
  * sentence when it sent one (it already says what happened), otherwise what
  * could not be loaded and what to do. Never the two run together.
  */
-export function employeeLoadWords(key: EmployeeKey, err: unknown): string {
+export function agentLoadWords(key: AgentKey, err: unknown): string {
   const w = teamLoadWords(err);
   const generic = w === "Try again in a minute." || w.startsWith("We couldn't reach the server");
-  return generic ? `We couldn't load ${yourEmployee(key)}'s jobs. ${w}` : w;
+  return generic ? `We couldn't load ${agentName(key)}'s roles. ${w}` : w;
 }
 
-/** The jobs each employee's product runs today, for reading its runs and waiting items when its job list could not be read. */
-export function knownJobKeys(key: EmployeeKey): string[] {
-  const prefix = `${EMPLOYEE_PRODUCT[key].key}.`;
-  return [...new Set(Object.values(AGENT_JOBS).flat())].filter((k) => k.startsWith(prefix));
+/** The jobs each agent's roles run today, for reading its runs and waiting items when its role list could not be read. */
+export function knownJobKeys(key: AgentKey): string[] {
+  return [...new Set(Object.values(AGENT_JOBS).flat())].filter((k) => agentOfJob(k) === key);
 }

@@ -52,9 +52,9 @@ export const AUTOMATION_KNOBS: AutomationKnob[] = [
   { key: "arion_website_updates", product: "arion", label: "Website updates", what: "WordPress, plugin and theme updates waiting for your website.", route: "/app/services/arion_website_updates", feature_key: "arion_website_updates" },
   { key: "stella_report_scheduled", product: "stella", label: "Scheduled reports", what: "Reports that run and email themselves on a schedule.", route: "/app/services/stella_report_scheduled", feature_key: "stella_report_scheduled" },
   { key: "stella_db_compliance", product: "stella", label: "Compliance reminders", what: "Renewal and filing reminders, on a calendar.", route: "/app/services/stella_db_compliance", feature_key: "stella_db_compliance" },
-  { key: "argus_team_web", product: "argus", label: "Your web person's jobs", what: "Which posts and review answers it writes, and whether each waits for you.", route: "/app/services/argus_team_web", feature_key: "argus_team_web" },
-  { key: "argus_team_marketer", product: "argus", label: "Your marketer's jobs", what: "Which inquiries it answers and campaigns it writes, and whether each waits for you.", route: "/app/services/argus_team_marketer", feature_key: "argus_team_marketer" },
-  { key: "argus_team_office", product: "argus", label: "Your office administrator's jobs", what: "Which quotes and invoices it chases, and whether each waits for you.", route: "/app/services/argus_team_office", feature_key: "argus_team_office" },
+  { key: "argus_agent_arion", product: "argus", label: "ARION's roles", what: "Which posts, search fixes and review replies it writes, and whether each asks you first.", route: "/app/services/argus_agent_arion", feature_key: "argus_agent_arion" },
+  { key: "argus_agent_spark", product: "argus", label: "SPARK's roles", what: "Which campaigns it writes and sends, and whether each asks you first.", route: "/app/services/argus_agent_spark", feature_key: "argus_agent_spark" },
+  { key: "argus_agent_oliver", product: "argus", label: "OLIVER's roles", what: "Which inquiries it answers, which quotes and invoices it follows up, and whether each asks you first.", route: "/app/services/argus_agent_oliver", feature_key: "argus_agent_oliver" },
 ];
 
 /** The plan answer as far as this list reads it (hooks/useFeatureGate). */

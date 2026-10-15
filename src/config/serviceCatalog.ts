@@ -110,11 +110,15 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // 2026-06-22: canonical service key renamed to `argus_cross_platform`.
   // Legacy `argus_cross_channel` retained as a back-compat alias below.
   { key: 'argus_cross_platform', displayName: 'IA Insights — Intelligence', section: 'ARGUS', route: '/app/services/argus_cross_platform', description: 'Six ARGUS Intelligence reports — Acquisition Performance, Marketing Effectiveness, Reputation Impact, Channel Performance, Customer Lifetime Value, Business Health Trajectory.' },
-  // ARGUS → Your team (2026-10-08, contract ARGUS employees phase 1 §F.2) — one
-  // page per employee. Replaced the three per-product Agents rows.
-  { key: 'argus_team_web', displayName: 'The web person', section: 'ARGUS', route: '/app/services/argus_team_web', description: 'Writes your blog and social posts and answers your Google reviews: what it did, what needs you, and its jobs.' },
-  { key: 'argus_team_marketer', displayName: 'The marketer', section: 'ARGUS', route: '/app/services/argus_team_marketer', description: 'Answers every new inquiry, brings quiet customers back, and writes the campaigns you ask for.' },
-  { key: 'argus_team_office', displayName: 'The office administrator', section: 'ARGUS', route: '/app/services/argus_team_office', description: 'Chases quotes and unpaid invoices, suggests who takes each job, and asks for reviews.' },
+  // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5) — the
+  // Overview and one page per agent. Replaced the three employee rows
+  // (argus_team_web / _marketer / _office, deleted; their links redirect).
+  { key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and the credits it used.' },
+  { key: 'argus_agent_arion', displayName: 'ARION', section: 'ARGUS', route: '/app/services/argus_agent_arion', description: 'Your digital presence: SEO, social posts, blog posts and review replies.' },
+  { key: 'argus_agent_spark', displayName: 'SPARK', section: 'ARGUS', route: '/app/services/argus_agent_spark', description: 'Your marketing: email and text campaigns, boosted posts, ads and promotions.' },
+  { key: 'argus_agent_oliver', displayName: 'OLIVER', section: 'ARGUS', route: '/app/services/argus_agent_oliver', description: 'Your office: new inquiries, follow-ups on quotes and invoices, reviews after a job, and who takes each job.' },
+  { key: 'argus_agent_stella', displayName: 'STELLA', section: 'ARGUS', route: '/app/services/argus_agent_stella', description: 'Coming soon: your books and your records.' },
+  { key: 'argus_agent_argus', displayName: 'ARGUS', section: 'ARGUS', route: '/app/services/argus_agent_argus', description: 'Research: answers from your own data and the web, with sources.' },
   { key: 'argus_workflows', displayName: 'ARGUS — Workflows', section: 'ARGUS', route: '/app/services/argus_workflows', description: 'Every process that runs for your business in one list: what starts it, whether it runs automatically or waits for you, and what it did.' },
   { key: 'argus_automations', displayName: 'ARGUS — Automations', section: 'ARGUS', route: '/app/services/argus_automations', description: 'Every setting that makes something happen on its own, one on each feature, grouped by product, with a link to where it is set.' },
   { key: 'argus_cross_channel', displayName: 'IA Insights — Intelligence', section: 'ARGUS', route: '/app/services/argus_cross_channel', description: 'Legacy alias — see argus_cross_platform.' },
@@ -434,7 +438,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"
   // placeholder (ServiceRouter redirects that old key here). Settings nav only.
-  { key: 'argus_settings', displayName: 'ARGUS settings', section: 'ARGUS', route: '/app/services/argus_settings', description: 'Where you set up your team, the workflows that run for your business, and your ARGUS data plan.' },
+  { key: 'argus_settings', displayName: 'ARGUS settings', section: 'ARGUS', route: '/app/services/argus_settings', description: 'Where you set up your agents, the workflows that run for your business, and your usage plan.' },
   { key: 'spark_config_backup', displayName: 'Configuration Backup', section: 'LUMEN', route: '/app/services/spark_config_backup', description: 'Export and import the tenant SPARK configuration (dashboards, reports, fields, rules, templates).' },
   // ── FORGE › HESTIA — non-profit case management (MS Moments is tenant #1) ──
   // Gated on the per-software key `forge_hestia`, not the `forge` line key.

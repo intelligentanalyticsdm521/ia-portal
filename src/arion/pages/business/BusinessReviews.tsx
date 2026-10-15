@@ -9,19 +9,19 @@ import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { useJobWriter, useTeamJob } from '../../../hooks/useTeam';
 import { JobControls } from '../../../components/argus/team/JobRow';
-import { employeeRoute, jobRowState, reviewRepliesIntro, shownMode } from '../../../lib/team';
+import { agentRoute, jobRowState, reviewRepliesIntro, shownMode } from '../../../lib/team';
 
-// Google review replies — your web person's job, switched where the reviews are
+// Google review replies — ARION's Reviews role, switched where the reviews are
 // (contract ARGUS employees phase 1 §F.5, §G). The old auto-reply card posted
 // with no approval step and silently skipped 1-3 star reviews; that switch is
 // gone (its routes are deleted). This card is the job's own On switch,
-// Automatic / Send me first, and the one limit it has — "Answer 4 (or 5) stars
-// and up by itself" — all writing PUT /me/team/jobs/arion.review_replies, the
-// same row ARGUS → Your team → The web person writes. A review of 3 stars or
+// Automatic / Ask me first, and the one limit it has — "Answer 4 (or 5) stars
+// and up by itself" — all writing PUT /me/team/jobs/:key (the role's row), the
+// same row ARGUS → Agents → ARION writes. A review of 3 stars or
 // fewer always waits for you, whatever the mode; the replies that wait are in
 // Needs you.
 function ReviewRepliesCard() {
-  const reply = useTeamJob('web', 'arion.review_replies');
+  const reply = useTeamJob('arion', 'arion.reviews');
   const writer = useJobWriter();
   const [notice, setNotice] = React.useState<string | null>(null);
   const [refusal, setRefusal] = React.useState<string | null>(null);
@@ -41,7 +41,7 @@ function ReviewRepliesCard() {
     <Card title="Google review replies">
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
         {reviewRepliesIntro(job ? job.enabled : null)}{' '}
-        <Link to={employeeRoute('web', 'needs-you')} style={{ textDecoration: 'underline' }}>See the replies waiting for you</Link>
+        <Link to={agentRoute('arion', 'needs-you')} style={{ textDecoration: 'underline' }}>See the replies waiting for you</Link>
       </div>
       {!job && !reply.error && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading…</div>}
       {reply.error && <div role="alert" style={{ fontSize: 12, color: '#B71C1C' }}>{reply.error}</div>}
@@ -137,7 +137,7 @@ export function BusinessReviews() {
       setReply(r.reviewId, { text: res.draft || '', drafting: false });
     } catch (e: any) {
       const insufficient = e?.status === 402 || /insufficient/i.test(e?.message || '');
-      setReply(r.reviewId, { drafting: false, draftErr: insufficient ? 'Not enough AI credits — top up in the Data Plan.' : (e?.message || 'Draft failed') });
+      setReply(r.reviewId, { drafting: false, draftErr: insufficient ? 'Not enough credits — top up on Settings → Usage plan.' : (e?.message || 'Draft failed') });
     }
   };
 

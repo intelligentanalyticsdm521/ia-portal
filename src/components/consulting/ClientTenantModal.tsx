@@ -39,7 +39,7 @@ import {
 } from "../../pages/settings/SettingsRoutes";
 import { BrandIdentityPage } from "../../pages/settings/BrandIdentityPage";
 import { SenderDomainPage } from "../../pages/settings/SenderDomainPage";
-import { ArgusDataPlanPage } from "../../pages/settings/ArgusDataPlanPage";
+import { UsagePlanPage } from "../../pages/settings/UsagePlanPage";
 import { ArgusMarginPage } from "../../pages/admin/ArgusMarginPage";
 import { PlatformAdminPage } from "../../pages/PlatformAdminPage";
 import { ArionOnboardExistingPage } from "../../pages/admin/ArionOnboardExistingPage";
@@ -180,7 +180,8 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
                   <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
                   <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
-                  <Route path="settings/argus-data-plan" element={<ArgusDataPlanPage />} />
+                  <Route path="settings/usage-plan" element={<UsagePlanPage />} />
+                  <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />
                   <Route path="admin/argus-margin" element={<ArgusMarginPage />} />
                   <Route path="admin" element={<PlatformAdminPage />} />
                   <Route path="admin/onboard-arion-existing" element={<ArionOnboardExistingPage />} />
