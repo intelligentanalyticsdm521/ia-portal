@@ -33,6 +33,8 @@ export interface FormField {
   type: FieldType;
   options?: Array<{ value: string; label: string }>;
   required?: boolean;
+  /** Shown only while another field holds this value ({ field: "free_text" }); required only while shown. */
+  when?: Record<string, string>;
 }
 
 export interface CatalogStep {
@@ -156,7 +158,12 @@ export function parseForm(formJson: unknown): FormField[] {
           return { value: String(x), label: valueWords(String(x)) };
         })
       : undefined;
-    out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(o.required ? { required: true } : {}) });
+    const when = o.when && typeof o.when === "object" && !Array.isArray(o.when)
+      ? Object.fromEntries(Object.entries(o.when as Record<string, unknown>).map(([k, v]) => [k, String(v)]))
+      : null;
+    // required_when_shown (LUMEN's chat steps): required, and missingRequired only counts shown fields.
+    const required = !!o.required || (!!when && !!o.required_when_shown);
+    out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(required ? { required: true } : {}), ...(when ? { when } : {}) });
   }
   return out;
 }
@@ -300,6 +307,9 @@ export function fromFormValue(f: FormField, s: string): unknown {
  * shows.
  */
 export function visibleFields(form: FormField[], config: Record<string, unknown>): FormField[] {
+  // A field that says when it shows (the catalog's `when`) follows that; the
+  // rule/event list below is for catalog rows that do not say.
+  form = form.filter((f) => !f.when || Object.entries(f.when).every(([k, v]) => String(config[k] ?? "") === v));
   const rule = String(config.rule ?? config.event ?? "");
   const hasChooser = form.some((f) => f.key === "rule" || f.key === "event");
   if (!hasChooser) return form;
@@ -308,7 +318,7 @@ export function visibleFields(form: FormField[], config: Record<string, unknown>
     list_id: ["on_list", "list_added"],
     tag: ["has_tag", "tag_added"],
   };
-  return form.filter((f) => !needs[f.key] || needs[f.key].includes(rule));
+  return form.filter((f) => !!f.when || !needs[f.key] || needs[f.key].includes(rule));
 }
 
 /** Required fields (of those shown) that are empty: the form says so before the server does. */

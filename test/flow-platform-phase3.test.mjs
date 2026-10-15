@@ -294,7 +294,7 @@ describe("(b) the website chat in the one builder, through the as-flow route", (
     assert.equal(bare.catalog[0], CHAT_CONNECTOR);
     assert.equal(bare.playbook_id, "pb2");
     assert.equal(bare.live, false);
-    assert.deepEqual(CHAT_CONNECTOR.steps.map((s) => s.step_key.split(".")[1]), ["chat_message", "say", "ask", "choose", "run_tool", "handoff", "end"]);
+    assert.deepEqual(CHAT_CONNECTOR.steps.map((s) => s.step_key.split(".")[1]), ["chat_message", "say", "ask", "choose", "run_tool", "do", "handoff", "end", "rule"], "LUMEN's CHAT_CATALOG, step for step (test/chat-flow-contract.test.mjs)");
   });
 
   test("Offer buttons: its answers are its own; a renamed button keeps where it goes (M3)", () => {

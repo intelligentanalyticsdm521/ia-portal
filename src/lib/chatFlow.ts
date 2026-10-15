@@ -6,20 +6,23 @@
 // but its DEFINITION is drawn and edited in the same builder as every flow.
 // LUMEN answers the playbook tree as a flow definition (phase 3):
 //
+// LUMEN src/routes/chatWorkflows.js (f50ddde) with services/chatWorkflows/asFlow.js:
 //   GET /api/v1/chat-workflows/:id/as-flow
-//     -> { data: { playbook_id, name, status, definition, catalog? } }
+//     -> { data: { playbook_id, name, status, version, definition, catalog } }
 //        definition = the one definition shape (lib/flowDefinition.ts) with a
-//        "chat" connector: starts chat_message; steps say / ask / choose /
-//        run_tool / handoff. A "choose" is a split whose outcomes are its
-//        buttons: node.outcomes = { "<button label>": "<node id>" | null }.
-//   PUT /api/v1/chat-workflows/:id/as-flow { definition, name? }
-//     -> the same answer, or a refusal whose body lists { errors: [{ node_id,
-//        message }] } (the playbook's own validation stays the server's).
+//        "chat" connector: start chat.chat_message; entry "rules.opening" (the
+//        opening question, a chat.choose); steps say / ask / choose / run_tool
+//        / do / handoff / end / rule. A "choose" is a split whose outcomes are
+//        its buttons: node.outcomes = { "<button label>": "<node id>" | null },
+//        with config.links for a button that opens a web address.
+//   PUT /api/v1/chat-workflows/:id/as-flow { definition, name? }   (admins)
+//     -> the same answer, or 422 { error: "not_valid", message, errors:
+//        [{ node_id, message }] } (the playbook's own validator decides).
 //
-// The steps' list comes in the answer's `catalog` (or `connectors`). When the
-// answer carries none, CHAT_CONNECTOR below stands in: the chat runner's fixed
-// step kinds, which no plan unlocks one by one (the website chat card itself
-// is shown only to a business whose plan has chat workflows).
+// The steps' list comes in the answer's `catalog`. When the answer carries
+// none, CHAT_CONNECTOR below stands in: a copy of LUMEN's CHAT_CATALOG, which
+// no plan unlocks one by one (the website chat card itself is shown only to a
+// business whose plan has chat workflows).
 import {
   emptyDefinition, missingRequired, nodeExits, normalizeCatalog, parseDefinition, reachableIds,
   type CatalogConnector, type CatalogStep, type FlowDefinition, type ValidateResult,
@@ -30,22 +33,76 @@ const enc = (s: string) => encodeURIComponent(s);
 /** The as-flow route (read and write) for one chat workflow. */
 export const CHAT_AS_FLOW = (playbookId: string) => `/api/v1/chat-workflows/${enc(playbookId)}/as-flow`;
 
-/** The chat runner's step kinds, used only when the answer brings no list of its own. */
+/** What an Ask step can ask for: LUMEN services/chatWorkflows/asFlow.js FIELD_OPTIONS, the same values in the same order. */
+const CHAT_ASK_FIELDS = [
+  { value: "name", label: "Their name" },
+  { value: "business", label: "Their business name" },
+  { value: "website", label: "Their website" },
+  { value: "email", label: "Their email" },
+  { value: "phone", label: "Their phone number" },
+  { value: "note", label: "What they need" },
+  { value: "free_text", label: "An answer in their own words" },
+];
+
+/** What a Do something step does: LUMEN asFlow.js DO_KINDS, the same values in the same order. */
+const CHAT_DO_KINDS = [
+  { value: "create_lead", label: "Save them as a lead" },
+  { value: "alert_owner", label: "Tell you" },
+  { value: "email_visitor", label: "Email the visitor what they asked for" },
+  { value: "enrol_journey", label: "Start a journey for them" },
+  { value: "call_now", label: "Offer a call now" },
+];
+
+const chatStep = (key: string, kind: CatalogStep["kind"], display_name: string, description: string, form: CatalogStep["form"] = []): CatalogStep => ({
+  step_key: `chat.${key}`, connector_key: "chat", kind, display_name, description, form, outcomes: [], feature_key: null, allowed: true, needs: null,
+});
+
+/**
+ * The chat's steps when the answer brings no list of its own. A copy of LUMEN
+ * services/chatWorkflows/asFlow.js CHAT_CATALOG, step for step (keys, kinds,
+ * fields, required), so a step the builder adds is one LUMEN's toPlaybook can
+ * turn back; test/chat-flow-contract.test.mjs pins the two sides.
+ *   rules.opening is the opening question (a chat.choose whose buttons are the
+ *   services); chat.rule is a built-in answer (price, complaint) a button can
+ *   point at, edited with the chat's rules.
+ */
 export const CHAT_CONNECTOR: CatalogConnector = {
   connector_key: "chat",
   product_key: "spark",
   display_name: "Website chat",
   sort: 5,
   steps: [
-    { step_key: "chat.chat_message", connector_key: "chat", kind: "start", display_name: "A visitor writes in the chat", description: "Starts when someone opens your website chat and writes.", form: [], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.say", connector_key: "chat", kind: "action", display_name: "ARGUS says", description: "A message the visitor reads.", form: [{ key: "text", label: "What ARGUS says", type: "textarea", required: true }], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.ask", connector_key: "chat", kind: "action", display_name: "Ask the visitor", description: "Asks for their name, email, phone or what they need, and keeps the answer.", form: [{ key: "prompt", label: "The question", type: "text", required: true }, { key: "field", label: "What it asks for", type: "select", options: [{ value: "name", label: "Their name" }, { value: "email", label: "Their email" }, { value: "phone", label: "Their phone" }, { value: "address", label: "Their address" }, { value: "details", label: "What they need" }] }], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.choose", connector_key: "chat", kind: "split", display_name: "Offer buttons", description: "The visitor picks one button; each button goes its own way.", form: [{ key: "text", label: "What ARGUS says above the buttons", type: "text" }], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.run_tool", connector_key: "chat", kind: "action", display_name: "Run one of your tools", description: "Calls one of your own tools with what the visitor said and waits for its answer.", form: [{ key: "tool_id", label: "Tool", type: "tool", required: true }], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.handoff", connector_key: "chat", kind: "action", display_name: "Hand it to you", description: "Tells the visitor someone will reply and puts it in Needs you.", form: [{ key: "text", label: "What ARGUS tells the visitor", type: "text" }], outcomes: [], feature_key: null, allowed: true, needs: null },
-    { step_key: "chat.end", connector_key: "chat", kind: "end", display_name: "End", description: "ARGUS offers the opening buttons again.", form: [], outcomes: [], feature_key: null, allowed: true, needs: null },
+    chatStep("chat_message", "start", "A visitor writes in the chat", "Starts when someone opens your website chat and writes."),
+    chatStep("say", "action", "ARGUS says", "A message the visitor reads.", [{ key: "text", label: "What ARGUS says", type: "textarea", required: true }]),
+    chatStep("ask", "action", "Ask the visitor", "Asks for one thing and keeps the answer.", [
+      { key: "prompt", label: "The question", type: "text", required: true },
+      { key: "field", label: "What it asks for", type: "select", required: true, options: CHAT_ASK_FIELDS },
+      { key: "key", label: "A name for the answer", type: "text", when: { field: "free_text" }, required: true },
+    ]),
+    chatStep("choose", "split", "Offer buttons", "The visitor picks one button; each button goes its own way.", [{ key: "text", label: "What ARGUS says above the buttons", type: "text", required: true }]),
+    chatStep("run_tool", "action", "Run one of your tools", "Calls one of your own tools with what the visitor said and waits for its answer.", [{ key: "tool_id", label: "Tool", type: "tool", required: true }]),
+    chatStep("do", "action", "Do something for them", "Saves them as a lead, tells you, emails them, starts a journey or offers a call.", [{ key: "kind", label: "What to do", type: "select", required: true, options: CHAT_DO_KINDS }]),
+    chatStep("handoff", "action", "Hand it to you", "Tells the visitor someone will reply and puts it in Needs you.", [{ key: "text", label: "What ARGUS tells the visitor", type: "text", required: true }]),
+    chatStep("end", "end", "End", "ARGUS offers the opening buttons again.", [{ key: "text", label: "What ARGUS says last (optional)", type: "text" }]),
+    chatStep("rule", "end", "A built-in answer", "The chat's own answer to a price question or a complaint (set under the chat's rules)."),
   ],
 };
+
+/** The opening question's step id in every chat (LUMEN asFlow.js OPENING_ID). */
+export const CHAT_OPENING_ID = "rules.opening";
+
+/**
+ * Steps the palette never offers. A built-in answer (chat.rule) is drawn so a
+ * button can point at it, but it is the chat's own price or complaint answer,
+ * edited with the chat's rules: LUMEN's toPlaybook turns back only the ones it
+ * drew (ids rules.price, rules.hold) and refuses a new one.
+ */
+const NOT_ADDABLE = new Set(["chat.rule"]);
+
+/** True when the palette may offer this step (every step but a start and a built-in answer). */
+export function isAddable(step: Pick<CatalogStep, "step_key" | "kind">): boolean {
+  return step.kind !== "start" && !NOT_ADDABLE.has(step.step_key);
+}
 
 export interface ChatFlow {
   playbook_id: string;
