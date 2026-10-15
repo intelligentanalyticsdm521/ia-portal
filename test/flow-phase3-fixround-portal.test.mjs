@@ -18,6 +18,7 @@
 //   A2 refusedNotice says nothing                                 -> "left-out steps and a person not added" RED
 //   A5 acceptNotice drops LUMEN's enroll_error                    -> "left-out steps and a person not added" RED
 //   A3 sequenceChoices offers paused journeys                     -> "only switched-on journeys" RED
+//   A6 sequenceChoices compares ids by their letters' case        -> "a GUID in capitals" RED
 //   A4 the panel opens no builder (opened never set)              -> "the panel opens the journey" RED
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 import { ACCEPT_QUESTION, acceptAnswer, acceptFailureWords, acceptNotice, refusedNotice } from "../src/lib/suggestionAccept.ts";
-import { sequenceChoices } from "../src/lib/responderSequence.ts";
+import { sequenceChoices, storedSequence } from "../src/lib/responderSequence.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -96,9 +97,17 @@ describe("(b) the Responder's Which sequence lists switched-on SPARK journeys", 
     assert.deepEqual(sequenceChoices([], null), []);
   });
 
+  test("a GUID in capitals (platform-api) and the same in small letters (LUMEN) are one journey", () => {
+    const up = [{ flow_id: "0B8F2A4E-1111-4222-8333-444455556666", name: "Welcome", status: "active" }];
+    assert.deepEqual(sequenceChoices(up, "0b8f2a4e-1111-4222-8333-444455556666"), [{ value: "0b8f2a4e-1111-4222-8333-444455556666", label: "Welcome" }],
+      "the stored journey is the listed one, not a second 'gone' row");
+    assert.equal(storedSequence("0B8F2A4E-1111-4222-8333-444455556666"), "0b8f2a4e-1111-4222-8333-444455556666");
+    assert.equal(storedSequence(null), "");
+  });
+
   test("the page reads GET /me/flows?tag=spark and stores default_journey_flow_id; LUMEN's old journeys list is gone", () => {
     assert.match(responder, /flowsApi\.list\('spark'\)/);
-    assert.match(responder, /value=\{c\.default_journey_flow_id \?\? ''\}/);
+    assert.match(responder, /value=\{storedSequence\(c\.default_journey_flow_id\)\}/);
     assert.match(responder, /save\(\{ default_journey_flow_id: e\.target\.value \|\| null \}\)/);
     assert.match(responder, /sequenceChoices\(flows \|\| \[\], c\.default_journey_flow_id\)/);
     assert.doesNotMatch(responder, /default_journey_automation_id|data\.journeys|journeys:/);

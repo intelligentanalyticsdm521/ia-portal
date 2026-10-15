@@ -31,7 +31,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, Check, AlertTriangle, Sparkles, Lock } from 'lucide-react';
 import { useSparkApi } from '../../hooks/useSparkApi';
 import { useFlowsApi } from '../../hooks/useFlows';
-import { sequenceChoices, type SequenceFlow } from '../../lib/responderSequence';
+import { sequenceChoices, storedSequence, type SequenceFlow } from '../../lib/responderSequence';
 import { useTeamJob } from '../../hooks/useTeam';
 import { JobControls } from '../../components/argus/team/JobRow';
 import { employeeRoute } from '../../lib/team';
@@ -279,7 +279,7 @@ export function ResponderSettingsPage() {
         <label className="block">
           <span className="text-sm font-medium text-gray-900">Which sequence</span>
           <select
-            value={c.default_journey_flow_id ?? ''}
+            value={storedSequence(c.default_journey_flow_id)}
             disabled={!c.enabled || !c.journey_enrol_enabled || flows === null}
             onChange={(e) => save({ default_journey_flow_id: e.target.value || null })}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
