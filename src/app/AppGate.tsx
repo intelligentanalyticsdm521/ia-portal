@@ -5,6 +5,7 @@ import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from './AppState';
 import { PlatformApiError, selectTenant, sessionVerify } from '../lib/platformApi';
 import { retryWithBackoff } from '../lib/authRetry';
+import { AUTO_RETRY_MAX, AUTO_RETRY_MS, gateWords, probePlatformHealth } from '../lib/gateWords';
 import { getCurrentActAsSession } from '../lib/founderApi';
 import { DEV_AUTH } from '../lib/devAuth';
 import {
@@ -85,10 +86,26 @@ export function AppGate({ children }: { children: React.ReactNode }) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by Retry, Switch Tenant and the gate's own timer, so the bootstrap
+  // effect runs again. Before 15 Oct 2026 Retry only cleared the error and
+  // nothing restarted the check: the page fell through to "Session not
+  // established" (Brandon: "useless buttons").
+  const [retryTick, setRetryTick] = useState(0);
+  const autoRetriesRef = useRef(0);
+  const autoRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Refs to avoid stale closures and prevent re-trigger loops
   const inFlightRef = useRef(false);
   const bootstrapDoneRef = useRef(false);
+
+  function startOver() {
+    if (autoRetryTimerRef.current) { clearTimeout(autoRetryTimerRef.current); autoRetryTimerRef.current = null; }
+    bootstrapDoneRef.current = false;
+    inFlightRef.current = false;
+    setError(null);
+    setRetryTick((t) => t + 1);
+  }
+  useEffect(() => () => { if (autoRetryTimerRef.current) clearTimeout(autoRetryTimerRef.current); }, []);
 
   const tenantOptions = useMemo(() => appState.bootstrap?.tenants || [], [appState.bootstrap]);
 
@@ -145,6 +162,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         ), 'sessionVerify');
 
         appState.setBootstrap(v);
+        autoRetriesRef.current = 0; // the check came back: the gate's retry count starts over
 
         if (v.surface !== 'iadm_portal') {
           setError(
@@ -449,12 +467,25 @@ export function AppGate({ children }: { children: React.ReactNode }) {
             // user's Retry/reload starts clean and doesn't cascade into a
             // "sign-in stuck" state.
             clearMsalInteractionFlags();
-            setError(
-              'The API is taking a moment to wake up. This can happen right after an update. ' +
-              'Click Retry — it should connect within a few seconds. If it keeps happening, ' +
-              'check your internet or contact support.'
-            );
-            console.warn('[AppGate bootstrap network]', { name, msg });
+            // Ask our own /health what is wrong before saying anything: a
+            // database that is stuck answers 503 there since 15 Oct 2026, a
+            // restart is unreachable, and a service that is up but whose
+            // sign-in check hangs is reported as exactly that. Then try again
+            // on our own every 15 seconds; nobody has to press anything.
+            const probe = await probePlatformHealth(import.meta.env.VITE_PLATFORM_API_BASE_URL);
+            const attempt = autoRetriesRef.current + 1;
+            setError(gateWords(isTimeout ? 'timeout' : 'network', probe, attempt, AUTO_RETRY_MAX));
+            console.warn('[AppGate bootstrap network]', { name, msg, probe, attempt });
+            if (attempt <= AUTO_RETRY_MAX) {
+              autoRetriesRef.current = attempt;
+              autoRetryTimerRef.current = setTimeout(() => {
+                autoRetryTimerRef.current = null;
+                bootstrapDoneRef.current = false;
+                inFlightRef.current = false;
+                setError(null);
+                setRetryTick((t) => t + 1);
+              }, AUTO_RETRY_MS);
+            }
           } else {
             setError(
               `Unexpected error during login verification: [${name}] ${msg}\n\n` +
@@ -466,7 +497,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
 
         appState.setBootstrap(null);
         appState.setActive(null);
-        bootstrapDoneRef.current = true; // Don't retry on error — show error UI instead
+        bootstrapDoneRef.current = true; // Don't retry on error — show error UI (the gate's own timer may run it again)
       } finally {
         inFlightRef.current = false;
         setLoading(false);
@@ -476,7 +507,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
     run();
     // Only re-run when auth identity changes — NOT when appState changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, activeAccount]);
+  }, [isAuthenticated, activeAccount, retryTick]);
 
   async function handleSelectTenant(tenantId: string) {
     setError(null);
@@ -571,11 +602,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             className="inline-flex items-center rounded-md bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-900"
-            onClick={() => {
-              setError(null);
-              bootstrapDoneRef.current = false;
-              inFlightRef.current = false;
-            }}
+            onClick={() => { autoRetriesRef.current = 0; startOver(); }}
           >
             Retry
           </button>
@@ -591,12 +618,11 @@ export function AppGate({ children }: { children: React.ReactNode }) {
             className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
             onClick={() => {
               localStorage.removeItem('iadm.portal.activeTenantId');
-              setError(null);
               appState.setActiveTenantId(null);
               appState.setActive(null);
               appState.setBootstrap(null);
-              bootstrapDoneRef.current = false;
-              inFlightRef.current = false;
+              autoRetriesRef.current = 0;
+              startOver();
             }}
           >
             Switch Tenant
@@ -619,8 +645,17 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       <div className="mx-auto max-w-2xl px-6 py-16">
         <h1 className="text-lg font-semibold">Session not established</h1>
         <p className="mt-2 text-sm text-gray-700">
-          You are signed in, but platform-api did not return any bootstrap information.
+          You are signed in, but the sign-in check did not finish. Press Retry to run it again.
         </p>
+        <div className="mt-4">
+          <button
+            type="button"
+            className="inline-flex items-center rounded-md bg-black px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-gray-900"
+            onClick={() => { autoRetriesRef.current = 0; startOver(); }}
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
