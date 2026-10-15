@@ -13,8 +13,7 @@ import {
   ChevronRight,
   Palette,
   Sparkles,
-  Mail,
-} from 'lucide-react';
+  Mail, Gauge } from 'lucide-react';
 
 /**
  * AccountMenu — the hamburger ☰ at the top right of every page.
@@ -108,6 +107,7 @@ export function AccountMenu({
             <MenuItem to="/app/settings/business-profile" icon={<Building2 className="h-4 w-4" />} label="Business Profile" onClick={close} />
             <MenuItem to="/app/settings/brand-identity" icon={<Palette className="h-4 w-4" />} label="Brand Identity" onClick={close} />
             <MenuItem to="/app/settings/plan-pricing" icon={<CreditCard className="h-4 w-4" />} label="Plan & Pricing" onClick={close} />
+            <MenuItem to="/app/settings/usage-plan" icon={<Gauge className="h-4 w-4" />} label="Usage plan" onClick={close} />
             <MenuItem to="/app/settings/team-members" icon={<Users className="h-4 w-4" />} label="Team Members" onClick={close} />
             <MenuItem to="/app/settings/integrations" icon={<Plug className="h-4 w-4" />} label="Connected Accounts" onClick={close} />
             <MenuItem to="/app/settings/sender-domain" icon={<Mail className="h-4 w-4" />} label="Email Sender Domain" onClick={close} />

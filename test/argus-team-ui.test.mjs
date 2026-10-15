@@ -592,3 +592,11 @@ test("no old employee words on screen: the web person, the marketer, the office 
     }
   }
 });
+
+// Dev click 15 Oct 2026 (D-ARGUS-CHANGES-STALE): after a role's switch or mode is
+// written, the card's "What it changed" line and the "What I changed" list showed
+// the old row until the page was reloaded. replaceJob now re-reads the role's
+// newest change. MUTATION: drop the team.changes call from replaceJob -> red.
+test("after a switch or a mode change, the agent page re-reads the role's newest change (source pin)", () => {
+  assert.match(page, /const replaceJob = \(next: JobView\) => \{\n\s+setJobs\(\(list\) => list\.map\(\(j\) => \(j\.job_key === next\.job_key \? next : j\)\)\);[\s\S]{0,400}?void team\.changes\(next\.job_key\)\n\s+\.then\(\(rows\) => setChanges\(\(c\) => \(\{ \.\.\.c, \[next\.job_key\]: rows\[0\] \|\| null \}\)\)\)/);
+});

@@ -264,7 +264,15 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const waitingCount = useMemo(() => waitingByJob(myRows, jobKeys), [myRows, jobKeys]);
   const cards = useMemo(() => roleCards(agent, jobs), [agent, jobs]);
 
-  const replaceJob = (next: JobView) => setJobs((list) => list.map((j) => (j.job_key === next.job_key ? next : j)));
+  const replaceJob = (next: JobView) => {
+    setJobs((list) => list.map((j) => (j.job_key === next.job_key ? next : j)));
+    // The switch or the mode was just written, so the role's newest change is new too:
+    // read it again, or the card's "What it changed" line and the "What I changed" list
+    // keep the old row until the page is reloaded (dev click, 15 Oct 2026).
+    void team.changes(next.job_key)
+      .then((rows) => setChanges((c) => ({ ...c, [next.job_key]: rows[0] || null })))
+      .catch(() => undefined);
+  };
 
   /** The stopped-itself line for a role, from its runner's product settings. */
   const haltedFor = (job: JobView) => {
