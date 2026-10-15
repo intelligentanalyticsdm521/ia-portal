@@ -3,7 +3,7 @@
  *
  * A campaign draft is stored as HTML (the email body). Shown as-is in a text
  * element, an owner reads "<p>" and "<strong>" tags instead of their email
- * (seen on dev, ARGUS → Your team → The marketer → Needs you, 8 Oct 2026). This
+ * (seen on dev on 8 Oct 2026, on SPARK's Needs you, now ARGUS → Agents → SPARK). This
  * turns the HTML into plain, readable text: paragraphs and line breaks are
  * kept as blank lines and new lines, every other tag goes, and the common
  * entities are decoded. Text that holds no tag comes back unchanged.

@@ -33,7 +33,12 @@ export type AgentKey = "arion" | "spark" | "oliver" | "stella" | "argus";
 /** Menu order (ARGUS menu, 13 Oct). */
 export const AGENT_KEYS: readonly AgentKey[] = Object.freeze(["arion", "spark", "oliver", "stella", "argus"]);
 
-/** The keys the server used before the 15 Oct rename, read as the agent they became. */
+/**
+ * The keys the server used before the 15 Oct rename, read as the agent they
+ * became. Kept on purpose for the deploy window (a server that has not run
+ * platform-api migration 060 still sends web / marketer / office / bookkeeper);
+ * delete in phase B once every server answers with the agents' keys.
+ */
 export const LEGACY_AGENT_KEY: Readonly<Record<string, AgentKey>> = Object.freeze({
   web: "arion",
   marketer: "spark",
@@ -61,7 +66,11 @@ export const AGENT_SERVICE_KEY: Readonly<Record<AgentKey, string>> = Object.free
   argus: "argus_agent_argus",
 });
 
-/** The deleted pages → the agent page that does that work now (old links redirect). */
+/**
+ * The deleted pages → the agent page that does that work now (old links and
+ * bookmarks redirect). Kept on purpose for the deploy window and for saved
+ * links; these keys are never shown and never in the feature catalog.
+ */
 export const OLD_TEAM_PAGES: Readonly<Record<string, string>> = Object.freeze({
   argus_team_web: AGENT_SERVICE_KEY.arion,
   argus_team_marketer: AGENT_SERVICE_KEY.spark,
@@ -158,7 +167,11 @@ export const ROLES: ReadonlyArray<RoleDef> = Object.freeze([
   { key: "argus.research", agent: "argus", name: "Research", line: "Answers from your own data and the web, with sources, and drafts other agents can take.", soon: true },
 ]);
 
-/** The old job keys each role absorbed (§2.1), read as that role. */
+/**
+ * The old job keys each role absorbed (§2.1), read as that role. Kept on
+ * purpose for the deploy window (rows filed under an old job key until every
+ * server has run migration 060); delete in phase B.
+ */
 export const LEGACY_JOB_ROLE: Readonly<Record<string, string>> = Object.freeze({
   "arion.seo_fixes": "arion.seo",
   "arion.social_posts": "arion.social",

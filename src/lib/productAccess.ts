@@ -139,18 +139,19 @@ export function planPagePath(product: string): string {
 /**
  * ARGUS pages that stay open when ARGUS itself is off, because each one is the
  * owner's view of, and off switch for, work that runs under ANOTHER product:
- *   Your team ×3   each employee is gated on ITS product (the web person on
- *                  ARION, the marketer on SPARK, the office administrator on
- *                  OLIVER) and its page already says when that product is not
- *                  owned (CONTRACT_ARGUS_EMPLOYEES_PHASE1 §F.5).
+ *   Agents         ARGUS → Agents and each agent's page: ARION, SPARK, OLIVER
+ *                  and STELLA are each gated on THEIR product and on the agent
+ *                  being switched on, and each page already says when that
+ *                  product is not owned or the agent is not switched on
+ *                  (SCOPE_PLATFORM_AGENTS §2.4-2.5).
  *   Workflows      every process running for the business, with its switch.
  *   Automations    every per-feature setting that runs on its own, with the
  *                  link to where it is switched.
  *   ARGUS settings the doors to the two above, and the data plan.
  * Closing these while the runs behind them carry on would hide the one place
  * a business can see and stop them. Decision for Brandon (2026-10-11): if
- * "Your team" is ARGUS-only, delete this list AND gate the runners in the
- * APIs in the same release.
+ * the Agents pages are ARGUS-only, delete this list AND gate the runners in
+ * the APIs in the same release.
  */
 export const ARGUS_PAGES_OPEN_WHEN_OFF: readonly string[] = [
   'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',

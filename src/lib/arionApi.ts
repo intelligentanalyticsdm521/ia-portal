@@ -3611,8 +3611,8 @@ export async function getSiteAiPricing(p: {
 
 // ─── ARGUS pack 1 — the ARION Content & Social Agent's Portal surface ────────
 //
-// The reads the web person's page needs (ARGUS → Your team → The web person),
-// and the one POST its buttons go through (postArionTeam below).
+// The reads ARION's agent page needs (ARGUS → Agents → ARION), and the one
+// POST its buttons go through (postArionTeam below).
 //
 // requestJson does NOT strip a `{ data: … }` envelope (unlike lib/oliverApi.ts),
 // so every type here is the envelope and the page reads `.data`. Getting that
@@ -3645,10 +3645,11 @@ export async function getArionAgentSettings(params: { baseUrl: string; bearerTok
 }
 
 /**
- * The founder's knobs and the sticky-halt reset for the web person's writing
- * (`price_usd_monthly`, `keyword_provider`, `paused: false`). Whether the jobs
- * are on, and how many a week, is set on the job now (PUT /me/team/jobs/:key on
- * platform-api); arion-api refuses those fields here with that sentence.
+ * The founder's knobs and the sticky-halt reset for ARION's writing (its Blog
+ * Posts and Social Media roles: `price_usd_monthly`, `keyword_provider`,
+ * `paused: false`). Whether a role is on, and how many a week, is set on the
+ * role now (PUT /me/team/jobs/:key on platform-api); arion-api refuses those
+ * fields here with that sentence.
  */
 export async function putArionAgentSettings(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
@@ -3660,8 +3661,9 @@ export async function putArionAgentSettings(params: {
 }
 
 /**
- * ARGUS → Your team (contract ARGUS employees phase 1 §F): one POST for every
- * button the web person's work needs — Approve / Skip / Put it on your website
+ * ARGUS → Agents → ARION (contract ARGUS employees phase 1 §F, the agents'
+ * pages since 15 Oct): one POST for every button ARION's roles need — Approve
+ * / Skip / Put it on your website
  * on a waiting item (the path comes from the row's own `decide`, written by
  * arion-api), Run it now for a job (`{ job_key }` on /arion/agents/run, or
  * /arion/review-replies/run), and Try again on a social hand-off.
