@@ -64,10 +64,6 @@ export function SparkSmokeTestPage() {
       const r = await get<{ data: any[] }>("/api/v1/sms-campaigns");
       return { pass: Array.isArray(r?.data), detail: `${r?.data?.length ?? 0} SMS campaign(s)` };
     } },
-    { key: "automations_list", section: "SPARK Outreach", label: "GET /api/v1/automations", run: async () => {
-      const r = await get<{ data: any[] }>("/api/v1/automations");
-      return { pass: Array.isArray(r?.data), detail: `${r?.data?.length ?? 0} automation(s)` };
-    } },
     // ── Usage / activity ──
     { key: "usage_monthly", section: "Usage", label: "GET /api/v1/usage", run: async () => {
       const r = await get<{ data: { tier?: string } }>("/api/v1/usage");

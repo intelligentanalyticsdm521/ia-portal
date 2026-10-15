@@ -95,15 +95,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    key: "automations",
-    label: "Automations & Workflows",
-    description: "The older automation list. New journeys and workflows are built in the flow builder.",
-    endpoints: [
-      { method: "GET",    path: "/api/v1/automations",              summary: "List automations" },
-      { method: "POST",   path: "/api/v1/automations",              summary: "Create an automation", exampleBody: { name: "New-lead nurture", trigger: "contact.created", steps: [/* … */] } },
-    ],
-  },
-  {
     key: "webhooks",
     label: "Webhooks",
     description: "Outbound webhook subscriptions + delivery dashboard (v3.1).",

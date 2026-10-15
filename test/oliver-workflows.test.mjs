@@ -111,3 +111,9 @@ test("the qualify_trigger setting says what it does, on SPARK Lifecycle and in t
     assert.ok(src.indexOf(S) > src.indexOf('name="qualify_trigger"'), "the sentence sits under the choices");
   }
 });
+
+test("no screen calls or lists LUMEN's deleted legacy journey API (/api/v1/automations, /api/v1/automation-steps)", () => {
+  for (const f of ["src/pages/spark/SparkSmokeTestPage.tsx", "src/pages/spark/SparkApiReferencePage.tsx"]) {
+    assert.equal(/\/api\/v1\/automation(s|-steps)\b/.test(read(f)), false, `${f} still names the deleted legacy journey API`);
+  }
+});
