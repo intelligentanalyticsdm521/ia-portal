@@ -1232,6 +1232,9 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
             </label>
           ))}
         </div>
+        <p className="text-xs text-slate-600" data-qualify-trigger-note>
+          {"This creates and switches on the 'Booking confirmed: the person becomes a prospect' journey; Manual pauses it."}
+        </p>
 
         <div className="text-sm font-semibold text-slate-700 pt-2">When should they be added as an OLIVER customer?</div>
         <div className="space-y-1.5">

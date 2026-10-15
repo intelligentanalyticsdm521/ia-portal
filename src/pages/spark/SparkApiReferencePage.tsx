@@ -97,13 +97,10 @@ const SECTIONS: Section[] = [
   {
     key: "automations",
     label: "Automations & Workflows",
-    description: "Drag-and-drop automation builder + per-contact workflow triggers (v4.1).",
+    description: "The older automation list. New journeys and workflows are built in the flow builder.",
     endpoints: [
       { method: "GET",    path: "/api/v1/automations",              summary: "List automations" },
       { method: "POST",   path: "/api/v1/automations",              summary: "Create an automation", exampleBody: { name: "New-lead nurture", trigger: "contact.created", steps: [/* … */] } },
-      { method: "GET",    path: "/api/v1/workflow-triggers",        summary: "List workflow triggers (v4.1)" },
-      { method: "POST",   path: "/api/v1/workflow-triggers",        summary: "Create a workflow trigger", exampleBody: { name: "Win-back at-risk", trigger_kind: "health_tier_changed", condition: { from_tier: "engaged", to_tier: "at_risk" }, action_kind: "send_email", action: { template_key: "win_back_campaign" } } },
-      { method: "POST",   path: "/api/v1/workflow-triggers/:id/fire-test", summary: "Fire trigger against a contact (test)", exampleBody: { contact_id: 1234 } },
     ],
   },
   {

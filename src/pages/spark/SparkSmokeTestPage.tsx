@@ -107,10 +107,6 @@ export function SparkSmokeTestPage() {
       const r = await get<{ data: any[] }>("/api/v1/anomaly-subscribers");
       return { pass: Array.isArray(r?.data), detail: `${r?.data?.length ?? 0} subscriber(s)` };
     } },
-    { key: "workflow_triggers", section: "Workflow", label: "GET /api/v1/workflow-triggers (v4.1)", run: async () => {
-      const r = await get<{ data: any[] }>("/api/v1/workflow-triggers");
-      return { pass: Array.isArray(r?.data), detail: `${r?.data?.length ?? 0} trigger(s)` };
-    } },
     // ── Admin & config ──
     { key: "tenant_secrets", section: "Admin", label: "GET /api/v1/tenant-secrets (v1.11)", run: async () => {
       const r = await get<{ data: any[] }>("/api/v1/tenant-secrets");

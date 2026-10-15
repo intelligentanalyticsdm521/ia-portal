@@ -817,7 +817,26 @@ export interface FlowTemplate {
   tags: string[];
   /** false = the plan does not include what it needs; null = could not tell. */
   allowed: boolean | null;
+  /** The plan it needs, in the catalog's words ("OLIVER Pro"); null when not sent. */
   needs: string | null;
+}
+
+/**
+ * The plan a locked template needs, read tolerantly: a top-level needs or
+ * plan_needed, else the first locked step's needs (platform-api sends
+ * locked: [{ node_id, message, needs }]).
+ */
+export function templateNeeds(o: Record<string, unknown>): string | null {
+  for (const v of [o.needs, o.plan_needed]) {
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  if (Array.isArray(o.locked)) {
+    for (const l of o.locked as unknown[]) {
+      const n = l && typeof l === "object" ? (l as Record<string, unknown>).needs : null;
+      if (typeof n === "string" && n.trim()) return n.trim();
+    }
+  }
+  return null;
 }
 
 /** GET /me/flows/templates -> the templates, in the order sent. Bare list, { data } or { templates }. */
@@ -837,7 +856,7 @@ export function normalizeTemplates(body: unknown): FlowTemplate[] {
       description: String(o.description ?? ""),
       tags,
       allowed: o.allowed === false ? false : o.allowed === true ? true : o.allowed === undefined ? true : null,
-      needs: o.needs ? String(o.needs) : null,
+      needs: templateNeeds(o),
     });
   }
   return out;
