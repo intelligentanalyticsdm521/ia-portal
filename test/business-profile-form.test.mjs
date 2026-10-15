@@ -130,9 +130,9 @@ test("switching 'Don't mention this' off sends the whole services list, names an
     { name: "Gutter guards", offering_id: "off-2" },
     { name: "Storm call-outs" },
   ]);
-  assert.equal(change.servicesNotMentioned, null, "nothing is held back any more");
+  assert.equal(change.servicesHidden, null, "nothing is held back any more");
   assert.equal(JSON.stringify(change).includes("price"), false, "no price may leave this page");
-  assert.deepEqual(Object.keys(change).sort(), ["services", "servicesNotMentioned"]);
+  assert.deepEqual(Object.keys(change).sort(), ["services", "servicesHidden"]);
 });
 
 test("switching an item to 'Don't mention this' takes it out of what the agents read, and says which", () => {
@@ -140,7 +140,7 @@ test("switching an item to 'Don't mention this' takes it out of what the agents 
   const draft = { ...toDraft(loaded, CATALOGUE), hiddenOfferingIds: ["off-1"] };
   const change = changedFields(loaded, draft, CATALOGUE);
   assert.deepEqual(change.services, [{ name: "Gutter guards", offering_id: "off-2" }]);
-  assert.deepEqual(change.servicesNotMentioned, ["off-1"]);
+  assert.deepEqual(change.servicesHidden, ["off-1"]);
 });
 
 test("a business that never saved what it sells: every catalog item is known, and Save says so", () => {
@@ -158,7 +158,7 @@ test("a business that never saved what it sells: every catalog item is known, an
 
 test("the server's own don't-mention list wins, and a new catalog item is known by default", () => {
   const catalogue = [...CATALOGUE, { offeringId: "off-3", name: "Downspouts" }];
-  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter guards", offering_id: "off-2" }], servicesNotMentioned: ["off-1"] };
+  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter guards", offering_id: "off-2" }], servicesHidden: ["off-1"] };
   assert.deepEqual(hiddenFromProfile(loaded, catalogue), ["off-1"]);
   const draft = toDraft(loaded, catalogue);
   assert.deepEqual(unsavedCatalogItems(loaded, draft, catalogue).map((c) => c.offeringId), ["off-3"]);
@@ -460,4 +460,42 @@ test('a capacity or escalation stored as a scalar does not crash the read', () =
   const draft = toDraft({ capacity: 'two crews', escalation: 'call Dave' });
   assert.equal(draft.capacityJobsPerDay, '');
   assert.equal(draft.escalationName, '', 'a scalar is not a group — it is ignored, never spread');
+});
+
+/* -- migration 062's own fields (dev click 15 Oct 2026, D-BRIEF-FIELDS) -------
+   The page used to send the never-alone list inside escalation.when and the
+   hidden catalog items as servicesNotMentioned; the server ignored the latter
+   (its field is servicesHidden) and never filled escalation_topics_json, so the
+   agents never saw either. MUTATION: send `when` again instead of
+   escalationTopics -> the first test below is red. */
+
+test("the never-alone list goes to the server as escalationTopics, one per line; escalation keeps only who takes it", () => {
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), escalationName: "Avery", escalationWhen: ["A complaint", "A refund or a dispute about money", ""].join("\n") };
+  const fields = toFields(draft, CATALOGUE);
+  assert.deepEqual(fields.escalationTopics, ["A complaint", "A refund or a dispute about money"]);
+  assert.deepEqual(fields.escalation, { name: "Avery" }, "who takes it, and nothing else, stays in escalation");
+  assert.equal("when" in (fields.escalation || {}), false, "the list no longer rides inside escalation");
+  const change = changedFields(SERVER_PROFILE, draft, CATALOGUE);
+  assert.deepEqual(change.escalationTopics, ["A complaint", "A refund or a dispute about money"]);
+});
+
+test("an empty never-alone list is null, and a row saved by the older page (escalation.when) is read back into the box", () => {
+  assert.equal(toFields({ ...EMPTY_DRAFT }, []).escalationTopics, null);
+  const old = { ...SERVER_PROFILE, escalation: { name: "Dave", when: "A complaint\nA cancellation" }, escalationTopics: null };
+  assert.equal(toDraft(old, CATALOGUE).escalationWhen, "A complaint\nA cancellation");
+  const served = { ...SERVER_PROFILE, escalation: { name: "Dave" }, escalationTopics: ["A legal question"] };
+  assert.equal(toDraft(served, CATALOGUE).escalationWhen, "A legal question", "the server's own field wins once it is set");
+});
+
+test("the hidden catalog items go to the server as servicesHidden, the server's field name", () => {
+  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter clean", offering_id: "off-1" }, { name: "Gutter guards", offering_id: "off-2" }] };
+  const fields = toFields({ ...toDraft(loaded, CATALOGUE), hiddenOfferingIds: ["off-2"] }, CATALOGUE);
+  assert.deepEqual(fields.servicesHidden, ["off-2"]);
+  assert.equal("servicesNotMentioned" in fields, false, "the old name is gone: the server ignored it");
+});
+
+test("the page says so when the server dropped a field it did not know (source pin; the fail-open PUT)", () => {
+  const page = readFileSync(new URL("../src/pages/settings/YourBusinessPage.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes("if (res.unknownFields?.length) {"), "the save answer's unknownFields is read");
+  assert.ok(page.includes("Saved, but the server did not keep:"), "and said in plain words");
 });

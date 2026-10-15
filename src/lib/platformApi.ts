@@ -827,14 +827,19 @@ export interface BusinessProfileFields {
   targetAudience: string | null;
   brandVoice: string | null;
   /**
-   * The kind of business (Brief rework 12 Oct §1.2): trades | professional |
-   * clinic | retail | nonprofit | software. Also kept as capacity.kind, so it
+   * The kind of business (Brief rework 12 Oct §1.2), in the server's keys:
+   * trades_field_service | professional_services | clinic_practice |
+   * retail_food_hospitality | nonprofit | software_product. Also kept as capacity.kind, so it
    * holds even on a server that does not have the field yet. NULL = not picked.
    */
   businessKind?: string | null;
   services: Array<{ name: string; offering_id?: string; note?: string }> | null;
   /** Catalog items the owner switched to "Don't mention this" (offering ids). Every other item is known to the agents. */
-  servicesNotMentioned?: string[] | null;
+  servicesHidden?: string[] | null;
+  /** What the employees answer (website_forms, website_chat, email_replies, texts); null = all four. Migration 062. */
+  messageChannels?: string[] | null;
+  /** What an employee never answers alone, one topic per entry; who takes it stays in `escalation`. Migration 062. */
+  escalationTopics?: string[] | null;
   servicesSummary: string | null;
   serviceArea: {
     kind?: 'radius' | 'list' | 'anywhere';
@@ -911,6 +916,8 @@ export interface BusinessProfileResponse {
   questions: Array<{ key: string; label: string; fields: string[]; borrowed?: string }>;
   completeness: { answered: number; total: number; pct: number; questions: Array<{ key: string; label: string; answered: boolean }> };
   version: number;
+  /** Fields the server did not know and dropped (its PUT ignores unknown keys): the Portal and the server disagree on a name. */
+  unknownFields?: string[];
   exists: boolean;
   updatedAt: string | null;
   updatedByUserId: string | null;

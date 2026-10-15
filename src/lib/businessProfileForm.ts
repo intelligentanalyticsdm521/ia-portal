@@ -266,8 +266,8 @@ export interface CatalogueOption { offeringId: string; name: string }
  */
 export function hiddenFromProfile(profile: BusinessProfileFields | null, catalogue: CatalogueOption[] = []): string[] {
   if (!profile) return [];
-  if (Array.isArray(profile.servicesNotMentioned)) {
-    return profile.servicesNotMentioned.map(String).filter((id) => catalogue.length === 0 || catalogue.some((c) => c.offeringId === id));
+  if (Array.isArray(profile.servicesHidden)) {
+    return profile.servicesHidden.map(String).filter((id) => catalogue.length === 0 || catalogue.some((c) => c.offeringId === id));
   }
   const services = Array.isArray(profile.services) ? profile.services : [];
   const picked = new Set(services.filter((s) => s && s.offering_id).map((s) => String(s.offering_id)));
@@ -322,7 +322,9 @@ export function toDraft(profile: BusinessProfileFields | null, catalogue: Catalo
     escalationName: str(esc.name),
     escalationPhone: str(esc.phone),
     escalationEmail: str(esc.email),
-    escalationWhen: str(esc.when),
+    // The never-alone list is its own field since migration 062; a row saved by the
+    // older page kept it inside escalation.when, and that is read until the next save.
+    escalationWhen: Array.isArray(profile.escalationTopics) ? profile.escalationTopics.map(String).join('\n') : str(esc.when),
     languages: list(profile.languages),
     timeZone: str(profile.timeZone),
     offersAllowedText: offersText(profile.offersAllowed),
@@ -385,7 +387,6 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
   if (draft.escalationName.trim()) escalation.name = draft.escalationName.trim();
   if (draft.escalationPhone.trim()) escalation.phone = draft.escalationPhone.trim();
   if (draft.escalationEmail.trim()) escalation.email = draft.escalationEmail.trim();
-  if (draft.escalationWhen.trim()) escalation.when = draft.escalationWhen.trim();
 
   const text = (v: string): string | null => (v.trim() ? v.trim() : null);
 
@@ -397,7 +398,7 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
     targetAudience: text(draft.targetAudience),
     brandVoice: text(draft.brandVoice),
     services: services.length ? services : null,
-    servicesNotMentioned: notMentioned.length ? notMentioned : null,
+    servicesHidden: notMentioned.length ? notMentioned : null,
     servicesSummary: text(draft.servicesSummary),
     serviceArea: areaIsEmpty ? null : area,
     capacity: Object.keys(capacity).length ? capacity : null,
@@ -411,6 +412,8 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
     responsePromiseMinutes: draft.responsePromiseMinutes.trim() ? Number(draft.responsePromiseMinutes) : null,
     responsePromiseText: text(draft.responsePromiseText),
     escalation: Object.keys(escalation).length ? escalation : null,
+    // One topic per line, the server's own field (migration 062); `escalation` keeps only who takes it.
+    escalationTopics: listOrNull(parseLines(draft.escalationWhen)),
     languages: parseList(draft.languages).length ? parseList(draft.languages) : null,
     timeZone: text(draft.timeZone),
     offersAllowed: listOrNull(parseLines(draft.offersAllowedText).map((l) => {

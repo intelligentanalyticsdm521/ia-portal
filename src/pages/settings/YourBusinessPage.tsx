@@ -289,6 +289,11 @@ export function YourBusinessPage() {
       setDraft(toDraft(res.profile, catalogueOf(res)));
       setVersions(null); // the drawer re-reads next time it opens
       setToast(res.changed ? `Saved — version ${res.version}` : 'Nothing had changed');
+      // The server drops a key it does not know (a fail-open PUT): say so, or an answer
+      // looks saved while the agents never see it (15 Oct 2026: servicesNotMentioned).
+      if (res.unknownFields?.length) {
+        setErrMsg(`Saved, but the server did not keep: ${res.unknownFields.join(', ')}. Tell us; the page and the server disagree on a field name.`);
+      }
     } catch (e) {
       // The server's sentence, with the question's label instead of its api name.
       const body = e instanceof PlatformApiError ? e.body : null;
