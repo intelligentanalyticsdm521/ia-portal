@@ -2,9 +2,9 @@
 // screen is React (the runner imports pure modules only); executed where the
 // decision is pure (the time zone in the business profile form).
 //
-//   SPARK -> Journeys & Automations -> Journeys: the new flows (tag spark) with
-//     New journey, above a "Legacy journeys" section that still opens the old
-//     editor.
+//   SPARK -> Journeys & Automations -> Journeys: the flows (tag spark) with
+//     New journey; phase 3 deleted the "Legacy journeys" section and the old
+//     editor, so the page is only core.flow.
 //   ARGUS -> Workflows -> All: every flow, no tag filter, the same builder.
 //   SPARK -> Sales -> Call list: a menu row after Lead Inbox, a catalog page,
 //     a router case, a page guide.
@@ -19,7 +19,7 @@
 //   P4 drop timeZone from toFields                           -> "the time zone saves" RED
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments, screenWords } from "./helpers/screenWords.mjs";
@@ -67,16 +67,11 @@ test("the Call list page reads the open calls and posts the outcome the contract
   assert.match(callPage, /CALL_OUTCOMES\.map/);
 });
 
-test("Journeys: the new flows tagged spark with New journey, ABOVE the legacy journeys, which keep the old editor", () => {
+test("Journeys: only the flows tagged spark with New journey; the legacy section and editor are deleted (phase 3)", () => {
   const code = tick(journeys);
-  const flows = code.indexOf('<FlowsList tag="spark" newTags={["spark"]}');
-  const legacy = code.indexOf("data-legacy-journeys");
-  assert.ok(flows > 0 && legacy > flows, "new flows first, then Legacy journeys");
-  assert.match(code, />\s*Legacy journeys\s*</);
-  assert.match(code, /data-legacy-badge>Legacy</, "phase 2: the legacy section is marked Legacy until phase 3 deletes it");
-  assert.match(code, /<JourneyFlowModal/);
-  assert.match(code, /get<\{ data: Automation\[\] \}>\("\/api\/v1\/automations"\)/);
-  assert.equal(/post<[^>]*>\("\/api\/v1\/automations"/.test(code), false, "new journeys are made on the new engine only");
+  assert.ok(code.indexOf('<FlowsList tag="spark" newTags={["spark"]}') > 0, "the spark flows with New journey");
+  assert.equal(/data-legacy-journeys|Legacy journeys|JourneyFlowModal|\/api\/v1\/automations/.test(code), false, "no legacy section, no legacy editor, no lumen.automation read");
+  assert.equal(existsSync(path.join(ROOT, "src/components/spark/journeyFlow")), false, "the legacy editor folder is gone");
 });
 
 test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P2)", () => {

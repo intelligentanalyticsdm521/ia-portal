@@ -1,7 +1,10 @@
-// The new flow builder's layout (process-flow phase 1, 2026-10-14): the one
-// layout engine (journeyFlow/layout.ts layoutGraph) with NAMED outcomes. A
-// split has one lane per outcome, in the catalog's order; the legacy yes/no
-// journeys still lay out exactly as before (test/journey-flow-layout.test.mjs).
+// The flow builder's layout (process-flow phase 1, 2026-10-14): the one
+// layout engine (flows/layout.ts layoutGraph) with NAMED outcomes. A split has
+// one lane per outcome, in the catalog's order. Phase 3 (2026-10-15) deleted
+// the legacy yes/no journey editor and its adapter (layoutJourney, and
+// test/journey-flow-layout.test.mjs with it); the cases that file pinned on
+// the shared algorithm (a fork that never merges, orphans after the flow) are
+// pinned here on layoutGraph.
 //
 // MUTATION RUN (edit -> npm test -> restore):
 //   L1 in layoutGraph, make every slot keep the parent's lane
@@ -9,7 +12,7 @@
 //      -> "one lane per outcome" RED
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { layoutGraph, layoutJourney, slotPosition } from "../src/components/spark/journeyFlow/layout.ts";
+import { layoutGraph, slotPosition } from "../src/components/flows/layout.ts";
 import { toGraph, catalogIndex, normalizeCatalog, parseDefinition } from "../src/lib/flowDefinition.ts";
 
 const CATALOG = normalizeCatalog({
@@ -116,10 +119,27 @@ test("a loop back up the flow is flagged back and the layout finishes", () => {
   assert.equal(back.back, true);
 });
 
-test("the legacy journey layout is the same algorithm: a yes/no branch still splits yes left, no right", () => {
-  const step = (id, step_type, next = {}) => ({ id, step_type, config: {}, sort_order: id, next_step_id_default: next.d ?? null, next_step_id_branch_yes: next.y ?? null, next_step_id_branch_no: next.n ?? null });
-  const l = layoutJourney([step(1, "branch_score", { y: 2, n: 3 }), step(2, "end"), step(3, "end")]);
-  const p = Object.fromEntries(l.nodes.map((n) => [n.id, [n.rank, n.lane]]));
-  assert.deepEqual(p, { 1: [0, 0], 2: [1, 0], 3: [1, 1] });
-  assert.deepEqual(l.edges.map((e) => e.label), ["yes", "no"]);
+test("a split that never merges: each outcome keeps its own tail in its own lane", () => {
+  const def = parseDefinition({ ...DEF, nodes: [
+    { id: "n3", step_key: "spark.split_engagement", config: {}, outcomes: { opened: "n4", clicked: null, not_opened: "n6" } },
+    { id: "n4", step_key: "spark.add_tag", config: {}, next: "n5" },
+    { id: "n5", step_key: "global.end", config: {} },
+    { id: "n6", step_key: "spark.add_tag", config: {}, next: "n7" },
+    { id: "n7", step_key: "global.end", config: {} },
+  ], entry: "n3" });
+  const l = layoutGraph(toGraph(def, INDEX), "TB", { entryId: "n3" });
+  assert.deepEqual(pick(l), { n3: [0, 0], n4: [1, 0], n5: [2, 0], n6: [1, 1], n7: [2, 1] });
+  assert.deepEqual(l.orphans, []);
+});
+
+test("a step nothing reaches is an orphan, in its own strip one rank past the flow, in the order given", () => {
+  const def = parseDefinition({ ...DEF, nodes: [
+    { id: "n1", step_key: "spark.add_tag", config: {}, next: "n2" },
+    { id: "n2", step_key: "global.end", config: {} },
+    { id: "n8", step_key: "spark.add_tag", config: {}, next: null },
+    { id: "n9", step_key: "global.wait", config: {}, next: null },
+  ], entry: "n1" });
+  const l = layoutGraph(toGraph(def, INDEX), "TB", { entryId: "n1" });
+  assert.deepEqual(l.nodes.map((n) => n.id), ["n1", "n2"]);
+  assert.deepEqual(l.orphans.map((n) => [n.id, n.rank, n.lane]), [["n8", 3, 0], ["n9", 3, 1]]);
 });

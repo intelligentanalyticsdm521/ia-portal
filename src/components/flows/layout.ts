@@ -1,72 +1,38 @@
-// layout — where each journey step sits on the canvas. PURE: no React, no DOM.
+// layout - where each step of a flow sits on the builder's canvas. PURE: no
+// React, no DOM.
 //
 // Brandon (2026-10-13): "research what's easier ... or let them choose
 // top>down or left>right". Decided: positions come from this one function,
 // top to bottom by default, and a per-user toggle swaps the axes.
 //
 // The grid:
-//   rank  = how far down the journey a step is. Breadth-first from the entry;
-//           a step two paths meet at (a merge) takes the GREATEST rank of its
-//           parents plus one, so it always sits below both.
+//   rank  = how far down the flow a step is. A step two paths meet at (a
+//           merge) takes the GREATEST rank of its parents plus one, so it
+//           always sits below both.
 //   lane  = which column (or row, left to right). A plain step keeps its
-//           parent's lane; a branch's yes side keeps the lane and its no side
-//           gets the next free lane to the right.
+//           parent's lane; a split's first outcome keeps the lane and every
+//           other outcome gets the next free lane to the right.
 //
-// Cycles are allowed by the data (a step may point back up the journey). The
+// Cycles are allowed by the data (a step may point back up the flow). The
 // edge that closes a cycle is flagged `back`, drawn dashed, and never walked
 // twice: every pass below is iterative with a visited set, so a cycle cannot
 // recurse forever.
 //
 // Steps nothing reaches from the entry are returned in `orphans`, laid out in
-// a strip of their own after the journey, so they can still be clicked.
-import { isForkStep } from "./stepCatalog";
+// a strip of their own after the flow, so they can still be clicked.
+//
+// Process-flow phase 3 (2026-10-15): moved here from
+// components/spark/journeyFlow/layout.ts when the legacy journey editor
+// (journeyFlow/*, lumen.automation journeys) was deleted. Only the generic
+// graph layout stayed; the legacy yes/no journey adapter (layoutJourney,
+// rawTarget, outgoing, findEntryId) went with the editor.
 
 export type FlowDirection = "TB" | "LR";
-export type EdgeLabel = "next" | "yes" | "no";
-
-export interface FlowStep {
-  id: number;
-  step_type: string;
-  config?: unknown;
-  sort_order?: number | null;
-  next_step_id_default?: number | null;
-  next_step_id_branch_yes?: number | null;
-  next_step_id_branch_no?: number | null;
-}
-
-export interface FlowEdge {
-  from: number;
-  to: number;
-  label: EdgeLabel;
-  /** True when this edge points back up the journey (closes a cycle). */
-  back: boolean;
-}
-
-export interface FlowNode {
-  id: number;
-  step: FlowStep;
-  rank: number;
-  lane: number;
-  /** Top-left corner on the canvas, in px. */
-  x: number;
-  y: number;
-}
-
-export interface FlowLayout {
-  direction: FlowDirection;
-  entryId: number | null;
-  nodes: FlowNode[];
-  edges: FlowEdge[];
-  orphans: FlowNode[];
-  /** Canvas size in px, including the slots reserved before rank 0. */
-  width: number;
-  height: number;
-}
 
 /** Card size and the gaps between cards. The renderer draws with these. */
 export const NODE_W = 232;
 export const NODE_H = 72;
-/** Gap between ranks (down the journey). Room for an edge label and a "+". */
+/** Gap between ranks (down the flow). Room for an edge label and a "+". */
 export const RANK_GAP = 64;
 /** Gap between lanes (side by side). */
 export const LANE_GAP = 40;
@@ -80,71 +46,11 @@ export function slotPosition(rank: number, lane: number, direction: FlowDirectio
 }
 
 /**
- * The step id the engine goes to from this side of a step, whether or not
- * that step still exists (null = the side is empty).
- *
- * Mirrors the engine (automationRuntime.js lines 798-800): a branch follows
- * branch_yes (or branch_no) and falls back to the default next ONLY when that
- * side is empty (`side || default`); any other step follows only
- * next_step_id_default. A side that is set to a deleted step does NOT fall
- * back: the engine follows the dangling id and the enrollment completes.
- */
-export function rawTarget(step: FlowStep, side: EdgeLabel): number | null {
-  const set = (v: number | null | undefined): v is number => v != null && Number(v) !== 0;
-  if (isForkStep(step.step_type)) {
-    if (side === "next") return null;
-    const own = side === "yes" ? step.next_step_id_branch_yes : step.next_step_id_branch_no;
-    if (set(own)) return Number(own);
-    return set(step.next_step_id_default) ? Number(step.next_step_id_default) : null;
-  }
-  return side === "next" && set(step.next_step_id_default) ? Number(step.next_step_id_default) : null;
-}
-
-/**
- * Where each step goes next, in drawing order: a branch's yes side first,
- * then its no side; anything else, its one next step. A side whose pointer
- * names a step that does not exist is left out, so the canvas shows the
- * journey stopping there, which is what the engine does.
- */
-export function outgoing(step: FlowStep, ids: Set<number>): Array<{ to: number; label: EdgeLabel }> {
-  const labels: EdgeLabel[] = isForkStep(step.step_type) ? ["yes", "no"] : ["next"];
-  const out: Array<{ to: number; label: EdgeLabel }> = [];
-  for (const label of labels) {
-    const to = rawTarget(step, label);
-    if (to != null && ids.has(to)) out.push({ to, label });
-  }
-  return out;
-}
-
-function byOrder(a: FlowStep, b: FlowStep): number {
-  const sa = Number(a.sort_order ?? 0), sb = Number(b.sort_order ?? 0);
-  return sa !== sb ? sa - sb : a.id - b.id;
-}
-
-/**
- * The step a journey starts at: the one no other step points to. When several
- * qualify, the first by saved order then the lowest id, which is the same tie
- * the engine breaks when it picks a first step (automationRuntime.js line 753,
- * ORDER BY sort_order ASC, id ASC). When every step is pointed to (the whole
- * journey is a loop), the first by that same order.
- */
-export function findEntryId(steps: FlowStep[]): number | null {
-  if (!steps.length) return null;
-  const ids = new Set(steps.map((s) => s.id));
-  const pointed = new Set<number>();
-  for (const s of steps) for (const e of outgoing(s, ids)) if (e.to !== s.id) pointed.add(e.to);
-  const free = steps.filter((s) => !pointed.has(s.id)).sort(byOrder);
-  if (free.length) return free[0].id;
-  return [...steps].sort(byOrder)[0].id;
-}
-
-/**
  * One node of any flow graph, for layoutGraph: its id and where it goes next,
  * in drawing order. `slot` is the edge's place in the node's declared outcome
  * order; slot 0 keeps the parent's lane, every other slot opens the next free
- * lane to the right. (A yes/no branch: yes is slot 0, no is slot 1. A split
- * with named outcomes, e.g. opened / clicked / not opened: one lane each, in
- * that order.)
+ * lane to the right (a split with named outcomes, e.g. opened / clicked / not
+ * opened: one lane each, in that order).
  */
 export interface GraphNode<Id extends string | number = string | number, T = unknown> {
   id: Id;
@@ -181,7 +87,7 @@ export interface GraphLayout<Id extends string | number = string | number, T = u
 }
 
 /**
- * Lay any flow graph out on the grid (the one algorithm both builders use).
+ * Lay any flow graph out on the grid (the one algorithm the builder uses).
  * Edges to ids that are not in `graph` are ignored. Orphans keep the order
  * they have in `graph`.
  */
@@ -298,34 +204,3 @@ export function layoutGraph<Id extends string | number, T>(
   return { direction, entryId, nodes, edges, orphans, width, height };
 }
 
-/**
- * Lay a journey out on the grid.
- *
- * `rankOffset` reserves that many ranks before the first step (the renderer
- * puts the "How people enter" card in rank 0).
- */
-export function layoutJourney(
-  steps: FlowStep[],
-  direction: FlowDirection = "TB",
-  options: { entryId?: number | null; rankOffset?: number } = {},
-): FlowLayout {
-  const ids = new Set(steps.map((s) => s.id));
-  const entryId = options.entryId != null && ids.has(options.entryId) ? options.entryId : findEntryId(steps);
-  // Orphans are listed in saved order, so the graph is handed over in that order.
-  const graph: GraphNode<number, FlowStep>[] = [...steps].sort(byOrder).map((s) => ({
-    id: s.id,
-    data: s,
-    edges: outgoing(s, ids).map((e) => ({ to: e.to, label: e.label, slot: e.label === "no" ? 1 : 0 })),
-  }));
-  const g = layoutGraph(graph, direction, { entryId, rankOffset: options.rankOffset ?? 0 });
-  const toNode = (n: GraphPlaced<number, FlowStep>): FlowNode => ({ id: n.id, step: n.data, rank: n.rank, lane: n.lane, x: n.x, y: n.y });
-  return {
-    direction,
-    entryId: g.entryId,
-    nodes: g.nodes.map(toNode),
-    edges: g.edges.map((e) => ({ from: e.from, to: e.to, label: e.label as EdgeLabel, back: e.back })),
-    orphans: g.orphans.map(toNode),
-    width: g.width,
-    height: g.height,
-  };
-}

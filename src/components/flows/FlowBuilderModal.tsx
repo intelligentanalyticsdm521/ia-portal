@@ -6,14 +6,15 @@
 // one card per step with its icon and its product's color, a "+" on every
 // arrow and every open outcome, forms (never a JSON box), Check and Switch on.
 //
-// What is different from the legacy journey editor (journeyFlow/*, still used
-// for the older lumen.automation journeys):
+// How it works (the legacy journey editor for lumen.automation rows,
+// components/spark/journeyFlow/*, was deleted in phase 3; this is the only
+// builder):
 //   - the flow is ONE definition (lib/flowDefinition.ts) saved whole with
 //     PUT /me/flows/:id; changes are made on screen and Save writes them;
 //   - the step list is GET /me/flows/catalog (never a list in this file); a
 //     step the plan does not include shows "Needs <plan>" and cannot be added;
 //   - a split has one lane per named outcome (opened / clicked / did not open),
-//     laid out by journeyFlow/layout.ts layoutGraph;
+//     laid out by flows/layout.ts layoutGraph;
 //   - Check asks the server (POST validate); Switch on publishes a version and
 //     lists the server's refusals when it says no;
 //   - History lists each person's run, step by step, with Retry on a failed one;
@@ -31,7 +32,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { PlatformApiError, getBusinessProfile } from "../../lib/platformApi";
 import {
   layoutGraph, slotPosition, NODE_W, NODE_H, RANK_GAP, type FlowDirection, type GraphPlaced,
-} from "../spark/journeyFlow/layout";
+} from "./layout";
 import {
   catalogIndex, checkBanner, checkLines, checkSummary, connectorOf, journeyCampaignChoices, contactIdOf, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
   insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, setExit, setNodeConfig, setStart,
