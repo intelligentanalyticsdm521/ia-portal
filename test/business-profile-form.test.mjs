@@ -11,9 +11,13 @@
 //   * A prefilled answer left alone sends nothing. Prefill is a suggestion
 //     until the owner touches it; a page that quietly saved every suggestion
 //     on first load would be putting words in the owner's mouth.
-//   * Prices never leave this page. The catalogue picker stores name +
-//     offering_id and nothing else — decision F-3, and the API refuses a price
-//     anyway, but the form must not try.
+//   * Prices never leave this page. What you sell stores name + offering_id
+//     and nothing else — decision F-3, and the API refuses a price anyway, but
+//     the form must not try.
+//   * The Brief rework (12 Oct scope, built 15 Oct): every catalog item is
+//     known unless switched to "Don't mention this" (no tick-list), what is
+//     stored is kept when the catalog can't be read, the kind of business sets
+//     the words and is kept in capacity.kind too, and the deny-list is never sent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -27,6 +31,15 @@ import {
   confirmPrefillPayload,
   describeValue,
   FIELD_LABELS,
+  BUSINESS_KINDS,
+  kindWords,
+  suggestKind,
+  offersAnywhere,
+  hiddenFromProfile,
+  unsavedCatalogItems,
+  briefEssentials,
+  REPLY_PROMISES,
+  NEVER_ALONE_DEFAULTS,
 } from "../src/lib/businessProfileForm.ts";
 
 const CATALOGUE = [
@@ -60,8 +73,10 @@ const SERVER_PROFILE = {
 /* ── round trip ──────────────────────────────────────────────────────────── */
 
 test("the server's shape becomes the form's shape and back again, unchanged", () => {
-  const draft = toDraft(SERVER_PROFILE);
-  assert.deepEqual(draft.selectedOfferingIds, ["off-1"], "catalogue services are the picker's");
+  const draft = toDraft(SERVER_PROFILE, CATALOGUE);
+  // Saved before the tick-list went: the item it never picked stays unmentioned
+  // until the owner switches it on (what the agents never knew stays unknown).
+  assert.deepEqual(draft.hiddenOfferingIds, ["off-2"]);
   assert.equal(draft.servicesText, "Storm call-outs", "typed services stay typed");
   assert.equal(draft.serviceAreaKind, "list");
   assert.equal(draft.serviceAreaStates, "IA");
@@ -89,12 +104,12 @@ test("a null profile loads as an empty form, and an empty form saves nothing", (
 /* ── only what changed ───────────────────────────────────────────────────── */
 
 test("editing one field sends exactly that field", () => {
-  const draft = { ...toDraft(SERVER_PROFILE), industry: "Roofing" };
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), industry: "Roofing" };
   assert.deepEqual(changedFields(SERVER_PROFILE, draft, CATALOGUE), { industry: "Roofing" });
 });
 
 test("clearing a field sends null — an owner deleting an answer must stick", () => {
-  const draft = { ...toDraft(SERVER_PROFILE), industry: "   " };
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), industry: "   " };
   assert.deepEqual(changedFields(SERVER_PROFILE, draft, CATALOGUE), { industry: null });
 });
 
@@ -102,27 +117,65 @@ test("MUTATION: a reordered structured value is NOT a change", () => {
   // If the diff compared JSON.stringify of the raw object, changing the order
   // of two keys — which the form does routinely — would look like an edit and
   // write a version row saying nothing happened.
-  const draft = toDraft({ ...SERVER_PROFILE, capacity: { jobs_per_day: 4 } });
+  const draft = toDraft({ ...SERVER_PROFILE, capacity: { jobs_per_day: 4 } }, CATALOGUE);
   const same = changedFields({ ...SERVER_PROFILE, capacity: { jobs_per_day: 4 } }, draft, CATALOGUE);
   assert.deepEqual(same, {});
 });
 
-test("ticking another catalogue service sends the whole services list, names and ids only", () => {
-  const draft = { ...toDraft(SERVER_PROFILE), selectedOfferingIds: ["off-1", "off-2"] };
+test("switching 'Don't mention this' off sends the whole services list, names and ids only", () => {
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), hiddenOfferingIds: [] };
   const change = changedFields(SERVER_PROFILE, draft, CATALOGUE);
   assert.deepEqual(change.services, [
     { name: "Gutter clean", offering_id: "off-1" },
     { name: "Gutter guards", offering_id: "off-2" },
     { name: "Storm call-outs" },
   ]);
+  assert.equal(change.servicesNotMentioned, null, "nothing is held back any more");
   assert.equal(JSON.stringify(change).includes("price"), false, "no price may leave this page");
-  assert.equal(Object.keys(change).length, 1, "only services changed");
+  assert.deepEqual(Object.keys(change).sort(), ["services", "servicesNotMentioned"]);
 });
 
-test("a picked service whose catalogue row has vanished is dropped, not invented", () => {
-  const draft = { ...toDraft(SERVER_PROFILE), selectedOfferingIds: ["off-1", "off-gone"] };
-  const change = changedFields(SERVER_PROFILE, draft, CATALOGUE);
-  assert.deepEqual(change, {}, "off-gone contributes nothing, so nothing changed");
+test("switching an item to 'Don't mention this' takes it out of what the agents read, and says which", () => {
+  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter clean", offering_id: "off-1" }, { name: "Gutter guards", offering_id: "off-2" }] };
+  const draft = { ...toDraft(loaded, CATALOGUE), hiddenOfferingIds: ["off-1"] };
+  const change = changedFields(loaded, draft, CATALOGUE);
+  assert.deepEqual(change.services, [{ name: "Gutter guards", offering_id: "off-2" }]);
+  assert.deepEqual(change.servicesNotMentioned, ["off-1"]);
+});
+
+test("a business that never saved what it sells: every catalog item is known, and Save says so", () => {
+  const loaded = { ...SERVER_PROFILE, services: null };
+  const draft = toDraft(loaded, CATALOGUE);
+  assert.deepEqual(draft.hiddenOfferingIds, [], "no tick-list: nothing is left out by default");
+  const change = changedFields(loaded, draft, CATALOGUE);
+  assert.deepEqual(change.services, [
+    { name: "Gutter clean", offering_id: "off-1" },
+    { name: "Gutter guards", offering_id: "off-2" },
+  ]);
+  assert.deepEqual(unsavedCatalogItems(loaded, draft, CATALOGUE).map((c) => c.offeringId), ["off-1", "off-2"]);
+  assert.deepEqual(unsavedCatalogItems(SERVER_PROFILE, toDraft(SERVER_PROFILE, CATALOGUE), CATALOGUE), [], "a saved list has nothing waiting");
+});
+
+test("the server's own don't-mention list wins, and a new catalog item is known by default", () => {
+  const catalogue = [...CATALOGUE, { offeringId: "off-3", name: "Downspouts" }];
+  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter guards", offering_id: "off-2" }], servicesNotMentioned: ["off-1"] };
+  assert.deepEqual(hiddenFromProfile(loaded, catalogue), ["off-1"]);
+  const draft = toDraft(loaded, catalogue);
+  assert.deepEqual(unsavedCatalogItems(loaded, draft, catalogue).map((c) => c.offeringId), ["off-3"]);
+});
+
+test("a stored item whose catalog row has vanished is dropped on the next save, never invented", () => {
+  const loaded = { ...SERVER_PROFILE, services: [{ name: "Gutter clean", offering_id: "off-1" }, { name: "Old thing", offering_id: "off-gone" }] };
+  const change = changedFields(loaded, toDraft(loaded, CATALOGUE), CATALOGUE);
+  assert.deepEqual(change.services, [{ name: "Gutter clean", offering_id: "off-1" }]);
+});
+
+test("MUTATION: the catalog can't be read: what is stored is kept, and nothing is offered for saving", () => {
+  // The 2026-06-17 lesson: a read that failed must never send back an empty answer.
+  const draft = toDraft(SERVER_PROFILE, []);
+  assert.deepEqual(changedFields(SERVER_PROFILE, draft, []), {});
+  assert.deepEqual(changedFields(SERVER_PROFILE, { ...draft, industry: "Roofing" }, []), { industry: "Roofing" });
+  assert.deepEqual(toFields(draft, []).services, [{ name: "Gutter clean", offering_id: "off-1" }, { name: "Storm call-outs" }]);
 });
 
 /* ── structured groups collapse honestly ─────────────────────────────────── */
@@ -139,7 +192,7 @@ test("a structured group with nothing in it saves as null, not as an empty shell
 
 test("switching to a radius area sends the radius, and only the radius", () => {
   const draft = {
-    ...toDraft(SERVER_PROFILE),
+    ...toDraft(SERVER_PROFILE, CATALOGUE),
     serviceAreaKind: "radius",
     serviceAreaPostalCode: "50023",
     serviceAreaMiles: "30",
@@ -149,11 +202,11 @@ test("switching to a radius area sends the radius, and only the radius", () => {
   assert.equal("states" in change.serviceArea, false, "the list fields are not carried along");
 });
 
-test("lists split on commas AND newlines, and drop the blanks", () => {
-  const draft = { ...EMPTY_DRAFT, languages: "en , es,\n , fr ", servicesText: "One\n\nTwo\n  " };
+test("lists split on commas AND newlines, and drop the blanks; what you sell is one per line", () => {
+  const draft = { ...EMPTY_DRAFT, languages: "en , es,\n , fr ", servicesText: "One\n\nMulch, edging and clean-ups\n  " };
   const fields = toFields(draft, []);
   assert.deepEqual(fields.languages, ["en", "es", "fr"]);
-  assert.deepEqual(fields.services, [{ name: "One" }, { name: "Two" }]);
+  assert.deepEqual(fields.services, [{ name: "One" }, { name: "Mulch, edging and clean-ups" }], "a comma stays inside its line");
 });
 
 test("a number field sends a number, and an empty one sends null", () => {
@@ -166,7 +219,7 @@ test("a number field sends a number, and an empty one sends null", () => {
 test("a prefilled answer left alone sends nothing; confirming it sends it", () => {
   // The GET merges prefill into `profile`, so `loaded` already carries the
   // suggestion. Pressing Save without touching anything must be a no-op...
-  const draft = toDraft(SERVER_PROFILE);
+  const draft = toDraft(SERVER_PROFILE, CATALOGUE);
   assert.deepEqual(changedFields(SERVER_PROFILE, draft, CATALOGUE), {});
 
   // ...while "yes, that's right" explicitly sends the prefilled fields.
@@ -228,11 +281,101 @@ test("the page shows hours and prices but sends neither", () => {
     "the PUT body must be the computed diff, nothing hand-assembled");
 });
 
-test("the page states what the record is used for", () => {
-  assert.match(PAGE, /Used by:/);
-  // Plain words (ARGUS employees phase 1 §0.3): the owner's team, never "agents".
-  assert.match(PAGE, /your team, lead scoring/);
-  assert.equal(/Used by:<\/span> your agents/.test(PAGE), false);
+test("the page states what the record is used for, by the agents' names", () => {
+  // The agents are the products (Brandon, 12 Oct): ARION, SPARK, OLIVER.
+  assert.match(PAGE, /Used by:<\/span> ARION, SPARK, OLIVER and your reports\./);
+  // Every question says which agent role uses its answer.
+  const questions = PAGE.match(/<Question n=\{next\(\)\}/g) || [];
+  const uses = PAGE.match(/<Question n=\{next\(\)\}[\s\S]*?uses=/g) || [];
+  assert.ok(questions.length >= 11, `${questions.length} questions`);
+  assert.equal(uses.length, questions.length, "every question names who uses it");
+});
+
+/* ── the Brief rework: kind first, catalog read-through, confidentiality ──── */
+
+test("the kind of business: six kinds, the words follow it, and an unpicked kind reads as before", () => {
+  assert.deepEqual(BUSINESS_KINDS.map((k) => k.key), ["trades", "professional", "clinic", "retail", "nonprofit", "software"]);
+  assert.equal(kindWords("professional").jobs, "projects");
+  assert.equal(kindWords("professional").customer, "client");
+  assert.equal(kindWords("clinic").customers, "patients");
+  assert.equal(kindWords("nonprofit").customer, "donor");
+  assert.equal(kindWords("").job, "job", "no kind reads as the questions were");
+  assert.equal(kindWords("retail").busy, null, "a shop is never asked how busy its crews are");
+  assert.equal(kindWords("software").busy, null);
+  assert.equal(kindWords("trades").busy, "trades");
+  assert.equal(offersAnywhere("software"), true);
+  assert.equal(offersAnywhere("trades"), false);
+});
+
+test("the kind is suggested from the products, never picked for the owner", () => {
+  assert.equal(suggestKind({ hestia: true }), "nonprofit");
+  assert.equal(suggestKind({ consulting: true }), "professional");
+  assert.equal(suggestKind({ forge: true, oliver: true }), "trades", "FORGE alone is not a non-profit");
+  assert.equal(suggestKind({ hestia: true, oliver: true }), null, "two signs: no guess");
+  assert.equal(suggestKind({ consulting: true, oliver: true }), null);
+  assert.equal(suggestKind({ oliver: true }), "trades");
+  assert.equal(suggestKind({}), null);
+  assert.equal(toDraft({ ...SERVER_PROFILE }, CATALOGUE).businessKind, "", "nothing is filled in from a suggestion");
+});
+
+test("picking a kind sends it, and keeps it in capacity too, so a server without the field still holds it", () => {
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), businessKind: "professional" };
+  const change = changedFields(SERVER_PROFILE, draft, CATALOGUE);
+  assert.equal(change.businessKind, "professional");
+  assert.deepEqual(change.capacity, { kind: "professional", jobs_per_day: 4 });
+  // Read back from either home, and a page nobody touched then sends nothing.
+  assert.equal(toDraft({ ...SERVER_PROFILE, capacity: { kind: "clinic" } }, CATALOGUE).businessKind, "clinic");
+  const saved = { ...SERVER_PROFILE, businessKind: "professional", capacity: { kind: "professional", jobs_per_day: 4 } };
+  assert.deepEqual(changedFields(saved, toDraft(saved, CATALOGUE), CATALOGUE), {});
+  // An unknown word in either home is not a kind.
+  assert.equal(toDraft({ ...SERVER_PROFILE, businessKind: "space" }, CATALOGUE).businessKind, "");
+});
+
+test("'Anywhere' is an answer on its own; a professional practice's busy-ness has its own boxes", () => {
+  const f = toFields({ ...EMPTY_DRAFT, serviceAreaKind: "anywhere" }, []);
+  assert.deepEqual(f.serviceArea, { kind: "anywhere" });
+  const p = toFields({ ...EMPTY_DRAFT, businessKind: "professional", capacityProjectsPerMonth: "3", capacityTypicalLength: "6 weeks" }, []);
+  assert.deepEqual(p.capacity, { kind: "professional", projects_per_month: 3, typical_length: "6 weeks" });
+  const c = toFields({ ...EMPTY_DRAFT, businessKind: "clinic", capacityAppointmentsPerDay: "16" }, []);
+  assert.deepEqual(c.capacity, { kind: "clinic", appointments_per_day: 16 });
+});
+
+test("MUTATION: confidentiality is the rule: the deny-list is never sent, and the page shows the rule", () => {
+  const loaded = { ...SERVER_PROFILE, namesNeverMention: ["Smith Co"] };
+  const draft = toDraft(loaded, CATALOGUE);
+  assert.equal("namesNeverMentionText" in draft, false, "the form has no box for it");
+  assert.equal("namesNeverMention" in toFields(draft, CATALOGUE), false, "and never sends it, so a save never wipes or rewrites it");
+  assert.deepEqual(changedFields(loaded, draft, CATALOGUE), {});
+  assert.match(PAGE, /<HardRule title=\{`Every \$\{w\.customer\} is confidential`\}>/);
+  assert.match(PAGE, /This rule is always on\./);
+  assert.equal(/FIELD_LABELS\.namesNeverMention/.test(PAGE), false, "no deny-list box on the page");
+  assert.match(PAGE, /label=\{FIELD_LABELS\.namesYouMayMention\}/, "the one list that stays");
+});
+
+test("the message question: what is answered (never a call), the promise, and what waits for a person", () => {
+  assert.match(PAGE, /Phone calls are never answered by an agent\./);
+  assert.match(PAGE, /the draft waits in Needs you with a red flag and this person gets an email\. Nothing is called or texted\./);
+  assert.deepEqual(REPLY_PROMISES.map((p) => p.minutes), [60, 480, 1440]);
+  assert.match(PAGE, /onClick=\{\(\) => set\(\{ responsePromiseText: p\.words, responsePromiseMinutes: String\(p\.minutes\) \}\)\}/);
+  assert.ok(NEVER_ALONE_DEFAULTS.includes("A complaint"));
+  assert.match(PAGE, /placeholder=\{NEVER_ALONE_DEFAULTS\.join\('\\n'\)\}/, "the usual list is a placeholder until the owner uses it");
+});
+
+test("what you sell is the catalog read-through: no tick-list, a don't-mention switch, the description flag, add-to-catalog", () => {
+  assert.equal(/Tick what you want/.test(PAGE), false, "the tick-list words are gone");
+  assert.equal(/selectedOfferingIds/.test(PAGE), false);
+  assert.match(PAGE, /Don&rsquo;t mention this/);
+  assert.match(PAGE, /No description yet\.\{' '\}/);
+  assert.match(PAGE, /Add it to Products &amp; Services/);
+  assert.match(PAGE, /data-catalog-unsaved/);
+});
+
+test("the four answers the agents can't work without, from what is saved", () => {
+  const none = briefEssentials(null);
+  assert.deepEqual(none.map((e) => [e.key, e.done]), [["what_we_do", false], ["what_we_sell", false], ["where_we_work", false], ["messages", false]]);
+  const some = briefEssentials({ ...SERVER_PROFILE, responsePromiseText: "The same business day" });
+  assert.deepEqual(some.map((e) => e.done), [true, true, true, true]);
+  assert.equal(briefEssentials({ industry: "  " }).find((e) => e.key === "what_we_do").done, false, "blank is not an answer");
 });
 
 test("prefilled answers are marked, and the page says nothing is saved until Save", () => {

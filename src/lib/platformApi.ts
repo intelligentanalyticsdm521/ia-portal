@@ -826,10 +826,18 @@ export interface BusinessProfileFields {
   tagline: string | null;
   targetAudience: string | null;
   brandVoice: string | null;
+  /**
+   * The kind of business (Brief rework 12 Oct §1.2): trades | professional |
+   * clinic | retail | nonprofit | software. Also kept as capacity.kind, so it
+   * holds even on a server that does not have the field yet. NULL = not picked.
+   */
+  businessKind?: string | null;
   services: Array<{ name: string; offering_id?: string; note?: string }> | null;
+  /** Catalog items the owner switched to "Don't mention this" (offering ids). Every other item is known to the agents. */
+  servicesNotMentioned?: string[] | null;
   servicesSummary: string | null;
   serviceArea: {
-    kind?: 'radius' | 'list';
+    kind?: 'radius' | 'list' | 'anywhere';
     center_postal_code?: string;
     miles?: number;
     states?: string[];
@@ -837,7 +845,11 @@ export interface BusinessProfileFields {
     zip_prefixes?: string[];
     note?: string;
   } | null;
-  capacity: { jobs_per_day?: number; crew_count?: number; lead_time_days?: number; booked_through?: string } | null;
+  capacity: {
+    kind?: string;
+    jobs_per_day?: number; crew_count?: number; lead_time_days?: number; booked_through?: string;
+    projects_per_month?: number; typical_length?: string; appointments_per_day?: number;
+  } | null;
   capacityNote: string | null;
   idealJob: string | null;
   idealCustomer: string | null;
@@ -975,7 +987,7 @@ export function getBusinessProfileHistory(params: BusinessProfileCallParams) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   ARGUS → Your team (contract ARGUS employees phase 1 §C.1)
+   ARGUS → Agents (/me/team; contract ARGUS employees phase 1 §C.1, agents scope 15 Oct)
    ══════════════════════════════════════════════════════════════════════════
 
    platform-api is the ONE writer of a job's On/Off, its mode and the owner's
@@ -1027,6 +1039,11 @@ export function getTeamEmployee(params: TeamCallParams & { employeeKey: string }
   return teamRequest<{ employee: TeamEmployee; jobs: JobView[] }>(
     params, `/me/team/${encodeURIComponent(params.employeeKey)}`,
   );
+}
+
+/** Every role whose switch is on the team row, on or off (ARGUS → Agents → Overview). */
+export function getTeamJobs(params: TeamCallParams) {
+  return teamRequest<{ jobs: JobView[] }>(params, '/me/team/jobs');
 }
 
 /** Every team-home job this business has switched on (ARGUS → Workflows → All). */

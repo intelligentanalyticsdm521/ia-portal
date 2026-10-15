@@ -14,23 +14,127 @@
  * forever and make the History drawer useless the day it shipped. It would also
  * mean a field the page failed to load could be sent back as empty and wipe a
  * good answer — the 2026-06-17 lesson, exactly.
+ *
+ * THE BRIEF REWORK (scope SCOPE_BUSINESS_BRIEF_REWORK_2026-10-12, built 15 Oct
+ * with the agents scope): the kind of business comes first and sets the words
+ * on every later question (jobs or projects, customers or clients); what you
+ * sell is read from the OLIVER catalog, every item known to the agents unless
+ * it is switched to "Don't mention this" (no tick-list); confidentiality is the
+ * rule, not a deny-list (the "names never to mention" box is gone; only "names
+ * you may mention" stays); and the message question says what is answered,
+ * what is promised and what never goes out without a person.
  */
 
 import type { BusinessProfileFields } from './platformApi';
 import { timeZoneOptions } from './chatWorkflows';
 
+/* ── the kind of business (§1.2) ─────────────────────────────────────────── */
+
+export type BusinessKind = 'trades' | 'professional' | 'clinic' | 'retail' | 'nonprofit' | 'software';
+
+export const BUSINESS_KINDS: ReadonlyArray<{ key: BusinessKind; label: string; hint: string }> = Object.freeze([
+  { key: 'trades', label: 'Trades and field service', hint: 'Jobs, crews, visits' },
+  { key: 'professional', label: 'Professional services', hint: 'Consulting, legal, accounting, agencies: projects and clients' },
+  { key: 'clinic', label: 'Clinic or practice', hint: 'Appointments and patients' },
+  { key: 'retail', label: 'Retail, food or hospitality', hint: 'Orders and customers' },
+  { key: 'nonprofit', label: 'Non-profit', hint: 'Programs, participants and donors' },
+  { key: 'software', label: 'Software or product company', hint: 'Customers and plans' },
+]);
+
+export function isBusinessKind(v: unknown): v is BusinessKind {
+  return typeof v === 'string' && BUSINESS_KINDS.some((k) => k.key === v);
+}
+
+/** The words every later question uses, by kind. No kind picked reads as trades (the questions as they were). */
+export interface KindWords {
+  job: string;
+  jobs: string;
+  customer: string;
+  customers: string;
+  /** What a business of this kind is busy with, for "How busy are we?" (null = the question is skipped). */
+  busy: 'trades' | 'professional' | 'clinic' | null;
+}
+
+const KIND_WORDS: Readonly<Record<BusinessKind, KindWords>> = Object.freeze({
+  trades: { job: 'job', jobs: 'jobs', customer: 'customer', customers: 'customers', busy: 'trades' },
+  professional: { job: 'project', jobs: 'projects', customer: 'client', customers: 'clients', busy: 'professional' },
+  clinic: { job: 'appointment', jobs: 'appointments', customer: 'patient', customers: 'patients', busy: 'clinic' },
+  retail: { job: 'order', jobs: 'orders', customer: 'customer', customers: 'customers', busy: null },
+  nonprofit: { job: 'program', jobs: 'programs', customer: 'donor', customers: 'donors', busy: null },
+  software: { job: 'account', jobs: 'accounts', customer: 'customer', customers: 'customers', busy: null },
+});
+
+export function kindWords(kind: string | null | undefined): KindWords {
+  return isBusinessKind(kind) ? KIND_WORDS[kind] : KIND_WORDS.trades;
+}
+
+/** "Job" → "Job"; the first letter up, for the start of a label. */
+export function cap(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/**
+ * The kind the platform can already tell from what the business has (§1.2): a
+ * HESTIA (non-profit) build is a non-profit, consulting work is professional
+ * services, OLIVER (jobs and crews) is field service. FORGE alone says nothing
+ * (it builds software for any kind). Only a suggestion: the owner picks. A
+ * business with more than one of these (one that owns every product) gets no
+ * suggestion: guessing would be wrong as often as right.
+ */
+export function suggestKind(has: { hestia?: boolean; consulting?: boolean; oliver?: boolean }): BusinessKind | null {
+  const signs: BusinessKind[] = [];
+  if (has.hestia) signs.push('nonprofit');
+  if (has.consulting) signs.push('professional');
+  if (has.oliver) signs.push('trades');
+  return signs.length === 1 ? signs[0] : null;
+}
+
+/** Whether a kind works "anywhere" (software, remote consulting): the area question offers it. */
+export function offersAnywhere(kind: string | null | undefined): boolean {
+  return kind === 'software' || kind === 'professional';
+}
+
+/* ── the message question (§1.3 question 8) ──────────────────────────────── */
+
+/** The three example promises, and the minutes each stands for (the reply timing reads the minutes). */
+export const REPLY_PROMISES: ReadonlyArray<{ key: string; words: string; minutes: number }> = Object.freeze([
+  { key: 'hour', words: 'Within an hour during business hours', minutes: 60 },
+  { key: 'same_day', words: 'The same business day', minutes: 480 },
+  { key: 'next_day', words: 'By the next business day', minutes: 1440 },
+]);
+
+/** What never goes out without a person, when the owner hasn't written their own list (§1.3: editable). */
+export const NEVER_ALONE_DEFAULTS: readonly string[] = Object.freeze([
+  'A complaint',
+  'A refund or a dispute about money',
+  'A cancellation',
+  'A legal or compliance question',
+  "Anything about a named person's health or money",
+]);
+
+/* ── the form's own shape ────────────────────────────────────────────────── */
+
 /** The form's own shape: strings, because that is what inputs hold. */
 export interface BusinessProfileDraft {
+  /** '' = not picked yet. */
+  businessKind: string;
   industry: string;
   description: string;
   tagline: string;
   targetAudience: string;
   brandVoice: string;
-  /** One service name per line, plus the catalogue picks tracked separately. */
+  /** Lines typed here that are not in the catalog, one per line. */
   servicesText: string;
-  selectedOfferingIds: string[];
+  /** Catalog items switched to "Don't mention this". Every other catalog item is known to the agents. */
+  hiddenOfferingIds: string[];
+  /**
+   * The catalog items the server has stored, as stored. Used only when the
+   * catalog can't be read this time: what is stored is kept, never dropped
+   * because a read failed (the 2026-06-17 lesson).
+   */
+  storedCatalogItems: Array<{ name: string; offering_id: string }>;
   servicesSummary: string;
-  serviceAreaKind: 'radius' | 'list';
+  serviceAreaKind: 'radius' | 'list' | 'anywhere';
   serviceAreaPostalCode: string;
   serviceAreaMiles: string;
   serviceAreaStates: string;
@@ -41,6 +145,9 @@ export interface BusinessProfileDraft {
   capacityCrewCount: string;
   capacityLeadTimeDays: string;
   capacityBookedThrough: string;
+  capacityProjectsPerMonth: string;
+  capacityTypicalLength: string;
+  capacityAppointmentsPerDay: string;
   capacityNote: string;
   idealJob: string;
   idealCustomer: string;
@@ -53,34 +160,36 @@ export interface BusinessProfileDraft {
   escalationName: string;
   escalationPhone: string;
   escalationEmail: string;
+  /** What never goes out without a person, one per line. */
   escalationWhen: string;
   languages: string;
   /** The business's time zone ("America/Chicago"); '' = not set. Journeys send and wait in it. */
   timeZone: string;
-  // ── What your team knows (ARGUS employees phase 1 §E.2): one per line.
+  // ── What your agents may use: one per line.
   /** "10% off a yearly plan — for new customers" (the part after " — " is the note). */
   offersAllowedText: string;
   /** "Fixed in a day, great work — Google review, March 2026" (after " — " is where it came from). */
   proofAllowedText: string;
-  namesNeverMentionText: string;
   namesYouMayMentionText: string;
   competitorsText: string;
   customerWordsText: string;
 }
 
 export const EMPTY_DRAFT: BusinessProfileDraft = {
+  businessKind: '',
   industry: '', description: '', tagline: '', targetAudience: '', brandVoice: '',
-  servicesText: '', selectedOfferingIds: [], servicesSummary: '',
+  servicesText: '', hiddenOfferingIds: [], storedCatalogItems: [], servicesSummary: '',
   serviceAreaKind: 'list', serviceAreaPostalCode: '', serviceAreaMiles: '',
   serviceAreaStates: '', serviceAreaCities: '', serviceAreaZips: '', serviceAreaNote: '',
   capacityJobsPerDay: '', capacityCrewCount: '', capacityLeadTimeDays: '',
-  capacityBookedThrough: '', capacityNote: '',
+  capacityBookedThrough: '', capacityProjectsPerMonth: '', capacityTypicalLength: '',
+  capacityAppointmentsPerDay: '', capacityNote: '',
   idealJob: '', idealCustomer: '', differentiators: '', noGoList: '', doNotSay: '',
   rulesPlainText: '', responsePromiseMinutes: '', responsePromiseText: '',
   escalationName: '', escalationPhone: '', escalationEmail: '', escalationWhen: '',
   languages: '',
   timeZone: '',
-  offersAllowedText: '', proofAllowedText: '', namesNeverMentionText: '',
+  offersAllowedText: '', proofAllowedText: '',
   namesYouMayMentionText: '', competitorsText: '', customerWordsText: '',
 };
 
@@ -143,25 +252,50 @@ function asServiceArea(v: BusinessProfileFields['serviceArea'] | string | null |
   return asObject(v as BusinessProfileFields['serviceArea']);
 }
 
+/** Catalog rows the page lists, so each item can carry its offering_id. */
+export interface CatalogueOption { offeringId: string; name: string }
+
+/**
+ * Which catalog items are switched to "Don't mention this", from what the
+ * server stored. The server's own list when it keeps one; otherwise, for a
+ * business that saved catalog items before this page stopped being a
+ * tick-list, every catalog item it did not pick (what the agents never knew
+ * stays unknown until the owner switches it on). A business that never saved
+ * what it sells hides nothing: every item is known.
+ */
+export function hiddenFromProfile(profile: BusinessProfileFields | null, catalogue: CatalogueOption[] = []): string[] {
+  if (!profile) return [];
+  if (Array.isArray(profile.servicesNotMentioned)) {
+    return profile.servicesNotMentioned.map(String).filter((id) => catalogue.length === 0 || catalogue.some((c) => c.offeringId === id));
+  }
+  const services = Array.isArray(profile.services) ? profile.services : [];
+  const picked = new Set(services.filter((s) => s && s.offering_id).map((s) => String(s.offering_id)));
+  if (!picked.size) return [];
+  return catalogue.filter((c) => !picked.has(c.offeringId)).map((c) => c.offeringId);
+}
+
 /** Server shape -> form shape. */
-export function toDraft(profile: BusinessProfileFields | null): BusinessProfileDraft {
+export function toDraft(profile: BusinessProfileFields | null, catalogue: CatalogueOption[] = []): BusinessProfileDraft {
   if (!profile) return { ...EMPTY_DRAFT };
   const area = asServiceArea(profile.serviceArea);
   const cap = asObject(profile.capacity);
   const esc = asObject(profile.escalation);
-  const services = profile.services || [];
+  const services = Array.isArray(profile.services) ? profile.services : [];
+  const kind = isBusinessKind(profile.businessKind) ? profile.businessKind : isBusinessKind(cap.kind) ? cap.kind : '';
   return {
+    businessKind: kind,
     industry: str(profile.industry),
     description: str(profile.description),
     tagline: str(profile.tagline),
     targetAudience: str(profile.targetAudience),
     brandVoice: str(profile.brandVoice),
-    // Catalogue-linked services are the picker's business; anything without an
+    // Catalog items are the catalog's business; anything without an
     // offering_id is something they typed, and stays typed.
-    servicesText: services.filter((s) => !s.offering_id).map((s) => s.name).join('\n'),
-    selectedOfferingIds: services.filter((s) => !!s.offering_id).map((s) => String(s.offering_id)),
+    servicesText: services.filter((s) => s && !s.offering_id).map((s) => s.name).join('\n'),
+    hiddenOfferingIds: hiddenFromProfile(profile, catalogue),
+    storedCatalogItems: services.filter((s) => s && s.offering_id).map((s) => ({ name: String(s.name), offering_id: String(s.offering_id) })),
     servicesSummary: str(profile.servicesSummary),
-    serviceAreaKind: area.kind === 'radius' ? 'radius' : 'list',
+    serviceAreaKind: area.kind === 'radius' ? 'radius' : area.kind === 'anywhere' ? 'anywhere' : 'list',
     serviceAreaPostalCode: str(area.center_postal_code),
     serviceAreaMiles: area.miles === undefined || area.miles === null ? '' : String(area.miles),
     serviceAreaStates: list(area.states),
@@ -172,6 +306,9 @@ export function toDraft(profile: BusinessProfileFields | null): BusinessProfileD
     capacityCrewCount: str(cap.crew_count),
     capacityLeadTimeDays: str(cap.lead_time_days),
     capacityBookedThrough: str(cap.booked_through).slice(0, 10),
+    capacityProjectsPerMonth: str(cap.projects_per_month),
+    capacityTypicalLength: str(cap.typical_length),
+    capacityAppointmentsPerDay: str(cap.appointments_per_day),
     capacityNote: str(profile.capacityNote),
     idealJob: str(profile.idealJob),
     idealCustomer: str(profile.idealCustomer),
@@ -189,46 +326,59 @@ export function toDraft(profile: BusinessProfileFields | null): BusinessProfileD
     timeZone: str(profile.timeZone),
     offersAllowedText: offersText(profile.offersAllowed),
     proofAllowedText: proofText(profile.proofAllowed),
-    namesNeverMentionText: lines(profile.namesNeverMention),
     namesYouMayMentionText: lines(profile.namesYouMayMention),
     competitorsText: lines(profile.competitors),
     customerWordsText: lines(profile.customerWords),
   };
 }
 
-/** Catalogue rows the picker offers, so a pick can carry its offering_id. */
-export interface CatalogueOption { offeringId: string; name: string }
+/** The values the form sends. The deny-list ("names never to mention") is not one of them: confidentiality is the rule. */
+export type BriefFields = Omit<BusinessProfileFields, 'namesNeverMention'>;
 
 /**
  * Form shape -> the values the server would store. Structured fields collapse
  * to null when the whole group is blank, so "I cleared it" and "I never filled
  * it in" are the same thing to the server — which is what an owner means.
+ *
+ * What you sell: every catalog item not switched to "Don't mention this", by
+ * name and offering_id only (never a price), then the typed lines.
  */
-export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption[] = []): BusinessProfileFields {
-  const picked = draft.selectedOfferingIds
-    .map((id) => catalogue.find((c) => c.offeringId === id))
-    .filter((c): c is CatalogueOption => !!c)
-    .map((c) => ({ name: c.name, offering_id: c.offeringId }));
-  const typed = parseList(draft.servicesText).map((name) => ({ name }));
-  const services = [...picked, ...typed];
+export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption[] = []): BriefFields {
+  const hidden = new Set(draft.hiddenOfferingIds);
+  // The catalog could not be read this time: keep what is stored, as stored.
+  const readCatalog = catalogue.length > 0;
+  const known = readCatalog
+    ? catalogue.filter((c) => !hidden.has(c.offeringId)).map((c) => ({ name: c.name, offering_id: c.offeringId }))
+    : draft.storedCatalogItems.filter((s) => !hidden.has(s.offering_id)).map((s) => ({ name: s.name, offering_id: s.offering_id }));
+  const typed = parseLines(draft.servicesText).map((name) => ({ name }));
+  const services = [...known, ...typed];
+  const notMentioned = readCatalog
+    ? catalogue.filter((c) => hidden.has(c.offeringId)).map((c) => c.offeringId)
+    : [...draft.hiddenOfferingIds];
 
   const area: NonNullable<BusinessProfileFields['serviceArea']> = { kind: draft.serviceAreaKind };
   if (draft.serviceAreaKind === 'radius') {
     if (draft.serviceAreaPostalCode.trim()) area.center_postal_code = draft.serviceAreaPostalCode.trim();
     if (draft.serviceAreaMiles.trim()) area.miles = Number(draft.serviceAreaMiles);
-  } else {
+  } else if (draft.serviceAreaKind === 'list') {
     if (parseList(draft.serviceAreaStates).length) area.states = parseList(draft.serviceAreaStates);
     if (parseList(draft.serviceAreaCities).length) area.cities = parseList(draft.serviceAreaCities);
     if (parseList(draft.serviceAreaZips).length) area.zip_prefixes = parseList(draft.serviceAreaZips);
   }
   if (draft.serviceAreaNote.trim()) area.note = draft.serviceAreaNote.trim();
-  const areaIsEmpty = Object.keys(area).length <= 1; // only `kind`
+  // "Anywhere" is an answer on its own; the other two need something in them.
+  const areaIsEmpty = draft.serviceAreaKind !== 'anywhere' && Object.keys(area).length <= 1;
 
+  const kind = isBusinessKind(draft.businessKind) ? draft.businessKind : null;
   const capacity: NonNullable<BusinessProfileFields['capacity']> = {};
+  if (kind) capacity.kind = kind;
   if (draft.capacityJobsPerDay.trim()) capacity.jobs_per_day = Number(draft.capacityJobsPerDay);
   if (draft.capacityCrewCount.trim()) capacity.crew_count = Number(draft.capacityCrewCount);
   if (draft.capacityLeadTimeDays.trim()) capacity.lead_time_days = Number(draft.capacityLeadTimeDays);
   if (draft.capacityBookedThrough.trim()) capacity.booked_through = draft.capacityBookedThrough.trim();
+  if (draft.capacityProjectsPerMonth.trim()) capacity.projects_per_month = Number(draft.capacityProjectsPerMonth);
+  if (draft.capacityTypicalLength.trim()) capacity.typical_length = draft.capacityTypicalLength.trim();
+  if (draft.capacityAppointmentsPerDay.trim()) capacity.appointments_per_day = Number(draft.capacityAppointmentsPerDay);
 
   const escalation: NonNullable<BusinessProfileFields['escalation']> = {};
   if (draft.escalationName.trim()) escalation.name = draft.escalationName.trim();
@@ -239,12 +389,14 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
   const text = (v: string): string | null => (v.trim() ? v.trim() : null);
 
   return {
+    businessKind: kind,
     industry: text(draft.industry),
     description: text(draft.description),
     tagline: text(draft.tagline),
     targetAudience: text(draft.targetAudience),
     brandVoice: text(draft.brandVoice),
     services: services.length ? services : null,
+    servicesNotMentioned: notMentioned.length ? notMentioned : null,
     servicesSummary: text(draft.servicesSummary),
     serviceArea: areaIsEmpty ? null : area,
     capacity: Object.keys(capacity).length ? capacity : null,
@@ -270,7 +422,6 @@ export function toFields(draft: BusinessProfileDraft, catalogue: CatalogueOption
       const { head, tail } = splitPair(l);
       return { words: head, from: tail || '' };
     })),
-    namesNeverMention: listOrNull(parseLines(draft.namesNeverMentionText)),
     namesYouMayMention: listOrNull(parseLines(draft.namesYouMayMentionText)),
     competitors: listOrNull(parseLines(draft.competitorsText)),
     customerWords: listOrNull(parseLines(draft.customerWordsText)),
@@ -291,6 +442,24 @@ const stable = (v: unknown): string => {
   return String(v);
 };
 
+/** What you sell as a set (catalog id or typed name), whatever order it was stored in. */
+function servicesKey(v: BusinessProfileFields['services'] | undefined): string {
+  if (!Array.isArray(v) || !v.length) return 'null';
+  return JSON.stringify(v.filter(Boolean).map((s) => (s.offering_id ? `id:${s.offering_id}` : `name:${String(s.name || '').trim()}`)).sort());
+}
+
+/**
+ * The catalog items the agents will learn on the next save: shown as known on
+ * the page (every item is known by default) but not in what the server has
+ * stored yet. The page says so beside Save, so "known" is never only a word
+ * on screen.
+ */
+export function unsavedCatalogItems(loaded: BusinessProfileFields | null, draft: BusinessProfileDraft, catalogue: CatalogueOption[] = []): CatalogueOption[] {
+  const stored = new Set((Array.isArray(loaded?.services) ? loaded!.services : []).filter((s) => s?.offering_id).map((s) => String(s.offering_id)));
+  const hidden = new Set(draft.hiddenOfferingIds);
+  return catalogue.filter((c) => !hidden.has(c.offeringId) && !stored.has(c.offeringId));
+}
+
 /**
  * Only the fields whose value actually differs. An empty object means there is
  * nothing to save, and the page must not offer a Save that would do nothing.
@@ -301,12 +470,18 @@ const stable = (v: unknown): string => {
  * suggestion until the owner edits something, and a page that silently wrote
  * every suggestion the first time it loaded would be putting words in their
  * mouth.
+ *
+ * One exception, on purpose: what you sell. Every catalog item is known to the
+ * agents unless it is switched off, so an item the server has not stored yet
+ * (a business that never saved, or an item added to the catalog since) is a
+ * change the page offers to save, said in words beside the button
+ * (unsavedCatalogItems).
  */
 export function changedFields(
   loaded: BusinessProfileFields,
   draft: BusinessProfileDraft,
   catalogue: CatalogueOption[] = [],
-): Partial<BusinessProfileFields> {
+): Partial<BriefFields> {
   const next = toFields(draft, catalogue);
   // PRE-WALK 1 — compare like with like. `loaded` is whatever the server had;
   // `next` is always the form's canonical shape. Where the two shapes differ
@@ -315,12 +490,16 @@ export function changedFields(
   // change on first load and offered a Save that would rewrite (or, before the
   // toDraft fix, erase) it. Round-tripping `loaded` through the same form asks
   // the only question that matters: did the OWNER change anything?
-  const canonicalLoaded = toFields(toDraft(loaded), catalogue);
+  const canonicalLoaded = toFields(toDraft(loaded, catalogue), catalogue);
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(next) as Array<keyof BusinessProfileFields>) {
+  for (const key of Object.keys(next) as Array<keyof BriefFields>) {
+    if (key === 'services') {
+      if (servicesKey(next.services) !== servicesKey(loaded.services)) out[key] = next[key];
+      continue;
+    }
     if (stable(next[key]) !== stable(canonicalLoaded[key])) out[key] = next[key];
   }
-  return out as Partial<BusinessProfileFields>;
+  return out as Partial<BriefFields>;
 }
 
 /**
@@ -342,31 +521,50 @@ export function confirmPrefillPayload(
   return out as Partial<BusinessProfileFields>;
 }
 
+/**
+ * The four answers the agents can't work without (§1.5), done or not, from
+ * what is SAVED: what you do, what you sell, where you work, and what happens
+ * when a message comes in. ARGUS → Agents → Overview shows them.
+ */
+export function briefEssentials(profile: BusinessProfileFields | null | undefined): Array<{ key: string; label: string; done: boolean; anchor: string }> {
+  const p = profile || ({} as Partial<BusinessProfileFields>);
+  const has = (v: unknown) => (typeof v === 'string' ? v.trim().length > 0 : Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && typeof v === 'object');
+  return [
+    { key: 'what_we_do', label: 'What you do', done: has(p.industry) || has(p.description), anchor: 'industry' },
+    { key: 'what_we_sell', label: 'What you sell', done: has(p.services) || has(p.servicesSummary), anchor: 'services' },
+    { key: 'where_we_work', label: 'Where you work', done: has(p.serviceArea), anchor: 'serviceArea' },
+    { key: 'messages', label: 'What happens when a message comes in', done: has(p.responsePromiseText) || has(p.escalation), anchor: 'responsePromiseText' },
+  ];
+}
+
 /** Field name -> the plain words the History drawer shows. */
 export const FIELD_LABELS: Record<string, string> = {
+  businessKind: 'The kind of business',
   industry: 'What you do',
   description: 'About the business',
   tagline: 'Tagline',
   targetAudience: 'Who you serve',
   brandVoice: 'How you talk to customers',
   services: 'What you sell',
+  servicesNotMentioned: "What you sell: don't mention",
   servicesSummary: 'What you sell, in a sentence',
   serviceArea: 'Where you work',
-  capacity: 'How much you can take on',
-  capacityNote: 'Capacity, in your own words',
-  idealJob: 'Your ideal job',
-  idealCustomer: 'Your ideal customer',
+  capacity: 'How busy you are',
+  capacityNote: 'How busy you are, in your own words',
+  idealJob: 'Your ideal work',
+  idealCustomer: 'Your best customer',
   differentiators: 'Why customers pick you',
   noGoList: "Work you won't take",
   doNotSay: 'Things never to say',
   rulesPlainText: 'Your rules',
   responsePromiseMinutes: 'How fast you answer',
-  responsePromiseText: 'Your response promise',
-  escalation: 'Who to call when something is wrong',
+  responsePromiseText: 'Your reply promise',
+  escalation: 'What never goes out without a person, and who takes it',
   languages: 'Languages you serve',
   timeZone: 'Time zone',
   offersAllowed: 'Offers you allow',
   proofAllowed: 'Proof you allow',
+  // Kept so an older version in the History drawer still reads in words; the box is gone.
   namesNeverMention: 'Names never to mention',
   namesYouMayMention: 'Names you may mention (they said yes in writing)',
   competitors: 'Competitors (never named)',

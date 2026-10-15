@@ -79,12 +79,14 @@ test("the suggestion type has an action_url and no payload field", () => {
   }
 });
 
-test("the Your business page shows the readback under question 8", () => {
+test("the Your business page shows the readback under the rules question", () => {
+  // The Brief rework (15 Oct) reordered the questions: the rules question follows
+  // "When a message comes in" and comes before the languages.
   assert.match(yourBusiness, /import \{ RulesAppliedCard \}/);
-  const q8 = yourBusiness.indexOf("What rules should we always follow?");
+  const q = yourBusiness.indexOf("What rules should your agents always follow?");
   const card = yourBusiness.indexOf("<RulesAppliedCard />");
-  const q9 = yourBusiness.indexOf("How do you talk to customers?");
-  assert.ok(q8 > 0 && card > q8 && card < q9, "the block is not inside question 8");
+  const next = yourBusiness.indexOf("Which languages do you serve customers in?");
+  assert.ok(q > 0 && card > q && card < next, "the block is not inside the rules question");
   // and there is an anchor a suggestion can deep-link to
   assert.match(yourBusiness, /id="rules"/);
   // (the deep link that lands here is produced by LUMEN's suggestion
