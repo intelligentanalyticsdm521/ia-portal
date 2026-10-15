@@ -162,7 +162,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_automations: {
     title: "Workflows",
     body:
-      "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. Start from a template or build one; it is the same builder as SPARK Journeys, and a journey with an OLIVER step can show here too.",
+      "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. Workflows: start from a template or build one; it is the same builder as SPARK Journeys, and a journey with an OLIVER step can show here too. Rules: OLIVER's ready-made confirmations, reminders, invoices and review requests, each with its own switch, a Test fire button and its recent runs. Message templates: change the wording those rules send, or put back the standard message.",
   },
   oliver_addons: {
     body:
