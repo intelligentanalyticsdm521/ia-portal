@@ -1,4 +1,5 @@
-// AutomationsList - ARGUS -> Workflows -> Automations: every per-feature knob
+// AutomationsList - ARGUS -> Automations (its own menu row since the flow
+// phase 3 fix round; it was a tab on ARGUS -> Workflows): every per-feature knob
 // across the products, grouped by product, each with a link to the page where
 // it is set. The list is lib/automationKnobs.ts (built from the Portal's own
 // feature pages until platform-api answers GET /me/flows/automations); a knob
@@ -16,7 +17,7 @@ export function AutomationsList() {
     <section className="space-y-4" data-automations-list>
       <p className="text-xs text-slate-600">
         Settings that make something happen on their own, one on each feature. Each one is set on its own page; this is the list of all of them.
-        Steps that run one after another for a person are workflows, on the All tab.
+        Steps that run one after another for a person are workflows, under ARGUS → Workflows.
       </p>
       {groups.map((g) => (
         <div key={g.product} data-automations-group={g.product}>

@@ -1115,6 +1115,10 @@ const ARGUS_NAV: SubNavConfig = {
       label: "Workflows", icon: Zap, collapsible: false, sectionId: "argus_workflow",
       items: [
         { key: "argus_workflows",      label: "Workflows", route: "/app/services/argus_workflows", tag: { label: "ARGUS", color: "#84CC16" } },
+        // Flow phase 3 fix round (15 Oct 2026): every per-feature setting that
+        // makes something happen on its own, its own row (catalog key
+        // argus_automations, platform-api 059), no longer a tab on Workflows.
+        { key: "argus_automations",    label: "Automations", route: "/app/services/argus_automations" },
       ],
     },
     {

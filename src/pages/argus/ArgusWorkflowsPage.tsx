@@ -39,7 +39,7 @@
 // together); History and Set-up runs load on their first open. No
 // polling (convention_data_fetching).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, MessageSquare, PencilRuler, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -58,14 +58,13 @@ import { OnboardingObservePanel } from "../../components/argus/OnboardingObserve
 // Phase 2: Start from a template on All; Needs you and History read every flow.
 import { FlowsList } from "../../components/flows/FlowsList";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
-import { AutomationsList } from "../../components/flows/AutomationsList";
 // The one builder, for a chat workflow's steps (loaded when a row opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
   ADD_TO_CHAT_LABEL, ADD_TO_CHAT_WORDS, CHAT_WF, LEAD_SOURCES_ROUTE, NO_SPARK_WORDS,
   enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
   isPackageRefusal, loadFailedWords, mergeHistory, modeChangedWords, openResultWords, refusalSentences,
-  relativeTime, workflowGate, workflowsTabFrom,
+  relativeTime, workflowGate, workflowsTabFrom, workflowsTabMoved,
   type ArgusWorkflowRow, type ChatWorkflowMode, type NeedsYouItem,
   type WorkflowHistoryRow, type WorkflowsTab as Tab,
 } from "../../lib/chatWorkflows";
@@ -90,6 +89,10 @@ export function ArgusWorkflowsPage() {
   const isFounder = useIsFounder();
   const [params, setParams] = useSearchParams();
   const tab = workflowsTabFrom(params.get("tab"), isFounder);
+  // ?tab=automations (an old link) opens ARGUS → Automations, its own page now.
+  const navigate = useNavigate();
+  const moved = workflowsTabMoved(params.get("tab"));
+  useEffect(() => { if (moved) navigate(moved, { replace: true }); }, [moved, navigate]);
   const setTab = (t: Tab) => setParams(t === "all" ? {} : { tab: t }, { replace: true });
   // Needs you → the employee chip, kept in the URL (?from=web).
   const fromParam = params.get("from");
@@ -261,7 +264,6 @@ export function ArgusWorkflowsPage() {
     { key: "all", label: "All" },
     { key: "needs-you", label: `Needs you (${needsCount})` },
     { key: "history", label: "History" },
-    { key: "automations", label: "Automations" },
     ...(isFounder ? [{ key: "setup" as Tab, label: "Set-up runs" }] : []),
   ];
 
@@ -305,13 +307,12 @@ export function ArgusWorkflowsPage() {
       )}
 
       {tab === "setup" && isFounder && <OnboardingObservePanel />}
-      {tab === "automations" && <AutomationsList />}
 
-      {tab !== "setup" && tab !== "automations" && loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
-      {tab !== "setup" && tab !== "automations" && !loading && noSpark && (
+      {tab !== "setup" && loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
+      {tab !== "setup" && !loading && noSpark && (
         <div className="mb-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">{NO_SPARK_WORDS}</div>
       )}
-      {tab !== "setup" && tab !== "automations" && !loading && loadError && (
+      {tab !== "setup" && !loading && loadError && (
         <div className="mb-3 rounded-lg bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200">
           {loadFailedWords([loadError])}
         </div>

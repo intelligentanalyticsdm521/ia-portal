@@ -161,6 +161,12 @@ export const CHAT_WF = {
 /** Where the owner goes to switch paths on or off, and where Needs you lives. */
 export const LEAD_SOURCES_ROUTE = "/app/services/spark_lead_sources";
 export const WORKFLOWS_ROUTE = "/app/services/argus_workflows";
+/** ARGUS → Automations, its own menu row since the flow phase 3 fix round (was ?tab=automations on Workflows). */
+export const AUTOMATIONS_ROUTE = "/app/services/argus_automations";
+/** An old ARGUS → Workflows link naming a tab that moved to its own page -> that page; else null. */
+export function workflowsTabMoved(v: string | null): string | null {
+  return v === "automations" ? AUTOMATIONS_ROUTE : null;
+}
 export const NEEDS_YOU_ROUTE = `${WORKFLOWS_ROUTE}?tab=needs-you`;
 
 // ── sentences ──────────────────────────────────────────────────────────────
@@ -330,9 +336,9 @@ export const ADD_TO_CHAT_LABEL = "Save for when you edit the chat";
 export const ADD_TO_CHAT_WORDS = "Saved for when you edit the chat. Nothing visitors see has changed yet.";
 
 /** The tab ?tab= opens. "Set-up runs" is the founder's; anyone else lands on All. */
-export type WorkflowsTab = "all" | "needs-you" | "history" | "automations" | "setup";
+export type WorkflowsTab = "all" | "needs-you" | "history" | "setup";
 export function workflowsTabFrom(v: string | null, isFounder: boolean): WorkflowsTab {
-  if (v === "needs-you" || v === "history" || v === "automations") return v;
+  if (v === "needs-you" || v === "history") return v;
   if (v === "setup" && isFounder) return "setup";
   return "all";
 }

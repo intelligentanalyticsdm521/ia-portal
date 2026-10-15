@@ -36,6 +36,8 @@ import {
 import { AUTOMATION_KNOBS, KNOB_PRODUCTS, knobGroups } from "../src/lib/automationKnobs.ts";
 import { listConnections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret } from "../src/lib/flowsApi.ts";
 import { SERVICE_CATALOG } from "../src/config/serviceCatalog.ts";
+import { workflowsTabFrom, workflowsTabMoved } from "../src/lib/chatWorkflows.ts";
+import { gateExemptServiceKey } from "../src/lib/productAccess.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -366,10 +368,20 @@ describe("(b) the website chat in the one builder, through the as-flow route", (
   });
 });
 
-describe("(d) ARGUS -> Workflows -> Automations: every per-feature knob, with a link", () => {
-  test("a tab on ARGUS -> Workflows", () => {
-    assert.match(argus, /\{ key: "automations", label: "Automations" \}/);
-    assert.match(argus, /\{tab === "automations" && <AutomationsList \/>\}/);
+describe("(d) ARGUS -> Automations: every per-feature knob, with a link (its own menu row since the fix round)", () => {
+  test("its own menu row, page and catalog key; no longer a tab on ARGUS -> Workflows, whose old link lands on it", () => {
+    const nav = read("src/components/SubNav.tsx");
+    assert.match(nav, /\{ key: "argus_automations",\s+label: "Automations", route: "\/app\/services\/argus_automations" \}/);
+    assert.ok(FIXTURE_KEYS.has("argus_automations"), "the menu row's key is a catalog key (platform-api 059)");
+    assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === 'argus_automations'\) \{\s+return <Suspense fallback=\{<RouteLoading \/>\}><ArgusAutomationsPage \/><\/Suspense>;/);
+    assert.match(code("src/pages/argus/ArgusAutomationsPage.tsx"), /<OliverPageWrapper\s+title="Automations"[\s\S]*<AutomationsList \/>/);
+    assert.ok(SERVICE_CATALOG.some((s) => s.key === "argus_automations" && s.route === "/app/services/argus_automations"));
+    assert.doesNotMatch(argus, /key: "automations"|AutomationsList|tab !== "automations"/, "the tab is deleted");
+    assert.match(argus, /const moved = workflowsTabMoved\(params\.get\("tab"\)\);\s+useEffect\(\(\) => \{ if \(moved\) navigate\(moved, \{ replace: true \}\); \}, \[moved, navigate\]\);/);
+    assert.equal(workflowsTabMoved("automations"), "/app/services/argus_automations");
+    assert.equal(workflowsTabMoved("history"), null);
+    assert.equal(workflowsTabFrom("automations", false), "all", "Workflows has no Automations tab to open");
+    assert.equal(gateExemptServiceKey("argus_automations"), true, "open when ARGUS is off, like Workflows: it lists the switches of work other products run");
   });
 
   test("every knob opens a page that exists, gated by a catalog key (M6)", () => {

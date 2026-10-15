@@ -144,6 +144,8 @@ export function planPagePath(product: string): string {
  *                  OLIVER) and its page already says when that product is not
  *                  owned (CONTRACT_ARGUS_EMPLOYEES_PHASE1 §F.5).
  *   Workflows      every process running for the business, with its switch.
+ *   Automations    every per-feature setting that runs on its own, with the
+ *                  link to where it is switched.
  *   ARGUS settings the doors to the two above, and the data plan.
  * Closing these while the runs behind them carry on would hide the one place
  * a business can see and stop them. Decision for Brandon (2026-10-11): if
@@ -152,7 +154,7 @@ export function planPagePath(product: string): string {
  */
 export const ARGUS_PAGES_OPEN_WHEN_OFF: readonly string[] = [
   'argus_team_web', 'argus_team_marketer', 'argus_team_office',
-  'argus_workflows', 'argus_workflow_automations', 'argus_settings',
+  'argus_workflows', 'argus_workflow_automations', 'argus_automations', 'argus_settings',
 ];
 
 /** A product's own plan page stays open when the product is off — it is

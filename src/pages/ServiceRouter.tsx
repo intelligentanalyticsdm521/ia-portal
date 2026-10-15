@@ -133,6 +133,7 @@ const ArgusHealthPage = lazyNamed(() => import('./argus/ArgusHealthPage'), 'Argu
 const ArgusTrendsPage = lazyNamed(() => import('./argus/ArgusTrendsPage'), 'ArgusTrendsPage');
 const ArgusIntelligencePage = lazyNamed(() => import('./argus/ArgusIntelligencePage'), 'ArgusIntelligencePage');
 const ArgusWorkflowsPage = lazyNamed(() => import('./argus/ArgusWorkflowsPage'), 'ArgusWorkflowsPage');
+const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPage'), 'ArgusAutomationsPage');
 // Process-flow phase 3: ARION / STELLA Workflows (the flow list by tag) and Integrations -> Webhook connections.
 const ProductWorkflowsPage = lazyNamed(() => import('./flows/ProductWorkflowsPage'), 'ProductWorkflowsPage');
 const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
@@ -908,6 +909,10 @@ function ServiceRouterInner() {
   // P0-7 observe page; the legacy key still lands here for old bookmarks.
   if (service.key === 'argus_workflows' || service.key === 'argus_workflow_automations') {
     return <Suspense fallback={<RouteLoading />}><ArgusWorkflowsPage /></Suspense>;
+  }
+  // ARGUS → Automations (flow phase 3 fix round): was the Automations tab on Workflows.
+  if (service.key === 'argus_automations') {
+    return <Suspense fallback={<RouteLoading />}><ArgusAutomationsPage /></Suspense>;
   }
   // Settings → ARGUS — links to Your team, Workflows and the ARGUS data plan.
   if (service.key === ARGUS_SETTINGS_KEY) {
