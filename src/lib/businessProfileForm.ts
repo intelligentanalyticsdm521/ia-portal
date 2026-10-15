@@ -30,15 +30,16 @@ import { timeZoneOptions } from './chatWorkflows';
 
 /* ── the kind of business (§1.2) ─────────────────────────────────────────── */
 
-export type BusinessKind = 'trades' | 'professional' | 'clinic' | 'retail' | 'nonprofit' | 'software';
+/** The server's keys (platform-api lib/businessProfile.js BUSINESS_KINDS and migration 062's check); the Portal never shortens them. */
+export type BusinessKind = 'trades_field_service' | 'professional_services' | 'clinic_practice' | 'retail_food_hospitality' | 'nonprofit' | 'software_product';
 
 export const BUSINESS_KINDS: ReadonlyArray<{ key: BusinessKind; label: string; hint: string }> = Object.freeze([
-  { key: 'trades', label: 'Trades and field service', hint: 'Jobs, crews, visits' },
-  { key: 'professional', label: 'Professional services', hint: 'Consulting, legal, accounting, agencies: projects and clients' },
-  { key: 'clinic', label: 'Clinic or practice', hint: 'Appointments and patients' },
-  { key: 'retail', label: 'Retail, food or hospitality', hint: 'Orders and customers' },
+  { key: 'trades_field_service', label: 'Trades and field service', hint: 'Jobs, crews, visits' },
+  { key: 'professional_services', label: 'Professional services', hint: 'Consulting, legal, accounting, agencies: projects and clients' },
+  { key: 'clinic_practice', label: 'Clinic or practice', hint: 'Appointments and patients' },
+  { key: 'retail_food_hospitality', label: 'Retail, food or hospitality', hint: 'Orders and customers' },
   { key: 'nonprofit', label: 'Non-profit', hint: 'Programs, participants and donors' },
-  { key: 'software', label: 'Software or product company', hint: 'Customers and plans' },
+  { key: 'software_product', label: 'Software or product company', hint: 'Customers and plans' },
 ]);
 
 export function isBusinessKind(v: unknown): v is BusinessKind {
@@ -56,16 +57,16 @@ export interface KindWords {
 }
 
 const KIND_WORDS: Readonly<Record<BusinessKind, KindWords>> = Object.freeze({
-  trades: { job: 'job', jobs: 'jobs', customer: 'customer', customers: 'customers', busy: 'trades' },
-  professional: { job: 'project', jobs: 'projects', customer: 'client', customers: 'clients', busy: 'professional' },
-  clinic: { job: 'appointment', jobs: 'appointments', customer: 'patient', customers: 'patients', busy: 'clinic' },
-  retail: { job: 'order', jobs: 'orders', customer: 'customer', customers: 'customers', busy: null },
-  nonprofit: { job: 'program', jobs: 'programs', customer: 'donor', customers: 'donors', busy: null },
-  software: { job: 'account', jobs: 'accounts', customer: 'customer', customers: 'customers', busy: null },
+  trades_field_service: { job: 'job', jobs: 'jobs', customer: 'customer', customers: 'customers', busy: 'trades' },
+  professional_services: { job: 'project', jobs: 'projects', customer: 'client', customers: 'clients', busy: 'professional' },
+  clinic_practice: { job: 'appointment', jobs: 'appointments', customer: 'patient', customers: 'patients', busy: 'clinic' },
+  retail_food_hospitality: { job: 'order', jobs: 'orders', customer: 'customer', customers: 'customers', busy: null },
+  nonprofit: { job: 'program', jobs: 'programs', customer: 'participant', customers: 'participants', busy: null },
+  software_product: { job: 'account', jobs: 'accounts', customer: 'customer', customers: 'customers', busy: null },
 });
 
 export function kindWords(kind: string | null | undefined): KindWords {
-  return isBusinessKind(kind) ? KIND_WORDS[kind] : KIND_WORDS.trades;
+  return isBusinessKind(kind) ? KIND_WORDS[kind] : KIND_WORDS.trades_field_service;
 }
 
 /** "Job" → "Job"; the first letter up, for the start of a label. */
@@ -84,14 +85,14 @@ export function cap(s: string): string {
 export function suggestKind(has: { hestia?: boolean; consulting?: boolean; oliver?: boolean }): BusinessKind | null {
   const signs: BusinessKind[] = [];
   if (has.hestia) signs.push('nonprofit');
-  if (has.consulting) signs.push('professional');
-  if (has.oliver) signs.push('trades');
+  if (has.consulting) signs.push('professional_services');
+  if (has.oliver) signs.push('trades_field_service');
   return signs.length === 1 ? signs[0] : null;
 }
 
 /** Whether a kind works "anywhere" (software, remote consulting): the area question offers it. */
 export function offersAnywhere(kind: string | null | undefined): boolean {
-  return kind === 'software' || kind === 'professional';
+  return kind === 'software_product' || kind === 'professional_services';
 }
 
 /* ── the message question (§1.3 question 8) ──────────────────────────────── */

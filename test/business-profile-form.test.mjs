@@ -294,38 +294,38 @@ test("the page states what the record is used for, by the agents' names", () => 
 /* ── the Brief rework: kind first, catalog read-through, confidentiality ──── */
 
 test("the kind of business: six kinds, the words follow it, and an unpicked kind reads as before", () => {
-  assert.deepEqual(BUSINESS_KINDS.map((k) => k.key), ["trades", "professional", "clinic", "retail", "nonprofit", "software"]);
-  assert.equal(kindWords("professional").jobs, "projects");
-  assert.equal(kindWords("professional").customer, "client");
-  assert.equal(kindWords("clinic").customers, "patients");
-  assert.equal(kindWords("nonprofit").customer, "donor");
+  assert.deepEqual(BUSINESS_KINDS.map((k) => k.key), ["trades_field_service", "professional_services", "clinic_practice", "retail_food_hospitality", "nonprofit", "software_product"]);
+  assert.equal(kindWords("professional_services").jobs, "projects");
+  assert.equal(kindWords("professional_services").customer, "client");
+  assert.equal(kindWords("clinic_practice").customers, "patients");
+  assert.equal(kindWords("nonprofit").customer, "participant");
   assert.equal(kindWords("").job, "job", "no kind reads as the questions were");
-  assert.equal(kindWords("retail").busy, null, "a shop is never asked how busy its crews are");
-  assert.equal(kindWords("software").busy, null);
-  assert.equal(kindWords("trades").busy, "trades");
-  assert.equal(offersAnywhere("software"), true);
-  assert.equal(offersAnywhere("trades"), false);
+  assert.equal(kindWords("retail_food_hospitality").busy, null, "a shop is never asked how busy its crews are");
+  assert.equal(kindWords("software_product").busy, null);
+  assert.equal(kindWords("trades_field_service").busy, "trades");
+  assert.equal(offersAnywhere("software_product"), true);
+  assert.equal(offersAnywhere("trades_field_service"), false);
 });
 
 test("the kind is suggested from the products, never picked for the owner", () => {
   assert.equal(suggestKind({ hestia: true }), "nonprofit");
-  assert.equal(suggestKind({ consulting: true }), "professional");
-  assert.equal(suggestKind({ forge: true, oliver: true }), "trades", "FORGE alone is not a non-profit");
+  assert.equal(suggestKind({ consulting: true }), "professional_services");
+  assert.equal(suggestKind({ forge: true, oliver: true }), "trades_field_service", "FORGE alone is not a non-profit");
   assert.equal(suggestKind({ hestia: true, oliver: true }), null, "two signs: no guess");
   assert.equal(suggestKind({ consulting: true, oliver: true }), null);
-  assert.equal(suggestKind({ oliver: true }), "trades");
+  assert.equal(suggestKind({ oliver: true }), "trades_field_service");
   assert.equal(suggestKind({}), null);
   assert.equal(toDraft({ ...SERVER_PROFILE }, CATALOGUE).businessKind, "", "nothing is filled in from a suggestion");
 });
 
 test("picking a kind sends it, and keeps it in capacity too, so a server without the field still holds it", () => {
-  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), businessKind: "professional" };
+  const draft = { ...toDraft(SERVER_PROFILE, CATALOGUE), businessKind: "professional_services" };
   const change = changedFields(SERVER_PROFILE, draft, CATALOGUE);
-  assert.equal(change.businessKind, "professional");
-  assert.deepEqual(change.capacity, { kind: "professional", jobs_per_day: 4 });
+  assert.equal(change.businessKind, "professional_services");
+  assert.deepEqual(change.capacity, { kind: "professional_services", jobs_per_day: 4 });
   // Read back from either home, and a page nobody touched then sends nothing.
-  assert.equal(toDraft({ ...SERVER_PROFILE, capacity: { kind: "clinic" } }, CATALOGUE).businessKind, "clinic");
-  const saved = { ...SERVER_PROFILE, businessKind: "professional", capacity: { kind: "professional", jobs_per_day: 4 } };
+  assert.equal(toDraft({ ...SERVER_PROFILE, capacity: { kind: "clinic_practice" } }, CATALOGUE).businessKind, "clinic_practice");
+  const saved = { ...SERVER_PROFILE, businessKind: "professional_services", capacity: { kind: "professional_services", jobs_per_day: 4 } };
   assert.deepEqual(changedFields(saved, toDraft(saved, CATALOGUE), CATALOGUE), {});
   // An unknown word in either home is not a kind.
   assert.equal(toDraft({ ...SERVER_PROFILE, businessKind: "space" }, CATALOGUE).businessKind, "");
@@ -334,10 +334,10 @@ test("picking a kind sends it, and keeps it in capacity too, so a server without
 test("'Anywhere' is an answer on its own; a professional practice's busy-ness has its own boxes", () => {
   const f = toFields({ ...EMPTY_DRAFT, serviceAreaKind: "anywhere" }, []);
   assert.deepEqual(f.serviceArea, { kind: "anywhere" });
-  const p = toFields({ ...EMPTY_DRAFT, businessKind: "professional", capacityProjectsPerMonth: "3", capacityTypicalLength: "6 weeks" }, []);
-  assert.deepEqual(p.capacity, { kind: "professional", projects_per_month: 3, typical_length: "6 weeks" });
-  const c = toFields({ ...EMPTY_DRAFT, businessKind: "clinic", capacityAppointmentsPerDay: "16" }, []);
-  assert.deepEqual(c.capacity, { kind: "clinic", appointments_per_day: 16 });
+  const p = toFields({ ...EMPTY_DRAFT, businessKind: "professional_services", capacityProjectsPerMonth: "3", capacityTypicalLength: "6 weeks" }, []);
+  assert.deepEqual(p.capacity, { kind: "professional_services", projects_per_month: 3, typical_length: "6 weeks" });
+  const c = toFields({ ...EMPTY_DRAFT, businessKind: "clinic_practice", capacityAppointmentsPerDay: "16" }, []);
+  assert.deepEqual(c.capacity, { kind: "clinic_practice", appointments_per_day: 16 });
 });
 
 test("MUTATION: confidentiality is the rule: the deny-list is never sent, and the page shows the rule", () => {
