@@ -378,7 +378,7 @@ export function SparkAiWriterPage() {
   );
 }
 
-/** The one input style this page uses. Scoped like SparkAutomationModal's, so it
+/** The one input style this page uses. Scoped like the old automation modal's, so it
  *  cannot leak into another page's inputs. */
 function AiWriterStyles() {
   return (

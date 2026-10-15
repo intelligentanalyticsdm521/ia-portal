@@ -238,7 +238,7 @@ const SparkAccountProfilePage = lazyNamed(() => import('./spark/SparkAccountProf
 const SparkTemplatesPage = lazyNamed(() => import('./spark/SparkTemplatesPage'), 'SparkTemplatesPage');
 const SparkRulesPage = lazyNamed(() => import('./spark/SparkRulesPage'), 'SparkRulesPage');
 // Phase 3A merger — unified Workflows + Rules list page.
-const SparkWorkflowsAutomationsPage = lazyNamed(() => import('./spark/SparkWorkflowsAutomationsPage'), 'SparkWorkflowsAutomationsPage');
+const SparkLeadRulesPage = lazyNamed(() => import('./spark/SparkLeadRulesPage'), 'SparkLeadRulesPage');
 // F-CS.6 Phase 1 admin surface for lumen.spark_task rows (named sub-automations
 // invoked via task_call). Backs the F-CS.3 dropdown in the IL Customize editor.
 const SparkTasksPage = lazyNamed(() => import('./spark/SparkTasksPage'), 'SparkTasksPage');
@@ -960,12 +960,12 @@ function ServiceRouterInner() {
       // v1.0 additions
       case 'spark_approvals': sparkPage = <SparkApprovalsPage />; break;
       // SP-6 — orphaned pre-unification routes redirect to their canonical
-      // replacements (unified Templates page + Workflow & Automations page) so
-      // old deep links land somewhere sensible instead of a dead page. The
-      // standalone SparkEmailTemplatesPage / SparkAutomationBuilderPage files
-      // were deleted (superseded by SparkTemplateEditorModal + SparkAutomationModal).
+      // replacements so old deep links land somewhere sensible instead of a
+      // dead page. Process-flow phase 3 (2026-10-15): the old automation
+      // builder (SparkAutomationModal) is deleted, so its deep link opens
+      // Journeys, where journeys are built on the one flow engine.
       case 'spark_email_templates': sparkPage = <SparkTemplatesPage />; break;
-      case 'spark_automation_builder': sparkPage = <SparkWorkflowsAutomationsPage />; break;
+      case 'spark_automation_builder': sparkPage = <SparkJourneyBuilderPage />; break;
       case 'spark_deliverability': sparkPage = <SparkDeliverabilityPage />; break;
       case 'spark_ab_tests': sparkPage = <SparkAbTestsPage />; break;
       // Back-compat for the pre-unification routes. Render the unified Lead
@@ -996,9 +996,9 @@ function ServiceRouterInner() {
       case 'spark_onboarding': sparkPage = <SparkOnboardingPage />; break;
       case 'spark_account_profile': sparkPage = <SparkAccountProfilePage />; break;
       case 'spark_templates': sparkPage = <SparkTemplatesPage />; break;
-      // Phase 3A — back-compat: deep links to /spark_rules redirect to
-      // the unified Workflows & Automations page (rules tab).
-      case 'spark_rules': sparkPage = <SparkWorkflowsAutomationsPage />; break;
+      // The lead rules library (scoring, routing, auto-tag): a knob listed on
+      // ARGUS -> Workflows -> Automations.
+      case 'spark_rules': sparkPage = <SparkLeadRulesPage />; break;
       case 'spark_api_keys': sparkPage = <SparkApiKeysPage />; break;
       case 'spark_webhooks': sparkPage = <SparkWebhooksPage />; break;
       case 'spark_sms_templates': sparkPage = <SparkSmsTemplatesPage />; break;

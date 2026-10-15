@@ -74,6 +74,17 @@ test("Journeys: only the flows tagged spark with New journey; the legacy section
   assert.equal(existsSync(path.join(ROOT, "src/components/spark/journeyFlow")), false, "the legacy editor folder is gone");
 });
 
+test("the old automation builder is deleted with the legacy editor: lead rules only, and its deep link opens Journeys", () => {
+  for (const gone of ["src/components/spark/SparkAutomationModal.tsx", "src/components/spark/SparkUnifiedWorkflowModal.tsx", "src/pages/spark/SparkWorkflowsAutomationsPage.tsx"]) {
+    assert.equal(existsSync(path.join(ROOT, gone)), false, `${gone} is deleted`);
+  }
+  const rules = tick(read("src/pages/spark/SparkLeadRulesPage.tsx"));
+  assert.equal(/\/api\/v1\/automations/.test(rules), false, "the rules page never reads or writes lumen.automation");
+  for (const r of ["/api/v1/scoring-rules", "/api/v1/routing-rules", "/api/v1/lead-autotag-rules"]) assert.ok(rules.includes(r), `reads ${r}`);
+  assert.match(router, /case 'spark_rules': sparkPage = <SparkLeadRulesPage \/>; break;/);
+  assert.match(router, /case 'spark_automation_builder': sparkPage = <SparkJourneyBuilderPage \/>; break;/);
+});
+
 test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P2)", () => {
   const code = tick(argus);
   const m = /<FlowsList([^>]*)\/>/.exec(code);
