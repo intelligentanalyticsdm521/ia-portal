@@ -12,12 +12,17 @@
 //      on a card (even on the words inside it), on a + or on the Trigger card
 //      keeps its own job and never closes anything (target === currentTarget);
 //   R  the Trigger card for a date on a record reads "When this runs: 3 days
-//      before a job's start", and changing the days on the right changes it;
+//      before a job's start", and changing 065's fields on the right (which
+//      date, before or after, the days) changes it; the days input carries
+//      0 to 365 and 400 days is refused before Check reaches the server;
 //   K  "notify me" shows email / text / push boxes and a tick is saved as a list;
 //   S  "start another workflow" lists only the other switched-on workflows,
 //      "run a chat playbook" lists the chat workflows, "field equals" offers the
-//      catalog's fields and a typed name, "review stars" 1 to 5, "inside
-//      business hours" the hours and days;
+//      catalog's fields and a typed name, review stars is a number from 1 to 5
+//      (0 stars is refused on the screen and Check never sends it), "inside
+//      business hours" has nothing to set;
+//   L  a row the catalog says cannot be added now (coming soon, inactive) is
+//      not in the library, while a card already using it still reads in words;
 //   N  the workflow and playbook lists load only when the catalog has such a field.
 //
 // MUTATIONS RUN (edit -> node --test this file -> restore; all RED, 15 Oct 2026), one per guard:
@@ -26,6 +31,9 @@
 //   R3 the flow lookup effect: drop the needsField("flow") condition                            -> N RED
 //   R4 FieldInput: flow picker uses lookups.flows unfiltered (no flowChoices)                   -> S "only the other switched-on" RED
 //   R5 ChannelsInput: onChange with only the clicked channel (drop the ...on)                   -> K RED
+//   R6 runCheck: drop the stopOnFieldProblems line                                              -> S "Check never sends 0 stars" RED
+//   R7 FieldInput: number input without max={field.max}                                         -> R "the days carry 0 to 365" RED
+//   R8 StepsLibrary: drop the catalogOffers filter                                              -> L RED
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -174,30 +182,37 @@ const optionWords = (select) => [...select.querySelectorAll("option")].map((o) =
 
 // -- the business's builder -------------------------------------------------------------
 const F = (fields) => JSON.stringify(fields);
-function phase4Catalog({ withPickers = true } = {}) {
+// A date on a record as platform-api 065 renders its form (lib/flows/catalogPhase4.js recordDateFields).
+const DATE_FORM_065 = [
+  { key: "date_field", label: "Which date", type: "select", required: true, options: [{ value: "job_start", label: "A job's start" }, { value: "booking_start", label: "A booking's start" }, { value: "invoice_due", label: "An invoice's due date" }] },
+  { key: "direction", label: "Before or after", type: "select", required: true, options: [{ value: "before", label: "Before the date" }, { value: "after", label: "After the date" }] },
+  { key: "days", label: "How many days (0 = on the day)", type: "days", required: true, max: 365 },
+  { key: "time", label: "Time", type: "time", required: true },
+];
+function phase4Catalog({ withPickers = true, playbookAvailability = null } = {}) {
   const globalSteps = [
     { step_key: "global.notify_me", kind: "action", display_name: "Notify me", description: "Tells you.", category: "message",
       form_json: F([{ key: "channels", label: "How you hear about it", type: "channels", required: true }, { key: "message", label: "Message", type: "text" }]) },
-    { step_key: "global.split_business_hours", kind: "split", display_name: "Inside business hours?", description: "Splits on the time.", category: "condition",
-      form_json: F([{ key: "hours", label: "Your hours", type: "hours" }]), outcomes_json: F(["yes", "no"]) },
+    { step_key: "global.inside_hours", kind: "split", display_name: "Inside business hours", description: "Yes inside your saved hours.", category: "condition",
+      form_json: "[]", outcomes_json: F(["yes", "no"]) },
     { step_key: "global.split_field_equals", kind: "split", display_name: "Field equals", description: "Splits on a field.", category: "condition",
       form_json: F([{ key: "field", label: "Field", type: "field", options: ["lifecycle_stage", "source"] }, { key: "equals", label: "Equals", type: "text" }]), outcomes_json: F(["yes", "no"]) },
-    { step_key: "global.split_review_stars", kind: "split", display_name: "Review stars", description: "Splits on stars.", category: "condition",
-      form_json: F([{ key: "stars", label: "At least", type: "stars" }]), outcomes_json: F(["yes", "no"]) },
+    { step_key: "oliver.review_stars", connector_key: "oliver", kind: "split", display_name: "Left a review of at least", description: "Yes on enough stars.", category: "condition",
+      form_json: F([{ key: "gte", label: "Stars at least (1 to 5)", type: "number", required: true, max: 5 }]), outcomes_json: F(["yes", "no"]) },
     { step_key: "global.end", kind: "end", display_name: "End", form_json: "[]" },
   ];
   if (withPickers) {
     globalSteps.push(
       { step_key: "global.start_workflow", kind: "action", display_name: "Start another workflow", description: "Enters them.", category: "control",
         form_json: F([{ key: "flow_id", label: "Workflow", type: "flow", required: true }]) },
-      { step_key: "argus.run_chat_playbook", connector_key: "global", kind: "action", display_name: "Run a chat playbook", description: "Runs it.", category: "agent",
-        form_json: F([{ key: "playbook_id", label: "Chat playbook", type: "playbook", required: true }]) },
+      { step_key: "spark.run_playbook", connector_key: "spark", kind: "action", display_name: "Run a chat playbook", description: "Runs it.", category: "agent",
+        form_json: F([{ key: "playbook_id", label: "Chat playbook", type: "playbook", required: true }]), ...(playbookAvailability ? { availability: playbookAvailability } : {}) },
     );
   }
   return normalizeCatalog({ data: [
     { connector_key: "oliver", product_key: "oliver", display_name: "OLIVER", sort: 20, steps: [
       { step_key: "oliver.start_record_date", kind: "start", display_name: "A date on a record", description: "Days before or after a date.", category: "trigger",
-        form_json: F([{ key: "date_field", label: "Which date", type: "record_date", required: true }]) },
+        form_json: F(DATE_FORM_065) },
     ] },
     { connector_key: "global", display_name: "Global", sort: 90, steps: globalSteps },
   ] });
@@ -218,19 +233,14 @@ function phase4Flow(nodes) {
 const NODES = [
   { id: "n1", step_key: "global.notify_me", config: { channels: ["email"], message: "Job soon" }, next: "n2" },
   { id: "n2", step_key: "global.start_workflow", config: { flow_id: "" }, next: "n3" },
-  { id: "n3", step_key: "global.split_business_hours", config: {}, outcomes: { yes: "n4", no: null } },
+  { id: "n3", step_key: "global.inside_hours", config: {}, outcomes: { yes: "n4", no: null } },
   { id: "n4", step_key: "global.split_field_equals", config: { field: "lifecycle_stage", equals: "customer" }, outcomes: { yes: "n5", no: null } },
-  { id: "n5", step_key: "global.split_review_stars", config: { stars: 4 }, outcomes: { yes: null, no: null } },
+  { id: "n5", step_key: "oliver.review_stars", config: { gte: 4 }, outcomes: { yes: null, no: null } },
 ];
 
-// The rows as platform-api's migration 065 (in progress, 15 Oct 2026) carries them.
+// The rows as platform-api's migration 065 carries them (oliver.read_field here without its options: a typed name).
 function catalog065() {
-  const dateForm = [
-    { key: "date_field", label: "Which date", type: "select", required: true, options: [{ value: "job_start", label: "A job's start" }, { value: "booking_start", label: "A booking's start" }, { value: "invoice_due", label: "An invoice's due date" }] },
-    { key: "direction", label: "Before or after", type: "select", required: true, options: [{ value: "before", label: "Before the date" }, { value: "after", label: "After the date" }] },
-    { key: "days", label: "How many days (0 = on the day)", type: "days", required: true },
-    { key: "time", label: "Time", type: "time", required: true },
-  ];
+  const dateForm = DATE_FORM_065;
   return normalizeCatalog({ data: [
     { connector_key: "spark", product_key: "spark", display_name: "SPARK", sort: 10, steps: [
       { step_key: "spark.read_field", kind: "split", display_name: "Field equals", category: "condition", outcomes_json: F(["yes", "no"]),
@@ -305,23 +315,38 @@ test("C: a click on the empty canvas closes the selection; a card, a + and the T
   } finally { m.unmount(); }
 });
 
-test("R: the Trigger card reads the date on a record, and the days on the right change it", async () => {
+const button = (host, words) => [...host.querySelectorAll("button")].find((b) => text(b) === words);
+
+test("R: the Trigger card reads the date on a record, 065's fields on the right change it, and the days carry 0 to 365", async () => {
   const m = await open();
   const { host } = m;
   try {
     assert.equal(text(host.querySelector("[data-flow-trigger-words]")), "When this runs: 3 days before a job's start");
     await click(host.querySelector("[data-flow-trigger]"));
-    const field = host.querySelector('[data-flow-start-panel] [data-flow-field="record_date"]');
-    assert.ok(field, "the record-date picker");
-    assert.deepEqual(optionWords(field.querySelector("select")), ["Pick a date", "A job's start", "A booking's start", "An invoice's due date"]);
-    await type(field.querySelector('input[aria-label="How many days"]'), "5");
-    await pick(field.querySelector('select[aria-label="Before or after"]'), "after");
-    await pick(field.querySelector("select"), "invoice_due");
+    const panel = host.querySelector("[data-flow-start-panel]");
+    assert.equal(panel.querySelector('[data-flow-field="record_date"]'), null, "no composite picker: 065 sends plain fields");
+    const [whichDate, side] = [...panel.querySelectorAll("select")];
+    assert.deepEqual(optionWords(whichDate), ["Pick one", "A job's start", "A booking's start", "An invoice's due date"]);
+    const days = panel.querySelector('[data-flow-field="days"] input[type="number"]');
+    assert.equal(days.getAttribute("min"), "0");
+    assert.equal(days.getAttribute("max"), "365", "the days carry the catalog's max");
+    await type(days, "5");
+    await pick(side, "after");
+    await pick(whichDate, "invoice_due");
     assert.equal(text(host.querySelector("[data-flow-trigger-words]")), "When this runs: 5 days after an invoice's due date");
-    assert.match(text(field), /5 days after an invoice's due date\./);
+
+    // 400 days: the form says so in a plain sentence, and Check stops before the server.
+    await type(days, "400");
+    assert.equal(text(panel.querySelector("[data-flow-field-problem]")), "How many days (0 = on the day): pick a number from 0 to 365.");
+    const before = api.calls.length;
+    await click(button(host, "Check"));
+    assert.ok(!api.calls.slice(before).some((c) => c.name === "validate" || c.name === "save"), "nothing sent: Check stopped on the screen");
+    assert.match(text(host.querySelector("[data-flow-check]")), /Trigger: How many days \(0 = on the day\): pick a number from 0 to 365\./);
+    await type(days, "5");
+    assert.equal(panel.querySelector("[data-flow-field-problem]"), null);
 
     // Save sends what the screen says.
-    await click([...host.querySelectorAll("button")].find((b) => text(b) === "Save"));
+    await click(button(host, "Save"));
     const save = api.calls.filter((c) => c.name === "save").pop();
     assert.ok(save, "Save was sent");
     assert.deepEqual(save.args[1].definition.start, { step_key: "oliver.start_record_date", config: { date_field: "invoice_due", days: 5, direction: "after" } });
@@ -345,7 +370,7 @@ test("K: notify me shows email, text and push, and a tick is saved as a list", a
   } finally { m.unmount(); }
 });
 
-test("S: the pickers: only the other switched-on workflows, the chat playbooks, the fields, the stars, the hours", async () => {
+test("S: the pickers: only the other switched-on workflows, the chat playbooks, the fields; stars 1 to 5; business hours has nothing to set", async () => {
   const m = await open();
   const { host } = m;
   try {
@@ -356,13 +381,11 @@ test("S: the pickers: only the other switched-on workflows, the chat playbooks, 
     await pick(flowSel, "FLOW-WIN");
     assert.match(text(host.querySelector('[data-flow-node="n2"]')), /Puts them into "Win back"/);
 
-    // Inside business hours
+    // Inside business hours: 065 has no form (the engine reads the saved hours)
     await click(host.querySelector('[data-flow-node="n3"]'));
-    const hours = host.querySelector('[data-flow-field="hours"]');
-    assert.ok(hours);
-    assert.match(text(hours), /Monday to Friday, 9:00 AM to 5:00 PM/);
-    await click(hours.querySelector('input[data-weekday="6"]'));
-    assert.match(text(host.querySelector('[data-flow-node="n3"]')), /Is it Monday to Saturday, 9:00 AM to 5:00 PM\?/);
+    assert.equal(host.querySelector('[data-flow-field="hours"]'), null, "no hours picker");
+    assert.equal(host.querySelector('[data-flow-step-panel="n3"] input'), null, "nothing to set");
+    assert.match(text(host.querySelector('[data-flow-node="n3"]')), /Is it inside your business hours\?/);
 
     // Field equals: the catalog's fields, and a typed one
     await click(host.querySelector('[data-flow-node="n4"]'));
@@ -374,17 +397,45 @@ test("S: the pickers: only the other switched-on workflows, the chat playbooks, 
     await type(typed, "company_size");
     assert.match(text(host.querySelector('[data-flow-node="n4"]')), /Is company size "customer"\?/);
 
-    // Review stars
+    // Review stars: a number from 1 to 5; 0 is refused on the screen and Check never sends it
     await click(host.querySelector('[data-flow-node="n5"]'));
-    const stars = host.querySelector('[data-flow-field="stars"] select');
-    assert.deepEqual(optionWords(stars), ["Pick the stars", "1 star or more", "2 stars or more", "3 stars or more", "4 stars or more", "5 stars"]);
+    assert.equal(host.querySelector('[data-flow-field="stars"]'), null, "no stars picker");
+    const stars = host.querySelector('[data-flow-step-panel="n5"] [data-flow-field="number"] input[type="number"]');
     assert.equal(stars.value, "4");
+    assert.equal(stars.getAttribute("min"), "1");
+    assert.equal(stars.getAttribute("max"), "5");
+    await type(stars, "0");
+    assert.equal(text(host.querySelector('[data-flow-step-panel="n5"] [data-flow-field-problem]')), "Stars at least (1 to 5): pick a number from 1 to 5.");
+    let before = api.calls.length;
+    await click(button(host, "Check"));
+    assert.ok(!api.calls.slice(before).some((c) => c.name === "validate" || c.name === "save"), "Check never sends 0 stars");
+    assert.match(text(host.querySelector("[data-flow-check]")), /Left a review of at least \(step 5\): Stars at least \(1 to 5\): pick a number from 1 to 5\./);
+    await click(button(host, "Switch on"));
+    assert.ok(!api.calls.slice(before).some((c) => c.name === "activate"), "Switch on stops there too");
+    await type(stars, "4");
+    before = api.calls.length;
+    await click(button(host, "Check"));
+    assert.ok(api.calls.slice(before).some((c) => c.name === "validate"), "4 stars: Check asks the server");
 
     // Run a chat playbook, added from the library at the + after the last card
-    await click(host.querySelector('[data-library-step="argus.run_chat_playbook"]'));
+    await click(host.querySelector('[data-library-step="spark.run_playbook"]'));
     const pb = host.querySelector('[data-flow-field="playbook"] select');
     assert.ok(pb, "the new step's form is on the right");
     assert.deepEqual(optionWords(pb), ["Pick a chat playbook", "Book a visit", "After hours (switched off)"]);
+  } finally { m.unmount(); }
+});
+
+test("L: a row the catalog says is coming soon is not in the library; a card already using it still reads in words", async () => {
+  const m = await open({
+    catalog: phase4Catalog({ playbookAvailability: "coming_soon" }),
+    nodes: [...NODES.slice(0, 4), { ...NODES[4], outcomes: { yes: "n6", no: null } }, { id: "n6", step_key: "spark.run_playbook", config: { playbook_id: "PB1" }, next: null }],
+  });
+  const { host } = m;
+  try {
+    assert.equal(host.querySelector('[data-library-step="spark.run_playbook"]'), null, "not offered");
+    assert.ok(host.querySelector('[data-library-step="global.notify_me"]'), "the rows that can be added are");
+    assert.ok(host.querySelector('[data-library-step="global.start_workflow"]'));
+    assert.match(text(host.querySelector('[data-flow-node="n6"]')), /Runs the chat playbook "Book a visit"/, "the card on the canvas still reads in words");
   } finally { m.unmount(); }
 });
 

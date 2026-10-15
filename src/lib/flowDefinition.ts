@@ -25,16 +25,17 @@ export type StepKind = "start" | "action" | "split" | "wait" | "end";
 // Custom connector's "A webhook receives a call", migration 057);
 // "stella_report" picks a STELLA saved report (stella.run_report, 058); "tool"
 // picks one of the business's own tools a website chat step can call.
-// Phase 4 (SCOPE 7.2, 15 Oct 2026): "record_date" picks which date on a record
-// (a job's start, a booking's start, an invoice's due date) and how many days
-// before or after it; "flow" picks another of the business's switched-on
-// flows (never this one); "playbook" picks a website chat workflow; "channels"
-// ticks email / text / push; "field" picks a field the product can read (a
-// typed name when the catalog lists none); "stars" picks 1 to 5 stars;
-// "hours" sets the opening hours and days.
+// Phase 4 (SCOPE 7.2, 15 Oct 2026), only the pickers a catalog row's
+// form_json reaches (platform-api migration 065): "flow" picks another of the
+// business's switched-on flows (never this one); "playbook" picks a website
+// chat workflow; "channels" ticks email / text / push; "field" picks a field
+// the product can read (a typed name when the catalog lists none). A date on
+// a record is plain fields (date_field select, direction select, days, time),
+// review stars a number field (gte, 1 to 5) and Inside business hours has no
+// form, so none of those has a picker of its own.
 export type FieldType =
   | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
-  | "record_date" | "flow" | "playbook" | "channels" | "field" | "stars" | "hours";
+  | "flow" | "playbook" | "channels" | "field";
 
 export interface FormField {
   key: string;
@@ -44,9 +45,9 @@ export interface FormField {
   required?: boolean;
   /** Shown only while another field holds this value ({ field: "free_text" }); required only while shown. */
   when?: Record<string, string>;
-  /** record_date only: the config keys its days and its before / after go in (default "days" and "direction"). */
-  days_key?: string;
-  direction_key?: string;
+  /** number / days only: the smallest and the largest value the field takes (the catalog's min and max). */
+  min?: number;
+  max?: number;
 }
 
 export interface CatalogStep {
@@ -64,6 +65,12 @@ export interface CatalogStep {
   needs: string | null;
   /** What the step does (trigger, condition, message, people, agent, timing, control) when the catalog says; stepCategory reads it. */
   category: string | null;
+  /**
+   * false = the catalog says the row cannot be added now (active false,
+   * availability coming_soon or hidden, addable false): the library does not
+   * offer it, while a step already on the canvas still reads in words.
+   */
+  addable?: boolean;
 }
 
 export interface CatalogConnector {
@@ -151,21 +158,18 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "record_date", "flow", "playbook", "channels", "field", "stars", "hours",
+  "flow", "playbook", "channels", "field",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
 const FIELD_TYPE_ALIASES: Record<string, FieldType> = {
-  date_on_record: "record_date", record_date_picker: "record_date", recorddate: "record_date",
   workflow: "flow", flow_id: "flow", flow_picker: "flow",
   chat_playbook: "playbook", playbook_id: "playbook",
   channel: "channels", notify_channels: "channels",
   contact_field: "field", record_field: "field", field_picker: "field",
-  star: "stars", rating: "stars", review_stars: "stars",
-  business_hours: "hours", opening_hours: "hours",
 };
 
-/** A form_json type, read tolerantly ("Record date", "record-date", an alias); unknown = text. */
+/** A form_json type, read tolerantly ("Chat playbook", "chat-playbook", an alias); unknown = text. */
 export function fieldTypeOf(t: unknown): FieldType {
   const s = String(t ?? "").trim();
   if ((FIELD_TYPES as string[]).includes(s)) return s as FieldType;
@@ -201,13 +205,51 @@ export function parseForm(formJson: unknown): FormField[] {
     // required_when_shown (LUMEN's chat steps): required, and missingRequired only counts shown fields.
     const required = !!o.required || (!!when && !!o.required_when_shown);
     const extra: Partial<FormField> = {};
-    if (type === "record_date") {
-      if (typeof o.days_key === "string" && o.days_key.trim()) extra.days_key = o.days_key.trim();
-      if (typeof o.direction_key === "string" && o.direction_key.trim()) extra.direction_key = o.direction_key.trim();
+    // A number's limits (065: review stars max 5, a record date's days max 365).
+    if (type === "number" || type === "days") {
+      const min = limitOf(o.min), max = limitOf(o.max);
+      if (min !== null) extra.min = min;
+      if (max !== null) extra.max = max;
     }
     out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(required ? { required: true } : {}), ...(when ? { when } : {}), ...extra });
   }
   return out;
+}
+
+/** A min / max from form_json: a finite number (or a numeric string), else null. */
+function limitOf(v: unknown): number | null {
+  if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * A review is 1 to 5 stars whatever the row says: the stars field of a
+ * review-stars condition (065's oliver.review_stars sends max 5 and no min)
+ * takes at least 1 and at most 5, so 0 stars is refused on the screen and
+ * never reaches Check or OLIVER (which answers bad_stars, and the run fails).
+ */
+function withStepLimits(stepKey: string, form: FormField[]): FormField[] {
+  const k = stepKey.split(".").pop() || stepKey;
+  if (!/review_stars|split_stars/.test(k)) return form;
+  return form.map((f) => (f.type === "number" && /^(gte|stars|min_stars)$/.test(f.key)
+    ? { ...f, min: f.min ?? 1, max: f.max ?? 5 }
+    : f));
+}
+
+/** What the catalog says about a row being offered now: active, availability, addable, coming_soon. */
+function addableOf(s: Record<string, unknown>): boolean {
+  const off = (v: unknown) => v === false || v === 0 || v === "0" || String(v).toLowerCase() === "false";
+  if (s.active !== undefined && s.active !== null && off(s.active)) return false;
+  if (s.addable !== undefined && s.addable !== null && off(s.addable)) return false;
+  if (s.coming_soon === true || s.coming_soon === 1) return false;
+  const availability = String(s.availability ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return availability !== "coming_soon" && availability !== "hidden";
+}
+
+/** May the library offer this row now? false only when the catalog says it cannot be added (inactive, coming soon). */
+export function catalogOffers(step: Pick<CatalogStep, "addable">): boolean {
+  return step.addable !== false;
 }
 
 function normalizeStep(s: Record<string, unknown>, connectorKey: string): CatalogStep | null {
@@ -222,12 +264,13 @@ function normalizeStep(s: Record<string, unknown>, connectorKey: string): Catalo
     kind: (["start", "action", "split", "wait", "end"] as string[]).includes(kind) ? kind : "action",
     display_name: String(s.display_name || s.label || valueWords(step_key.split(".").pop() || step_key)),
     description: String(s.description || ""),
-    form: parseForm(s.form ?? s.form_json),
+    form: withStepLimits(step_key, parseForm(s.form ?? s.form_json)),
     outcomes: Array.isArray(outcomes) ? (outcomes as unknown[]).map(String) : [],
     feature_key: s.feature_key ? String(s.feature_key) : null,
     allowed: allowedRaw === true ? true : allowedRaw === false ? false : s.feature_key ? null : true,
     needs: s.needs ? String(s.needs) : null,
     category: s.category ? String(s.category) : null,
+    addable: addableOf(s),
   };
 }
 
@@ -379,44 +422,32 @@ export function triggerWords(step: CatalogStep | undefined, config: Record<strin
 
 // -- phase 4 pickers: the words and the values ------------------------------------
 
-/** The dates a record_date field offers when the catalog row lists none. */
-export const RECORD_DATE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "job_start", label: "A job's start" },
-  { value: "booking_start", label: "A booking's start" },
-  { value: "invoice_due", label: "An invoice's due date" },
-];
-
-export function recordDateOptions(field: Pick<FormField, "options">): Array<{ value: string; label: string }> {
-  return field.options && field.options.length ? field.options : RECORD_DATE_OPTIONS;
-}
-
 const RECORD_DATE_KEYS = /^(date_field|record_date|which_date|date_key|record_field_date)$/;
 
-/** The field that says which date on a record: a record_date picker, else a field named for it. */
+/** The field that says which date on a record (065: the date_field select). */
 export function recordDateField(form: FormField[]): FormField | null {
-  return form.find((f) => f.type === "record_date") || form.find((f) => RECORD_DATE_KEYS.test(f.key)) || null;
+  return form.find((f) => RECORD_DATE_KEYS.test(f.key)) || null;
 }
 
 export interface RecordDateParts { date: string; thing: string; days: number; direction: "before" | "after" }
 
 /**
- * Which date, how many days and before or after, from what is filled in.
- * The days and the before / after are read from the field's days_key and
- * direction_key (default "days" and "direction"); a negative number of days
- * with no before / after means before. null = the step has no date on a record.
+ * Which date, how many days and before or after, from what is filled in
+ * (065: date_field, days, direction); a negative number of days with no
+ * before / after means before. null = the step has no date on a record.
  */
 export function recordDateParts(form: FormField[], config: Record<string, unknown>): RecordDateParts | null {
   const f = recordDateField(form || []);
   if (!f) return null;
   const c = config || {};
   const date = String(c[f.key] ?? "").trim();
-  const daysKey = f.days_key || (c.days !== undefined ? "days" : c.offset_days !== undefined ? "offset_days" : "days");
-  const dirKey = f.direction_key || (c.direction !== undefined ? "direction" : c.before_after !== undefined ? "before_after" : "direction");
+  const daysKey = c.days !== undefined ? "days" : c.offset_days !== undefined ? "offset_days" : "days";
+  const dirKey = c.direction !== undefined ? "direction" : c.before_after !== undefined ? "before_after" : "direction";
   const raw = Number(c[daysKey]);
   const n = Number.isFinite(raw) ? raw : 0;
   const dirRaw = String(c[dirKey] ?? "").trim().toLowerCase();
   const direction: "before" | "after" = dirRaw === "after" && n >= 0 ? "after" : "before";
-  const opt = recordDateOptions(f).find((o) => o.value === date);
+  const opt = (f.options || []).find((o) => o.value === date);
   const known: Record<string, string> = { job_start: "job's start", booking_start: "booking's start", invoice_due: "invoice's due date" };
   const thing = !date ? "" : known[date] || (opt ? opt.label.replace(/^(a|an|the)\s+/i, "") : valueWords(date)).replace(/^[A-Z](?![A-Z])/, (ch) => ch.toLowerCase());
   return { date, thing, days: Math.abs(n), direction };
@@ -474,39 +505,6 @@ export function channelList(v: unknown): string[] {
 function listWords(words: string[]): string {
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
-}
-
-export interface HoursValue { from: string; to: string; days: number[] }
-
-/** An hours value, read tolerantly: { from, to, days }, { start, end, weekdays }, { opens, closes } or "09:00-17:00". */
-export function hoursValue(v: unknown): HoursValue {
-  const out: HoursValue = { from: "09:00", to: "17:00", days: [1, 2, 3, 4, 5] };
-  if (typeof v === "string") {
-    const m = /^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/.exec(v);
-    if (m) return { ...out, from: m[1], to: m[2] };
-    try { return hoursValue(JSON.parse(v)); } catch { return out; }
-  }
-  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
-  const o = v as Record<string, unknown>;
-  const from = o.from ?? o.start ?? o.opens;
-  const to = o.to ?? o.end ?? o.closes;
-  const days = o.days ?? o.weekdays;
-  return {
-    from: typeof from === "string" && from ? from : out.from,
-    to: typeof to === "string" && to ? to : out.to,
-    days: Array.isArray(days) ? [...new Set(days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : out.days,
-  };
-}
-
-/** "Monday to Friday, 9:00 AM to 5:00 PM". */
-export function hoursWords(h: HoursValue): string {
-  const d = [...h.days].sort();
-  let days: string;
-  if (d.length === 7) days = "Every day";
-  else if (d.length === 0) days = "No days";
-  else if (d.every((x, i) => i === 0 || x === d[i - 1] + 1) && d.length > 2) days = `${WEEKDAYS[d[0]]} to ${WEEKDAYS[d[d.length - 1]]}`;
-  else days = listWords(d.map((x) => WEEKDAYS[x]));
-  return `${days}, ${timeWords(h.from)} to ${timeWords(h.to)}`;
 }
 
 /** What the "start another workflow" picker lists: the business's switched-on flows, never this one. */
@@ -603,27 +601,16 @@ function fieldDefault(f: FormField): unknown {
   if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
   if (f.type === "number") return f.key === "minutes" || f.key === "hours" ? 0 : "";
   if (f.type === "select") return f.options && f.options.length ? f.options[0].value : "";
-  if (f.type === "record_date") return recordDateOptions(f)[0].value;
   if (f.type === "channels") {
     const opts = f.options && f.options.length ? f.options : CHANNEL_OPTIONS;
     return [opts.some((o) => o.value === "email") ? "email" : opts[0].value];
   }
-  if (f.type === "stars") return 4;
-  if (f.type === "hours") return { ...hoursValue(null) };
   return "";
 }
 
 export function defaultConfig(form: FormField[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of form) out[f.key] = fieldDefault(f);
-  // A date on a record carries its days and before / after with it, unless the row lists them as fields of their own.
-  for (const f of form) {
-    if (f.type !== "record_date") continue;
-    const daysKey = f.days_key || "days";
-    const dirKey = f.direction_key || "direction";
-    if (!form.some((x) => x.key === daysKey)) out[daysKey] = 1;
-    if (!form.some((x) => x.key === dirKey)) out[dirKey] = "before";
-  }
   return out;
 }
 
@@ -639,7 +626,7 @@ export function toFormValue(f: FormField, v: unknown): string {
 /** What the input holds -> the stored config value (numbers for number-like fields; "" stays ""). */
 export function fromFormValue(f: FormField, s: string): unknown {
   if (f.type === "channels") return channelList(s);
-  if (f.type === "weekday" || f.type === "number" || f.type === "days" || f.type === "stars") {
+  if (f.type === "weekday" || f.type === "number" || f.type === "days") {
     if (s.trim() === "") return "";
     const n = Number(s);
     return Number.isFinite(n) ? n : s;
@@ -677,6 +664,49 @@ export function missingRequired(form: FormField[], config: Record<string, unknow
   return visibleFields(form, config)
     .filter((f) => f.required && (config[f.key] === undefined || config[f.key] === null || String(config[f.key]).trim() === ""))
     .map((f) => f.label);
+}
+
+/** The smallest value a number field takes: the catalog's min, else 0 for days (never less than zero). */
+export function fieldMin(f: Pick<FormField, "type" | "min">): number | undefined {
+  if (typeof f.min === "number") return f.min;
+  return f.type === "days" ? 0 : undefined;
+}
+
+/**
+ * Filled-in numbers (of the fields shown) under the field's min or over its
+ * max, each as a plain sentence: "Stars at least (1 to 5): pick a number from
+ * 1 to 5." The form says so, and Check and Switch on stop here before the
+ * server is asked (0 stars never reaches Check).
+ */
+export function fieldProblems(form: FormField[], config: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  for (const f of visibleFields(form, config)) {
+    if (f.type !== "number" && f.type !== "days") continue;
+    const v = config[f.key];
+    if (v === undefined || v === null || String(v).trim() === "") continue;
+    const n = Number(v);
+    if (!Number.isFinite(n)) { out.push(`${f.label}: type a number.`); continue; }
+    const min = fieldMin(f);
+    const max = typeof f.max === "number" ? f.max : undefined;
+    if ((min !== undefined && n < min) || (max !== undefined && n > max)) {
+      out.push(min !== undefined && max !== undefined
+        ? `${f.label}: pick a number from ${min} to ${max}.`
+        : min !== undefined ? `${f.label}: pick ${min} or more.` : `${f.label}: pick ${max} or less.`);
+    }
+  }
+  return out;
+}
+
+/** Every number out of its limits in the trigger and the steps, as Check lines (node "start" for the trigger). */
+export function definitionFieldProblems(def: FlowDefinition, index: Map<string, CatalogStep>): ValidateResult["errors"] {
+  const out: ValidateResult["errors"] = [];
+  const start = index.get(def.start.step_key);
+  if (start) for (const m of fieldProblems(start.form, def.start.config || {})) out.push({ node_id: "start", message: m });
+  for (const n of def.nodes) {
+    const st = index.get(n.step_key);
+    if (st) for (const m of fieldProblems(st.form, n.config || {})) out.push({ node_id: n.id, message: m });
+  }
+  return out;
 }
 
 /** One line under a card's name: what this step does with what is filled in. */
@@ -761,13 +791,8 @@ function phase4Summary(
     const eq = firstText(c, ["equals", "value", "equals_value"]);
     return eq ? `Is ${lowerFirst(fw)} "${eq}"?` : `Pick what ${lowerFirst(fw)} should be`;
   }
-  const hoursF = typed("hours");
-  if (/business_hours|inside_hours|open_hours|opening_hours/.test(k) || hoursF) {
-    const v = hoursF ? c[hoursF.key] : (c.hours ?? null);
-    if (!v) return "Is it inside your business hours?";
-    const hw = hoursWords(hoursValue(v));
-    return `Is it ${/^(Every|No) /.test(hw) ? lowerFirst(hw) : hw}?`;
-  }
+  // Inside business hours (065: no form; the engine reads the business's saved hours).
+  if (/business_hours|inside_hours|open_hours|opening_hours/.test(k)) return "Is it inside your business hours?";
   if (/has_plan|has_product|split_plan|split_product/.test(k)) {
     // global.has_plan: does this business have the product, on the plan picked or higher.
     const key = ["product", "product_key", "plan", "feature_key"].find((x) => firstText(c, [x]));
@@ -776,9 +801,8 @@ function phase4Summary(
     const tierWords = tier && tier !== "any" ? ` (${optionWords(form, "tier", tier)})` : "";
     return `Does your business have ${optionWords(form, key, c[key])}${tierWords}?`;
   }
-  const starsF = typed("stars");
-  if (/review_stars|split_stars/.test(k) || starsF) {
-    const n = Number(c[starsF?.key || "stars"] ?? c.min_stars ?? c.gte);
+  if (/review_stars|split_stars/.test(k)) {
+    const n = Number(c.gte ?? c.stars ?? c.min_stars);
     return Number.isFinite(n) && n > 0 ? `Is the review ${n} star${n === 1 ? "" : "s"} or more?` : "Set the stars";
   }
 

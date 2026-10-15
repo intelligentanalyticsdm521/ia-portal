@@ -264,7 +264,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_journey_builder: {
     body:
       "Steps that run for each person on their own, branching on what they do: opened but didn't click, clicked but didn't book. Start from a template (welcome new contacts, nudge quiet contacts, win back past customers, birthday greeting) or with a two-step journey; elaborate journeys built on day one rarely survive contact with reality. " +
-      "In the builder the steps on the left are grouped by what they do: Triggers can start a journey a few days before or after a job, booking or invoice date, Conditions can ask about a field, your business hours, a plan or a review's stars, Messages can send a text or notify you, People and records can add a note, a list, a deal or a service request, Agents can run a chat playbook or ask ARGUS to research, and Timing and control can wait for a date on the record or start another workflow.",
+      "In the builder the steps on the left are grouped by what they do: Triggers can start a journey a few days before or after a job, booking or invoice date, Conditions can ask about a field, your business hours, a plan or a review's stars, Messages can send a text or notify you, People and records can add a note, a list, a deal or a service request, Agents can ask SPARK, OLIVER or ARION to draft a campaign, a reply or posts, and Timing and control can wait for a date on the record or start another workflow.",
   },
   spark_ab_tests: {
     body:

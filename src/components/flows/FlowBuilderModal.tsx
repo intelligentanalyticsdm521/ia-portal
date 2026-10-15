@@ -47,9 +47,9 @@ import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
 } from "lucide-react";
-import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick } from "../../lib/flowDefinition";
+import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick, catalogOffers } from "../../lib/flowDefinition";
 import {
-  CHANNEL_OPTIONS, channelList, fieldChoices, flowChoices, hoursValue, hoursWords, playbookChoices, recordDateOptions, recordDateParts, recordDatePhrase,
+  CHANNEL_OPTIONS, channelList, fieldChoices, flowChoices, playbookChoices, fieldMin, fieldProblems, definitionFieldProblems,
 } from "../../lib/flowDefinition";
 import { IadmModal, IadmBuilderPanes, type IadmModalProduct } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
@@ -378,8 +378,22 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     });
   }
 
+  /**
+   * A number out of its limits (0 review stars, 400 days) is listed above the
+   * canvas and stops Check and Switch on here: it never reaches the server.
+   */
+  function stopOnFieldProblems(what: string): boolean {
+    if (!def) return false;
+    const errors = definitionFieldProblems(def, index);
+    if (!errors.length) return false;
+    setCheck(checkLines({ errors, warnings: [] }, def, index));
+    setBanner({ kind: "error", text: `${what}: fix the numbers the check lists above the canvas first.` });
+    return true;
+  }
+
   async function runCheck() {
     if (!flow || !def) return;
+    if (stopOnFieldProblems("Not checked")) return;
     if (isChat) {
       // The builder's own check; a save then asks the server for its list too.
       const lines = checkLines(localCheck(def, index), def, index);
@@ -398,6 +412,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
   async function switchOn() {
     if (!flow || !def) return;
+    if (stopOnFieldProblems("Not switched on")) return;
     if (dirty && !(await saveNow())) return;
     setBusy(true); setBanner(null);
     try {
@@ -823,8 +838,9 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
-  // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out.
-  const tiles = catalog.flatMap((c) => c.steps.filter((s) => s.kind === "start" || isAddable(s)).map((s) => ({ s, c })));
+  // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out, and so
+  // does a row the catalog says cannot be added now (inactive, coming soon).
+  const tiles = catalog.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && (s.kind === "start" || isAddable(s))).map((s) => ({ s, c })));
   const groups = LIBRARY_GROUPS
     .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
     .filter((x) => x.tiles.length > 0);
@@ -933,40 +949,27 @@ function StepForm({ form, config, lookups, connectorKey, onChange }: {
 }) {
   const shown = visibleFields(form, config);
   const missing = missingRequired(form, config);
+  const problems = fieldProblems(form, config);
   return (
     <div className="space-y-3">
       {shown.map((f) => (
-        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups} form={form} config={config} connectorKey={connectorKey}
-          onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })}
-          onPatch={(patch) => onChange({ ...config, ...patch })} />
+        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups} connectorKey={connectorKey}
+          onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })} />
       ))}
       {missing.length > 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Still needed: {missing.join(", ")}.</p>}
+      {problems.map((m) => <p key={m} className={`text-[11px] ${TONE.warn.text}`} data-flow-field-problem>{m}</p>)}
     </div>
   );
 }
 
-function FieldInput({ field, value, lookups, form, config, connectorKey, onChange, onPatch }: {
+function FieldInput({ field, value, lookups, connectorKey, onChange }: {
   field: FormField; value: string; lookups: Lookups; connectorKey?: string;
-  /** The whole form and what is filled in, for the pickers that write more than one value (a date on a record, hours). */
-  form: FormField[]; config: Record<string, unknown>;
-  onChange: (v: string) => void; onPatch: (patch: Record<string, unknown>) => void;
+  onChange: (v: string) => void;
 }) {
   const label = <span className="spark-field-label">{field.label}{field.required ? " (needed)" : ""}</span>;
   // Phase 4 pickers (SCOPE 7.2), each read tolerantly from the catalog's form_json.
-  if (field.type === "record_date") return <RecordDateInput field={field} value={value} form={form} config={config} label={label} onChange={onChange} onPatch={onPatch} />;
-  if (field.type === "hours") return <HoursInput field={field} raw={config[field.key]} label={label} onPatch={onPatch} />;
   if (field.type === "channels") return <ChannelsInput field={field} value={value} label={label} onChange={onChange} />;
   if (field.type === "field") return <FieldPicker field={field} options={fieldChoices(field, connectorKey)} value={value} label={label} onChange={onChange} />;
-  if (field.type === "stars") {
-    return (
-      <label className="block" data-flow-field="stars">{label}
-        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Pick the stars</option>
-          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={String(n)}>{n === 5 ? "5 stars" : `${n} star${n === 1 ? "" : "s"} or more`}</option>)}
-        </select>
-      </label>
-    );
-  }
   if (field.type === "flow" || field.type === "playbook") {
     const options = field.type === "flow" ? flowChoices(lookups.flows, lookups.selfFlowId) : playbookChoices(lookups.playbooks);
     if (value && !options.some((o) => o.value === value)) {
@@ -1005,9 +1008,10 @@ function FieldInput({ field, value, lookups, form, config, connectorKey, onChang
     );
   }
   if (field.type === "number" || field.type === "days") {
+    // The catalog's limits (review stars 1 to 5, a record date's days at most 365); 0 at least when it names none.
     return (
-      <label className="block">{label}
-        <input type="number" min={0} className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
+      <label className="block" data-flow-field={field.type}>{label}
+        <input type="number" min={fieldMin(field) ?? 0} max={field.max} className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
       </label>
     );
   }
@@ -1088,74 +1092,6 @@ function FieldInput({ field, value, lookups, form, config, connectorKey, onChang
   );
 }
 
-/** Which date on a record (a job's start, a booking's start, an invoice's due date), and how many days before or after it. */
-function RecordDateInput({ field, value, form, config, label, onChange, onPatch }: {
-  field: FormField; value: string; form: FormField[]; config: Record<string, unknown>; label: ReactNode;
-  onChange: (v: string) => void; onPatch: (patch: Record<string, unknown>) => void;
-}) {
-  const options = recordDateOptions(field);
-  const daysKey = field.days_key || "days";
-  const dirKey = field.direction_key || "direction";
-  // When the row lists the days or the before / after as fields of their own, those fields draw them.
-  const ownDays = !form.some((f) => f !== field && f.key === daysKey);
-  const ownDir = !form.some((f) => f !== field && f.key === dirKey);
-  const parts = recordDateParts(form, config);
-  return (
-    <div className="space-y-2" data-flow-field="record_date">
-      <label className="block">{label}
-        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Pick a date</option>
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </label>
-      {(ownDays || ownDir) && (
-        <div className="flex items-center gap-2">
-          {ownDays && (
-            <input type="number" min={0} aria-label="How many days" className="spark-field-input w-20"
-              value={config[daysKey] === undefined || config[daysKey] === null ? "" : String(config[daysKey])}
-              onChange={(e) => onPatch({ [daysKey]: e.target.value.trim() === "" ? "" : Number(e.target.value) })} />
-          )}
-          {ownDays && <span className="text-xs text-slate-600">days</span>}
-          {ownDir && (
-            <select aria-label="Before or after" className="spark-field-select" value={String(config[dirKey] ?? "before") === "after" ? "after" : "before"}
-              onChange={(e) => onPatch({ [dirKey]: e.target.value })}>
-              <option value="before">before</option>
-              <option value="after">after</option>
-            </select>
-          )}
-        </div>
-      )}
-      {parts && parts.thing && <span className="block text-[11px] text-slate-500" data-flow-record-date-words>{`${recordDatePhrase(parts, "a").replace(/^./, (ch) => ch.toUpperCase())}.`}</span>}
-    </div>
-  );
-}
-
-/** "Inside business hours": the opening and closing time and the days, saved together as { from, to, days }. */
-function HoursInput({ field, raw, label, onPatch }: { field: FormField; raw: unknown; label: ReactNode; onPatch: (patch: Record<string, unknown>) => void }) {
-  const h = hoursValue(raw);
-  const set = (next: Partial<typeof h>) => onPatch({ [field.key]: { ...h, ...next } });
-  return (
-    <div className="space-y-2" data-flow-field="hours">
-      <div>{label}</div>
-      <div className="flex items-center gap-2">
-        <input type="time" aria-label="Opens at" className="spark-field-input" value={h.from} onChange={(e) => set({ from: e.target.value })} />
-        <span className="text-xs text-slate-600">to</span>
-        <input type="time" aria-label="Closes at" className="spark-field-input" value={h.to} onChange={(e) => set({ to: e.target.value })} />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {WEEKDAYS.map((d, i) => (
-          <label key={d} className="inline-flex items-center gap-1 text-xs text-slate-700">
-            <input type="checkbox" checked={h.days.includes(i)} data-weekday={i}
-              onChange={(e) => set({ days: e.target.checked ? [...h.days, i].sort() : h.days.filter((x) => x !== i) })} />
-            {d.slice(0, 3)}
-          </label>
-        ))}
-      </div>
-      <span className="block text-[11px] text-slate-500" data-flow-hours-words>{`${hoursWords(h)}.`}</span>
-    </div>
-  );
-}
-
 /** "Notify me": email, text and push, ticked. */
 function ChannelsInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
   const options = field.options && field.options.length ? field.options : CHANNEL_OPTIONS;
@@ -1226,7 +1162,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {step && step.form.length > 0 && (
         <div className="border-t border-slate-200 pt-3">
           <StepForm form={step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} />
-          {step.form.some((f) => f.type === "weekday" || f.type === "time" || f.type === "hours") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
+          {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
         </div>
       )}
       {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
