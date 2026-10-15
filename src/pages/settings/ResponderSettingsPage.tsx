@@ -30,6 +30,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Check, AlertTriangle, Sparkles, Lock } from 'lucide-react';
 import { useSparkApi } from '../../hooks/useSparkApi';
+import { useFlowsApi } from '../../hooks/useFlows';
+import { sequenceChoices, type SequenceFlow } from '../../lib/responderSequence';
 import { useTeamJob } from '../../hooks/useTeam';
 import { JobControls } from '../../components/argus/team/JobRow';
 import { employeeRoute } from '../../lib/team';
@@ -40,7 +42,8 @@ interface ResponderConfig {
   alert_email: boolean;
   alert_push: boolean;
   journey_enrol_enabled: boolean;
-  default_journey_automation_id: number | null;
+  /** The SPARK journey (a flow on the one engine) a new inquiry is added to. */
+  default_journey_flow_id: string | null;
   draft_enabled: boolean;
   quote_enabled: boolean;
   auto_send_enabled: boolean;
@@ -61,7 +64,6 @@ interface ResponderSettings {
   rung: string;
   can_draft: boolean;
   can_auto_send: boolean;
-  journeys: Array<{ id: number; name: string; steps: number }>;
   config: ResponderConfig;
 }
 
@@ -101,6 +103,19 @@ export function ResponderSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "Which sequence": the business's SPARK journeys on the one flow engine.
+  const flowsApi = useFlowsApi();
+  const [flows, setFlows] = useState<SequenceFlow[] | null>(null);
+  const [flowsError, setFlowsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!flowsApi.ready) return;
+    let live = true;
+    flowsApi.list('spark')
+      .then((rows) => { if (live) { setFlows(rows); setFlowsError(null); } })
+      .catch(() => { if (live) { setFlows(null); setFlowsError('Your journeys could not be read just now, so the choice cannot be changed. Try again in a minute.'); } });
+    return () => { live = false; };
+  }, [flowsApi.ready, flowsApi.list]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -264,19 +279,20 @@ export function ResponderSettingsPage() {
         <label className="block">
           <span className="text-sm font-medium text-gray-900">Which sequence</span>
           <select
-            value={c.default_journey_automation_id ?? ''}
-            disabled={!c.enabled || !c.journey_enrol_enabled}
-            onChange={(e) => save({ default_journey_automation_id: e.target.value ? Number(e.target.value) : null })}
+            value={c.default_journey_flow_id ?? ''}
+            disabled={!c.enabled || !c.journey_enrol_enabled || flows === null}
+            onChange={(e) => save({ default_journey_flow_id: e.target.value || null })}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
           >
             <option value="">Don't add them to one</option>
-            {data.journeys.map((j) => (
-              <option key={j.id} value={j.id}>{j.name} ({j.steps} step{j.steps === 1 ? '' : 's'})</option>
+            {sequenceChoices(flows || [], c.default_journey_flow_id).map((j) => (
+              <option key={j.value} value={j.value}>{j.label}</option>
             ))}
           </select>
-          {data.journeys.length === 0 && (
+          {flowsError && <span className="mt-1 block text-xs text-red-700" role="alert">{flowsError}</span>}
+          {flows !== null && sequenceChoices(flows, null).length === 0 && (
             <span className="mt-1 block text-xs text-gray-500">
-              You have no sequences with any steps in them yet. Set one up under SPARK → Workflows &amp; Automations.
+              You have no SPARK journeys switched on yet. Make one under SPARK → Journeys &amp; Automations → Journeys and switch it on.
             </span>
           )}
         </label>

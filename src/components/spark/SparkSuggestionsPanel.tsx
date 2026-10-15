@@ -12,7 +12,8 @@
 //       task_call            orange (CRM activity or sub-automation)
 //       goal                 filled green dot
 //       tag / update_field   grey utility nodes
-//   - Accept    → POST /api/v1/il/suggestions/:id/accept
+//   - Accept    → POST /api/v1/il/suggestions/:id/accept, which makes a flow
+//                 (lib/suggestionAccept.ts) and opens it in the one builder
 //   - Dismiss   → POST /api/v1/il/suggestions/:id/dismiss
 //   - Customize → enters edit mode for the *rule* (NOT the suggestion).
 //
@@ -55,6 +56,9 @@ import ReactFlow, {
 import "reactflow/dist/style.css";
 import { Check, X, Pencil, Save, Undo2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { FlowBuilderModal } from "../flows/FlowBuilderModal";
+import { ACCEPT_QUESTION, acceptAnswer, acceptFailureWords, acceptNotice, type AcceptAnswer } from "../../lib/suggestionAccept";
+import { sparkErrorBody } from "../../lib/chatFlow";
 import {
   StepConfigEditor,
   classifyKind,
@@ -94,8 +98,8 @@ interface Suggestion {
 interface Props {
   /** Optional contact filter — when set, only suggestions for this contact load. */
   contactId?: number | null;
-  /** Called after the user accepts a suggestion (parent can refresh + close). */
-  onAccepted?: (automationId: number, suggestionId: number) => void;
+  /** Called once the journey an accepted suggestion made is closed in the builder (parent can refresh + close). */
+  onAccepted?: (flowId: string, suggestionId: number) => void;
   /** Called after the user dismisses a suggestion (parent may want to refresh). */
   onDismissed?: (suggestionId: number) => void;
   /** Called after the user saves a customized rule (parent may want to refresh). */
@@ -537,6 +541,8 @@ export function SparkSuggestionsPanel({ contactId, onAccepted, onDismissed, onCu
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // The journey an accepted suggestion made, open in the one builder.
+  const [opened, setOpened] = useState<(AcceptAnswer & { suggestionId: number }) | null>(null);
 
   // F-CS.3 edit state. We track a SINGLE in-flight customize at a time so
   // the user can't half-edit two rules at once and accidentally save the
@@ -598,17 +604,20 @@ export function SparkSuggestionsPanel({ contactId, onAccepted, onDismissed, onCu
   }, [ready, get]);
 
   async function accept(id: number) {
-    if (!confirm("Accept this suggestion? It will create an automation and enroll the contact.")) return;
+    if (!confirm(ACCEPT_QUESTION)) return;
     setBusyId(id);
     setError(null);
     try {
-      const r = await post<{ data: { automation_id: number } }>(`/api/v1/il/suggestions/${id}/accept`, {});
-      const automationId = r?.data?.automation_id;
-      // Remove the accepted suggestion from the list immediately.
+      const made = acceptAnswer(await post<unknown>(`/api/v1/il/suggestions/${id}/accept`, {}));
+      if (!made) {
+        setError(acceptFailureWords(null));
+        return;
+      }
+      // Remove the accepted suggestion from the list, then open its journey.
       setSuggestions((prev) => prev.filter((s) => s.suggestion_id !== id));
-      if (automationId != null) onAccepted?.(automationId, id);
+      setOpened({ ...made, suggestionId: id });
     } catch (err) {
-      setError(String((err as Error)?.message || err));
+      setError(acceptFailureWords(sparkErrorBody(err)));
     } finally {
       setBusyId(null);
     }
@@ -679,6 +688,13 @@ export function SparkSuggestionsPanel({ contactId, onAccepted, onDismissed, onCu
     }
   }
 
+  if (opened) {
+    return (
+      <FlowBuilderModal open flowId={opened.flowId} eyebrow="SPARK · Journey" product="spark" noun="journey"
+        notice={acceptNotice(opened)}
+        onClose={() => { const o = opened; setOpened(null); onAccepted?.(o.flowId, o.suggestionId); }} />
+    );
+  }
   if (loading) {
     return <div className="text-xs text-slate-500 p-2">Loading suggestions…</div>;
   }

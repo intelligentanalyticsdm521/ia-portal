@@ -53,7 +53,7 @@ import {
 } from "../../lib/flowDefinition";
 import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
 import { groupLock, connectionValue } from "../../lib/flowDefinition";
-import { CHAT_AS_FLOW, hasOwnOutcomes, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
+import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF } from "../../lib/chatWorkflows";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
@@ -154,7 +154,7 @@ function dateWords(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey", chat }: {
+export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey", chat, notice = null }: {
   open: boolean;
   flowId: string | null;
   /** A website chat workflow to open instead of a flow (read and saved through LUMEN's as-flow route). */
@@ -168,6 +168,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   product?: IadmModalProduct;
   /** What the screen calls it: "journey" in SPARK, "workflow" in OLIVER and ARGUS. */
   noun?: string;
+  /** A line from the screen that opened it, shown over the canvas (an accepted suggestion's left-out steps). */
+  notice?: string | null;
 }) {
   const flows = useFlowsApi();
   const spark = useSparkApi();
@@ -532,6 +534,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
             <button type="button" aria-label="Dismiss" title="Dismiss" onClick={() => setBanner(null)} className="text-current opacity-60 hover:opacity-100"><X className="h-4 w-4" /></button>
           </div>
         )}
+        {notice && <div role="status" className={`border-b px-4 py-2 text-sm ${TONE.warn.box} ${TONE.warn.border}`} data-flow-notice>{notice}</div>}
         {catalogError && <div role="alert" className={`border-b px-4 py-2 text-sm ${TONE.bad.box} ${TONE.bad.border}`}>{catalogError}</div>}
         {lookupError && <div role="alert" className={`border-b px-4 py-2 text-xs ${TONE.warn.box} ${TONE.warn.border}`} data-flow-lookup-error>{lookupError}</div>}
         {tagOffer && (
@@ -736,7 +739,7 @@ function Palette({ catalog, onPick, onCancel, busy, where }: {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const groups = catalog
-    .map((c) => ({ c, steps: c.steps.filter((s) => s.kind !== "start" && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
+    .map((c) => ({ c, steps: c.steps.filter((s) => isAddable(s) && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
     .filter((g) => g.steps.length > 0);
   return (
     <div className="p-4" data-flow-palette>

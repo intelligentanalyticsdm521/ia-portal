@@ -1034,10 +1034,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
             <SparkSuggestionsPanel
               contactId={contactId}
               onAccepted={() => {
-                // Accepting creates an automation + enrollment, not a campaign.
-                // Just close the modal — the parent campaigns list doesn't
-                // change. F-CS.3 will add a richer post-accept callback so we
-                // can deep-link the user to the new automation.
+                // Accepting makes a journey on the one flow engine and starts
+                // the contact in it, not a campaign. The panel opens that
+                // journey in the builder; once it is closed there, so is this.
                 onClose();
               }}
             />
