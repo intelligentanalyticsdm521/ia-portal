@@ -83,7 +83,8 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
   test("the groups are the catalog's, in its order, with each product's own key", () => {
     assert.deepEqual(CATALOG.map((c) => c.connector_key), ["spark", "arion", "stella", "custom"]);
     assert.equal(CATALOG.find((c) => c.connector_key === "custom").product_key, null, "Custom belongs to no product: the neutral look");
-    assert.match(builder, /catalog\s*\n?\s*\.map\(\(c\) => \(\{ c, steps: c\.steps\.filter/, "the palette maps the catalog, never a list of its own");
+    // Phase 4 (15 Oct 2026): the library flattens the catalog's rows and groups them by what a step does.
+    assert.match(builder, /catalog\.flatMap\(\(c\) => c\.steps\.filter\(\(s\) => s\.kind === "start" \|\| isAddable\(s\)\)/, "the library maps the catalog, never a list of its own");
   });
 
   test("a locked group says the plan it needs; a group with something addable says nothing (M1)", () => {
@@ -93,7 +94,7 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
     assert.equal(groupLock([{ allowed: false, needs: "ARION Pro" }, { allowed: true, needs: null }]), null);
     assert.equal(groupLock([{ allowed: false, needs: "ARION Pro" }, { allowed: null, needs: null }]), null, "a group with an undecided step is not locked");
     assert.equal(groupLock([]), null);
-    assert.match(builder, /groupLock\(c\.steps\.filter\(\(s\) => s\.kind !== "start"\)\)/);
+    assert.match(builder, /const groupLocked = groupLock\(rows\.map\(\(r\) => r\.s\)\);/, "a library group the plan leaves out says so in its header");
     assert.equal(stepLock(INDEX.get("arion.ask_review")).words, "Needs ARION Pro", "each locked row says it too");
   });
 

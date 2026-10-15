@@ -155,13 +155,15 @@ test("a collapsible: false group is always drawn, even while another section is 
 
 // -- (a) OLIVER and ARGUS in the palette --------------------------------------------
 
-test("the palette groups every connector the catalog sends; a locked OLIVER row says what the plan needs", () => {
+test("the library lists every connector the catalog sends, grouped by what a step does; a locked OLIVER row says what the plan needs", () => {
   assert.deepEqual(CAT.map((c) => c.connector_key), ["spark", "oliver", "argus", "global", "custom"]);
   const job = INDEX.get("oliver.create_job_from_quote");
   assert.deepEqual(stepLock(job), { locked: true, words: "Needs OLIVER Pro" });
   const b = tick(read("src/components/flows/FlowBuilderModal.tsx"));
-  assert.match(b, /data-palette-group=\{c\.connector_key\}/, "each group carries its product's dot");
-  assert.match(b, /stepColor\(\{ connector_key: c\.connector_key \}, catalog\)/);
+  // Phase 4 (15 Oct 2026): the groups are what a step does (LIBRARY_GROUPS), never a product; the product is the tile's color and badge.
+  assert.match(b, /data-library-group=\{g\.key\}/, "each group is a library group");
+  assert.match(b, /data-library-badge=\{c\.connector_key\}/, "the product is the tile's badge");
+  assert.match(b, /const color = stepColor\(s, catalog\);/, "and the tile's color");
   assert.match(b, /data-flow-badge=\{step\?\.connector_key\}/, "a step from another product carries its badge");
   assert.match(b, /a person who reaches this step leaves the \$\{noun\} here/, "D6: a locked step ends the run, it is never skipped");
   assert.equal(/this step is skipped and people move on/.test(b), false);

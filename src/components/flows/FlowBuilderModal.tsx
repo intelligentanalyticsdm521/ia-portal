@@ -2,9 +2,22 @@
 // engine (SCOPE_PROCESS_FLOW_PLATFORM_2026-10-13, phase 1: SPARK journeys).
 //
 // The look is convention_flow_builder_look (Brandon, 13 Oct 2026): a modal, a
-// top-down flow by default with a per-user left-to-right toggle, a start card,
-// one card per step with its icon and its product's color, a "+" on every
-// arrow and every open outcome, forms (never a JSON box), Check and Switch on.
+// top-down flow by default with a per-user left-to-right toggle, a Trigger
+// card, one card per step with its icon and its product's color, a "+" on
+// every arrow and every open outcome, forms (never a JSON box), Check and
+// Switch on.
+//
+// Phase 4 (Brandon, 15 Oct 2026, from his production walk; tests T-FB1, T-FB4,
+// T-FB5): the builder is laid out like every other builder (IadmBuilderPanes,
+// the 19 Sep standard): LEFT the steps library and nothing else, grouped by
+// what a step does (Triggers, Conditions, Messages, People and records,
+// Agents, Timing and control; the product is only a tile's color and badge),
+// MIDDLE the canvas, RIGHT the options of the selected thing (the Trigger, a
+// step's form, or the journey's own settings when nothing is selected). A
+// tile is clicked to add it: a trigger goes on the Trigger card and its
+// settings open on the right at once; any other step lands at the "+" that
+// was clicked last, else after the selected card, else at the end of the
+// line. There is no pop-up or right-hand palette any more.
 //
 // How it works (the legacy journey editor for lumen.automation rows,
 // components/spark/journeyFlow/*, was deleted in phase 3; this is the only
@@ -20,9 +33,9 @@
 //   - History lists each person's run, step by step, with Retry on a failed one;
 //   - Enroll people adds the contacts of a list when the flow starts by hand.
 //
-// Phase 3 (2026-10-15): the palette shows every connector the catalog sends
-// (ARION, STELLA and Custom beside SPARK, OLIVER and ARGUS), each group in its
-// product's color, a group the plan does not include saying what it needs.
+// Phase 3 (2026-10-15): the library lists every connector the catalog sends
+// (ARION, STELLA and Custom beside SPARK, OLIVER and ARGUS), each step in its
+// product's color, a step the plan does not include saying what it needs.
 // The same builder also opens a WEBSITE CHAT workflow (prop `chat`): it reads
 // and saves the playbook through LUMEN's as-flow route (lib/chatFlow.ts), its
 // steps are the chat connector's, Check is the builder's own check and the
@@ -32,10 +45,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
-  CircleAlert, TriangleAlert, RotateCcw, Lock,
+  CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
 } from "lucide-react";
-import { sameDefinition } from "../../lib/flowDefinition";
-import { IadmModal, type IadmModalProduct } from "../IadmModal";
+import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords } from "../../lib/flowDefinition";
+import { IadmModal, IadmBuilderPanes, type IadmModalProduct } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
@@ -60,11 +73,11 @@ import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
+/** What the right-hand pane shows. Nothing selected = the journey's own settings. */
 type Panel =
   | { kind: "idle" }
   | { kind: "start" }
   | { kind: "step"; id: string }
-  | { kind: "palette"; at: InsertAt }
   | { kind: "history" }
   | { kind: "enroll" };
 
@@ -188,6 +201,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [banner, setBanner] = useState<Banner>(null);
   const [direction, setDirection] = useState<FlowDirection>(readDirection);
   const [panel, setPanel] = useState<Panel>({ kind: "idle" });
+  // The "+" clicked last: where the next tile from the library lands. null = after the selected card, else the end of the line.
+  const [insertAt, setInsertAt] = useState<InsertAt | null>(null);
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
   const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [] });
@@ -202,7 +217,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   useEffect(() => {
     if (!open || !chatId || !spark.ready) return;
     let cancelled = false;
-    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setDirty(false); setTagOffer(null);
+    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setInsertAt(null); setDirty(false); setTagOffer(null);
     spark.get<unknown>(CHAT_AS_FLOW(chatId))
       .then((body) => {
         if (cancelled) return;
@@ -220,7 +235,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   useEffect(() => {
     if (!open || !flowId || isChat || !flows.ready) return;
     let cancelled = false;
-    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setDirty(false); setTagOffer(null);
+    setLoading(true); setBanner(null); setCheck(null); setPanel({ kind: "idle" }); setInsertAt(null); setDirty(false); setTagOffer(null);
     (async () => {
       const [f, c, tz] = await Promise.allSettled([
         flows.get(flowId),
@@ -291,7 +306,6 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   // An active journey keeps running its published version; a saved draft that differs is not live until it is applied.
   const draftDiffers = Boolean(isActive && def && flow?.published_definition && !sameDefinition(def, flow.published_definition));
   const startStep = def ? index.get(def.start.step_key) : undefined;
-  const startSteps = catalog.flatMap((c) => c.steps.filter((s) => s.kind === "start"));
   const campaignName = useCallback((id: unknown) => lookups.campaigns.find((c) => String(c.id) === String(id))?.name ?? null, [lookups.campaigns]);
 
   async function run(what: string, fn: () => Promise<void>): Promise<boolean> {
@@ -385,22 +399,42 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     });
   }
 
-  function addStep(step: CatalogStep, at: InsertAt) {
+  /** Where the next tile from the library lands: the "+" clicked last, else after the selected card, else the end of the line. */
+  const target: InsertAt | null = def
+    ? insertAt ?? (panel.kind === "step" ? insertAfter(def, panel.id, index) : lineEnd(def, index))
+    : null;
+
+  /** A tile under Triggers: it goes on the Trigger card and its settings open on the right at once (T-FB1). */
+  function pickTrigger(step: CatalogStep) {
     if (!def) return;
     if (stepLock(step).locked) return;
-    const r = insertNode(def, at, step);
+    if (step.step_key !== def.start.step_key) change(setStart(def, step.step_key, defaultConfig(step.form)));
+    setPanel({ kind: "start" });
+    setTagOffer(isChat ? null : tagToOffer(tags, step));
+  }
+
+  /** Any other tile: added where `target` says, then selected so its form is on the right. */
+  function addStep(step: CatalogStep) {
+    if (!def || !target) return;
+    if (stepLock(step).locked) return;
+    const r = insertNode(def, target, step);
     change(r.def);
     setPanel({ kind: "step", id: r.id });
+    setInsertAt(null);
     if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
     // A chat workflow is not a flow in a product's menu, so it never asks to show elsewhere.
     setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
+  function selectStep(id: string) { setPanel({ kind: "step", id }); setInsertAt(null); }
+  function selectTrigger() { setPanel({ kind: "start" }); setInsertAt(null); }
+  function closePanel() { setPanel({ kind: "idle" }); setInsertAt(null); }
+
   function deleteStep(id: string) {
     if (!def) return;
     const r = removeNode(def, id, index);
     change(r.def);
-    setPanel({ kind: "idle" });
+    closePanel();
     if (r.detached.length) setBanner({ kind: "info", text: "Deleted. The other outcomes of that split are now under Not connected; connect them or delete them." });
   }
 
@@ -464,8 +498,47 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     ? `Times are in your business time zone, ${timeZone}.`
     : "Your business has no time zone set, so times use the platform's default (Central time). Set yours in Settings, Your business.";
 
+  // LEFT: the steps library and nothing else.
+  const library = (
+    <StepsLibrary catalog={catalog} busy={busy || loading || !def} currentStart={def?.start.step_key}
+      where={def && target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} />
+  );
+
+  // RIGHT: the options of the selected thing (the Trigger, a step, History, Enroll), or the journey's own settings.
+  const inspector = (
+    <div className="flex h-full flex-col" data-flow-panel={panel.kind}>
+      {panel.kind === "start" && def && (
+        <TriggerPanel def={def} step={startStep} lookups={lookups} zoneWords={zoneWords} onClose={closePanel}
+          onChange={(key, config) => change(setStart(def, key, config))} />
+      )}
+      {panel.kind === "step" && selected && def && (
+        <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
+          onClose={closePanel}
+          onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
+          onOutcomes={(labels, renamed) => change(setNodeOutcomes(def, selected.id, labels, renamed))}
+          onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
+          onDelete={() => deleteStep(selected.id)} />
+      )}
+      {panel.kind === "history" && flow && (
+        <HistoryPanel flowId={flow.flow_id} def={def} index={index} approvalRequired={approvalRequired} onClose={closePanel} />
+      )}
+      {panel.kind === "enroll" && flow && (
+        <EnrollPanel flowId={flow.flow_id} lists={lookups.lists} isActive={!!isActive} onClose={closePanel} />
+      )}
+      {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && isChat && (
+        <ChatSettingsPanel name={name} onName={(v) => { setName(v); setDirty(true); }} />
+      )}
+      {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && !isChat && (
+        <SettingsPanel noun={noun} name={name} onName={(v) => { setName(v); setDirty(true); }}
+          reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
+          approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
+          def={def} onDef={change} tagNames={lookups.tags.map((t) => t.name)} />
+      )}
+    </div>
+  );
+
   return (
-    <IadmModal open={open} onClose={onClose} product={product} eyebrow={eyebrow} title={header} size="xl">
+    <IadmModal open={open} onClose={onClose} product={product} eyebrow={eyebrow} title={header} size="builder">
       <div className="flex h-full min-h-0 flex-col">
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
@@ -550,7 +623,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
             <ul className="space-y-0.5">
               {check.lines.map((l, i) => (
                 <li key={i}>
-                  <button type="button" disabled={!l.nodeId} onClick={() => l.nodeId && setPanel(l.nodeId === "start" ? { kind: "start" } : { kind: "step", id: l.nodeId })}
+                  <button type="button" disabled={!l.nodeId} onClick={() => l.nodeId && (l.nodeId === "start" ? selectTrigger() : selectStep(l.nodeId))}
                     className={`inline-flex items-start gap-1.5 text-left text-xs ${l.level === "error" ? TONE.bad.text : TONE.warn.strong} ${l.nodeId ? "hover:underline" : ""}`}>
                     {l.level === "error" ? <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />}
                     {l.text}
@@ -561,9 +634,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1">
-          {/* Canvas */}
-          <div className="relative min-w-0 flex-1 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction}>
+        <div className="min-h-0 flex-1">
+          <IadmBuilderPanes pane={library} inspector={inspector} inspectorWidth={360}>
+          {/* MIDDLE: the canvas */}
+          <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction}>
             {loading || !def ? (
               <div className="p-10 text-center text-sm text-slate-500">{loading ? (isChat ? "Loading the chat..." : "Loading the workflow...") : ""}</div>
             ) : (
@@ -577,9 +651,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     ))}
                   </svg>
 
-                  {/* Start card */}
-                  <button type="button" onClick={() => setPanel({ kind: "start" })} data-flow-start={def.start.step_key}
-                    className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-dashed bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? TONE.bad.focusBorder : "border-slate-400"}`}
+                  {/* The Trigger card (T-FB1): what starts it, in words; click it for its settings on the right */}
+                  <button type="button" onClick={selectTrigger} data-flow-start={def.start.step_key} data-flow-trigger="true"
+                    title="What starts this. Click to change"
+                    className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? TONE.bad.focusBorder : panel.kind === "start" ? "border-slate-900" : "border-dashed border-slate-400"}`}
                     style={{ left: startCard.x, top: startCard.y, width: NODE_W, height: NODE_H }}>
                     {(() => {
                       const Icon = stepIcon(def.start.step_key, "start");
@@ -590,18 +665,21 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                         </span>
                       );
                     })()}
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900">{isChat ? "How it starts" : "How people enter"}</span>
-                      <span className="line-clamp-2 text-[11px] leading-snug text-slate-600">
-                        {startStep ? `${startStep.display_name}: ${stepSummary(startStep, def.start.config)}` : "Pick how people enter"}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-1">
+                        <span className="block text-sm font-semibold text-slate-900">Trigger</span>
+                        <span className="flex-shrink-0 text-[10px] font-semibold text-slate-400">Click to change</span>
+                      </span>
+                      <span className="line-clamp-2 text-[11px] leading-snug text-slate-600" data-flow-trigger-words>
+                        {triggerWords(startStep, def.start.config)}
                       </span>
                     </span>
                   </button>
 
                   <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
-                    size={firstNode ? "sm" : "md"}
+                    size={firstNode ? "sm" : "md"} active={!!insertAt && insertAt.fromId === null}
                     title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
-                    onClick={() => setPanel({ kind: "palette", at: { fromId: null, exit: "next" } })} />
+                    onClick={() => setInsertAt({ fromId: null, exit: "next" })} />
 
                   {shaped.map(({ e, shape }, i) => (
                     <div key={`l${i}`}>
@@ -611,14 +689,16 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                       )}
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
                       <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
-                        onClick={() => setPanel({ kind: "palette", at: { fromId: e.from, exit: e.label } })} />
+                        active={!!insertAt && insertAt.fromId === e.from && insertAt.exit === e.label}
+                        onClick={() => setInsertAt({ fromId: e.from, exit: e.label })} />
                     </div>
                   ))}
 
                   {openExits.map((o) => (
                     <PlusButton key={`o${o.fromId}${o.exit}`} p={o.p} disabled={busy || !catalog.length} label={o.label || undefined}
                       title={o.label ? `Add a step for "${o.label}"` : "Add the next step"}
-                      onClick={() => setPanel({ kind: "palette", at: { fromId: o.fromId, exit: o.exit } })} />
+                      active={!!insertAt && insertAt.fromId === o.fromId && insertAt.exit === o.exit}
+                      onClick={() => setInsertAt({ fromId: o.fromId, exit: o.exit })} />
                   ))}
 
                   {layout && [...layout.nodes, ...layout.orphans].map((n) => (
@@ -626,7 +706,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                       selected={panel.kind === "step" && panel.id === n.id} orphan={!layout.nodes.includes(n)}
                       problem={check?.errorIds.has(n.id) ? "error" : check?.warningIds.has(n.id) ? "warning" : undefined}
                       summary={stepSummary(index.get(n.data.step_key), n.data.config, { campaign: campaignName })}
-                      onClick={() => setPanel({ kind: "step", id: n.id })} />
+                      onClick={() => selectStep(n.id)} />
                   ))}
                   {layout && layout.orphans.length > 0 && (() => {
                     const p = at(layout.orphans[0]);
@@ -636,41 +716,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
               </div>
             )}
           </div>
-
-          {/* Right-hand panel */}
-          <aside className="flex w-[360px] flex-shrink-0 flex-col overflow-y-auto border-l border-slate-200 bg-white" data-flow-panel={panel.kind}>
-            {panel.kind === "palette" && def && (
-              <Palette catalog={catalog} busy={busy} onCancel={() => setPanel({ kind: "idle" })} onPick={(s) => addStep(s, panel.at)}
-                where={panel.at.fromId == null ? (firstNode ? "before the first step" : "as the first step") : panel.at.exit === "next" ? "after this step" : `for "${valueWords(panel.at.exit)}"`} />
-            )}
-            {panel.kind === "start" && def && (
-              <StartPanel def={def} startSteps={startSteps} lookups={lookups} zoneWords={zoneWords} onClose={() => setPanel({ kind: "idle" })}
-                onChange={(key, config) => change(setStart(def, key, config))} />
-            )}
-            {panel.kind === "step" && selected && def && (
-              <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
-                onClose={() => setPanel({ kind: "idle" })}
-                onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
-                onOutcomes={(labels, renamed) => change(setNodeOutcomes(def, selected.id, labels, renamed))}
-                onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
-                onDelete={() => deleteStep(selected.id)} />
-            )}
-            {panel.kind === "history" && flow && (
-              <HistoryPanel flowId={flow.flow_id} def={def} index={index} approvalRequired={approvalRequired} onClose={() => setPanel({ kind: "idle" })} />
-            )}
-            {panel.kind === "enroll" && flow && (
-              <EnrollPanel flowId={flow.flow_id} lists={lookups.lists} isActive={!!isActive} onClose={() => setPanel({ kind: "idle" })} />
-            )}
-            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && isChat && (
-              <ChatSettingsPanel name={name} onName={(v) => { setName(v); setDirty(true); }} />
-            )}
-            {(panel.kind === "idle" || (panel.kind === "step" && !selected)) && def && !isChat && (
-              <SettingsPanel noun={noun} name={name} onName={(v) => { setName(v); setDirty(true); }}
-                reentry={reentry} onReentry={(v) => { setReentry(v); setDirty(true); }}
-                approvalRequired={approvalRequired} onApproval={(v) => { setApprovalRequired(v); setDirty(true); }}
-                def={def} onDef={change} tagNames={lookups.tags.map((t) => t.name)} />
-            )}
-          </aside>
+          </IadmBuilderPanes>
         </div>
       </div>
     </IadmModal>
@@ -680,10 +726,11 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 /** "md" = the plus under a card or an open outcome; "sm" = the plus on a line between two cards. */
 export const PLUS_SIZES = { md: "h-6 min-w-6 px-1", sm: "h-4 min-w-4 px-0" } as const;
 
-function PlusButton({ p, onClick, title, disabled, label, size = "md" }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string; size?: keyof typeof PLUS_SIZES }) {
+/** A "+" marks where the next tile from the library lands; the one clicked last is filled in. */
+function PlusButton({ p, onClick, title, disabled, label, size = "md", active = false }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string; size?: keyof typeof PLUS_SIZES; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus={size}
-      className={`absolute z-10 inline-flex ${PLUS_SIZES[size]} -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm transition hover:border-slate-500 hover:text-slate-900 disabled:opacity-50`}
+    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus={size} data-flow-plus-active={active ? "1" : undefined} aria-pressed={active}
+      className={`absolute z-10 inline-flex ${PLUS_SIZES[size]} -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border shadow-sm transition disabled:opacity-50 ${active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-500 hover:text-slate-900"}`}
       style={{ left: p.x, top: p.y }}>
       <Plus className={size === "sm" ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} />
       {label && <span className="pr-0.5 text-[10px] font-semibold uppercase">{label}</span>}
@@ -733,105 +780,117 @@ function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }
   );
 }
 
-function Palette({ catalog, onPick, onCancel, busy, where }: {
-  catalog: CatalogConnector[]; onPick: (s: CatalogStep) => void; onCancel: () => void; busy: boolean; where: string;
+/**
+ * LEFT: the steps library (T-FB4, T-FB5). Every step the catalog sends, grouped
+ * by what it does (LIBRARY_GROUPS), the product only as the tile's color and
+ * badge. A trigger tile goes on the Trigger card; any other tile is added
+ * where the header says. A locked tile says the plan it needs and cannot be
+ * picked; a whole group the plan leaves out says so in its header.
+ */
+function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger }: {
+  catalog: CatalogConnector[]; busy: boolean; currentStart: string | undefined; where: string;
+  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
-  const groups = catalog
-    .map((c) => ({ c, steps: c.steps.filter((s) => isAddable(s) && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
-    .filter((g) => g.steps.length > 0);
+  // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out.
+  const tiles = catalog.flatMap((c) => c.steps.filter((s) => s.kind === "start" || isAddable(s)).map((s) => ({ s, c })));
+  const groups = LIBRARY_GROUPS
+    .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
+    .filter((x) => x.tiles.length > 0);
   return (
-    <div className="p-4" data-flow-palette>
-      <div className="mb-3 flex items-center justify-between">
-        <div>
-          <div className="text-sm font-semibold text-slate-900">Add a step</div>
-          <div className="text-xs text-slate-500">It goes {where}.</div>
-        </div>
-        <button type="button" onClick={onCancel} title="Close" aria-label="Close" className="spark-btn spark-btn-icon"><X className="h-4 w-4" /></button>
+    <div className="p-3" data-flow-library>
+      <div className="mb-2">
+        <div className="text-sm font-semibold text-slate-900">Steps</div>
+        <div className="text-[11px] text-slate-500" data-flow-library-where>{where ? `The next step goes ${where}.` : "Click a step to add it."}</div>
       </div>
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps" autoFocus
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps"
         className="mb-3 w-full rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-slate-500 focus:outline-none" />
       {groups.length === 0 && <div className="text-xs text-slate-500">{catalog.length ? `No step matches "${q}".` : "The list of steps has not loaded."}</div>}
-      {groups.map(({ c, steps }) => (
-        <div key={c.connector_key} className="mb-3">
-          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500" data-palette-group={c.connector_key}>
-            {c.product_key && <span className="h-2.5 w-2.5 rounded-full" style={{ background: stepColor({ connector_key: c.connector_key }, catalog) || undefined }} aria-hidden="true" />}
-            {c.display_name}
-            {groupLock(c.steps.filter((s) => s.kind !== "start")) && (
-              <span className={`ml-auto inline-flex items-center gap-1 normal-case tracking-normal ${TONE.warn.text}`} data-palette-group-lock={c.connector_key}>
-                <Lock className="h-3 w-3" />{groupLock(c.steps.filter((s) => s.kind !== "start"))}
-              </span>
-            )}
-          </div>
-          <div className="space-y-1">
-            {steps.map((s) => {
-              const Icon = stepIcon(s.step_key, s.kind);
-              const color = stepColor(s, catalog);
-              const lock = stepLock(s);
-              return (
-                <button key={s.step_key} type="button" disabled={busy || lock.locked} onClick={() => onPick(s)} data-palette-step={s.step_key} data-locked={lock.locked ? "1" : undefined}
-                  title={lock.words || s.description}
-                  className="flex w-full items-start gap-2 rounded border border-slate-200 px-2 py-1.5 text-left hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
-                  <span className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
-                    <span className="block text-xs text-slate-500">{s.description}</span>
-                    {lock.words && (
-                      <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>
-                        {lock.locked && <Lock className="h-3 w-3" />}{lock.words}
+      {groups.map(({ g, tiles: rows }) => {
+        const groupLocked = groupLock(rows.map((r) => r.s));
+        return (
+          <div key={g.key} className="mb-3" data-library-group={g.key}>
+            <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500" title={g.blurb}>
+              {g.label}
+              {groupLocked && (
+                <span className={`ml-auto inline-flex items-center gap-1 normal-case tracking-normal ${TONE.warn.text}`} data-library-group-lock={g.key}>
+                  <Lock className="h-3 w-3" />{groupLocked}
+                </span>
+              )}
+            </div>
+            <div className="space-y-1">
+              {rows.map(({ s, c }) => {
+                const Icon = stepIcon(s.step_key, s.kind);
+                const color = stepColor(s, catalog);
+                const lock = stepLock(s);
+                const isTrigger = s.kind === "start";
+                const on = isTrigger && s.step_key === currentStart;
+                const badge = c.product_key ? c.display_name : null;
+                return (
+                  <button key={s.step_key} type="button" disabled={busy || (lock.locked && !on)} onClick={() => (isTrigger ? onPickTrigger(s) : onPick(s))}
+                    data-library-step={s.step_key} data-locked={lock.locked ? "1" : undefined} data-current={on ? "1" : undefined} aria-pressed={on || undefined}
+                    title={lock.words || (isTrigger ? `${s.description} Click to put it on the Trigger card.` : `${s.description} Click to add it.`)}
+                    className={`flex w-full items-start gap-2 rounded border px-2 py-1.5 text-left hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 ${on ? "border-slate-900 bg-slate-50" : "border-slate-200"}`}>
+                    <span className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1">
+                        <span className="block truncate text-sm font-medium text-slate-900">{s.display_name}</span>
+                        {badge && (
+                          <span className="flex-shrink-0 rounded px-1 text-[9px] font-bold uppercase text-slate-800" data-library-badge={c.connector_key}
+                            style={{ boxShadow: `inset 0 0 0 1.5px ${color || "currentColor"}` }}>{badge}</span>
+                        )}
+                        {on && <Check className="h-3.5 w-3.5 flex-shrink-0 text-slate-900" aria-label="On the Trigger card" />}
                       </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
+                      <span className="block text-xs text-slate-500">{s.description}</span>
+                      {lock.words && (
+                        <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>
+                          {lock.locked && <Lock className="h-3 w-3" />}{lock.words}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
-function StartPanel({ def, startSteps, lookups, zoneWords, onChange, onClose }: {
-  def: FlowDefinition; startSteps: CatalogStep[]; lookups: Lookups; zoneWords: string;
+/** RIGHT, with the Trigger card selected: the trigger's settings. A different trigger is picked under Triggers on the left (T-FB5). */
+function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
+  def: FlowDefinition; step: CatalogStep | undefined; lookups: Lookups; zoneWords: string;
   onChange: (stepKey: string, config: Record<string, unknown>) => void; onClose: () => void;
 }) {
-  const current = startSteps.find(function isCurrent(s) { return s.step_key === def.start.step_key; });
+  const Icon = stepIcon(def.start.step_key, "start");
+  const lock = step ? stepLock(step) : null;
   return (
     <div className="space-y-4 p-4" data-flow-start-panel>
-      <PanelHead title="How people enter" onClose={onClose} />
-      <div className="space-y-1" role="radiogroup" aria-label="How people enter">
-        {startSteps.map((s) => {
-          const lock = stepLock(s);
-          const Icon = stepIcon(s.step_key, "start");
-          const on = s.step_key === def.start.step_key;
-          return (
-            <button key={s.step_key} type="button" role="radio" aria-checked={on} disabled={lock.locked && !on}
-              onClick={() => !on && onChange(s.step_key, defaultConfig(s.form))} data-start-option={s.step_key}
-              className={`flex w-full items-start gap-2 rounded border px-2 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${on ? "border-slate-900 bg-slate-50" : "border-slate-200 hover:border-slate-400"}`}>
-              <Icon className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-600" />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-900">{s.display_name}</span>
-                <span className="block text-xs text-slate-500">{s.description}</span>
-                {lock.words && <span className={`mt-0.5 block text-[11px] font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.words}</span>}
-              </span>
-            </button>
-          );
-        })}
-        {startSteps.length === 0 && <p className="text-xs text-slate-500">The ways to start have not loaded.</p>}
-      </div>
-      {current && current.form.length > 0 && (
+      <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />Trigger</span>} />
+      {step ? (
+        <div>
+          <div className="text-sm font-medium text-slate-900">{step.display_name}</div>
+          {step.description && <p className="text-xs text-slate-500">{step.description}</p>}
+          {lock?.words && <p className={`mt-1 text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.words}</p>}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-600">This trigger is not in the list of steps any more. Pick one under <strong>Triggers</strong> on the left.</p>
+      )}
+      {step && step.form.length > 0 && (
         <div className="space-y-3 border-t border-slate-200 pt-3">
-          <StepForm form={current.form} config={def.start.config} lookups={lookups} onChange={(cfg) => onChange(current.step_key, cfg)} />
-          {current.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="text-[11px] text-slate-500" data-flow-zone>{zoneWords}</p>}
+          <StepForm form={step.form} config={def.start.config} lookups={lookups} onChange={(cfg) => onChange(step.step_key, cfg)} />
+          {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="text-[11px] text-slate-500" data-flow-zone>{zoneWords}</p>}
         </div>
       )}
-      {current?.step_key.endsWith("start_manual") && (
+      {step?.step_key.endsWith("start_manual") && (
         <p className="text-xs text-slate-600">Nobody enters on their own. Use <strong>Enroll people</strong> in the toolbar to add the people on a list.</p>
       )}
+      <p className="border-t border-slate-200 pt-3 text-xs text-slate-600">To start it a different way, pick another trigger under <strong>Triggers</strong> on the left.</p>
     </div>
   );
 }
@@ -1034,7 +1093,7 @@ function SettingsPanel({ noun, name, onName, reentry, onReentry, approvalRequire
   return (
     <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-settings>
       <div className="font-semibold text-slate-900">Build the {noun}</div>
-      <p className="text-xs text-slate-600">Click a <strong>+</strong> to add a step there. Click a step to fill in its form or pick where it goes next. Click <strong>How people enter</strong> to choose what starts it. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
+      <p className="text-xs text-slate-600">Pick a trigger under <strong>Triggers</strong> on the left; it goes on the Trigger card. Click any other step on the left to add it: it lands at the <strong>+</strong> you clicked last, else after the selected card. Click a card to change its options here. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
       <label className="block">
         <span className="spark-field-label">Name</span>
         <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />
@@ -1098,7 +1157,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
 
   const stepName = (s: { node_id: string | null; step_key: string | null }) => {
     const key = s.step_key || def?.nodes.find((n) => n.id === s.node_id)?.step_key || "";
-    return index.get(key)?.display_name || (s.node_id === "start" ? "How people enter" : "A step");
+    return index.get(key)?.display_name || (s.node_id === "start" ? "Trigger" : "A step");
   };
 
   async function retry(runId: string) {
@@ -1253,7 +1312,7 @@ function ChatSettingsPanel({ name, onName }: { name: string; onName: (v: string)
   return (
     <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-chat-settings>
       <div className="font-semibold text-slate-900">Build the chat</div>
-      <p className="text-xs text-slate-600">Click a <strong>+</strong> to add what ARGUS says or asks next. <strong>Offer buttons</strong> splits the chat: each button goes its own way. Click a step to change its words. <strong>Save</strong> keeps your changes; visitors get them from their next message.</p>
+      <p className="text-xs text-slate-600">Pick what ARGUS says or asks next from the list on the left; it lands at the <strong>+</strong> you clicked last, else after the selected step. <strong>Offer buttons</strong> splits the chat: each button goes its own way. Click a step to change its words. <strong>Save</strong> keeps your changes; visitors get them from their next message.</p>
       <label className="block">
         <span className="spark-field-label">Name</span>
         <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />
