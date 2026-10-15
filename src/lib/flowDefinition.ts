@@ -25,7 +25,16 @@ export type StepKind = "start" | "action" | "split" | "wait" | "end";
 // Custom connector's "A webhook receives a call", migration 057);
 // "stella_report" picks a STELLA saved report (stella.run_report, 058); "tool"
 // picks one of the business's own tools a website chat step can call.
-export type FieldType = "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool";
+// Phase 4 (SCOPE 7.2, 15 Oct 2026): "record_date" picks which date on a record
+// (a job's start, a booking's start, an invoice's due date) and how many days
+// before or after it; "flow" picks another of the business's switched-on
+// flows (never this one); "playbook" picks a website chat workflow; "channels"
+// ticks email / text / push; "field" picks a field the product can read (a
+// typed name when the catalog lists none); "stars" picks 1 to 5 stars;
+// "hours" sets the opening hours and days.
+export type FieldType =
+  | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
+  | "record_date" | "flow" | "playbook" | "channels" | "field" | "stars" | "hours";
 
 export interface FormField {
   key: string;
@@ -35,6 +44,9 @@ export interface FormField {
   required?: boolean;
   /** Shown only while another field holds this value ({ field: "free_text" }); required only while shown. */
   when?: Record<string, string>;
+  /** record_date only: the config keys its days and its before / after go in (default "days" and "direction"). */
+  days_key?: string;
+  direction_key?: string;
 }
 
 export interface CatalogStep {
@@ -137,7 +149,30 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
   return v as T;
 }
 
-const FIELD_TYPES: FieldType[] = ["text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool"];
+const FIELD_TYPES: FieldType[] = [
+  "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
+  "record_date", "flow", "playbook", "channels", "field", "stars", "hours",
+];
+
+/** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
+const FIELD_TYPE_ALIASES: Record<string, FieldType> = {
+  date_on_record: "record_date", record_date_picker: "record_date", recorddate: "record_date",
+  workflow: "flow", flow_id: "flow", flow_picker: "flow",
+  chat_playbook: "playbook", playbook_id: "playbook",
+  channel: "channels", notify_channels: "channels",
+  contact_field: "field", record_field: "field", field_picker: "field",
+  star: "stars", rating: "stars", review_stars: "stars",
+  business_hours: "hours", opening_hours: "hours",
+};
+
+/** A form_json type, read tolerantly ("Record date", "record-date", an alias); unknown = text. */
+export function fieldTypeOf(t: unknown): FieldType {
+  const s = String(t ?? "").trim();
+  if ((FIELD_TYPES as string[]).includes(s)) return s as FieldType;
+  const n = s.toLowerCase().replace(/[\s-]+/g, "_");
+  if ((FIELD_TYPES as string[]).includes(n)) return n as FieldType;
+  return FIELD_TYPE_ALIASES[n] || "text";
+}
 
 /** form_json (a string or a parsed list) -> the fields, options in plain words. */
 export function parseForm(formJson: unknown): FormField[] {
@@ -149,7 +184,7 @@ export function parseForm(formJson: unknown): FormField[] {
     const o = f as Record<string, unknown>;
     const key = String(o.key || "").trim();
     if (!key) continue;
-    const type = (FIELD_TYPES as string[]).includes(String(o.type)) ? (o.type as FieldType) : "text";
+    const type = fieldTypeOf(o.type);
     const options = Array.isArray(o.options)
       ? (o.options as unknown[]).map((x) => {
           if (x && typeof x === "object") {
@@ -165,7 +200,12 @@ export function parseForm(formJson: unknown): FormField[] {
       : null;
     // required_when_shown (LUMEN's chat steps): required, and missingRequired only counts shown fields.
     const required = !!o.required || (!!when && !!o.required_when_shown);
-    out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(required ? { required: true } : {}), ...(when ? { when } : {}) });
+    const extra: Partial<FormField> = {};
+    if (type === "record_date") {
+      if (typeof o.days_key === "string" && o.days_key.trim()) extra.days_key = o.days_key.trim();
+      if (typeof o.direction_key === "string" && o.direction_key.trim()) extra.direction_key = o.direction_key.trim();
+    }
+    out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(required ? { required: true } : {}), ...(when ? { when } : {}), ...extra });
   }
   return out;
 }
@@ -288,16 +328,22 @@ export const LIBRARY_GROUPS: Array<{ key: string; label: string; categories: Flo
   { key: "timing", label: "Timing and control", categories: ["timing", "control"], blurb: "Wait, end, or hand off." },
 ];
 
-/** What a step does: the catalog's category when it says, else the kind and the key. */
+/**
+ * What a step does: the catalog's category column when it says (the column
+ * always wins), else the kind and the key. The key rules are only the
+ * fallback for a catalog that does not send the column yet; phase 4's rows
+ * land in the same groups either way (test/flow-builder-phase4-forms.test.mjs).
+ */
 export function stepCategory(step: Pick<CatalogStep, "step_key" | "kind" | "category">): FlowStepCategory {
-  if (step.category && (CATEGORIES as string[]).includes(step.category)) return step.category as FlowStepCategory;
+  const col = String(step.category ?? "").trim().toLowerCase();
+  if (col && (CATEGORIES as string[]).includes(col)) return col as FlowStepCategory;
   if (step.kind === "start") return "trigger";
   if (step.kind === "split") return "condition";
   if (step.kind === "wait" || step.kind === "end") return "timing";
   const k = step.step_key.split(".").pop() || step.step_key;
   if (/^wait|^end$/.test(k)) return "timing";
   if (/^ask_|^run_marketer|^publish|research|playbook|^draft/.test(k)) return "agent";
-  if (/webhook|run_tool|call_tool|run_report|start_workflow|approval/.test(k)) return "control";
+  if (/webhook|run_tool|call_tool|run_report|start_workflow|start_flow|start_another|enter_flow|enroll_flow|run_flow|approval/.test(k)) return "control";
   if (/send_inquiry_to_spark/.test(k)) return "people";
   if (/^send_|^notify|message|^say$|^ask$|^choose$|^handoff$|^chat/.test(k)) return "message";
   return "people";
@@ -324,8 +370,180 @@ export function triggerWords(step: CatalogStep | undefined, config: Record<strin
   if (k.endsWith("start_weekly")) return `When this runs: every week${c.weekday !== undefined && c.weekday !== "" ? ` on ${WEEKDAYS[Number(c.weekday)] ?? "a day"}` : ""}`;
   if (k.endsWith("start_event")) return c.event ? `When ${lowerFirst(valueWords(String(c.event)))}` : "Pick what starts it";
   if (k.endsWith("start_manual")) return "When you add people";
+  // A date on a record (phase 4): "When this runs: 3 days before a job's start".
+  const rd = recordDateParts(step.form, c);
+  if (rd) return `When this runs: ${recordDatePhrase(rd, "a")}${rd.thing && c.time ? ` at ${timeWords(c.time)}` : ""}`;
+  if (/record_date|date_on_record/.test(k)) return "When this runs: pick a date on a record";
   return `When ${lowerFirst(step.display_name)}`;
 }
+
+// -- phase 4 pickers: the words and the values ------------------------------------
+
+/** The dates a record_date field offers when the catalog row lists none. */
+export const RECORD_DATE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "job_start", label: "A job's start" },
+  { value: "booking_start", label: "A booking's start" },
+  { value: "invoice_due", label: "An invoice's due date" },
+];
+
+export function recordDateOptions(field: Pick<FormField, "options">): Array<{ value: string; label: string }> {
+  return field.options && field.options.length ? field.options : RECORD_DATE_OPTIONS;
+}
+
+const RECORD_DATE_KEYS = /^(date_field|record_date|which_date|date_key|record_field_date)$/;
+
+/** The field that says which date on a record: a record_date picker, else a field named for it. */
+export function recordDateField(form: FormField[]): FormField | null {
+  return form.find((f) => f.type === "record_date") || form.find((f) => RECORD_DATE_KEYS.test(f.key)) || null;
+}
+
+export interface RecordDateParts { date: string; thing: string; days: number; direction: "before" | "after" }
+
+/**
+ * Which date, how many days and before or after, from what is filled in.
+ * The days and the before / after are read from the field's days_key and
+ * direction_key (default "days" and "direction"); a negative number of days
+ * with no before / after means before. null = the step has no date on a record.
+ */
+export function recordDateParts(form: FormField[], config: Record<string, unknown>): RecordDateParts | null {
+  const f = recordDateField(form || []);
+  if (!f) return null;
+  const c = config || {};
+  const date = String(c[f.key] ?? "").trim();
+  const daysKey = f.days_key || (c.days !== undefined ? "days" : c.offset_days !== undefined ? "offset_days" : "days");
+  const dirKey = f.direction_key || (c.direction !== undefined ? "direction" : c.before_after !== undefined ? "before_after" : "direction");
+  const raw = Number(c[daysKey]);
+  const n = Number.isFinite(raw) ? raw : 0;
+  const dirRaw = String(c[dirKey] ?? "").trim().toLowerCase();
+  const direction: "before" | "after" = dirRaw === "after" && n >= 0 ? "after" : "before";
+  const opt = recordDateOptions(f).find((o) => o.value === date);
+  const known: Record<string, string> = { job_start: "job's start", booking_start: "booking's start", invoice_due: "invoice's due date" };
+  const thing = !date ? "" : known[date] || (opt ? opt.label.replace(/^(a|an|the)\s+/i, "") : valueWords(date)).replace(/^[A-Z](?![A-Z])/, (ch) => ch.toLowerCase());
+  return { date, thing, days: Math.abs(n), direction };
+}
+
+/** "3 days before a job's start", "on the day of an invoice's due date"; article "the" for a step inside the run. */
+export function recordDatePhrase(p: RecordDateParts, article: "a" | "the"): string {
+  if (!p.thing) return "pick which date";
+  const art = article === "the" ? "the" : /^[aeiou]/i.test(p.thing) ? "an" : "a";
+  if (!p.days) return `on the day of ${art} ${p.thing}`;
+  return `${p.days} day${p.days === 1 ? "" : "s"} ${p.direction} ${art} ${p.thing}`;
+}
+
+/**
+ * The fields "Field equals" offers when the catalog row lists none: the ones
+ * the product's read-field action reads (LUMEN src/routes/internal/flowActions.js
+ * READ_FIELDS for SPARK, 15 Oct 2026). A product with no list here gets a typed
+ * field name. When platform-api sends the fields as the row's options, those win
+ * and this list is not read.
+ */
+export const READ_FIELD_CHOICES: Record<string, Array<{ value: string; label: string }>> = {
+  spark: [
+    { value: "lifecycle_stage", label: "Stage" },
+    { value: "source", label: "Where they came from" },
+    { value: "first_name", label: "First name" },
+    { value: "last_name", label: "Last name" },
+    { value: "company", label: "Company" },
+    { value: "title", label: "Job title" },
+    { value: "contact_intelligence_tier", label: "Lead tier" },
+    { value: "email_unsubscribed", label: "Unsubscribed from email" },
+    { value: "is_oliver_customer", label: "Is an OLIVER customer" },
+  ],
+};
+
+/** What a "field" picker offers: the row's own options, else the product's read-field list, else nothing (a typed name). */
+export function fieldChoices(field: Pick<FormField, "options">, connectorKey: string | null | undefined): Array<{ value: string; label: string }> {
+  if (field.options && field.options.length) return field.options;
+  return READ_FIELD_CHOICES[String(connectorKey || "")] || [];
+}
+
+/** The ways "notify me" can reach the owner when the catalog row lists none. */
+export const CHANNEL_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "email", label: "Email" },
+  { value: "text", label: "Text" },
+  { value: "push", label: "Push notification" },
+];
+
+/** A channels value (a list, or "email,push") -> the list. */
+export function channelList(v: unknown): string[] {
+  const list = Array.isArray(v) ? v.map(String) : String(v ?? "").split(",");
+  return [...new Set(list.map((s) => s.trim()).filter(Boolean))];
+}
+
+/** ["email", "text"] -> "email and text"; three -> "email, text and push". */
+function listWords(words: string[]): string {
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+export interface HoursValue { from: string; to: string; days: number[] }
+
+/** An hours value, read tolerantly: { from, to, days }, { start, end, weekdays }, { opens, closes } or "09:00-17:00". */
+export function hoursValue(v: unknown): HoursValue {
+  const out: HoursValue = { from: "09:00", to: "17:00", days: [1, 2, 3, 4, 5] };
+  if (typeof v === "string") {
+    const m = /^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/.exec(v);
+    if (m) return { ...out, from: m[1], to: m[2] };
+    try { return hoursValue(JSON.parse(v)); } catch { return out; }
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  const o = v as Record<string, unknown>;
+  const from = o.from ?? o.start ?? o.opens;
+  const to = o.to ?? o.end ?? o.closes;
+  const days = o.days ?? o.weekdays;
+  return {
+    from: typeof from === "string" && from ? from : out.from,
+    to: typeof to === "string" && to ? to : out.to,
+    days: Array.isArray(days) ? [...new Set(days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : out.days,
+  };
+}
+
+/** "Monday to Friday, 9:00 AM to 5:00 PM". */
+export function hoursWords(h: HoursValue): string {
+  const d = [...h.days].sort();
+  let days: string;
+  if (d.length === 7) days = "Every day";
+  else if (d.length === 0) days = "No days";
+  else if (d.every((x, i) => i === 0 || x === d[i - 1] + 1) && d.length > 2) days = `${WEEKDAYS[d[0]]} to ${WEEKDAYS[d[d.length - 1]]}`;
+  else days = listWords(d.map((x) => WEEKDAYS[x]));
+  return `${days}, ${timeWords(h.from)} to ${timeWords(h.to)}`;
+}
+
+/** What the "start another workflow" picker lists: the business's switched-on flows, never this one. */
+export function flowChoices(flows: Array<{ flow_id: string; name: string; status: string }>, selfId: string | null | undefined): Array<{ value: string; label: string }> {
+  return (flows || [])
+    .filter((f) => f && f.flow_id && f.status === "active" && String(f.flow_id).toLowerCase() !== String(selfId ?? "").toLowerCase())
+    .map((f) => ({ value: String(f.flow_id), label: f.name || "A workflow with no name" }));
+}
+
+/** What the "run a chat playbook" picker lists: every website chat workflow, an off one said so. */
+export function playbookChoices(rows: Array<{ playbook_id: string; name: string; status?: string | null; site_label?: string | null }>): Array<{ value: string; label: string }> {
+  return (rows || [])
+    .filter((r) => r && r.playbook_id)
+    .map((r) => ({
+      value: String(r.playbook_id),
+      label: `${r.name || "A chat workflow"}${r.site_label ? ` (${r.site_label})` : ""}${r.status === "off" ? " (switched off)" : ""}`,
+    }));
+}
+
+/** A field's option label for a value, else the value in words. */
+function optionWords(form: FormField[], key: string, v: unknown): string {
+  const s = String(v ?? "");
+  const f = form.find((x) => x.key === key);
+  const opt = f?.options?.find((o) => o.value === s);
+  return opt ? opt.label : valueWords(s);
+}
+
+function firstText(c: Record<string, unknown>, keys: string[]): string {
+  for (const k of keys) {
+    const v = c[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+    if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  }
+  return "";
+}
+
+function capitalize(s: string): string { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
 /** Where a tile lands when nothing was picked: the end of the main line (before its End, if it has one). */
 export function lineEnd(def: FlowDefinition, index: Map<string, CatalogStep>): InsertAt {
@@ -367,6 +585,15 @@ export function insertWords(at: InsertAt, def: FlowDefinition, index: Map<string
   return at.exit === "next" ? `after ${name}` : `after ${name}, for "${valueWords(at.exit)}"`;
 }
 
+/**
+ * A click on the canvas's own gray background (not a card, a "+" or a line):
+ * true only when the click landed on the element that listens for it, so a
+ * card's, a plus's or a line's own click never closes the right pane.
+ */
+export function isBackgroundClick(e: { target: unknown; currentTarget: unknown }): boolean {
+  return !!e && e.target != null && e.target === e.currentTarget;
+}
+
 // -- forms ---------------------------------------------------------------------
 
 /** The value a fresh step starts with, per field type. */
@@ -376,24 +603,43 @@ function fieldDefault(f: FormField): unknown {
   if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
   if (f.type === "number") return f.key === "minutes" || f.key === "hours" ? 0 : "";
   if (f.type === "select") return f.options && f.options.length ? f.options[0].value : "";
+  if (f.type === "record_date") return recordDateOptions(f)[0].value;
+  if (f.type === "channels") {
+    const opts = f.options && f.options.length ? f.options : CHANNEL_OPTIONS;
+    return [opts.some((o) => o.value === "email") ? "email" : opts[0].value];
+  }
+  if (f.type === "stars") return 4;
+  if (f.type === "hours") return { ...hoursValue(null) };
   return "";
 }
 
 export function defaultConfig(form: FormField[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of form) out[f.key] = fieldDefault(f);
+  // A date on a record carries its days and before / after with it, unless the row lists them as fields of their own.
+  for (const f of form) {
+    if (f.type !== "record_date") continue;
+    const daysKey = f.days_key || "days";
+    const dirKey = f.direction_key || "direction";
+    if (!form.some((x) => x.key === daysKey)) out[daysKey] = 1;
+    if (!form.some((x) => x.key === dirKey)) out[dirKey] = "before";
+  }
   return out;
 }
 
 /** A stored config value -> what the input holds (always a string). */
 export function toFormValue(f: FormField, v: unknown): string {
   if (v === undefined || v === null) return "";
+  if (f.type === "channels") return channelList(v).join(",");
+  if (Array.isArray(v)) return v.map(String).join(",");
+  if (typeof v === "object") return JSON.stringify(v);
   return String(v);
 }
 
 /** What the input holds -> the stored config value (numbers for number-like fields; "" stays ""). */
 export function fromFormValue(f: FormField, s: string): unknown {
-  if (f.type === "weekday" || f.type === "number" || f.type === "days") {
+  if (f.type === "channels") return channelList(s);
+  if (f.type === "weekday" || f.type === "number" || f.type === "days" || f.type === "stars") {
     if (s.trim() === "") return "";
     const n = Number(s);
     return Number.isFinite(n) ? n : s;
@@ -434,7 +680,11 @@ export function missingRequired(form: FormField[], config: Record<string, unknow
 }
 
 /** One line under a card's name: what this step does with what is filled in. */
-export function stepSummary(step: CatalogStep | undefined, config: Record<string, unknown>, names: { campaign?: (id: unknown) => string | null; list?: (id: unknown) => string | null } = {}): string {
+export function stepSummary(
+  step: CatalogStep | undefined,
+  config: Record<string, unknown>,
+  names: { campaign?: (id: unknown) => string | null; list?: (id: unknown) => string | null; flow?: (id: unknown) => string | null; playbook?: (id: unknown) => string | null } = {},
+): string {
   if (!step) return "This step is not in the list any more";
   const c = config || {};
   const k = step.step_key;
@@ -468,6 +718,8 @@ export function stepSummary(step: CatalogStep | undefined, config: Record<string
   if (k.endsWith("create_call_task")) return c.title ? `"${String(c.title)}"` : "A call for your team";
   if (k.endsWith("rescore")) return "Scores them again now";
   if (k.endsWith(".end")) return "They leave the journey";
+  const phase4 = phase4Summary(step, c, names);
+  if (phase4) return phase4;
   // Website chat steps (the chat connector) and other steps that carry words.
   if (k.endsWith(".ask")) return c.prompt || c.text ? `Asks "${String(c.prompt || c.text)}"` : "Write the question";
   if (k.endsWith(".choose")) return c.text ? `"${String(c.text)}" with buttons` : "Offers buttons";
@@ -475,6 +727,120 @@ export function stepSummary(step: CatalogStep | undefined, config: Record<string
   if (k.endsWith(".run_tool") || k.endsWith(".call_tool")) return c.tool_name || c.tool ? `Runs ${String(c.tool_name || c.tool)}` : "Pick a tool";
   if (typeof c.text === "string" && c.text.trim()) return `"${c.text.trim()}"`;
   return step.description || step.display_name;
+}
+
+/**
+ * The card line for the phase-4 steps (SCOPE 7.2): what each one does with
+ * what is filled in, never its key. Read by the key's last part first, then by
+ * the picker its form carries, so a row named a little differently still
+ * reads right. null = not a phase-4 step.
+ */
+function phase4Summary(
+  step: CatalogStep,
+  c: Record<string, unknown>,
+  names: { list?: (id: unknown) => string | null; flow?: (id: unknown) => string | null; playbook?: (id: unknown) => string | null },
+): string | null {
+  const k = step.step_key.split(".").pop() || step.step_key;
+  const form = step.form || [];
+  const typed = (t: FieldType) => form.find((f) => f.type === t) || null;
+  const isStart = step.kind === "start";
+
+  // A date on a record: a trigger or a wait.
+  const rd = recordDateParts(form, c);
+  if (isStart && (rd || /record_date|date_on_record/.test(k))) return rd && rd.thing ? capitalize(recordDatePhrase(rd, "a")) : "Pick which date";
+  if (!isStart && (rd || /wait_until_date|wait_record_date|wait_for_date|wait_date/.test(k))) return rd && rd.thing ? `Until ${recordDatePhrase(rd, "the")}` : "Pick the date to wait for";
+  if (isStart) return null;
+
+  // Conditions
+  const fieldF = typed("field");
+  if (/field_equals|split_field$|read_field$/.test(k) || (fieldF && step.kind === "split")) {
+    const key = fieldF?.key || "field";
+    const field = String(c[key] ?? "").trim();
+    if (!field) return "Pick a field";
+    const fw = fieldF ? (fieldChoices(fieldF, step.connector_key).find((o) => o.value === field)?.label || valueWords(field)) : optionWords(form, key, field);
+    const eq = firstText(c, ["equals", "value", "equals_value"]);
+    return eq ? `Is ${lowerFirst(fw)} "${eq}"?` : `Pick what ${lowerFirst(fw)} should be`;
+  }
+  const hoursF = typed("hours");
+  if (/business_hours|inside_hours|open_hours|opening_hours/.test(k) || hoursF) {
+    const v = hoursF ? c[hoursF.key] : (c.hours ?? null);
+    if (!v) return "Is it inside your business hours?";
+    const hw = hoursWords(hoursValue(v));
+    return `Is it ${/^(Every|No) /.test(hw) ? lowerFirst(hw) : hw}?`;
+  }
+  if (/has_plan|has_product|split_plan|split_product/.test(k)) {
+    // global.has_plan: does this business have the product, on the plan picked or higher.
+    const key = ["product", "product_key", "plan", "feature_key"].find((x) => firstText(c, [x]));
+    if (!key) return "Pick a product or plan";
+    const tier = firstText(c, ["tier"]);
+    const tierWords = tier && tier !== "any" ? ` (${optionWords(form, "tier", tier)})` : "";
+    return `Does your business have ${optionWords(form, key, c[key])}${tierWords}?`;
+  }
+  const starsF = typed("stars");
+  if (/review_stars|split_stars/.test(k) || starsF) {
+    const n = Number(c[starsF?.key || "stars"] ?? c.min_stars ?? c.gte);
+    return Number.isFinite(n) && n > 0 ? `Is the review ${n} star${n === 1 ? "" : "s"} or more?` : "Set the stars";
+  }
+
+  // Messages
+  if (/send_text|send_sms/.test(k)) {
+    const msg = firstText(c, ["message", "text", "body"]);
+    return msg ? `Texts "${msg}"` : "Write the text";
+  }
+  const chF = typed("channels");
+  if (/notify/.test(k) || chF) {
+    const ch = channelList(c[chF?.key || "channels"]);
+    const opts = chF?.options && chF.options.length ? chF.options : CHANNEL_OPTIONS;
+    const words = ch.map((v) => (opts.find((o) => o.value === v)?.label || valueWords(v)).toLowerCase());
+    const msg = firstText(c, ["message", "text", "subject"]);
+    if (!words.length) return "Pick how you hear about it";
+    return `Tells you by ${listWords(words)}${msg ? `: "${msg}"` : ""}`;
+  }
+
+  // People and records
+  if (/add_note/.test(k)) {
+    const note = firstText(c, ["note", "text", "body"]);
+    return note ? `Adds the note "${note}"` : "Write the note";
+  }
+  if (/add_to_list|list_add|^add_list/.test(k) || /remove_from_list|list_remove|^remove_list/.test(k)) {
+    const add = !/remove/.test(k);
+    const id = c.list_id ?? c.list;
+    if (id === undefined || id === null || id === "") return "Pick a list";
+    const n = names.list?.(id);
+    return `${add ? "Adds them to" : "Takes them off"} ${n || `list ${String(id)}`}`;
+  }
+  if (/create_deal/.test(k)) {
+    const title = firstText(c, ["title", "name", "deal_name"]);
+    const value = firstText(c, ["value", "amount"]);
+    return title ? `Creates the deal "${title}"${value ? ` worth ${value}` : ""}` : "Creates a deal for them";
+  }
+  if (/service_request/.test(k)) {
+    const t = firstText(c, ["title", "summary", "subject", "description"]);
+    return t ? `Creates the service request "${t}"` : "Creates a service request for them";
+  }
+
+  // Agents
+  const pbF = typed("playbook");
+  if (/playbook/.test(k) || pbF) {
+    const id = c[pbF?.key || "playbook_id"];
+    if (id === undefined || id === null || id === "") return "Pick a chat playbook";
+    const n = names.playbook?.(id);
+    return `Runs the chat playbook ${n ? `"${n}"` : String(id)}`;
+  }
+  if (/research/.test(k)) {
+    const topic = firstText(c, ["question", "topic", "brief", "prompt"]);
+    return topic ? `ARGUS researches "${topic}"` : "ARGUS researches them";
+  }
+
+  // Timing and control
+  const flowF = typed("flow");
+  if (/start_workflow|start_flow|start_another|enter_flow|enroll_flow|run_flow/.test(k) || flowF) {
+    const id = c[flowF?.key || "flow_id"];
+    if (id === undefined || id === null || id === "") return "Pick a workflow";
+    const n = names.flow?.(id);
+    return n ? `Puts them into "${n}"` : "Puts them into a workflow that is off or gone";
+  }
+  return null;
 }
 
 // -- the Send a campaign picker ---------------------------------------------------

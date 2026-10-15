@@ -10,6 +10,7 @@ import {
   MailOpen, Gauge, GitBranch, Clock, Hourglass, CircleStop, CircleQuestionMark,
   Webhook, Send, Wrench, FileInput, Star, Inbox, Newspaper, PenLine, Receipt, ChartColumn, CalendarCheck,
   MessagesSquare, MessageSquare, MessageCircleQuestionMark, MousePointerClick, Headset, FileText,
+  Bell, Smartphone, StickyNote, ListPlus, ListMinus, Handshake, ClipboardList, Search, Workflow, BadgeCheck,
 } from "lucide-react";
 import { productColor } from "../../config/productTheme";
 import type { CatalogConnector, CatalogStep } from "../../lib/flowDefinition";
@@ -30,6 +31,20 @@ const BY_SUFFIX: Array<[RegExp, Icon]> = [
   [/set_stage$/, Flag],
   [/split_engagement$/, MailOpen],
   [/split_score$/, Gauge],
+  // Phase 4 (SCOPE 7.2): matched by what the key says, before the generic split.
+  [/record_date|date_on_record|wait_until_date|wait_record_date/, CalendarClock],
+  [/business_hours|inside_hours/, Clock],
+  [/has_plan|has_product/, BadgeCheck],
+  [/send_text$|send_sms$/, Smartphone],
+  [/notify/, Bell],
+  [/add_note$/, StickyNote],
+  [/add_to_list$/, ListPlus],
+  [/remove_from_list$/, ListMinus],
+  [/create_deal$/, Handshake],
+  [/service_request$/, ClipboardList],
+  [/playbook/, MessagesSquare],
+  [/research/, Search],
+  [/start_workflow$|start_flow$|start_another|enter_flow$/, Workflow],
   [/split_/, GitBranch],
   // Phase 3: the Custom connector (a web address in and out), ARION, STELLA,
   // OLIVER records and the website chat's steps. Matched by what the key says,

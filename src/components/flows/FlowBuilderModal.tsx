@@ -47,7 +47,10 @@ import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
 } from "lucide-react";
-import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords } from "../../lib/flowDefinition";
+import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick } from "../../lib/flowDefinition";
+import {
+  CHANNEL_OPTIONS, channelList, fieldChoices, flowChoices, hoursValue, hoursWords, playbookChoices, recordDateOptions, recordDateParts, recordDatePhrase,
+} from "../../lib/flowDefinition";
 import { IadmModal, IadmBuilderPanes, type IadmModalProduct } from "../IadmModal";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -64,10 +67,10 @@ import {
   defaultConfig,
   type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
-import type { FlowApproval, FlowDetail } from "../../lib/flowsApi";
+import type { FlowApproval, FlowDetail, FlowSummary } from "../../lib/flowsApi";
 import { groupLock, connectionValue } from "../../lib/flowDefinition";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
-import { CHAT_WF } from "../../lib/chatWorkflows";
+import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
@@ -95,6 +98,12 @@ interface Lookups {
   reports: Array<{ saved_report_id: string; name: string }>;
   /** The business's own tools a website chat step can run. */
   tools: Array<{ action_id: string; name: string; status?: string }>;
+  /** The business's flows (GET /me/flows), for "start another workflow"; the picker lists only switched-on ones, never this one. */
+  flows: Array<Pick<FlowSummary, "flow_id" | "name" | "status">>;
+  /** The website chat workflows (LUMEN GET /chat/playbooks, the Website chat card's list), for "run a chat playbook". */
+  playbooks: Array<Pick<ChatPlaybookRow, "playbook_id" | "name" | "status" | "site_label">>;
+  /** The flow open in the builder, so "start another workflow" never offers it. */
+  selfFlowId: string | null;
 }
 
 const PAD = 40;
@@ -205,7 +214,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [insertAt, setInsertAt] = useState<InsertAt | null>(null);
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
-  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [] });
+  const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [], flows: [], playbooks: [], selfFlowId: null });
   const isChat = !!chat;
   const chatId = chat?.playbookId ?? null;
   const [tagOffer, setTagOffer] = useState<string | null>(null);
@@ -288,6 +297,18 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     spark.get<{ data: Lookups["tools"] }>(CHAT_WF.actions).then((r) => setLookups((l) => ({ ...l, tools: r?.data || [] })))
       .catch((err) => setLookupError(`Your tools could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
   }, [open, spark, needsField]);
+  // Phase 4: "start another workflow" picks from the business's flows; "run a chat playbook" from its website chat workflows.
+  useEffect(() => {
+    if (!open || !flows.ready || !needsField("flow")) return;
+    flows.list().then((rows) => setLookups((l) => ({ ...l, flows: rows })))
+      .catch((err) => setLookupError(`Your workflows could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
+  }, [open, flows, needsField]);
+  useEffect(() => {
+    if (!open || !spark.ready || !needsField("playbook")) return;
+    spark.get<{ data?: Lookups["playbooks"] }>(CHAT_WF.playbooks).then((r) => setLookups((l) => ({ ...l, playbooks: r?.data || [] })))
+      .catch((err) => setLookupError(`Your chat playbooks could not be loaded, so their picker is empty. ${apiErrorMessage(err)}`));
+  }, [open, spark, needsField]);
+  useEffect(() => { setLookups((l) => (l.selfFlowId === (flowId ?? null) ? l : { ...l, selfFlowId: flowId ?? null })); }, [flowId]);
 
   const layout = useMemo(
     () => (def ? layoutGraph(toGraph(def, index), direction, { entryId: def.entry, rankOffset: 1 }) : null),
@@ -307,6 +328,13 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const draftDiffers = Boolean(isActive && def && flow?.published_definition && !sameDefinition(def, flow.published_definition));
   const startStep = def ? index.get(def.start.step_key) : undefined;
   const campaignName = useCallback((id: unknown) => lookups.campaigns.find((c) => String(c.id) === String(id))?.name ?? null, [lookups.campaigns]);
+  // Names for the card lines: "Adds them to Spring list", "Puts them into "Win back"", "Runs the chat playbook "Book a visit"".
+  const summaryNames = useMemo(() => ({
+    campaign: campaignName,
+    list: (id: unknown) => lookups.lists.find((r) => String(r.id) === String(id))?.name ?? null,
+    flow: (id: unknown) => lookups.flows.find((f) => String(f.flow_id).toLowerCase() === String(id).toLowerCase())?.name ?? null,
+    playbook: (id: unknown) => lookups.playbooks.find((p) => String(p.playbook_id) === String(id))?.name ?? null,
+  }), [campaignName, lookups.lists, lookups.flows, lookups.playbooks]);
 
   async function run(what: string, fn: () => Promise<void>): Promise<boolean> {
     setBusy(true); setBanner(null);
@@ -429,6 +457,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   function selectStep(id: string) { setPanel({ kind: "step", id }); setInsertAt(null); }
   function selectTrigger() { setPanel({ kind: "start" }); setInsertAt(null); }
   function closePanel() { setPanel({ kind: "idle" }); setInsertAt(null); }
+  /** A click on the empty canvas (the gray background, never a card, a + or a line) closes the selection so the journey's own settings show again. */
+  function onCanvasBackground(e: { target: unknown; currentTarget: unknown }) { if (isBackgroundClick(e)) closePanel(); }
 
   function deleteStep(id: string) {
     if (!def) return;
@@ -637,16 +667,16 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
         <div className="min-h-0 flex-1">
           <IadmBuilderPanes pane={library} inspector={inspector} inspectorWidth={360}>
           {/* MIDDLE: the canvas */}
-          <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction}>
+          <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction} onClick={onCanvasBackground}>
             {loading || !def ? (
               <div className="p-10 text-center text-sm text-slate-500">{loading ? (isChat ? "Loading the chat..." : "Loading the workflow...") : ""}</div>
             ) : (
-              <div className="flex min-h-full min-w-full">
-                <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }}>
+              <div className="flex min-h-full min-w-full" data-flow-background="outer" onClick={onCanvasBackground}>
+                <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }} data-flow-background="inner" onClick={onCanvasBackground}>
                   <svg className="pointer-events-none absolute inset-0" width={canvasW} height={canvasH} aria-hidden="true">
-                    {firstNode && <path d={edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).d} fill="none" className="stroke-slate-400" strokeWidth={1.5} />}
+                    {firstNode && <path d={edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).d} fill="none" className="stroke-slate-400" strokeWidth={1.5} pointerEvents="stroke" data-flow-line="start" />}
                     {shaped.map(({ e, shape }, i) => (
-                      <path key={i} d={shape.d} fill="none" strokeWidth={1.5} strokeDasharray={e.back ? "6 5" : undefined}
+                      <path key={i} d={shape.d} fill="none" strokeWidth={1.5} strokeDasharray={e.back ? "6 5" : undefined} pointerEvents="stroke" data-flow-line={`${e.from}>${e.to}`}
                         className={e.label === "next" ? "stroke-slate-400" : e.slot === 0 ? TONE.ok.line : TONE.info.line} />
                     ))}
                   </svg>
@@ -684,7 +714,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                   {shaped.map(({ e, shape }, i) => (
                     <div key={`l${i}`}>
                       {e.label !== "next" && (
-                        <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-[10px] font-bold uppercase text-slate-700"
+                        <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-[10px] font-bold uppercase text-slate-700" data-flow-line-label
                           style={{ left: shape.label.x, top: shape.label.y }}>{valueWords(e.label)}</span>
                       )}
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
@@ -705,7 +735,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     <NodeCard key={n.id} node={n.data} pos={at(n)} step={index.get(n.data.step_key)} catalog={catalog} homeTag={tags[0]}
                       selected={panel.kind === "step" && panel.id === n.id} orphan={!layout.nodes.includes(n)}
                       problem={check?.errorIds.has(n.id) ? "error" : check?.warningIds.has(n.id) ? "warning" : undefined}
-                      summary={stepSummary(index.get(n.data.step_key), n.data.config, { campaign: campaignName })}
+                      summary={stepSummary(index.get(n.data.step_key), n.data.config, summaryNames)}
                       onClick={() => selectStep(n.id)} />
                   ))}
                   {layout && layout.orphans.length > 0 && (() => {
@@ -883,7 +913,7 @@ function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
       )}
       {step && step.form.length > 0 && (
         <div className="space-y-3 border-t border-slate-200 pt-3">
-          <StepForm form={step.form} config={def.start.config} lookups={lookups} onChange={(cfg) => onChange(step.step_key, cfg)} />
+          <StepForm form={step.form} config={def.start.config} lookups={lookups} connectorKey={step.connector_key} onChange={(cfg) => onChange(step.step_key, cfg)} />
           {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="text-[11px] text-slate-500" data-flow-zone>{zoneWords}</p>}
         </div>
       )}
@@ -895,24 +925,67 @@ function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
   );
 }
 
-function StepForm({ form, config, lookups, onChange }: {
-  form: FormField[]; config: Record<string, unknown>; lookups: Lookups; onChange: (cfg: Record<string, unknown>) => void;
+function StepForm({ form, config, lookups, connectorKey, onChange }: {
+  form: FormField[]; config: Record<string, unknown>; lookups: Lookups;
+  /** The step's product, for a "field" picker's list when the row lists none. */
+  connectorKey?: string;
+  onChange: (cfg: Record<string, unknown>) => void;
 }) {
   const shown = visibleFields(form, config);
   const missing = missingRequired(form, config);
   return (
     <div className="space-y-3">
       {shown.map((f) => (
-        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups}
-          onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })} />
+        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups} form={form} config={config} connectorKey={connectorKey}
+          onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })}
+          onPatch={(patch) => onChange({ ...config, ...patch })} />
       ))}
       {missing.length > 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Still needed: {missing.join(", ")}.</p>}
     </div>
   );
 }
 
-function FieldInput({ field, value, lookups, onChange }: { field: FormField; value: string; lookups: Lookups; onChange: (v: string) => void }) {
+function FieldInput({ field, value, lookups, form, config, connectorKey, onChange, onPatch }: {
+  field: FormField; value: string; lookups: Lookups; connectorKey?: string;
+  /** The whole form and what is filled in, for the pickers that write more than one value (a date on a record, hours). */
+  form: FormField[]; config: Record<string, unknown>;
+  onChange: (v: string) => void; onPatch: (patch: Record<string, unknown>) => void;
+}) {
   const label = <span className="spark-field-label">{field.label}{field.required ? " (needed)" : ""}</span>;
+  // Phase 4 pickers (SCOPE 7.2), each read tolerantly from the catalog's form_json.
+  if (field.type === "record_date") return <RecordDateInput field={field} value={value} form={form} config={config} label={label} onChange={onChange} onPatch={onPatch} />;
+  if (field.type === "hours") return <HoursInput field={field} raw={config[field.key]} label={label} onPatch={onPatch} />;
+  if (field.type === "channels") return <ChannelsInput field={field} value={value} label={label} onChange={onChange} />;
+  if (field.type === "field") return <FieldPicker field={field} options={fieldChoices(field, connectorKey)} value={value} label={label} onChange={onChange} />;
+  if (field.type === "stars") {
+    return (
+      <label className="block" data-flow-field="stars">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Pick the stars</option>
+          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={String(n)}>{n === 5 ? "5 stars" : `${n} star${n === 1 ? "" : "s"} or more`}</option>)}
+        </select>
+      </label>
+    );
+  }
+  if (field.type === "flow" || field.type === "playbook") {
+    const options = field.type === "flow" ? flowChoices(lookups.flows, lookups.selfFlowId) : playbookChoices(lookups.playbooks);
+    if (value && !options.some((o) => o.value === value)) {
+      options.unshift({ value, label: field.type === "flow" ? "A workflow that is switched off or gone" : "A chat workflow that is gone" });
+    }
+    return (
+      <label className="block" data-flow-field={field.type}>{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{field.type === "flow" ? "Pick a workflow" : "Pick a chat playbook"}</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <span className="mt-0.5 block text-[11px] text-slate-500">
+          {field.type === "flow"
+            ? (options.length ? "Only your switched-on workflows are listed, never this one." : "None of your other workflows is switched on yet. Switch one on to pick it here.")
+            : "Make or change chat playbooks in SPARK, Sales, Lead sources, Website chat."}
+        </span>
+      </label>
+    );
+  }
   if (field.type === "weekday") {
     return (
       <label className="block">{label}
@@ -1015,6 +1088,120 @@ function FieldInput({ field, value, lookups, onChange }: { field: FormField; val
   );
 }
 
+/** Which date on a record (a job's start, a booking's start, an invoice's due date), and how many days before or after it. */
+function RecordDateInput({ field, value, form, config, label, onChange, onPatch }: {
+  field: FormField; value: string; form: FormField[]; config: Record<string, unknown>; label: ReactNode;
+  onChange: (v: string) => void; onPatch: (patch: Record<string, unknown>) => void;
+}) {
+  const options = recordDateOptions(field);
+  const daysKey = field.days_key || "days";
+  const dirKey = field.direction_key || "direction";
+  // When the row lists the days or the before / after as fields of their own, those fields draw them.
+  const ownDays = !form.some((f) => f !== field && f.key === daysKey);
+  const ownDir = !form.some((f) => f !== field && f.key === dirKey);
+  const parts = recordDateParts(form, config);
+  return (
+    <div className="space-y-2" data-flow-field="record_date">
+      <label className="block">{label}
+        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Pick a date</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+      {(ownDays || ownDir) && (
+        <div className="flex items-center gap-2">
+          {ownDays && (
+            <input type="number" min={0} aria-label="How many days" className="spark-field-input w-20"
+              value={config[daysKey] === undefined || config[daysKey] === null ? "" : String(config[daysKey])}
+              onChange={(e) => onPatch({ [daysKey]: e.target.value.trim() === "" ? "" : Number(e.target.value) })} />
+          )}
+          {ownDays && <span className="text-xs text-slate-600">days</span>}
+          {ownDir && (
+            <select aria-label="Before or after" className="spark-field-select" value={String(config[dirKey] ?? "before") === "after" ? "after" : "before"}
+              onChange={(e) => onPatch({ [dirKey]: e.target.value })}>
+              <option value="before">before</option>
+              <option value="after">after</option>
+            </select>
+          )}
+        </div>
+      )}
+      {parts && parts.thing && <span className="block text-[11px] text-slate-500" data-flow-record-date-words>{`${recordDatePhrase(parts, "a").replace(/^./, (ch) => ch.toUpperCase())}.`}</span>}
+    </div>
+  );
+}
+
+/** "Inside business hours": the opening and closing time and the days, saved together as { from, to, days }. */
+function HoursInput({ field, raw, label, onPatch }: { field: FormField; raw: unknown; label: ReactNode; onPatch: (patch: Record<string, unknown>) => void }) {
+  const h = hoursValue(raw);
+  const set = (next: Partial<typeof h>) => onPatch({ [field.key]: { ...h, ...next } });
+  return (
+    <div className="space-y-2" data-flow-field="hours">
+      <div>{label}</div>
+      <div className="flex items-center gap-2">
+        <input type="time" aria-label="Opens at" className="spark-field-input" value={h.from} onChange={(e) => set({ from: e.target.value })} />
+        <span className="text-xs text-slate-600">to</span>
+        <input type="time" aria-label="Closes at" className="spark-field-input" value={h.to} onChange={(e) => set({ to: e.target.value })} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {WEEKDAYS.map((d, i) => (
+          <label key={d} className="inline-flex items-center gap-1 text-xs text-slate-700">
+            <input type="checkbox" checked={h.days.includes(i)} data-weekday={i}
+              onChange={(e) => set({ days: e.target.checked ? [...h.days, i].sort() : h.days.filter((x) => x !== i) })} />
+            {d.slice(0, 3)}
+          </label>
+        ))}
+      </div>
+      <span className="block text-[11px] text-slate-500" data-flow-hours-words>{`${hoursWords(h)}.`}</span>
+    </div>
+  );
+}
+
+/** "Notify me": email, text and push, ticked. */
+function ChannelsInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
+  const options = field.options && field.options.length ? field.options : CHANNEL_OPTIONS;
+  const on = channelList(value);
+  return (
+    <div className="space-y-1" data-flow-field="channels">
+      <div>{label}</div>
+      <div className="flex flex-wrap gap-3">
+        {options.map((o) => (
+          <label key={o.value} className="inline-flex items-center gap-1 text-xs text-slate-700">
+            <input type="checkbox" checked={on.includes(o.value)} data-channel={o.value}
+              onChange={(e) => onChange((e.target.checked ? [...on, o.value] : on.filter((x) => x !== o.value)).join(","))} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {on.length === 0 && <span className={`block text-[11px] ${TONE.warn.text}`}>Tick at least one way to hear about it.</span>}
+    </div>
+  );
+}
+
+/** "Field equals": the fields the product can read (the catalog's list), or a typed field name when it lists none or the owner picks another. */
+function FieldPicker({ options, value, label, onChange }: { field: FormField; options: Array<{ value: string; label: string }>; value: string; label: ReactNode; onChange: (v: string) => void }) {
+  const [typing, setTyping] = useState(() => !!value && options.length > 0 && !options.some((o) => o.value === value));
+  if (!options.length || typing) {
+    return (
+      <label className="block" data-flow-field="field">{label}
+        <input className="spark-field-input w-full" value={value} placeholder="Type the field's name" onChange={(e) => onChange(e.target.value)} />
+        {options.length > 0 && (
+          <button type="button" className="mt-0.5 text-[11px] text-slate-600 underline" onClick={() => { setTyping(false); onChange(""); }}>Pick from the list instead</button>
+        )}
+      </label>
+    );
+  }
+  return (
+    <label className="block" data-flow-field="field">{label}
+      <select className="spark-field-select w-full" value={value}
+        onChange={(e) => { if (e.target.value === "__other") { setTyping(true); onChange(""); } else onChange(e.target.value); }}>
+        <option value="">Pick a field</option>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        <option value="__other">Another field (type its name)</option>
+      </select>
+    </label>
+  );
+}
+
 function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete }: {
   node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string; noun: string;
   onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onOutcomes: (labels: string[], renamed?: Record<string, string>) => void;
@@ -1038,8 +1225,8 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
       {step && step.form.length > 0 && (
         <div className="border-t border-slate-200 pt-3">
-          <StepForm form={step.form} config={node.config} lookups={lookups} onChange={onConfig} />
-          {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
+          <StepForm form={step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} />
+          {step.form.some((f) => f.type === "weekday" || f.type === "time" || f.type === "hours") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
         </div>
       )}
       {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
