@@ -233,9 +233,10 @@ test("Today: what I did (by role), the first three that need you, and what I cha
 });
 
 test("Run it now: what came of it is green only when it worked, rose otherwise; the button follows canRunNow", () => {
-  assert.match(page, /const result = runResult\(out\);\s*if \(result\.ok\) setNotice\(result\.words\);\s*else setPageAlert\(result\.words\);/);
+  // A held run (verdict M8) goes to the warn tone; every other ok:false to rose.
+  assert.match(page, /const result = runResult\(out\);\s*if \(result\.ok\) setNotice\(result\.words\);\s*else if \(result\.tone === "warn"\) setPageHold\(result\.words\);\s*else setPageAlert\(result\.words\);/);
   assert.equal(/setNotice\(runResult/.test(page), false);
-  assert.match(jobRow, /const canRun = canRunNow\(\{ hasRunRoute: !!onRunNow, isOn, paused: st\.paused, halted: !!halted, problem: job\.problem \}\);/);
+  assert.match(jobRow, /const canRun = canRunNow\(\{ hasRunRoute: !!onRunNow, isOn, paused: st\.paused, halted: !!halted, problem: job\.problem, held: held \|\| null \}\);/);
   assert.match(jobRow, /\{canRun && \(/);
 });
 
@@ -352,7 +353,7 @@ test("doors write the home the switch already has, never the team table: OLIVER'
 /* ── Needs you ───────────────────────────────────────────────────────── */
 
 test("Needs you asks each product's own endpoint at once, and a failure is never silent (M20)", () => {
-  assert.match(useNeeds, /const settled = await Promise\.allSettled\(list\.map\(\(s\) => fetchSource\(s\)\)\);/);
+  assert.match(useNeeds, /const settled = await Promise\.allSettled\(list\.map\(\(s\) => fetchSource\(s, held\)\)\);/);
   assert.match(useNeeds, /const merged = mergeNeedsYou\(list\.map\(\(s, i\) => sourceResult\(s, settled\[i\]\)\)\);/);
   assert.match(useNeeds, /setFailures\(merged\.failures\);/);
   assert.match(list, /\{failures\.map\(\(f\) => \(/);

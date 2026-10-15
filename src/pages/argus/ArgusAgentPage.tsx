@@ -21,6 +21,13 @@
 //               set, each linked to its box on Your business; for ARION also
 //               what it has learned about your writing
 //
+// Held roles (verdict M8): while OLIVER is not switched on for the business (or
+// the plan can't be read), oliver-api holds Customer Outreach and Scheduling.
+// Each held role's card offers no Run it now and says why (agents[].held from
+// GET /agents/settings, else /agents/activity's meta.holds); Needs you and
+// History say it in one sentence above the list; a Run it now that comes back
+// held is said in the warn tone, never as a green "nothing to do".
+//
 // The switch and the mode write ONE row (PUT /me/team/jobs/:key on
 // platform-api) — the same row ARGUS → Workflows writes. OLIVER's follow-ups
 // and crew suggestions are doors onto the switches OLIVER already has
@@ -61,7 +68,7 @@ import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import {
   doorId, doorLabel, doorRefusalWords, doorRowView, doorState, doorWrite, roleDoors, ruleDoorSource, type DoorSettingFlow,
 } from "../../components/argus/team/doors";
-import { productColor } from "../../config/productTheme";
+import { TONE, productColor } from "../../config/productTheme";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { USAGE_PLAN_ROUTE } from "../../lib/usagePlan";
 import type { ArionLearnedVoice } from "../../lib/arionApi";
@@ -69,7 +76,8 @@ import type { AgentRunRow, AgentRunsPayload, AgentSettingsResponse } from "../..
 import {
   AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_NAME, AGENT_SOURCES, AGENT_TABS, agentLine, agentTrial,
   NOT_SWITCHED_ON_WORDS, trialWords,
-  PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfJobView, agentOfRow, agentRow, agentStanding,
+  PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfHold, agentOfJobView, agentOfRow, agentRow, agentStanding,
+  holdLine, holdsFromSettings, mergeHolds, roleHold,
   agentTabFrom, belongsTo, briefFieldRoute, comingSoonWords, haltedLine, jobNameMap, knowFields, knownJobKeys,
   lastRunByJob, needCountWords, needsPlanWords, nextRunWords, notBoughtWords, notOnTeamWords, productNotOwnedWords, relativeTime,
   roleCards, runNowCall, runNowFailure, runResult, runnerOfJob, sameRole, serverKeyFor, statusOfError, waitingByJob,
@@ -115,6 +123,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const [changes, setChanges] = useState<Record<string, TeamJobChange | null | false>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [pageAlert, setPageAlert] = useState<string | null>(null);
+  // A Run it now that came back held: the warn tone, never green.
+  const [pageHold, setPageHold] = useState<string | null>(null);
   const [doorBusy, setDoorBusy] = useState<string | null>(null);
   const [doorRefusal, setDoorRefusal] = useState<Record<string, string | null>>({});
   const [running, setRunning] = useState<string | null>(null);
@@ -348,16 +358,20 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     setRunning(job.job_key);
     setNotice(null);
     setPageAlert(null);
+    setPageHold(null);
     try {
       const { arion: a, spark: sp, oliver: o } = fns.current;
       const out = call.source === "arion" ? await a.post(call.path, call.body)
         : call.source === "spark" ? await sp.post<unknown>(call.path, call.body)
           : await o.post<unknown>(call.path, call.body);
-      // A run that was stopped, blocked, off or failed is said in rose, never green.
+      // A run that was stopped, blocked, off or failed is said in rose, never
+      // green; a held run (its agent not switched on) in the warn tone.
       const result = runResult(out);
       if (result.ok) setNotice(result.words);
+      else if (result.tone === "warn") setPageHold(result.words);
       else setPageAlert(result.words);
-      await Promise.all([needs.reload(), loadRuns()]);
+      // A held run means the holds changed: read them again with the lists.
+      await Promise.all([needs.reload(), loadRuns(), result.tone === "warn" ? loadSettings() : Promise.resolve()]);
     } catch (err) {
       // The runner's own refusal sentence; a fault (5xx) or a body that is not
       // the runner's words is one plain sentence, never the body.
@@ -395,6 +409,9 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       degraded: [],
     },
   };
+  // This agent's held roles: GET /agents/settings (agents[].held) and /agents/activity's meta.holds.
+  const myHolds = mergeHolds(holdsFromSettings(settings.oliver?.agents), needs.holds).filter((h) => agentOfHold(h) === agent);
+  const heldLine = holdLine(myHolds);
   const did = whatIDid(myRuns, Date.now(), jobNames);
   const know = knowFields(jobs);
   const changed = jobs
@@ -421,6 +438,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         doors={doorsFor(job)}
         nextRun={nextRunWords(job)}
         changed={ch === false ? "we couldn't read it just now." : ch ? ch.words : null}
+        held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}
       />
     );
   };
@@ -480,6 +498,13 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
           <div className="flex-1">{notice}</div>
           <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="text-emerald-700"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+      {pageHold && (
+        <div className={`mb-3 flex items-start gap-2 rounded-lg px-4 py-2.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="alert" data-run-held>
+          <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <div className="flex-1">{pageHold}</div>
+          <button type="button" onClick={() => setPageHold(null)} aria-label="Dismiss" className={TONE.warn.strong}><X className="h-3.5 w-3.5" /></button>
         </div>
       )}
       {pageAlert && (
@@ -638,11 +663,18 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           jobNames={jobNames}
           onDecide={needs.decide}
           onRetry={() => void needs.reload()}
+          holds={myHolds}
         />
       )}
 
       {!loading && tab === "history" && (
         <div className="space-y-2">
+          {heldLine && (
+            <div className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-history-hold>
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+              <span className="flex-1">{heldLine}</span>
+            </div>
+          )}
           {runsError && !notOwned && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-rose-700" role="alert">
               <span>{runsError}</span>

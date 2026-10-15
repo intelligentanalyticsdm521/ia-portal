@@ -358,6 +358,9 @@ export interface JobDoor {
   kind: "oliver_agent" | "oliver_rule";
   section?: "qtc" | "fieldops";
   rule_key?: string;
+  /** The part's name, when platform-api's view lists several doors ("Review asks after a job"). */
+  name?: string;
+  place?: string;
 }
 
 export interface JobPlaybookView {
@@ -1177,11 +1180,152 @@ function runnerSentence(v: unknown): string | null {
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
+// -- a held role: its agent is not switched on, or the plan could not be read --
+//
+// oliver-api lib/team/agentGate.js (verdict M6/M8): OLIVER's Customer Outreach
+// and Scheduling do nothing while OLIVER is not switched on for the business,
+// and do nothing while the plan answer can't be read. Its answers:
+//   a run       { status: "held", outcome: "agent_not_switched_on" | "plan_unconfirmed", drafted|suggestions: 0, hold }
+//   the lists   meta.hold (GET /qtc-agent/queue, /qtc-agent/runs, /fieldops-agent/suggestions, /fieldops-agent/runs)
+//               meta.holds (GET /agents/activity), agents[].held (GET /agents/settings)
+//   each hold   { role, reason: "agent_not_bought" | "plan_unconfirmed", words, retry }
+// A held run is NEVER a success: it is said in the warn tone, ok false, and
+// never as the green "nothing to do" (never catch-swallow-report-success).
+
+/** A role that is held, in the shape every screen reads. */
+export interface RoleHold {
+  /** The role it holds ("oliver.outreach"), or null when the answer didn't say. */
+  role: string | null;
+  /** The runner's own sentence ("OLIVER is not switched on for this business."). */
+  words: string;
+  /** Not switched on (a switch-on to ask for), as opposed to "we couldn't confirm just now" (it asks again by itself). */
+  notBought: boolean;
+}
+
+/** The reasons and outcomes oliver-api's gate answers for "not switched on". */
+const HOLD_NOT_BOUGHT = /^(agent_not_bought|agent_not_switched_on)$/;
+/** The outcomes a held run answers with (lib/team/agentGate.js heldCycle). */
+const HELD_OUTCOMES = /^(agent_not_switched_on|plan_unconfirmed)$/;
+
+export const HOLD_NOT_BOUGHT_WORDS = "Nothing ran: this agent is not switched on for your business.";
+export const HOLD_UNCONFIRMED_WORDS = "Nothing ran: we couldn't confirm this agent is switched on just now. It will ask again on the next run.";
+
+/**
+ * One hold as the server sent it ({ role, reason, words, retry }), or null
+ * when there is none. A hold whose sentence can't be shown still holds, with
+ * the plain sentence for its reason.
+ */
+export function holdOf(v: unknown, role?: string | null): RoleHold | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const h = v as { role?: unknown; reason?: unknown; words?: unknown; retry?: unknown };
+  const reason = String(h.reason ?? "");
+  const notBought = HOLD_NOT_BOUGHT.test(reason) || (reason === "" && h.retry === false);
+  const words = runnerSentence(h.words) || (notBought ? HOLD_NOT_BOUGHT_WORDS : HOLD_UNCONFIRMED_WORDS);
+  const r = typeof h.role === "string" && h.role.trim() ? h.role.trim() : (role || null);
+  return { role: r, words, notBought };
+}
+
+/** Is this run answer (or one tick entry) a held run? */
+export function isHeldRun(e: Record<string, unknown> | null | undefined): boolean {
+  if (!e) return false;
+  return String(e.status ?? "") === "held" || HELD_OUTCOMES.test(String(e.outcome ?? ""));
+}
+
+/** A held run's sentence: the hold's own words, else the plain one for its outcome. */
+function heldRunWords(e: Record<string, unknown>): string {
+  const h = holdOf(e.hold);
+  if (h) return h.words;
+  return String(e.outcome ?? "") === "agent_not_switched_on" ? HOLD_NOT_BOUGHT_WORDS : HOLD_UNCONFIRMED_WORDS;
+}
+
+/** Every hold a list's meta carries: meta.hold (one) and meta.holds (several), each once. */
+export function holdsFromMeta(meta: unknown): RoleHold[] {
+  if (!meta || typeof meta !== "object") return [];
+  const m = meta as { hold?: unknown; holds?: unknown };
+  const raw = [m.hold, ...(Array.isArray(m.holds) ? m.holds : [])];
+  return mergeHolds(raw.map((v) => holdOf(v)).filter((h): h is RoleHold => !!h));
+}
+
+/** Holds from several answers, each role (and each sentence) once. */
+export function mergeHolds(...lists: Array<ReadonlyArray<RoleHold | null | undefined> | null | undefined>): RoleHold[] {
+  const out: RoleHold[] = [];
+  const seen = new Set<string>();
+  for (const list of lists) {
+    for (const h of list || []) {
+      if (!h) continue;
+      const id = `${h.role ? roleKeyOf(h.role) : ""}|${h.words}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(h);
+    }
+  }
+  return out;
+}
+
+/** The holds of GET /agents/settings, one per agent row that is held (agents[].held). */
+export function holdsFromSettings(agents: ReadonlyArray<{ key: string; held?: unknown }> | null | undefined): RoleHold[] {
+  const out: RoleHold[] = [];
+  for (const a of agents || []) {
+    const job = (AGENT_JOBS[a.key] || [])[0];
+    const h = holdOf(a.held, job ? roleKeyOf(job) : null);
+    if (h) out.push(h);
+  }
+  return mergeHolds(out);
+}
+
+/** The agent a hold belongs to (by its role), or null when it names none. */
+export function agentOfHold(h: RoleHold): AgentKey | null {
+  return h.role ? agentOfJob(h.role) : null;
+}
+
+/**
+ * The one sentence above a list while a role is held: each different
+ * sentence once (OLIVER's two roles held for the same reason say it once).
+ * null when nothing is held.
+ */
+export function holdLine(holds: ReadonlyArray<RoleHold> | null | undefined): string | null {
+  const words = [...new Set((holds || []).map((h) => h.words))];
+  return words.length ? words.join(" ") : null;
+}
+
+/** This role's hold, from GET /agents/settings (agents[].held) or a list's holds; null while it may run. */
+export function roleHold(
+  jobKey: string,
+  agents: ReadonlyArray<{ key: string; held?: unknown }> | null | undefined,
+  holds: ReadonlyArray<RoleHold> = [],
+): RoleHold | null {
+  const runner = runnerOfJob(jobKey);
+  if (runner) {
+    const row = (agents || []).find((a) => a.key === runner.agentKey);
+    const h = holdOf(row?.held, roleKeyOf(jobKey));
+    if (h) return h;
+  }
+  return holds.find((h) => !!h.role && sameRole(h.role, jobKey)) || null;
+}
+
+/** The problem line platform-api's view gives a role whose agent is not switched on. */
+const NOT_SWITCHED_ON_PROBLEM = /\bis not switched on for this business\b/i;
+
+/**
+ * What a held role's card says, in the warn tone: why (the hold's sentence)
+ * and, when the agent is not switched on, the contact line. A role whose
+ * problem line already says "not switched on" gets the contact line under it.
+ * null when the role is not held.
+ */
+export function cardHoldWords(job: Pick<JobView, "problem">, held: RoleHold | null | undefined): string | null {
+  if (held) return held.notBought ? `${held.words} ${SWITCH_ON_CONTACT_WORDS}` : held.words;
+  const p = jobProblem(job);
+  if (p && NOT_SWITCHED_ON_PROBLEM.test(p)) return SWITCH_ON_CONTACT_WORDS;
+  return null;
+}
+
 /** One run (or one business's entry in a tick's summary) that did not do its work: why, in words. */
 function runFailure(e: Record<string, unknown>): string | null {
   const status = String(e.status ?? "");
   const outcome = String(e.outcome ?? "");
   const said = runnerSentence(e.words);
+  // Held (its agent is not switched on, or the plan couldn't be read): never a success.
+  if (isHeldRun(e)) return heldRunWords(e);
   if (outcome === "suite_cost_ceiling" || outcome === "cost_ceiling") return RUN_SPEND_LIMIT_WORDS;
   if (status === "skipped_halted" || status === "halted_sticky" || outcome === "sticky_halt") return RUN_HALTED_WORDS;
   if (status === "halted") return said || RUN_SPEND_LIMIT_WORDS;
@@ -1219,7 +1363,7 @@ function didWords(posted: number, waiting: number): string {
  *   · a tick    (review replies):           { drafted, held, posted, failed, errors: [...], runs: [...] }
  * A count it did not send is unknown, never 0.
  */
-export function runResult(out: unknown): { ok: boolean; words: string } {
+export function runResult(out: unknown): { ok: boolean; words: string; tone?: "warn" } {
   const o = (out && typeof out === "object" ? out : {}) as Record<string, unknown>;
   const d = (o.data && typeof o.data === "object" ? o.data : o) as Record<string, unknown>;
 
@@ -1268,12 +1412,17 @@ export function runResult(out: unknown): { ok: boolean; words: string } {
     if (!entries.length && Array.isArray(off) && off.length) return { ok: false, words: RUN_NOT_OWNED_WORDS };
     if (failures.length) {
       const did = known && (posted > 0 || waiting > 0) ? ` ${didWords(posted, waiting)}` : "";
-      return { ok: false, words: `${[...new Set(failures)].join(" ")}${did}` };
+      const words = `${[...new Set(failures)].join(" ")}${did}`;
+      // Every business it tried was held: a hold, in the warn tone (still ok false).
+      const allHeld = entries.length > 0 && entries.every((e) => isHeldRun(e)) && failures.length === entries.length;
+      return allHeld ? { ok: false, words, tone: "warn" } : { ok: false, words };
     }
     if (!entries.length) return { ok: false, words: RUN_FAILED_WORDS };
     return { ok: true, words: known ? didWords(posted, waiting) : RUN_UNKNOWN_WORDS };
   }
 
+  // A held run: the hold's sentence in the warn tone, ok false, never "nothing to do".
+  if (isHeldRun(d)) return { ok: false, words: heldRunWords(d), tone: "warn" };
   const failed = runFailure(d);
   if (failed) return { ok: false, words: failed };
   const said = runnerSentence(d.words);
@@ -1324,16 +1473,21 @@ function errorCodeOf(body: unknown): string | null {
 
 /**
  * Run it now is offered only for a job that is on, not paused by its plan,
- * not stopped by itself, and not on with a job description it can't read
- * (fails closed: unknown "on" is not on). The runners refuse an off job too,
- * but OLIVER's answers 200 "not enabled", so this is the line that keeps the
- * button off.
+ * not stopped by itself, not held (its agent is not switched on, or the plan
+ * couldn't be read: roleHold), and not on with a job description it can't
+ * read (fails closed: unknown "on" is not on). The runners refuse an off job
+ * too, but OLIVER's answers 200 "not enabled" (and 200 "held"), so this is
+ * the line that keeps the button off.
  */
 export function canRunNow(p: {
   hasRunRoute: boolean; isOn: boolean | null | undefined; paused: boolean; halted: boolean; problem?: string | null;
+  held?: RoleHold | boolean | null;
 }): boolean {
+  // Held: the runner would answer "held" and do nothing, so it is never offered.
+  if (p.held) return false;
   // A job that is on but can't read its job description is dropped by the
-  // runners (arion answers 409 "That job is off"), so it is never offered.
+  // runners (arion answers 409 "That job is off"), and a role whose agent is
+  // not switched on carries that as its problem line: never offered.
   if (typeof p.problem === "string" && p.problem.trim()) return false;
   return p.hasRunRoute === true && p.isOn === true && !p.paused && !p.halted;
 }

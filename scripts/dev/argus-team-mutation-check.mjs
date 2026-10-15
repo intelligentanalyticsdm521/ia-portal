@@ -27,6 +27,7 @@ const UI = "test/argus-team-ui.test.mjs";
 const SURFACES = "test/agent-surfaces-ui.test.mjs";
 const USAGE = "test/usage-plan.test.mjs";
 const BRIEF = "test/business-profile-form.test.mjs";
+const HOLDS = "test/agent-holds.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -108,7 +109,7 @@ const MUTATIONS = [
   { id: "F4a", what: "Run it now is offered on a job that is off", file: "src/lib/team.ts",
     find: "  return p.hasRunRoute === true && p.isOn === true && !p.paused && !p.halted;", to: "  return p.hasRunRoute === true && !p.paused && !p.halted;", test: LIB },
   { id: "F4b", what: "the row ignores canRunNow (the reviewer's surviving mutation)", file: "src/components/argus/team/JobRow.tsx",
-    find: "  const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem });", to: "  const canRun = !!onRunNow;", test: UI },
+    find: "  const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem, held: held || null });", to: "  const canRun = !!onRunNow;", test: UI },
   { id: "F5", what: "an encoded dot segment carries a decision onto another route", file: "src/lib/team.ts",
     find: "  if (/%2e|%2f|%5c/i.test(path)) return false;\n  let pathname: string;\n  try { pathname = new URL(path, \"http://x\").pathname; } catch { return false; }\n  const asked = path.split(/[?#]/)[0];\n  if (pathname !== asked) return false;\n",
     to: "  let pathname: string = path;\n", test: LIB },
@@ -152,7 +153,7 @@ const MUTATIONS = [
   { id: "B1a", what: "Run it now is offered on a job that is on but can't read its job description", file: "src/lib/team.ts",
     find: '  if (typeof p.problem === "string" && p.problem.trim()) return false;\n', to: "", test: LIB },
   { id: "B1b", what: "the row stops passing the job's problem to canRunNow", file: "src/components/argus/team/JobRow.tsx",
-    find: "halted: !!halted, problem: job.problem });", to: "halted: !!halted });", test: UI },
+    find: "halted: !!halted, problem: job.problem, held: held || null });", to: "halted: !!halted, held: held || null });", test: UI },
   { id: "B1c", what: "jobRowState drops the problem, so the row reads a quiet On", file: "src/lib/team.ts",
     find: "    paused: on && refused,\n    problemLine,\n", to: "    paused: on && refused,\n", test: LIB },
   { id: "B1d", what: "the row stops drawing the problem line", file: "src/components/argus/team/JobRow.tsx",
@@ -241,8 +242,9 @@ const MUTATIONS = [
     find: "  const st = jobRowState(job, planAutomaticFor(payload?.agents, job.job_key));", to: "  const st = jobRowState(job);", test: UI },
   { id: "A26", what: "an undecided automatic_allowed reads as a no", file: "src/lib/team.ts",
     find: '  return typeof v === "boolean" ? v : null;', to: "  return v === true;", test: LIB },
-  { id: "A27", what: "Customer Outreach loses the review asks' door", file: "src/components/argus/team/doors.ts",
-    find: "  for (const d of [...own, ...(ABSORBED_DOORS[job.job_key] || [])]) {", to: "  for (const d of [...own]) {", test: LIB },
+  { id: "A27", what: "Customer Outreach loses the review asks' door (the view's doors list is ignored)", file: "src/components/argus/team/doors.ts",
+    find: "  const own: JobDoor[] = Array.isArray(job.doors) && job.doors.length ? job.doors : job.door ? [job.door] : [];",
+    to: "  const own: JobDoor[] = job.door ? [job.door] : [];", test: LIB },
   { id: "A28", what: "a door the server already lists is shown twice", file: "src/components/argus/team/doors.ts",
     find: "    if (seen.has(id)) continue;\n", to: "", test: LIB },
   { id: "A29", what: "the agent page reads only the server's one door", file: "src/pages/argus/ArgusAgentPage.tsx",
@@ -251,6 +253,47 @@ const MUTATIONS = [
     find: '  if (trial?.state === "on") return { state: "trial", words: trialWords(agent, trial.endsAt) };\n', to: "", test: USAGE },
   { id: "A31", what: "the old team words come back on ARGUS -> Workflows", file: "src/components/flows/FlowsActivity.tsx",
     find: "Approve or change it in your agents' list below;", to: "Approve or change it in your team's list below;", test: UI },
+  // Verdict M8 (15 Oct): a held role (OLIVER not switched on, or the plan unread) is never a success.
+  { id: "H1", what: "a held run loses its warn tone (single run)", file: "src/lib/team.ts",
+    find: '  if (isHeldRun(d)) return { ok: false, words: heldRunWords(d), tone: "warn" };\n', to: "", test: HOLDS },
+  { id: "H2", what: "runFailure stops treating a held run as a failure (a held tick says 'nothing to do')", file: "src/lib/team.ts",
+    find: "  if (isHeldRun(e)) return heldRunWords(e);\n", to: "", test: HOLDS },
+  { id: "H3", what: "a tick where every business was held loses the warn tone", file: "src/lib/team.ts",
+    find: '      return allHeld ? { ok: false, words, tone: "warn" } : { ok: false, words };', to: "      return { ok: false, words };", test: HOLDS },
+  { id: "H4", what: "canRunNow offers Run it now on a held role", file: "src/lib/team.ts",
+    find: "  if (p.held) return false;\n", to: "", test: HOLDS },
+  { id: "H5", what: "every hold reads as 'we couldn't confirm' (no switch-on, no contact line)", file: "src/lib/team.ts",
+    find: '  const notBought = HOLD_NOT_BOUGHT.test(reason) || (reason === "" && h.retry === false);', to: "  const notBought = false;", test: HOLDS },
+  { id: "H6", what: "/agents/activity's meta.holds is ignored", file: "src/lib/team.ts",
+    find: "  const raw = [m.hold, ...(Array.isArray(m.holds) ? m.holds : [])];", to: "  const raw = [m.hold];", test: HOLDS },
+  { id: "H7", what: "roleHold ignores GET /agents/settings agents[].held", file: "src/lib/team.ts",
+    find: "    const h = holdOf(row?.held, roleKeyOf(jobKey));", to: "    const h = holdOf(null, roleKeyOf(jobKey));", test: HOLDS },
+  { id: "H8", what: "the held card loses the contact line", file: "src/lib/team.ts",
+    find: "  if (held) return held.notBought ? `${held.words} ${SWITCH_ON_CONTACT_WORDS}` : held.words;", to: "  if (held) return held.words;", test: HOLDS },
+  { id: "H9", what: "a role whose problem line says 'not switched on' gets no contact line", file: "src/lib/team.ts",
+    find: "  if (p && NOT_SWITCHED_ON_PROBLEM.test(p)) return SWITCH_ON_CONTACT_WORDS;\n", to: "", test: HOLDS },
+  { id: "H10", what: "the card stops passing the hold to canRunNow", file: "src/components/argus/team/JobRow.tsx",
+    find: "problem: job.problem, held: held || null });", to: "problem: job.problem });", test: HOLDS },
+  { id: "H11", what: "the card stops drawing the hold", file: "src/components/argus/team/JobRow.tsx",
+    find: "      {holdWords && (", to: "      {false && (", test: HOLDS },
+  { id: "H12", what: "a held Run it now is said in rose like a failure (no warn tone)", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: '      else if (result.tone === "warn") setPageHold(result.words);\n', to: "", test: HOLDS },
+  { id: "H13", what: "the OLIVER page stops giving each card its hold", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "        held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}\n", to: "", test: HOLDS },
+  { id: "H14", what: "History stops saying the hold above the list", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "          {heldLine && (", to: "          {false && (", test: HOLDS },
+  { id: "H15", what: "the OLIVER page ignores agents[].held", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "mergeHolds(holdsFromSettings(settings.oliver?.agents), needs.holds)", to: "mergeHolds(needs.holds)", test: HOLDS },
+  { id: "H16", what: "the hook stops reading meta.holds", file: "src/hooks/useNeedsYou.ts",
+    find: "    held.push(...holdsFromMeta(payload?.meta));\n", to: "", test: HOLDS },
+  { id: "H17", what: "Needs you stops saying the hold above the list", file: "src/components/argus/team/NeedsYouList.tsx",
+    find: "      {held && (", to: "      {false && (", test: HOLDS },
+  { id: "H18", what: "ARGUS -> Workflows -> Needs you stops passing the holds", file: "src/pages/argus/ArgusWorkflowsPage.tsx",
+    find: "            holds={needs.holds}\n", to: "", test: HOLDS },
+  { id: "H19", what: "the Portal's own review-ask door comes back beside the view's list", file: "src/components/argus/team/doors.ts",
+    find: "  for (const d of own) {", to: '  for (const d of [...own, { kind: "oliver_rule", rule_key: "review_request_after_job" }]) {', test: HOLDS },
+  { id: "H20", what: "a door's name from the view is ignored", file: "src/components/argus/team/doors.ts",
+    find: "  if (named && !/tenant|[{}]/i.test(named)) return named;\n", to: "", test: HOLDS },
 ];
 
 function runTest(file) {
@@ -261,7 +304,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -298,7 +341,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

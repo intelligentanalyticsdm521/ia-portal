@@ -8,6 +8,10 @@
 // failure is said, one line per source (lib/team.ts mergeNeedsYou). Never a
 // silent empty list.
 //
+// OLIVER's answer also carries meta.holds: its roles held because OLIVER is
+// not switched on for the business (or the plan could not be read). They are
+// returned as `holds`, and the lists say them in one sentence above the cards.
+//
 // Loaded once per page (and again after a decision, so the card leaves). No
 // polling (convention_data_fetching).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -16,8 +20,8 @@ import { useOliverApi } from './useOliverApi';
 import { useArionTeam } from './useTeam';
 import { apiErrorMessage } from '../lib/apiErrorMessage';
 import {
-  WAITING_PATHS, approveBody, decidePathOk, decisionResult, mergeNeedsYou, sourceResult,
-  type DecideEdits, type NeedsSource, type NeedsYouRow,
+  WAITING_PATHS, approveBody, decidePathOk, decisionResult, holdsFromMeta, mergeHolds, mergeNeedsYou, sourceResult,
+  type DecideEdits, type NeedsSource, type NeedsYouRow, type RoleHold,
 } from '../lib/team';
 import type { AgentActivityPayload, AgentActivityRow } from '../components/agents/types';
 
@@ -34,17 +38,21 @@ export function useNeedsYou(sources: NeedsSource[]) {
   const sourcesKey = sources.join(',');
   const [rows, setRows] = useState<NeedsYouRow[]>([]);
   const [failures, setFailures] = useState<Array<{ source: NeedsSource; words: string }>>([]);
+  const [holds, setHolds] = useState<RoleHold[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadedOnce, setLoadedOnce] = useState(false);
   const fns = useRef({ arion, spark, oliver });
   fns.current = { arion, spark, oliver };
 
-  const fetchSource = useCallback(async (s: NeedsSource): Promise<AgentActivityRow[]> => {
+  const fetchSource = useCallback(async (s: NeedsSource, held: RoleHold[]): Promise<AgentActivityRow[]> => {
     const { arion: a, spark: sp, oliver: o } = fns.current;
     if (s === 'arion') return a.waiting();
     // sparkApi does NOT strip the envelope; oliverApi DOES.
     if (s === 'spark') return (await sp.get<{ data: AgentActivityPayload }>(WAITING_PATHS.spark)).data?.rows || [];
-    return (await o.get<AgentActivityPayload>(WAITING_PATHS.oliver))?.rows || [];
+    const payload = await o.get<AgentActivityPayload>(WAITING_PATHS.oliver);
+    // meta.holds: OLIVER's roles held (not switched on, or the plan unread).
+    held.push(...holdsFromMeta(payload?.meta));
+    return payload?.rows || [];
   }, []);
 
   const ready = arion.ready && spark.ready && oliver.ready;
@@ -52,10 +60,12 @@ export function useNeedsYou(sources: NeedsSource[]) {
   const load = useCallback(async () => {
     const list = sourcesKey ? (sourcesKey.split(',') as NeedsSource[]) : [];
     setLoading(true);
-    const settled = await Promise.allSettled(list.map((s) => fetchSource(s)));
+    const held: RoleHold[] = [];
+    const settled = await Promise.allSettled(list.map((s) => fetchSource(s, held)));
     const merged = mergeNeedsYou(list.map((s, i) => sourceResult(s, settled[i])));
     setRows(merged.rows);
     setFailures(merged.failures);
+    setHolds(mergeHolds(held));
     setLoading(false);
     setLoadedOnce(true);
   }, [sourcesKey, fetchSource]);
@@ -110,7 +120,7 @@ export function useNeedsYou(sources: NeedsSource[]) {
   }, [send, load]);
 
   return useMemo(
-    () => ({ rows, failures, loading, loadedOnce, reload: load, decide }),
-    [rows, failures, loading, loadedOnce, load, decide],
+    () => ({ rows, failures, holds, loading, loadedOnce, reload: load, decide }),
+    [rows, failures, holds, loading, loadedOnce, load, decide],
   );
 }

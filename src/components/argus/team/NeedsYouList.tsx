@@ -2,13 +2,16 @@
 // agent (ARGUS → Workflows → Needs you), contract ARGUS employees phase 1 §F.3–F.4.
 //
 // A source that could not be read says so, one line each with Try again; it is
-// never shown as an empty list. The filter chips (Workflows only) narrow by
+// never shown as an empty list. A role that is held (OLIVER not switched on for
+// the business, or the plan could not be read: oliver-api meta.holds) is said
+// in one sentence above the list, in the warn tone. The filter chips (Workflows only) narrow by
 // agent and are kept in the URL by the page that owns them.
 import { AlertTriangle } from "lucide-react";
 import { NeedsYouCard } from "./NeedsYouCard";
+import { TONE } from "../../../config/productTheme";
 import {
-  AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, agentOfRow, roleKeyOf,
-  type AgentKey, type NeedsSource, type NeedsYouRow,
+  AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, agentOfHold, agentOfRow, holdLine, roleKeyOf,
+  type AgentKey, type NeedsSource, type NeedsYouRow, type RoleHold,
 } from "../../../lib/team";
 
 /** The agents that can leave something waiting (the ones with a product to read from). */
@@ -26,10 +29,13 @@ interface Props {
   /** Show the agent chips, with the one picked (null = every agent). */
   chips?: { picked: AgentKey | null; onPick: (k: AgentKey | null) => void } | null;
   emptyWords?: string;
+  /** The roles held just now (useNeedsYou holds): one sentence above the list. */
+  holds?: RoleHold[] | null;
 }
 
-export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords }: Props) {
+export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds }: Props) {
   const shown = chips?.picked ? rows.filter((r) => agentOfRow(r) === chips.picked) : rows;
+  const held = holdLine(chips?.picked ? (holds || []).filter((h) => agentOfHold(h) === chips.picked) : holds);
   return (
     <div className="space-y-3">
       {chips && (
@@ -53,6 +59,13 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
               {AGENT_NAME[k]}
             </button>
           ))}
+        </div>
+      )}
+
+      {held && (
+        <div className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-needs-hold>
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <span className="flex-1">{held}</span>
         </div>
       )}
 

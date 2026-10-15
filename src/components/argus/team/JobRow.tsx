@@ -17,14 +17,18 @@
 //   · the plan answer says no Automatic       → "Automatic needs the Business plan." (roles[role].automatic_allowed)
 // The screen shows what the server answered, never an optimistic guess. A
 // refusal shows in rose on the row; the green notice is only for what worked.
+// A held role (its agent is not switched on, or the plan could not be read:
+// lib/team.ts roleHold) offers no Run it now, and the card says why in the
+// warn tone, with the contact line when it is a switch-on to ask for.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Lock, Play, Settings2 } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
 import { useProductAccess } from "../../../hooks/useProductAccess";
+import { TONE } from "../../../config/productTheme";
 import {
-  briefFieldRoute, canRunNow, jobRowState, lastDidWords, needCountWords, pausedWords, planAutomaticFor, relativeTime, roleName, shownMode,
-  waitingForBriefWords, type JobMode, type JobView,
+  briefFieldRoute, canRunNow, cardHoldWords, jobRowState, lastDidWords, needCountWords, pausedWords, planAutomaticFor, relativeTime, roleName, shownMode,
+  waitingForBriefWords, type JobMode, type JobView, type RoleHold,
 } from "../../../lib/team";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
 
@@ -261,9 +265,11 @@ interface RowProps {
   nextRun?: string | null;
   /** What it last changed, in the server's words ("Switched on by Dana Ruiz"); null when nothing yet. */
   changed?: string | null;
+  /** Held: its agent is not switched on, or the plan could not be read (lib/team.ts roleHold). */
+  held?: RoleHold | null;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
@@ -272,7 +278,8 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
   const door = doorList.length === 1 ? doorList[0] : null;
   const parts = doorList.length > 1 ? doorList : [];
   const isOn = st.control === "door" ? doorList.some((d) => d.state.enabled === true) : job.enabled === true;
-  const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem });
+  const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem, held: held || null });
+  const holdWords = cardHoldWords(job, held || null);
   const name = roleName(job);
 
   return (
@@ -331,6 +338,13 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {holdWords && (
+        <div className={`mt-2 flex items-start gap-2 rounded border p-2 text-[11px] ${TONE.warn.border} ${TONE.warn.box}`} role="status" data-role-hold>
+          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
+          <span className="flex-1">{holdWords}</span>
         </div>
       )}
 

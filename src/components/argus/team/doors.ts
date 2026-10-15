@@ -83,35 +83,24 @@ export const RULE_DOOR_TEMPLATES: Readonly<Record<string, string>> = Object.free
 /** The setting that owns a rule's flow (core.flow.source_ref). */
 export const ruleDoorSource = (ruleKey: string): string => `setting:oliver_rule:${ruleKey}`;
 
-/**
- * The doors a role took over with the jobs it absorbed (scope §2.1, 15 Oct):
- * OLIVER's Customer Outreach (oliver.outreach) absorbed the quote and invoice
- * follow-ups (its own door, Quote-to-Cash) AND the review asks, whose switch
- * is the review ask's flow. platform-api's door_json names only the first, so
- * the card adds the second here. Keyed by the NEW role key only: a server
- * still on the old keys sends oliver.review_asks as its own row, which already
- * carries that door, so nothing is shown twice.
- */
-export const ABSORBED_DOORS: Readonly<Record<string, ReadonlyArray<JobDoor>>> = Object.freeze({
-  "oliver.outreach": Object.freeze([{ kind: "oliver_rule", rule_key: "review_request_after_job" }]) as ReadonlyArray<JobDoor>,
-});
-
 /** One door's identity (its home): "oliver_agent:qtc", "oliver_rule:review_request_after_job". */
 export function doorId(door: JobDoor): string {
   return door.kind === "oliver_agent" ? `oliver_agent:${door.section || ""}` : `oliver_rule:${door.rule_key || ""}`;
 }
 
 /**
- * Every door one role's card shows, each once: the server's list (doors), else
- * its one door, then the doors of the jobs it absorbed. A role with no door of
- * its own has none.
+ * Every door one role's card shows, each once: platform-api's view lists them
+ * (doors: Customer Outreach sends the quote and invoice follow-ups AND the
+ * review asks, lib/team/catalogue.js doorsOf), else the role's one door. The
+ * Portal adds none of its own (its copy of the review-ask door was deleted
+ * when the view began sending both). A role with no door has none.
  */
 export function roleDoors(job: Pick<JobView, "job_key" | "door"> & { doors?: JobDoor[] | null }): JobDoor[] {
   const own: JobDoor[] = Array.isArray(job.doors) && job.doors.length ? job.doors : job.door ? [job.door] : [];
   if (!own.length) return [];
   const out: JobDoor[] = [];
   const seen = new Set<string>();
-  for (const d of [...own, ...(ABSORBED_DOORS[job.job_key] || [])]) {
+  for (const d of own) {
     const id = doorId(d);
     if (seen.has(id)) continue;
     seen.add(id);
@@ -120,13 +109,15 @@ export function roleDoors(job: Pick<JobView, "job_key" | "door"> & { doors?: Job
   return out;
 }
 
-/** The name of one part of a role with several doors (the card shows each with its own switch). */
+/** The name of one part of a role with several doors (the card shows each with its own switch): the view's name first. */
 const DOOR_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "oliver_agent:qtc": "Quote and invoice follow-ups",
   "oliver_agent:fieldops": "Who takes each job",
   "oliver_rule:review_request_after_job": "Review asks after a job",
 });
 export function doorLabel(door: JobDoor): string {
+  const named = typeof door.name === "string" ? door.name.trim() : "";
+  if (named && !/tenant|[{}]/i.test(named)) return named;
   return DOOR_LABELS[doorId(door)] || "This part";
 }
 

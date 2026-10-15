@@ -107,6 +107,12 @@ export interface AgentActivityPayload {
     oversight?: { checked: number; flagged: number; last_checked_at: string | null } | null;
     /** A source we could not read. Shown, never swallowed. */
     degraded: Array<{ agent: string; error: string }>;
+    /**
+     * oliver-api: the roles held because OLIVER is not switched on (or the
+     * plan could not be read), { role, reason, words, retry } each; read by
+     * lib/team.ts holdsFromMeta, never as a success.
+     */
+    holds?: unknown[];
   };
 }
 
@@ -187,6 +193,12 @@ export interface AgentSummary {
   halted_at?: string | null;
   /** The Responder keeps its own settings page; this row points at it. */
   settings_href?: string;
+  /**
+   * oliver-api: the switch can be on while OLIVER is not switched on for the
+   * business; then the role does nothing and this says why ({ role, reason,
+   * words, retry }, lib/team.ts holdOf). null while it may run.
+   */
+  held?: unknown;
   settings: Record<string, number | string | boolean | null>;
   /**
    * The 60% rule for this business, where the server computes it (the content

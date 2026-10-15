@@ -45,7 +45,7 @@ import {
 } from "../src/lib/team.ts";
 import {
   DOOR_KNOBS, doorReads, doorState, doorWrite, doorPlace, doorRowView, doorRefusalWords,
-  ABSORBED_DOORS, roleDoors, doorId, doorLabel,
+  roleDoors, doorId, doorLabel,
 } from "../src/components/argus/team/doors.ts";
 import * as WIRE from "./fixtures/argus-team-server-shapes.mjs";
 import {
@@ -1036,20 +1036,23 @@ test("Automatic needs the Business plan: the plan answer's roles[role].automatic
 });
 
 test("Customer Outreach's doors: the quote and invoice follow-ups and the review asks, each once, each named", () => {
-  const outreach = job({ job_key: "oliver.outreach", setting_home: "door", door: { kind: "oliver_agent", section: "qtc" } });
+  // platform-api's view lists both doors (lib/team/catalogue.js doorsOf); the Portal adds none of its own.
+  const outreach = job({
+    job_key: "oliver.outreach", setting_home: "door", door: { kind: "oliver_agent", section: "qtc" },
+    doors: [{ kind: "oliver_agent", section: "qtc" }, { kind: "oliver_rule", rule_key: "review_request_after_job" }],
+  });
   assert.deepEqual(roleDoors(outreach), [
     { kind: "oliver_agent", section: "qtc" },
     { kind: "oliver_rule", rule_key: "review_request_after_job" },
   ]);
   assert.deepEqual(roleDoors(outreach).map(doorLabel), ["Quote and invoice follow-ups", "Review asks after a job"]);
-  assert.deepEqual(ABSORBED_DOORS["oliver.outreach"], [{ kind: "oliver_rule", rule_key: "review_request_after_job" }]);
   // A server still on the old keys: each old job carries its own door, and nothing is shown twice.
   assert.deepEqual(roleDoors(job({ job_key: "oliver.quote_payment_followups", setting_home: "door", door: { kind: "oliver_agent", section: "qtc" } })),
     [{ kind: "oliver_agent", section: "qtc" }]);
   assert.deepEqual(roleDoors(job({ job_key: "oliver.review_asks", setting_home: "door", door: { kind: "oliver_rule", rule_key: "review_request_after_job" } })),
     [{ kind: "oliver_rule", rule_key: "review_request_after_job" }]);
-  // A server that lists both doors itself: each once.
-  assert.equal(roleDoors({ ...outreach, doors: [{ kind: "oliver_agent", section: "qtc" }, { kind: "oliver_rule", rule_key: "review_request_after_job" }] }).length, 2);
+  // A server that lists a door twice: each once.
+  assert.equal(roleDoors({ ...outreach, doors: [...outreach.doors, { kind: "oliver_agent", section: "qtc" }] }).length, 2);
   assert.deepEqual(roleDoors(job({ job_key: "oliver.scheduling", setting_home: "door", door: { kind: "oliver_agent", section: "fieldops" } })),
     [{ kind: "oliver_agent", section: "fieldops" }], "Scheduling keeps its one door");
   assert.deepEqual(roleDoors(job({ job_key: "oliver.outreach", door: null })), [], "no door of its own: none");

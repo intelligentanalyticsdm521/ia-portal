@@ -453,6 +453,7 @@ export function ArgusWorkflowsPage() {
             onRetry={() => void needs.reload()}
             jobNames={jobNameMap(jobs)}
             chips={{ picked, onPick: pick }}
+            holds={needs.holds}
             emptyWords={picked
               ? "Nothing from them needs you right now."
               : needsYou.length > 0 ? "Nothing from your agents needs you right now." : "Nothing needs you right now."}
