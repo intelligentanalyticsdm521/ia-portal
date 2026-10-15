@@ -499,3 +499,12 @@ test("the page says so when the server dropped a field it did not know (source p
   assert.ok(page.includes("if (res.unknownFields?.length) {"), "the save answer's unknownFields is read");
   assert.ok(page.includes("Saved, but the server did not keep:"), "and said in plain words");
 });
+
+test("a row saved by the older page (escalation.when) counts its list as a change, so the next Save moves it to escalationTopics (MUTATION: compare the round trip instead -> red)", () => {
+  const old = { ...SERVER_PROFILE, escalation: { name: "Dave", when: "A complaint\nA cancellation" }, escalationTopics: null };
+  const change = changedFields(old, toDraft(old, CATALOGUE), CATALOGUE);
+  assert.deepEqual(change.escalationTopics, ["A complaint", "A cancellation"], "the list moves on the next save");
+  assert.equal("escalation" in change, false, "who takes it is unchanged");
+  const moved = { ...SERVER_PROFILE, escalation: { name: "Dave", when: "A complaint\nA cancellation" }, escalationTopics: ["A complaint", "A cancellation"] };
+  assert.deepEqual(changedFields(moved, toDraft(moved, CATALOGUE), CATALOGUE), {}, "once moved, nothing is pending");
+});

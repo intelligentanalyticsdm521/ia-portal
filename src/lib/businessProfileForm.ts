@@ -501,6 +501,12 @@ export function changedFields(
       if (servicesKey(next.services) !== servicesKey(loaded.services)) out[key] = next[key];
       continue;
     }
+    if (key === 'escalationTopics') {
+      // Compared with the server's own field, not the round trip: a row the older
+      // page saved keeps the list inside escalation.when, and the next Save moves it.
+      if (stable(next[key]) !== stable(loaded.escalationTopics ?? null)) out[key] = next[key];
+      continue;
+    }
     if (stable(next[key]) !== stable(canonicalLoaded[key])) out[key] = next[key];
   }
   return out as Partial<BriefFields>;
