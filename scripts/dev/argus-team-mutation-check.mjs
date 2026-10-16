@@ -394,6 +394,8 @@ const MUTATIONS = [
     find: "          {runNote && <span className={`mt-1 block text-[11px] font-semibold ${TONE.warn.strong}`} data-role-run-note>{runNote}</span>}\n", to: "", test: PHASEC },
   { id: "C9", what: "Ask ARGUS saves a merged copy but keeps showing the old one", file: "src/pages/argus/AskArgusPage.tsx",
     find: "          if (rep.merged) setState(rep.merged);\n", to: "", test: PHASEC },
+  { id: "PC10", what: "MAJ-2: a pending browser copy is wiped when the server is still at version 0", file: "src/lib/askArgus.ts",
+    find: "  if (local.pending && !isEmptyState(local.state)) {", to: "  if (local.pending && server.version > 0 && !isEmptyState(local.state)) {", test: PHASEC },
 ];
 
 function runTest(file) {

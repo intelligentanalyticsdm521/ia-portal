@@ -596,7 +596,12 @@ export async function firstLoad(api: ChatStoreApi, cache: ChatCache): Promise<Fi
     cache.write(r.state, false);
     return { state: r.state, version: r.version, notice: null, saveNow: false, notSaved: null };
   }
-  if (local.pending && server.version > 0 && !isEmptyState(local.state)) {
+  // A change that never reached the server (a failed save, then a reload) is
+  // merged in whatever the server's version: at version 0 the merge is this
+  // copy and the save that follows is the first one (phase C round 1 fix: the
+  // old condition needed version > 0, so a browser whose first save failed lost
+  // its chats to the empty server copy on the next visit).
+  if (local.pending && !isEmptyState(local.state)) {
     return { state: mergeStates(local.state, server.state), version: server.version, notice: null, saveNow: true, notSaved: null };
   }
   cache.write(server.state, false);

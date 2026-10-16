@@ -38,7 +38,10 @@ function memStorage() {
   return { mem, getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
 }
 
-/** platform-api /me/argus/chats with one document; `script` overrides the next save's answer. */
+/** What the real route keeps of a saved document: chats, projects and the last 500 deleted ids; nothing else. */
+const keptShape = (st) => ({ chats: st.chats, projects: st.projects, ...(Array.isArray(st.deleted) && st.deleted.length ? { deleted: st.deleted.slice(-500) } : {}) });
+
+/** platform-api /me/argus/chats with one document; `script` overrides the next save's answer. The stub keeps only what the route keeps. */
 function stubServer(doc = { state: { chats: [], projects: [] }, version: 0 }) {
   const calls = { load: 0, saves: [] };
   const script = [];
@@ -56,7 +59,7 @@ function stubServer(doc = { state: { chats: [], projects: [] }, version: 0 }) {
       if (version !== doc.version) {
         const e = new Error("stale"); e.status = 409; e.body = { error: "stale", data: { state: doc.state, version: doc.version } }; throw e;
       }
-      doc = { state, version: doc.version + 1 };
+      doc = { state: keptShape(state), version: doc.version + 1 };
       return { data: { version: doc.version } };
     },
   };
@@ -363,4 +366,39 @@ test("the agent page reads each live role's runs once and the card draws the lin
   assert.match(page, /runNote=\{runNotes\[job\.job_key\] \|\| null\}/);
   const row = read("src/components/argus/team/JobRow.tsx");
   assert.match(row, /\{runNote && <span className=\{`mt-1 block text-\[11px\] font-semibold \$\{TONE\.warn\.strong\}`\} data-role-run-note>\{runNote\}<\/span>\}/);
+});
+
+/* ── phase C round 1, the skeptic's two majors ───────────────────────────── */
+
+test("MUTATION guard MAJ-2: chats whose first save failed are kept and saved when the server is still at version 0", async () => {
+  const storage = memStorage();
+  // This browser imported (nothing) once, then chatted, and the first save failed: pending, imported, the server still empty.
+  storage.setItem(storageKey("biz-1"), JSON.stringify({ chats: [chat("c-unsaved", "2026-10-16T09:00:00Z")], projects: [], imported: true, pending: true }));
+  const srv = stubServer();
+  const r = await firstLoad(srv.api, chatCache(storage, "biz-1"));
+  assert.deepEqual(r.state.chats.map((c) => c.id), ["c-unsaved"], "the pending chat is shown, not the empty server copy");
+  assert.equal(r.saveNow, true, "and saved at once");
+  assert.equal(r.version, 0, "as the first save");
+  assert.deepEqual(readCache(storage, "biz-1").state.chats.map((c) => c.id), ["c-unsaved"], "this browser's copy is not wiped");
+});
+
+test("MAJ-1: a chat deleted in one tab stays deleted when another tab's stale copy is merged (the server keeps the deleted ids)", async () => {
+  const srv = stubServer({ state: keptShape({ chats: [chat("X", "2026-10-16T08:00:00Z"), chat("Y", "2026-10-16T08:00:00Z")], projects: [] }), version: 1 });
+  // Tab A deletes X and saves at version 1.
+  const tabA = deleteChat({ chats: [chat("X", "2026-10-16T08:00:00Z"), chat("Y", "2026-10-16T08:00:00Z")], projects: [] }, "X");
+  const a = await srv.api.save(tabA, 1);
+  assert.equal(a.data.version, 2);
+  assert.deepEqual(srv.doc().state.chats.map((c) => c.id), ["Y"]);
+  assert.deepEqual(srv.doc().state.deleted, ["X"], "the server keeps the deleted id");
+  // Tab B still holds X and Y at version 1, renames Y and saves: stale, so it merges with the server copy and saves again.
+  const tabB = renameChat({ chats: [chat("X", "2026-10-16T08:00:00Z"), chat("Y", "2026-10-16T08:00:00Z")], projects: [] }, "Y", "Y renamed", "2026-10-16T09:00:00Z");
+  let stale = null;
+  try { await srv.api.save(tabB, 1); } catch (e) { stale = e; }
+  assert.equal(stale?.status, 409);
+  const merged = mergeStates(tabB, stale.body.data.state);
+  assert.deepEqual(merged.chats.map((c) => c.id), ["Y"], "X is not brought back");
+  assert.ok(merged.deleted.includes("X"));
+  const b = await srv.api.save(merged, stale.body.data.version);
+  assert.equal(b.data.version, 3);
+  assert.deepEqual(srv.doc().state.chats.map((c) => c.id), ["Y"], "the server never gets X back");
 });
