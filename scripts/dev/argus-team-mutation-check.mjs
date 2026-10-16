@@ -31,6 +31,7 @@ const HOLDS = "test/agent-holds.test.mjs";
 const PHASEB = "test/agents-phaseB-portal.test.mjs";
 const MINORS = "test/agents-phaseB-minors-portal.test.mjs";
 const ROUND5 = "test/agents-phaseB-fixround5-portal.test.mjs";
+const ROUND6 = "test/agents-phaseB-fixround6-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -363,6 +364,10 @@ const MUTATIONS = [
     find: "if (/^business:/i.test(key)) return run.business_name || null;", to: "if (/^business:/i.test(key)) return run.business_name || key;", test: ROUND5 },
   { id: "P31", what: "History prints the raw person key again", file: "src/components/flows/FlowsActivity.tsx",
     find: "const person = runSubjectWords(r);", to: "const person = r.person_name || r.person_key;", test: ROUND5 },
+  { id: "P32", what: "a record-keyed run shows its raw record: key on History and the Needs you card", file: "src/lib/flowDefinition.ts",
+    find: "if (/^record:/i.test(key)) return recordSubjectWords(key);", to: "if (/^record:/i.test(key)) return key;", test: ROUND6 },
+  { id: "P33", what: "OLIVER's trimmed-days sentence shows only after a save, never on load", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "note: door.section === \"qtc\" && typeof settings.oliver?.notice === \"string\" && settings.oliver.notice.trim() ? settings.oliver.notice.trim() : null,", to: "note: null,", test: ROUND6 },
 ];
 
 function runTest(file) {

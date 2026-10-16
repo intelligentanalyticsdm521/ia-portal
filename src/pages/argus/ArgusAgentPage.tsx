@@ -375,6 +375,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       row: view,
       busy: doorBusy === id,
       refusal: doorRefusal[id] || null,
+      // OLIVER trims reminder days saved before the three-day cap on read too (fix round 5); its sentence shows on load, not only after a save.
+      note: door.section === "qtc" && typeof settings.oliver?.notice === "string" && settings.oliver.notice.trim() ? settings.oliver.notice.trim() : null,
       onToggle: (enabled) => void writeDoor({ enabled }, enabled ? `Switched on: ${part}.` : `Switched off: ${part}.`),
       onKnob: (field, value) => void writeDoor({ knob: { field, value } }, `Saved: ${part}.`),
     };

@@ -1331,7 +1331,24 @@ export function runSubjectWords(run: Pick<FlowRun, "person_key" | "person_name" 
   const contact = contactIdOf(key);
   if (contact != null) return `Contact ${contact}`;
   if (/^business:/i.test(key)) return run.business_name || null;
-  return key || null;
+  if (/^record:/i.test(key)) return recordSubjectWords(key);
+  return null;
+}
+
+/**
+ * A record-keyed run ("record:quote:<id>", "record:booking:<id>": the chasers
+ * and OLIVER's Customer Outreach) in words: the kind of record, never the key
+ * (phase B fix round 6). An unknown kind reads as nothing, so the line names
+ * only the workflow.
+ */
+export function recordSubjectWords(key: string): string | null {
+  const m = /^record:([a-z_]+):/i.exec(String(key || ""));
+  if (!m) return null;
+  const words: Record<string, string> = {
+    quote: "a quote", invoice: "an invoice", booking: "a booking", job: "a job",
+    service_request: "a service request", request: "a service request", review: "a Google review", inquiry: "an inquiry",
+  };
+  return words[m[1].toLowerCase()] || null;
 }
 
 /** Contact ids -> the person keys the enroll route takes, deduplicated. */

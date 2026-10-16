@@ -183,6 +183,8 @@ export interface DoorView {
   row: DoorRowView;
   busy: boolean;
   refusal: string | null;
+  /** A sentence from the product about this door on load (OLIVER kept three reminder days of more stored); null when there is none. */
+  note?: string | null;
   onToggle: (enabled: boolean) => void;
   onKnob: (field: string, value: number | string) => void;
   onResume?: () => void;
@@ -222,6 +224,7 @@ export function DoorControls({ job, door }: { job: JobView; door: DoorView }) {
         </p>
       )}
       {view.control === "switch" && !door.label && job.lock_words && <p className="text-[11px] text-slate-600">{job.lock_words}</p>}
+      {door.note && <p className="text-[11px] text-slate-600">{door.note}</p>}
       {st.lastSentAt && relativeTime(st.lastSentAt) && (
         <p className="text-[11px] text-slate-500">Last sent {relativeTime(st.lastSentAt)}</p>
       )}
