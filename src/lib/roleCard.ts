@@ -277,3 +277,40 @@ export function noFlowWords(job: Pick<JobView, "enabled">): string {
     ? "Its steps are being set up. Try again in a minute."
     : "Switch it on first: its steps are made the first time it is switched on.";
 }
+
+// -- the card's run line (agents phase C items 1 and 2) -----------------------------------
+
+/** A weekly start that found the last run still waiting for the owner (platform-api noteSkippedStart, outcome start_skipped). */
+export const SKIPPED_START_WORDS = "Skipped this week's start: the last run still waits for you in Needs you.";
+/** The same skip while the last run is still going, not waiting for anyone. */
+export const SKIPPED_START_BUSY_WORDS = "Skipped this week's start: the last run has not finished yet.";
+/** The role reached its daily share of the month's credits (platform-api roleCreditGate, outcome role_daily_cap). */
+export const DAILY_CAP_WORDS = "Today's share is used; it goes on tomorrow.";
+
+/** The runs a card reads to find its live run (the engine never keeps two live runs of one role for a business). */
+export const ROLE_NOTE_RUNS = 5;
+
+const LIVE_RUN = new Set(["active", "waiting", "held"]);
+
+/** Just the run and step fields the card reads (lib/flowDefinition.ts FlowRun). */
+export interface RunLike {
+  status: string;
+  entered_at: string | null;
+  steps: ReadonlyArray<{ outcome: string | null }>;
+}
+
+/**
+ * The role card's extra line from its flow's runs (GET /me/flows/:id/runs):
+ * the live run's newest History row. A skipped weekly start says so (the
+ * Needs you words only while that run is held, waiting for the owner); today's
+ * share used says it goes on tomorrow. Anything else, or no live run, adds no line.
+ */
+export function roleRunNote(runs: ReadonlyArray<RunLike> | null | undefined): string | null {
+  const live = (runs || []).filter((r) => LIVE_RUN.has(r.status));
+  if (!live.length) return null;
+  const run = live.reduce((a, b) => ((b.entered_at || "") > (a.entered_at || "") ? b : a));
+  const newest = run.steps.length ? run.steps[run.steps.length - 1] : null;
+  if (newest?.outcome === "start_skipped") return run.status === "held" ? SKIPPED_START_WORDS : SKIPPED_START_BUSY_WORDS;
+  if (newest?.outcome === "role_daily_cap") return DAILY_CAP_WORDS;
+  return null;
+}

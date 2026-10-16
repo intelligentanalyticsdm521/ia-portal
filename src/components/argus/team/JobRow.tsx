@@ -299,9 +299,11 @@ interface RowProps {
   onOpenSteps?: (() => void) | null;
   /** "What I changed": the role's changes with Undo and a lock per setting (RoleChanges). */
   showChanges?: boolean;
+  /** The live run's line: a skipped weekly start, or today's share used (lib/roleCard.ts roleRunNote). */
+  runNote?: string | null;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges, runNote }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
@@ -331,6 +333,7 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
             {need && <span className="font-semibold text-amber-800">· {need}</span>}
           </span>
           {changed && <span className="mt-1 block text-[11px] text-slate-500" data-role-changed>What it changed: {changed}</span>}
+          {runNote && <span className={`mt-1 block text-[11px] font-semibold ${TONE.warn.strong}`} data-role-run-note>{runNote}</span>}
         </div>
         <div className="flex flex-col items-end gap-2">
           {st.control === "door" ? (door ? <DoorControls job={job} door={door} /> : null) : (

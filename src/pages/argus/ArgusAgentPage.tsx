@@ -75,7 +75,7 @@ import { JobDrawer } from "../../components/argus/team/JobDrawer";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
-import { isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords } from "../../lib/roleCard";
+import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords, roleRunNote } from "../../lib/roleCard";
 import { ASK_ARGUS_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
 // The one builder, for a role's steps (loaded when a card opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
@@ -135,6 +135,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const [settings, setSettings] = useState<SettingsBySource>({});
   const [ruleFlow, setRuleFlow] = useState<DoorSettingFlow | null>(null);
   const [changes, setChanges] = useState<Record<string, TeamJobChange | null | false>>({});
+  // Each live role's run line (a skipped weekly start, today's share used), by job key.
+  const [runNotes, setRunNotes] = useState<Record<string, string | null>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [pageAlert, setPageAlert] = useState<string | null>(null);
   // A Run it now that came back held: the warn tone, never green.
@@ -227,6 +229,26 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     setChanges(out);
   }, [team]);
 
+  /**
+   * Each live role's run line, from its flow's newest History row (lib/roleCard.ts
+   * roleRunNote). The page reads no engine runs of its own otherwise, so this is
+   * the one added read: the role's flow (named by the view, else found by its
+   * setting) and its last few runs.
+   */
+  const loadRunNotes = useCallback(async (list: JobView[]) => {
+    const live = list.filter((j) => offersSteps(j));
+    const settled = await Promise.allSettled(live.map(async (j) => {
+      const id = roleFlowId(j) || (await flowsRef.current.settingFlow(roleFlowSource(j.job_key))).flow?.flow_id || null;
+      return id ? roleRunNote(await flowsRef.current.runs(id, { limit: ROLE_NOTE_RUNS })) : null;
+    }));
+    const out: Record<string, string | null> = {};
+    live.forEach((j, i) => {
+      const r = settled[i];
+      out[j.job_key] = r.status === "fulfilled" ? r.value : null;
+    });
+    setRunNotes(out);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -254,13 +276,14 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       await Promise.all([
         ruleDoor?.rule_key ? loadRule(ruleDoor.rule_key) : Promise.resolve(),
         loadChanges(mine),
+        loadRunNotes(mine),
       ]);
     } catch (err) {
       setLoadError(agentLoadWords(agent, err));
     } finally {
       setLoading(false);
     }
-  }, [team, agent, loadRuns, loadSettings, loadRule, loadChanges]);
+  }, [team, agent, loadRuns, loadSettings, loadRule, loadChanges, loadRunNotes]);
 
   useEffect(() => {
     if (!ready) return;
@@ -493,6 +516,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}
         onOpenSteps={offersSteps(job) && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
         showChanges={job.state === "live"}
+        runNote={runNotes[job.job_key] || null}
       />
     );
   };

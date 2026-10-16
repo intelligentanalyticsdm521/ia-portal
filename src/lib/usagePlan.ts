@@ -97,6 +97,18 @@ export function outOfCreditsWords(b: CreditBalance | null | undefined): string |
   return "You're out of credits. Every role is waiting, and nothing is spent, until you top up or the month starts again.";
 }
 
+/**
+ * The per-role daily share (platform-api lib/agents.js roleDailyCap, answered
+ * as usage_plan.role_daily_cap): about twice a role's even share of the
+ * month's credits, so one busy role never empties the pool the chat needs.
+ * null (the line is hidden) when the plan answer has no such number.
+ */
+export function roleDailyCapWords(cap: unknown): string | null {
+  if (typeof cap !== "number" || !Number.isFinite(cap) || cap <= 0) return null;
+  const n = Math.round(cap);
+  return `Each role may spend about ${n.toLocaleString("en-US")} ${n === 1 ? "credit" : "credits"} a day; past that it waits for tomorrow, so one busy role never empties the pool.`;
+}
+
 /** The number of days of usage that make up "this month" (the 1st through today). */
 export function daysThisMonth(now: Date = new Date()): number {
   return Math.max(1, now.getDate());

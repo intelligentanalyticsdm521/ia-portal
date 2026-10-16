@@ -148,6 +148,8 @@ export interface UsagePlanAnswer {
   credits_month: number | null;
   credits_used: number | null;
   credits_left: number | null;
+  /** About how many credits one role may spend in a day (platform-api roleDailyCap); null when the month's credits are unknown. */
+  role_daily_cap?: number | null;
   decided: boolean;
   source?: string;
 }

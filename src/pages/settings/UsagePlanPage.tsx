@@ -31,7 +31,7 @@ import {
 } from '../../lib/team';
 import {
   PACK_SIZES, PACK_DISCOUNTS, SWITCH_ON_CONTACT_WORDS, USAGE_PLAN_INTRO, USAGE_PLAN_TITLE,
-  agentSwitchOn, creditsLeftWords, currentPlan, daysThisMonth, fmtUsd, outOfCreditsWords, packPriceCents, usageByAgent,
+  agentSwitchOn, creditsLeftWords, currentPlan, daysThisMonth, fmtUsd, outOfCreditsWords, packPriceCents, roleDailyCapWords, usageByAgent,
   type CreditBalance, type UsageByAction,
 } from '../../lib/usagePlan';
 
@@ -78,6 +78,8 @@ export function UsagePlanPage() {
   }, [credits.ready, load]);
 
   const plan = currentPlan(features, balance?.plan, payload?.usage_plan?.tier);
+  // Each role's daily share of the month's credits (platform-api usage_plan.role_daily_cap); hidden when the answer has none.
+  const roleShare = roleDailyCapWords(payload?.usage_plan?.role_daily_cap);
   const summary = useMemo(() => usageByAgent(usage, pricing), [usage, pricing]);
   const out = outOfCreditsWords(balance);
 
@@ -156,6 +158,7 @@ export function UsagePlanPage() {
             <div className="text-sm font-semibold text-slate-900">{balance?.renewal_date || '—'}</div>
           </div>
         </div>
+        {roleShare && <p className="mt-3 text-xs text-slate-600" data-role-daily-cap>{roleShare}</p>}
         {out && <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="alert">{out}</p>}
       </section>
 
