@@ -519,6 +519,37 @@ export function useArionContext() {
         return portalSetSeoFeedSwitch({ ...b, siteId, on });
       },
 
+      // SEO > Reports (arion-api routes/arion/seoReports.js).
+      async getSeoReports(siteId: string) {
+        const b = await base();
+        const { getSeoReports } = await import('../lib/arionApi');
+        return getSeoReports({ ...b, siteId });
+      },
+
+      async getSeoReportPreview(siteId: string) {
+        const b = await base();
+        const { getSeoReportPreview } = await import('../lib/arionApi');
+        return getSeoReportPreview({ ...b, siteId });
+      },
+
+      async makeSeoReport(siteId: string) {
+        const b = await base();
+        const { makeSeoReport } = await import('../lib/arionApi');
+        return makeSeoReport({ ...b, siteId });
+      },
+
+      async saveSeoReportSchedule(siteId: string, cadence: 'weekly' | 'monthly' | 'off', recipients: string[]) {
+        const b = await base();
+        const { saveSeoReportSchedule } = await import('../lib/arionApi');
+        return saveSeoReportSchedule({ ...b, siteId, cadence, recipients });
+      },
+
+      async downloadSeoReportPdf(siteId: string, reportId: string) {
+        const b = await base();
+        const { downloadSeoReportPdf } = await import('../lib/arionApi');
+        return downloadSeoReportPdf({ ...b, siteId, reportId });
+      },
+
       async getSeoDiagnostic(siteId: string) {
         const b = await base();
         return portalGetSeoDiagnostic({ ...b, siteId });

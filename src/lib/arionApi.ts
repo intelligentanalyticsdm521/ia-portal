@@ -1545,6 +1545,114 @@ export async function setSeoFeedSwitch(params: { baseUrl: string; bearerToken: s
   });
 }
 
+// ─── SEO > Reports (arion-api routes/arion/seoReports.js) ──────────────────
+// A per-client SEO report made from our own tables (visibility, movers, our
+// audit score, link strength and AI visibility, all labelled ours), a weekly or
+// monthly schedule, the report history and the white-label PDF of each kept
+// report. The PDF is fetched only when the person presses Download.
+
+export interface SeoReportRow { label: string; value: string; note: string }
+
+export interface SeoReportModel {
+  version: number;
+  title: string;
+  business: { name: string | null };
+  site: { domain: string | null; plan: string | null };
+  agency: { name: string | null; phone: string | null; website: string | null };
+  period: { start: string; end: string; label: string };
+  madeAt: string;
+  rankings: { label: string; formula: string; available: boolean; words?: string; visibility?: number | null; tracked?: number | null; top10?: number | null };
+  movers: { up: Array<{ keyword: string; from: number | null; to: number | null; change: number }>; down: Array<{ keyword: string; from: number | null; to: number | null; change: number }> };
+  audit: { label: string; available: boolean; words?: string; score?: number | null; topIssues?: Array<{ name: string; severity: string; pages: number }> };
+  links: { label: string; available: boolean; words?: string; strength?: number | null };
+  ai: { label: string; available: boolean; words?: string };
+  changes: string[];
+}
+
+export interface SeoReportSchedule {
+  scheduleId: string;
+  cadence: 'weekly' | 'monthly';
+  enabled: boolean;
+  recipients: string[];
+  nextDueOn: string | null;
+  setBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface SeoReportHistoryRow {
+  reportId: string;
+  kind: 'scheduled' | 'by_hand';
+  state: 'claimed' | 'built' | 'failed';
+  title: string | null;
+  periodStart: string;
+  periodEnd: string;
+  emailStatus: string | null;
+  emailedTo: string[];
+  emailSentAt: string | null;
+  madeBy: string | null;
+  madeAt: string | null;
+  error: string | null;
+}
+
+export interface SeoReportsResponse {
+  siteId: string;
+  schedule: SeoReportSchedule | null;
+  scheduleWords: string;
+  recipientsWords: string | null;
+  maxRecipients: number;
+  reports: SeoReportHistoryRow[];
+}
+
+type ArionBase = { baseUrl: string; bearerToken: string; tenantId: string };
+
+export async function getSeoReports(params: ArionBase & { siteId: string }) {
+  return requestJson<SeoReportsResponse>({ ...params, path: `/arion/seo/reports?siteId=${encodeURIComponent(params.siteId)}` });
+}
+
+export async function getSeoReportPreview(params: ArionBase & { siteId: string }) {
+  return requestJson<{ model: SeoReportModel; rows: SeoReportRow[] }>({ ...params, path: `/arion/seo/reports/preview?siteId=${encodeURIComponent(params.siteId)}`, timeoutMs: 60_000 });
+}
+
+export async function makeSeoReport(params: ArionBase & { siteId: string }) {
+  return requestJson<SeoReportsResponse & { reportId: string; model: SeoReportModel; rows: SeoReportRow[] }>({
+    ...params, method: 'POST', path: '/arion/seo/reports', body: { siteId: params.siteId }, timeoutMs: 60_000,
+  });
+}
+
+export async function saveSeoReportSchedule(params: ArionBase & { siteId: string; cadence: 'weekly' | 'monthly' | 'off'; recipients: string[] }) {
+  return requestJson<SeoReportsResponse>({
+    ...params, method: 'PUT', path: '/arion/seo/reports/schedule',
+    body: { siteId: params.siteId, cadence: params.cadence, recipients: params.recipients },
+  });
+}
+
+/** Download one kept report's PDF: fetched and saved only because the person pressed Download. */
+export async function downloadSeoReportPdf(params: ArionBase & { siteId: string; reportId: string }) {
+  const viewAsTid = getCurrentTenantOverride();
+  const tenant = viewAsTid && viewAsTid.trim() ? viewAsTid.trim() : params.tenantId;
+  const url = `${normalizeBaseUrl(params.baseUrl)}/arion/seo/reports/${encodeURIComponent(params.reportId)}/pdf?siteId=${encodeURIComponent(params.siteId)}`;
+  const res = await fetchWithTimeout(url, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${params.bearerToken}`, 'x-tenant-key': tenant, ...emergencyActAsHeaders() },
+  }, 60_000);
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    const body = text ? safeJsonParse(text) : null;
+    const e = body && typeof body === 'object' ? (body as any).error : null;
+    throw new ArionApiError((e && typeof e === 'object' ? e.message : null) || `The PDF could not be downloaded (${res.status})`, res.status, body);
+  }
+  const named = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1];
+  const blob = await res.blob();
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = named || 'seo-report.pdf';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
 export async function createArionRequest(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; requestType: string; notes: string }) {
   return requestJson<{ request: { siteRequestId: string } }>({
     ...params,

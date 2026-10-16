@@ -1,68 +1,231 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
-import { Card, AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, InfoCard } from '../../components/Ui';
+import { Card, AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, ErrorBanner } from '../../components/Ui';
+import type { SeoReportModel, SeoReportRow, SeoReportsResponse, SeoReportHistoryRow } from '../../../lib/arionApi';
 
-// The five report cards stay. Each used to carry a "Generate Report" button
-// with no handler (scope section 6, item 14); scheduled per-client reports and
-// a PDF are built later (scope section 7, Phase 3), so until then each card
-// opens the live page that already holds the same numbers, and the page says
-// so in one sentence.
-const SEO_REPORTS = [
-  { title: 'Weekly Ranking Summary', description: 'Position changes for all tracked keywords over the past 7 days.', page: 'arion_seo_rankings', pageLabel: 'Rankings' },
-  { title: 'Monthly SEO Overview', description: 'Visibility, traffic, and ranking trends for the month.', page: 'arion_seo_overview', pageLabel: 'SEO Overview' },
-  { title: 'Site Audit Report', description: 'Full technical SEO audit with prioritized fix recommendations.', page: 'arion_seo_site_audit', pageLabel: 'Site Audit' },
-  { title: 'Competitor Comparison', description: 'Side-by-side keyword and visibility comparison with competitors.', page: 'arion_seo_competitors', pageLabel: 'Competitors' },
-  { title: 'Backlink Profile', description: 'New and lost backlinks and referring domains.', page: 'arion_seo_competitors', pageLabel: 'Competitors' },
-];
+// SEO > Reports (scope SCOPE_SEO_TOOLS_WITHOUT_SERANKING section 3 "Reports",
+// 5.7; arion-api routes/arion/seoReports.js). Replaces the five static cards
+// and their dead button:
+//   - this website's report for the last 30 days, made from our own tables
+//     (search visibility, the keywords that moved, our audit score, link
+//     strength and AI visibility, each labelled ours), with "Keep this report";
+//   - the schedule: weekly or monthly, who it goes to;
+//   - the past reports, each with a PDF the person downloads by pressing
+//     Download (nothing downloads on its own).
+
+/** What happened to a report's email, in plain words. */
+export function emailWords(r: Pick<SeoReportHistoryRow, 'kind' | 'emailStatus' | 'emailedTo'>): string {
+  const s = r.emailStatus || '';
+  if (!s) return r.kind === 'by_hand' ? 'Kept by hand; not emailed.' : 'Not emailed yet.';
+  if (s === 'sent') return r.emailedTo.length ? `Emailed to ${r.emailedTo.join(', ')}.` : 'Emailed.';
+  if (s === 'not_attempted:disabled') return 'Not emailed: report emails are switched off.';
+  if (s === 'not_attempted:not_in_allowlist') return 'Not emailed: report emails are not switched on for this business yet.';
+  if (s === 'not_attempted:no_email_on_file') return 'Not emailed: there is no email address to send it to.';
+  if (s === 'not_attempted:gate_unavailable') return 'Not emailed: we could not check the email preferences when it was made.';
+  if (s === 'not_attempted:sender_not_configured') return 'Not emailed: email sending is not set up yet.';
+  if (s.startsWith('suppressed:')) return 'Not emailed: the person it goes to asked not to get these emails.';
+  if (s.startsWith('failed:')) return 'The email could not be sent.';
+  return 'Not emailed.';
+}
+
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+
+function ReportView({ model, rows }: { model: SeoReportModel; rows: SeoReportRow[] }) {
+  return (
+    <div>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 12 }}>
+        {model.site.domain || ''} · {model.period.label}{model.agency.name ? ` · prepared by ${model.agency.name}` : ''}
+      </div>
+      <div style={{ fontWeight: 600, marginBottom: 6 }}>What changed</div>
+      <ul style={{ margin: '0 0 16px 18px', padding: 0, fontSize: 13 }}>
+        {model.changes.map((c) => <li key={c} style={{ marginBottom: 4 }}>{c}</li>)}
+      </ul>
+      <table className="data-table" style={{ fontSize: 12, width: '100%' }}>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <td style={{ fontWeight: 600, paddingLeft: r.label.startsWith('  ') ? 18 : undefined }}>{r.label.trim()}</td>
+              <td style={{ textAlign: 'right', fontWeight: 700 }}>{r.value}</td>
+              <td className="muted">{r.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {model.rankings.available && <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>{model.rankings.formula}</div>}
+      {(model.movers.up.length > 0 || model.movers.down.length > 0) && (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Keywords that moved most</div>
+          <ul style={{ margin: '0 0 0 18px', padding: 0, fontSize: 13 }}>
+            {model.movers.up.map((k) => <li key={`u-${k.keyword}`}>Up {k.change}: {k.keyword} ({k.from ?? 'not ranked'} to {k.to ?? 'not ranked'})</li>)}
+            {model.movers.down.map((k) => <li key={`d-${k.keyword}`}>Down {-k.change}: {k.keyword} ({k.from ?? 'not ranked'} to {k.to ?? 'not ranked'})</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScheduleCard({ data, onSave }: { data: SeoReportsResponse; onSave: (cadence: 'weekly' | 'monthly' | 'off', recipients: string[]) => Promise<void> }) {
+  const active = data.schedule && data.schedule.enabled ? data.schedule : null;
+  const [cadence, setCadence] = useState<'weekly' | 'monthly' | 'off'>(active ? active.cadence : 'off');
+  const [who, setWho] = useState((data.schedule?.recipients || []).join(', '));
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setCadence(active ? active.cadence : 'off');
+    setWho((data.schedule?.recipients || []).join(', '));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.schedule?.scheduleId, data.schedule?.cadence, data.schedule?.enabled, data.schedule?.updatedAt]);
+
+  const save = async () => {
+    setSaving(true);
+    setErr(null);
+    try {
+      const list = who.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+      await onSave(cadence, list);
+    } catch (e: any) {
+      setErr(e?.message || 'The schedule could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card title="Schedule">
+      <div style={{ fontSize: 13, marginBottom: 10 }}>{data.scheduleWords}</div>
+      {active && active.nextDueOn && <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>Next report: {day(`${active.nextDueOn}T12:00:00Z`)}{active.setBy ? ` · set by ${active.setBy}` : ''}</div>}
+      {err && <ErrorBanner message={err} />}
+      <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }} htmlFor="seo-report-cadence">How often</label>
+      <select id="seo-report-cadence" value={cadence} onChange={(e) => setCadence(e.target.value as 'weekly' | 'monthly' | 'off')} style={{ marginBottom: 12 }}>
+        <option value="off">No scheduled report</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+      </select>
+      <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }} htmlFor="seo-report-who">Send it to</label>
+      <input id="seo-report-who" type="text" value={who} onChange={(e) => setWho(e.target.value)} placeholder="owner@example.com, manager@example.com" style={{ width: '100%', marginBottom: 4 }} />
+      <div className="muted" style={{ fontSize: 11, marginBottom: 12 }}>
+        Up to {data.maxRecipients} addresses, separated by commas. {data.recipientsWords || ''}
+      </div>
+      <button className="btn" disabled={saving} onClick={save}>{saving ? 'Saving...' : 'Save schedule'}</button>
+    </Card>
+  );
+}
 
 export function SeoReports() {
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
-  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [actionErr, setActionErr] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
 
-  const { data: seo, loading: seoLoading } = useArionData(
-    () => activeSiteId ? arionApi.getSeo(activeSiteId) : Promise.resolve(null),
-    [activeSiteId]
+  const hasSeoAddon = selectedSite?.seoAddonTier != null;
+  const list = useArionData(
+    () => (activeSiteId && hasSeoAddon ? arionApi.getSeoReports(activeSiteId) : Promise.resolve(null)),
+    [activeSiteId, hasSeoAddon],
+  );
+  const preview = useArionData(
+    () => (activeSiteId && hasSeoAddon ? arionApi.getSeoReportPreview(activeSiteId) : Promise.resolve(null)),
+    [activeSiteId, hasSeoAddon],
   );
 
-  if (seoLoading) return <Loading />;
   if (!selectedSite) return <EmptyPanel message="No ARION site selected." />;
-
-  const s = seo as Record<string, any> | null;
-  const connected = s?.connected === true;
-  const hasSeoAddon = selectedSite?.seoAddonTier != null;
-
-  if (!connected && !hasSeoAddon) {
+  if (!hasSeoAddon) {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Generate detailed SEO reports to share with your team or clients."
+        description="Make SEO reports from your own numbers and send them every week or month."
         price="$24.99"
         planName="Starter — 10 keywords"
       />
     );
   }
+  if (list.loading && !list.data) return <Loading />;
+
+  const keep = async () => {
+    if (!activeSiteId) return;
+    setBusy(true);
+    setActionErr(null);
+    try {
+      await arionApi.makeSeoReport(activeSiteId);
+      list.refetch();
+    } catch (e: any) {
+      setActionErr(e?.message || 'The report could not be kept.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const download = async (reportId: string) => {
+    if (!activeSiteId) return;
+    setDownloading(reportId);
+    setActionErr(null);
+    try {
+      await arionApi.downloadSeoReportPdf(activeSiteId, reportId);
+    } catch (e: any) {
+      setActionErr(e?.message || 'The PDF could not be downloaded.');
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  const data = list.data as SeoReportsResponse | null;
+  const p = preview.data as { model: SeoReportModel; rows: SeoReportRow[] } | null;
 
   return (
     <div>
-      <InfoCard title="SEO Reports">
-        Report scheduling and PDF downloads are coming; until then, each card below opens the page that already shows those numbers.
-      </InfoCard>
-      <Card title="SEO Reports">
-        <div className="grid2">
-          {SEO_REPORTS.map((r) => (
-            <Card key={r.title} title={r.title}>
-              <div className="muted" style={{ fontSize: 12 }}>{r.description}</div>
-              <button className="btn" style={{ marginTop: 12 }} onClick={() => navigate(`/app/services/${r.page}`)}>
-                Open {r.pageLabel}
-              </button>
-            </Card>
-          ))}
-        </div>
+      {list.error && <ErrorBanner message={list.error} />}
+      {actionErr && <ErrorBanner message={actionErr} />}
+
+      <Card
+        title={p ? p.model.title : 'SEO report'}
+        subtitle="The last 30 days, from our own rank checks, site audit, link checks and AI answer checks."
+        action={<button className="btn" disabled={busy || !p} onClick={keep}>{busy ? 'Keeping...' : 'Keep this report'}</button>}
+      >
+        {preview.loading && !p && <Loading message="Making the report..." />}
+        {preview.error && <ErrorBanner message={preview.error} />}
+        {p && <ReportView model={p.model} rows={p.rows} />}
+      </Card>
+
+      {data && (
+        <ScheduleCard
+          data={data}
+          onSave={async (cadence, recipients) => {
+            await arionApi.saveSeoReportSchedule(activeSiteId!, cadence, recipients);
+            list.refetch();
+          }}
+        />
+      )}
+
+      <Card title="Past reports">
+        {!data || data.reports.length === 0 ? (
+          <EmptyPanel message="No report has been kept yet. Press Keep this report, or set a schedule." />
+        ) : (
+          <table className="data-table" style={{ fontSize: 12, width: '100%' }}>
+            <thead>
+              <tr><th>Period</th><th>Made</th><th>Email</th><th /></tr>
+            </thead>
+            <tbody>
+              {data.reports.map((r) => (
+                <tr key={r.reportId}>
+                  <td>{day(`${r.periodStart}T12:00:00Z`)} to {day(`${r.periodEnd}T12:00:00Z`)}</td>
+                  <td>{day(r.madeAt)}{r.kind === 'scheduled' ? ' · scheduled' : r.madeBy ? ` · by ${r.madeBy}` : ''}</td>
+                  <td>{r.state === 'failed' ? (r.error || 'The report could not be made.') : emailWords(r)}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {r.state === 'built' && (
+                      <button className="btn" disabled={downloading === r.reportId} onClick={() => download(r.reportId)}>
+                        {downloading === r.reportId ? 'Downloading...' : 'Download PDF'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
 
       <ConsultingUpsell
-        headline="Want IA to interpret these reports and recommend next steps? Book a strategy session."
+        headline={`Want ${p?.model.agency.name || 'your agency'} to interpret these reports and recommend next steps? Book a strategy session.`}
         subtext="Expert SEO analysis with actionable recommendations."
         serviceType="SEO Strategy"
         triggerPage="seo-reports"

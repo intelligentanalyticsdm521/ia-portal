@@ -68,11 +68,15 @@ test("the Domain Trust card that was always a dash shows the sites linking in, o
   assert.match(src, /No link check on file yet/);
 });
 
-test("the Reports page has no dead button and says why in one sentence (defect 14)", () => {
+test("the Reports page has no dead button: the report, the schedule and the PDF are real (defect 14; SEO run 3 replaced the interim cards)", () => {
+  // The interim page (five cards that opened other pages, run 1) is replaced by
+  // the real Reports page; test/seo-reports-page.test.mjs renders and clicks it.
   const src = read("src/arion/pages/seo/SeoReports.tsx");
   assert.doesNotMatch(src, />Generate Report</);
-  assert.match(src, /Report scheduling and PDF downloads are coming; until then, each card below opens the page that already shows those numbers\./);
-  assert.match(src, /onClick=\{\(\) => navigate\(`\/app\/services\/\$\{r\.page\}`\)\}/);
+  assert.doesNotMatch(src, /are coming/);
+  assert.match(src, /arionApi\.makeSeoReport\(activeSiteId\)/);
+  assert.match(src, /arionApi\.saveSeoReportSchedule\(/);
+  assert.match(src, /arionApi\.downloadSeoReportPdf\(activeSiteId, reportId\)/);
 });
 
 test("the presence score is built from this site's numbers, not constants (defect 9)", () => {
