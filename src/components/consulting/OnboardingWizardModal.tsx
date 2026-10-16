@@ -1538,7 +1538,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
               <div className="text-sm font-semibold text-emerald-900">ARION site already provisioned</div>
               <div className="text-xs text-emerald-800 mt-1">
                 {existingSite.domain ? <>Site for <code className="font-mono">{existingSite.domain}</code> is set up.</> : "A site is set up for this tenant."}
-                {" "}Skip the questionnaire and head straight to integrations — Google Business Profile, Search Console, Bing, SE Ranking.
+                {" "}Skip the questionnaire and head straight to integrations — Google Business Profile, Search Console, Bing and SEO tracking.
               </div>
               <button
                 type="button"
@@ -2106,7 +2106,7 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
               <div className="text-sm font-bold text-slate-900">Get the most out of your website and SEO</div>
               <div className="text-xs text-slate-600 mt-1 leading-snug">
                 Add an ARION SEO add-on to unlock keyword tracking, competitor analysis, technical SEO audits,
-                and AI-powered SEO insights from SE Ranking — all integrated into ARION.
+                and AI search visibility — all from our own checks, inside ARION.
               </div>
               {!showPicker && (
                 <button
@@ -3083,12 +3083,12 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
           cta="Mark as Claimed"
         />
         <Row
-          label="SE Ranking Project (we manage this)"
-          desc="Keyword rank tracking + competitor analysis on OUR SE Ranking account — no external login needed. We auto-create a project tied to your domain."
+          label="SEO tracking (we manage this)"
+          desc="Keyword rank tracking and competitor analysis that we run for you — no login needed. We set it up for your domain."
           connected={v.se_ranking_project_created}
           onClick={createSeProject}
           busyKey="seranking"
-          cta="Create project"
+          cta="Set up tracking"
         />
       </div>
       <label className="flex items-center gap-2 text-xs text-slate-600 pt-2">

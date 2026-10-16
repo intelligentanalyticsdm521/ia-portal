@@ -70,7 +70,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("comp_share_top10", "Page-One Share vs Competitors", "percent", "gauge", true, 0.6, "Of all the page-one positions available across your tracked searches, the share that is yours rather than a competitor's."),
         m("comp_avg_gap", "Average Position Gap", "position", "line", false, 0.4, "How far behind (or ahead of) your closest competitor you sit on average."),
       ]},
-      { key: "domain_authority", label: "Domain Authority", weight: 0.10, metrics: [
+      { key: "domain_authority", label: "Link Strength", weight: 0.10, metrics: [
         m("referring_domains", "Referring Domains", "count", "line", true, 0.6, "Distinct sites linking to you — the strongest ranking signal.", undefined, 5),
         m("backlinks", "Total Backlinks", "number", "line", true, 0.4, "Total inbound links."),
       ]},

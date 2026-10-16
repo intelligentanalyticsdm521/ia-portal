@@ -113,7 +113,7 @@ export const PRESENCE_RULES: InsightRule[] = [
         security: `Open the Security Overview page — install or reconfigure Shield, enable 2FA on all admin accounts, and resolve any critical scan findings.`,
         content: `Audit posts with Rank Math SEO scores below 50 — fix focus keywords, meta descriptions, and heading hierarchy on the top-traffic ones.`,
         local: `Reply to unanswered GBP reviews, publish 1 GBP post this week, and upload 3-5 photos. Each compounds your local-pack ranking.`,
-        search: `Identify quick-win keywords ranking 11-20 in SE Ranking. A focused content refresh + 2-3 internal links can push them onto page 1.`,
+        search: `Identify quick-win keywords ranking 11-20 on SEO > Rankings. A focused content refresh + 2-3 internal links can push them onto page 1.`,
       };
       return map[weakest.label] || "";
     },
@@ -269,7 +269,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       if (c.gsc?.summary?.impressions != null) connected.push("GSC");
       if (c.gbp?.connected === true) connected.push("GBP");
       if (c.bing?.connected === true) connected.push("Bing");
-      if (c.seo?.connected === true) connected.push("SE Ranking");
+      if (c.seo?.connected === true) connected.push("SEO tracking");
       if (c.plugin?.wfFull?.installed === true) connected.push("Shield");
       if (c.plugin?.psi != null) connected.push("PSI");
       return `Data sources currently feeding presence analysis: ${connected.length > 0 ? connected.join(" · ") : "none"}. ${connected.length < 4 ? "Adding the missing sources expands the accuracy of every other observation." : "Strong cross-source coverage — most observations have enough data to be reliable."}`;

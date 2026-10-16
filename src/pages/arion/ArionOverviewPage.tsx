@@ -251,7 +251,7 @@ export function ArionOverviewPage({ service, status }: Props) {
                 ['Average position', formatNumber(data?.overview.avgPosition)]
               ]} />
             </ArionCard>
-            <ArionCard title="SEO" subtitle="SE Ranking package and most recent SEO snapshot">
+            <ArionCard title="SEO" subtitle="SEO plan and most recent SEO snapshot">
               <SimpleList rows={[
                 ['Package', data?.seo.seoPackageCode || '—'],
                 ['Visibility', formatNumber(data?.seo.visibilityScore)],

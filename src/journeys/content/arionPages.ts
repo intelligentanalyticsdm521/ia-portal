@@ -145,7 +145,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "input",
         waitForMs: 6000,
         title: "Type a few real searches",
-        body: "This one needs the SEO add-on and a linked SE Ranking project — if you don't have both yet, skip ahead. Otherwise find \"Add Keywords Directly\" and put one search per line. Include your town: \"dentist ankeny\" tells you far more than \"dentist\" ever will.",
+        body: "This one needs the SEO add-on with tracking set up — if you don't have it yet, skip ahead. Otherwise find \"Add Keywords Directly\" and put one search per line. Include your town: \"dentist ankeny\" tells you far more than \"dentist\" ever will.",
         placement: "top",
       },
       {

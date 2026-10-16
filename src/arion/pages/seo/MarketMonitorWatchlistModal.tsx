@@ -366,7 +366,7 @@ function SuggestionsTab({
   return (
     <div>
       <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 16, lineHeight: 1.6 }}>
-        Check the boxes for pages you want to watch. Pre-checked items are our recommendations based on your Google Search Console traffic and SE Ranking's competitor data.
+        Check the boxes for pages you want to watch. Pre-checked items are our recommendations based on your Google Search Console traffic and the competitors we track for you.
       </div>
 
       <h3 style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Your pages ({own.length} suggestions)</h3>

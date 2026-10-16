@@ -68,7 +68,7 @@ export function SeoDiagnosticPanel({ siteId }: { siteId: string | null }) {
             <span style={{ color: data.env?.SERANKING_API_SYSTEM_KEY === 'set' ? '#1D9E75' : '#D85A30', fontWeight: 600 }}>{data.env?.SERANKING_API_SYSTEM_KEY}</span>{' '}
             · <span style={labelStyle}>Old keyword data key:</span>{' '}
             <span style={{ color: data.env?.SERANKING_DATA_API_KEY === 'set' ? '#1D9E75' : '#D4A800', fontWeight: 600 }}>{data.env?.SERANKING_DATA_API_KEY}</span>{' '}
-            · <span style={labelStyle}>reads:</span> <code>{data.env?.base}</code>
+            · <span style={labelStyle}>reads:</span> <code>{data.env?.base === 'our tables' ? 'our tables' : 'the earlier tracker'}</code>
           </div>
           {Object.entries(data.results || {}).map(([k, r]: any) => (
             <div key={k} style={rowStyle}>

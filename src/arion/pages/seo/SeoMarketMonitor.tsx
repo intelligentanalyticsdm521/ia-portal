@@ -379,7 +379,6 @@ function BacklinksList({ rows, kind }: { rows: SeoMarketMonitorBacklink[]; kind:
           <th>Referring Domain</th>
           <th>Target URL</th>
           <th>Anchor</th>
-          <th style={{ textAlign: 'right' }}>DA</th>
           <th style={{ textAlign: 'right' }}>{kind === 'new' ? 'First Seen' : 'Last Seen'}</th>
         </tr>
       </thead>
@@ -389,7 +388,6 @@ function BacklinksList({ rows, kind }: { rows: SeoMarketMonitorBacklink[]; kind:
             <td style={{ fontWeight: 500 }}>{b.referringDomain}</td>
             <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.targetUrl || '—'}</td>
             <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.anchorText || '—'}</td>
-            <td style={{ textAlign: 'right' }}>{b.domainAuthority ?? '—'}</td>
             <td style={{ textAlign: 'right' }}>{(kind === 'new' ? b.firstSeen : b.lastSeen) ? new Date((kind === 'new' ? b.firstSeen : b.lastSeen) as string).toLocaleDateString() : '—'}</td>
           </tr>
         ))}
@@ -399,27 +397,26 @@ function BacklinksList({ rows, kind }: { rows: SeoMarketMonitorBacklink[]; kind:
 }
 
 function ReferrersAggregate({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMarketMonitorBacklink[]; lostBacklinks: SeoMarketMonitorBacklink[] }) {
-  const byDomain = new Map<string, { domain: string; new: number; lost: number; da: number | null }>();
+  // No other company's score for a linking website is shown (scope SEO section 3,
+  // "Copy"): the rows are ordered by how much changed, then by name.
+  const byDomain = new Map<string, { domain: string; new: number; lost: number }>();
   for (const b of newBacklinks) {
-    const ex = byDomain.get(b.referringDomain) || { domain: b.referringDomain, new: 0, lost: 0, da: b.domainAuthority };
+    const ex = byDomain.get(b.referringDomain) || { domain: b.referringDomain, new: 0, lost: 0 };
     ex.new++;
-    if (b.domainAuthority != null) ex.da = b.domainAuthority;
     byDomain.set(b.referringDomain, ex);
   }
   for (const b of lostBacklinks) {
-    const ex = byDomain.get(b.referringDomain) || { domain: b.referringDomain, new: 0, lost: 0, da: b.domainAuthority };
+    const ex = byDomain.get(b.referringDomain) || { domain: b.referringDomain, new: 0, lost: 0 };
     ex.lost++;
-    if (ex.da == null && b.domainAuthority != null) ex.da = b.domainAuthority;
     byDomain.set(b.referringDomain, ex);
   }
-  const rows = Array.from(byDomain.values()).sort((a, b) => (b.da ?? 0) - (a.da ?? 0));
+  const rows = Array.from(byDomain.values()).sort((a, b) => (b.new + b.lost) - (a.new + a.lost) || a.domain.localeCompare(b.domain));
   if (rows.length === 0) return <EmptyState title="No referring domains yet" body="Once backlink data starts landing, unique referring domains will be aggregated here." />;
   return (
     <table className="data-table" style={{ fontSize: 12, width: '100%' }}>
       <thead>
         <tr>
           <th>Referring Domain</th>
-          <th style={{ textAlign: 'right' }}>Domain Authority</th>
           <th style={{ textAlign: 'right' }}>New</th>
           <th style={{ textAlign: 'right' }}>Lost</th>
         </tr>
@@ -428,7 +425,6 @@ function ReferrersAggregate({ newBacklinks, lostBacklinks }: { newBacklinks: Seo
         {rows.map((r, i) => (
           <tr key={i}>
             <td style={{ fontWeight: 500 }}>{r.domain}</td>
-            <td style={{ textAlign: 'right', fontWeight: 600 }}>{r.da ?? '—'}</td>
             <td style={{ textAlign: 'right', color: '#1D9E75', fontWeight: r.new > 0 ? 600 : 400 }}>{r.new || '—'}</td>
             <td style={{ textAlign: 'right', color: '#D85A30', fontWeight: r.lost > 0 ? 600 : 400 }}>{r.lost || '—'}</td>
           </tr>
@@ -446,7 +442,7 @@ function PageChangesByCompetitor({ pageChanges }: { pageChanges: SeoMarketMonito
     byComp.get(key)!.push(pc);
   }
   const entries = Array.from(byComp.entries()).sort((a, b) => b[1].length - a[1].length);
-  if (entries.length === 0) return <EmptyState title="No competitor page changes" body="Competitor page-watcher will surface content edits once SE Ranking has tracked at least 2 days of each watched URL." />;
+  if (entries.length === 0) return <EmptyState title="No competitor page changes" body="Competitor page-watcher will surface content edits once each watched page has been checked on at least 2 days." />;
   return (
     <div>
       {entries.map(([domain, changes]) => (
@@ -782,7 +778,7 @@ function BacklinksTable({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMark
     return (
       <EmptyState
         title="Waiting for the first backlink sync"
-        body="Backlink Watch runs weekly on Sunday mornings. Once SE Ranking's Data API returns your first referring-domain snapshot, it will appear here."
+        body="Backlink Watch runs weekly on Sunday mornings. Once the first link check of your website is in, it will appear here."
       />
     );
   }
@@ -796,7 +792,6 @@ function BacklinksTable({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMark
               <th>Referring Domain</th>
               <th>Target URL</th>
               <th>Anchor</th>
-              <th style={{ textAlign: 'right' }}>DA</th>
               <th style={{ textAlign: 'right' }}>First Seen</th>
             </tr>
           </thead>
@@ -806,7 +801,6 @@ function BacklinksTable({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMark
                 <td style={{ fontWeight: 500 }}>{b.referringDomain}</td>
                 <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.targetUrl || '—'}</td>
                 <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.anchorText || '—'}</td>
-                <td style={{ textAlign: 'right' }}>{b.domainAuthority ?? '—'}</td>
                 <td style={{ textAlign: 'right' }}>{b.firstSeen ? new Date(b.firstSeen).toLocaleDateString() : '—'}</td>
               </tr>
             ))}

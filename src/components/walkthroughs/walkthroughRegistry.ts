@@ -368,7 +368,7 @@ export const WALKTHROUGHS: Walkthrough[] = [
     id: "arion-integrations",
     product: "arion",
     title: "ARION integrations",
-    oneLiner: "Connect Google, Bing, Apple, and SE Ranking so ARION can pull insights.",
+    oneLiner: "Connect Google, Bing and Apple, and set up SEO tracking, so ARION can pull insights.",
     estimatedMinutes: 4,
     steps: [
       {
@@ -383,8 +383,8 @@ export const WALKTHROUGHS: Walkthrough[] = [
       },
       {
         kind: "explain",
-        title: "SE Ranking",
-        body: "Tracks where you rank for keywords + watches competitors. ARION auto-creates your project and seeds keywords from your onboarding questionnaire.",
+        title: "SEO tracking",
+        body: "Tracks where you rank for keywords and watches competitors. ARION sets it up and seeds keywords from your onboarding questionnaire.",
       },
       {
         kind: "cta",

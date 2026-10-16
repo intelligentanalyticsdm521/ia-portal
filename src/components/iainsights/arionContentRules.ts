@@ -149,7 +149,7 @@ export const CONTENT_RULES: InsightRule[] = [
       const thin = Number(wc?.buckets?.thin?.count || 0);
       const total = Number(wc?.posts_counted || 1);
       const ratio = Math.round((thin / total) * 100);
-      return `${ratio}% of posts are under 500 words (${thin} of ${total}). Thin content rarely ranks for competitive terms — these posts are diluting your domain authority. Either expand them with depth (FAQs, case examples, internal links) or noindex them.`;
+      return `${ratio}% of posts are under 500 words (${thin} of ${total}). Thin content rarely ranks for competitive terms — these posts are diluting your site's overall strength in search. Either expand them with depth (FAQs, case examples, internal links) or noindex them.`;
     },
     action: () => `List all thin posts, sorted by current traffic descending. Expand the top 3 to 800+ words with FAQ sections, before/after comparisons, or service-specific examples. Noindex or consolidate the rest.`,
   },

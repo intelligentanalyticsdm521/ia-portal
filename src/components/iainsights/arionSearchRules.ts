@@ -167,7 +167,7 @@ export const SEARCH_RULES: InsightRule[] = [
         const p = Number(k.currentPosition || 0);
         return p >= 11 && p <= 20;
       }).sort((a: any, b: any) => (Number(b.searchVolume || 0)) - Number(a.searchVolume || 0));
-      if (kws.length === 0) return `All tracked keywords are either on page 1 or deeper than position 20. Expand the tracked keyword set in SE Ranking to surface new page-2 opportunities that would benefit from focused optimisation.`;
+      if (kws.length === 0) return `All tracked keywords are either on page 1 or deeper than position 20. Add more tracked keywords on SEO > Keywords to surface new page-2 opportunities that would benefit from focused optimisation.`;
       const top = kws[0];
       const estClicks = Math.round((Number(top.searchVolume || 0)) * 0.23);
       return `${kws.length} tracked keyword${kws.length === 1 ? "" : "s"} rank in position 11-20 — your fastest path to page 1. "${top.keyword}" has ${fmt(Number(top.searchVolume || 0))} monthly searches at position ${top.currentPosition}. A focused content update + 2-3 internal links could push it into the top 10, generating an estimated ${estClicks} additional monthly visits.`;
@@ -404,8 +404,8 @@ export const SEARCH_RULES: InsightRule[] = [
     dataSources: ["seo"],
     priority: 6,
     appliesWhen: (c) => c.seo?.connected !== true,
-    observation: () => `SE Ranking is not connected. Quick-win keyword analysis (positions 11-20 ready for promotion), keyword decay detection, and competitor visibility comparison all require SE Ranking data — currently disabled.`,
-    action: () => `Enable the SE Ranking add-on. Even Starter-tier tracking of 10 priority keywords unlocks the quick-win + decay detection rules immediately.`,
+    observation: () => `SEO tracking is not set up. Quick-win keyword analysis (positions 11-20 ready for promotion), keyword decay detection, and competitor visibility comparison all need rank tracking — currently off.`,
+    action: () => `Add the SEO add-on. Even Starter tracking of 10 priority keywords unlocks the quick-win and decay detection rules.`,
   },
 
   // ─── Query Length Distribution ────────────────────────────────────

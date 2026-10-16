@@ -251,7 +251,7 @@ export const ARION_ADD_FIRST_KEYWORD: InteractiveFlow = {
       targetSelector: 'button[data-tour="add-keyword"]',
       advance: "click",
       title: "Add it to tracking",
-      body: "This registers the keyword in your SE Ranking project — starting tomorrow, ARION checks where your site ranks for it on Google + Bing every day.",
+      body: "This adds the keyword to your tracking — ARION checks where your site ranks for it on Google and Bing at your plan's schedule (weekly or monthly).",
       placement: "left",
     },
     {
@@ -259,7 +259,7 @@ export const ARION_ADD_FIRST_KEYWORD: InteractiveFlow = {
       advance: "input",
       waitForMs: 1500,
       title: "Want more? Try keyword research",
-      body: "Type a seed keyword here to get 25 related, long-tail, and question variants — each with monthly volume and difficulty. Powered by SE Ranking's search database.",
+      body: "Type a seed keyword here to get 25 related, long-tail, and question variants — each with monthly volume and difficulty.",
       placement: "bottom",
     },
     {

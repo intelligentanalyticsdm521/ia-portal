@@ -1922,11 +1922,11 @@ function Step4BusinessProfile({ profile, setProfile, businessName, setBusinessNa
       <Field label="Suite / unit" value={profile.address_line2} onChange={(v) => setProfile({ ...profile, address_line2: v })} placeholder="optional" />
       <div className="grid grid-cols-3 gap-3">
         <Field label="City" required value={profile.address_city} onChange={(v) => setProfile({ ...profile, address_city: v })}
-          hint={arionInCart ? "Used as ARION SE Ranking region" : undefined}
-          tip="Drives ARION's Google Desktop/Mobile region binding (city + state ⇒ SE Ranking region ID). Get this right or rankings won't track." />
+          hint={arionInCart ? "Used as the place ARION checks rankings in" : undefined}
+          tip="Sets the place ARION checks Google Desktop and Mobile rankings in (city + state). Get this right or rankings won't track." />
         <Field label="State" required value={profile.address_state} onChange={(v) => setProfile({ ...profile, address_state: v })}
           placeholder="IA, AZ, CA…"
-          tip="Two-letter state code. Combined with City to resolve the SE Ranking region for ARION." />
+          tip="Two-letter state code. Combined with City to set the place ARION checks rankings in." />
         <Field label="ZIP" value={profile.address_zip} onChange={(v) => setProfile({ ...profile, address_zip: v })} />
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -1941,7 +1941,7 @@ function Step4BusinessProfile({ profile, setProfile, businessName, setBusinessNa
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </div>
         <Field label="Website" value={profile.website} onChange={(v) => setProfile({ ...profile, website: v })} placeholder="https://…"
-          tip="Existing website URL. Used by the logo-picker's site-scan + as the canonical URL for ARION SE Ranking. Leave blank if you'll spin one up via ARION." />
+          tip="Existing website URL. Used by the logo-picker's site-scan + as the main address ARION tracks for SEO. Leave blank if you'll spin one up via ARION." />
       </div>
       <Field label="Industry" value={profile.industry} onChange={(v) => setProfile({ ...profile, industry: v })} placeholder="e.g. Roller skating rink, Roofing, Restaurant"
         tip="Picks the ARION starter-template family + brand voice for AI-generated copy. Be specific — 'Roller skating rink' beats 'Entertainment'." />

@@ -770,10 +770,11 @@ function CoreWebVitalsWidget({ data }: { data: NonNullable<SeoAuditResponse['cor
   );
 }
 
+// No other company's trust score is shown (scope SEO section 3, "Copy"); link
+// strength (ours) is on SEO > Competitors.
 function DomainMetricsWidget({ data }: { data: NonNullable<SeoAuditResponse['domain']> }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
-      <DomainMetricCell label="Domain Trust" value={data.domainTrust ?? '—'} sub="0–100 scale" color="#2D9CDB" />
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
       <DomainMetricCell label="Backlinks" value={data.backlinks != null ? data.backlinks.toLocaleString() : '—'} sub="total inbound" color="#1D9E75" />
       <DomainMetricCell label="Referring Domains" value={data.referringDomains ?? '—'} sub="unique sources" color="#EF6C33" />
       <DomainMetricCell label="Indexed Pages" value={data.pagesInGoogle ?? '—'} sub="in Google" color="#7B61FF" />

@@ -262,7 +262,7 @@ export function ArionUsagePage(_: Props) {
                   <Search className="h-4 w-4 text-[#1A7DB5]" /> SEO add-on
                   <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">Optional</span>
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">SE Ranking-powered keyword + rank tracking, site audits, competitor intelligence, AI-search visibility and Market Monitor. Available at any base tier.</p>
+                <p className="text-xs text-slate-500 mt-1">Keyword and rank tracking, site audits, competitor intelligence, AI search visibility and Market Monitor, from our own checks. Available at any base tier.</p>
               </div>
               {seo && <button onClick={() => setSeo(null)} className="text-xs text-slate-500 hover:text-slate-700 underline">Remove</button>}
             </div>
