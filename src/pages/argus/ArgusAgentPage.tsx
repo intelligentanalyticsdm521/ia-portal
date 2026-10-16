@@ -75,7 +75,7 @@ import { JobDrawer } from "../../components/argus/team/JobDrawer";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
-import { isAgentFlow, noFlowWords, roleFlowId, roleFlowSource } from "../../lib/roleCard";
+import { isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords } from "../../lib/roleCard";
 import { ASK_ARGUS_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
 // The one builder, for a role's steps (loaded when a card opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
@@ -93,7 +93,7 @@ import {
   PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfHold, agentOfJobView, agentOfRow, agentRow, agentStanding,
   holdLine, holdsFromSettings, mergeHolds, roleHold,
   agentTabFrom, belongsTo, briefFieldRoute, comingSoonWords, haltedLine, jobNameMap, knowFields, knownJobKeys,
-  lastRunByJob, needCountWords, needsPlanWords, nextRunWords, notBoughtWords, notOnTeamWords, productNotOwnedWords, relativeTime,
+  lastRunByJob, needCountWords, needsPlanWords, notBoughtWords, notOnTeamWords, productNotOwnedWords, relativeTime,
   roleCards, runNowCall, runNowFailure, runResult, runnerOfJob, sameRole, serverKeyFor, statusOfError, waitingByJob,
   whatIDid,
   type AgentKey, type AgentTab, type JobView, type NeedsSource, type TeamEmployee, type TeamJobChange,
@@ -355,6 +355,9 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         if (w.method === "PUT") {
           const next = await fns.current.oliver.put<AgentSettingsResponse>(w.path, w.body);
           setSettings((s) => ({ ...s, oliver: next }));
+          // OLIVER kept fewer reminder days than were typed: its sentence says which.
+          const said = typeof next?.notice === "string" ? next.notice.trim() : "";
+          if (said) { setNotice(`${done} ${said}`); return; }
         } else {
           await flowsRef.current.switchSetting(w.body as { source_ref: string; template_key: string; on: boolean });
           if (door.rule_key) await loadRule(door.rule_key);
@@ -483,10 +486,10 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         onRunNow={call ? () => void runNow(job) : null}
         running={running === job.job_key}
         doors={doorsFor(job)}
-        nextRun={nextRunWords(job)}
+        nextRun={roleNextRunWords(job)}
         changed={ch === false ? "we couldn't read it just now." : ch ? ch.words : null}
         held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}
-        onOpenSteps={job.state === "live" && job.setting_home === "team" && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
+        onOpenSteps={offersSteps(job) && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
         showChanges={job.state === "live"}
       />
     );

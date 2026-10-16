@@ -156,7 +156,7 @@ test("the role cards: every role of 2.1, a role with no job shown as coming soon
   assert.match(page, /if \(c\.soon\) \{/);
   assert.match(page, /<Clock className="h-3 w-3" \/>Coming soon/);
   assert.match(page, /<JobRow\s+key=\{job\.job_key\}/);
-  assert.match(page, /nextRun=\{nextRunWords\(job\)\}/);
+  assert.match(page, /nextRun=\{roleNextRunWords\(job\)\}/);
   assert.match(page, /changed=\{ch === false \? "we couldn't read it just now\." : ch \? ch\.words : null\}/, "a change that couldn't be read is said, never a quiet blank");
   assert.match(page, /lastDidIso=\{lastRun\[job\.job_key\] \|\| null\}/);
   assert.match(page, /needCount=\{waitingCount\[job\.job_key\] \|\| 0\}/);

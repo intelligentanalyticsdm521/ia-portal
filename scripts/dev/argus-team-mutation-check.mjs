@@ -29,6 +29,7 @@ const USAGE = "test/usage-plan.test.mjs";
 const BRIEF = "test/business-profile-form.test.mjs";
 const HOLDS = "test/agent-holds.test.mjs";
 const PHASEB = "test/agents-phaseB-portal.test.mjs";
+const MINORS = "test/agents-phaseB-minors-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -343,6 +344,19 @@ const MUTATIONS = [
     find: '  return control === "switch" || control === "door";', to: '  return control === "switch";', test: PHASEB },
   { id: "P23", what: "the card shows What I changed only for an ARGUS switch again", file: "src/components/argus/team/JobRow.tsx",
     find: "{showChanges && showsRoleChanges(st.control) && <RoleChanges", to: '{showChanges && st.control === "switch" && <RoleChanges', test: PHASEB },
+  // The phase B minors (16 Oct 2026).
+  { id: "P24", what: "Ask ARGUS's refusal while ARGUS is off drops the contact line", file: "src/lib/askArgus.ts",
+    find: "return { words: `${sentence || ARGUS_OFF_WORDS} ${SWITCH_ON_CONTACT_WORDS}`, tone: \"warn\" };", to: "return { words: sentence || ARGUS_OFF_WORDS, tone: \"warn\" };", test: MINORS },
+  { id: "P25", what: "the data suggestions show while ARGUS is off", file: "src/lib/askArgus.ts",
+    find: "return argusOff ? QUICK_STARTS.filter((q) => !q.data) : QUICK_STARTS;", to: "return QUICK_STARTS;", test: MINORS },
+  { id: "P26", what: "ARGUS counts as off when its switch-on could not be read", file: "src/lib/askArgus.ts",
+    find: 'agentStanding("argus", null, [], answer, now) === "not_bought";', to: 'agentStanding("argus", null, [], answer, now) !== "ok";', test: MINORS },
+  { id: "P27", what: "a door role's card never offers Open the steps", file: "src/lib/roleCard.ts",
+    find: 'return job.setting_home === "door" && !!roleFlowId(job);', to: "return false;", test: MINORS },
+  { id: "P28", what: "a role with a flow says its usual timing as if nothing else could start it", file: "src/lib/roleCard.ts",
+    find: "return `${words}, ${BUILDER_START_WINS}.`;", to: "return words;", test: MINORS },
+  { id: "P29", what: "a door save OLIVER changed (more than three reminder days) says only Saved", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "if (said) { setNotice(`${done} ${said}`); return; }", to: "", test: MINORS },
 ];
 
 function runTest(file) {
@@ -353,7 +367,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -390,7 +404,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

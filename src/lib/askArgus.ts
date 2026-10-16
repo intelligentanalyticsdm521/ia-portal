@@ -34,6 +34,8 @@
 // -- where things are ---------------------------------------------------------------
 
 /** The catalog key and the page's address (ARGUS -> Ask ARGUS). */
+import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
+
 export const ASK_ARGUS_KEY = "argus_chat";
 export const ASK_ARGUS_ROUTE = "/app/services/argus_chat";
 /** LUMEN: the Research answer (agents phase B). */
@@ -421,14 +423,33 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
   return { kind: "research" };
 }
 
-/** The quick starts on an empty chat (the old floating chat's options, plus the work the agents do). */
-export const QUICK_STARTS: ReadonlyArray<{ label: string; text: string }> = Object.freeze([
-  { label: "How did last month go?", text: "How did my business do last month compared with the month before?" },
-  { label: "Write a social post", text: "Write a social post about our most popular service for this week." },
-  { label: "Plan a blog post", text: "Suggest three blog posts our customers would search for this season." },
+/**
+ * The quick starts on an empty chat (the old floating chat's options, plus the
+ * work the agents do). `data`: answered by ARGUS over the business's data
+ * (Research), so hidden while ARGUS is not switched on; the tour and "I'm
+ * stuck" are answered here for free and always stay.
+ */
+export const QUICK_STARTS: ReadonlyArray<{ label: string; text: string; data?: true }> = Object.freeze([
+  { label: "How did last month go?", text: "How did my business do last month compared with the month before?", data: true },
+  { label: "Write a social post", text: "Write a social post about our most popular service for this week.", data: true },
+  { label: "Plan a blog post", text: "Suggest three blog posts our customers would search for this season.", data: true },
   { label: "Take a tour", text: "Take a tour of the platform" },
   { label: "I'm stuck", text: "I'm stuck" },
 ]);
+
+/**
+ * Is ARGUS switched off for this business? Only a plan answer that says its
+ * switch-on is not bought (or its trial ended) counts: nothing read, or not
+ * decided, is never "off" (lib/team.ts agentStanding).
+ */
+export function argusIsOff(answer: AgentAnswerLike | null | undefined, now: number = Date.now()): boolean {
+  return !!answer && agentStanding("argus", null, [], answer, now) === "not_bought";
+}
+
+/** The quick starts to show: the data suggestions only while ARGUS may answer them. */
+export function quickStartsFor(argusOff: boolean): ReadonlyArray<{ label: string; text: string }> {
+  return argusOff ? QUICK_STARTS.filter((q) => !q.data) : QUICK_STARTS;
+}
 
 // -- routing, steps 2-4: Research ------------------------------------------------------------------
 
@@ -547,6 +568,8 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
 export const HELD_WORDS = "ARGUS couldn't answer just now, and nothing was spent.";
 export const OUT_OF_CREDITS_WORDS = "Out of credits. Add credits under Settings -> Usage plan.";
 export const NO_ANSWER_WORDS = "ARGUS didn't send an answer. Nothing was spent. Try asking again.";
+/** LUMEN's refusal when ARGUS is not switched on, when it sends no sentence of its own. */
+export const ARGUS_OFF_WORDS = "ARGUS isn't switched on for your business.";
 
 /**
  * A refused or failed Research call, in one sentence and its tone. Out of
@@ -566,11 +589,26 @@ export function researchFailure(err: unknown): { words: string; tone: "warn" | "
   const status = typeof e.status === "number" ? e.status : statusMatch ? Number(statusMatch[1]) : null;
   const sentence = sentenceIn(msg);
   if (status === 402 || /out of credits/i.test(msg)) return { words: OUT_OF_CREDITS_WORDS, tone: "warn" };
+  // ARGUS not switched on: the server's sentence and the contact line the agent cards carry.
+  if (codeIn(msg) === "agent_not_switched_on") return { words: `${sentence || ARGUS_OFF_WORDS} ${SWITCH_ON_CONTACT_WORDS}`, tone: "warn" };
   if (status === 503 && sentence) return { words: sentence, tone: "warn" };
   if (status === 403) return { words: sentence || "Research isn't part of your plan yet.", tone: "warn" };
   if (status === 404) return { words: "Research isn't switched on for your business yet.", tone: "warn" };
   if (status && status >= 400 && status < 500 && sentence) return { words: sentence, tone: "bad" };
   return { words: "ARGUS couldn't answer just now. Nothing was spent. Try again in a minute.", tone: "bad" };
+}
+
+/** The server's refusal code inside "SPARK API 4xx: {...}" ({ error: { code } } or { error: "code" }), when it sent one. */
+function codeIn(msg: string): string | null {
+  const m = /^(?:SPARK|LUMEN) API \d{3}: (.*)$/s.exec(msg);
+  if (!m) return null;
+  try {
+    const b = JSON.parse(m[1]) as Record<string, unknown>;
+    const err = b.error && typeof b.error === "object" ? (b.error as Record<string, unknown>) : null;
+    return str(err?.code) || str(b.code) || (typeof b.error === "string" && !/\s/.test(b.error) ? b.error : null);
+  } catch {
+    return null;
+  }
 }
 
 /** The server's sentence inside "SPARK API 4xx: {...}", when it wrote one. */

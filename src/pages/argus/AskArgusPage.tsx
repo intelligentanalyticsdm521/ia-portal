@@ -29,6 +29,9 @@ import {
   Plus, Send, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useProductAccess } from "../../hooks/useProductAccess";
+import { featuresOf } from "../../lib/entitlements";
+import { AGENT_FEATURE_KEY } from "../../lib/team";
 import { useCredits } from "../../hooks/useCredits";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -39,8 +42,8 @@ import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaun
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, NO_ANSWER_WORDS, NOT_SAVED_WORDS, QUICK_STARTS, RESEARCH_PATH,
-  actionCall, actionDoneWords, addMessage, chatsIn, contextFromState, contextLine, contextQuestion, createProject, creditsWords,
+  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, NO_ANSWER_WORDS, NOT_SAVED_WORDS, RESEARCH_PATH,
+  actionCall, actionDoneWords, argusIsOff, quickStartsFor, addMessage, chatsIn, contextFromState, contextLine, contextQuestion, createProject, creditsWords,
   deleteChat, deleteProject, loadState, moveChat, newChat, newId, normalizeAnswer, pinThing, renameChat, researchBody,
   researchFailure, routeLocally, saveState, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type LocalDeps, type PinnedThing, type Project, type StorageLike,
@@ -252,6 +255,10 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
 
 export function AskArgusPage() {
   const location = useLocation();
+  // ARGUS's switch-on, from the plan answer (as the agent pages read it): while
+  // it is off, the data suggestions hide (the tour and "I'm stuck" stay).
+  const { payload } = useProductAccess(location.pathname);
+  const argusOff = argusIsOff(payload?.agents?.argus || featuresOf(payload)?.[AGENT_FEATURE_KEY.argus] || null);
   const navigate = useNavigate();
   const spark = useSparkApi();
   const businessId = useEffectiveTenantId();
@@ -510,7 +517,7 @@ export function AskArgusPage() {
                 <p className="mt-2 text-sm font-semibold text-slate-800">What can I do for you?</p>
                 <p className="text-xs text-slate-600">Ask about your business, or have an agent do the work. Nothing is posted or sent until you say yes.</p>
                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                  {QUICK_STARTS.map((q) => (
+                  {quickStartsFor(argusOff).map((q) => (
                     <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{q.label}</button>
                   ))}
                 </div>

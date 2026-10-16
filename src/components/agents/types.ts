@@ -217,6 +217,12 @@ export interface AgentSummary {
 export interface AgentSettingsResponse {
   engine: string;
   agents: AgentSummary[];
+  /**
+   * oliver-api PUT /agents/settings: a sentence about what the save changed
+   * from what was typed (more than three reminder days: the three kept and
+   * the days left out). Absent when it saved as typed.
+   */
+  notice?: string | null;
 }
 
 /** One knob, described in the owner's words by the page that renders it. */

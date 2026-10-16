@@ -16,7 +16,7 @@
 // exactly what the card shows and sends. Shapes are read tolerantly: the
 // platform-api answer for phase B is new, and an older server (no :role path,
 // no ids, no locks) must leave the card saying less, never something untrue.
-import { AGENT_KEYS, AGENT_PRODUCT, roleKeyOf, type AgentKey, type JobView, type VarDef } from "./team";
+import { AGENT_KEYS, AGENT_PRODUCT, nextRunWords, roleKeyOf, type AgentKey, type JobView, type VarDef } from "./team";
 
 // -- paths ----------------------------------------------------------------------
 
@@ -236,6 +236,39 @@ export function isAgentFlow(tags: readonly string[] | null | undefined, agent: A
       && !AGENT_KEYS.some((a) => a !== "argus" && t.has(AGENT_PRODUCT[a]));
   }
   return t.has(AGENT_PRODUCT[agent]) && (t.has("agent") || t.has("argus"));
+}
+
+/**
+ * Does the card offer "Open the steps"? A live role the platform keeps
+ * (setting_home team) always does: its flow is found by its setting if the
+ * view does not name it. A door role (OLIVER's Customer Outreach, Scheduling)
+ * is switched in its product, so it offers its steps only once its flow exists
+ * (the view names it).
+ */
+export function offersSteps(job: Pick<JobView, "state" | "setting_home">): boolean {
+  if (job.state !== "live") return false;
+  if (job.setting_home === "team") return true;
+  return job.setting_home === "door" && !!roleFlowId(job);
+}
+
+/** Said after the role's usual timing when it has a flow: the start in its steps is what runs it. */
+export const BUILDER_START_WINS = "unless you changed when it starts in its steps";
+
+/**
+ * The card's "Next run": lib/team.ts nextRunWords, and, for a role with a flow
+ * whose line comes from the role's usual timing (trigger_words), the one line
+ * that the start set in the builder wins (the card does not read the flow's
+ * start).
+ */
+export function roleNextRunWords(
+  job: Pick<JobView, "state" | "trigger_words" | "enabled"> & { next_run_at?: string | null },
+  now: number = Date.now(),
+): string | null {
+  const words = nextRunWords(job, now);
+  if (!words || !roleFlowId(job) || !words.startsWith("Next run: ")) return words;
+  const at = job.next_run_at ? Date.parse(job.next_run_at) : NaN;
+  if (Number.isFinite(at) && at > now) return words;
+  return `${words}, ${BUILDER_START_WINS}.`;
 }
 
 /** The words on "Open the steps" when there is no flow to open yet. */
