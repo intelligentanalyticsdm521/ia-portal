@@ -7,7 +7,7 @@
 // daily); none on Starter and Essentials; Perplexity is never an engine. Our
 // visibility score is ours, labelled ours, with its formula on the page.
 
-import type { SeoAiPromptEngineCheck } from '../../../lib/arionApi';
+import type { SeoAiPromptEngineCheck, SeoAiEngine } from '../../../lib/arionApi';
 
 export const NO_CHECK_YET = 'No check yet';
 export const PROMPTS_TITLE = 'AI Search Prompts';
@@ -56,4 +56,19 @@ export function checkWords(c: SeoAiPromptEngineCheck | null | undefined): { main
   if (c.lastCheckedFor) parts.push(`checked ${c.lastCheckedFor}`);
   if (c.nextDue) parts.push(`next ${c.nextDue}`);
   return { main, sub: parts.length ? parts.join(' · ') : null, tone };
+}
+
+/**
+ * The bars of "Our Visibility Score by Engine": only the engines with a score
+ * in the period. An engine never checked has no bar (never a bar of 0). Pure.
+ */
+export function visibilityBars(engines: SeoAiEngine[] | null | undefined): Array<{ engineId: string; baseName: string; name: string; score: number }> {
+  return (engines || [])
+    .filter((e) => e?.current?.visibilityScore != null && Number.isFinite(Number(e.current.visibilityScore)))
+    .map((e) => ({ engineId: e.engineId, baseName: e.baseName, name: e.label || e.baseName, score: Math.round(Number(e.current.visibilityScore)) }));
+}
+
+/** The engines that were checked at all (current or prior period): the only ones the mentions chart counts. Pure. */
+export function checkedEngines(engines: SeoAiEngine[] | null | undefined): SeoAiEngine[] {
+  return (engines || []).filter((e) => e?.checked !== false);
 }

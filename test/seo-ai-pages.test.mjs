@@ -296,6 +296,17 @@ describe("AS: AI Search Results on our tables", () => {
     unmount();
     world.tier = "growth";
   });
+
+  test("the charts show only engines that were checked: no bar of 0 for an engine never asked", () => {
+    assert.deepEqual(ui.words.visibilityBars(ENGINES()), [], "nothing checked, no bars");
+    const one = ENGINES().map((e) => (e.engineId === "google_ai_mode" ? { ...e, checked: true, current: { ...e.current, visibilityScore: 71.6 } } : e));
+    assert.deepEqual(ui.words.visibilityBars(one), [{ engineId: "google_ai_mode", baseName: "ai_mode", name: "Google AI Mode", score: 72 }]);
+    assert.deepEqual(ui.words.checkedEngines(one).map((e) => e.engineId), ["google_ai_mode"]);
+    const search = read("src/arion/pages/seo/SeoAiSearch.tsx");
+    assert.doesNotMatch(search, /visibilityScore \?\? 0/, "no made-up zero score on a chart");
+    assert.match(search, /data=\{scoreBars\.map\(/);
+    assert.match(search, /data=\{mentionEngines\.map\(/);
+  });
 });
 
 describe("DC: the agency's SEO data cost card", () => {

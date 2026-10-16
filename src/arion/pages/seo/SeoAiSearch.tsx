@@ -56,7 +56,7 @@ import type {
   SeoAiCompetitorMention,
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
-import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText } from './seoAiWords';
+import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText, visibilityBars, checkedEngines } from './seoAiWords';
 
 // ────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -195,6 +195,9 @@ export function SeoAiSearch() {
   const totalPromptsTracked = agg?.totalPromptsTracked ?? 0;
 
   const rangeDays = data.range?.days ?? 30;
+  // The charts show only what was checked: no bar of 0 for an engine never asked.
+  const scoreBars = visibilityBars(engines);
+  const mentionEngines = checkedEngines(engines);
 
   // Pre-compute per-engine view-model keyed by baseName
   const engineByBase = new Map<string, SeoAiEngine>();
@@ -313,13 +316,13 @@ export function SeoAiSearch() {
           subtitle="Grouped comparison by AI engine"
           action={null}
         >
-          {engines.length === 0 ? (
+          {mentionEngines.length === 0 ? (
             <AwaitingData message={`${NO_CHECK_YET}.`} />
           ) : (
             <div style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={engines.map((e) => ({
+                  data={mentionEngines.map((e) => ({
                     name: e.label || engineLabel(e.baseName),
                     baseName: e.baseName,
                     current: e.current?.mentions ?? 0,
@@ -334,7 +337,7 @@ export function SeoAiSearch() {
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="prior" fill="#CBD5E1" name="Prior period" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="current" name="Current period" radius={[4, 4, 0, 0]}>
-                    {engines.map((e) => (
+                    {mentionEngines.map((e) => (
                       <Cell key={e.engineId} fill={engineColor(e.baseName)} />
                     ))}
                   </Bar>
@@ -348,18 +351,14 @@ export function SeoAiSearch() {
       {/* Visibility Score comparison + Top Sources — 2-col grid */}
       <div style={{ marginTop: 22, display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 12 }}>
         <WidgetContainer title="Our Visibility Score by Engine" subtitle="Our formula, 0 to 100 (see How we score it)" action={null}>
-          {engines.length === 0 ? (
+          {scoreBars.length === 0 ? (
             <AwaitingData message={`${NO_CHECK_YET}.`} />
           ) : (
-            <div style={{ height: Math.max(220, engines.length * 42) }}>
+            <div style={{ height: Math.max(220, scoreBars.length * 42) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   layout="vertical"
-                  data={engines.map((e) => ({
-                    name: e.label || engineLabel(e.baseName),
-                    baseName: e.baseName,
-                    score: Math.round(e.current?.visibilityScore ?? 0),
-                  }))}
+                  data={scoreBars.map((b) => ({ ...b, name: b.name || engineLabel(b.baseName) }))}
                   margin={{ top: 6, right: 20, left: 8, bottom: 6 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(45,156,219,0.12)" horizontal={false} />
@@ -367,7 +366,7 @@ export function SeoAiSearch() {
                   <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11, fill: '#0B1C24' }} />
                   <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any) => `${v} of 100`} />
                   <Bar dataKey="score" radius={[0, 4, 4, 0]}>
-                    {engines.map((e) => (
+                    {scoreBars.map((e) => (
                       <Cell key={e.engineId} fill={engineColor(e.baseName)} />
                     ))}
                   </Bar>
@@ -757,7 +756,7 @@ function EngineBreakdownCard({ engine, onOpen }: { engine: SeoAiEngine; onOpen: 
         <SummaryStat label="Avg Position" value={engine.current?.avgPosition != null ? Math.round(engine.current.avgPosition * 10) / 10 : '—'} />
         <SummaryStat label="Prompts" value={`${engine.current?.promptsCount ?? 0}`} sub={`${engine.current?.linkedCount ?? 0} with citation`} />
       </div>
-      <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 8 }}>
+      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 8 }}>
         {engine.lastCheckedFor ? `Last checked ${engine.lastCheckedFor}` : NO_CHECK_YET}
       </div>
       {engine.upstreamErrors && engine.upstreamErrors.length > 0 && (
@@ -1060,7 +1059,7 @@ function RankingsTab({ data }: { data: SeoAiSearchResponse }) {
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 70 }}>Position</th>
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 90 }}>Citations</th>
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 100 }}>Date</th>
-              <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600 }}>Answer</th>
+              <th style={{ padding: '8px 6px', color: 'var(--text-muted)', fontWeight: 600 }}>Answer</th>
             </tr>
           </thead>
           <tbody>
