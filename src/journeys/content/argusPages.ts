@@ -27,7 +27,7 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_workflows: {
     title: "Workflows — what runs for you, and what needs you",
     body:
-      "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Send me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
+      "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
   // ARGUS → Ask ARGUS (agents phase B): the one chat.
