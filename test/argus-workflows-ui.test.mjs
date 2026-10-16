@@ -92,7 +92,7 @@ test("a business without SPARK reads the sentence, not an error", () => {
 test("All: the trigger, the mode in words, the switch, last ran and this month", () => {
   assert.match(page, /\{w\.trigger\?\.label \|\| "Chat message"\}/);
   assert.match(page, /<option value="automatic">Automatic<\/option>/);
-  assert.match(page, /<option value="review">Send me first<\/option>/);
+  assert.match(page, /<option value="review">Ask me first<\/option>/);
   assert.match(page, /put\(CHAT_WF\.workflow\(w\.workflow_id\), \{ mode \}\)/);
   assert.match(page, /put\(CHAT_WF\.workflow\(w\.workflow_id\), \{ enabled \}\)/);
   assert.match(page, /setNotice\(modeChangedWords\(w\.name, mode\)\)/);

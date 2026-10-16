@@ -8,7 +8,7 @@
 // only kind is the website chat (trigger "Chat message"); the list is built
 // from GET /argus/workflows so a new kind is a new row, not a new page.
 //
-//   All       — one row per workflow: mode (Automatic / Send me first), on/off,
+//   All       — one row per workflow: mode (Automatic / Ask me first), on/off,
 //               last ran, runs this month. "Open in the builder" opens the
 //               chat's steps in the one flow builder (process-flow phase 3,
 //               2026-10-15: the read-only tree, ChatWorkflowTree.tsx, is
@@ -396,7 +396,7 @@ export function ArgusWorkflowsPage() {
                           aria-label={`How ${w.name} runs`}
                         >
                           <option value="automatic">Automatic</option>
-                          <option value="review">Send me first</option>
+                          <option value="review">Ask me first</option>
                         </select>
                       </label>
                       <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">

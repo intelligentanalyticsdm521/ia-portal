@@ -473,7 +473,7 @@ export interface JobRowState {
   switchLocked: boolean;
   /** The words in place of a switch, or under it. */
   lockLine: string | null;
-  /** Automatic / Send me first — only for a job whose mode rule is "either". */
+  /** Automatic / Ask me first — only for a job whose mode rule is "either". */
   modeControl: boolean;
   /** The sentence under the mode (or in its place): "This job always asks you first", the review-reply line. */
   modeLine: string | null;
@@ -570,7 +570,7 @@ export function pausedWords(gateWords: string): string {
   return `Paused: ${gateWords}`;
 }
 
-/** The mode the row shows. A job that always asks reads Send me first, whatever is stored. */
+/** The mode the row shows. A job that always asks reads Ask me first, whatever is stored. */
 export function shownMode(job: Pick<JobView, "mode" | "mode_rule">): JobMode {
   return job.mode_rule === "either" && job.mode === "automatic" ? "automatic" : "review";
 }
