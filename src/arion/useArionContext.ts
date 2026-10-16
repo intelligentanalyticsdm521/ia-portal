@@ -813,6 +813,12 @@ export function useArionContext() {
         return getTrackedKeywords({ ...b, siteId });
       },
 
+      async getSeoPageCheck(siteId: string, url: string, keyword: string) {
+        const b = await base();
+        const { getSeoPageCheck } = await import('../lib/arionApi');
+        return getSeoPageCheck({ ...b, siteId, url, keyword });
+      },
+
       async addTrackedKeywords(siteId: string, keywords: string[], groupId?: number) {
         const b = await base();
         const { addTrackedKeywords } = await import('../lib/arionApi');

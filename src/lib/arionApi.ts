@@ -5,6 +5,7 @@ import type {
   AgentActivityPayload, AgentRunsPayload, AgentSettingsResponse,
 } from '../components/agents/types';
 import { planRefusalFromBody, planRefusalSentence, isHeldSend, HELD_SEND_MESSAGE } from './planRefusal';
+import type { PageCheckReport } from '../arion/pages/seo/seoPageCheck';
 
 export type SetupMode = 'ARION_AUTO_SETUP' | 'EXISTING_INTEGRATION';
 
@@ -2226,6 +2227,14 @@ export interface SeoTrackedKeywordsResponse {
 
 export async function getTrackedKeywords(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
   return requestJson<SeoTrackedKeywordsResponse>({ ...p, path: `/arion/seo/keywords?siteId=${encodeURIComponent(p.siteId)}` });
+}
+
+// The on-page checker (SEO -> Keywords, "Check this page"): one page of the
+// site against one keyword. The speed test inside it can take up to a minute,
+// so the wait is longer than the default.
+export async function getSeoPageCheck(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; url: string; keyword: string }) {
+  const q = new URLSearchParams({ siteId: p.siteId, url: p.url, keyword: p.keyword });
+  return requestJson<{ data: PageCheckReport }>({ ...p, path: `/arion/seo/keywords/page-check?${q.toString()}`, timeoutMs: 90_000 });
 }
 
 export async function addTrackedKeywords(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; keywords: string[]; groupId?: number }) {

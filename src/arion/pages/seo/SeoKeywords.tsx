@@ -27,6 +27,7 @@ import type {
   SeoKeywordResearchRow,
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
+import { SeoPageCheckPanel } from './SeoPageCheckPanel';
 
 type Tab = 'suggestions' | 'related' | 'longtail' | 'questions';
 
@@ -87,12 +88,26 @@ export function SeoKeywords() {
     );
   }
 
+  // "Check this page" (the on-page checker) reads the site itself, our crawl,
+  // Google's speed test and Search Console; it does not need tracked keywords.
+  const pageCheckPanel = (
+    <SeoPageCheckPanel
+      siteId={activeSiteId}
+      domain={selectedSite?.primaryDomain}
+      trackedKeywords={existingKeywords.map((k) => String(k.name || '')).filter(Boolean)}
+      runCheck={(siteId, url, keyword) => arionApi.getSeoPageCheck(siteId, url, keyword)}
+    />
+  );
+
   if (!tracked?.project_id) {
     return (
-      <Card>
-        <h2 style={{ marginTop: 0 }}>Keywords</h2>
-        <EmptyPanel message="No SE Ranking project linked yet. Onboarding hasn't completed or needs to be re-run for this site." />
-      </Card>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <Card>
+          <h2 style={{ marginTop: 0 }}>Keywords</h2>
+          <EmptyPanel message="No SE Ranking project linked yet. Onboarding hasn't completed or needs to be re-run for this site." />
+        </Card>
+        {pageCheckPanel}
+      </div>
     );
   }
 
@@ -425,6 +440,9 @@ export function SeoKeywords() {
           </div>
         )}
       </Card>
+
+      {/* ───────────── Check this page (on-page checker) ───────────── */}
+      {pageCheckPanel}
 
       {/* ───────────── Paste-many Add Panel ───────────── */}
       <Card>
