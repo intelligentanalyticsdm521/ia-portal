@@ -11,6 +11,10 @@
 //                  held on an ARGUS step: an employee's draft waiting for the
 //                  owner (approved in the team's Needs you list, below).
 //   FlowsHistory   every run of every flow, failed first, then newest.
+//
+// Agents phase B: an agent's page (ARGUS -> Agents -> <agent>) shows the same
+// two lists for its own flows only (`only`: lib/roleCard.ts isAgentFlow), so an
+// agent's draft waits, and is approved, where the journeys' drafts are.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -42,7 +46,12 @@ function useStepNames() {
   return useCallback((key: string | null) => (key ? index.get(key)?.display_name || valueWords(key.split(".").pop() || key) : "A step"), [index]);
 }
 
-export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
+/** Which flows a list reads: every flow, or only those whose tags pass (an agent's page). */
+export type FlowTagFilter = (tags: string[]) => boolean;
+
+interface ListWords { title?: string; empty?: string }
+
+export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) => void; only?: FlowTagFilter; words?: ListWords }) {
   const flows = useFlowsApi();
   const stepName = useStepNames();
   const [raw, setRaw] = useState<Parameters<typeof flowNeedsYou>[0] | null>(null);
@@ -56,7 +65,7 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
     if (!flows.ready) return;
     setError(null);
     try {
-      const list = await flows.list(null);
+      const list = (await flows.list(null)).filter((f) => !only || only(f.tags));
       const reads = await Promise.allSettled(list.map(async (f) => {
         const ref: FlowRef = { flow_id: f.flow_id, name: f.name, tags: f.tags };
         const [approvals, heldRuns] = await Promise.all([flows.approvals(f.flow_id), flows.runs(f.flow_id, { status: "held", limit: 50 })]);
@@ -69,7 +78,7 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
       setError(`Your workflows could not be read. ${apiErrorMessage(err)}`);
       setRaw([]);
     }
-  }, [flows]);
+  }, [flows, only]);
   useEffect(() => { void load(); }, [load]);
   // Step names come with the catalog; naming them never reads the flows again.
   const items = useMemo<FlowNeedsYouItem[] | null>(() => (raw ? flowNeedsYou(raw, stepName) : null), [raw, stepName]);
@@ -87,12 +96,12 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
 
   return (
     <section className="mb-4" data-flows-needs-you>
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">From your journeys and workflows</h2>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "From your journeys and workflows"}</h2>
       {notice && <div role="status" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.ok.box} ${TONE.ok.ring}`}>{notice}</div>}
       {error && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.bad.box} ${TONE.bad.ring}`}>{error}</div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {items === null && <p className="text-xs text-slate-500">Loading...</p>}
-      {items && items.length === 0 && !error && <p className="text-xs text-slate-500">Nothing from your journeys or workflows needs you right now.</p>}
+      {items && items.length === 0 && !error && <p className="text-xs text-slate-500">{words?.empty || "Nothing from your journeys or workflows needs you right now."}</p>}
       <div className="space-y-2">
         {items?.map((it) => it.kind === "approval" ? (
           <div key={`a${it.approval_id}`} className={`rounded-xl bg-white p-3 ring-1 ${TONE.warn.ring}`} data-flow-needs="approval">
@@ -118,7 +127,7 @@ export function FlowsNeedsYou({ onCount }: { onCount?: (n: number) => void }) {
   );
 }
 
-export function FlowsHistory() {
+export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: ListWords } = {}) {
   const flows = useFlowsApi();
   const stepName = useStepNames();
   const [perFlow, setPerFlow] = useState<Array<{ flow: FlowRef; runs: FlowRun[] }> | null>(null);
@@ -130,7 +139,7 @@ export function FlowsHistory() {
     if (!flows.ready) return;
     setError(null);
     try {
-      const list = await flows.list(null);
+      const list = (await flows.list(null)).filter((f) => !only || only(f.tags));
       const reads = await Promise.allSettled(list.map(async (f) => ({ flow: { flow_id: f.flow_id, name: f.name, tags: f.tags }, runs: await flows.runs(f.flow_id, { limit: 20 }) })));
       const ok = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
       setFailed(reads.length - ok.length);
@@ -139,17 +148,17 @@ export function FlowsHistory() {
       setError(`Your workflows could not be read. ${apiErrorMessage(err)}`);
       setPerFlow([]);
     }
-  }, [flows]);
+  }, [flows, only]);
   useEffect(() => { void load(); }, [load]);
   const rows = useMemo(() => (perFlow ? mergeFlowHistory(perFlow, 100) : []), [perFlow]);
 
   return (
     <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-slate-200" data-flows-history>
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">Journeys and workflows</h2>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "Journeys and workflows"}</h2>
       {error && <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${TONE.bad.text}`}><span>{error}</span><button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button></div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
-      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">Nobody has gone through a journey or workflow yet.</p>}
+      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{words?.empty || "Nobody has gone through a journey or workflow yet."}</p>}
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => {

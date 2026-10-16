@@ -15,9 +15,12 @@
 //   · the credits       oliver-api GET /argus/credits/balance (the canonical
 //                       meter: granted, used, remaining, renewal date)
 //   · used, by agent    arion-api GET /argus/usage?days=N (the metered calls,
-//                       by kind of work), each kind placed on the agent and
-//                       role that does it (ACTION_ROLE); anything else is
-//                       "Other work", named by its price row's description
+//                       by kind of work). A row that carries the ledger's own
+//                       agent_key and role_key (phase A's meter columns) is
+//                       placed by them; any other row by the kind of work
+//                       (ACTION_ROLE, and argus.research* for Ask ARGUS);
+//                       anything else is "Other work", named by its price
+//                       row's description
 //   · top-ups           oliver-api POST /argus/checkout (Stripe checkout)
 //   · agent switch-ons  the plan answer's agent_<key> rows (§2.4); prices are
 //                       not set yet, so the button is a "Contact us" line
@@ -129,7 +132,26 @@ export const ACTION_ROLE: Readonly<Record<string, string>> = Object.freeze({
   "il.chat_extract": "agent:argus",
 });
 
-export interface UsageByAction { action_type: string; credits_spent: number | string | null; call_count?: number | string | null }
+export interface UsageByAction {
+  action_type: string;
+  credits_spent: number | string | null;
+  call_count?: number | string | null;
+  /** Phase A's meter columns, when the usage answer groups by them: they win over the kind of work. */
+  agent_key?: string | null;
+  role_key?: string | null;
+}
+
+/** The role a metered row belongs to: the ledger's role_key first, then the kind of work. */
+export function roleOfUsage(r: Pick<UsageByAction, "action_type" | "agent_key" | "role_key">): string | undefined {
+  const role = String(r.role_key || "").trim();
+  if (role && ROLES.some((x) => x.key === role)) return role;
+  const agent = String(r.agent_key || "").trim();
+  if (agent && (AGENT_KEYS as readonly string[]).includes(agent)) return `agent:${agent}`;
+  if (ACTION_ROLE[r.action_type]) return ACTION_ROLE[r.action_type];
+  // Ask ARGUS: every stage of a Research answer (classify, write, search) is the research role's.
+  if (/^argus\.research(\.|_|$)/.test(r.action_type)) return "argus.research";
+  return undefined;
+}
 export interface PriceRow { action_type: string; description: string | null }
 
 export interface AgentUsage {
@@ -160,7 +182,7 @@ export function usageByAgent(rows: UsageByAction[] | null | undefined, prices: P
     const credits = n(r.credits_spent);
     if (credits <= 0) continue;
     total += credits;
-    const target = ACTION_ROLE[r.action_type];
+    const target = roleOfUsage(r);
     const role = target && !target.startsWith("agent:") ? ROLES.find((x) => x.key === target) : null;
     const agentKey = (role?.agent || (target?.startsWith("agent:") ? target.slice(6) : null)) as AgentKey | null;
     if (!agentKey || !(AGENT_KEYS as readonly string[]).includes(agentKey)) {

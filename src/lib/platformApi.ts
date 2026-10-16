@@ -14,6 +14,7 @@
 
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import type { JobView, TeamEmployee, TeamJobChange } from "./team";
+import { ROLE_CHANGE_PATHS, normalizeRoleChanges, type RoleChangesAnswer } from "./roleCard";
 
 export interface SessionVerifyResponse {
   surface: 'iadm_portal' | 'employee_portal' | 'customer_portal';
@@ -1059,7 +1060,7 @@ export function getTeamJobsOn(params: TeamCallParams) {
 }
 
 export function putTeamJob(
-  params: TeamCallParams & { jobKey: string; patch: { enabled?: boolean; mode?: 'automatic' | 'review'; vars?: Record<string, unknown> } },
+  params: TeamCallParams & { jobKey: string; patch: { enabled?: boolean; mode?: 'automatic' | 'review'; vars?: Record<string, unknown>; locked_vars?: string[] } },
 ) {
   return teamRequest<JobView & { changed?: boolean }>(params, `/me/team/jobs/${encodeURIComponent(params.jobKey)}`, {
     method: 'PUT',
@@ -1076,4 +1077,24 @@ export async function getTeamJobChanges(params: TeamCallParams & { jobKey: strin
   if (Array.isArray(body)) return body as TeamJobChange[];
   const b = (body || {}) as { changes?: TeamJobChange[]; events?: TeamJobChange[] };
   return b.changes || b.events || [];
+}
+
+/**
+ * A role's changes with their undo and the locked settings (agents phase B:
+ * GET /me/team/:role/changes). An older server that has only the phase-1 path
+ * answers 404 here; the rows then come from that path, with no undo.
+ */
+export async function getRoleChanges(params: TeamCallParams & { role: string; jobKey: string }): Promise<RoleChangesAnswer> {
+  try {
+    return normalizeRoleChanges(await teamRequest<unknown>(params, ROLE_CHANGE_PATHS.list(params.role)));
+  } catch (err) {
+    if (!(err instanceof PlatformApiError) || err.status !== 404) throw err;
+    const older = normalizeRoleChanges(await teamRequest<unknown>(params, ROLE_CHANGE_PATHS.legacy(params.jobKey)));
+    return { changes: older.changes.map((c) => ({ ...c, undoable: false })), locked: older.locked, lockable: older.lockable };
+  }
+}
+
+/** Undo one change: the server writes the old value back and answers the role's new view. */
+export function postRoleUndo(params: TeamCallParams & { path: string }) {
+  return teamRequest<JobView & { changed?: boolean }>(params, params.path, { method: 'POST', body: {} });
 }

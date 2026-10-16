@@ -539,6 +539,8 @@ export function jobRowState(job: Pick<JobView,
 }
 
 export const AUTOMATIC_NEEDS_BUSINESS_WORDS = "Automatic needs the Business plan.";
+/** The words on the Automatic choice itself when the plan answer says no (roles[role].automatic_allowed false). */
+export const NEEDS_BUSINESS_WORDS = "Needs the Business plan";
 
 /** The plan answer's agents (payload.agents), as much of it as the role cards read. */
 export type AgentsAnswerLike = Record<string, { roles?: Record<string, { automatic_allowed?: boolean | null }> } | null | undefined>;

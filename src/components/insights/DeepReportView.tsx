@@ -15,6 +15,7 @@ import { ChevronDown, ChevronRight, TrendingUp, TrendingDown, Minus, AlertTriang
 import { fmtV, type DeepReportData, type DeepDistribution, type MeaningItem } from "../../analytics/deepReport";
 import { itemMom, pluralize, type DetailItem, type DetailColumn } from "../../analytics/detail";
 import { reportNotesFor } from "../../analytics/reportNotes";
+import { AskArgusButton } from "../argus/AskArgusButton";
 
 const MEANING_TONES: Record<MeaningItem["tone"], string> = {
   good: "#16a34a", bad: "#dc2626", watch: "#d97706", info: "#64748b",
@@ -211,7 +212,11 @@ export function DeepReportView({ deep }: { deep: DeepReportData }) {
 
       {/* 1 — summary */}
       <div>
-        <p className="text-sm text-slate-600">{narrative}</p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="min-w-0 flex-1 text-sm text-slate-600">{narrative}</p>
+          {/* "Ask about this month": a new Ask ARGUS chat with this report's summary in it (drawn only inside the app). */}
+          <AskArgusButton context={{ kind: "report", id: report.id, title: report.label || report.id, text: [narrative, ...stats.map((s) => `${s.label}: ${s.value}`)].join(" / ") }} />
+        </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {stats.map((s) => (
             <div key={s.label} className="rounded-lg border border-slate-200 bg-white px-3 py-2">

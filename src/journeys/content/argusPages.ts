@@ -30,6 +30,13 @@ export const ARGUS_PAGES: PageContentMap = {
       "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Send me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
+  // ARGUS → Ask ARGUS (agents phase B): the one chat.
+  argus_chat: {
+    title: "Ask ARGUS — one chat for the whole business",
+    body:
+      "Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. Ask for work and ARGUS hands it to the agent that does it: the post lands in Social Content, the campaign in Campaigns, and nothing is posted or sent until you say yes. Make a project when chats belong together; its instructions go with every question in it. Every answer uses credits from your usage plan.",
+  },
+
   // ARGUS → Agents (2026-10-15). The Overview, and the same page for each agent.
   argus_agents: {
     title: "Agents — who works for you, and what they did",

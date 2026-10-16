@@ -1099,6 +1099,15 @@ const ARGUS_NAV: SubNavConfig = {
   productName: "ARGUS",
   tagline: "AI & Agents",
   groups: [
+    // ARGUS → Ask ARGUS (agents phase B, scope SCOPE_PLATFORM_AGENTS §2.6-2.7):
+    // the one chat for the whole business (catalog key argus_chat). The
+    // floating button on every page opens it too.
+    {
+      label: "Ask ARGUS", icon: MessageSquare, collapsible: false, sectionId: "argus_chat",
+      items: [
+        { key: "argus_chat",         label: "Ask ARGUS",            route: "/app/services/argus_chat" },
+      ],
+    },
     // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5, the ARGUS
     // menu Brandon gave on 13 Oct): the Overview, then one page per agent, each
     // always shown — an agent not switched on, or a product not owned, says why

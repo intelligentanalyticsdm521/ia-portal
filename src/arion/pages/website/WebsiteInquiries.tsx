@@ -10,6 +10,7 @@ import {
   submissionsOf, unidentifiedCount,
   type FormConfigRow, type SeenForm, type SubmissionRow,
 } from '../../../lib/websiteInquiries';
+import { AskArgusButton } from '../../../components/argus/AskArgusButton';
 
 /**
  * Website → Overview → "Website inquiries" and "Forms" (features audit row 41,
@@ -200,6 +201,10 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
                       )}
                     </div>
                   )}
+                  {/* "Draft a reply": a new Ask ARGUS chat about this inquiry; nothing is sent until the owner says yes. */}
+                  <div style={{ marginTop: 4 }}>
+                    <AskArgusButton context={{ kind: 'inquiry', id: r.id, title: r.name || r.email || 'a website visitor', text: r.message || null }} />
+                  </div>
                   {confirmId === r.id && (
                     <div data-inquiry-confirm style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                       <span>Delete this inquiry? It can't be brought back.</span>

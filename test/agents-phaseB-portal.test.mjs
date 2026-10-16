@@ -1,0 +1,379 @@
+// test/agents-phaseB-portal.test.mjs - the Portal's part of platform agents
+// phase B (scope SCOPE_PLATFORM_AGENTS_2026-10-15 sections 2.2, 2.3, 2.6, 2.7).
+//
+//   EXECUTED (pure): lib/roleCard.ts (What I changed: the rows, Undo only where
+//   the server allows it, a lock that never drops another lock, the settings
+//   that can be locked, this agent's flows on the engine, the role's flow) and
+//   lib/askArgus.ts (the routing's free step, "Post it?" before any action,
+//   the Research answer and its sources, refusals in their tone, the store,
+//   this browser's copy, the entry points' context) and lib/usagePlan.ts
+//   roleOfUsage (the meter's agent and role columns).
+//   SOURCE-PINNED (React): the role card's Ask me first | Automatic, Open the
+//   steps and What I changed; the agent page's Needs you and History reading
+//   the engine; Ask ARGUS's page, its menu row, catalog row and route; the
+//   three entry points; the floating button opening the chat.
+//
+// MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (P1-P16 must say RED).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { stripComments, screenWords } from "./helpers/screenWords.mjs";
+
+import {
+  ROLE_CHANGE_PATHS, toRoleChange, normalizeRoleChanges, canUndo, undoPathFor, changeByline, lockPatch, lockableVars,
+  lockedVarsOf, roleFlowId, roleFlowSource, isAgentFlow, noFlowWords, settingList,
+} from "../src/lib/roleCard.ts";
+import {
+  ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
+  routeLocally, actionCall, normalizeAnswer, researchFailure, researchBody, actionDoneWords,
+  newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
+  loadState, saveState, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, creditsWords, EMPTY_STATE,
+} from "../src/lib/askArgus.ts";
+import { roleOfUsage, usageByAgent } from "../src/lib/usagePlan.ts";
+import { matchIntent } from "../src/components/argus/argusIntents.ts";
+
+const ROOT = process.cwd();
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+// The journey index reads the build's settings (import.meta.env), so the help
+// search is a stand-in here with the same shape: one strong hit for "add a customer".
+const searchSteps = (text) => (/add a customer/i.test(text)
+  ? [{ journey: { productLabel: "OLIVER" }, step: { id: "oliver-add-customer", label: "Add a customer", explain: { title: "Adding a customer", body: "Open Customers and press New." }, doIt: [1] }, score: 20 }]
+  : []);
+const LOCAL = { matchIntent, searchSteps };
+
+/* ── What I changed ─────────────────────────────────────────────────────── */
+
+// platform-api lib/team/settings.js writes a role's own change as a 'vars'
+// event, actor the agent's name, actor_kind 'agent', with the reason.
+const learned = { event_id: 41, at: "2026-10-16T09:00:00Z", words: "ARION changed Post time from 06:00 to 09:00.", actor: "ARION", actor_kind: "agent", var: "run_time", reason: "Posts at 9 AM got twice the clicks.", undoable: true };
+const byOwner = { event_id: 40, at: "2026-10-15T09:00:00Z", words: "Switched on by Dana Ruiz", actor: "Dana Ruiz", actor_kind: "owner" };
+
+test("a role's change is read whatever the server calls its fields; the role's own change says so", () => {
+  const c = toRoleChange(learned);
+  assert.equal(c.id, "41");
+  assert.equal(c.varKey, "run_time");
+  assert.equal(c.byRole, true);
+  assert.equal(c.reason, "Posts at 9 AM got twice the clicks.");
+  assert.equal(changeByline(c), "Why: Posts at 9 AM got twice the clicks. I changed this myself.");
+  assert.equal(changeByline(toRoleChange(byOwner)), "By Dana Ruiz.");
+  assert.equal(toRoleChange({ at: "x" }), null, "a row with no words is not a change");
+  const a = normalizeRoleChanges({ data: { changes: [learned, byOwner], locked_vars: ["run_day"], lockable: { run_time: { label: "Post time" } } } });
+  assert.equal(a.changes.length, 2);
+  assert.deepEqual(a.locked, ["run_day"]);
+  assert.deepEqual(a.lockable, [{ key: "run_time", label: "Post time" }]);
+  assert.deepEqual(normalizeRoleChanges([byOwner]).locked, null, "a bare list says nothing about locks");
+});
+
+test("Undo only where the server allows it, with an id, and never twice", () => {
+  assert.equal(canUndo(toRoleChange(learned)), true);
+  assert.equal(canUndo(toRoleChange(byOwner)), false, "the server did not offer an undo");
+  assert.equal(canUndo(toRoleChange({ ...learned, event_id: undefined })), false, "no id, no button");
+  assert.equal(canUndo(toRoleChange({ ...learned, undone_at: "2026-10-16T10:00:00Z" })), false, "already undone");
+  assert.equal(canUndo(toRoleChange({ ...byOwner, undo: { allowed: true } })), true, "undo: { allowed } counts");
+  assert.equal(undoPathFor("arion.social", toRoleChange(learned)), "/me/team/arion.social/changes/41/undo");
+  assert.equal(undoPathFor("arion.social", toRoleChange({ ...learned, undo_path: "/me/team/arion.social/changes/41/undo?x=1" })), "/me/team/arion.social/changes/41/undo?x=1");
+  assert.equal(undoPathFor("arion.social", toRoleChange({ ...learned, undo_path: "https://elsewhere.example/undo" })), "/me/team/arion.social/changes/41/undo", "never an address off the platform");
+  assert.equal(ROLE_CHANGE_PATHS.list("arion.social_posts"), "/me/team/arion.social/changes", "an old job key asks by its role");
+});
+
+test("a lock sends the whole list, so unlocking one setting never unlocks another", () => {
+  assert.deepEqual(lockPatch(["run_day"], "run_time", true), { locked_vars: ["run_day", "run_time"] });
+  assert.deepEqual(lockPatch(["run_day", "run_time"], "run_time", false), { locked_vars: ["run_day"] });
+  assert.deepEqual(lockPatch(["run_day"], "run_day", true), { locked_vars: ["run_day"] }, "twice is once");
+  assert.deepEqual(lockedVarsOf({ locked_vars: ["a"] }, { locked: ["b"] }), ["a"], "the role's own answer first");
+  assert.deepEqual(lockedVarsOf({}, { locked: ["b"] }), ["b"]);
+  assert.deepEqual(lockedVarsOf(null, null), []);
+});
+
+test("the settings that can be locked: the role's own, then the ones it learns, each once", () => {
+  const job = { var_defs: { posts_per_week: { label: "Posts a week", type: "int" } }, learnable: [{ var: "run_time", label: "Post time" }, "posts_per_week"] };
+  assert.deepEqual(lockableVars(job, { lockable: [{ key: "tone_facebook", label: "Tone on Facebook" }] }), [
+    { key: "posts_per_week", label: "Posts a week" },
+    { key: "run_time", label: "Post time" },
+    { key: "tone_facebook", label: "Tone on Facebook" },
+  ]);
+  assert.deepEqual(settingList(["a", "", null]), [{ key: "a", label: "a" }]);
+});
+
+test("this agent's flows: ARION's weekly flow is ARION's, never ARGUS's; a journey is nobody's", () => {
+  assert.equal(isAgentFlow(["arion", "agent"], "arion"), true, "phase B: product + agent");
+  assert.equal(isAgentFlow(["arion", "argus"], "arion"), true, "phase 3's weekly flow");
+  assert.equal(isAgentFlow(["arion", "argus"], "argus"), false);
+  assert.equal(isAgentFlow(["arion", "agent", "argus"], "argus"), false, "ARION's flow that also says argus is still ARION's");
+  assert.equal(isAgentFlow(["spark"], "spark"), false, "a SPARK journey is not the agent's");
+  assert.equal(isAgentFlow(["argus", "agent"], "argus"), true);
+  assert.equal(isAgentFlow(["oliver", "agent"], "arion"), false);
+  assert.equal(isAgentFlow(null, "arion"), false);
+  assert.equal(roleFlowSource("arion.social_posts"), "setting:role:arion.social", "platform-api roleFlowSource, by the role an old job key is now");
+  assert.equal(roleFlowId({ flow: { flow_id: "abc" } }), "abc");
+  assert.equal(roleFlowId({ weekly_flow: { flow_id: "w1" } }), "w1");
+  assert.equal(roleFlowId({}), null);
+  assert.match(noFlowWords({ enabled: false }), /Switch it on first/);
+});
+
+/* ── Ask ARGUS: the routing's free step ─────────────────────────────────── */
+
+test("a yes or a no is a command only while a Post it? waits", () => {
+  assert.deepEqual(routeLocally("post it", true, LOCAL), { kind: "confirm" });
+  assert.deepEqual(routeLocally("Yes, post it!", true, LOCAL), { kind: "confirm" });
+  assert.deepEqual(routeLocally("no", true, LOCAL), { kind: "decline" });
+  assert.notEqual(routeLocally("post it", false, LOCAL).kind, "confirm", "nothing waits, so nothing is confirmed");
+  assert.notEqual(routeLocally("yes", false, LOCAL).kind, "confirm");
+});
+
+test("our own answers first: I'm stuck, a short hello, a how-to the help answers; work goes to Research", () => {
+  assert.deepEqual(routeLocally("I'm stuck", false, LOCAL), { kind: "ticket" });
+  assert.equal(routeLocally("hi", false, LOCAL).kind, "answer");
+  const how = routeLocally("how do I add a customer", false, LOCAL);
+  assert.equal(how.kind, "answer", "a how-to the help knows costs nothing");
+  assert.equal(routeLocally("write a social post about our spring clean-ups", false, LOCAL).kind, "research", "a request for work is never a help article");
+  assert.equal(routeLocally("add a customer named Dana Ruiz from today's call", false, LOCAL).kind, "research", "even when the help knows the words, work is work");
+  assert.equal(routeLocally("hey write me a blog post about gutters and roofs this fall", false, LOCAL).kind, "research", "a greeting inside a request is not smalltalk");
+  assert.equal(routeLocally("how many jobs did we finish last month compared to september", false, LOCAL).kind, "research");
+});
+
+/* ── Post it? ───────────────────────────────────────────────────────────── */
+
+const action = { id: "a1", path: null, body: null, done: false };
+
+test("THE GUARD: nothing is posted or sent without the person's yes", () => {
+  assert.equal(actionCall(action, false), null);
+  assert.equal(actionCall({ ...action, done: true }, true), null, "an Automatic role already did it: nothing more is sent");
+  assert.deepEqual(actionCall(action, true, { question: "q", projectId: "p" }), { path: RESEARCH_PATH, body: { confirm_action_id: "a1", question: "q", project_id: "p" } });
+  assert.deepEqual(actionCall({ ...action, path: "/api/v1/social/posts/9/publish", body: { when: "now" } }, true), { path: "/api/v1/social/posts/9/publish", body: { when: "now", confirm: true, action_id: "a1" } });
+});
+
+test("an action's address is used only when it is a LUMEN /api/v1 path", () => {
+  const a = normalizeAnswer({ answer: "Here is the post.", proposed_action: { id: "x", label: "Post it", words: "Post this to Facebook", path: "https://evil.example/go" } });
+  assert.equal(a.action.path, null);
+  assert.equal(a.action.ask, "Post it?");
+  const b = normalizeAnswer({ answer: "Sent.", action: { id: "y", words: "Sent the campaign", status: "sent" } });
+  assert.equal(b.action.done, true);
+});
+
+/* ── the Research answer ────────────────────────────────────────────────── */
+
+test("the answer with its sources; a source is a web page, a page of yours, or a name, never a script", () => {
+  const a = normalizeAnswer({ data: {
+    answer: "Gutter guards cost about $7 a foot.", agent: "ARGUS", role_name: "Research", credits: 3,
+    sources: [{ title: "Home guide", url: "https://example.com/guide" }, { title: "Your March report", route: "/app/services/argus_trends", kind: "data" }, { title: "x", url: "javascript:alert(1)" }, "https://example.org/a"],
+    links: [{ label: "The draft post", to: "/app/services/my_brand_calendar" }, { label: "bad", to: "javascript:alert(1)" }],
+  } });
+  assert.equal(a.text, "Gutter guards cost about $7 a foot.");
+  assert.equal(a.by, "ARGUS, Research");
+  assert.equal(a.credits, 3);
+  assert.deepEqual(a.sources.map((s) => [s.kind, s.url, s.route]), [
+    ["web", "https://example.com/guide", null],
+    ["yours", null, "/app/services/argus_trends"],
+    ["yours", null, null],
+    ["web", "https://example.org/a", null],
+  ]);
+  assert.deepEqual(a.links, [{ label: "The draft post", to: "/app/services/my_brand_calendar" }]);
+  assert.equal(normalizeAnswer({}), null);
+  assert.equal(normalizeAnswer({ held: true, message: "Out of credits. Add credits under Settings -> Usage plan." }).held, "Out of credits. Add credits under Settings -> Usage plan.");
+});
+
+test("out of credits and a plan that can't be confirmed are held, in the warn tone; a fault never shows its body", () => {
+  assert.deepEqual(researchFailure(new Error('SPARK API 402: {"error":"out_of_credits"}')), { words: OUT_OF_CREDITS_WORDS, tone: "warn" });
+  assert.deepEqual(researchFailure(new Error('SPARK API 503: {"message":"We could not confirm your plan just now, so nothing was spent."}')), { words: "We could not confirm your plan just now, so nothing was spent.", tone: "warn" });
+  const f = researchFailure(new Error('SPARK API 500: {"error":"TypeError: x is undefined at research.js:41"}'));
+  assert.equal(f.tone, "bad");
+  assert.doesNotMatch(f.words, /TypeError|research\.js/);
+  assert.equal(researchFailure(new Error("SPARK API 404: Not Found")).tone, "warn");
+});
+
+test("a question carries its project's instructions and pins, the thing the chat is about, and the last turns", () => {
+  let s = newChat(EMPTY_STATE, { id: "c1", now: "2026-10-16T00:00:00Z", context: { kind: "post", id: "p9", title: "Spring", text: "Book now" } });
+  s = createProject(s, { id: "pr1", now: "n", name: "Spring promotion", instructions: "10% off until April 30." });
+  s = pinThing(s, "pr1", { kind: "post", id: "p9", title: "Spring", route: null });
+  s = moveChat(s, "c1", "pr1");
+  s = addMessage(s, "c1", { id: "m1", at: "t1", from: "you", text: "How is it doing?" });
+  s = addMessage(s, "c1", { id: "m2", at: "t2", from: "argus", text: "Out of credits.", tone: "warn" });
+  const body = researchBody("  Make it shorter ", s.chats[0], s.projects[0]);
+  assert.equal(body.question, "Make it shorter");
+  assert.equal(body.project_id, "pr1");
+  assert.deepEqual(body.project, { name: "Spring promotion", instructions: "10% off until April 30.", pinned: [{ kind: "post", id: "p9", title: "Spring" }] });
+  assert.deepEqual(body.context, { kind: "post", id: "p9", title: "Spring", text: "Book now" });
+  assert.deepEqual(body.history, [{ role: "user", text: "How is it doing?" }], "a held line is not part of the conversation");
+  assert.deepEqual(researchBody("q", null, null), { question: "q" });
+});
+
+test("what a yes did: the server's words, or held when it was held", () => {
+  assert.deepEqual(actionDoneWords({ answer: "Posted to Facebook.", links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] }, { words: "w" }), { ok: true, words: "Posted to Facebook.", links: [{ label: "The post", to: "/app/services/my_brand_calendar" }] });
+  assert.equal(actionDoneWords({ held: true, message: "Out of credits." }, { words: "w" }).ok, false);
+  assert.equal(actionDoneWords(null, { words: "Post this" }).words, "Done: Post this");
+});
+
+/* ── chats and projects ─────────────────────────────────────────────────── */
+
+test("projects are made by the person; a chat moves only into one that exists; deleting a project keeps its chats", () => {
+  let s = newChat(EMPTY_STATE, { id: "c1", now: "2026-10-16T00:00:00Z" });
+  assert.equal(createProject(s, { id: "x", now: "n", name: "   " }), s, "a blank name makes nothing");
+  assert.equal(moveChat(s, "c1", "nope"), s, "no such project");
+  s = createProject(s, { id: "p1", now: "n", name: "Admin" });
+  s = moveChat(s, "c1", "p1");
+  assert.equal(chatsIn(s, "p1").length, 1);
+  assert.equal(chatsIn(s, null).length, 0);
+  s = updateProject(s, "p1", { name: "  ", instructions: " Be brief " });
+  assert.equal(s.projects[0].name, "Admin", "a blank rename keeps the name");
+  assert.equal(s.projects[0].instructions, "Be brief");
+  s = pinThing(s, "p1", { kind: "link", id: "/x", title: "X", route: "/x" });
+  s = pinThing(s, "p1", { kind: "link", id: "/x", title: "X", route: "/x" });
+  assert.equal(s.projects[0].pinned.length, 1, "the same thing twice is one pin");
+  s = unpinThing(s, "p1", "link", "/x");
+  assert.equal(s.projects[0].pinned.length, 0);
+  s = deleteProject(s, "p1");
+  assert.equal(s.projects.length, 0);
+  assert.equal(chatsIn(s, null).length, 1, "the chat stays, under Chats");
+  s = renameChat(s, "c1", "  Taxes ");
+  assert.equal(s.chats[0].title, "Taxes");
+  assert.equal(deleteChat(s, "c1").chats.length, 0);
+});
+
+test("a chat is named by what it is about, else its first question", () => {
+  let s = newChat(EMPTY_STATE, { id: "c1", now: "n" });
+  s = addMessage(s, "c1", { id: "m", at: "t", from: "you", text: "What should I post this week for the spring rush and the new crew?" });
+  assert.equal(s.chats[0].title, "What should I post this week for the spring rus…");
+  assert.equal(chatTitleFrom({ kind: "inquiry", id: "1", title: "Dana Ruiz" }), "Reply to Dana Ruiz");
+});
+
+test("this browser's copy: per business, and anything unreadable is an empty start, never a broken page", () => {
+  const mem = new Map();
+  const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
+  const s = newChat(EMPTY_STATE, { id: "c1", now: "n" });
+  assert.equal(saveState(store, "biz-1", s), true);
+  assert.equal(loadState(store, "biz-1").chats[0].id, "c1");
+  assert.deepEqual(loadState(store, "biz-2"), { chats: [], projects: [] }, "another business sees none of it");
+  mem.set(storageKey("biz-3"), "{not json");
+  assert.deepEqual(loadState(store, "biz-3"), { chats: [], projects: [] });
+  const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+  assert.deepEqual(loadState(throwing, "biz-1"), { chats: [], projects: [] });
+  assert.equal(saveState(throwing, "biz-1", s), false);
+  assert.deepEqual(loadState(null, "biz-1"), { chats: [], projects: [] });
+});
+
+/* ── entry points ───────────────────────────────────────────────────────── */
+
+test("a page's thing is checked and cut; its address must be one of ours", () => {
+  assert.equal(toContext({ kind: "post", id: "1" }), null, "no title");
+  assert.equal(toContext({ kind: "tweet", id: "1", title: "t" }), null);
+  const c = toContext({ kind: "inquiry", id: "s1", title: "Dana", text: "x".repeat(5000), route: "https://evil.example" });
+  assert.equal(c.text.length, 4000);
+  assert.equal(c.route, null);
+  assert.deepEqual(contextFromState({ [CONTEXT_STATE_KEY]: { kind: "report", id: "r", title: "Traffic" } }), { kind: "report", id: "r", title: "Traffic", text: null, route: null });
+  assert.equal(contextFromState(null), null);
+  assert.deepEqual(ENTRY_LABEL, { post: "Ask about this post", report: "Ask about this month", inquiry: "Draft a reply" });
+  assert.match(contextQuestion({ kind: "inquiry" }), /Don't send anything until I say so\./);
+});
+
+/* ── the meter: credits by agent and role ───────────────────────────────── */
+
+test("the ledger's agent and role columns place a row before the kind of work does; Research has its role", () => {
+  assert.equal(roleOfUsage({ action_type: "arion.content_draft", role_key: "arion.social" }), "arion.social");
+  assert.equal(roleOfUsage({ action_type: "arion.content_draft", role_key: "made.up" }), "arion.blog", "an unknown role falls back to the kind of work");
+  assert.equal(roleOfUsage({ action_type: "x.y", agent_key: "spark" }), "agent:spark");
+  assert.equal(roleOfUsage({ action_type: "argus.research_classify" }), "argus.research");
+  assert.equal(roleOfUsage({ action_type: "argus.researcher" }), undefined);
+  const sum = usageByAgent([{ action_type: "argus.research", credits_spent: 4 }, { action_type: "x", credits_spent: 2, agent_key: "arion", role_key: "arion.reviews" }]);
+  assert.deepEqual(sum.agents.map((a) => [a.agent, a.roles.map((r) => r.key)]), [["arion", ["arion.reviews"]], ["argus", ["argus.research"]]]);
+  assert.equal(creditsWords(1), "1 credit");
+  assert.equal(creditsWords(0), null);
+});
+
+/* ── SOURCE-PINNED: the role card ───────────────────────────────────────── */
+
+const jobRow = read("src/components/argus/team/JobRow.tsx");
+const roleChanges = read("src/components/argus/team/RoleChanges.tsx");
+const agentPage = read("src/pages/argus/ArgusAgentPage.tsx");
+const activity = read("src/components/flows/FlowsActivity.tsx");
+const chatPage = read("src/pages/argus/AskArgusPage.tsx");
+const launcher = read("src/components/argus/ArgusChatbot.tsx");
+const door = read("src/components/argus/AskArgusButton.tsx");
+
+test("the card: Ask me first | Automatic, Automatic blocked with 'Needs the Business plan' when the plan says no", () => {
+  assert.match(jobRow, /const blocked = m\.value === "automatic" && !!st\.automaticLine;/);
+  assert.match(jobRow, /disabled=\{busy \|\| blocked\}/);
+  assert.match(jobRow, /return line\.words === AUTOMATIC_NEEDS_BUSINESS_WORDS \? NEEDS_BUSINESS_WORDS : line\.words;/);
+  assert.match(read("src/lib/team.ts"), /export const NEEDS_BUSINESS_WORDS = "Needs the Business plan";/);
+  assert.match(jobRow, /const st = jobRowState\(job, planAutomaticFor\(payload\?\.agents, job\.job_key\)\);/, "the plan answer decides it");
+});
+
+test("the card opens its flow in the one builder and carries What I changed", () => {
+  assert.match(jobRow, /\{onOpenSteps && \(\s*<button[\s\S]*?onClick=\{onOpenSteps\}[\s\S]*?Open the steps/);
+  assert.match(jobRow, /\{showChanges && st\.control === "switch" && <RoleChanges job=\{job\} onChanged=\{onChanged\} onNotice=\{onNotice\} \/>\}/);
+  assert.match(agentPage, /onOpenSteps=\{job\.state === "live" && job\.setting_home === "team" && stepsBusy !== job\.job_key \? \(\) => void openSteps\(job\) : null\}/);
+  assert.match(agentPage, /let id = roleFlowId\(job\);/);
+  assert.match(agentPage, /id = \(await flowsRef\.current\.settingFlow\(roleFlowSource\(job\.job_key\)\)\)\.flow\?\.flow_id \|\| null;/);
+  assert.match(agentPage, /<FlowBuilderModal open flowId=\{stepsFlow\}/);
+});
+
+test("What I changed: Undo only through canUndo; a lock through lockPatch on the one writer", () => {
+  assert.match(roleChanges, /\{canUndo\(c\) && \(/);
+  assert.match(roleChanges, /const next = await team\.putJob\(job\.job_key, lockPatch\(locked, varKey, lock\)\);/);
+  assert.match(roleChanges, /const next = await team\.undo\(path\);/);
+  assert.match(roleChanges, /setRefusal\(teamRefusal\(err\)\);/, "a refusal in rose, in the panel");
+  assert.match(read("src/lib/platformApi.ts"), /if \(!\(err instanceof PlatformApiError\) \|\| err\.status !== 404\) throw err;/, "only a missing route falls back to the old path");
+});
+
+test("Needs you and History on an agent's page read the engine, this agent's flows only", () => {
+  assert.match(agentPage, /const onlyMine = useCallback\(\(tags: string\[\]\) => isAgentFlow\(tags, agent\), \[agent\]\);/);
+  assert.match(agentPage, /<FlowsNeedsYou\s+only=\{onlyMine\}/);
+  assert.match(agentPage, /<FlowsHistory only=\{onlyMine\}/);
+  assert.equal((activity.match(/\(await flows\.list\(null\)\)\.filter\(\(f\) => !only \|\| only\(f\.tags\)\)/g) || []).length, 2, "both lists filter");
+});
+
+/* ── SOURCE-PINNED: Ask ARGUS ───────────────────────────────────────────── */
+
+test("Ask ARGUS is a page under ARGUS: menu row, catalog row, route, help copy, open when ARGUS is off", () => {
+  assert.equal(ASK_ARGUS_KEY, "argus_chat");
+  assert.equal(ASK_ARGUS_ROUTE, "/app/services/argus_chat");
+  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat",\s+label: "Ask ARGUS",\s+route: "\/app\/services\/argus_chat" \}/);
+  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'Ask ARGUS', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
+  assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ASK_ARGUS_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
+  assert.match(read("src/journeys/content/argusPages.ts"), /argus_chat: \{/);
+  assert.match(read("src/lib/productAccess.ts"), /'argus_chat', 'argus_agents',/);
+  const fixture = JSON.parse(read("test/fixtures/feature-keys.json"));
+  assert.ok(fixture.keys.includes("argus_chat"), "a catalog key (platform-api seed)");
+});
+
+test("the page routes cheapest first, and a yes is the only way an action is sent", () => {
+  assert.match(chatPage, /const route = routeLocally\(text, !!pending, LOCAL\);/);
+  assert.match(chatPage, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);\s*if \(!call\) return;/);
+  assert.match(chatPage, /if \(!m\.action \|\| m\.action\.state !== "asking"\) return;/, "only a waiting action can be confirmed");
+  assert.match(chatPage, /await spark\.post<unknown>\(RESEARCH_PATH, researchBody\(text, current, proj\)\)/);
+  assert.equal((stripComments(chatPage).match(/spark\.post</g) || []).length, 2, "two calls: Research, and the yes");
+  assert.match(chatPage, /else if \(answer\.held\) say\(chatId, \{ text: answer\.held, tone: "warn" \}\);/);
+  assert.match(chatPage, /<Link to=\{USAGE_PLAN_ROUTE\}/, "the meter links to the usage plan");
+  assert.match(chatPage, /const summary = useMemo\(\(\) => usageByAgent\(usage\), \[usage\]\);/, "credits by agent and role");
+  assert.match(chatPage, /target="_blank" rel="noopener noreferrer"/, "a web source opens in a new tab");
+});
+
+test("an entry point carries its thing in the router's state, never in the address", () => {
+  assert.match(door, /navigate\(ASK_ARGUS_ROUTE, \{ state: \{ \[CONTEXT_STATE_KEY\]: ctx \} \}\)/);
+  assert.doesNotMatch(stripComments(door), /\?(about|context|text|id)=/);
+  assert.match(door, /return useInRouterContext\(\) \? <Door \{\.\.\.props\} \/> : null;/, "a report drawn outside the app has no button");
+  assert.match(door, /data-app-chrome/, "a printed page never carries it");
+  assert.match(chatPage, /navigate\(location\.pathname, \{ replace: true, state: null \}\);/, "the thing is used once; a reload makes no second chat");
+  assert.match(read("src/pages/myBrand/SocialCalendarPage.tsx"), /<AskArgusButton context=\{\{ kind: "post", id: post\.id,/);
+  assert.match(read("src/components/insights/DeepReportView.tsx"), /<AskArgusButton context=\{\{ kind: "report", id: report\.id,/);
+  assert.match(read("src/arion/pages/website/WebsiteInquiries.tsx"), /<AskArgusButton context=\{\{ kind: 'inquiry', id: r\.id,/);
+});
+
+test("the floating button opens the chat; its old panel is gone", () => {
+  assert.match(launcher, /onClick=\{\(\) => navigate\(ASK_ARGUS_ROUTE\)\}/);
+  assert.match(launcher, /if \(builderOpen \|\| onChatPage\) return null;/);
+  const code = stripComments(launcher);
+  for (const gone of ["matchIntent", "InlineTicketForm", "mailto:", "setMessages", "GuidedTour"]) {
+    assert.equal(code.includes(gone), false, `${gone} left the floating button`);
+  }
+  assert.equal(stripComments(read("src/components/argus/TicketForm.tsx")).includes("mailto:"), false, "no hardcoded address to fall back to");
+});
+
+test("plain words: no 'tenant' on these screens, and no color outside productTheme", () => {
+  for (const rel of ["src/pages/argus/AskArgusPage.tsx", "src/components/argus/AskArgusButton.tsx", "src/components/argus/TicketForm.tsx", "src/components/argus/team/RoleChanges.tsx", "src/components/argus/ArgusChatbot.tsx", "src/lib/askArgus.ts", "src/lib/roleCard.ts"]) {
+    const src = read(rel);
+    for (const w of screenWords(src)) assert.doesNotMatch(w, /\btenant\b/i, `${rel}: "${w}"`);
+    assert.doesNotMatch(stripComments(src), /#[0-9A-Fa-f]{6}\b/, `${rel} names a color itself`);
+  }
+});

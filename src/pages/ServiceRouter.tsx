@@ -3,6 +3,7 @@ import { ForgeLinePage } from './forge/ForgeLinePage';
 import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { AGENTS_OVERVIEW_KEY, OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
+import { ASK_ARGUS_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
@@ -287,6 +288,7 @@ const OliverDispatchPage = lazyNamed(() => import('./oliver/OliverDispatchPage')
 // had replaced the per-product Agents pages); every old key redirects
 // (lib/team.ts OLD_TEAM_PAGES) so old links land.
 const ArgusAgentPage = lazyNamed(() => import('./argus/ArgusAgentPage'), 'ArgusAgentPage');
+const AskArgusPage = lazyNamed(() => import('./argus/AskArgusPage'), 'AskArgusPage');
 const ArgusAgentsOverviewPage = lazyNamed(() => import('./argus/ArgusAgentsOverviewPage'), 'ArgusAgentsOverviewPage');
 const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 'OliverWorkersPage');
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
@@ -917,6 +919,14 @@ function ServiceRouterInner() {
     return (
       <PageErrorBoundary scope={`argus/${service.key}`}>
         <Suspense fallback={<RouteLoading />}><ArgusSettingsPage /></Suspense>
+      </PageErrorBoundary>
+    );
+  }
+  // ARGUS → Ask ARGUS: the one chat (agents phase B). The floating button opens it too.
+  if (service.key === ASK_ARGUS_KEY) {
+    return (
+      <PageErrorBoundary scope={`argus/${service.key}`}>
+        <Suspense fallback={<RouteLoading />}><AskArgusPage /></Suspense>
       </PageErrorBoundary>
     );
   }

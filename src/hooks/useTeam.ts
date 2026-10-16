@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from '../app/AppState';
 import {
-  getTeam, getTeamEmployee, getTeamJobs, getTeamJobsOn, putTeamJob, getTeamJobChanges,
+  getTeam, getTeamEmployee, getTeamJobs, getTeamJobsOn, putTeamJob, getTeamJobChanges, getRoleChanges, postRoleUndo,
 } from '../lib/platformApi';
 import {
   getArionAgentActivity, getArionAgentRuns, getArionAgentSettings, putArionAgentSettings,
@@ -50,12 +50,19 @@ export function useTeamApi() {
   /** GET /me/team/jobs: every role with its switch on the team row, on or off (the Overview's on/off counts). */
   const jobs = useCallback(async () => getTeamJobs(await params()), [params]);
   const putJob = useCallback(
-    async (jobKey: string, patch: { enabled?: boolean; mode?: JobMode; vars?: Record<string, unknown> }) =>
+    async (jobKey: string, patch: { enabled?: boolean; mode?: JobMode; vars?: Record<string, unknown>; locked_vars?: string[] }) =>
       putTeamJob({ ...(await params()), jobKey, patch }),
     [params],
   );
   const changes = useCallback(async (jobKey: string) => getTeamJobChanges({ ...(await params()), jobKey }), [params]);
-  return useMemo(() => ({ ready, list, employee, jobs, jobsOn, putJob, changes }), [ready, list, employee, jobs, jobsOn, putJob, changes]);
+  /** Phase B: a role's changes with their undo, and its locked settings (lib/roleCard.ts). */
+  const roleChanges = useCallback(async (jobKey: string) => getRoleChanges({ ...(await params()), role: jobKey, jobKey }), [params]);
+  /** Undo one change at its address (lib/roleCard.ts undoPathFor); answers the role's new view. */
+  const undo = useCallback(async (path: string) => postRoleUndo({ ...(await params()), path }), [params]);
+  return useMemo(
+    () => ({ ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo }),
+    [ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo],
+  );
 }
 
 export function useArionTeam() {

@@ -154,7 +154,7 @@ export function planPagePath(product: string): string {
  * the APIs in the same release.
  */
 export const ARGUS_PAGES_OPEN_WHEN_OFF: readonly string[] = [
-  'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',
+  'argus_chat', 'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',
   'argus_workflows', 'argus_workflow_automations', 'argus_automations', 'argus_settings',
 ];
 

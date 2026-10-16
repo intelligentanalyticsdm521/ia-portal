@@ -42,6 +42,7 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { MyBrandUpgradeGate } from "../../components/MyBrandUpgradeGate";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { AskArgusButton } from "../../components/argus/AskArgusButton";
 import {
   SocialComposerModal,
   type ComposerPrefillPost,
@@ -959,6 +960,8 @@ function PostDetailModal({
               Cancel post
             </button>
           )}
+          {/* "Ask about this post": a new Ask ARGUS chat with this post in it. */}
+          <AskArgusButton context={{ kind: "post", id: post.id, title: (post.body || "").slice(0, 60) || "Social post", text: post.body || null, route: "/app/services/my_brand_calendar" }} />
           <IadmButton variant="ghost" onClick={onClose}>Close</IadmButton>
           {isScheduled && (
             <IadmButton variant="accent" product="spark" onClick={doReschedule} disabled={busy}>

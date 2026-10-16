@@ -170,7 +170,8 @@ test("the card carries only on/off, Ask me first | Automatic, the next run and w
   assert.match(jobRow, /aria-label=\{`\$\{name\}: settings`\}/);
   assert.match(jobRow, /\{nextRun && <span className="font-semibold text-slate-700" data-next-run>\{nextRun\}<\/span>\}/);
   assert.match(jobRow, /\{changed && <span className="mt-1 block text-\[11px\] text-slate-500" data-role-changed>What it changed: \{changed\}<\/span>\}/);
-  assert.match(jobRow, /<option value="review">Ask me first<\/option>/);
+  // Agents phase B: the mode is two buttons in the card's order, Ask me first | Automatic.
+  assert.match(jobRow, /\{ value: "review", label: "Ask me first" \},\s*\{ value: "automatic", label: "Automatic" \},/);
   assert.equal(/Send me first/.test(stripComments(jobRow)), false, "Brandon's words: Ask me first");
 });
 
@@ -213,7 +214,7 @@ test("one load on arrival; each role's latest change once its roles are known; t
   for (const [name, src] of [["page", page], ["overview", overview], ["useNeedsYou", useNeeds], ["useTeam", useTeam], ["JobDrawer", drawer]]) {
     assert.equal(/setInterval\s*\(/.test(stripComments(src)), false, `${name} must not poll`);
   }
-  assert.match(useTeam, /return useMemo\(\(\) => \(\{ ready, list, employee, jobs, jobsOn, putJob, changes \}\)/, "a stable api object");
+  assert.match(useTeam, /return useMemo\(\s*\(\) => \(\{ ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo \}\),\s*\[ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo\],/, "a stable api object");
 });
 
 test("runs and waiting items come from every product the agent's roles run in (OLIVER reads SPARK for the Virtual Assistant)", () => {
@@ -309,7 +310,8 @@ test("the Overview's card: the four answers the agents can't work without, done 
 test("the card decides through jobRowState; the mode select exists only when it says so (M19)", () => {
   assert.match(jobRow, /const st = jobRowState\(job\);/);
   assert.match(jobRow, /\{st\.modeControl && !hideMode \? \(/);
-  assert.match(jobRow, /<option value="automatic" disabled=\{!!st\.automaticLine\}>Automatic<\/option>/);
+  assert.match(jobRow, /const blocked = m\.value === "automatic" && !!st\.automaticLine;/);
+  assert.match(jobRow, /disabled=\{busy \|\| blocked\}/);
   assert.match(jobRow, /disabled=\{busy \|\| st\.switchLocked\}/);
 });
 

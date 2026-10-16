@@ -22,14 +22,16 @@
 // warn tone, with the contact line when it is a switch-on to ask for.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Lock, Play, Settings2 } from "lucide-react";
+import { AlertTriangle, ListTree, Lock, Play, Settings2 } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
 import { useProductAccess } from "../../../hooks/useProductAccess";
 import { TONE } from "../../../config/productTheme";
 import {
+  AUTOMATIC_NEEDS_BUSINESS_WORDS, NEEDS_BUSINESS_WORDS,
   briefFieldRoute, canRunNow, cardHoldWords, jobRowState, lastDidWords, needCountWords, pausedWords, planAutomaticFor, relativeTime, roleName, shownMode,
   waitingForBriefWords, type JobMode, type JobView, type RoleHold,
 } from "../../../lib/team";
+import { RoleChanges } from "./RoleChanges";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
 
 function GateLink({ line }: { line: { words: string; link?: { label: string; to: string } } }) {
@@ -41,6 +43,18 @@ function GateLink({ line }: { line: { words: string; link?: { label: string; to:
       )}
     </span>
   );
+}
+
+/** The two ways a role runs, in the order the card shows them (scope 2.6: Ask me first | Automatic). */
+const MODE_CHOICES: ReadonlyArray<{ value: JobMode; label: string }> = [
+  { value: "review", label: "Ask me first" },
+  { value: "automatic", label: "Automatic" },
+];
+
+/** Why Automatic can't be picked: "Needs the Business plan" when the plan answer says no, else the role's own words. */
+function automaticBlockedWords(line: { words: string } | null): string {
+  if (!line) return "";
+  return line.words === AUTOMATIC_NEEDS_BUSINESS_WORDS ? NEEDS_BUSINESS_WORDS : line.words;
 }
 
 /** On, but doing nothing (JobView.problem): the server's sentence, in rose, never a quiet "On". */
@@ -97,19 +111,29 @@ export function JobControls({ job, onChanged, onNotice, hideSwitch, hideMode }: 
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-3">
         {st.modeControl && !hideMode ? (
-          <label className="flex items-center gap-1.5 text-xs text-slate-700">
-            <span className="font-semibold">Runs</span>
-            <select
-              value={shownMode(job)}
-              disabled={busy}
-              onChange={(e) => void change({ mode: e.target.value as JobMode })}
-              className="rounded border border-slate-300 px-2 py-1 text-xs"
-              aria-label={`How ${job.display_name} runs`}
-            >
-              <option value="automatic" disabled={!!st.automaticLine}>Automatic</option>
-              <option value="review">Ask me first</option>
-            </select>
-          </label>
+          <div className="inline-flex overflow-hidden rounded border border-slate-300 text-xs" role="radiogroup" aria-label={`How ${job.display_name} runs`}>
+            {MODE_CHOICES.map((m) => {
+              const picked = shownMode(job) === m.value;
+              // Automatic is offered only when nothing stands in its way (scope 2.3: it needs Business).
+              const blocked = m.value === "automatic" && !!st.automaticLine;
+              return (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={picked}
+                  disabled={busy || blocked}
+                  title={blocked ? automaticBlockedWords(st.automaticLine) : undefined}
+                  onClick={() => { if (!picked) void change({ mode: m.value }); }}
+                  className={`px-2.5 py-1 font-semibold disabled:cursor-not-allowed ${picked ? "bg-slate-900 text-white" : "bg-white text-slate-700 hover:bg-slate-50"} ${blocked ? "text-slate-400" : ""}`}
+                  data-mode={m.value}
+                >
+                  {m.label}
+                  {blocked && <span className="block text-[10px] font-normal" data-automatic-blocked>{automaticBlockedWords(st.automaticLine)}</span>}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
         {!hideSwitch && (
           <label className={`flex items-center gap-2 text-xs font-semibold ${st.switchLocked ? "text-slate-400" : "cursor-pointer text-slate-700"}`}>
@@ -267,9 +291,13 @@ interface RowProps {
   changed?: string | null;
   /** Held: its agent is not switched on, or the plan could not be read (lib/team.ts roleHold). */
   held?: RoleHold | null;
+  /** Open the role's flow in the one builder (agents phase B: a role is a flow). */
+  onOpenSteps?: (() => void) | null;
+  /** "What I changed": the role's changes with Undo and a lock per setting (RoleChanges). */
+  showChanges?: boolean;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
@@ -305,6 +333,16 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
             <JobControls job={job} onChanged={onChanged} onNotice={onNotice} />
           )}
           {st.control === "door" && st.problemLine && <ProblemLine words={st.problemLine} />}
+          {onOpenSteps && (
+            <button
+              type="button"
+              onClick={onOpenSteps}
+              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+              data-open-steps={job.job_key}
+            >
+              <ListTree className="h-3 w-3" />Open the steps
+            </button>
+          )}
           {canRun && (
             <button
               type="button"
@@ -359,6 +397,8 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
           )}
         </div>
       )}
+
+      {showChanges && st.control === "switch" && <RoleChanges job={job} onChanged={onChanged} onNotice={onNotice} />}
 
       {(job.waiting_for_brief || []).length > 0 && (
         <ul className="mt-2 space-y-1">

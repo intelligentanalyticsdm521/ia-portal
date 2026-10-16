@@ -84,8 +84,8 @@ test("every piece of shell carries the marker", () => {
   );
   assert.match(HELP, /<div data-app-chrome/, "Explain this page / Do it with me");
   assert.ok(
-    (CHATBOT.match(/data-app-chrome/g) || []).length >= 2,
-    "the ARGUS launcher and its panel",
+    /<button[\s\S]*?data-app-chrome[\s\S]*?<\/button>/.test(CHATBOT),
+    "the Ask ARGUS launcher (its panel is the Ask ARGUS page now)",
   );
 });
 

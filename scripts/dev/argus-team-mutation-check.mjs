@@ -28,6 +28,7 @@ const SURFACES = "test/agent-surfaces-ui.test.mjs";
 const USAGE = "test/usage-plan.test.mjs";
 const BRIEF = "test/business-profile-form.test.mjs";
 const HOLDS = "test/agent-holds.test.mjs";
+const PHASEB = "test/agents-phaseB-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -206,7 +207,7 @@ const MUTATIONS = [
   { id: "A8", what: "the role card's next run is not drawn", file: "src/components/argus/team/JobRow.tsx",
     find: "            {nextRun && <span", to: "            {false && nextRun && <span", test: UI },
   { id: "A9", what: "the mode reads Send me first again instead of Brandon's Ask me first", file: "src/components/argus/team/JobRow.tsx",
-    find: '<option value="review">Ask me first</option>', to: '<option value="review">Send me first</option>', test: UI },
+    find: '{ value: "review", label: "Ask me first" },', to: '{ value: "review", label: "Send me first" },', test: UI },
   { id: "A10", what: "the Responder's credits are counted as SPARK's", file: "src/lib/usagePlan.ts",
     find: '  "spark.responder_draft": "oliver.assistant",', to: '  "spark.responder_draft": "spark.bulk",', test: USAGE },
   { id: "A11", what: "a top-up of a size the checkout refuses is sent anyway", file: "src/lib/usagePlan.ts",
@@ -228,7 +229,7 @@ const MUTATIONS = [
   { id: "A19", what: "the page promises an agent answers phone calls (the sentence is dropped)", file: "src/pages/settings/YourBusinessPage.tsx",
     find: "            Phone calls are never answered by an agent.\n", to: "", test: BRIEF },
   { id: "A20", what: "the old employee pages stay open when ARGUS is off (kept-open list not moved to the agent pages)", file: "src/lib/productAccess.ts",
-    find: "  'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',", to: "  'argus_team_web', 'argus_team_marketer', 'argus_team_office',", test: UI },
+    find: "  'argus_chat', 'argus_agents', 'argus_agent_arion', 'argus_agent_spark', 'argus_agent_oliver', 'argus_agent_stella', 'argus_agent_argus',", to: "  'argus_chat', 'argus_team_web', 'argus_team_marketer', 'argus_team_office',", test: UI },
   // Phase A fixes (15 Oct verdict): the trial, Automatic on the plan, Customer Outreach's two doors, old words.
   { id: "A21", what: "an agent on its trial reads as not switched on (the trial check is dropped)", file: "src/lib/team.ts",
     find: '  if (agentTrial(answer, now)?.state === "on") return "trial";\n', to: "", test: LIB },
@@ -294,6 +295,49 @@ const MUTATIONS = [
     find: "  for (const d of own) {", to: '  for (const d of [...own, { kind: "oliver_rule", rule_key: "review_request_after_job" }]) {', test: HOLDS },
   { id: "H20", what: "a door's name from the view is ignored", file: "src/components/argus/team/doors.ts",
     find: "  if (named && !/tenant|[{}]/i.test(named)) return named;\n", to: "", test: HOLDS },
+  // Agents phase B (the role card, Needs you / History on the engine, Ask ARGUS).
+  { id: "P1", what: "Undo is offered on a change the server did not allow", file: "src/lib/roleCard.ts",
+    find: "  return !!c.id && c.undoable === true && c.undone !== true;", to: "  return !!c.id && c.undone !== true;", test: PHASEB },
+  { id: "P2", what: "Undo is offered again on a change already undone", file: "src/lib/roleCard.ts",
+    find: "  return !!c.id && c.undoable === true && c.undone !== true;", to: "  return !!c.id && c.undoable === true;", test: PHASEB },
+  { id: "P3", what: "a lock sends only the one setting, unlocking the others", file: "src/lib/roleCard.ts",
+    find: "  const set = new Set(current.map(String));", to: "  const set = new Set<string>();", test: PHASEB },
+  { id: "P4", what: "Undo posts to any address the answer names", file: "src/lib/roleCard.ts",
+    find: '  if (c.undoPath && c.undoPath.startsWith("/me/team/")) return c.undoPath;', to: "  if (c.undoPath) return c.undoPath;", test: PHASEB },
+  { id: "P5", what: "ARION's weekly flow is listed under ARGUS too", file: "src/lib/roleCard.ts",
+    find: '\n      && !AGENT_KEYS.some((a) => a !== "argus" && t.has(AGENT_PRODUCT[a]));', to: ";", test: PHASEB },
+  { id: "P6", what: "a product's journey counts as its agent's flow", file: "src/lib/roleCard.ts",
+    find: '  return t.has(AGENT_PRODUCT[agent]) && (t.has("agent") || t.has("argus"));', to: "  return t.has(AGENT_PRODUCT[agent]);", test: PHASEB },
+  { id: "P7", what: "an action is sent without the person's yes", file: "src/lib/askArgus.ts",
+    find: "  if (confirmed !== true || action.done) return null;", to: "  if (action.done) return null;", test: PHASEB },
+  { id: "P8", what: "an action an Automatic role already did is sent again", file: "src/lib/askArgus.ts",
+    find: "  if (confirmed !== true || action.done) return null;", to: "  if (confirmed !== true) return null;", test: PHASEB },
+  { id: "P9", what: "an action's yes goes to any address the answer names", file: "src/lib/askArgus.ts",
+    find: '    path: path && path.startsWith("/api/v1/") ? path : null,', to: "    path,", test: PHASEB },
+  { id: "P10", what: "a bare yes confirms when no Post it? waits", file: "src/lib/askArgus.ts",
+    find: '  if (pendingAction && YES.test(t)) return { kind: "confirm" };', to: '  if (YES.test(t)) return { kind: "confirm" };', test: PHASEB },
+  { id: "P11", what: "a request for work is answered with a help article (no how-to gate)", file: "src/lib/askArgus.ts",
+    find: '  if (!HOW_TO.test(t)) return { kind: "research" };\n', to: "", test: PHASEB },
+  { id: "P12", what: "out of credits is said as a failure, not held", file: "src/lib/askArgus.ts",
+    find: '  if (status === 402 || /out of credits/i.test(msg)) return { words: OUT_OF_CREDITS_WORDS, tone: "warn" };', to: '  if (status === 402 || /out of credits/i.test(msg)) return { words: OUT_OF_CREDITS_WORDS, tone: "bad" };', test: PHASEB },
+  { id: "P13", what: "a source's address is taken whatever its scheme", file: "src/lib/askArgus.ts",
+    find: "  const safeUrl = url && /^https?:\\/\\//.test(url) ? url : null;", to: "  const safeUrl = url;", test: PHASEB },
+  { id: "P14", what: "a chat moves into a project that does not exist", file: "src/lib/askArgus.ts",
+    find: "  if (!ok) return state;\n", to: "", test: PHASEB },
+  { id: "P15", what: "the meter ignores the ledger's role column", file: "src/lib/usagePlan.ts",
+    find: "  if (role && ROLES.some((x) => x.key === role)) return role;\n", to: "", test: PHASEB },
+  { id: "P16", what: "Automatic can be picked when the plan says no", file: "src/components/argus/team/JobRow.tsx",
+    find: '              const blocked = m.value === "automatic" && !!st.automaticLine;', to: "              const blocked = false;", test: PHASEB },
+  { id: "P17", what: "the chat page posts an action without the yes guard", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "    if (!call) return;\n", to: "", test: PHASEB },
+  { id: "P18", what: "an entry point puts the inquiry's words in the address", file: "src/components/argus/AskArgusButton.tsx",
+    find: "navigate(ASK_ARGUS_ROUTE, { state: { [CONTEXT_STATE_KEY]: ctx } })", to: "navigate(`${ASK_ARGUS_ROUTE}?about=${ctx.kind}&text=${encodeURIComponent(ctx.text || \"\")}`)", test: PHASEB },
+  { id: "P19", what: "an agent's Needs you and History list every flow", file: "src/pages/argus/ArgusAgentPage.tsx",
+    find: "const onlyMine = useCallback((tags: string[]) => isAgentFlow(tags, agent), [agent]);", to: "const onlyMine = useCallback((_tags: string[]) => true, [agent]);", test: PHASEB },
+  { id: "P20", what: "the engine's lists ignore the agent filter", file: "src/components/flows/FlowsActivity.tsx",
+    find: "(await flows.list(null)).filter((f) => !only || only(f.tags))", to: "(await flows.list(null))", test: PHASEB },
+  { id: "P21", what: "the floating button stays on top of a builder", file: "src/components/argus/ArgusChatbot.tsx",
+    find: "  if (builderOpen || onChatPage) return null;", to: "  if (onChatPage) return null;", test: PHASEB },
 ];
 
 function runTest(file) {
@@ -304,7 +348,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -341,7 +385,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

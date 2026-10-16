@@ -39,6 +39,14 @@
 // of every agent that may still hold one of its roles (the Virtual Assistant's
 // inquiry replies were SPARK's), and keeps only its own (lib/team.ts).
 //
+// Agents phase B: a role is a flow on the one engine. Each card opens its flow
+// in the one builder ("Open the steps") and carries "What I changed" (the
+// role's own changes with Undo, and a lock per setting: RoleChanges). Needs
+// you and History also read the engine: the held runs and runs of this agent's
+// flows (lib/roleCard.ts isAgentFlow), so an agent's draft waits where the
+// journeys' drafts do. ARGUS's Research role is the chat: its card opens
+// ARGUS -> Ask ARGUS.
+//
 // Data: one load on arrival (GET /me/team, the agent's roles, its products'
 // runs and settings, and the waiting items together), then each role's latest
 // change; What I know's learned voice loads on its first open. No polling
@@ -47,9 +55,9 @@
 // Back sits top left (convention_back_button_top_left) and pops one level: a
 // role's drawer closes, otherwise it goes to ARGUS → Agents → Overview. The
 // tab and the open role are in the URL, so the browser's Back does the same.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, MessageSquare, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -65,6 +73,11 @@ import { JobRow, type DoorView } from "../../components/argus/team/JobRow";
 import { JobDrawer } from "../../components/argus/team/JobDrawer";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
+import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
+import { isAgentFlow, noFlowWords, roleFlowId, roleFlowSource } from "../../lib/roleCard";
+import { ASK_ARGUS_ROUTE } from "../../lib/askArgus";
+// The one builder, for a role's steps (loaded when a card opens it).
+const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
   doorId, doorLabel, doorRefusalWords, doorRowView, doorState, doorWrite, roleDoors, ruleDoorSource, type DoorSettingFlow,
 } from "../../components/argus/team/doors";
@@ -131,6 +144,11 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const [askingBrief, setAskingBrief] = useState<string | null>(null);
   const [voice, setVoice] = useState<ArionLearnedVoice | null>(null);
   const voiceAsked = useRef(false);
+  // The role flow open in the builder ("Open the steps"), by its flow id.
+  const [stepsFlow, setStepsFlow] = useState<string | null>(null);
+  const [stepsBusy, setStepsBusy] = useState<string | null>(null);
+  // This agent's flows on the engine (Needs you, History): stable, so the lists read once.
+  const onlyMine = useCallback((tags: string[]) => isAgentFlow(tags, agent), [agent]);
 
   const fns = useRef({ arion, spark, oliver });
   fns.current = { arion, spark, oliver };
@@ -400,6 +418,26 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     }
   };
 
+  /** "Open the steps": the role's flow, named by its view, else the flow its setting owns (GET /me/flows/by-source). */
+  const openSteps = async (job: JobView) => {
+    setPageAlert(null);
+    setPageHold(null);
+    let id = roleFlowId(job);
+    if (!id) {
+      setStepsBusy(job.job_key);
+      try {
+        id = (await flowsRef.current.settingFlow(roleFlowSource(job.job_key))).flow?.flow_id || null;
+      } catch (err) {
+        setPageAlert(`We couldn't open its steps just now. ${apiErrorMessage(err)}`);
+        return;
+      } finally {
+        setStepsBusy(null);
+      }
+    }
+    if (id) setStepsFlow(id);
+    else setPageHold(`${job.display_name}: ${noFlowWords(job)}`);
+  };
+
   // The display name is the product's name (scope §2.1), whatever an un-renamed server still calls the row.
   const name = AGENT_NAME[agent];
   const line = agentLine(agent, employee);
@@ -447,6 +485,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         nextRun={nextRunWords(job)}
         changed={ch === false ? "we couldn't read it just now." : ch ? ch.words : null}
         held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}
+        onOpenSteps={job.state === "live" && job.setting_home === "team" && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
+        showChanges={job.state === "live"}
       />
     );
   };
@@ -537,6 +577,18 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <h2 className="mb-2 text-sm font-bold text-slate-900">Roles</h2>
           <div className="grid gap-3 lg:grid-cols-2">
             {cards.map((c) => {
+              if (c.soon && c.key === "argus.research") {
+                // Research is the chat (scope 2.6): its card opens it, it is never "coming soon".
+                return (
+                  <div key={c.key} className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-role-card={c.key}>
+                    <span className="text-[15px] font-bold text-slate-900">{c.name}</span>
+                    <p className="mt-0.5 text-xs text-slate-600">{c.line}</p>
+                    <Link to={ASK_ARGUS_ROUTE} className="mt-2 inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50" data-open-chat>
+                      <MessageSquare className="h-3 w-3" />Ask ARGUS
+                    </Link>
+                  </div>
+                );
+              }
               if (c.soon) {
                 return (
                   <div key={c.key} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200" data-role-soon={c.key}>
@@ -664,6 +716,12 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       )}
 
       {!loading && tab === "needs-you" && (
+        <FlowsNeedsYou
+          only={onlyMine}
+          words={{ title: `From ${name}'s steps`, empty: `Nothing from ${name}'s steps needs you right now.` }}
+        />
+      )}
+      {!loading && tab === "needs-you" && (
         <NeedsYouList
           rows={myRows}
           failures={needs.failures}
@@ -689,6 +747,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
               <button type="button" onClick={() => void loadRuns()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button>
             </div>
           )}
+          <FlowsHistory only={onlyMine} words={{ title: `${name}'s steps`, empty: `${name}'s steps haven't run yet.` }} />
           <AgentRunHistoryPanel
             runs={runsPayload}
             loading={runs === null}
@@ -735,6 +794,12 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           doors={doorsFor(openJobView)}
           loadChanges={team.changes}
         />
+      )}
+
+      {stepsFlow && (
+        <Suspense fallback={null}>
+          <FlowBuilderModal open flowId={stepsFlow} eyebrow={`ARGUS · ${name}`} product="argus" noun="workflow" onClose={() => setStepsFlow(null)} />
+        </Suspense>
       )}
 
       {askingBrief && (
