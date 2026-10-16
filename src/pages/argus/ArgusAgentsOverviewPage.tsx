@@ -31,6 +31,7 @@ import { productColor } from "../../config/productTheme";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { briefEssentials } from "../../lib/businessProfileForm";
 import { USAGE_PLAN_ROUTE, agentSwitchOn, daysThisMonth, usageByAgent, type UsageByAction } from "../../lib/usagePlan";
+import { CHAT_ROLE_KEY } from "../../lib/askArgus";
 import type { AgentRunRow, AgentRunsPayload } from "../../components/agents/types";
 import {
   AGENT_FEATURE_KEY, AGENT_KEYS, AGENT_NAME, AGENT_SOURCES, RUNS_PATHS, YOUR_BUSINESS_ROUTE, agentLine,
@@ -206,7 +207,7 @@ export function ArgusAgentsOverviewPage() {
                         key={c.key}
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${c.soon ? "bg-slate-50 text-slate-500 ring-slate-200" : isOn ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-white text-slate-600 ring-slate-300"}`}
                       >
-                        {c.name}: {c.soon ? "coming soon" : isOn ? "on" : "off"}
+                        {c.name}: {c.key === CHAT_ROLE_KEY ? "in Ask ARGUS" : c.soon ? "coming soon" : isOn ? "on" : "off"}
                       </li>
                     );
                   })}

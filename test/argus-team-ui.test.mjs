@@ -289,7 +289,8 @@ test("the Overview: every agent, bought or not, its roles on or off, this week's
   assert.match(overview, /\{AGENT_KEYS\.map\(\(a\) => \{/);
   assert.match(overview, /const sw = agentSwitchOn\(a, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a\]\] \|\| null, payload\?\.products \|\| null, row\?\.on_team\?\.yes \?\? null\);/);
   assert.match(overview, /const cards = roleCards\(a, jobs\.filter\(\(j\) => agentOfJobView\(j\) === a\)\);/);
-  assert.match(overview, /\{c\.name\}: \{c\.soon \? "coming soon" : isOn \? "on" : "off"\}/);
+  // Agents phase B: ARGUS's Research role is the chat, said as such, never "coming soon".
+  assert.match(overview, /\{c\.name\}: \{c\.key === CHAT_ROLE_KEY \? "in Ask ARGUS" : c\.soon \? "coming soon" : isOn \? "on" : "off"\}/);
   assert.match(overview, /nothing ran this week/);
   assert.match(overview, /credits this month/);
   assert.match(overview, /to=\{agentRoute\(a\)\}/);

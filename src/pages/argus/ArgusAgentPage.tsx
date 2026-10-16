@@ -75,7 +75,7 @@ import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import { isAgentFlow, noFlowWords, roleFlowId, roleFlowSource } from "../../lib/roleCard";
-import { ASK_ARGUS_ROUTE } from "../../lib/askArgus";
+import { ASK_ARGUS_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
 // The one builder, for a role's steps (loaded when a card opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -577,7 +577,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <h2 className="mb-2 text-sm font-bold text-slate-900">Roles</h2>
           <div className="grid gap-3 lg:grid-cols-2">
             {cards.map((c) => {
-              if (c.soon && c.key === "argus.research") {
+              if (c.soon && c.key === CHAT_ROLE_KEY) {
                 // Research is the chat (scope 2.6): its card opens it, it is never "coming soon".
                 return (
                   <div key={c.key} className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-role-card={c.key}>

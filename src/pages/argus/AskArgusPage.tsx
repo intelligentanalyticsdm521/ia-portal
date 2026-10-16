@@ -241,6 +241,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
         {m.cta && <div className="mt-2"><Link to={m.cta.to} className="inline-flex items-center gap-1 text-xs font-semibold underline"><ExternalLink className="h-3 w-3" />{m.cta.label}</Link></div>}
         {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
         {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline">Open the ticket form</button></div>}
+        {m.note && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
         {(m.by || m.credits) && (
           <div className="mt-1.5 text-[10px] text-slate-500">{[m.by, creditsWords(m.credits)].filter(Boolean).join(" · ")}</div>
         )}
@@ -363,7 +364,7 @@ export function AskArgusPage() {
       else if (answer.held) say(chatId, { text: answer.held, tone: "warn" });
       else {
         say(chatId, {
-          text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits,
+          text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits, note: answer.note,
           action: answer.action ? { ...answer.action, state: answer.action.done ? "done" : "asking" } : undefined,
         });
       }

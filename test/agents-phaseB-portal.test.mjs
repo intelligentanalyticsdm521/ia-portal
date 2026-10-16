@@ -171,7 +171,22 @@ test("the answer with its sources; a source is a web page, a page of yours, or a
   ]);
   assert.deepEqual(a.links, [{ label: "The draft post", to: "/app/services/my_brand_calendar" }]);
   assert.equal(normalizeAnswer({}), null);
+  assert.equal(normalizeAnswer({ answer: "a", web: { enabled: false, reason: "Web search is not switched on yet." } }).note, "Web search is not switched on yet.");
   assert.equal(normalizeAnswer({ held: true, message: "Out of credits. Add credits under Settings -> Usage plan." }).held, "Out of credits. Add credits under Settings -> Usage plan.");
+});
+
+test("LUMEN's Research answer, as services/argus/research.js sends it: labels, kinds, the web note, ARGUS's Research", () => {
+  const a = normalizeAnswer({ data: {
+    answer: "You published 4 posts this month [1]. Gutter guards run about $7 a foot [2].",
+    sources: [{ id: 1, kind: "business", label: "Your posts (ARION)", tool: "read_posts", step_key: "arion.ask_web_writer" }, { id: 2, kind: "web", label: "Home guide", url: "https://example.com/g" }, { id: 3, kind: "platform", label: "What your workflows can do" }],
+    tier: "model", tools: ["read_posts", "web_search"], web: { used: true, provider: "brave", note: null }, credits: 4, project_id: null,
+  } });
+  assert.deepEqual(a.sources.map((s) => [s.title, s.kind]), [["Your posts (ARION)", "yours"], ["Home guide", "web"], ["What your workflows can do", "yours"]], "numbered as cited");
+  assert.equal(a.by, "ARGUS, Research");
+  assert.equal(a.credits, 4);
+  assert.equal(normalizeAnswer({ data: { answer: "x", tier: "own", web: { used: false, note: "Web search is not switched on yet, so this answer uses your business's own data only." } } }).note, "Web search is not switched on yet, so this answer uses your business's own data only.");
+  assert.deepEqual(researchFailure(new Error('SPARK API 403: {"error":{"code":"agent_not_switched_on","message":"ARGUS is not switched on for this business.","status":403}}')), { words: "ARGUS is not switched on for this business.", tone: "warn" });
+  assert.deepEqual(researchFailure(new Error('SPARK API 402: {"error":{"code":"out_of_credits","message":"Out of credits. Add credits under Settings -> Usage plan.","status":402}}')), { words: OUT_OF_CREDITS_WORDS, tone: "warn" });
 });
 
 test("out of credits and a plan that can't be confirmed are held, in the warn tone; a fault never shows its body", () => {
@@ -181,6 +196,7 @@ test("out of credits and a plan that can't be confirmed are held, in the warn to
   assert.equal(f.tone, "bad");
   assert.doesNotMatch(f.words, /TypeError|research\.js/);
   assert.equal(researchFailure(new Error("SPARK API 404: Not Found")).tone, "warn");
+  assert.deepEqual(researchFailure({ type: "tier_gate", needs: "ARGUS Pro", message: undefined }), { words: "Research needs ARGUS Pro.", tone: "warn" }, "the SPARK client's plan refusal");
 });
 
 test("a question carries its project's instructions and pins, the thing the chat is about, and the last turns", () => {
@@ -358,6 +374,11 @@ test("an entry point carries its thing in the router's state, never in the addre
   assert.match(read("src/pages/myBrand/SocialCalendarPage.tsx"), /<AskArgusButton context=\{\{ kind: "post", id: post\.id,/);
   assert.match(read("src/components/insights/DeepReportView.tsx"), /<AskArgusButton context=\{\{ kind: "report", id: report\.id,/);
   assert.match(read("src/arion/pages/website/WebsiteInquiries.tsx"), /<AskArgusButton context=\{\{ kind: 'inquiry', id: r\.id,/);
+});
+
+test("ARGUS's Research role is the chat: its card opens Ask ARGUS, the Overview says so", () => {
+  assert.match(agentPage, /if \(c\.soon && c\.key === CHAT_ROLE_KEY\) \{[\s\S]*?<Link to=\{ASK_ARGUS_ROUTE\}/);
+  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in Ask ARGUS"/);
 });
 
 test("the floating button opens the chat; its old panel is gone", () => {

@@ -41,6 +41,9 @@ export const RESEARCH_PATH = "/api/v1/argus/research";
 /** LUMEN: a support ticket to the platform's team (the old floating chat's form). */
 export const TICKETS_PATH = "/api/v1/argus/tickets";
 
+/** ARGUS's Research role (scope 2.1): it is this chat, never a card with a switch. */
+export const CHAT_ROLE_KEY = "argus.research";
+
 export const ASK_ARGUS_TITLE = "Ask ARGUS";
 export const ASK_ARGUS_INTRO =
   "One chat for your whole business. Ask about your own numbers, posts, customers and reports, or the web. ARGUS picks the agent that does the work, and nothing is posted or sent until you say yes.";
@@ -105,6 +108,8 @@ export interface ChatMessage {
   tone?: "warn" | "bad";
   /** The agent and role that answered, in words ("ARION, Social Media"). */
   by?: string | null;
+  /** A plain note beside the answer ("Web search is not switched on yet, so this answer uses your business's own data only."). */
+  note?: string | null;
   credits?: number | null;
   help?: HelpOffer;
   alsoTry?: HelpOffer[];
@@ -460,6 +465,8 @@ export interface ResearchAnswer {
   credits: number | null;
   /** Held: out of credits, or the plan could not be confirmed (nothing was spent). The sentence. */
   held: string | null;
+  /** The server's note beside the answer (web search off, a source it could not read). */
+  note: string | null;
 }
 
 function toSource(raw: unknown): Source | null {
@@ -470,15 +477,15 @@ function toSource(raw: unknown): Source | null {
   const route = str(o.route) || str(o.to);
   const safeUrl = url && /^https?:\/\//.test(url) ? url : null;
   const safeRoute = route && route.startsWith("/") ? route : null;
-  if (!safeUrl && !safeRoute) {
-    const title = str(o.title) || str(o.name);
-    return title ? { title, url: null, route: null, kind: "yours" } : null;
-  }
+  // LUMEN names a source by its label (services/argus/research.js: "Your posts (ARION)").
+  const named = str(o.title) || str(o.label) || str(o.name);
+  if (!safeUrl && !safeRoute) return named ? { title: named, url: null, route: null, kind: "yours" } : null;
   const kindRaw = String(o.kind || o.type || "").toLowerCase();
+  const ours = ["data", "yours", "business", "platform"].includes(kindRaw);
   return {
-    title: str(o.title) || str(o.name) || safeUrl || safeRoute || "Source",
+    title: named || safeUrl || safeRoute || "Source",
     url: safeUrl, route: safeRoute,
-    kind: kindRaw === "web" || (!!safeUrl && kindRaw !== "data" && kindRaw !== "yours" && kindRaw !== "business") ? "web" : "yours",
+    kind: kindRaw === "web" || (!!safeUrl && !ours) ? "web" : "yours",
   };
 }
 
@@ -522,8 +529,9 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   const action = toAction(o.proposed_action ?? o.action ?? actions[0] ?? null);
   const meter = o.meter && typeof o.meter === "object" ? (o.meter as Record<string, unknown>) : null;
   const credits = Number(o.credits ?? o.credits_used ?? meter?.credits);
-  const agent = str(o.agent) || str(o.agent_name) || str(o.agent_key);
-  const role = str(o.role_name) || str(o.role) || str(o.role_key);
+  // Research's own answer (it carries its routing tier) is ARGUS's Research role when it names no other.
+  const agent = str(o.agent) || str(o.agent_name) || str(o.agent_key) || (o.tier ? "ARGUS" : null);
+  const role = str(o.role_name) || str(o.role) || str(o.role_key) || (o.tier && !str(o.agent) ? "Research" : null);
   return {
     text: text || "",
     sources: (Array.isArray(o.sources) ? o.sources : []).map(toSource).filter((s): s is Source => !!s),
@@ -532,6 +540,7 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
     by: agent ? (role ? `${agent}, ${role}` : agent) : null,
     credits: Number.isFinite(credits) && credits > 0 ? credits : null,
     held: heldWords,
+    note: str(o.note) || str(o.notice) || (o.web && typeof o.web === "object" ? str((o.web as Record<string, unknown>).note) || str((o.web as Record<string, unknown>).message) || str((o.web as Record<string, unknown>).reason) : null),
   };
 }
 
@@ -546,7 +555,12 @@ export const NO_ANSWER_WORDS = "ARGUS didn't send an answer. Nothing was spent. 
  * did not work, said in rose. Never the raw body.
  */
 export function researchFailure(err: unknown): { words: string; tone: "warn" | "bad" } {
-  const e = (err && typeof err === "object" ? err : {}) as { status?: unknown; message?: unknown };
+  const e = (err && typeof err === "object" ? err : {}) as { status?: unknown; message?: unknown; type?: unknown; needs?: unknown };
+  // The SPARK client turns a plan refusal into { type: "tier_gate", needs, message } (lib/planRefusal.ts).
+  if (e.type === "tier_gate") {
+    const words = str(e.message) || (str(e.needs) ? `Research needs ${str(e.needs)}.` : "Research isn't part of your plan yet.");
+    return { words, tone: "warn" };
+  }
   const msg = typeof e.message === "string" ? e.message : "";
   const statusMatch = /^(?:SPARK|LUMEN) API (\d{3}):/.exec(msg);
   const status = typeof e.status === "number" ? e.status : statusMatch ? Number(statusMatch[1]) : null;
