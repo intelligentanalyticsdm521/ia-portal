@@ -91,6 +91,7 @@ import {
   getSeoPluginAudit as portalGetSeoPluginAudit,
   recheckSeoAudit as portalRecheckSeoAudit,
   getSeoOpportunities as portalGetSeoOpportunities,
+  getAgencyIdentity as portalGetAgencyIdentity,
   getSeoAiSearch as portalGetSeoAiSearch,
   addSeoCompetitor as portalAddSeoCompetitor,
   getSeoCompetitors as portalGetSeoCompetitors,
@@ -431,6 +432,12 @@ export function useArionContext() {
       async getSeoOpportunities(siteId: string, days?: number) {
         const b = await base();
         return portalGetSeoOpportunities({ ...b, siteId, days });
+      },
+
+      /** The agency serving this business: its name for the words a client reads. */
+      async getAgencyIdentity() {
+        const b = await base();
+        return portalGetAgencyIdentity(b);
       },
 
       async getSeoAiSearch(siteId: string, range?: string) {

@@ -1341,6 +1341,17 @@ export async function getAgencySeoDataCost(p: { baseUrl: string; bearerToken: st
   return requestJson<SeoDataCostResponse>({ ...p, path: `/arion/agency/seo-data-cost${q}` });
 }
 
+// ── The agency that serves this business (arion-api routes/arion/agencyIdentity.js) ──
+// Its name, phone, website and logo from the one business identity chain, for the
+// words a client reads ("Talk to <agency>"). Nothing is hardcoded for any agency:
+// `name` is null when the agency has no recorded name, and the words fall back
+// to "your service provider".
+export type AgencyIdentityResponse = { agencyTenantId: string | null; name: string | null; phone: string | null; website: string | null; logoUrl: string | null };
+
+export async function getAgencyIdentity(p: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<AgencyIdentityResponse>({ ...p, path: '/arion/agency/identity' });
+}
+
 export interface SeoMarketMonitorMove {
   keywordId: string;
   keyword: string;

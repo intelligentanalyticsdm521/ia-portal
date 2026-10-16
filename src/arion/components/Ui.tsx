@@ -279,6 +279,25 @@ export function SidebarCard({ label, value, valueClass }: { label: string; value
 }
 
 /* ── ConsultingUpsell ── */
+
+/** The words on the card's button and the dialog's title: the agency's own name, never a hardcoded one. PURE. */
+export function talkToWords(agencyName: string | null | undefined): string {
+  const n = String(agencyName || '').trim();
+  return n ? `Talk to ${n}` : 'Talk to your service provider';
+}
+
+// The agency's name is read once per page load (the business identity chain,
+// arion-api GET /arion/agency/identity) and shared by every card on the page.
+let agencyNamePromise: Promise<string | null> | null = null;
+function agencyNameOnce(read: () => Promise<{ name: string | null } | null>): Promise<string | null> {
+  if (!agencyNamePromise) {
+    agencyNamePromise = read().then((r) => (r && typeof r.name === 'string' && r.name.trim() ? r.name.trim() : null)).catch(() => null);
+  }
+  return agencyNamePromise;
+}
+/** Test seam: forget the read, so the next card asks again. */
+export function resetAgencyNameForTests() { agencyNamePromise = null; }
+
 export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }: {
   headline: string; subtext: string; serviceType: string; triggerPage: string;
 }) {
@@ -286,6 +305,13 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
   const [sent, setSent] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [desc, setDesc] = React.useState('');
+  const [agencyName, setAgencyName] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    agencyNameOnce(() => arionApi.getAgencyIdentity()).then((n) => { if (alive) setAgencyName(n); });
+    return () => { alive = false; };
+  }, [arionApi]);
+  const talkTo = talkToWords(agencyName);
 
   const submit = async () => {
     if (!selectedSite) return;
@@ -303,11 +329,11 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
         <div className="upsell-s">{subtext}</div>
       </div>
       {sent ? <span style={{ color: '#27AE60', fontSize: 11, whiteSpace: 'nowrap' }}>Request sent &#10003;</span> :
-        <button className="upsell-btn" onClick={() => setOpen(true)}>Talk to IA &rarr;</button>}
+        <button className="upsell-btn" onClick={() => setOpen(true)}>{talkTo} &rarr;</button>}
       {open && (
         <div className="modal-overlay" onClick={() => setOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Talk to Intelligent Analytics</h3>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>{talkTo}</h3>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '8px 0' }}>Service: <strong>{serviceType}</strong></p>
             <textarea placeholder="Describe what you need..." value={desc} onChange={e => setDesc(e.target.value)} rows={4} style={{ width: '100%', marginBottom: 12, padding: 8, borderRadius: 6, border: '1px solid #ddd', fontSize: 12 }} />
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
