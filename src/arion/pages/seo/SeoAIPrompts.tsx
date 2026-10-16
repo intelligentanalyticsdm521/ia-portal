@@ -149,7 +149,7 @@ export function SeoAIPrompts() {
     return (
       <Card>
         <h2 style={{ marginTop: 0 }}>AI Search Prompts</h2>
-        <EmptyPanel message="No SE Ranking project linked yet. Onboarding hasn't completed or needs to be re-run for this site." />
+        <EmptyPanel message="AI search tracking is not set up for this website yet. It is set up when onboarding finishes; if onboarding is done, it needs to be run again for this website." />
       </Card>
     );
   }

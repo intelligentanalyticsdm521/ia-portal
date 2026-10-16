@@ -2426,7 +2426,7 @@ function ArionSeoKeywordPicker({ siteId, tenantId, seoAddonTier }: {
 
       {!loading && !loadError && projectId == null && (
         <div className="mt-2 rounded-md bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] text-amber-900">
-          No SE Ranking project linked to this site yet. It's created during ARION provisioning — once it's live, keywords appear here.
+          Rank tracking is not set up for this website yet. It is set up when the website is built; once it is, the keywords appear here.
         </div>
       )}
 
