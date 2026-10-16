@@ -33,6 +33,11 @@ import { SeoOpportunitiesPanel } from './SeoOpportunities';
 
 type Tab = 'suggestions' | 'related' | 'longtail' | 'questions';
 
+/** A count, or a dash when the keyword data has none (never 0). */
+const fmtCount = (n: number | null | undefined) => (typeof n === 'number' ? n.toLocaleString() : '—');
+/** A price per click, or a dash. */
+const fmtCpc = (n: number | null | undefined) => (typeof n === 'number' ? `$${n.toFixed(2)}` : '—');
+
 export function SeoKeywords() {
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const [refreshKey, setRefreshKey] = React.useState(0);
@@ -242,6 +247,8 @@ export function SeoKeywords() {
   }
 
   const researchData = research?.data;
+  // Our keyword data labels its difficulty ours; the earlier source's number is shown as it was.
+  const difficultyLabel = researchData?.difficultyLabel || 'Difficulty';
   const meta = research?.meta;
   const activeRows: SeoKeywordResearchRow[] = researchData
     ? (researchData[activeTab] as SeoKeywordResearchRow[])
@@ -345,9 +352,15 @@ export function SeoKeywords() {
             {researchData.overview && (
               <div style={{ padding: '0.75rem', background: '#f9fafb', borderRadius: 6, marginBottom: '0.75rem', fontSize: '0.875rem' }}>
                 <strong>{researchData.overview.keyword}</strong> · Volume:{' '}
-                <strong>{researchData.overview.volume.toLocaleString()}</strong> · Difficulty:{' '}
-                <strong>{researchData.overview.difficulty}</strong> · CPC: <strong>${researchData.overview.cpc.toFixed(2)}</strong>
+                <strong>{fmtCount(researchData.overview.volume)}</strong> · {difficultyLabel}:{' '}
+                <strong>{researchData.overview.difficulty ?? '—'}</strong> · CPC: <strong>{fmtCpc(researchData.overview.cpc)}</strong>
               </div>
+            )}
+            {researchData.difficultyFormula?.words && (
+              <details style={{ marginBottom: '0.75rem', fontSize: '0.75rem', color: '#6b7280' }}>
+                <summary style={{ cursor: 'pointer' }}>How we score difficulty</summary>
+                <p style={{ margin: '0.25rem 0 0' }}>{researchData.difficultyFormula.words}{researchData.fetchedOn ? ` Keyword data from ${new Date(`${researchData.fetchedOn}T12:00:00Z`).toLocaleDateString()}.` : ''}</p>
+              </details>
             )}
 
             {/* Results table */}
@@ -361,7 +374,7 @@ export function SeoKeywords() {
                       <th style={th}> </th>
                       <th style={{ ...th, textAlign: 'left' }}>Keyword</th>
                       <th style={th}>Volume / mo</th>
-                      <th style={th}>Difficulty</th>
+                      <th style={th}>{difficultyLabel}</th>
                       <th style={th}>CPC</th>
                     </tr>
                   </thead>
@@ -389,9 +402,9 @@ export function SeoKeywords() {
                             )}
                           </td>
                           <td style={td}>{row.keyword}</td>
-                          <td style={{ ...td, textAlign: 'right' }}>{row.volume.toLocaleString()}</td>
-                          <td style={{ ...td, textAlign: 'right' }}>{row.difficulty}</td>
-                          <td style={{ ...td, textAlign: 'right' }}>${row.cpc.toFixed(2)}</td>
+                          <td style={{ ...td, textAlign: 'right' }}>{fmtCount(row.volume)}</td>
+                          <td style={{ ...td, textAlign: 'right' }}>{row.difficulty ?? '—'}</td>
+                          <td style={{ ...td, textAlign: 'right' }}>{fmtCpc(row.cpc)}</td>
                         </tr>
                       );
                     })}
@@ -446,6 +459,9 @@ export function SeoKeywords() {
             about this phrase, and the searches with it the site already
             shows up for on Google. One failing never blanks the other. */}
         {research?.dataError && <ErrorBanner message={research.dataError} />}
+        {research?.dataNote && !research?.data && (
+          <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.5rem 0' }}>{research.dataNote}</p>
+        )}
         {research && <SeoKeywordResearchFree free={research.free} phrase={research.free?.bing?.phrase || research.data?.seed || seed.trim()} />}
       </Card>
 

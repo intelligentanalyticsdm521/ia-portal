@@ -435,7 +435,7 @@ export function SeoOverview() {
               <SeoStatCard label="Top Competitor" value={(topComp as any).domain ?? '—'} sub={`${LINK_STRENGTH_LABEL} ${linkStrengthOf(topComp) ?? '—'}`} accent="#0C4A60" />
             )}
           </div>
-          <CompetitorsMiniTable competitors={competitors as any[]} />
+          <CompetitorsMiniTable competitors={competitors as any[]} ours={typeof comp?.ourLinkStrength === 'number' ? comp.ourLinkStrength : null} />
         </div>
       </WidgetContainer>
 
@@ -785,7 +785,7 @@ function IssuesBarChart({ errors, warnings, notices }: { errors: number; warning
   );
 }
 
-function CompetitorsMiniTable({ competitors }: { competitors: any[] }) {
+function CompetitorsMiniTable({ competitors, ours = null }: { competitors: any[]; ours?: number | null }) {
   if (competitors.length === 0) {
     return <div style={{ background: '#F8FAFC', borderRadius: 8, padding: 16, textAlign: 'center', color: '#94A3B8', fontSize: 12 }}>No competitors tracked.</div>;
   }
@@ -799,6 +799,10 @@ function CompetitorsMiniTable({ competitors }: { competitors: any[] }) {
           </tr>
         </thead>
         <tbody>
+          <tr style={{ borderBottom: '1px solid #f5f5f5', fontWeight: 600 }}>
+            <td style={{ padding: '5px 2px' }}>Your website</td>
+            <td style={{ textAlign: 'right', padding: '5px 2px' }}>{ours ?? '—'}</td>
+          </tr>
           {competitors.map((c, i) => (
             <tr key={i} style={{ borderBottom: '1px solid #f5f5f5' }}>
               <td style={{ padding: '5px 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>{c.domain ?? '—'}</td>

@@ -917,14 +917,17 @@ export interface SeoAuditResponse {
     total: number;
     buckets: { '1xx': number; '2xx': number; '3xx': number; '4xx': number; '5xx': number };
   } | null;
+  /** The site's own links from our link checks (arion-api lib/seoLinks/read.js readAuditDomain); null hides the card. */
   domain?: {
-    domainName: string | null;
-    domainTrust: number | null;
+    linkStrength?: number | null;
+    linkStrengthLabel?: string;
     referringDomains: number | null;
     backlinks: number | null;
-    pagesInGoogle: number | null;
-    expirationDate: string | null;
-    lastUpdated: string | null;
+    checkedOn?: string | null;
+    source?: 'bing' | 'feed' | null;
+    domainTrust?: null;
+    pagesInGoogle?: number | null;
+    expirationDate?: string | null;
   } | null;
   coreWebVitals?: {
     realWorld: { lcp: number | null; inp: number | null; cls: number | null; fcp: number | null };
@@ -1037,6 +1040,8 @@ export interface SeoCompetitorsResponse {
   shareOfTop10?: { you: number | null; yourTop10: number; places: number; competitors: Array<{ domain: string; share: number | null; top10: number | null }> };
   ourLinkStrength?: number | null;
   linkStrengthLabel?: string;
+  /** Our link strength formula, in the words the Competitors explainer prints (arion-api lib/seoLinks/strength.js). */
+  linkStrengthFormula?: { version: string; words: string } | null;
   /** 'ours' when answered from our own rank tables; absent when the old rank tracker answered. */
   dataSource?: 'ours';
 }
@@ -2580,10 +2585,12 @@ export async function setPluginAutoUpdateConfig(p: { baseUrl: string; bearerToke
 
 export interface SeoKeywordResearchRow {
   keyword: string;
-  volume: number;
-  difficulty: number;
-  cpc: number;
-  competition: number;
+  /** null when the keyword data has no figure (shown as a dash, never 0). */
+  volume: number | null;
+  /** Our difficulty (0 to 100, labelled ours) from our keyword data; null = a dash. */
+  difficulty: number | null;
+  cpc: number | null;
+  competition: number | null;
 }
 
 /** Bing's keyword tool for the typed phrase (arion-api lib/seoOwn/keywordResearchFree.js). */
@@ -2605,6 +2612,10 @@ export interface SeoKeywordResearchFree {
 export interface SeoKeywordResearchResponse {
   /** Set when the paid source failed; `free` still answers. */
   dataError?: string | null;
+  /** 'ours' = our keyword data (cached 30 days); 'earlier' = the earlier source while both run side by side. */
+  dataSource?: 'ours' | 'earlier' | null;
+  /** A plain line when our keyword data could not be bought (switched off, the cap, the account not set up). */
+  dataNote?: string | null;
   free?: SeoKeywordResearchFree;
   data: {
     seed: string;
@@ -2613,6 +2624,10 @@ export interface SeoKeywordResearchResponse {
     related: SeoKeywordResearchRow[];
     longtail: SeoKeywordResearchRow[];
     questions: SeoKeywordResearchRow[];
+    difficultyLabel?: string;
+    difficultyFormula?: { version: string; words: string } | null;
+    fetchedOn?: string | null;
+    dataSource?: 'ours';
   } | null;
   meta: { tier: string; cap: number; used: number; remaining: number };
 }

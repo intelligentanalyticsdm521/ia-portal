@@ -88,10 +88,11 @@ export function SeoCompetitors() {
   const LADDER_LIMITS: Record<string, number> = { starter: 1, essentials: 3, growth: 5, authority: 10 };
   const sentLimit = (compData as any)?.competitorLimit;
   const maxCompetitors = typeof sentLimit === 'number' ? sentLimit : (LADDER_LIMITS[tier] ?? 0);
-  // No score of ours exists for the site yet (our link strength ships with the
-  // backlink checks), and no vendor's score is shown for it. The card shows
-  // what we hold: the sites linking here on the latest stored link check.
-  const ourDomainTrust: number | null = null;
+  // Our link strength for the site itself (arion-api lib/seoLinks: the link
+  // checks), a dash until a check reads it; no vendor's score is shown for it.
+  const sentOurs = (compData as any)?.ourLinkStrength ?? s?.snapshot?.ourLinkStrength ?? null;
+  const ourDomainTrust: number | null = typeof sentOurs === 'number' ? sentOurs : null;
+  const strengthWords: string | null = ((compData as any)?.linkStrengthFormula?.words as string | undefined) ?? null;
   const ownLinks = s?.snapshot?.ownLinks as { checkedOn: string; referringDomains: number; newDomains: number; lostDomains: number } | null | undefined;
   const ownLinksError = s?.snapshot?.ownLinksError as string | undefined;
   const ourVisibility = s?.snapshot?.searchVisibility ?? null;
@@ -209,6 +210,12 @@ export function SeoCompetitors() {
             <button onClick={() => setActiveTab('trust-analysis')} style={{ fontSize: 11, fontWeight: 600, background: 'transparent', color: '#2D9CDB', border: 'none', cursor: 'pointer' }}>See Full Analysis →</button>
           }>
             <DomainTrustLeaderboard competitors={sortedByDT} ourTrust={ourDomainTrust} ourDomain={selectedSite.primaryDomain || 'Your site'} />
+            {strengthWords && (
+              <details style={{ marginTop: 10, fontSize: 11, color: '#5A7A8A', lineHeight: 1.6 }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 600 }}>How we score link strength</summary>
+                <p style={{ margin: '6px 0 0' }}>{strengthWords}</p>
+              </details>
+            )}
           </WidgetContainer>
         </div>
       )}

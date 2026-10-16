@@ -220,16 +220,14 @@ export function SeoSiteAudit() {
         </WidgetContainer>
       </div>
 
-      {/* Domain Metrics */}
-      <div style={{ marginTop: 22 }}>
-        <WidgetContainer title="Domain Metrics" subtitle="Domain-level authority and backlink signals" action={null}>
-          {a.domain ? (
+      {/* Link strength (ours): from our link checks; hidden until the first one */}
+      {a.domain ? (
+        <div style={{ marginTop: 22 }}>
+          <WidgetContainer title={a.domain.linkStrengthLabel || 'Link strength (ours)'} subtitle="How strongly other websites link to yours, from our latest link check" action={null}>
             <DomainMetricsWidget data={a.domain} />
-          ) : (
-            <AwaitingData message="The site audit reads your own pages, not the links pointing at them. The sites linking to your website are counted on SEO > Competitors after each link check." />
-          )}
-        </WidgetContainer>
-      </div>
+          </WidgetContainer>
+        </div>
+      ) : null}
 
       {/* Page Distribution */}
       <div style={{ marginTop: 22 }}>
@@ -770,15 +768,18 @@ function CoreWebVitalsWidget({ data }: { data: NonNullable<SeoAuditResponse['cor
   );
 }
 
-// No other company's trust score is shown (scope SEO section 3, "Copy"); link
-// strength (ours) is on SEO > Competitors.
+// Our link strength and the site's own link counts from our latest link check
+// (scope SEO sections 3 and 5.6). No other company's trust score is shown; the
+// formula is printed on SEO > Competitors. The card is hidden until a check.
 function DomainMetricsWidget({ data }: { data: NonNullable<SeoAuditResponse['domain']> }) {
+  const checked = data.checkedOn ? new Date(`${data.checkedOn}T12:00:00Z`).toLocaleDateString() : null;
+  const from = data.source === 'bing' ? 'Bing Webmaster Tools' : 'our link check';
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-      <DomainMetricCell label="Backlinks" value={data.backlinks != null ? data.backlinks.toLocaleString() : '—'} sub="total inbound" color="#1D9E75" />
-      <DomainMetricCell label="Referring Domains" value={data.referringDomains ?? '—'} sub="unique sources" color="#EF6C33" />
-      <DomainMetricCell label="Indexed Pages" value={data.pagesInGoogle ?? '—'} sub="in Google" color="#7B61FF" />
-      <DomainMetricCell label="Domain Expires" value={data.expirationDate ? new Date(data.expirationDate).toLocaleDateString() : '—'} sub="renewal date" color="#5A7A8A" />
+      <DomainMetricCell label="Link strength (ours)" value={data.linkStrength ?? '—'} sub="0 to 100, our formula" color="#2D9CDB" />
+      <DomainMetricCell label="Websites linking to you" value={data.referringDomains != null ? data.referringDomains.toLocaleString() : '—'} sub="linking websites" color="#EF6C33" />
+      <DomainMetricCell label="Links" value={data.backlinks != null ? data.backlinks.toLocaleString() : '—'} sub="links to your website" color="#1D9E75" />
+      <DomainMetricCell label="Checked" value={checked ?? '—'} sub={`from ${from}`} color="#5A7A8A" />
     </div>
   );
 }
