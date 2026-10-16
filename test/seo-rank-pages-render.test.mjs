@@ -335,3 +335,16 @@ describe("CO: Competitors on our readings", () => {
     unmount();
   });
 });
+
+describe("LS: the old vendor score is read nowhere on the SEO pages", () => {
+  test("Competitors and the Overview's competitor widget read our link strength only (source pin)", () => {
+    for (const f of ["src/arion/pages/seo/SeoCompetitors.tsx", "src/arion/pages/seo/SeoOverview.tsx"]) {
+      const src = fs.readFileSync(new URL(f, ROOT), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+      assert.doesNotMatch(src, /\.domainTrust\b/, `${f} reads the old vendor score`);
+      assert.doesNotMatch(src, /Domain Trust/, `${f} prints "Domain Trust"`);
+      assert.match(src, /linkStrengthOf\(/, `${f} reads our link strength`);
+    }
+    const util = fs.readFileSync(new URL("src/arion/utils/linkStrength.ts", ROOT), "utf8");
+    assert.match(util, /typeof c\?\.linkStrength === 'number' \? c\.linkStrength : null/);
+  });
+});

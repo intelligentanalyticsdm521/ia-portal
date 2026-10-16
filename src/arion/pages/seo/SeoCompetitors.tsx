@@ -27,13 +27,10 @@ import type { SeoCompetitorContentGapRow } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { linkStrengthOf, LINK_STRENGTH_LABEL, LINK_STRENGTH_PENDING } from '../../utils/linkStrength';
 
 type ModalTab = 'added' | 'trust-analysis' | 'content-gap' | 'share-of-voice' | 'add';
 
-/** Our link strength for a competitor, or null (a dash) until the link checks fill it. Never a vendor's score. */
-export const linkStrengthOf = (c: any): number | null => (typeof c?.linkStrength === 'number' ? c.linkStrength : null);
-export const LINK_STRENGTH_LABEL = 'Link strength (ours)';
-const LINK_STRENGTH_PENDING = 'Our link strength comes with the link checks; until then it shows a dash.';
 
 /** Share of page one, from our rank checks (GET /seo/competitors shareOfTop10), or null when not counted. */
 type ShareOfTop10 = { you: number | null; yourTop10: number; places: number; competitors: Array<{ domain: string; share: number | null; top10: number | null }> } | null;

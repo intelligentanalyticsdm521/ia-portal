@@ -38,6 +38,7 @@ const M = [
   { name: 'Rankings: readings from the old tracker labelled as ours', file: RANK, from: "  const fromOurChecks = (r as any)?.dataSource === 'ours';", to: '  const fromOurChecks = true;' },
   { name: 'Competitors: the share of page one from our readings is ignored', file: COMP, from: '  const shareOfTop10: ShareOfTop10 = ((compData as any)?.shareOfTop10 as ShareOfTop10) ?? null;', to: '  const shareOfTop10: ShareOfTop10 = null;' },
   { name: "Competitors: a competitor's positions beside yours are not shown", file: COMP, from: '          {positions.length > 0 && (', to: '          {false && (' },
+  { name: "Overview: the competitor widget reads the old vendor score again", file: 'src/arion/pages/seo/SeoOverview.tsx', from: "{linkStrengthOf(c) ?? '—'}", to: "{c.domainTrust ?? '—'}" },
 ];
 
 let caught = 0;

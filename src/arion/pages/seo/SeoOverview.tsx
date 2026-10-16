@@ -35,6 +35,7 @@ import { AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, ErrorBanner } from 
 import { SeoRangePicker, SeoStatCard, SeoFilterPills } from '../../components/SeoUi';
 import { GlossaryIcon } from '../../components/Glossary';
 import { canonicalEngineLabel } from '../../utils/engineLabel';
+import { linkStrengthOf, LINK_STRENGTH_LABEL } from '../../utils/linkStrength';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import type {
@@ -431,7 +432,7 @@ export function SeoOverview() {
           <div style={{ display: 'grid', gap: 8 }}>
             <SeoStatCard label="Tracked" value={competitors.length} sub="competitors" accent="#EF6C33" />
             {topComp && (
-              <SeoStatCard label="Top Competitor" value={(topComp as any).domain ?? '—'} sub={`Domain Trust ${(topComp as any).domainTrust ?? '—'}`} accent="#0C4A60" />
+              <SeoStatCard label="Top Competitor" value={(topComp as any).domain ?? '—'} sub={`${LINK_STRENGTH_LABEL} ${linkStrengthOf(topComp) ?? '—'}`} accent="#0C4A60" />
             )}
           </div>
           <CompetitorsMiniTable competitors={competitors as any[]} />
@@ -794,14 +795,14 @@ function CompetitorsMiniTable({ competitors }: { competitors: any[] }) {
         <thead>
           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
             <th style={{ textAlign: 'left', padding: '4px 2px', fontSize: 9, color: '#94A3B8', textTransform: 'uppercase', fontWeight: 600 }}>Competitor</th>
-            <th style={{ textAlign: 'right', padding: '4px 2px', fontSize: 9, color: '#94A3B8' }}>Domain Trust</th>
+            <th style={{ textAlign: 'right', padding: '4px 2px', fontSize: 9, color: '#94A3B8' }}>{LINK_STRENGTH_LABEL}</th>
           </tr>
         </thead>
         <tbody>
           {competitors.map((c, i) => (
             <tr key={i} style={{ borderBottom: '1px solid #f5f5f5' }}>
               <td style={{ padding: '5px 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>{c.domain ?? '—'}</td>
-              <td style={{ textAlign: 'right', padding: '5px 2px', fontWeight: 600 }}>{c.domainTrust ?? '—'}</td>
+              <td style={{ textAlign: 'right', padding: '5px 2px', fontWeight: 600 }}>{linkStrengthOf(c) ?? '—'}</td>
             </tr>
           ))}
         </tbody>
