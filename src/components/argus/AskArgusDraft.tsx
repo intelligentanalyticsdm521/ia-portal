@@ -7,7 +7,8 @@
 //                 where the product keeps it. The yes goes through the page's
 //                 existing Post it? path (lib/askArgus.ts actionCall); after it
 //                 the card says what the product did, in the product's words
-//                 (actionDoneWords). The work never lives in the chat.
+//                 (actionDoneWords) with the links it sent, and the button is
+//                 gone. The work never lives in the chat.
 //   ProjectOffer  the one line under the box: "Save this chat as a project?"
 //                 with Yes / Not now (lib/askArgus.ts offersProject).
 import { Link } from "react-router-dom";
@@ -25,11 +26,13 @@ function WhereLink({ where }: { where: WorkLink }) {
 
 export function DraftAnswer({ draft, action, onConfirm, onDecline }: {
   draft: Draft;
-  action: ProposedAction & { state: ActionState; result?: string | null };
+  action: ProposedAction & { state: ActionState; result?: string | null; resultLinks?: WorkLink[] };
   onConfirm: () => void;
   onDecline: () => void;
 }) {
   const a = action;
+  // After the yes: the links the product's answer sent, less the one already under "Where it's kept".
+  const doneLinks = a.state === "done" ? (a.resultLinks || []).filter((l) => l.to !== draft.where?.to) : [];
   return (
     <div className="mt-2 space-y-2" data-chat-work-answer>
       <div className="rounded border border-slate-200 bg-slate-50 p-2" data-chat-draft>
@@ -48,6 +51,11 @@ export function DraftAnswer({ draft, action, onConfirm, onDecline }: {
         )}
         {a.state === "sending" && <p>Working on it...</p>}
         {a.state === "done" && <p className={TONE.ok.text} data-draft-done>{a.result || `Done: ${a.words}`}</p>}
+        {doneLinks.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5" data-draft-done-links>
+            {doneLinks.map((l) => <li key={l.to}><WhereLink where={l} /></li>)}
+          </ul>
+        )}
         {a.state === "declined" && <p className="text-slate-600">{DECLINED_WORDS}</p>}
         {a.state === "failed" && <p className={TONE.bad.text}>{a.result || FAILED_WORDS}</p>}
         {draft.where && (

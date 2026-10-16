@@ -418,6 +418,15 @@ const MUTATIONS = [
     find: "  if (chat.project_id) return false;\n", to: "", test: PHASEC2 },
   { id: "R10", what: "Ask ARGUS never draws the project offer under the box", file: "src/pages/argus/AskArgusPage.tsx",
     find: "          {chat && offersProject(chat) && (", to: "          {false && chat && offersProject(chat) && (", test: PHASEC2 },
+  // Verdict S2 (16 Oct): LUMEN's real work answer (work: { kind }, no draft field, a lead line) draws the draft card.
+  { id: "R11", what: "LUMEN's work object with a kind is not read as a work answer (no draft card)", file: "src/lib/askArgus.ts",
+    find: "  return o.work === true || o.kind === \"work\" || o.type === \"work\" || !!str(w?.kind);", to: "  return o.work === true || o.kind === \"work\" || o.type === \"work\";", test: PHASEC2 },
+  { id: "R12", what: "the lead line (\"... wrote this draft:\") is kept in the draft's text", file: "src/lib/askArgus.ts",
+    find: "    words = withoutLead(text);", to: "    words = text;", test: PHASEC2 },
+  { id: "R13", what: "after the yes the draft card loses the product's links (said in a new line instead)", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "      const inCard = !!m.draft;", to: "      const inCard = false;", test: PHASEC2 },
+  { id: "R14", what: "the draft card never draws the links the yes sent", file: "src/components/argus/AskArgusDraft.tsx",
+    find: "        {doneLinks.length > 0 && (", to: "        {false && doneLinks.length > 0 && (", test: PHASEC2 },
 ];
 
 function runTest(file) {

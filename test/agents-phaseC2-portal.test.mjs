@@ -11,7 +11,10 @@
 //   SOURCE-PINNED (the page): Ask ARGUS draws the draft card, keeps the draft
 //   on the answer, shows the room-made line once, and offers the project.
 //
-// MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (R1-R9 must say RED).
+// (S2, verdict 2026-10-16): LUMEN's real work answer, copied from chatWork.js handOff()/confirm(),
+// end to end through normalizeAnswer -> toDraft -> DraftAnswer's props.
+//
+// MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (R1-R13 must say RED).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -177,6 +180,115 @@ test("MUTATION guard: the page draws the draft card for a work answer, keeps the
   assert.match(page, /\{a && !m\.draft && \(/);
   assert.match(page, /draft: answer\.draft && answer\.action \? answer\.draft : undefined,/);
   assert.match(page, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);/, "the yes goes through the existing guard");
+});
+
+/* -- (S2) LUMEN's REAL work answer: the draft card shows for it ------------------------------------- */
+// The exact JSON LUMEN's POST /api/v1/argus/research sends today (wrapped as the route's { data }):
+// built by LUMEN src/services/argus/chatWork.js handOff() and confirm() with a stubbed run-role on
+// release/sept-a-2026 at a8b0e02, the same shape LUMEN's test/argus-chat-work.test.mjs pins
+// ("MUTATION guard: the chat's first ask is Ask me first ..." and "... the yes goes through the Post it? path ...").
+// It carries `work: { kind, role_key, agent }` and no `draft` field; its answer leads with "... wrote this draft:".
+
+const LUMEN_WORK = {
+  data: {
+    ok: true, tier: "model", tools: [], web: { used: false, provider: null, note: null }, project_id: null,
+    agent: "ARION", role_name: "Social Media",
+    work: { kind: "social_post", role_key: "arion.social", agent: "arion" },
+    answer: "ARION's Social Media wrote this draft:\n\nIrrigation tune-ups\n\nSpring is here: book your irrigation tune-up.",
+    sources: [{ id: 1, kind: "business", label: "ARION's Social Media's draft (Needs you)", route: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" }],
+    credits: 8,
+    meter: { research: 1, role: { agent: "arion", role_key: "arion.social", credits: 7 } },
+    links: [
+      { label: "Needs you (ARION)", to: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" },
+      { label: "Social Content", to: "/app/services/my_brand_social_content" },
+    ],
+    code: "drafted",
+    draft_refs: ["o-1"],
+    proposed_action: {
+      id: "wa1.eyJ0IjoiNzc3Nzc3NzctNzc3Ny00Nzc3LTg3NzctNzc3Nzc3Nzc3Nzk5IiwiciI6ImFyaW9uLnNvY2lhbCIsInJ1biI6ImFhYWFhYWFhLWJiYmItNGNjYy04ZGRkLWVlZWVlZWVlZWU5OSIsInciOiJzb2NpYWxfcG9zdCIsImV4cCI6NjA1ODAwMDAwfQ.q3vtgd4CUce5SFvUqHU729KWc5oKCef9-iZIJp78wmU",
+      label: "Save to Social Content",
+      words: "ARION keeps the post for Social Content. Set to Ask me first, it waits for your approval in Needs you; set to Automatic, ARION schedules it for its next post time.",
+      ask: "Save to Social Content?",
+      agent: "arion", role: "arion.social",
+    },
+  },
+};
+const LUMEN_YES = {
+  data: {
+    ok: true, tier: "own", tools: [], web: { used: false, provider: null, note: null }, project_id: null, credits: 0,
+    agent: "ARION", role_name: "Social Media",
+    work: { kind: "social_post", role_key: "arion.social", agent: "arion" },
+    sources: [{ id: 1, kind: "business", label: "ARION's Social Media's draft (Needs you)", route: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" }],
+    meter: { research: 0, role: { agent: "arion", role_key: "arion.social", credits: 0 } },
+    answer: "The post is saved in ARION's Needs you. ARION's Social Media is set to Ask me first, so nothing goes out until you approve it there.",
+    links: [
+      { label: "Needs you (ARION)", to: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" },
+      { label: "Social Content", to: "/app/services/my_brand_social_content" },
+    ],
+    code: "in_needs_you",
+  },
+};
+
+test("MUTATION guard: LUMEN's real work answer (work: { kind }) draws the draft card end to end: the draft without the lead line, the door as the one button, Where it's kept; after the yes the product's own sentence and the link, and no button", () => {
+  // normalizeAnswer -> toDraft
+  const a = normalizeAnswer(LUMEN_WORK);
+  assert.ok(a.draft, "LUMEN's work answer is a work answer (its work object has a kind)");
+  assert.equal(a.draft.text, "Irrigation tune-ups\n\nSpring is here: book your irrigation tune-up.", "the draft is the answer's words without the lead line");
+  assert.doesNotMatch(a.draft.text, /wrote this draft:/);
+  assert.equal(a.text, "ARION's Social Media wrote this draft:", "the answer keeps only its own line; the draft is not shown twice");
+  assert.equal(a.action.label, "Save to Social Content", "the door label comes from proposed_action.label");
+  assert.deepEqual(a.draft.where, { label: "Needs you (ARION)", to: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" }, "no draft.where: the first link");
+  assert.deepEqual(a.links, [{ label: "Social Content", to: "/app/services/my_brand_social_content" }]);
+  assert.equal(a.by, "ARION, Social Media");
+  assert.equal(a.credits, 8);
+
+  // the page's message (AskArgusPage send(): draft kept only with its action) -> DraftAnswer's props
+  const action = { ...a.action, state: a.action.done ? "done" : "asking" };
+  const draft = a.draft && a.action ? a.draft : undefined;
+  const asking = ui.render(ui.DraftAnswer, { draft, action, onConfirm: noop, onDecline: noop });
+  assert.match(asking, /Spring is here: book your irrigation tune-up\./);
+  assert.doesNotMatch(asking, /wrote this draft:/, "the card carries the draft, not the lead line");
+  const buttons = asking.match(/data-draft-action[^>]*>([^<]*)</g) || [];
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0], />Save to Social Content</);
+  assert.match(asking, /Where it&#x27;s kept: |Where it’s kept: /);
+  assert.match(asking, /href="\/app\/services\/argus_agent_arion\?tab=needs-you&amp;job=arion\.social"[^>]*>Needs you \(ARION\)</);
+
+  // the yes: actionCall -> LUMEN's confirm answer -> actionDoneWords -> the card
+  assert.deepEqual(actionCall(a.action, true, { question: "Write a social post about irrigation tune-ups.", projectId: null }).body.confirm_action_id, a.action.id);
+  const out = actionDoneWords(LUMEN_YES, a.action);
+  assert.equal(out.ok, true);
+  assert.equal(out.words, "The post is saved in ARION's Needs you. ARION's Social Media is set to Ask me first, so nothing goes out until you approve it there.");
+  const done = ui.render(ui.DraftAnswer, { draft, action: { ...action, state: "done", result: out.words, resultLinks: out.links }, onConfirm: noop, onDecline: noop });
+  assert.match(done, /data-draft-done[^>]*>The post is saved in ARION&#x27;s Needs you\. ARION&#x27;s Social Media is set to Ask me first, so nothing goes out until you approve it there\.</);
+  assert.doesNotMatch(done, /data-draft-action/, "the button is gone");
+  assert.doesNotMatch(done, />Not now</);
+  assert.match(done, /data-draft-done-links[\s\S]*href="\/app\/services\/my_brand_social_content"[^>]*>Social Content</, "the product's link is on the card");
+  assert.equal((done.match(/>Needs you \(ARION\)</g) || []).length, 1, "the kept-where link is not drawn twice");
+});
+
+test("MUTATION guard: the page keeps the yes's sentence and links on the draft card, and only an older card says them in a new line", () => {
+  assert.match(page, /const inCard = !!m\.draft;/);
+  assert.match(page, /result: out\.words, \.\.\.\(inCard \? \{ resultLinks: out\.links \} : \{\}\)/);
+  assert.match(page, /if \(!inCard && out\.links\.length\) say\(chatId, \{ text: "Here it is\.", links: out\.links \}\);/);
+});
+
+test("LUMEN's coming shape (draft: { text, title, where } with work: { kind }) is read from the draft itself", () => {
+  const a = normalizeAnswer({
+    data: {
+      ...LUMEN_WORK.data,
+      draft: { text: "Spring is here: book your irrigation tune-up.", title: "Irrigation tune-ups", where: { label: "Social Content", to: "/app/services/my_brand_social_content" } },
+    },
+  });
+  assert.equal(a.draft.text, "Spring is here: book your irrigation tune-up.");
+  assert.equal(a.draft.title, "Irrigation tune-ups");
+  assert.deepEqual(a.draft.where, { label: "Social Content", to: "/app/services/my_brand_social_content" });
+  assert.deepEqual(a.links, [{ label: "Needs you (ARION)", to: "/app/services/argus_agent_arion?tab=needs-you&job=arion.social" }]);
+  assert.doesNotMatch(a.text, /Spring is here/, "the draft's words are not shown twice");
+  // A work object with no kind, or a refusal from the same route (no action), is no draft.
+  assert.equal(normalizeAnswer({ data: { ...LUMEN_WORK.data, work: { role_key: "arion.social" } } }).draft, null);
+  const { proposed_action: _drop, ...noAction } = LUMEN_WORK.data;
+  assert.equal(normalizeAnswer({ data: noAction }).draft, null);
 });
 
 /* -- (c) the chat document's cap -------------------------------------------------------------- */

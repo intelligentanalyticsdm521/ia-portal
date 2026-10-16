@@ -44,6 +44,11 @@
 // (normalizeAnswer draft); the chat document is kept under the server's cap
 // by dropping the oldest chats in no project (pruneToFit); and a chat that
 // keeps coming back is offered as a project once (offersProject).
+//
+// LUMEN's work answer (services/argus/chatWork.js handOff) is marked by its
+// `work` object ({ kind, role_key, agent }); its draft is `draft.text` when it
+// sends one, else the answer's words without the lead line ("ARION's Social
+// Media wrote this draft:"), which stays as the answer's own line above the card.
 
 // -- where things are ---------------------------------------------------------------
 
@@ -132,7 +137,7 @@ export interface ChatMessage {
   at: string;
   sources?: Source[];
   links?: WorkLink[];
-  action?: ProposedAction & { state: ActionState; result?: string | null };
+  action?: ProposedAction & { state: ActionState; result?: string | null; resultLinks?: WorkLink[] };
   /** A work answer: the role's draft, shown in the card with the action's one button. */
   draft?: Draft;
   /** warn: held (out of credits, the plan could not be confirmed); bad: it did not work. */
@@ -1038,16 +1043,30 @@ function toWhere(raw: unknown, label: string | null): WorkLink | null {
   return toLink({ label: str(o.label) || str(o.title) || str(o.name) || label || "Open it", to: str(o.to) || str(o.route) || str(o.href) || str(o.url) });
 }
 
+/** The line LUMEN puts above a role's draft ("ARION's Social Media wrote this draft:"). */
+export const DRAFT_LEAD = /^[^\n]*wrote this draft:[ \t]*(?:\n+|$)/;
+
+/** An answer's words without the lead line, when it starts with one. */
+function withoutLead(text: string | null): string | null {
+  return text ? str(text.replace(DRAFT_LEAD, "")) : null;
+}
+
+/** A work answer: LUMEN's `work: { kind, role_key, agent }`, or the older marks (`work: true`, `kind: "work"`). */
+function isWorkAnswer(o: Record<string, unknown>): boolean {
+  const w = o.work && typeof o.work === "object" && !Array.isArray(o.work) ? (o.work as Record<string, unknown>) : null;
+  return o.work === true || o.kind === "work" || o.type === "work" || !!str(w?.kind);
+}
+
 /**
  * The draft in a work answer. LUMEN sends the role's draft as `draft` (its
  * words, a title, and where the product keeps it), or, when it sends only the
- * answer and one action, the answer's words are the draft (a work answer is
- * marked `work: true` or `kind: "work"`). Where the product keeps it comes from
- * the draft, else the action, else the answer's first link.
+ * answer and one action, the answer's words without the lead line are the
+ * draft (isWorkAnswer). Where the product keeps it comes from the draft, else
+ * the action, else the answer's first link.
  */
 function toDraft(o: Record<string, unknown>, text: string | null, action: ProposedAction | null, links: WorkLink[]): Draft | null {
   const raw = o.draft;
-  const isWork = o.work === true || o.kind === "work" || o.type === "work";
+  const isWork = isWorkAnswer(o);
   let words: string | null = null;
   let title: string | null = null;
   let where: WorkLink | null = null;
@@ -1059,7 +1078,7 @@ function toDraft(o: Record<string, unknown>, text: string | null, action: Propos
     const whereLabel = str(d.where_label) || str(d.place) || str(d.door_label);
     where = toWhere(d.where, whereLabel) || toWhere(d.link ?? d.route ?? d.to ?? d.url ?? null, whereLabel);
   } else if (isWork && action) {
-    words = text;
+    words = withoutLead(text);
   }
   if (!words || !action) return null;
   if (!where) {
@@ -1087,8 +1106,10 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   // Research's own answer (it carries its routing tier) is ARGUS's Research role when it names no other.
   const agent = str(o.agent) || str(o.agent_name) || str(o.agent_key) || (o.tier ? "ARGUS" : null);
   const role = str(o.role_name) || str(o.role) || str(o.role_key) || (o.tier && !str(o.agent) ? "Research" : null);
+  // The draft is drawn in its card, so the answer keeps only its own line ("ARION's Social Media wrote this draft:").
+  const own = draft && text && text.includes(draft.text) ? text.replace(draft.text, "").replace(/\n{3,}/g, "\n\n").trim() : text;
   return {
-    text: text || "",
+    text: own || "",
     sources: (Array.isArray(o.sources) ? o.sources : []).map(toSource).filter((s): s is Source => !!s),
     // The draft's own link is shown with the draft, not twice.
     links: draft?.where ? links.filter((l) => l.to !== draft.where!.to) : links,

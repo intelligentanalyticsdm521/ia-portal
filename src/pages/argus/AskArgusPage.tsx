@@ -385,8 +385,10 @@ export function AskArgusPage() {
     setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: "sending" } }));
     try {
       const out = actionDoneWords(await spark.post<unknown>(call.path, call.body), m.action);
-      setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: out.ok ? "done" : "failed", result: out.words } }));
-      if (out.links.length) say(chatId, { text: "Here it is.", links: out.links });
+      // A draft card keeps the product's sentence and its link on the card; an older card says them in a new line.
+      const inCard = !!m.draft;
+      setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: out.ok ? "done" : "failed", result: out.words, ...(inCard ? { resultLinks: out.links } : {}) } }));
+      if (!inCard && out.links.length) say(chatId, { text: "Here it is.", links: out.links });
     } catch (err) {
       const f = researchFailure(err);
       setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: "failed", result: `${f.words} Nothing was posted or sent.` } }));
