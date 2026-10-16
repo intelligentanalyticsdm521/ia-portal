@@ -14,6 +14,7 @@
  *        Issue Report · Crawled Pages · Found Resources · Found Links · Audit Comparison
  */
 import React from 'react';
+import { pluralOf } from '../../../lib/plural';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip } from 'recharts';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
@@ -2006,9 +2007,9 @@ function PluginAuditPanel({ siteId }: { siteId: string | null | undefined }) {
             ))}
             {p.status !== 'unavailable' && (
               <div style={{ display: 'flex', gap: 18, fontSize: 12, marginBottom: 10, flexWrap: 'wrap' }}>
-                <span><strong style={{ color: SEVERITY_WORDS.error.color }}>{p.counts.error}</strong> errors</span>
-                <span><strong style={{ color: SEVERITY_WORDS.warning.color }}>{p.counts.warning}</strong> warnings</span>
-                <span><strong style={{ color: SEVERITY_WORDS.notice.color }}>{p.counts.notice}</strong> notices</span>
+                <span><strong style={{ color: SEVERITY_WORDS.error.color }}>{p.counts.error}</strong> {pluralOf(p.counts.error, 'error', 'errors')}</span>
+                <span><strong style={{ color: SEVERITY_WORDS.warning.color }}>{p.counts.warning}</strong> {pluralOf(p.counts.warning, 'warning', 'warnings')}</span>
+                <span><strong style={{ color: SEVERITY_WORDS.notice.color }}>{p.counts.notice}</strong> {pluralOf(p.counts.notice, 'notice', 'notices')}</span>
                 {p.links?.summary && <span>{p.links.summary.pages_scanned ?? 0} pages and posts read</span>}
                 {p.media?.summary && <span>{p.media.summary.attachments_scanned ?? 0} media files read{p.media.summary.scan === 'partial' ? ' (part of the library)' : ''}</span>}
               </div>
