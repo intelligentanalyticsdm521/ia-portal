@@ -32,6 +32,7 @@ import {
   waitingForBriefWords, type JobMode, type JobView, type RoleHold,
 } from "../../../lib/team";
 import { RoleChanges } from "./RoleChanges";
+import { showsRoleChanges } from "../../../lib/roleCard";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
 
 function GateLink({ line }: { line: { words: string; link?: { label: string; to: string } } }) {
@@ -398,7 +399,7 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
         </div>
       )}
 
-      {showChanges && st.control === "switch" && <RoleChanges job={job} onChanged={onChanged} onNotice={onNotice} />}
+      {showChanges && showsRoleChanges(st.control) && <RoleChanges job={job} onChanged={onChanged} onNotice={onNotice} />}
 
       {(job.waiting_for_brief || []).length > 0 && (
         <ul className="mt-2 space-y-1">

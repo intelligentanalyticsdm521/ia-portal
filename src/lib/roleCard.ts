@@ -152,6 +152,18 @@ export function changeByline(c: Pick<RoleChange, "reason" | "actor" | "byRole" |
 // -- locks --------------------------------------------------------------------------
 
 /**
+ * Does the role's card carry "What I changed" (its own changes, Undo, a lock
+ * per setting)? A role switched on ARGUS -> Agents does, and so does a role
+ * switched where it lives (OLIVER's Customer Outreach): its switch and its
+ * mode stay with its product, but its locks are kept on the platform, and
+ * PUT /me/team/jobs/:role takes locked_vars for it (agents phase B fix round
+ * 3). A role with no switch at all changes nothing about itself.
+ */
+export function showsRoleChanges(control: "switch" | "door" | "none"): boolean {
+  return control === "switch" || control === "door";
+}
+
+/**
  * The settings that can be locked: the role's own settings (var_defs), the
  * ones it learns that its description does not carry (the view's learnable
  * list, or the changes answer's), each once, in the card's words.

@@ -22,7 +22,7 @@ import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 
 import {
   ROLE_CHANGE_PATHS, toRoleChange, normalizeRoleChanges, canUndo, undoPathFor, changeByline, lockPatch, lockableVars,
-  lockedVarsOf, roleFlowId, roleFlowSource, isAgentFlow, noFlowWords, settingList,
+  lockedVarsOf, roleFlowId, roleFlowSource, isAgentFlow, noFlowWords, settingList, showsRoleChanges,
 } from "../src/lib/roleCard.ts";
 import {
   ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
@@ -94,6 +94,19 @@ test("the settings that can be locked: the role's own, then the ones it learns, 
     { key: "tone_facebook", label: "Tone on Facebook" },
   ]);
   assert.deepEqual(settingList(["a", "", null]), [{ key: "a", label: "a" }]);
+});
+
+test("a role switched where it lives (OLIVER's Customer Outreach) carries What I changed, and its lock is offered from the view's learnable list", () => {
+  assert.equal(showsRoleChanges("switch"), true);
+  assert.equal(showsRoleChanges("door"), true, "fix round 3: the platform takes locked_vars for a door role");
+  assert.equal(showsRoleChanges("none"), false, "a role with no switch changes nothing about itself");
+  // The view of Customer Outreach (platform-api lib/team/view.js learnable), no description pinned.
+  const outreach = { var_defs: {}, learnable: [{ key: "quote_followup_days", label: "Days before a quote follow-up", home: "OLIVER" }, { key: "tone_email", label: "Tone of follow-ups", home: null }] };
+  assert.deepEqual(lockableVars(outreach, null), [
+    { key: "quote_followup_days", label: "Days before a quote follow-up" },
+    { key: "tone_email", label: "Tone of follow-ups" },
+  ]);
+  assert.deepEqual(lockPatch([], "quote_followup_days", true), { locked_vars: ["quote_followup_days"] }, "the body the door role's PUT takes");
 });
 
 test("this agent's flows: ARION's weekly flow is ARION's, never ARGUS's; a journey is nobody's", () => {
@@ -317,7 +330,8 @@ test("the card: Ask me first | Automatic, Automatic blocked with 'Needs the Busi
 
 test("the card opens its flow in the one builder and carries What I changed", () => {
   assert.match(jobRow, /\{onOpenSteps && \(\s*<button[\s\S]*?onClick=\{onOpenSteps\}[\s\S]*?Open the steps/);
-  assert.match(jobRow, /\{showChanges && st\.control === "switch" && <RoleChanges job=\{job\} onChanged=\{onChanged\} onNotice=\{onNotice\} \/>\}/);
+  assert.match(jobRow, /\{showChanges && showsRoleChanges\(st\.control\) && <RoleChanges job=\{job\} onChanged=\{onChanged\} onNotice=\{onNotice\} \/>\}/);
+  assert.match(jobRow, /import \{ showsRoleChanges \} from "\.\.\/\.\.\/\.\.\/lib\/roleCard";/);
   assert.match(agentPage, /onOpenSteps=\{job\.state === "live" && job\.setting_home === "team" && stepsBusy !== job\.job_key \? \(\) => void openSteps\(job\) : null\}/);
   assert.match(agentPage, /let id = roleFlowId\(job\);/);
   assert.match(agentPage, /id = \(await flowsRef\.current\.settingFlow\(roleFlowSource\(job\.job_key\)\)\)\.flow\?\.flow_id \|\| null;/);

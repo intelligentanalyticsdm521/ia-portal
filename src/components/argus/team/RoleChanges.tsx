@@ -9,6 +9,12 @@
 // never unlocks another: lib/roleCard.ts lockPatch). The Brief's hard rules
 // are not here: they never change by themselves.
 //
+// A role switched where it lives (OLIVER's Customer Outreach) has this panel
+// too (lib/roleCard.ts showsRoleChanges): its lock goes through the same
+// PUT /me/team/jobs/:role, which takes locked_vars for it, and a setting its
+// product keeps (the days before a quote follow-up) is still set on OLIVER's
+// own switch; Undo puts the old value back there.
+//
 // Read when the panel first opens, and again after Undo or a lock (no polling,
 // convention_data_fetching). The screen shows what the server answered: a
 // refusal is said in rose in the panel, the green notice only for what worked.

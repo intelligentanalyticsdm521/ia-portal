@@ -41,7 +41,8 @@
 //
 // Agents phase B: a role is a flow on the one engine. Each card opens its flow
 // in the one builder ("Open the steps") and carries "What I changed" (the
-// role's own changes with Undo, and a lock per setting: RoleChanges). Needs
+// role's own changes with Undo, and a lock per setting: RoleChanges; a role
+// switched where it lives, OLIVER's Customer Outreach, too). Needs
 // you and History also read the engine: the held runs and runs of this agent's
 // flows (lib/roleCard.ts isAgentFlow), so an agent's draft waits where the
 // journeys' drafts do. ARGUS's Research role is the chat: its card opens

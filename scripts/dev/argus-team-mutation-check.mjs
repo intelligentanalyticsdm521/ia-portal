@@ -338,6 +338,11 @@ const MUTATIONS = [
     find: "(await flows.list(null)).filter((f) => !only || only(f.tags))", to: "(await flows.list(null))", test: PHASEB },
   { id: "P21", what: "the floating button stays on top of a builder", file: "src/components/argus/ArgusChatbot.tsx",
     find: "  if (builderOpen || onChatPage) return null;", to: "  if (onChatPage) return null;", test: PHASEB },
+  // Agents phase B fix round 3: the lock on a door role's card.
+  { id: "P22", what: "a door role's card has no What I changed (no lock)", file: "src/lib/roleCard.ts",
+    find: '  return control === "switch" || control === "door";', to: '  return control === "switch";', test: PHASEB },
+  { id: "P23", what: "the card shows What I changed only for an ARGUS switch again", file: "src/components/argus/team/JobRow.tsx",
+    find: "{showChanges && showsRoleChanges(st.control) && <RoleChanges", to: '{showChanges && st.control === "switch" && <RoleChanges', test: PHASEB },
 ];
 
 function runTest(file) {
