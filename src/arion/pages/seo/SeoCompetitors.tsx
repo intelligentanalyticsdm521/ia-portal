@@ -93,7 +93,14 @@ export function SeoCompetitors() {
   const sentOurs = (compData as any)?.ourLinkStrength ?? s?.snapshot?.ourLinkStrength ?? null;
   const ourDomainTrust: number | null = typeof sentOurs === 'number' ? sentOurs : null;
   const strengthWords: string | null = ((compData as any)?.linkStrengthFormula?.words as string | undefined) ?? null;
-  const ownLinks = s?.snapshot?.ownLinks as { checkedOn: string; referringDomains: number; newDomains: number; lostDomains: number } | null | undefined;
+  // newDomains / lostDomains are null when not knowable (a first check, or a list
+  // cut short): the card says so in words instead of printing 0.
+  const ownLinks = s?.snapshot?.ownLinks as { checkedOn: string; referringDomains: number; newDomains: number | null; lostDomains: number | null } | null | undefined;
+  const ownLinksChange = ownLinks
+    ? (ownLinks.newDomains == null && ownLinks.lostDomains == null
+      ? 'the first check, nothing to compare yet'
+      : [ownLinks.newDomains != null ? `${ownLinks.newDomains} new` : null, ownLinks.lostDomains != null ? `${ownLinks.lostDomains} lost` : null].filter(Boolean).join(', '))
+    : '';
   const ownLinksError = s?.snapshot?.ownLinksError as string | undefined;
   const ourVisibility = s?.snapshot?.searchVisibility ?? null;
   const ourTop10 = s?.snapshot?.top10Count ?? 0;
@@ -167,7 +174,7 @@ export function SeoCompetitors() {
           label="Sites linking to you"
           value={ownLinks ? ownLinks.referringDomains : '—'}
           sub={ownLinks
-            ? `on the ${new Date(`${ownLinks.checkedOn}T12:00:00Z`).toLocaleDateString()} link check · ${ownLinks.newDomains} new, ${ownLinks.lostDomains} lost`
+            ? `on the ${new Date(`${ownLinks.checkedOn}T12:00:00Z`).toLocaleDateString()} link check · ${ownLinksChange}`
             : (ownLinksError || 'No link check on file yet')}
           accent="#1D9E75"
         />

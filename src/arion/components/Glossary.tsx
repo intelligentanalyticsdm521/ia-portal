@@ -150,7 +150,7 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
   // ───────── AI Search glossary ─────────
   ai_mentions: {
     title: 'AI Mentions',
-    description: 'How often your brand or site is mentioned when someone asks an AI assistant (ChatGPT, Gemini, Perplexity, or Google\'s AI Overview) about topics in your space.',
+    description: 'How often your brand or site is mentioned when someone asks an AI assistant (ChatGPT, Gemini, Claude, or Google\'s AI Overview) about topics in your space.',
     context: 'AI search is growing fast. Being cited by AI as a source for answers is the new "ranking in the top 3" — it determines whether AI users discover your business.',
     category: 'SEO',
   },

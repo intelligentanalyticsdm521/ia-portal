@@ -196,6 +196,24 @@ describe("LS: our link strength on Competitors", () => {
     assert.doesNotMatch(t, /How we score link strength/);
     unmount();
   });
+
+  test("a first link check (nothing to compare) says so instead of '0 new, 0 lost'; a known change prints its numbers", async () => {
+    world.calls = [];
+    world.answers = { getSeo: { connected: true, snapshot: { ownLinks: { checkedOn: "2026-10-12", referringDomains: 41, newDomains: null, lostDomains: null } } }, getSeoCompetitors: comps };
+    const first = await ui.mount(ui.SeoCompetitors);
+    await settle();
+    const t1 = text(first.host);
+    assert.match(t1, /the first check, nothing to compare yet/);
+    assert.doesNotMatch(t1, /0 new|0 lost|null new|null lost/);
+    first.unmount();
+    world.answers = { getSeo: { connected: true, snapshot: { ownLinks: { checkedOn: "2026-10-12", referringDomains: 41, newDomains: 3, lostDomains: null } } }, getSeoCompetitors: comps };
+    const cut = await ui.mount(ui.SeoCompetitors);
+    await settle();
+    const t2 = text(cut.host);
+    assert.match(t2, /link check \u00b7 3 new/);
+    assert.doesNotMatch(t2, /lost/, "nothing is called lost when the list was cut short");
+    cut.unmount();
+  });
 });
 
 describe("SA: the Site Audit link card", () => {
@@ -262,4 +280,10 @@ describe("CA: the Content Agent's keyword source (source pin)", () => {
     assert.match(s, /\{ value: "ours", label: "Our keyword data \(when the website's rank checks are on\)" \}/);
     assert.doesNotMatch(s.slice(s.indexOf("KEYWORD_SOURCES"), s.indexOf("KEYWORD_SOURCES") + 600), VENDORS);
   });
+});
+
+test("the glossary's AI mentions name the engines we check: Claude in, Perplexity never (Brandon, 11 Oct 2026)", () => {
+  const src = fs.readFileSync(new URL("src/arion/components/Glossary.tsx", ROOT), "utf8");
+  assert.doesNotMatch(src, /Perplexity/);
+  assert.match(src, /ChatGPT, Gemini, Claude/);
 });
