@@ -2,10 +2,10 @@ import React from 'react';
 import { useArionContext } from '../useArionContext';
 
 /**
- * Visible diagnostic panel used when /arion/seo/rankings (or /audit)
- * reports an upstream SE Ranking failure. Calls /arion/seo/diagnostic
- * on demand and shows the raw upstream status + a sample of each
- * response, so the user can see exactly what's failing.
+ * Visible diagnostic panel on SEO > Rankings. Calls /arion/seo/diagnostic
+ * on demand and shows what the ranking data comes from: for a site on our
+ * own tables, what they hold; for a site still on the old rank tracker, the
+ * raw upstream status and a sample of each response.
  */
 export function SeoDiagnosticPanel({ siteId }: { siteId: string | null }) {
   const { arionApi } = useArionContext();
@@ -37,9 +37,9 @@ export function SeoDiagnosticPanel({ siteId }: { siteId: string | null }) {
     <div style={{ background: '#F8FAFC', border: '1px solid rgba(45,156,219,0.25)', borderRadius: 6, padding: 14, marginTop: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: open ? 10 : 0 }}>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>SE Ranking API — Diagnostic</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>Ranking data check</div>
           <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 2 }}>
-            Check upstream status if the page shows no data despite a linked project.
+            See where this page's rankings come from, if it shows no data.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -61,14 +61,14 @@ export function SeoDiagnosticPanel({ siteId }: { siteId: string | null }) {
       {open && data && !error && (
         <div style={{ marginTop: 10, fontSize: 11, color: '#5A7A8A' }}>
           <div style={rowStyle}>
-            <span style={labelStyle}>Site:</span> {data.site?.domain || '--'} · project <code>{String(data.site?.seRankingProjectId ?? '--')}</code> · tier <code>{data.site?.seoAddonTier || '--'}</code>
+            <span style={labelStyle}>Site:</span> {data.site?.domain || '--'} · old tracker project <code>{String(data.site?.seRankingProjectId ?? '--')}</code> · plan <code>{data.site?.seoAddonTier || '--'}</code>
           </div>
           <div style={rowStyle}>
-            <span style={labelStyle}>Project API key:</span>{' '}
+            <span style={labelStyle}>Old tracker key:</span>{' '}
             <span style={{ color: data.env?.SERANKING_API_SYSTEM_KEY === 'set' ? '#1D9E75' : '#D85A30', fontWeight: 600 }}>{data.env?.SERANKING_API_SYSTEM_KEY}</span>{' '}
-            · <span style={labelStyle}>Data API key:</span>{' '}
+            · <span style={labelStyle}>Old keyword data key:</span>{' '}
             <span style={{ color: data.env?.SERANKING_DATA_API_KEY === 'set' ? '#1D9E75' : '#D4A800', fontWeight: 600 }}>{data.env?.SERANKING_DATA_API_KEY}</span>{' '}
-            · <span style={labelStyle}>base:</span> <code>{data.env?.base}</code>
+            · <span style={labelStyle}>reads:</span> <code>{data.env?.base}</code>
           </div>
           {Object.entries(data.results || {}).map(([k, r]: any) => (
             <div key={k} style={rowStyle}>

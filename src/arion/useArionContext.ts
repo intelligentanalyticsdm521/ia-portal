@@ -102,6 +102,8 @@ import {
   type MmSavePageInput,
   getSeoDecay as portalGetSeoDecay,
   getSeoDiagnostic as portalGetSeoDiagnostic,
+  getSeoFeedSwitch as portalGetSeoFeedSwitch,
+  setSeoFeedSwitch as portalSetSeoFeedSwitch,
   getSeoKeywordDetail as portalGetSeoKeywordDetail,
   getSeoOverview as portalGetSeoOverview,
   type SeoRangeCode,
@@ -474,6 +476,16 @@ export function useArionContext() {
       async getSeoDecay(siteId: string) {
         const b = await base();
         return portalGetSeoDecay({ ...b, siteId });
+      },
+
+      async getSeoFeedSwitch(siteId: string) {
+        const b = await base();
+        return portalGetSeoFeedSwitch({ ...b, siteId });
+      },
+
+      async setSeoFeedSwitch(siteId: string, on: boolean) {
+        const b = await base();
+        return portalSetSeoFeedSwitch({ ...b, siteId, on });
       },
 
       async getSeoDiagnostic(siteId: string) {

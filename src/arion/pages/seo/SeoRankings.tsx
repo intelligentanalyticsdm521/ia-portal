@@ -22,6 +22,7 @@ import {
   POSITION_BUCKET_LABELS,
 } from '../../components/SeoUi';
 import { SeoDiagnosticPanel } from '../../components/SeoDiagnosticPanel';
+import { RankChecksSwitch } from '../../components/RankChecksSwitch';
 import { GlossaryIcon, GlossaryPanel } from '../../components/Glossary';
 import type { SeoRangeCode, SeoKeywordRecord, SeoRankingsResponse } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
@@ -70,7 +71,7 @@ export function SeoRankings() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Track keyword positions across Google, Bing, and AI search engines. Powered by SE Ranking."
+        description="Track keyword positions across Google, Bing, and AI search engines."
         price="$24.99"
         planName="Starter"
       />
@@ -86,7 +87,7 @@ export function SeoRankings() {
 
   // Consolidated engine toggle — canonical labels only (Brandon-locked 2026-06-28).
   // Customer-facing display is ALWAYS "Google - Desktop", "Google - Mobile", "Bing".
-  // SE Ranking's internal engine ids / generic "Engine N" labels never reach the UI.
+  // Internal engine ids / generic "Engine N" labels never reach the UI.
   // Engines we don't formally support (Yandex, DuckDuckGo, etc.) are filtered out.
   const standardEngines = (engineMeta as any[]).filter((e) => !e.isAi);
   function canonicalEngine(e: any): { value: string; label: string } | null {
@@ -153,6 +154,8 @@ export function SeoRankings() {
 
   // Canonical-engine caveat — flag in UI if labels are falling back
   const canonicalFallback = engineMeta.some((e: any) => e.canonical);
+  // Where the readings come from during the month the two trackers run side by side.
+  const fromOurChecks = (r as any)?.dataSource === 'ours';
 
   return (
     <div>
@@ -160,6 +163,9 @@ export function SeoRankings() {
         { id: 'keyword_movement', label: 'Keyword movement' },
         { id: 'striking_distance', label: 'One push from page one' },
       ]} />
+      {/* Rank checks: off / on, and this month's data bill for the agency */}
+      <RankChecksSwitch siteId={activeSiteId ?? null} />
+
       {/* Filter + See Full Details bar — consolidated engine picker (matches Overview) */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
         <SeoRangePicker value={range} onChange={setRange} />
@@ -186,15 +192,15 @@ export function SeoRankings() {
       </div>
 
       {upstreamError && (
-        <ErrorBanner message={`SE Ranking returned an error. ${upstreamError.keyConfigured === false ? 'Project API key is missing on the server. ' : ''}${upstreamError.positions || ''}`} />
+        <ErrorBanner message={`The rank tracker returned an error. ${upstreamError.keyConfigured === false ? 'Its key is missing on the server. ' : ''}${upstreamError.positions || ''}`} />
       )}
 
       {connected && !upstreamError && (
-        <InfoCard title="SE Ranking — Connected">
+        <InfoCard title={fromOurChecks ? 'Rank tracking — our checks and the history moved in' : 'Rank tracking — the old rank tracker'}>
           <p style={{ margin: 0, fontSize: 12 }}>
             <strong>{stats?.totalKeywords || 0}</strong> tracked keywords · <strong>{stats?.rankingKeywords || 0}</strong> ranking · <strong>{engineMeta.length || r?.engines?.availableIds?.length || 0}</strong> engines · <strong>{rangeLabel}</strong>
             {canonicalFallback && (
-              <span title="SE Ranking does not expose per-engine metadata via API. Engine labels are canonical (Google Desktop / Mobile, Bing Desktop / Mobile) based on tier configuration. Confirm during onboarding." style={{ marginLeft: 10, fontSize: 11, color: '#D4A800', cursor: 'help' }}>
+              <span title="The rank tracker did not say which engine each reading is from. Engine labels are canonical (Google Desktop / Mobile, Bing Desktop / Mobile) based on the plan. Confirm during onboarding." style={{ marginLeft: 10, fontSize: 11, color: '#D4A800', cursor: 'help' }}>
                 ⓘ canonical labels
               </span>
             )}
@@ -525,7 +531,7 @@ function PagesWidget({ keywords, onSelectKeyword }: { keywords: SeoKeywordRecord
 
       {pages.length === 0 ? (
         <div style={{ padding: 16, background: '#F8FAFC', borderRadius: 6, textAlign: 'center', color: '#94A3B8', fontSize: 11 }}>
-          Landing URL data appears once SE Ranking records positions with URL attribution. Fresh projects typically populate within 24 hours.
+          The page that ranks for each keyword appears here once the rank checks record it.
         </div>
       ) : (
         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>

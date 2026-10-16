@@ -702,6 +702,8 @@ export interface SeoRankingsResponse {
   keywords: SeoKeywordRecord[];
   distributionSeries?: Array<{ date: string; top1: number; top2_3: number; top4_5: number; top6_10: number; top11_30: number; top31_100: number; notRanking: number }>;
   upstreamError: any;
+  /** 'ours' when answered from our own rank tables; absent when the old rank tracker answered. */
+  dataSource?: 'ours';
 }
 
 export type SeoRangeCode = '7d' | '30d' | '90d' | '365d' | 'current_month' | 'current_quarter' | 'current_year';
@@ -1001,7 +1003,16 @@ export interface SeoCompetitorRecord {
   keywords: number | null;
   traffic?: number | null;
   overlap: number | null;
+  /** The old rank tracker's authority score: never shown (no vendor's score on a screen). */
   domainTrust?: number | null;
+  /** Our link strength, 0-100; null (a dash) until the link checks fill it. */
+  linkStrength?: number | null;
+  /** From our rank checks (dataSource 'ours'): page-one keywords, average position, share of page one, moves, positions on your keywords. */
+  top10?: number | null;
+  avgPosition?: number | null;
+  shareOfTop10?: number | null;
+  moves?: { up: number; down: number };
+  positions?: Array<{ keywordId: string; keyword: string; position: number | null; ourPosition: number | null }>;
   added_at: string | null;
 }
 
@@ -1022,6 +1033,12 @@ export interface SeoCompetitorsResponse {
   /** The plan's competitor limit, from the same table onboarding uses (Starter 1, Essentials 3, Growth 5, Authority 10). */
   competitorLimit?: number;
   upstreamErrors?: Array<{ seId?: string; endpoint?: string; status: number; errorText: string | null }>;
+  /** Share of page one on the site's keywords, from our rank checks (dataSource 'ours' only). */
+  shareOfTop10?: { you: number | null; yourTop10: number; places: number; competitors: Array<{ domain: string; share: number | null; top10: number | null }> };
+  ourLinkStrength?: number | null;
+  linkStrengthLabel?: string;
+  /** 'ours' when answered from our own rank tables; absent when the old rank tracker answered. */
+  dataSource?: 'ours';
 }
 
 export async function getSeoCompetitors(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
@@ -1352,6 +1369,50 @@ export async function getSeoDecay(params: { baseUrl: string; bearerToken: string
 
 export async function getSeoDiagnostic(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
   return requestJson<any>({ ...params, path: `/arion/seo/diagnostic?siteId=${encodeURIComponent(params.siteId)}` });
+}
+
+/**
+ * The rank check switch for one website (arion-api routes/arion/seoFeed.js).
+ * `on` lets the rank-check timer buy checks for the site; production sites
+ * start off. The bill fields (monthCostUsd, capUsd, billWords) come only for
+ * the agency, which is also the only caller that may flip it (canSwitch).
+ */
+export interface SeoFeedSwitchResponse {
+  siteId: string;
+  on: boolean;
+  label: string;
+  explained: string;
+  configured: boolean;
+  notConfiguredMessage: string | null;
+  tier: string | null;
+  cadence: string | null;
+  everyDays: number | null;
+  keywordsCovered: number | null;
+  enginesCovered: number | null;
+  nextPullDay: string | null;
+  lastPulledAt: string | null;
+  switchedAt: string | null;
+  switchedBy: string | null;
+  canSwitch: boolean;
+  history: Array<{ kind: string; detail: string; checks: number | null; usd?: number | null; by: string | null; at: string | null }>;
+  monthCostUsd?: number;
+  capUsd?: number | null;
+  capSource?: string;
+  billWords?: string;
+  changed?: boolean;
+}
+
+export async function getSeoFeedSwitch(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
+  return requestJson<SeoFeedSwitchResponse>({ ...params, path: `/arion/seo/feed/switch?siteId=${encodeURIComponent(params.siteId)}` });
+}
+
+export async function setSeoFeedSwitch(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; on: boolean }) {
+  return requestJson<SeoFeedSwitchResponse>({
+    ...params,
+    method: 'PUT',
+    path: '/arion/seo/feed/switch',
+    body: { siteId: params.siteId, on: params.on },
+  });
 }
 
 export async function createArionRequest(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; requestType: string; notes: string }) {

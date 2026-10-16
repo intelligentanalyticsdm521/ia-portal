@@ -12,9 +12,12 @@
 //       is shown when no audit has run (it read "SE Ranking may be catching
 //       up"); the Recheck button that sentence names exists, posts the recheck
 //       and shows a refusal in words; no vendor name anywhere on the page.
-//   CO  Competitors: with no score of ours for the site, the Domain Trust tab,
-//       the leaderboard and Share of Voice make no you-versus-them claim (they
-//       drew "Your DT 0", every competitor "Above you", "Your Share 0.0%").
+//   CO  Competitors: with no score of ours for the site, the Link strength tab,
+//       the leaderboard and Share of page one make no you-versus-them claim
+//       (they drew "Your DT 0", every competitor "Above you", "Your Share
+//       0.0%"). Since run 2 the authority figure is our link strength only: the
+//       old vendor score (domainTrust) is never shown, a competitor without our
+//       link strength is a dash.
 //   OV  Overview: the audit score card with no audit says "No audit yet",
 //       never "At Risk", and is labelled ours.
 //
@@ -244,7 +247,7 @@ describe("CO: Competitors with no score of ours for the site", () => {
   };
   const seo = { connected: true, snapshot: { ownLinks: null, searchVisibility: 3.2, top10Count: 4 } };
 
-  test("the Domain Trust tab lists the competitors and makes no you-versus-them claim", async () => {
+  test("the Link strength tab lists the competitors with a dash, never the old vendor score, and makes no you-versus-them claim", async () => {
     world.calls = [];
     world.answers = { getSeo: seo, getSeoCompetitors: comps };
     const { host, unmount } = await ui.mount(ui.SeoCompetitors);
@@ -253,19 +256,35 @@ describe("CO: Competitors with no score of ours for the site", () => {
     await click(buttons(host, /^See Full Analysis/)[0]);
     const t = text(host);
     assert.match(t, /There is no authority score for fixture-landscaping\.test yet, so this tab does not compare you with your competitors\./);
-    assert.doesNotMatch(t, /Your DT/);
+    assert.doesNotMatch(t, /Your DT|Your link strength/);
     assert.doesNotMatch(t, /Above you — close the gap|Stronger than you|You lead the tracked competitive set/);
-    assert.match(t, /rival-one\.test 41/);
+    assert.match(t, /Link strength \(ours\)/);
+    assert.match(t, /rival-one\.test —/, "a competitor without our link strength is a dash");
+    assert.doesNotMatch(t, /\b41\b|\b12\b/, "the old vendor score (domainTrust) is never shown");
+    assert.doesNotMatch(t, /Domain Trust/);
     assert.doesNotMatch(t, VENDORS);
     unmount();
   });
 
-  test("the leaderboard draws the competitors only; your site is not a bar at 0", async () => {
+  test("the leaderboard with no link strength of ours says so in words and draws no bar at 0", async () => {
     world.calls = [];
     world.answers = { getSeo: seo, getSeoCompetitors: comps };
     const { host, unmount } = await ui.mount(ui.SeoCompetitors);
     await settle();
-    const board = [...host.querySelectorAll("div")].find((d) => /^Domain Trust Leaderboard/.test(text(d)) && d.querySelector("svg"));
+    const board = [...host.querySelectorAll("div")].find((d) => /^Link strength leaderboard/.test(text(d)));
+    assert.ok(board, "the leaderboard widget is on the page");
+    assert.match(text(board), /No link strength yet\. Our link strength comes with the link checks; until then it shows a dash\./);
+    assert.equal(board.querySelector("svg.recharts-surface"), null, "no chart drawn from missing numbers");
+    unmount();
+  });
+
+  test("the leaderboard draws the competitors with our link strength only; your site is not a bar at 0", async () => {
+    world.calls = [];
+    const scored = { ...comps, competitors: comps.competitors.map((c, i) => ({ ...c, linkStrength: [55, 20][i] })) };
+    world.answers = { getSeo: seo, getSeoCompetitors: scored };
+    const { host, unmount } = await ui.mount(ui.SeoCompetitors);
+    await settle();
+    const board = [...host.querySelectorAll("div")].find((d) => /^Link strength leaderboard/.test(text(d)) && d.querySelector("svg"));
     assert.ok(board, "the leaderboard chart is drawn");
     // The sites drawn are the chart's category labels (a bar at 0 has no
     // width to draw, but its label is still on the axis).
@@ -290,16 +309,16 @@ describe("CO: Competitors with no score of ours for the site", () => {
     unmount();
   });
 
-  test("Share of Voice shows a dash for your share and the gap, never 0.0% and 'to close'", async () => {
+  test("Share of page one not counted yet shows a dash for your share and the gap, never 0.0% and 'to close'", async () => {
     world.calls = [];
     world.answers = { getSeo: seo, getSeoCompetitors: comps };
     const { host, unmount } = await ui.mount(ui.SeoCompetitors);
     await settle();
     await click(buttons(host, /^See Full Analysis/)[0]);
-    await click(buttons(host, /^Share of Voice$/)[0]);
+    await click(buttons(host, /^Share of page one$/)[0]);
     const t = text(host);
-    assert.match(t, /Your Share — no score for your site yet/);
-    assert.match(t, /Market Gap — needs a score for your site/);
+    assert.match(t, /Your Share — not counted yet/);
+    assert.match(t, /Market Gap — needs our rank checks/);
     assert.doesNotMatch(t, /\(you\)/, "your site is not a row with a made-up score");
     unmount();
   });
