@@ -780,9 +780,9 @@ export function SignupPage() {
                 // Market Monitor moved into Authority.
                 const SEO_BLURBS: Record<string, string> = {
                   starter: '10 keywords · 1 competitor · monthly ranks · site audit',
-                  essentials: '25 keywords · 3 competitors · weekly ranks',
-                  growth: '60 keywords · daily ranks · backlinks · Google AI Overviews + AI Mode',
-                  authority: '150 keywords · daily ranks · AI Overviews, AI Mode, ChatGPT + Gemini · Market Monitor',
+                  essentials: '25 keywords · 3 competitors · monthly ranks',
+                  growth: '60 keywords · weekly ranks · quarterly link checks · Google AI Overviews + AI Mode',
+                  authority: '150 keywords · weekly ranks · monthly link checks · AI Overviews, AI Mode, ChatGPT, Gemini + Claude · Market Monitor',
                 };
                 const SEO_LABELS: Record<string, string> = {
                   starter: 'Starter', essentials: 'Essentials', growth: 'Growth', authority: 'Authority',

@@ -62,6 +62,15 @@ const OTHER_FILES = [
   'pages/settings/SeoDataCostCard.tsx',
   'arion/utils/linkStrength.ts',
   'arion/utils/engineLabel.ts',
+  'pages/signup/SignupPage.tsx',
+];
+
+// Brandon, 11 Oct 2026: rank and AI checks weekly at most (monthly on Starter
+// and Essentials), backlinks quarterly on Growth and monthly on Authority,
+// Claude an AI engine and Perplexity never. A screen that promises a faster
+// check, or names Perplexity as one we ask, says something the code never does.
+export const CADENCE_FORBIDDEN = [
+  /\bdaily ranks?\b/i, /\bdaily rank checks?\b/i, /\bdaily backlink/i, /\bPerplexity\b/,
 ];
 
 function files() {
@@ -88,6 +97,26 @@ test('no vendor name or vendor score in the words of any SEO screen', () => {
     });
   }
   assert.deepEqual(hits, []);
+});
+
+test('(skeptic) no SEO screen promises a check faster than the plan runs it, or names Perplexity as an engine', () => {
+  const hits = [];
+  for (const f of files()) {
+    const lines = stripComments(read(f)).split('\n');
+    lines.forEach((line, i) => {
+      for (const re of CADENCE_FORBIDDEN) if (re.test(line)) hits.push(`${f}:${i + 1} ${re} ${line.trim().slice(0, 140)}`);
+    });
+  }
+  assert.deepEqual(hits, []);
+  // Presence: the plan words say what the code does.
+  const usage = read('pages/arion/ArionUsagePage.tsx');
+  assert.match(usage, /"25 tracked keywords · 3 competitors", "Monthly rank checks/);
+  assert.match(usage, /"60 tracked keywords · 5 competitors", "Weekly rank checks[^"]*", "Site audit every 14 days", "Link checks every quarter/);
+  assert.match(usage, /"Link checks every month, with our link strength", "Weekly AI search checks — AI Overviews \+ AI Mode \+ ChatGPT \+ Gemini \+ Claude/);
+  const signup = read('pages/signup/SignupPage.tsx');
+  assert.match(signup, /growth: '60 keywords · weekly ranks · quarterly link checks/);
+  assert.match(signup, /essentials: '25 keywords · 3 competitors · monthly ranks'/);
+  assert.match(read('components/consulting/OnboardingWizardModal.tsx'), /growth: +"\+ weekly ranks, quarterly link checks/);
 });
 
 test('the words that replaced them are actually there (absence alone passes on an empty file)', () => {

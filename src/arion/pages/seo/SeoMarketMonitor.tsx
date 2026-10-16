@@ -109,7 +109,7 @@ export function SeoMarketMonitor() {
       <InfoCard title="Market Monitor — Authority">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ margin: 0, fontSize: 12, flex: 1, minWidth: 280 }}>
-            Real-time market signals across your SEO project. Daily backlink checks, competitor page change detection, and large ranking movement alerts.
+            Market signals across your SEO project: backlink checks, competitor page change detection, and large ranking movement alerts.
             Backend jobs run automatically on the Authority tier.
           </p>
           <button

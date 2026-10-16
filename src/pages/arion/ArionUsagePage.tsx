@@ -57,11 +57,11 @@ const SEO_TIERS: SeoTier[] = [
   { key: "starter", name: "SEO Starter", monthly: 24.99, keywords: 10,
     bullets: ["10 tracked keywords · 1 competitor", "Monthly rank checks (Google desktop + Bing)", "Site audit every 30 days", "1 keyword group"] },
   { key: "essentials", name: "SEO Essentials", monthly: 49.99, keywords: 25,
-    bullets: ["25 tracked keywords · 3 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 30 days", "1 keyword group"] },
+    bullets: ["25 tracked keywords · 3 competitors", "Monthly rank checks (Google desktop + mobile, Bing)", "Site audit every 30 days", "1 keyword group"] },
   { key: "growth", name: "SEO Growth", monthly: 99.99, keywords: 60, badge: "Most Popular", highlight: true,
-    bullets: ["60 tracked keywords · 5 competitors", "Daily rank checks", "Site audit every 14 days", "Backlink monitoring", "AI search tracking — Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
+    bullets: ["60 tracked keywords · 5 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 14 days", "Link checks every quarter, with our link strength", "Weekly AI search checks — Google AI Overviews + AI Mode (5 prompts)", "5 keyword groups"] },
   { key: "authority", name: "SEO Authority", monthly: 199.99, keywords: 150,
-    bullets: ["150 tracked keywords · 10 competitors", "Daily rank checks", "Site audit every 7 days", "Backlink monitoring", "AI search tracking — AI Overviews + AI Mode + ChatGPT + Gemini (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
+    bullets: ["150 tracked keywords · 10 competitors", "Weekly rank checks (Google desktop + mobile, Bing)", "Site audit every 7 days", "Link checks every month, with our link strength", "Weekly AI search checks — AI Overviews + AI Mode + ChatGPT + Gemini + Claude (5 prompts)", "Market Monitor (competitor page changes, backlinks, ranking swings)", "15 keyword groups"] },
 ];
 
 const annualPrice = (m: number) => +(m * 0.9).toFixed(2);

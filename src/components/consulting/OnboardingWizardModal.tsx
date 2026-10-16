@@ -2029,9 +2029,9 @@ function ArionSeoToolsSubsection({ hasSeoAddon, seoAddonTier, siteId, tenantId }
   // engine model + Market Monitor → Authority per the 2026-08-21 rework).
   const tierBlurb: Record<string, string> = {
     starter:    "10 keywords, monthly ranks, 30-day audits",
-    essentials: "25 keywords, weekly ranks, competitor watch",
-    growth:     "+ daily ranks, backlinks, Google AI Overviews + AI Mode tracking",
-    authority:  "+ ChatGPT + Gemini AI search, Market Monitor, full keyword set",
+    essentials: "25 keywords, monthly ranks, competitor watch",
+    growth:     "+ weekly ranks, quarterly link checks, Google AI Overviews + AI Mode tracking",
+    authority:  "+ ChatGPT, Gemini + Claude AI search, monthly link checks, Market Monitor",
   };
 
   const tierName: Record<string, string> = {
