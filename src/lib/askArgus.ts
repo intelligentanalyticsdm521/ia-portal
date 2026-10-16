@@ -27,9 +27,15 @@
 // PURE: no React, no fetch, no import.meta, so test/ask-argus.test.mjs reads
 // exactly what the page says and sends. Nothing here names a business.
 //
-// Where chats and projects live: this browser, per business (loadState /
-// saveState). platform-api and LUMEN have no chat store yet; when one exists
-// it replaces these two functions and nothing else.
+// Where chats and projects live: on the server, per business (platform-api
+// GET / PUT /me/argus/chats: one document { chats, projects } with a version).
+// The page loads it first (firstLoad) and saves every change about a second
+// after the last one (createChatSaver), naming the version it read; a save
+// that finds a newer version merges by id (mergeStates) and saves once more.
+// This browser keeps a copy per business (readCache / writeCache), used only
+// as the offline copy: chats this browser held before the server kept them
+// are imported once (merged by id when the server already has some); a load
+// that fails shows the copy; a save that fails keeps it and says so.
 
 // -- where things are ---------------------------------------------------------------
 
@@ -138,9 +144,16 @@ export interface Project {
   instructions: string;
   pinned: PinnedThing[];
   created_at: string;
+  /** The last change (name, instructions, a pin): the newer copy wins a merge. Older saved projects have none (created_at counts). */
+  updated_at?: string;
 }
 
-export interface AskArgusState { chats: Chat[]; projects: Project[] }
+export interface AskArgusState {
+  chats: Chat[];
+  projects: Project[];
+  /** The ids of chats and projects deleted here, so a merge with an older copy never brings them back. */
+  deleted?: string[];
+}
 
 export const EMPTY_STATE: AskArgusState = Object.freeze({ chats: [], projects: [] }) as AskArgusState;
 
@@ -225,6 +238,15 @@ export function newChat(state: AskArgusState, opts: { id: string; now: string; c
   return { ...state, chats: [chat, ...state.chats] };
 }
 
+const isoNow = () => new Date().toISOString();
+
+/** The most deleted ids remembered (the oldest go first). */
+export const MAX_DELETED = 500;
+
+function withDeleted(state: AskArgusState, id: string): string[] {
+  return [...(state.deleted || []).filter((x) => x !== id), id].slice(-MAX_DELETED);
+}
+
 /** Adds a message; the chat's first question names the chat when nothing else has. */
 export function addMessage(state: AskArgusState, chatId: string, msg: ChatMessage): AskArgusState {
   return {
@@ -237,46 +259,47 @@ export function addMessage(state: AskArgusState, chatId: string, msg: ChatMessag
   };
 }
 
-export function updateMessage(state: AskArgusState, chatId: string, msgId: string, patch: Partial<ChatMessage>): AskArgusState {
+/** Changes a message (an action's state); the chat counts as changed, so its newer copy wins a merge. */
+export function updateMessage(state: AskArgusState, chatId: string, msgId: string, patch: Partial<ChatMessage>, now: string = isoNow()): AskArgusState {
   return {
     ...state,
-    chats: state.chats.map((c) => (c.id !== chatId ? c : { ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, ...patch } : m)) })),
+    chats: state.chats.map((c) => (c.id !== chatId ? c : { ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, ...patch } : m)), updated_at: now })),
   };
 }
 
-export function renameChat(state: AskArgusState, chatId: string, title: string): AskArgusState {
+export function renameChat(state: AskArgusState, chatId: string, title: string, now: string = isoNow()): AskArgusState {
   const t = title.trim();
   if (!t) return state;
-  return { ...state, chats: state.chats.map((c) => (c.id === chatId ? { ...c, title: t.slice(0, 80) } : c)) };
+  return { ...state, chats: state.chats.map((c) => (c.id === chatId ? { ...c, title: t.slice(0, 80), updated_at: now } : c)) };
 }
 
 export function deleteChat(state: AskArgusState, chatId: string): AskArgusState {
-  return { ...state, chats: state.chats.filter((c) => c.id !== chatId) };
+  return { ...state, chats: state.chats.filter((c) => c.id !== chatId), deleted: withDeleted(state, chatId) };
 }
 
 /** Moves a chat into a project, or out of one (null). */
-export function moveChat(state: AskArgusState, chatId: string, projectId: string | null): AskArgusState {
+export function moveChat(state: AskArgusState, chatId: string, projectId: string | null, now: string = isoNow()): AskArgusState {
   const ok = projectId === null || state.projects.some((p) => p.id === projectId);
   if (!ok) return state;
-  return { ...state, chats: state.chats.map((c) => (c.id === chatId ? { ...c, project_id: projectId } : c)) };
+  return { ...state, chats: state.chats.map((c) => (c.id === chatId ? { ...c, project_id: projectId, updated_at: now } : c)) };
 }
 
 /** A project the person made. A blank name makes nothing. */
 export function createProject(state: AskArgusState, opts: { id: string; now: string; name: string; instructions?: string }): AskArgusState {
   const name = opts.name.trim();
   if (!name) return state;
-  const p: Project = { id: opts.id, name: name.slice(0, 60), instructions: (opts.instructions || "").trim().slice(0, 2000), pinned: [], created_at: opts.now };
+  const p: Project = { id: opts.id, name: name.slice(0, 60), instructions: (opts.instructions || "").trim().slice(0, 2000), pinned: [], created_at: opts.now, updated_at: opts.now };
   return { ...state, projects: [...state.projects, p] };
 }
 
-export function updateProject(state: AskArgusState, projectId: string, patch: { name?: string; instructions?: string }): AskArgusState {
+export function updateProject(state: AskArgusState, projectId: string, patch: { name?: string; instructions?: string }, now: string = isoNow()): AskArgusState {
   return {
     ...state,
     projects: state.projects.map((p) => {
       if (p.id !== projectId) return p;
       const name = patch.name !== undefined ? patch.name.trim().slice(0, 60) || p.name : p.name;
       const instructions = patch.instructions !== undefined ? patch.instructions.trim().slice(0, 2000) : p.instructions;
-      return { ...p, name, instructions };
+      return { ...p, name, instructions, updated_at: now };
     }),
   };
 }
@@ -286,25 +309,26 @@ export function deleteProject(state: AskArgusState, projectId: string): AskArgus
   return {
     projects: state.projects.filter((p) => p.id !== projectId),
     chats: state.chats.map((c) => (c.project_id === projectId ? { ...c, project_id: null } : c)),
+    deleted: withDeleted(state, projectId),
   };
 }
 
 /** Pins a thing to a project once (the same thing twice is one pin). */
-export function pinThing(state: AskArgusState, projectId: string, thing: PinnedThing): AskArgusState {
+export function pinThing(state: AskArgusState, projectId: string, thing: PinnedThing, now: string = isoNow()): AskArgusState {
   return {
     ...state,
     projects: state.projects.map((p) => {
       if (p.id !== projectId) return p;
       if (p.pinned.some((x) => x.kind === thing.kind && x.id === thing.id)) return p;
-      return { ...p, pinned: [...p.pinned, thing].slice(-25) };
+      return { ...p, pinned: [...p.pinned, thing].slice(-25), updated_at: now };
     }),
   };
 }
 
-export function unpinThing(state: AskArgusState, projectId: string, kind: PinnedThing["kind"], id: string): AskArgusState {
+export function unpinThing(state: AskArgusState, projectId: string, kind: PinnedThing["kind"], id: string, now: string = isoNow()): AskArgusState {
   return {
     ...state,
-    projects: state.projects.map((p) => (p.id !== projectId ? p : { ...p, pinned: p.pinned.filter((x) => !(x.kind === kind && x.id === id)) })),
+    projects: state.projects.map((p) => (p.id !== projectId ? p : { ...p, pinned: p.pinned.filter((x) => !(x.kind === kind && x.id === id)), updated_at: now })),
   };
 }
 
@@ -313,7 +337,76 @@ export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] 
   return state.chats.filter((c) => (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
-// -- this browser's copy, per business --------------------------------------------------------
+// -- merging two copies ---------------------------------------------------------------------
+
+const stamp = (v: { updated_at?: string; created_at?: string }): string => v.updated_at || v.created_at || "";
+
+/** A message list from two copies of one chat: each message once (by id), in time order; the newer chat's copy of a message wins. */
+function unionMessages(newer: ChatMessage[], older: ChatMessage[]): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>();
+  for (const m of older) byId.set(m.id, m);
+  for (const m of newer) byId.set(m.id, m);
+  const order = new Map<string, number>();
+  [...older, ...newer].forEach((m, i) => { if (!order.has(m.id)) order.set(m.id, i); });
+  return [...byId.values()].sort((a, b) => (a.at === b.at ? (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0) : a.at < b.at ? -1 : 1));
+}
+
+/**
+ * Two copies of the chats and projects made one (a save that found a newer
+ * version on the server, or this browser's unsaved copy meeting the server's).
+ * By id: a chat or project in only one copy is kept; in both, the newer
+ * updated_at wins (the server's on a tie), and a chat's messages are the
+ * union of both lists by message id, in time order. Anything either copy
+ * deleted stays deleted, and a chat whose project is gone is out of any project.
+ */
+export function mergeStates(mine: AskArgusState, theirs: AskArgusState): AskArgusState {
+  const deleted = [...new Set([...(theirs.deleted || []), ...(mine.deleted || [])])].slice(-MAX_DELETED);
+  const gone = new Set(deleted);
+  const chats = new Map<string, Chat>();
+  for (const c of theirs.chats) if (!gone.has(c.id)) chats.set(c.id, c);
+  for (const c of mine.chats) {
+    if (gone.has(c.id)) continue;
+    const other = chats.get(c.id);
+    if (!other) { chats.set(c.id, c); continue; }
+    const mineNewer = stamp(c) > stamp(other);
+    const newer = mineNewer ? c : other;
+    const older = mineNewer ? other : c;
+    chats.set(c.id, { ...newer, messages: unionMessages(newer.messages, older.messages) });
+  }
+  const projects = new Map<string, Project>();
+  for (const p of theirs.projects) if (!gone.has(p.id)) projects.set(p.id, p);
+  for (const p of mine.projects) {
+    if (gone.has(p.id)) continue;
+    const other = projects.get(p.id);
+    if (!other || stamp(p) > stamp(other)) projects.set(p.id, p);
+  }
+  const out: AskArgusState = {
+    chats: [...chats.values()]
+      .map((c) => (c.project_id && !projects.has(c.project_id) ? { ...c, project_id: null } : c))
+      .sort((a, b) => (a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0)),
+    projects: [...projects.values()],
+  };
+  if (deleted.length) out.deleted = deleted;
+  return out;
+}
+
+/** Holds nothing worth importing: no chat and no project. */
+export function isEmptyState(state: AskArgusState): boolean {
+  return state.chats.length === 0 && state.projects.length === 0;
+}
+
+/** Chats and projects from any stored copy; anything unreadable is dropped, never a broken page. */
+export function cleanState(raw: unknown): AskArgusState {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Partial<AskArgusState>;
+  const chats = Array.isArray(o.chats) ? o.chats.filter((c) => c && typeof c.id === "string" && Array.isArray(c.messages)) : [];
+  const projects = Array.isArray(o.projects)
+    ? o.projects.filter((p) => p && typeof p.id === "string" && typeof p.name === "string").map((p) => ({ ...p, pinned: Array.isArray(p.pinned) ? p.pinned : [] }))
+    : [];
+  const deleted = Array.isArray(o.deleted) ? o.deleted.filter((x): x is string => typeof x === "string").slice(-MAX_DELETED) : [];
+  return deleted.length ? { chats, projects, deleted } : { chats, projects };
+}
+
+// -- this browser's copy (the offline copy), per business ------------------------------------
 
 export interface StorageLike { getItem(k: string): string | null; setItem(k: string, v: string): void }
 
@@ -321,41 +414,299 @@ export function storageKey(businessId: string): string {
   return `ask-argus:v1:${businessId}`;
 }
 
-/** The most chats kept in this browser (the oldest go first). */
+/** The most chats kept in this browser's copy (the oldest go first; the server keeps them all). */
 export const MAX_CHATS = 100;
 
 /**
- * This business's chats and projects, from this browser. Anything unreadable
- * (no storage, a private window, a damaged value) is an empty start, never a
- * broken page.
+ * This browser's copy: the chats and projects, whether they were ever sent to
+ * the server (imported), and whether the last change has not reached it yet
+ * (pending).
  */
-export function loadState(storage: StorageLike | null | undefined, businessId: string | null | undefined): AskArgusState {
-  if (!storage || !businessId) return { chats: [], projects: [] };
+export interface CacheEntry { state: AskArgusState; imported: boolean; pending: boolean }
+
+/** This business's copy in this browser. Anything unreadable (no storage, a private window, a damaged value) is an empty copy. */
+export function readCache(storage: StorageLike | null | undefined, businessId: string | null | undefined): CacheEntry {
+  const empty: CacheEntry = { state: { chats: [], projects: [] }, imported: false, pending: false };
+  if (!storage || !businessId) return empty;
   try {
     const raw = storage.getItem(storageKey(businessId));
-    if (!raw) return { chats: [], projects: [] };
-    const o = JSON.parse(raw) as Partial<AskArgusState>;
-    const chats = Array.isArray(o.chats) ? o.chats.filter((c) => c && typeof c.id === "string" && Array.isArray(c.messages)) : [];
-    const projects = Array.isArray(o.projects) ? o.projects.filter((p) => p && typeof p.id === "string" && typeof p.name === "string").map((p) => ({ ...p, pinned: Array.isArray(p.pinned) ? p.pinned : [] })) : [];
-    return { chats, projects };
+    if (!raw) return empty;
+    const o = JSON.parse(raw) as Record<string, unknown>;
+    return { state: cleanState(o), imported: o.imported === true, pending: o.pending === true };
   } catch {
-    return { chats: [], projects: [] };
+    return empty;
   }
 }
 
-/** Saves; false when this browser would not keep it (the page says so once). */
-export function saveState(storage: StorageLike | null | undefined, businessId: string | null | undefined, state: AskArgusState): boolean {
+/** Writes the copy; false when this browser would not keep it. */
+export function writeCache(
+  storage: StorageLike | null | undefined,
+  businessId: string | null | undefined,
+  state: AskArgusState,
+  flags: { imported: boolean; pending: boolean },
+): boolean {
   if (!storage || !businessId) return false;
   try {
     const chats = [...state.chats].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, MAX_CHATS);
-    storage.setItem(storageKey(businessId), JSON.stringify({ chats, projects: state.projects }));
+    storage.setItem(storageKey(businessId), JSON.stringify({ chats, projects: state.projects, deleted: state.deleted || [], imported: flags.imported, pending: flags.pending }));
     return true;
   } catch {
     return false;
   }
 }
 
-export const NOT_SAVED_WORDS = "This browser isn't keeping your chats, so they will be gone when you leave the page.";
+/** One business's copy in this browser, as the store reads and writes it. */
+export interface ChatCache {
+  read(): CacheEntry;
+  /** Writes the state; `pending` says the server does not have it yet. False when this browser would not keep it. */
+  write(state: AskArgusState, pending: boolean): boolean;
+}
+
+export function chatCache(storage: StorageLike | null | undefined, businessId: string | null | undefined): ChatCache {
+  let imported = readCache(storage, businessId).imported;
+  return {
+    read: () => readCache(storage, businessId),
+    write: (state, pending) => {
+      if (!pending) imported = true;
+      return writeCache(storage, businessId, state, { imported, pending });
+    },
+  };
+}
+
+// -- the server's copy (platform-api GET / PUT /me/argus/chats) -----------------------------------
+
+/** GET answers { data: { state, version } }; PUT { state, version } answers { data: { version } }. */
+export const CHATS_PATH = "/me/argus/chats";
+
+export interface ChatStoreApi {
+  /** GET /me/argus/chats: the raw answer. */
+  load(): Promise<unknown>;
+  /** PUT /me/argus/chats { state, version }: the raw answer; a refusal throws (status, body). */
+  save(state: AskArgusState, version: number): Promise<unknown>;
+}
+
+const dataOf = (body: unknown): Record<string, unknown> => {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  return (b.data && typeof b.data === "object" && !Array.isArray(b.data) ? b.data : b) as Record<string, unknown>;
+};
+
+/** The server's document: its chats and projects, and its version (0: it has nothing yet). */
+export function serverCopy(body: unknown): { state: AskArgusState; version: number } {
+  const d = dataOf(body);
+  const v = Number(d.version);
+  return { state: cleanState(d.state), version: Number.isFinite(v) && v > 0 ? Math.floor(v) : 0 };
+}
+
+/** The version a save answered with; the next one after `sent` when it said none. */
+function savedVersion(body: unknown, sent: number): number {
+  const v = Number(dataOf(body).version);
+  return Number.isFinite(v) && v > 0 ? Math.floor(v) : sent + 1;
+}
+
+/** A 409 { error: 'stale', data: { state, version } }: the newer document the save ran into; null for any other refusal. */
+export function staleOf(err: unknown): { state: AskArgusState; version: number } | null {
+  const e = (err && typeof err === "object" ? err : {}) as { status?: unknown; body?: unknown };
+  if (e.status !== 409 || !e.body || typeof e.body !== "object") return null;
+  const b = e.body as Record<string, unknown>;
+  if (!b.data || typeof b.data !== "object") return null;
+  return serverCopy(b.data);
+}
+
+/** A refusal's sentence (413 too big, 400 not a chat document), when the server wrote one. */
+export function refusalSentence(err: unknown): string | null {
+  const e = (err && typeof err === "object" ? err : {}) as { status?: unknown; body?: unknown };
+  if (typeof e.status !== "number" || e.status < 400 || e.status >= 500 || e.status === 409) return null;
+  const b = (e.body && typeof e.body === "object" ? e.body : {}) as Record<string, unknown>;
+  const err2 = b.error && typeof b.error === "object" ? (b.error as Record<string, unknown>) : null;
+  return str(b.words) || str(b.message) || str(err2?.message) || (typeof b.error === "string" && /\s/.test(b.error) ? b.error : null);
+}
+
+export type SaveResult =
+  | { ok: true; state: AskArgusState; version: number; merged: boolean }
+  | { ok: false; sentence: string | null };
+
+/**
+ * One save with the version it read. A 409 (another tab or device saved
+ * first) merges this copy with the server's newer one and saves that once
+ * more, with the newer version; any other refusal is a failed save.
+ */
+export async function saveWithMerge(api: ChatStoreApi, state: AskArgusState, version: number | null): Promise<SaveResult> {
+  const sent = version ?? 0;
+  try {
+    return { ok: true, state, version: savedVersion(await api.save(state, sent), sent), merged: false };
+  } catch (err) {
+    const stale = staleOf(err);
+    if (!stale) return { ok: false, sentence: refusalSentence(err) };
+    const merged = mergeStates(state, stale.state);
+    try {
+      return { ok: true, state: merged, version: savedVersion(await api.save(merged, stale.version), stale.version), merged: true };
+    } catch (again) {
+      return { ok: false, sentence: refusalSentence(again) };
+    }
+  }
+}
+
+export const LOAD_FAILED_WORDS = "Your saved chats couldn't be read just now, so this shows the copy this browser kept. Your changes are saved to your account once it answers again.";
+export const NOT_SAVED_WORDS = "Your chats couldn't be saved to your account just now, so another device won't see the latest ones yet. This browser keeps its copy, and your next change tries again.";
+export const NOT_KEPT_WORDS = "Your chats couldn't be saved just now, and this browser isn't keeping them either, so they will be gone when you leave the page.";
+
+/** The line above the chat while a save has not reached the server: the server's own sentence after it, when it sent one. */
+export function notSavedWords(localKept: boolean, sentence?: string | null): string {
+  const base = localKept ? NOT_SAVED_WORDS : NOT_KEPT_WORDS;
+  return sentence ? `${base} ${sentence}` : base;
+}
+
+export interface FirstLoad {
+  state: AskArgusState;
+  /** The server's version (null: it could not be read, so the next save names 0 and merges if the server had more). */
+  version: number | null;
+  /** The one-line notice when the server could not be read. */
+  notice: string | null;
+  /** The state still has to be saved (this browser held changes the server never got). */
+  saveNow: boolean;
+  /** The import or merge save failed: the not-saved line, with the server's sentence. */
+  notSaved: { sentence: string | null } | null;
+}
+
+/**
+ * Opening Ask ARGUS: the server's copy first. When this browser holds chats
+ * or projects it never sent, they are imported once (one PUT): as they are
+ * when the server has nothing yet (version 0), merged by id into the server's
+ * copy when another browser got there first, so neither side loses a chat. A
+ * browser that imported once never imports again. When this browser holds a
+ * change the server never got (a save that failed), it is merged into the
+ * server's copy and saved. When the server cannot be read, this browser's copy
+ * shows, with LOAD_FAILED_WORDS.
+ */
+export async function firstLoad(api: ChatStoreApi, cache: ChatCache): Promise<FirstLoad> {
+  const local = cache.read();
+  let server: { state: AskArgusState; version: number };
+  try {
+    server = serverCopy(await api.load());
+  } catch {
+    return { state: local.state, version: null, notice: LOAD_FAILED_WORDS, saveNow: false, notSaved: null };
+  }
+  if (!local.imported && !isEmptyState(local.state)) {
+    const importing = server.version === 0 ? local.state : mergeStates(local.state, server.state);
+    const r = await saveWithMerge(api, importing, server.version);
+    if (!r.ok) {
+      cache.write(importing, true);
+      return { state: importing, version: server.version, notice: null, saveNow: false, notSaved: { sentence: r.sentence } };
+    }
+    cache.write(r.state, false);
+    return { state: r.state, version: r.version, notice: null, saveNow: false, notSaved: null };
+  }
+  if (local.pending && server.version > 0 && !isEmptyState(local.state)) {
+    return { state: mergeStates(local.state, server.state), version: server.version, notice: null, saveNow: true, notSaved: null };
+  }
+  cache.write(server.state, false);
+  return { state: server.state, version: server.version, notice: null, saveNow: false, notSaved: null };
+}
+
+/** About a second after the last change, the change is saved. */
+export const SAVE_DELAY_MS = 1000;
+
+export interface Timers { set(fn: () => void, ms: number): unknown; clear(handle: unknown): void }
+
+const realTimers: Timers = {
+  set: (fn, ms) => setTimeout(fn, ms),
+  clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+export interface SaveReport {
+  ok: boolean;
+  /** This browser kept its copy. */
+  localKept: boolean;
+  /** The server's sentence for a refused save (413, 400). */
+  sentence: string | null;
+  /** A save that ran into a newer version came back merged: the page shows this state. */
+  merged: AskArgusState | null;
+}
+
+export interface ChatSaver {
+  /** The page's state changed: kept in this browser at once, saved to the server about a second after the last change. */
+  change(state: AskArgusState): void;
+  /** Saves now whatever is waiting (leaving the page, another business). */
+  flushNow(): Promise<void>;
+  /** The version the next save names. */
+  version(): number | null;
+}
+
+/**
+ * The saver for one business's chats. Every change is written to this
+ * browser's copy at once (marked pending) and saved to the server SAVE_DELAY_MS
+ * after the last change, naming the version it read. A 409 merges and saves
+ * once more (saveWithMerge) and hands the merged state to the page; a save
+ * that fails says so (onReport ok false) and keeps the pending copy, so
+ * nothing is dropped; the next change, or the next visit, saves it.
+ */
+export function createChatSaver(opts: {
+  api: ChatStoreApi;
+  cache: ChatCache;
+  version: number | null;
+  /** The state the page starts with, already on the server (not saved again). */
+  initial?: AskArgusState | null;
+  onReport: (r: SaveReport) => void;
+  delayMs?: number;
+  timers?: Timers;
+}): ChatSaver {
+  const timers = opts.timers || realTimers;
+  const delay = opts.delayMs ?? SAVE_DELAY_MS;
+  let version = opts.version;
+  let latest: AskArgusState | null = opts.initial || null;
+  let onServer: AskArgusState | null = opts.initial || null;
+  let localKept = true;
+  let timer: unknown = null;
+  let inFlight: Promise<void> | null = null;
+  let again = false;
+
+  const flush = async (): Promise<void> => {
+    if (inFlight) { again = true; return inFlight; }
+    if (!latest || latest === onServer) return;
+    const sending = latest;
+    inFlight = (async () => {
+      const r = await saveWithMerge(opts.api, sending, version);
+      if (!r.ok) {
+        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null });
+        return;
+      }
+      version = r.version;
+      onServer = r.state;
+      let merged: AskArgusState | null = null;
+      if (r.merged) {
+        // A change made while the save was out is kept on top of the merged copy.
+        merged = latest === sending ? r.state : mergeStates(latest as AskArgusState, r.state);
+        latest = merged;
+        if (merged !== r.state) again = true;
+      } else if (latest === sending) {
+        latest = r.state;
+      }
+      if (latest === onServer) localKept = opts.cache.write(onServer, false);
+      opts.onReport({ ok: true, localKept, sentence: null, merged });
+    })();
+    try {
+      await inFlight;
+    } finally {
+      inFlight = null;
+    }
+    if (again) { again = false; await flush(); }
+  };
+
+  return {
+    change(state) {
+      if (state === latest) return;
+      latest = state;
+      localKept = opts.cache.write(state, true);
+      if (timer !== null) timers.clear(timer);
+      timer = timers.set(() => { timer = null; void flush(); }, delay);
+    },
+    async flushNow() {
+      if (timer !== null) { timers.clear(timer); timer = null; }
+      await flush();
+    },
+    version: () => version,
+  };
+}
 
 // -- routing, step 1: what our own code answers --------------------------------------------------
 
@@ -458,8 +809,8 @@ export const HISTORY_TURNS = 6;
 
 /**
  * The body of POST /api/v1/argus/research. The question; the project (its id,
- * and the instructions and pinned things it holds, since they live in this
- * browser); the thing the chat is about; and the last turns.
+ * and the instructions and pinned things it holds, sent along so LUMEN never
+ * reads the chat store); the thing the chat is about; and the last turns.
  */
 export function researchBody(question: string, chat: Chat | null, project: Project | null): Record<string, unknown> {
   const body: Record<string, unknown> = { question: question.trim() };

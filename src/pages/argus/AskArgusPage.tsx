@@ -20,8 +20,10 @@
 //
 // It replaced the floating chat panel (components/argus/ArgusChatbot.tsx is
 // now only the button that opens this page) and its rule-based answers moved
-// here as step 1. Chats and projects live in this browser, per business, until
-// a server keeps them (lib/askArgus.ts loadState / saveState).
+// here as step 1. Chats and projects live on the server, per business
+// (platform-api /me/argus/chats; lib/askArgus.ts firstLoad and
+// createChatSaver): loaded first, every change saved about a second later,
+// this browser's copy kept only for when the server can't be reached.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -29,6 +31,7 @@ import {
   Plus, Send, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useArgusChatsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
 import { AGENT_FEATURE_KEY } from "../../lib/team";
@@ -42,11 +45,11 @@ import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaun
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, NO_ANSWER_WORDS, NOT_SAVED_WORDS, RESEARCH_PATH,
-  actionCall, actionDoneWords, argusIsOff, quickStartsFor, addMessage, chatsIn, contextFromState, contextLine, contextQuestion, createProject, creditsWords,
-  deleteChat, deleteProject, loadState, moveChat, newChat, newId, normalizeAnswer, pinThing, renameChat, researchBody,
-  researchFailure, routeLocally, saveState, unpinThing, updateMessage, updateProject,
-  type AskArgusState, type Chat, type ChatMessage, type LocalDeps, type PinnedThing, type Project, type StorageLike,
+  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, EMPTY_STATE, NO_ANSWER_WORDS, RESEARCH_PATH,
+  actionCall, actionDoneWords, argusIsOff, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject, creditsWords,
+  deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, renameChat, researchBody,
+  researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
+  type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type LocalDeps, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, creditsLeftWords, daysThisMonth, outOfCreditsWords, usageByAgent, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
@@ -263,9 +266,15 @@ export function AskArgusPage() {
   const spark = useSparkApi();
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
-  const [state, setState] = useState<AskArgusState>(() => loadState(storage, businessId));
-  const [notSaved, setNotSaved] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(() => state.chats[0]?.id || null);
+  const chatStore = useArgusChatsApi(businessId);
+  const [state, setState] = useState<AskArgusState>(EMPTY_STATE);
+  const [loaded, setLoaded] = useState(false);
+  // The server could not be read: the one-line notice above the chat.
+  const [loadNotice, setLoadNotice] = useState<string | null>(null);
+  // A save that has not reached the server: the not-saved line (lib/askArgus.ts notSavedWords).
+  const [notSaved, setNotSaved] = useState<string | null>(null);
+  const saver = useRef<ChatSaver | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -274,22 +283,48 @@ export function AskArgusPage() {
   const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
   const scroller = useRef<HTMLDivElement>(null);
   const handledEntry = useRef<string | null>(null);
-  const loadedFor = useRef(businessId);
 
-  // Another business: its own chats.
+  // This business's chats, from the server first (another business: its own).
+  // Its first visit imports this browser's chats once; a server that can't be
+  // read shows this browser's copy with a notice.
   useEffect(() => {
-    if (loadedFor.current === businessId) return;
-    loadedFor.current = businessId;
-    const next = loadState(storage, businessId);
-    setState(next);
-    setActiveId(next.chats[0]?.id || null);
-  }, [businessId, storage]);
+    if (!businessId || !chatStore.ready) {
+      // No business picked yet: an empty chat that nothing can save.
+      setLoaded(true);
+      return;
+    }
+    let gone = false;
+    setLoaded(false);
+    const cache = chatCache(storage, businessId);
+    void firstLoad(chatStore, cache).then((r) => {
+      if (gone) return;
+      saver.current = createChatSaver({
+        api: chatStore, cache, version: r.version, initial: r.saveNow ? null : r.state,
+        onReport: (rep) => {
+          if (gone) return;
+          if (rep.merged) setState(rep.merged);
+          setNotSaved(rep.ok ? null : notSavedWords(rep.localKept, rep.sentence));
+        },
+      });
+      setState(r.state);
+      setActiveId(r.state.chats[0]?.id || null);
+      setLoadNotice(r.notice);
+      setNotSaved(r.notSaved ? notSavedWords(true, r.notSaved.sentence) : null);
+      setLoaded(true);
+      if (r.saveNow) saver.current.change(r.state);
+    });
+    return () => {
+      gone = true;
+      void saver.current?.flushNow();
+      saver.current = null;
+    };
+  }, [businessId, storage, chatStore]);
 
-  // Kept in this browser on every change.
+  // Every change (a new chat, a message, a rename, a move, a pin, a project) is
+  // saved to the server about a second after the last one.
   useEffect(() => {
-    if (!businessId) return;
-    setNotSaved(!saveState(storage, businessId, state));
-  }, [state, storage, businessId]);
+    if (loaded) saver.current?.change(state);
+  }, [state, loaded]);
 
   const chat: Chat | null = state.chats.find((c) => c.id === activeId) || null;
   const project: Project | null = chat?.project_id ? state.projects.find((p) => p.id === chat.project_id) || null : null;
@@ -308,12 +343,12 @@ export function AskArgusPage() {
   // never makes a second chat.
   useEffect(() => {
     const ctx = contextFromState(location.state);
-    if (!ctx || handledEntry.current === location.key) return;
+    if (!loaded || !ctx || handledEntry.current === location.key) return;
     handledEntry.current = location.key;
     startChat({ context: ctx });
     setInput(contextQuestion(ctx));
     navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, location.key, location.pathname, navigate, startChat]);
+  }, [loaded, location.state, location.key, location.pathname, navigate, startChat]);
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -395,7 +430,7 @@ export function AskArgusPage() {
   };
 
   const removeChat = () => {
-    if (!chat || !window.confirm(`Delete "${chat.title}"? It is gone from this browser for good.`)) return;
+    if (!chat || !window.confirm(`Delete "${chat.title}"? It is gone for good, on every device.`)) return;
     setState((s) => deleteChat(s, chat.id));
     setActiveId(state.chats.find((c) => c.id !== chat.id)?.id || null);
   };
@@ -420,14 +455,15 @@ export function AskArgusPage() {
   const loose = chatsIn(state, null);
 
   return (
-    <OliverPageWrapper title={ASK_ARGUS_TITLE} loading={false} error={null}>
+    <OliverPageWrapper title={ASK_ARGUS_TITLE} loading={!loaded} error={null}>
       <header className="mb-3 border-l-4 pl-3" style={{ borderColor: accent }}>
         <h1 className="text-xl font-bold text-slate-900">{ASK_ARGUS_TITLE}</h1>
         <p className="mt-0.5 text-sm text-slate-600">{ASK_ARGUS_INTRO}</p>
       </header>
 
       <Meter />
-      {notSaved && <p className={`mb-2 rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{NOT_SAVED_WORDS}</p>}
+      {loadNotice && <p className={`mb-2 rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-chats-load-notice>{loadNotice}</p>}
+      {notSaved && <p className={`mb-2 rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-chats-not-saved>{notSaved}</p>}
 
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-label="Your chats">

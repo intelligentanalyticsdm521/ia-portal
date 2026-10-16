@@ -28,7 +28,7 @@ import {
   ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
   routeLocally, actionCall, normalizeAnswer, researchFailure, researchBody, actionDoneWords,
   newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
-  loadState, saveState, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, creditsWords, EMPTY_STATE,
+  readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, creditsWords, EMPTY_STATE,
 } from "../src/lib/askArgus.ts";
 import { roleOfUsage, usageByAgent } from "../src/lib/usagePlan.ts";
 import { matchIntent } from "../src/components/argus/argusIntents.ts";
@@ -271,15 +271,18 @@ test("this browser's copy: per business, and anything unreadable is an empty sta
   const mem = new Map();
   const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
   const s = newChat(EMPTY_STATE, { id: "c1", now: "n" });
-  assert.equal(saveState(store, "biz-1", s), true);
-  assert.equal(loadState(store, "biz-1").chats[0].id, "c1");
-  assert.deepEqual(loadState(store, "biz-2"), { chats: [], projects: [] }, "another business sees none of it");
+  const flags = { imported: false, pending: true };
+  const empty = { state: { chats: [], projects: [] }, imported: false, pending: false };
+  assert.equal(writeCache(store, "biz-1", s, flags), true);
+  assert.equal(readCache(store, "biz-1").state.chats[0].id, "c1");
+  assert.equal(readCache(store, "biz-1").pending, true);
+  assert.deepEqual(readCache(store, "biz-2"), empty, "another business sees none of it");
   mem.set(storageKey("biz-3"), "{not json");
-  assert.deepEqual(loadState(store, "biz-3"), { chats: [], projects: [] });
+  assert.deepEqual(readCache(store, "biz-3"), empty);
   const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
-  assert.deepEqual(loadState(throwing, "biz-1"), { chats: [], projects: [] });
-  assert.equal(saveState(throwing, "biz-1", s), false);
-  assert.deepEqual(loadState(null, "biz-1"), { chats: [], projects: [] });
+  assert.deepEqual(readCache(throwing, "biz-1"), empty);
+  assert.equal(writeCache(throwing, "biz-1", s, flags), false);
+  assert.deepEqual(readCache(null, "biz-1"), empty);
 });
 
 /* ── entry points ───────────────────────────────────────────────────────── */

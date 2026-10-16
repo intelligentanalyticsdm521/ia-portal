@@ -18,7 +18,9 @@ import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from '../app/AppState';
 import {
   getTeam, getTeamEmployee, getTeamJobs, getTeamJobsOn, putTeamJob, getTeamJobChanges, getRoleChanges, postRoleUndo,
+  getArgusChats, putArgusChats,
 } from '../lib/platformApi';
+import type { AskArgusState, ChatStoreApi } from '../lib/askArgus';
 import {
   getArionAgentActivity, getArionAgentRuns, getArionAgentSettings, putArionAgentSettings,
   getArionLearnedVoice, postArionTeam,
@@ -63,6 +65,27 @@ export function useTeamApi() {
     () => ({ ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo }),
     [ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo],
   );
+}
+
+/**
+ * Ask ARGUS's chat store for one business (platform-api GET / PUT
+ * /me/argus/chats), keyed by the business on screen (view-as included), as
+ * lib/askArgus.ts firstLoad and createChatSaver call it.
+ */
+export function useArgusChatsApi(businessId: string | null): ChatStoreApi & { ready: boolean } {
+  const { getToken } = useAccessToken();
+  return useMemo(() => {
+    const params = async () => {
+      if (!PLATFORM_API_BASE || !businessId) throw new Error('The chat store has no address.');
+      const t = await getToken();
+      return { baseUrl: PLATFORM_API_BASE, bearerToken: t.accessToken, tenantId: businessId };
+    };
+    return {
+      ready: !!businessId,
+      load: async () => getArgusChats(await params()),
+      save: async (state: AskArgusState, version: number) => putArgusChats({ ...(await params()), state, version }),
+    };
+  }, [businessId, getToken]);
 }
 
 export function useArionTeam() {

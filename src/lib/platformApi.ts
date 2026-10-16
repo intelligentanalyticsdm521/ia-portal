@@ -15,6 +15,7 @@
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import type { JobView, TeamEmployee, TeamJobChange } from "./team";
 import { ROLE_CHANGE_PATHS, normalizeRoleChanges, type RoleChangesAnswer } from "./roleCard";
+import { CHATS_PATH } from "./askArgus";
 
 export interface SessionVerifyResponse {
   surface: 'iadm_portal' | 'employee_portal' | 'customer_portal';
@@ -1097,4 +1098,19 @@ export async function getRoleChanges(params: TeamCallParams & { role: string; jo
 /** Undo one change: the server writes the old value back and answers the role's new view. */
 export function postRoleUndo(params: TeamCallParams & { path: string }) {
   return teamRequest<JobView & { changed?: boolean }>(params, params.path, { method: 'POST', body: {} });
+}
+
+/* ARGUS -> Ask ARGUS: the business's chats and projects on the server (agents
+   phase C item 3). One document with a version: GET answers
+   { data: { state, version } } (version 0: nothing saved yet); PUT
+   { state, version } answers { data: { version } }, a stale version 409
+   { error: 'stale', data: { state, version } }, too big 413 and not a chat
+   document 400, each with a sentence. A refusal throws PlatformApiError with
+   its status and body (lib/askArgus.ts staleOf / refusalSentence read them). */
+export function getArgusChats(params: TeamCallParams) {
+  return teamRequest<unknown>(params, CHATS_PATH);
+}
+
+export function putArgusChats(params: TeamCallParams & { state: unknown; version: number }) {
+  return teamRequest<unknown>(params, CHATS_PATH, { method: 'PUT', body: { state: params.state, version: params.version } });
 }

@@ -32,6 +32,7 @@ const PHASEB = "test/agents-phaseB-portal.test.mjs";
 const MINORS = "test/agents-phaseB-minors-portal.test.mjs";
 const ROUND5 = "test/agents-phaseB-fixround5-portal.test.mjs";
 const ROUND6 = "test/agents-phaseB-fixround6-portal.test.mjs";
+const PHASEC = "test/agents-phaseC-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -368,6 +369,31 @@ const MUTATIONS = [
     find: "if (/^record:/i.test(key)) return recordSubjectWords(key);", to: "if (/^record:/i.test(key)) return key;", test: ROUND6 },
   { id: "P33", what: "OLIVER's trimmed-days sentence shows only after a save, never on load", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "note: door.section === \"qtc\" && typeof settings.oliver?.notice === \"string\" && settings.oliver.notice.trim() ? settings.oliver.notice.trim() : null,", to: "note: null,", test: ROUND6 },
+  // Agents phase C (16 Oct 2026): Ask ARGUS on the server, the daily share, the card's run line.
+  { id: "C1", what: "a merge loses the server's newer chat (this copy always wins)", file: "src/lib/askArgus.ts",
+    find: "    const mineNewer = stamp(c) > stamp(other);", to: "    const mineNewer = true;", test: PHASEC },
+  { id: "C2", what: "a browser that imported once imports again", file: "src/lib/askArgus.ts",
+    find: "  if (!local.imported && !isEmptyState(local.state)) {", to: "  if (!isEmptyState(local.state)) {", test: PHASEC },
+  { id: "C2b", what: "an import over a server that already has chats overwrites them", file: "src/lib/askArgus.ts",
+    find: "    const importing = server.version === 0 ? local.state : mergeStates(local.state, server.state);", to: "    const importing = local.state;", test: PHASEC },
+  { id: "C3", what: "a failed save is dropped silently (the page is never told)", file: "src/lib/askArgus.ts",
+    find: "        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null });\n", to: "", test: PHASEC },
+  { id: "C3b", what: "a change is not kept in this browser before it is sent", file: "src/lib/askArgus.ts",
+    find: "      localKept = opts.cache.write(state, true);", to: "      localKept = true;", test: PHASEC },
+  { id: "C4", what: "the Usage plan prints a daily share the plan answer never gave", file: "src/lib/usagePlan.ts",
+    find: "  if (typeof cap !== \"number\" || !Number.isFinite(cap) || cap <= 0) return null;\n", to: "", test: PHASEC },
+  { id: "C5", what: "the Usage plan page drops the daily share line", file: "src/pages/settings/UsagePlanPage.tsx",
+    find: "        {roleShare && <p className=\"mt-3 text-xs text-slate-600\" data-role-daily-cap>{roleShare}</p>}\n", to: "", test: PHASEC },
+  { id: "C6", what: "a skipped weekly start says nothing on the card", file: "src/lib/roleCard.ts",
+    find: "  if (newest?.outcome === \"start_skipped\") return run.status === \"held\" ? SKIPPED_START_WORDS : SKIPPED_START_BUSY_WORDS;\n", to: "", test: PHASEC },
+  { id: "C6b", what: "a skipped start sends the owner to Needs you while the last run is still going", file: "src/lib/roleCard.ts",
+    find: "return run.status === \"held\" ? SKIPPED_START_WORDS : SKIPPED_START_BUSY_WORDS;", to: "return SKIPPED_START_WORDS;", test: PHASEC },
+  { id: "C7", what: "a role at its daily share says nothing on the card", file: "src/lib/roleCard.ts",
+    find: "  if (newest?.outcome === \"role_daily_cap\") return DAILY_CAP_WORDS;\n", to: "", test: PHASEC },
+  { id: "C8", what: "the role card never draws its run line", file: "src/components/argus/team/JobRow.tsx",
+    find: "          {runNote && <span className={`mt-1 block text-[11px] font-semibold ${TONE.warn.strong}`} data-role-run-note>{runNote}</span>}\n", to: "", test: PHASEC },
+  { id: "C9", what: "Ask ARGUS saves a merged copy but keeps showing the old one", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "          if (rep.merged) setState(rep.merged);\n", to: "", test: PHASEC },
 ];
 
 function runTest(file) {
@@ -378,7 +404,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -415,7 +441,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);
