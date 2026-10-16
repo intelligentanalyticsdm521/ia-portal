@@ -83,7 +83,7 @@ export function SeoKeywords() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Track keyword positions across Google, Bing, and AI search engines. Run keyword research powered by SE Ranking."
+        description="Track keyword positions across Google, Bing, and AI search engines, research new keywords, and check any page against the keyword you want it found for."
         price="$24.99"
         planName="Starter"
       />
@@ -106,7 +106,7 @@ export function SeoKeywords() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <Card>
           <h2 style={{ marginTop: 0 }}>Keywords</h2>
-          <EmptyPanel message="No SE Ranking project linked yet. Onboarding hasn't completed or needs to be re-run for this site." />
+          <EmptyPanel message="Keyword tracking is not set up for this site yet. Onboarding has not finished or needs to be run again for this site." />
         </Card>
         {pageCheckPanel}
       </div>
@@ -263,7 +263,7 @@ export function SeoKeywords() {
         <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Keyword Research</h2>
         <p style={{ color: '#5e6473', fontSize: '0.875rem', marginTop: 0 }}>
           Enter a seed keyword to get suggestions, related queries, long-tail variants, and question
-          searches — each with monthly volume, difficulty, and CPC. Powered by ARGUS AI / SE Ranking.
+          searches — each with monthly volume, difficulty, and CPC.
         </p>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.75rem' }}>
           <input
@@ -519,7 +519,7 @@ export function SeoKeywords() {
           Tracked Keywords ({existingKeywords.length})
         </h2>
         <p style={{ color: '#5e6473', fontSize: '0.875rem', marginTop: 0 }}>
-          Currently tracked in your SE Ranking project. Select rows to remove.
+          Currently tracked for this site. Select rows to remove.
         </p>
         {existingKeywords.length === 0 ? (
           <EmptyPanel message="No keywords tracked yet. Paste some above or run keyword research." />

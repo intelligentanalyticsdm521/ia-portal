@@ -67,6 +67,8 @@ export interface PageCheckReport {
   crawl: {
     run: { id: number; finishedAt: string; ourScore: number | null } | null;
     reached: boolean | null;
+    /** Our crawl did not read the page because the site's robots.txt keeps search engines out. */
+    blocked?: boolean;
     /** The page as our crawler was served it, when the crawl read it. */
     served?: { httpStatus: number | null; finalUrl: string | null; title: string | null; description: string | null; h1: number | null; words: number | null; canonicalUrl: string | null; noindex: boolean } | null;
     issues: PageCheckIssue[];
@@ -108,6 +110,11 @@ export function recallCheck(siteId: string | null | undefined, domain: string | 
   return hit || { url: defaultPageUrl(domain), keyword: '', report: null };
 }
 export function _forgetChecks(): void { remembered.clear(); }
+
+/** A check answer is drawn only when the site it was asked for is still the one shown. */
+export function answerIsForShownSite(askedFor: string | null | undefined, shown: string | null | undefined): boolean {
+  return Boolean(askedFor) && askedFor === shown;
+}
 
 /** Why the button cannot be pressed yet, or null. The server checks again. */
 export function pageCheckInputError(url: string, keyword: string): string | null {

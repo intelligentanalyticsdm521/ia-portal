@@ -10,7 +10,7 @@ import { Card, ErrorBanner, EmptyPanel } from '../../components/Ui';
 import {
   BUTTON_WORDS, CHECKING_WORDS, PANEL_INTRO, PANEL_TITLE, STATUS_LOOK,
   countsLine, defaultPageUrl, issueLook, orderChecks, pageCheckInputError, pageFacts,
-  positionWords, realVisitorWords, recallCheck, rememberCheck, scoreWords, secondsWords, sourceRows,
+  positionWords, realVisitorWords, recallCheck, rememberCheck, scoreWords, secondsWords, sourceRows, answerIsForShownSite,
 } from './seoPageCheck';
 import type { PageCheckReport } from './seoPageCheck';
 
@@ -51,10 +51,20 @@ export function SeoPageCheckPanel({
     if (!siteId || inputError || loading) return;
     setLoading(true);
     setError(null);
+    // The answer belongs to the site it was asked for: if another site was
+    // picked while it ran, it is kept for that site and not drawn under this one.
+    const forSite = siteId;
+    const askedUrl = url.trim();
+    const askedKeyword = keyword.trim();
     try {
-      const res = await runCheck(siteId, url.trim(), keyword.trim());
+      const res = await runCheck(forSite, askedUrl, askedKeyword);
+      if (!answerIsForShownSite(forSite, shownSite.current)) {
+        rememberCheck(forSite, { url: askedUrl, keyword: askedKeyword, report: res?.data || null });
+        return;
+      }
       setReport(res?.data || null);
     } catch (err: unknown) {
+      if (!answerIsForShownSite(forSite, shownSite.current)) return;
       setError(err instanceof Error ? err.message : String(err));
       setReport(null);
     } finally {

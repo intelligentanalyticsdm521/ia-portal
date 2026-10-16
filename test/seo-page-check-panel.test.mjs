@@ -127,3 +127,24 @@ test("the words on the panel: plain, no vendor names, no forbidden phrases", () 
   }
   assert.equal(PANEL_TITLE, "Check this page");
 });
+
+// Skeptic pass (16 Oct 2026). The Keywords page the panel sits on named the
+// old rank vendor on four screens (the upsell, the not-set-up card, the
+// research card and the tracked list); a person reads none of them now.
+test("the Keywords page the panel sits on names no vendor on screen", () => {
+  const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  const page = noComments(read("src/arion/pages/seo/SeoKeywords.tsx"));
+  for (const re of FORBIDDEN) assert.doesNotMatch(page, re);
+  assert.match(page, /Keyword tracking is not set up for this site yet\./);
+});
+
+// An answer that comes back after another site was picked is not drawn under it.
+test("a check answer is drawn only for the site it was asked for", async () => {
+  const { answerIsForShownSite } = await import("../src/arion/pages/seo/seoPageCheck.ts");
+  assert.equal(answerIsForShownSite("site-1", "site-1"), true);
+  assert.equal(answerIsForShownSite("site-1", "site-2"), false);
+  assert.equal(answerIsForShownSite(null, null), false);
+  const panel = read("src/arion/pages/seo/SeoPageCheckPanel.tsx");
+  assert.equal((panel.match(/answerIsForShownSite\(forSite, shownSite\.current\)/g) || []).length, 2, "both the answer and the error are checked");
+  assert.match(panel, /rememberCheck\(forSite, \{ url: askedUrl, keyword: askedKeyword, report: res\?\.data \|\| null \}\);\n\s*return;/);
+});
