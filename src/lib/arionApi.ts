@@ -1139,24 +1139,30 @@ export interface SeoAiEngine {
   current: {
     mentions: number;
     avgPosition: number | null;
-    visibilityScore: number;
+    /** Our visibility score, 0 to 100; null when nothing was checked in the period. */
+    visibilityScore: number | null;
     promptsCount: number;
     linkedCount: number;
+    answers?: number;
   };
   prior: {
     mentions: number;
     avgPosition: number | null;
-    visibilityScore: number;
+    visibilityScore: number | null;
     promptsCount: number;
     linkedCount: number;
+    answers?: number;
   };
   delta: {
-    mentions: number;
-    visibilityScore: number;
+    mentions: number | null;
+    visibilityScore: number | null;
     avgPosition: number | null;
   };
   recentPrompts: SeoAiPromptRanking[];
   upstreamErrors?: string[];
+  /** Our own checks: has this engine been checked at all, and the day of the last check. */
+  checked?: boolean;
+  lastCheckedFor?: string | null;
 }
 
 export interface SeoAiSourcePage {
@@ -1187,7 +1193,7 @@ export interface SeoAiSearchResponse {
     totalMentions: number;
     uniquePromptsMentioned: number;
     totalPromptsTracked: number;
-    visibilityScore: number;
+    visibilityScore: number | null;
     topSourcePages: SeoAiSourcePage[];
     competitorMentions: SeoAiCompetitorMention[];
   } | null;
@@ -1200,6 +1206,130 @@ export async function getSeoAiSearch(params: { baseUrl: string; bearerToken: str
     ...params,
     path: `/arion/seo/ai-search?${q.toString()}`,
   });
+}
+
+// ── AI Search and AI Prompts on OUR tables (arion-api routes/arion/seoAi.js) ──
+// The AI answer runner asks each engine the site's prompts once a week and
+// stores each answer (arion.seo_ai_answer); these read it. The search answer
+// keeps the SeoAiSearchResponse shape the page has always read and adds what
+// our own checks know (the answer text, the date, "No check yet", our formula).
+
+export interface SeoAiFeedStatus {
+  configured: boolean;
+  switchOn: boolean;
+  /** A plain sentence when no AI answers are being checked, else null. */
+  message: string | null;
+}
+
+export interface SeoAiFormula {
+  label: string;
+  version: string;
+  words: string[];
+}
+
+export interface SeoAiOursPromptAnswer extends SeoAiPromptRanking {
+  answerText: string | null;
+  /** false when the engine gave no answer for the prompt (Google showed no AI answer). */
+  shown: boolean;
+  linked: boolean;
+  sentiment: 'positive' | 'neutral' | 'negative' | null;
+  visibilityScore: number | null;
+  citations: Array<{ url: string; domain: string; title: string | null; source: string | null }>;
+}
+
+export interface SeoAiSearchOursResponse extends SeoAiSearchResponse {
+  source?: 'ours';
+  checked?: boolean;
+  noCheckYet?: string | null;
+  feed?: SeoAiFeedStatus | null;
+  formula?: SeoAiFormula;
+}
+
+export async function getSeoAiSearchOurs(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; range?: string }) {
+  const q = new URLSearchParams({ siteId: params.siteId });
+  if (params.range) q.set('range', params.range);
+  return requestJson<SeoAiSearchOursResponse>({ ...params, path: `/arion/seo/ai-search/ours?${q.toString()}` });
+}
+
+export interface SeoAiPromptEngineCheck {
+  checked: boolean;
+  lastCheckedFor: string | null;
+  nextDue: string | null;
+  shown: boolean | null;
+  mentioned: boolean | null;
+  position: number | null;
+  linked: boolean | null;
+  visibilityScore: number | null;
+}
+
+export interface SeoAiPromptOurs {
+  promptId: string;
+  prompt: string;
+  cadence: string;
+  source: string;
+  createdAt: string | null;
+  /** One entry per engine the add-on includes; null when this prompt is not asked there. */
+  engines: Record<string, SeoAiPromptEngineCheck | null>;
+}
+
+export interface SeoAiPromptsOursResponse {
+  source: 'ours';
+  tier: string;
+  /** How many prompts the site may have (0 when the add-on has no AI checks). */
+  cap: number;
+  engines: Array<{ key: string; label: string }>;
+  cadenceDays: number | null;
+  cadenceWords: string;
+  checked: boolean;
+  tierGated: boolean;
+  hasOldTracker: boolean;
+  feed: SeoAiFeedStatus | null;
+  prompts: SeoAiPromptOurs[];
+}
+
+export async function getAiPromptsOurs(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
+  return requestJson<SeoAiPromptsOursResponse>({ ...p, path: `/arion/seo/ai-prompts/ours?siteId=${encodeURIComponent(p.siteId)}` });
+}
+
+export async function addAiPromptOurs(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; prompt: string }) {
+  return requestJson<{ ok: boolean; promptId: string | null }>({ ...p, method: 'POST', path: '/arion/seo/ai-prompts/ours', body: { siteId: p.siteId, prompt: p.prompt } });
+}
+
+export async function removeAiPromptOurs(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; promptId: string }) {
+  return requestJson<{ ok: boolean }>({ ...p, method: 'DELETE', path: `/arion/seo/ai-prompts/ours/${encodeURIComponent(p.promptId)}?siteId=${encodeURIComponent(p.siteId)}` });
+}
+
+export async function importAiPromptsOurs(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
+  return requestJson<{ ok: boolean; added: number; found?: number; message?: string }>({ ...p, method: 'POST', path: '/arion/seo/ai-prompts/ours/import', body: { siteId: p.siteId } });
+}
+
+// ── The agency's SEO data cost this month (arion-api routes/arion/seoDataCost.js) ──
+// What the data provider charged for each client's SEO checks. Never charged
+// to a client or taken as credits; only an agency gets an answer.
+
+export interface SeoDataCostSite {
+  siteId: string;
+  domain: string | null;
+  usd: number;
+  checks: number;
+  byPurpose: Array<{ purpose: string; label: string; usd: number; checks: number }>;
+}
+
+export interface SeoDataCostClient {
+  tenantId: string;
+  name: string | null;
+  usd: number;
+  checks: number;
+  sites: SeoDataCostSite[];
+}
+
+export type SeoDataCostResponse =
+  | { agency: false }
+  | { agency: true; month: string; totalUsd: number; clients: SeoDataCostClient[]; words: { title: string; note: string; none: string } };
+
+export async function getAgencySeoDataCost(p: { baseUrl: string; bearerToken: string; tenantId: string; month?: string }) {
+  const q = p.month ? `?month=${encodeURIComponent(p.month)}` : '';
+  return requestJson<SeoDataCostResponse>({ ...p, path: `/arion/agency/seo-data-cost${q}` });
 }
 
 export interface SeoMarketMonitorMove {
@@ -2440,72 +2570,6 @@ export async function removeTrackedKeywords(p: { baseUrl: string; bearerToken: s
     method: 'DELETE',
     path: `/arion/seo/keywords`,
     body: { siteId: p.siteId, keywordIds: p.keywordIds },
-  });
-}
-
-export interface SeoAIPromptItem {
-  k2site_llm_id: number;
-  keyword: string;
-  search_volume?: number;
-  intent?: string;
-}
-
-export interface SeoAIPromptsByEngine {
-  llm_id: number;
-  engine_base_name: string;
-  country_code?: string;
-  lang_code?: string;
-  region_name?: string;
-  prompts: SeoAIPromptItem[];
-}
-
-export interface SeoAIEngineRecord {
-  llm_id: number;
-  base_name: string;
-  country_code: string;
-  lang_code: string;
-  region_name?: string;
-}
-
-export interface SeoAIPromptsResponse {
-  data: SeoAIPromptsByEngine[];
-  engines: SeoAIEngineRecord[];
-  brand: string | null;
-  project_id: string | number | null;
-  tier: string;
-  cap: number;
-  allowed_engines: string[];
-  total_prompts: number;
-}
-
-export async function getAIPrompts(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
-  return requestJson<SeoAIPromptsResponse>({ ...p, path: `/arion/seo/ai-prompts?siteId=${encodeURIComponent(p.siteId)}` });
-}
-
-/** One-shot: sets brand + enables every tier-allowed AI engine on the project. */
-export async function setupAIPrompts(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; brand?: string }) {
-  return requestJson<{ brand: string; brand_set: boolean; enabled: Array<{ base_name: string; llm_id: number }>; skipped: string[]; tier: string; cap: number }>({
-    ...p,
-    method: 'POST',
-    path: `/arion/seo/ai-prompts/setup`,
-    body: { siteId: p.siteId, brand: p.brand },
-  });
-}
-
-export async function addAIPrompt(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; prompt: string; engine: string }) {
-  return requestJson<{ data: any; engine: string; llm_id: number }>({
-    ...p,
-    method: 'POST',
-    path: `/arion/seo/ai-prompts`,
-    body: { siteId: p.siteId, prompt: p.prompt, engine: p.engine },
-  });
-}
-
-export async function removeAIPrompt(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; k2siteLlmId: string | number; llmId: string | number }) {
-  return requestJson<{ ok: boolean }>({
-    ...p,
-    method: 'DELETE',
-    path: `/arion/seo/ai-prompts/${encodeURIComponent(String(p.k2siteLlmId))}?siteId=${encodeURIComponent(p.siteId)}&llmId=${encodeURIComponent(String(p.llmId))}`,
   });
 }
 

@@ -1,22 +1,26 @@
 /**
- * Phase 3.5 AI Search Results — full rebuild (2026-04-19).
+ * AI Search Results, on OUR tables (SEO without the old tracker, run 2,
+ * 16 Oct 2026; scope SCOPE_SEO_TOOLS_WITHOUT_SERANKING sections 3 and 5.5).
  *
- * Tracks presence across Google AI Overviews + Google AI Mode (Growth) and
- * ChatGPT + Gemini (Authority) via the AIRT (AI Result Tracker) endpoint —
- * the AI engine model agreed 2026-08-21. Perplexity is consulting-only and
- * never sold self-serve; its card only renders when the project actually
- * has it unlocked.
+ * Reads arion-api GET /arion/seo/ai-search/ours (routes/arion/seoAi.js),
+ * which answers from the AI answer runner's stored answers
+ * (arion.seo_ai_answer): each prompt asked on each engine once a week, the
+ * answer text, whether the business was named and where, the pages cited,
+ * the date. Google AI Overviews and AI Mode on Growth; ChatGPT, Gemini and
+ * Claude added on Authority. Perplexity is never an engine. The visibility
+ * score is OUR formula, labelled ours, with its words under "How we score it".
+ * Nothing checked yet says "No check yet", never a made-up zero.
  *
- * Layout mirrors Site Audit depth:
+ * Layout:
  *   1. Header InfoCard with metadata bar + "See Full Report" button
- *   2. Hero row (8 cards): totals + per-engine mention counts
+ *   2. Hero row: totals + per-engine mention counts
  *   3. Engine Breakdown widget
- *   4. Mentions Over Time (grouped bar current vs prior)
- *   5. Visibility Score comparison (horizontal bars)
+ *   4. Mentions, current against prior
+ *   5. Our visibility score by engine
  *   6. Top Source Pages (bar + table)
  *   7. Competitor Mentions (bar + table)
- *   8. Glossary panel + ConsultingUpsell
- *   9. Full-report modal w/ 5 tabs: Rankings / Engines / Sources / Competitors / Prompts
+ *   8. How we score it, the glossary panel and ConsultingUpsell
+ *   9. Full-report modal with 5 tabs: Rankings / Engines / Sources / Competitors / Prompts
  */
 import React from 'react';
 import {
@@ -44,12 +48,15 @@ import {
 import { GlossaryIcon, GlossaryPanel } from '../../components/Glossary';
 import type {
   SeoAiSearchResponse,
+  SeoAiSearchOursResponse,
+  SeoAiOursPromptAnswer,
   SeoAiEngine,
   SeoAiPromptRanking,
   SeoAiSourcePage,
   SeoAiCompetitorMention,
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
+import { NO_CHECK_YET, HOW_WE_SCORE_TITLE, HOW_WE_SCORE_SUB, SEARCH_NO_CHECK_INTRO, SEARCH_NO_ANSWER, visibilityText } from './seoAiWords';
 
 // ────────────────────────────────────────────────────────────────
 // Constants & helpers
@@ -60,7 +67,6 @@ const ENGINE_COLORS: Record<string, string> = {
   gemini: '#1A73E8',
   ai_mode: '#F4B400',
   ai_overview: '#4285F4',
-  perplexity: '#20808D',
 };
 
 const ENGINE_LABELS: Record<string, string> = {
@@ -68,11 +74,11 @@ const ENGINE_LABELS: Record<string, string> = {
   gemini: 'Gemini',
   ai_mode: 'AI Mode',
   ai_overview: 'AI Overview',
-  perplexity: 'Perplexity',
+  claude: 'Claude',
 };
 
-// Self-serve engines, in tier order (Growth pair first, Authority pair next).
-const SELF_SERVE_ENGINE_KEYS = ['ai_overview', 'ai_mode', 'chatgpt', 'gemini'] as const;
+// Self-serve engines, in tier order (the Growth pair first, then Authority's three).
+const SELF_SERVE_ENGINE_KEYS = ['ai_overview', 'ai_mode', 'chatgpt', 'gemini', 'claude'] as const;
 
 function engineColor(baseName: string | undefined): string {
   return (baseName && ENGINE_COLORS[baseName]) || '#5A7A8A';
@@ -120,8 +126,8 @@ export function SeoAiSearch() {
   // (engine.unlocked / engine.tierRequired). Nothing here states a rung.
   const featureGate = useFeatureGate();
 
-  const { data, loading, errorCode } = useArionData<SeoAiSearchResponse | null>(
-    () => (activeSiteId ? arionApi.getSeoAiSearch(activeSiteId) : Promise.resolve(null)),
+  const { data, loading, errorCode } = useArionData<SeoAiSearchOursResponse | null>(
+    () => (activeSiteId ? arionApi.getSeoAiSearchOurs(activeSiteId) : Promise.resolve(null)),
     [activeSiteId],
   );
 
@@ -133,7 +139,7 @@ export function SeoAiSearch() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="AI Search Results are included with the SEO add-on at Growth (Google AI Overviews + AI Mode) and Authority (+ ChatGPT + Gemini)."
+        description="AI Search Results are included with the SEO add-on at Growth (Google AI Overviews and AI Mode) and Authority (adds ChatGPT, Gemini and Claude)."
         price="$99.99"
         planName="Growth"
       />
@@ -155,34 +161,35 @@ export function SeoAiSearch() {
           </p>
         </InfoCard>
         <div style={{ marginTop: 16 }}>
-          <ErrorBanner message={data?.message || 'AI tracking service is initializing for this site. First snapshot arrives within 24 hours.'} />
+          <ErrorBanner message={data?.message || 'The AI search results could not be read just now.'} />
         </div>
       </div>
     );
   }
 
+  if (data.checked === false) {
+    return <NoCheckYet data={data} site={selectedSite.primaryDomain || selectedSite.wpUrl || 'Site'} />;
+  }
+
   const engines = data.engines ?? [];
   const agg = data.aggregate;
-  // Four self-serve engines. Perplexity is consulting-only — it joins the
-  // grid only when the project really has it unlocked (IA's own account).
-  const hasPerplexity = engines.some((e) => e.baseName === 'perplexity' && e.unlocked);
-  const heroEngineKeys: string[] = hasPerplexity ? [...SELF_SERVE_ENGINE_KEYS, 'perplexity'] : [...SELF_SERVE_ENGINE_KEYS];
+  // The five engines our checks ask (Perplexity is never one).
+  const heroEngineKeys: string[] = [...SELF_SERVE_ENGINE_KEYS];
   const totalEngines = heroEngineKeys.length;
   const trackedCount = engines.filter((e) => e.unlocked).length;
-  // Engines a self-serve upgrade would add, as arion-api names them.
-  const upgradeEngines = engines.filter((e) => !e.unlocked && String(e.tierRequired || '').toLowerCase() !== 'consulting');
+  // Engines an upgrade would add, as arion-api names them.
+  const upgradeEngines = engines.filter((e) => !e.unlocked);
   const upgradeRung = upgradeEngines.length ? String(upgradeEngines[0].tierRequired || '') : '';
 
   const totalMentions = agg?.totalMentions ?? 0;
   const priorTotalMentions = engines.reduce((sum, e) => sum + (e.prior?.mentions ?? 0), 0);
   const mentionsDelta = totalMentions - priorTotalMentions;
 
-  const visibilityScore = agg?.visibilityScore ?? 0;
-  const priorVisibility =
-    engines.length > 0
-      ? engines.reduce((sum, e) => sum + (e.prior?.visibilityScore ?? 0), 0) / engines.length
-      : 0;
-  const visibilityDelta = Math.round((visibilityScore - priorVisibility) * 10) / 10;
+  // Our visibility score: the average of the engines checked (null = nothing checked).
+  const visibilityScore = agg?.visibilityScore ?? null;
+  const priorScores = engines.map((e) => e.prior?.visibilityScore).filter((v): v is number => v != null);
+  const priorVisibility = priorScores.length ? priorScores.reduce((a, b) => a + b, 0) / priorScores.length : null;
+  const visibilityDelta = visibilityScore != null && priorVisibility != null ? Math.round((visibilityScore - priorVisibility) * 10) / 10 : 0;
 
   const uniquePromptsMentioned = agg?.uniquePromptsMentioned ?? 0;
   const totalPromptsTracked = agg?.totalPromptsTracked ?? 0;
@@ -199,7 +206,7 @@ export function SeoAiSearch() {
         <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
           <MetaItem label="Tracked engines" value={`${trackedCount} of ${totalEngines}`} />
           <MetaItem label="Mentions this period" value={String(totalMentions)} />
-          <MetaItem label="Visibility score" value={`${Math.round(visibilityScore)}%`} />
+          <MetaItem label="Our visibility score" value={visibilityText(visibilityScore)} />
           <MetaItem label="Date range" value={`Last ${rangeDays}d`} />
           <div style={{ marginLeft: 'auto' }}>
             <button
@@ -225,9 +232,9 @@ export function SeoAiSearch() {
           onSeeDetails={() => setActiveTab('rankings')}
         />
         <HeroStatCard
-          label="Visibility Score"
-          value={`${Math.round(visibilityScore)}%`}
-          sub="brand presence in AI responses"
+          label="Our Visibility Score"
+          value={visibilityText(visibilityScore)}
+          sub="our formula, see How we score it"
           delta={visibilityDelta}
           deltaLabel="vs prior"
           color="#2D9CDB"
@@ -288,7 +295,7 @@ export function SeoAiSearch() {
           }
         >
           {engines.length === 0 ? (
-            <AwaitingData message="Engine breakdown populates after the first AIRT run. This usually completes within 24 hours of site onboarding." />
+            <AwaitingData message={`${NO_CHECK_YET}. Each prompt is asked on each engine once a week.`} />
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
               {engines.map((e) => (
@@ -307,7 +314,7 @@ export function SeoAiSearch() {
           action={null}
         >
           {engines.length === 0 ? (
-            <AwaitingData message="Period comparison chart will populate once two snapshots are available." />
+            <AwaitingData message={`${NO_CHECK_YET}.`} />
           ) : (
             <div style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -340,9 +347,9 @@ export function SeoAiSearch() {
 
       {/* Visibility Score comparison + Top Sources — 2-col grid */}
       <div style={{ marginTop: 22, display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 12 }}>
-        <WidgetContainer title="Visibility Score by Engine" subtitle="How strongly you show up in each AI" action={null}>
+        <WidgetContainer title="Our Visibility Score by Engine" subtitle="Our formula, 0 to 100 (see How we score it)" action={null}>
           {engines.length === 0 ? (
-            <AwaitingData message="Visibility score requires at least one completed snapshot per engine." />
+            <AwaitingData message={`${NO_CHECK_YET}.`} />
           ) : (
             <div style={{ height: Math.max(220, engines.length * 42) }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -358,7 +365,7 @@ export function SeoAiSearch() {
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(45,156,219,0.12)" horizontal={false} />
                   <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: '#5A7A8A' }} />
                   <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 11, fill: '#0B1C24' }} />
-                  <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any) => `${v}%`} />
+                  <RTooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} formatter={(v: any) => `${v} of 100`} />
                   <Bar dataKey="score" radius={[0, 4, 4, 0]}>
                     {engines.map((e) => (
                       <Cell key={e.engineId} fill={engineColor(e.baseName)} />
@@ -402,6 +409,10 @@ export function SeoAiSearch() {
         >
           <CompetitorMentionsWidget mentions={agg?.competitorMentions ?? []} />
         </WidgetContainer>
+      </div>
+
+      <div style={{ marginTop: 22 }}>
+        <HowWeScore formula={data.formula} />
       </div>
 
       <GlossaryPanel termKeys={['ai_mentions', 'ai_sources', 'ai_visibility']} title="What do these AI terms mean?" />
@@ -456,8 +467,48 @@ function WidgetContainer({ title, subtitle, action, children }: { title: string;
 function AwaitingData({ message }: { message: string }) {
   return (
     <div style={{ padding: 24, background: '#F8FAFC', borderRadius: 8, textAlign: 'center', color: '#5A7A8A', fontSize: 12, lineHeight: 1.6 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>Awaiting data</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>{NO_CHECK_YET}</div>
       <p style={{ margin: '0 auto', maxWidth: 520 }}>{message}</p>
+    </div>
+  );
+}
+
+/** Our formula, in words, from the route (lib/seoAi/visibility.js on arion-api). */
+function HowWeScore({ formula }: { formula?: SeoAiSearchOursResponse['formula'] }) {
+  return (
+    <WidgetContainer title={HOW_WE_SCORE_TITLE} subtitle={HOW_WE_SCORE_SUB} action={null}>
+      {formula?.words?.length ? (
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.7, color: 'var(--text-muted)' }}>
+          {formula.words.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      ) : (
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>{HOW_WE_SCORE_SUB}</p>
+      )}
+    </WidgetContainer>
+  );
+}
+
+/** Nothing checked yet: said plainly, with why and what will be checked. */
+function NoCheckYet({ data, site }: { data: SeoAiSearchOursResponse; site: string }) {
+  const included = (data.engines || []).filter((e) => e.unlocked).map((e) => e.label);
+  return (
+    <div>
+      <InfoCard title={`AI Search Results — ${site}`}>
+        <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
+          <MetaItem label="Status" value={NO_CHECK_YET} />
+          <MetaItem label="Prompts" value={String(data.aggregate?.totalPromptsTracked ?? 0)} />
+          <MetaItem label="Engines in your plan" value={included.join(', ') || '—'} />
+        </div>
+      </InfoCard>
+      <div style={{ marginTop: 16 }}>
+        <WidgetContainer title={NO_CHECK_YET} action={null}>
+          {data.feed?.message && <p style={{ marginTop: 0, fontSize: 13, fontWeight: 600 }}>{data.feed.message}</p>}
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>{SEARCH_NO_CHECK_INTRO}</p>
+        </WidgetContainer>
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <HowWeScore formula={data.formula} />
+      </div>
     </div>
   );
 }
@@ -572,9 +623,6 @@ function EngineMiniHeroCard({
     // The rung is arion-api's (engine.tierRequired); with none named, the
     // card says the plan does not include it and names no rung of its own.
     const req = (tierRequired || '').toLowerCase();
-    // Perplexity is never a self-serve tier — it comes with a Build Your Brand
-    // consulting engagement (AI engine model, 2026-08-21).
-    const consultingOnly = req === 'consulting';
     const reqLabel = req ? `${req.charAt(0).toUpperCase()}${req.slice(1)}` : '';
     return (
       <div
@@ -592,10 +640,10 @@ function EngineMiniHeroCard({
         <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{label}</div>
         <div style={{ fontSize: 22, fontWeight: 700, color: '#94A3B8', marginTop: 6 }}>Locked</div>
         <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 4 }}>
-          {consultingOnly ? `${label} tracking is available through a Build Your Brand consulting engagement` : (reqLabel ? `Upgrade to ${reqLabel}` : 'Not in your plan')}
+          {reqLabel ? `Upgrade to ${reqLabel}` : 'Not in your plan'}
         </div>
         <div style={{ marginTop: 'auto', fontSize: 11, color: '#5A7A8A', fontStyle: 'italic' }}>
-          {consultingOnly ? 'Consulting only — not a self-serve tier' : 'Not tracked on current tier'}
+          Not tracked on current tier
         </div>
       </div>
     );
@@ -644,12 +692,13 @@ function TierGatedPreview({ needs }: { needs: string }) {
     { key: 'ai_mode', label: 'Google AI Mode' },
     { key: 'chatgpt', label: 'ChatGPT' },
     { key: 'gemini', label: 'Gemini' },
+    { key: 'claude', label: 'Claude' },
   ];
   return (
     <div>
       <InfoCard title="AI Search Results">
         <p style={{ margin: 0, fontSize: 12 }}>
-          Track how your brand appears in AI search responses from Google AI Overviews, Google AI Mode, ChatGPT, and Gemini.
+          Track how your brand appears in AI search responses from Google AI Overviews, Google AI Mode, ChatGPT, Gemini and Claude.
         </p>
       </InfoCard>
       <div style={{ marginTop: 16, padding: 48, background: '#F8FAFC', borderRadius: 12, textAlign: 'center' }}>
@@ -659,7 +708,7 @@ function TierGatedPreview({ needs }: { needs: string }) {
         <p style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 520, margin: '0 auto 20px', lineHeight: 1.6 }}>
           AI search is changing how customers discover businesses. Google's AI Overviews and AI Mode, ChatGPT, and Gemini are increasingly the first stop. This tracker monitors whether your brand gets cited in their responses and which of your pages they reference as sources.
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, maxWidth: 640, margin: '0 auto 24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, maxWidth: 760, margin: '0 auto 24px' }}>
           {engines.map((e) => (
             <div key={e.key} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.7 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24' }}>{e.label}</div>
@@ -695,7 +744,7 @@ function EngineBreakdownCard({ engine, onOpen }: { engine: SeoAiEngine; onOpen: 
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24' }}>{engine.label}</div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>
-            {engine.region || 'global'} · {engine.lang || 'en'}
+            {engine.region || 'United States'} · {engine.lang || 'en'}
           </div>
         </div>
         <span style={{ fontSize: 10, fontWeight: 600, color: '#1D9E75', background: '#ECFDF5', padding: '2px 8px', borderRadius: 4 }}>
@@ -704,9 +753,12 @@ function EngineBreakdownCard({ engine, onOpen }: { engine: SeoAiEngine; onOpen: 
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginTop: 12 }}>
         <SummaryStat label="Mentions" value={engine.current?.mentions ?? 0} sub={`${d.arrow} ${d.text.replace(/^[-+]/, '')} vs prior`} color={color} />
-        <SummaryStat label="Visibility" value={`${Math.round(engine.current?.visibilityScore ?? 0)}%`} />
+        <SummaryStat label="Our visibility" value={visibilityText(engine.current?.visibilityScore)} />
         <SummaryStat label="Avg Position" value={engine.current?.avgPosition != null ? Math.round(engine.current.avgPosition * 10) / 10 : '—'} />
         <SummaryStat label="Prompts" value={`${engine.current?.promptsCount ?? 0}`} sub={`${engine.current?.linkedCount ?? 0} with citation`} />
+      </div>
+      <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 8 }}>
+        {engine.lastCheckedFor ? `Last checked ${engine.lastCheckedFor}` : NO_CHECK_YET}
       </div>
       {engine.upstreamErrors && engine.upstreamErrors.length > 0 && (
         <div style={{ marginTop: 10, fontSize: 10, color: '#D85A30', background: 'rgba(216,90,48,0.06)', border: '1px solid rgba(216,90,48,0.2)', padding: '6px 8px', borderRadius: 4 }}>
@@ -724,7 +776,7 @@ function EngineBreakdownCard({ engine, onOpen }: { engine: SeoAiEngine; onOpen: 
 
 function TopSourcePagesWidget({ pages, onOpen }: { pages: SeoAiSourcePage[]; onOpen: () => void }) {
   if (!pages || pages.length === 0) {
-    return <AwaitingData message="Source pages appear once AI responses cite your content. Populates within 24 hours of the first tracked prompt set." />;
+    return <AwaitingData message="No pages cited yet. Pages show here once AI answers list them as sources." />;
   }
   const top = pages.slice(0, 6);
   return (
@@ -967,7 +1019,7 @@ function RankingsTab({ data }: { data: SeoAiSearchResponse }) {
   });
 
   if (rows.length === 0) {
-    return <AwaitingData message="No prompt rankings yet. The first AIRT snapshot typically completes within 24 hours of onboarding." />;
+    return <AwaitingData message={`${NO_CHECK_YET}.`} />;
   }
 
   return (
@@ -1008,6 +1060,7 @@ function RankingsTab({ data }: { data: SeoAiSearchResponse }) {
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 70 }}>Position</th>
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 90 }}>Citations</th>
               <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600, width: 100 }}>Date</th>
+              <th style={{ padding: '8px 6px', color: '#5A7A8A', fontWeight: 600 }}>Answer</th>
             </tr>
           </thead>
           <tbody>
@@ -1029,7 +1082,10 @@ function RankingsTab({ data }: { data: SeoAiSearchResponse }) {
                   {r.prompt.citationUrls?.length ? `${r.prompt.citationUrls.length} link${r.prompt.citationUrls.length === 1 ? '' : 's'}` : <span style={{ color: '#94A3B8' }}>—</span>}
                 </td>
                 <td style={{ padding: '8px 6px', color: '#5A7A8A' }}>
-                  {r.prompt.date ? new Date(r.prompt.date).toLocaleDateString() : '—'}
+                  {r.prompt.date || '—'}
+                </td>
+                <td style={{ padding: '8px 6px', minWidth: 220 }}>
+                  <AnswerDetails p={r.prompt as SeoAiOursPromptAnswer} />
                 </td>
               </tr>
             ))}
@@ -1044,11 +1100,34 @@ function RankingsTab({ data }: { data: SeoAiSearchResponse }) {
 // Tab: Engines
 // ────────────────────────────────────────────────────────────────
 
+/** The stored answer, opened on a click: its text (or that none was shown) and the pages it cited. */
+function AnswerDetails({ p }: { p: SeoAiOursPromptAnswer }) {
+  const cited = p.citations?.length ? p.citations : (p.citationUrls || []).map((url) => ({ url, domain: prettyUrl(url), title: null, source: null }));
+  return (
+    <details>
+      <summary style={{ cursor: 'pointer', fontSize: 11 }}>{p.shown === false ? 'No answer shown' : 'Read the answer'}</summary>
+      <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+        {p.shown === false || !p.answerText ? SEARCH_NO_ANSWER : p.answerText}
+      </div>
+      {cited.length > 0 && (
+        <div style={{ marginTop: 6, fontSize: 10 }}>
+          <div style={{ fontWeight: 600 }}>Cited pages</div>
+          {cited.map((c) => (
+            <div key={c.url}>
+              <a href={c.url} target="_blank" rel="noopener noreferrer">{c.title || truncate(prettyUrl(c.url), 60)}</a>
+            </div>
+          ))}
+        </div>
+      )}
+    </details>
+  );
+}
+
 function EnginesTab({ data }: { data: SeoAiSearchResponse }) {
   const [expanded, setExpanded] = React.useState<string | null>(data.engines?.[0]?.engineId || null);
 
   if (!data.engines || data.engines.length === 0) {
-    return <AwaitingData message="Engines populate after the first AIRT run. First snapshot usually completes within 24 hours." />;
+    return <AwaitingData message={`${NO_CHECK_YET}.`} />;
   }
 
   return (
@@ -1090,14 +1169,14 @@ function EnginesTab({ data }: { data: SeoAiSearchResponse }) {
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
                       <SummaryStat label="Mentions" value={e.current?.mentions ?? 0} sub={`prior ${e.prior?.mentions ?? 0}`} color={color} />
-                      <SummaryStat label="Visibility" value={`${Math.round(e.current?.visibilityScore ?? 0)}%`} sub={`prior ${Math.round(e.prior?.visibilityScore ?? 0)}%`} />
+                      <SummaryStat label="Our visibility" value={visibilityText(e.current?.visibilityScore)} sub={`prior ${visibilityText(e.prior?.visibilityScore)}`} />
                       <SummaryStat label="Avg Position" value={e.current?.avgPosition != null ? Math.round(e.current.avgPosition * 10) / 10 : '—'} />
                       <SummaryStat label="Prompts" value={e.current?.promptsCount ?? 0} />
                       <SummaryStat label="Linked" value={e.current?.linkedCount ?? 0} />
                     </div>
                     <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: '#0B1C24' }}>Recent prompts</div>
                     {(!e.recentPrompts || e.recentPrompts.length === 0) ? (
-                      <AwaitingData message="No prompt results captured for this engine yet." />
+                      <AwaitingData message={`${NO_CHECK_YET} on this engine.`} />
                     ) : (
                       <table style={{ width: '100%', marginTop: 8, fontSize: 11, borderCollapse: 'collapse' }}>
                         <thead>
@@ -1162,7 +1241,7 @@ function SourcesTab({ data }: { data: SeoAiSearchResponse }) {
   const pages = data.aggregate?.topSourcePages ?? [];
 
   if (pages.length === 0) {
-    return <AwaitingData message="Source pages populate as AI engines cite your content. Typically appears after the first two snapshot cycles." />;
+    return <AwaitingData message="No pages cited yet. Pages show here once AI answers list them as sources." />;
   }
 
   const sorted = [...pages].sort((a, b) => {
@@ -1316,7 +1395,7 @@ function PromptsTab({ data }: { data: SeoAiSearchResponse }) {
   }, [data]);
 
   if (aggregated.length === 0) {
-    return <AwaitingData message="Prompts populate after the first AIRT run. Typically within 24 hours of onboarding." />;
+    return <AwaitingData message={`${NO_CHECK_YET}.`} />;
   }
 
   return (

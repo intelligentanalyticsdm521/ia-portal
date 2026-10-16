@@ -438,6 +438,37 @@ export function useArionContext() {
         return portalGetSeoAiSearch({ ...b, siteId, range });
       },
 
+      // AI Search and AI Prompts on OUR tables (arion-api routes/arion/seoAi.js).
+      async getSeoAiSearchOurs(siteId: string, range?: string) {
+        const b = await base();
+        const { getSeoAiSearchOurs } = await import('../lib/arionApi');
+        return getSeoAiSearchOurs({ ...b, siteId, range });
+      },
+
+      async getAiPromptsOurs(siteId: string) {
+        const b = await base();
+        const { getAiPromptsOurs } = await import('../lib/arionApi');
+        return getAiPromptsOurs({ ...b, siteId });
+      },
+
+      async addAiPromptOurs(siteId: string, prompt: string) {
+        const b = await base();
+        const { addAiPromptOurs } = await import('../lib/arionApi');
+        return addAiPromptOurs({ ...b, siteId, prompt });
+      },
+
+      async removeAiPromptOurs(siteId: string, promptId: string) {
+        const b = await base();
+        const { removeAiPromptOurs } = await import('../lib/arionApi');
+        return removeAiPromptOurs({ ...b, siteId, promptId });
+      },
+
+      async importAiPromptsOurs(siteId: string) {
+        const b = await base();
+        const { importAiPromptsOurs } = await import('../lib/arionApi');
+        return importAiPromptsOurs({ ...b, siteId });
+      },
+
       async addSeoCompetitor(siteId: string, domain: string) {
         const b = await base();
         return portalAddSeoCompetitor({ ...b, siteId, domain });
@@ -859,30 +890,6 @@ export function useArionContext() {
         const b = await base();
         const { removeTrackedKeywords } = await import('../lib/arionApi');
         return removeTrackedKeywords({ ...b, siteId, keywordIds });
-      },
-
-      async getAIPrompts(siteId: string) {
-        const b = await base();
-        const { getAIPrompts } = await import('../lib/arionApi');
-        return getAIPrompts({ ...b, siteId });
-      },
-
-      async setupAIPrompts(siteId: string, brand?: string) {
-        const b = await base();
-        const { setupAIPrompts } = await import('../lib/arionApi');
-        return setupAIPrompts({ ...b, siteId, brand });
-      },
-
-      async addAIPrompt(siteId: string, prompt: string, engine: string) {
-        const b = await base();
-        const { addAIPrompt } = await import('../lib/arionApi');
-        return addAIPrompt({ ...b, siteId, prompt, engine });
-      },
-
-      async removeAIPrompt(siteId: string, k2siteLlmId: string | number, llmId: string | number) {
-        const b = await base();
-        const { removeAIPrompt } = await import('../lib/arionApi');
-        return removeAIPrompt({ ...b, siteId, k2siteLlmId, llmId });
       },
 
       /* AI Website Builder — Phase 1 (2026-06-20) */

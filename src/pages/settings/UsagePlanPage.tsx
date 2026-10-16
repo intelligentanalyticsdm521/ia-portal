@@ -8,6 +8,9 @@
 //   Your plan          the plan (Free, Standard, Pro, Max), credits left this
 //                      month, and when the month starts again
 //   Used this month    credits by agent and by role, then any other work
+//   SEO data cost      an agency only: what the data provider charged for each
+//                      client's SEO checks this month (SeoDataCostCard; never
+//                      charged to the client or taken as credits)
 //   Top up             a one-time pack through Stripe checkout (oliver-api
 //                      POST /argus/checkout), and the automatic top-up
 //   Agents             each agent's switch-on (from Pro); prices are not set
@@ -16,11 +19,14 @@
 //
 // Every word is in lib/usagePlan.ts. Data: one load on arrival (balance, this
 // month's usage, prices, the automatic top-up and GET /me/team together). No
-// polling (convention_data_fetching). Nothing on this page names a business.
+// polling (convention_data_fetching). Nothing on this page names a business,
+// except the SEO data cost card, which names an agency's own clients to the
+// agency and shows nothing to anyone else.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useCredits } from '../../hooks/useCredits';
+import { SeoDataCostCard } from './SeoDataCostCard';
 import { useTeamApi } from '../../hooks/useTeam';
 import { useProductAccess } from '../../hooks/useProductAccess';
 import { featuresOf } from '../../lib/entitlements';
@@ -202,6 +208,9 @@ export function UsagePlanPage() {
           )}
         </div>
       </section>
+
+      {/* An agency only: each client's SEO data cost this month (never charged to the client) */}
+      <SeoDataCostCard className={card} />
 
       {/* Top up */}
       <section className={card} data-top-up>
