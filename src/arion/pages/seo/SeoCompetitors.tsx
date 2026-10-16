@@ -179,7 +179,7 @@ export function SeoCompetitors() {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 12 }}>
         <SeoStatCard
-          label="Your Visibility"
+          label="Your visibility (ours)"
           value={ourVisibility != null ? `${Number(ourVisibility).toFixed(1)}%` : '—'}
           sub="CTR-weighted"
           accent="#FEC82C"
@@ -366,10 +366,13 @@ function CompetitorDetailModal({
   onOpenTrust: () => void;
 }) {
   const theirDT = linkStrengthOf(competitor);
-  const theirVis = Number(competitor.visibility_score ?? competitor.visibility ?? 0);
+  // Their visibility only from our rank checks (competitor.source 'ours', our
+  // formula, the same as yours); the old rank tracker's visibility is its own
+  // score and is never shown. Not read is null (a dash), never 0.
+  const theirVis: number | null = competitor.source === 'ours' && typeof competitor.visibility_score === 'number' ? competitor.visibility_score : null;
   const theirKw = Number(competitor.keywords) || 0;
   const theirTop10: number | null = typeof competitor.top10 === 'number' ? competitor.top10 : null;
-  const ourVis = Number(ourVisibility) || 0;
+  const ourVis: number | null = typeof ourVisibility === 'number' ? ourVisibility : null;
   const positions: Array<{ keywordId: string; keyword: string; position: number | null; ourPosition: number | null }> = Array.isArray(competitor.positions) ? competitor.positions : [];
 
   // Head-to-head comparison data. Only metrics measured for BOTH sides are
@@ -378,7 +381,7 @@ function CompetitorDetailModal({
   // so those rows are left out instead of drawing you at 0.
   const comparison = [
     ...(ourTrust != null && theirDT != null ? [{ metric: 'Link strength', you: Number(ourTrust), them: theirDT }] : []),
-    { metric: 'Visibility', you: Math.round(ourVis * 10) / 10, them: Math.round(theirVis * 10) / 10 },
+    ...(ourVis != null && theirVis != null ? [{ metric: 'Visibility (ours)', you: Math.round(ourVis * 10) / 10, them: Math.round(theirVis * 10) / 10 }] : []),
     // Page one against page one when our rank checks counted theirs; else the keyword count.
     theirTop10 != null ? { metric: 'Page one', you: ourKeywords, them: theirTop10 } : { metric: 'Keywords', you: ourKeywords, them: theirKw },
   ];
@@ -404,7 +407,7 @@ function CompetitorDetailModal({
           {/* Stat row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 18 }}>
             <CompStatCell label={LINK_STRENGTH_LABEL} value={theirDT ?? '—'} sub={theirDT != null ? '0–100 scale' : 'comes with the link checks'} accent="#1D9E75" />
-            <CompStatCell label="Visibility" value={theirVis ? `${theirVis.toFixed(1)}%` : '—'} sub="search visibility" accent="#FEC82C" />
+            <CompStatCell label="Visibility (ours)" value={theirVis != null ? `${theirVis.toFixed(1)}%` : '—'} sub={theirVis != null ? 'our formula, as yours' : 'from our rank checks'} accent="#FEC82C" />
             <CompStatCell label="Keywords" value={theirKw ? theirKw.toLocaleString() : '—'} sub="of yours they rank for" accent="#7B61FF" />
             <CompStatCell label="On page one" value={theirTop10 ?? '—'} sub={competitor.shareOfTop10 != null ? `${competitor.shareOfTop10}% of page-one places` : 'from our rank checks'} accent="#2D9CDB" />
           </div>

@@ -224,7 +224,7 @@ export function SeoRankings() {
         />
         <SeoStatCard
           termKey="search_visibility"
-          label="Search Visibility"
+          label="Search visibility (ours)"
           value={stats?.visibilityScore != null ? `${stats.visibilityScore}%` : '—'}
           sub="CTR-weighted, all tracked"
           delta={delta.visibilityScore != null ? Number(delta.visibilityScore) : null}

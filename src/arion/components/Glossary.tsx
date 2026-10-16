@@ -76,8 +76,8 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
     category: 'SEO',
   },
   search_visibility: {
-    title: 'Search Visibility',
-    description: 'A weighted score (0–100%) that estimates how visible your site is in search results across all tracked keywords.',
+    title: 'Search visibility (ours)',
+    description: 'Our score (0–100%) for how visible your site is in search results across all tracked keywords. Our formula: each keyword counts the share of clicks its position usually gets (position 1: 27%, 2: 15%, 3: 11%, 4: 8%, 5: 7%, 6: 5%, 7: 4%, 8: 3%, 9: 2.5%, 10: 2%, then 0.1 point less for each place down to 0.5% at position 25; lower or not found: 0.5%), and the score is the average of those across your tracked keywords. The visibility of a competitor uses the same formula on the same keywords.',
     context: 'Higher-ranking keywords contribute more to this score. Going from visibility 5% to 10% typically means meaningful traffic growth. It\'s the best single number to measure SEO progress over time.',
     category: 'SEO',
   },

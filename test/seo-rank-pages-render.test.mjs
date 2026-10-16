@@ -332,6 +332,10 @@ describe("CO: Competitors on our readings", () => {
     assert.match(t, /roof repair #1 #3/);
     assert.match(t, /On page one 2 66\.7% of page-one places/);
     assert.match(t, /Link strength \(ours\) — comes with the link checks/);
+    assert.match(t, /Visibility \(ours\) 20\.1% our formula, as yours/, "their visibility from our checks, labelled ours");
+    const h2h = [...host.querySelectorAll("div")].find((d) => /^Head-to-Head:/.test(text(d)) && d.querySelector("svg"));
+    const metrics = [...h2h.querySelectorAll("text.recharts-cartesian-axis-tick-value")].map(text).filter((x) => !/^-?[\d.,]+$/.test(x));
+    assert.deepEqual(metrics, ["Visibility (ours)", "Page one"], "both visibilities are ours, so they are compared");
     unmount();
   });
 });
@@ -346,5 +350,22 @@ describe("LS: the old vendor score is read nowhere on the SEO pages", () => {
     }
     const util = fs.readFileSync(new URL("src/arion/utils/linkStrength.ts", ROOT), "utf8");
     assert.match(util, /typeof c\?\.linkStrength === 'number' \? c\.linkStrength : null/);
+  });
+});
+
+describe("VI: search visibility is labelled ours and its formula is on the page", () => {
+  test("the Rankings, Overview and Competitors cards say ours, and the glossary entry they open prints our formula (source pin)", () => {
+    const strip = (f) => fs.readFileSync(new URL(f, ROOT), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    assert.match(strip("src/arion/pages/seo/SeoRankings.tsx"), /label="Search visibility \(ours\)"/);
+    assert.equal((strip("src/arion/pages/seo/SeoOverview.tsx").match(/label="Search visibility \(ours\)"/g) || []).length, 2);
+    assert.match(strip("src/arion/pages/seo/SeoCompetitors.tsx"), /label="Your visibility \(ours\)"/);
+    for (const f of ["src/arion/pages/seo/SeoRankings.tsx", "src/arion/pages/seo/SeoOverview.tsx", "src/arion/pages/seo/SeoCompetitors.tsx"]) {
+      assert.doesNotMatch(strip(f), /label="Search Visibility"|label="Your Visibility"/, `${f} has an unlabelled visibility card`);
+    }
+    const g = fs.readFileSync(new URL("src/arion/components/Glossary.tsx", ROOT), "utf8");
+    const entry = g.slice(g.indexOf("search_visibility: {"), g.indexOf("top10_keywords: {"));
+    assert.match(entry, /title: 'Search visibility \(ours\)'/);
+    assert.match(entry, /Our formula: each keyword counts the share of clicks its position usually gets \(position 1: 27%, 2: 15%, 3: 11%, 4: 8%, 5: 7%, 6: 5%, 7: 4%, 8: 3%, 9: 2\.5%, 10: 2%/);
+    assert.match(entry, /lower or not found: 0\.5%\), and the score is the average/);
   });
 });

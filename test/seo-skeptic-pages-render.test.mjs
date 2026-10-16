@@ -305,7 +305,9 @@ describe("CO: Competitors with no score of ours for the site", () => {
     // The metrics compared are the chart's category labels (the other tick
     // labels are the value axis's numbers).
     const metrics = [...h2h.querySelectorAll("text.recharts-cartesian-axis-tick-value")].map(text).filter((t) => !/^-?[\d.,]+$/.test(t));
-    assert.deepEqual(metrics, ["Visibility", "Keywords"]);
+    assert.deepEqual(metrics, ["Keywords"], "the old tracker's visibility is its own score: not compared with ours");
+    assert.doesNotMatch(text(host), /2\.5%/, "the old tracker's visibility for a competitor is never shown");
+    assert.match(text(host), /Visibility \(ours\) — from our rank checks/);
     unmount();
   });
 

@@ -326,7 +326,7 @@ export function SeoOverview() {
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
         <SeoStatCard
-          label="Search Visibility"
+          label="Search visibility (ours)"
           value={activeStats.visibilityScore != null ? `${activeStats.visibilityScore.toFixed(1)}%` : '—'}
           delta={activeDelta.visibilityScore}
           deltaFormat="percentage"
@@ -382,7 +382,7 @@ export function SeoOverview() {
             <SeoStatCard label="Top 3" value={top3Count} delta={top3Delta} deltaFormat="signed" deltaIsGoodWhenPositive={true} sparklineData={top3Sparkline} sparklineColor="#1D9E75" accent="#1D9E75" />
             <SeoStatCard label="Top 10" value={top10Count} delta={top10DeltaAccurate} deltaFormat="signed" deltaIsGoodWhenPositive={true} sparklineData={top10Sparkline} sparklineColor="#1D9E75" accent="#1D9E75" termKey="top10_keywords" />
             <SeoStatCard
-              label="Search Visibility"
+              label="Search visibility (ours)"
               value={activeStats.visibilityScore != null ? `${activeStats.visibilityScore.toFixed(1)}%` : '—'}
               delta={activeDelta.visibilityScore}
               deltaFormat="percentage"

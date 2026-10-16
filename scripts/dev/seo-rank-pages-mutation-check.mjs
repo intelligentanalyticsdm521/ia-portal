@@ -38,6 +38,10 @@ const M = [
   { name: 'Rankings: readings from the old tracker labelled as ours', file: RANK, from: "  const fromOurChecks = (r as any)?.dataSource === 'ours';", to: '  const fromOurChecks = true;' },
   { name: 'Competitors: the share of page one from our readings is ignored', file: COMP, from: '  const shareOfTop10: ShareOfTop10 = ((compData as any)?.shareOfTop10 as ShareOfTop10) ?? null;', to: '  const shareOfTop10: ShareOfTop10 = null;' },
   { name: "Competitors: a competitor's positions beside yours are not shown", file: COMP, from: '          {positions.length > 0 && (', to: '          {false && (' },
+  // Skeptic pass (16 Oct): visibility is ours, labelled, formula published (the old tracker's visibility never shown: seo-skeptic-mutation-check.mjs).
+  { name: 'Competitors: their visibility no longer compared with yours', file: COMP, from: "...(ourVis != null && theirVis != null ? [{ metric: 'Visibility (ours)',", to: "...(false ? [{ metric: 'Visibility (ours)'," },
+  { name: 'Rankings: the visibility card not labelled ours', file: RANK, from: 'label="Search visibility (ours)"', to: 'label="Search Visibility"' },
+  { name: 'Glossary: our visibility formula taken off the page', file: 'src/arion/components/Glossary.tsx', from: ' Our formula: each keyword counts', to: ' Each keyword counts' },
   { name: "Overview: the competitor widget reads the old vendor score again", file: 'src/arion/pages/seo/SeoOverview.tsx', from: "{linkStrengthOf(c) ?? '—'}", to: "{c.domainTrust ?? '—'}" },
 ];
 
