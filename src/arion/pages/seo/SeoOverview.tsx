@@ -93,14 +93,14 @@ export function SeoOverview() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Full SEO intelligence across Google, Bing, and AI search engines. Powered by SE Ranking."
+        description="Full SEO intelligence across Google, Bing, and AI search engines."
         price="$24.99"
         planName="Starter"
       />
     );
   }
   if (!connected) {
-    return <ErrorBanner message="SE Ranking is not connected for this site yet. Check the Keyword Rankings page to run diagnostics." />;
+    return <ErrorBanner message="Keyword tracking is not set up for this website yet. Check the Keyword Rankings page to run diagnostics." />;
   }
 
   const standardCards: SeoHeroEngineCard[] = o!.heroCards.standard || o!.heroCards.providers || [];
@@ -565,7 +565,7 @@ function StandardEngineLockedCard({ label }: { label: string }) {
       <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{label}</div>
       <div style={{ fontSize: 18, fontWeight: 700, color: '#5A7A8A', marginTop: 8 }}>Not tracked</div>
       <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6, lineHeight: 1.5 }}>
-        Upgrade to unlock {label} insights — or enable this engine in SE Ranking project setup.
+        Upgrade to unlock {label} insights.
       </div>
     </div>
   );
@@ -624,15 +624,23 @@ function AiHeroCard({ card, gate }: {
   );
 }
 
-function HealthScoreStatCard({ score }: { score: number | null }) {
-  const value = score ?? 0;
-  const color = value >= 80 ? '#1D9E75' : value >= 50 ? '#EF6C33' : '#D85A30';
-  const label = value >= 80 ? 'Strong' : value >= 50 ? 'Needs Attention' : 'At Risk';
+// The site audit's score is OUR score (arion-api lib/auditSeoRead.js,
+// healthScoreSource 'ours'), labelled as ours. With no finished audit there is
+// no score: the card says so instead of rating a missing number "At Risk".
+export function healthWords(score: number | null) {
+  if (score == null) return { value: 0, color: '#94A3B8', label: 'No audit yet' };
+  const color = score >= 80 ? '#1D9E75' : score >= 50 ? '#EF6C33' : '#D85A30';
+  const label = score >= 80 ? 'Strong' : score >= 50 ? 'Needs Attention' : 'At Risk';
+  return { value: score, color, label };
+}
+
+export function HealthScoreStatCard({ score }: { score: number | null }) {
+  const { value, color, label } = healthWords(score);
   return (
     <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '14px 16px', borderLeft: `3px solid ${color}`, minHeight: 110, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <div>
         <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
-          Audit Health <GlossaryIcon termKey="health_score" size={11} />
+          Our audit score <GlossaryIcon termKey="health_score" size={11} />
         </div>
         <div style={{ fontSize: 28, fontWeight: 700, color: '#0B1C24', marginTop: 4 }}>{score ?? '—'}</div>
         <div style={{ fontSize: 10, color, marginTop: 2, fontWeight: 600 }}>{label}</div>
@@ -726,14 +734,12 @@ function MoversTable({ movers }: { movers: Array<{ keyword: string; currentPosit
 }
 
 function HealthScoreDonut({ score }: { score: number | null }) {
-  const value = score ?? 0;
+  const { value, color, label } = healthWords(score);
   const remainder = 100 - value;
-  const color = value >= 80 ? '#1D9E75' : value >= 50 ? '#EF6C33' : '#D85A30';
-  const label = value >= 80 ? 'Strong' : value >= 50 ? 'Needs Attention' : 'At Risk';
   return (
     <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '14px 16px', textAlign: 'center' }}>
       <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600, marginBottom: 4, display: 'inline-flex', alignItems: 'center' }}>
-        Health Score <GlossaryIcon termKey="health_score" size={11} />
+        Our score <GlossaryIcon termKey="health_score" size={11} />
       </div>
       <div style={{ width: '100%', height: 140, position: 'relative' }}>
         <ResponsiveContainer>

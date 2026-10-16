@@ -121,7 +121,7 @@ export function SeoCompetitors() {
         { id: 'referring_domains', label: 'Referring domains' },
       ]} />
       {compUpstreamErrors.length > 0 && (
-        <ErrorBanner message={`SE Ranking returned errors for ${compUpstreamErrors.length} engine(s). The competitor list below may be incomplete until the upstream recovers.`} />
+        <ErrorBanner message={`The ranking source returned errors for ${compUpstreamErrors.length} engine(s). The competitor list below may be incomplete until it recovers.`} />
       )}
 
       <InfoCard title="Competitor Tracking">
@@ -243,7 +243,7 @@ export function SeoCompetitors() {
             <ContentGapPreview rows={contentGap.slice(0, 5)} onSeeAll={() => setActiveTab('content-gap')} />
           ) : (
             <div style={{ padding: 20, background: '#F8FAFC', borderRadius: 6, textAlign: 'center', color: '#5A7A8A', fontSize: 12, lineHeight: 1.6 }}>
-              <div style={{ fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Gap data builds as SE Ranking catches up</div>
+              <div style={{ fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Gap data builds as the rank checks catch up</div>
               <p style={{ margin: '0 auto', maxWidth: 520 }}>
                 Once competitor positions sync (usually within 24 hours of adding a competitor), we surface keywords where they rank top-10 and you don\u2019t. Your highest-ROI content targets land here automatically.
               </p>
@@ -359,15 +359,16 @@ function CompetitorDetailModal({
   const theirVis = Number(competitor.visibility_score ?? competitor.visibility ?? 0);
   const theirKw = Number(competitor.keywords) || 0;
   const theirTraffic = Number(competitor.traffic) || 0;
-  const ourDT = Number(ourTrust) || 0;
   const ourVis = Number(ourVisibility) || 0;
 
-  // Head-to-head comparison data
+  // Head-to-head comparison data. Only metrics measured for BOTH sides are
+  // compared: there is no authority score of ours for your own site yet (our
+  // link strength comes with the link checks) and no traffic estimate for it,
+  // so those rows are left out instead of drawing you at 0.
   const comparison = [
-    { metric: 'Domain Trust', you: ourDT, them: theirDT },
+    ...(ourTrust != null ? [{ metric: 'Domain Trust', you: Number(ourTrust), them: theirDT }] : []),
     { metric: 'Visibility', you: Math.round(ourVis * 10) / 10, them: Math.round(theirVis * 10) / 10 },
     { metric: 'Keywords', you: ourKeywords, them: theirKw },
-    { metric: 'Traffic (est)', you: 0, them: theirTraffic }, // we don't have our traffic estimate here
   ];
 
   // Content gap rows involving this competitor
@@ -497,8 +498,10 @@ function WidgetContainer({ title, subtitle, action, children }: { title: string;
 
 function DomainTrustLeaderboard({ competitors, ourTrust, ourDomain }: { competitors: any[]; ourTrust: number | null; ourDomain: string }) {
   // Build a ranked list including "us" for visual comparison
+  // Your own site is drawn only when a score of ours exists for it; a missing
+  // score is never drawn as 0.
   const entries = [
-    { name: ourDomain, dt: Number(ourTrust) || 0, isYou: true },
+    ...(ourTrust != null ? [{ name: ourDomain, dt: Number(ourTrust), isYou: true }] : []),
     ...competitors.map((c) => ({ name: c.domain || c.competitor, dt: Number(c.domainTrust) || 0, isYou: false })),
   ].sort((a, b) => b.dt - a.dt);
 
@@ -559,7 +562,7 @@ function CompetitorCard({ competitor, rank, maxKeywords, onClick }: { competitor
 
 function ShareOfVoice({ competitors, ourTrust, ourDomain }: { competitors: any[]; ourTrust: number | null; ourDomain: string }) {
   const entries = [
-    { name: ourDomain, value: Number(ourTrust) || 0, isYou: true },
+    ...(ourTrust != null ? [{ name: ourDomain, value: Number(ourTrust), isYou: true }] : []),
     ...competitors.map((c) => ({ name: c.domain || c.competitor, value: Number(c.domainTrust) || 0, isYou: false })),
   ].filter((e) => e.value > 0);
 
@@ -708,7 +711,12 @@ function AddedCompetitorsTab({ competitors }: { competitors: any[] }) {
 }
 
 function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: any[]; ourTrust: number | null; ourDomain: string }) {
-  const ours = Number(ourTrust) || 0;
+  // No authority score of ours exists for your own site yet (our link strength
+  // comes with the link checks). Until it does, the tab lists the competitors'
+  // figures and makes no you-versus-them claim: no "Your DT 0", no "stronger
+  // than you", no gap measured from a zero that was never measured.
+  if (ourTrust == null) return <TrustListOnly competitors={competitors} ourDomain={ourDomain} />;
+  const ours = Number(ourTrust);
   const above = competitors.filter((c) => (Number(c.domainTrust) || 0) > ours);
   const below = competitors.filter((c) => (Number(c.domainTrust) || 0) < ours);
   const avgComp = competitors.length > 0
@@ -763,7 +771,7 @@ function TrustAnalysisTab({ competitors, ourTrust, ourDomain }: { competitors: a
           </ResponsiveContainer>
         </div>
         <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 8, lineHeight: 1.6 }}>
-          <strong>Domain Trust</strong> is SE Ranking's authority metric (0-100), computed from backlink quality, referring domain diversity, and linking page authority.
+          <strong>Domain Trust</strong> is a 0-100 authority figure computed from backlink quality, referring domain diversity, and linking page authority.
           {gapToTop > 15 && <span style={{ color: '#D85A30', fontWeight: 600 }}> Your top competitor leads by {gapToTop} points — focus on acquiring high-authority backlinks.</span>}
           {gapToTop > 0 && gapToTop <= 15 && <span style={{ color: '#EF6C33' }}> You're within striking distance of the top competitor ({gapToTop} points back).</span>}
           {gapToTop <= 0 && competitors.length > 0 && <span style={{ color: '#1D9E75', fontWeight: 600 }}> You lead the tracked competitive set on Domain Trust.</span>}
@@ -834,12 +842,12 @@ function ContentGapTab({ contentGap }: { contentGap: SeoCompetitorContentGapRow[
         <div style={{ padding: 20, background: '#F8FAFC', borderRadius: 8, textAlign: 'center' }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>Data accumulating</div>
           <p style={{ fontSize: 12, color: '#5A7A8A', maxWidth: 520, margin: '0 auto', lineHeight: 1.6 }}>
-            We fetch per-competitor position data from SE Ranking. Gaps populate when at least one competitor ranks top-10 on a keyword and you don't. If your competitors are newly added, give SE Ranking ~24 hours to complete the first full sweep.
+            Gaps show when at least one competitor ranks in the top 10 for a keyword and you don't. If your competitors are newly added, allow about 24 hours for the first full check.
           </p>
         </div>
         <ConsultingUpsell
           headline="IA can identify your top content gap opportunities now using manual research"
-          subtext="Our strategists combine SE Ranking's real-time SERP data, Ahrefs competitor intel, and human insight to surface 20+ high-opportunity keywords immediately."
+          subtext="Our strategists combine live search results, competitor research, and human insight to surface 20+ high-opportunity keywords immediately."
           serviceType="SEO Strategy"
           triggerPage="seo-competitors-gap"
         />
@@ -909,9 +917,12 @@ function ContentGapTab({ contentGap }: { contentGap: SeoCompetitorContentGapRow[
 }
 
 function ShareOfVoiceTab({ competitors, ourTrust, ourDomain }: { competitors: any[]; ourTrust: number | null; ourDomain: string }) {
-  const ours = Number(ourTrust) || 0;
+  // With no score of ours for your site, your share and the gap are not
+  // measured: they show a dash and say why, never 0% and "to close".
+  const measured = ourTrust != null;
+  const ours = measured ? Number(ourTrust) : 0;
   const entries = [
-    { name: ourDomain, value: ours, isYou: true },
+    ...(measured ? [{ name: ourDomain, value: ours, isYou: true }] : []),
     ...competitors.map((c) => ({ name: c.domain || c.competitor, value: Number(c.domainTrust) || 0, isYou: false })),
   ].filter((e) => e.value > 0).sort((a, b) => b.value - a.value);
   const total = entries.reduce((s, e) => s + e.value, 0);
@@ -929,8 +940,8 @@ function ShareOfVoiceTab({ competitors, ourTrust, ourDomain }: { competitors: an
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 16 }}>
         <div style={{ background: '#F8FAFC', borderLeft: '3px solid #EF6C33', borderRadius: 6, padding: '10px 12px' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Your Share</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: '#EF6C33', marginTop: 4 }}>{yourShare.toFixed(1)}%</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>of tracked market authority</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: '#EF6C33', marginTop: 4 }}>{measured ? `${yourShare.toFixed(1)}%` : '—'}</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{measured ? 'of tracked market authority' : 'no score for your site yet'}</div>
         </div>
         <div style={{ background: '#F8FAFC', borderLeft: '3px solid #D85A30', borderRadius: 6, padding: '10px 12px' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Top Competitor Share</div>
@@ -939,8 +950,8 @@ function ShareOfVoiceTab({ competitors, ourTrust, ourDomain }: { competitors: an
         </div>
         <div style={{ background: '#F8FAFC', borderLeft: '3px solid #2D9CDB', borderRadius: 6, padding: '10px 12px' }}>
           <div style={{ fontSize: 9, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Market Gap</div>
-          <div style={{ fontSize: 22, fontWeight: 700, color: '#2D9CDB', marginTop: 4 }}>{Math.abs(topShare - yourShare).toFixed(1)}%</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{yourShare >= topShare ? 'you lead' : 'to close'}</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: '#2D9CDB', marginTop: 4 }}>{measured ? `${Math.abs(topShare - yourShare).toFixed(1)}%` : '—'}</div>
+          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{!measured ? 'needs a score for your site' : yourShare >= topShare ? 'you lead' : 'to close'}</div>
         </div>
       </div>
 
@@ -1021,6 +1032,38 @@ function AddCompetitorTab({
       >
         {submitting ? 'Adding…' : 'Add Competitor'}
       </button>
+    </div>
+  );
+}
+
+// The Domain Trust tab while no score of ours exists for your own site: the
+// competitors' figures, highest first, and one plain line saying why there is
+// no you-versus-them comparison yet.
+function TrustListOnly({ competitors, ourDomain }: { competitors: any[]; ourDomain: string }) {
+  const rows = [...competitors].sort((a, b) => (Number(b.domainTrust) || 0) - (Number(a.domainTrust) || 0));
+  return (
+    <div>
+      <div style={{ fontSize: 12, color: '#5A7A8A', background: '#F8FAFC', borderRadius: 8, padding: '12px 14px', marginBottom: 14, lineHeight: 1.6 }}>
+        There is no authority score for {ourDomain} yet, so this tab does not compare you with your competitors.
+        Our own link strength score for your website comes with the link checks. Until then, the Competitors page
+        counts the sites linking to you on the latest link check.
+      </div>
+      <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <thead>
+          <tr style={{ borderBottom: '2px solid #e2e8f0', background: '#F8FAFC' }}>
+            <th style={{ textAlign: 'left', padding: '8px 6px', fontSize: 10, color: '#5A7A8A', fontWeight: 600, textTransform: 'uppercase' }}>Competitor</th>
+            <th style={{ textAlign: 'right', padding: '8px 6px', fontSize: 10, color: '#5A7A8A', fontWeight: 600 }}>Their DT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c, i) => (
+            <tr key={c.id ?? i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+              <td style={{ padding: '8px 6px', fontWeight: 500 }}>{c.domain}</td>
+              <td style={{ textAlign: 'right', padding: '8px 6px', fontWeight: 600 }}>{c.domainTrust ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

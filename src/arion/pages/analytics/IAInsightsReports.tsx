@@ -1040,7 +1040,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
               </table>
             ) : (
               <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 14px', fontSize: 11, color: '#5A7A8A', lineHeight: 1.6, border: '1px dashed rgba(45,156,219,0.3)' }}>
-                SERP-feature tracking activates when SE Ranking returns feature metadata alongside keyword positions. The typical features we watch:
+                Search-feature tracking starts when the rank checks report which features appear beside your keyword positions. The typical features we watch:
                 <ul style={{ margin: '8px 0 0 18px', padding: 0 }}>
                   {SERP_FEATURES.map((f) => (
                     <li key={f.key} style={{ marginBottom: 4 }}>
@@ -1516,7 +1516,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
           <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, color: '#1D9E75', marginBottom: 8 }}>Available now</div>
           <ul style={{ fontSize: 11, color: '#5A7A8A', lineHeight: 1.7, paddingLeft: 18, marginTop: 0 }}>
             <li>PageSpeed Insights — mobile and desktop scores + Core Web Vitals</li>
-            <li>SE Ranking site audit — health score, errors, warnings (when SEO Tools connected)</li>
+            <li>Site audit — our score, errors, warnings (when SEO Tools are on)</li>
             <li>Google Search Console — indexed pages, coverage errors, mobile usability</li>
             <li>Bing crawl errors (when Bing Webmaster connected)</li>
           </ul>
@@ -1581,7 +1581,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   const components = [
     { name: 'Website Performance', score: webScore, w: 0.25, weight: '25%', source: 'GA4', connected: webScore != null, color: colorOf(webScore) },
     { name: 'Search Visibility', score: searchScore, w: 0.25, weight: '25%', source: 'Search Console', connected: searchScore != null, color: colorOf(searchScore) },
-    { name: 'Search Rankings', score: seRankingScore, w: 0.20, weight: '20%', source: 'SE Ranking', connected: seRankingScore != null, color: colorOf(seRankingScore) },
+    { name: 'Search Rankings', score: seRankingScore, w: 0.20, weight: '20%', source: 'Rank tracking', connected: seRankingScore != null, color: colorOf(seRankingScore) },
     { name: 'Local Presence', score: gbpScore, w: 0.20, weight: '20%', source: 'GBP', connected: false, color: colorOf(gbpScore) },
     { name: 'Content Quality', score: contentScore, w: 0.10, weight: '10%', source: 'RankMath', connected: false, color: colorOf(contentScore) },
   ];
@@ -1664,7 +1664,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
       <div style={{ marginTop: 20, background: '#F8FAFC', borderRadius: 8, padding: '20px', textAlign: 'center', border: '1px dashed rgba(45,156,219,0.3)' }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 4 }}>Competitor Context</div>
         <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 6 }}>Compare your presence score against competitors</div>
-        <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 12 }}>Requires: SE Ranking connection + at least 1 competitor added</div>
+        <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 12 }}>Requires: SEO Tools with at least 1 competitor added</div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           <button style={{ padding: '8px 16px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Add SEO Tools</button>
           <button style={{ padding: '8px 16px', background: '#fff', color: '#0B1C24', border: '1px solid #ddd', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}>Learn More</button>

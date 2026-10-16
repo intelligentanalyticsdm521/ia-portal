@@ -647,6 +647,8 @@ function ChangeMagnitudeChart({ pageChanges }: { pageChanges: SeoMarketMonitorPa
     { range: '75-100%', count: 0 },
   ];
   for (const pc of pageChanges) {
+    // A change whose size could not be measured is not put in a size bucket.
+    if (pc.changeMagnitude == null) continue;
     const pct = pc.changeMagnitude * 100;
     const b = pct < 10 ? 0 : pct < 25 ? 1 : pct < 50 ? 2 : pct < 75 ? 3 : 4;
     buckets[b].count++;
@@ -874,7 +876,7 @@ function PageChangesTable({ pageChanges }: { pageChanges: SeoMarketMonitorPageCh
                   <span style={{ background: '#FEF2F2', color: '#D85A30', fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 3 }}>{p.competitorDomain || 'Competitor'}</span>
                 )}
               </td>
-              <td style={{ textAlign: 'right', fontWeight: 600 }}>{Math.round(p.changeMagnitude * 100)}%</td>
+              <td style={{ textAlign: 'right', fontWeight: 600 }}>{p.changeMagnitude == null ? '—' : `${Math.round(p.changeMagnitude * 100)}%`}</td>
               <td style={{ fontSize: 11, color: '#5A7A8A' }}>
                 {titleChanged ? (
                   <>

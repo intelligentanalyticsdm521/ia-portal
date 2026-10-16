@@ -870,7 +870,13 @@ export interface SeoAuditResponse {
   auditId?: string | null;
   projectId?: string | number | null;
   healthScore?: number;
-  healthScoreSource?: 'se_ranking_official' | 'ia_weighted_fallback' | string;
+  healthScoreSource?: 'se_ranking_official' | 'ia_weighted_fallback' | 'ours' | string;
+  /** Our crawl's score label ("Our score"); arion-api lib/auditSeoRead.js. */
+  scoreLabel?: string;
+  /** An audit queued or running now (our crawl). */
+  recheck?: { running: boolean; auditRunId?: string; status?: string; queuedAt?: string | null };
+  canRecheck?: boolean;
+  lastFailure?: { auditRunId: string; at: string | null; message: string } | null;
   pagesCrawled?: number;
   pagesWithIssues?: number;
   pagesHealthy?: number;
@@ -1085,6 +1091,12 @@ export async function getSeoPluginAudit(params: { baseUrl: string; bearerToken: 
   return requestJson<SeoPluginAuditResponse>({ ...params, path: `/arion/seo/audit/plugin?siteId=${encodeURIComponent(params.siteId)}` });
 }
 
+/** POST /arion/seo/audit/recheck: queue our site audit now (at most once an hour per site). */
+export interface SeoAuditRecheckResponse { status: 'queued' | 'running'; auditRunId: string; alreadyRunning?: boolean; message: string }
+export async function recheckSeoAudit(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
+  return requestJson<SeoAuditRecheckResponse>({ ...params, path: '/arion/seo/audit/recheck', method: 'POST', body: { siteId: params.siteId } });
+}
+
 // ────────────────────────────────────────────────────────────────
 // AI Search (AIRT — AI Result Tracker)
 // ────────────────────────────────────────────────────────────────
@@ -1200,7 +1212,8 @@ export interface SeoMarketMonitorPageChange {
   pageUrl: string;
   pageType: 'own_site' | 'competitor';
   competitorDomain: string | null;
-  changeMagnitude: number;
+  /** 0-1 share of the text that changed; null when it could not be measured. */
+  changeMagnitude: number | null;
   excerptPrev: string | null;
   excerptNew: string | null;
   titlePrev: string | null;

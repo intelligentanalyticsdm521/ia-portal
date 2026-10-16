@@ -17,7 +17,7 @@ import React from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip } from 'recharts';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
-import { AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, ErrorBanner, InfoCard } from '../../components/Ui';
+import { AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, InfoCard } from '../../components/Ui';
 import { GlossaryIcon } from '../../components/Glossary';
 import type { SeoAuditResponse, SeoAuditHistorySnapshot, SeoAuditTopIssue, SeoAuditPageDetail, SeoPluginAuditResponse, SeoPluginAuditIssue } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
@@ -40,7 +40,7 @@ export function SeoSiteAudit() {
     setPageDetailId(String(id));
   }, []);
 
-  const { data, loading, errorCode } = useArionData(
+  const { data, loading, errorCode, refetch } = useArionData(
     () => activeSiteId ? arionApi.getSeoAudit(activeSiteId) : Promise.resolve(null),
     [activeSiteId]
   );
@@ -57,17 +57,22 @@ export function SeoSiteAudit() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Weekly site health monitoring, issue tracking, and historical trends. Powered by SE Ranking."
+        description="Site health monitoring, issue tracking, and historical trends from our own crawl of your website."
         price="$24.99"
         planName="Starter"
       />
     );
   }
 
+  // Our crawl answers 'running' (the first audit is under way) or 'unavailable'
+  // (none has run yet, or the last one failed) with a sentence for a person;
+  // the page shows that sentence and the Recheck button it refers to.
   if (a?.status === 'running') {
     return (
       <div>
-        <ErrorBanner message="Audit in progress — check back in a minute." />
+        <InfoCard title="Site audit">
+          <div style={{ fontSize: 12 }}>{a.message || 'The site audit is running. Check back in a few minutes.'}</div>
+        </InfoCard>
         <PluginAuditPanel siteId={activeSiteId} />
       </div>
     );
@@ -76,7 +81,12 @@ export function SeoSiteAudit() {
   if (a?.status !== 'complete') {
     return (
       <div>
-        <ErrorBanner message="Audit data unavailable. SE Ranking may be catching up on this project." />
+        <InfoCard title="Site audit">
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
+            <div style={{ flex: 1, minWidth: 240 }}>{a?.message || 'The site audit could not be read just now. Reload the page to try again.'}</div>
+            {activeSiteId && <RecheckButton siteId={activeSiteId} running={!!a?.recheck?.running} onQueued={refetch} />}
+          </div>
+        </InfoCard>
         <PluginAuditPanel siteId={activeSiteId} />
       </div>
     );
@@ -109,7 +119,8 @@ export function SeoSiteAudit() {
           <MetaItem label="Last audit" value={a.lastAuditDate ? new Date(a.lastAuditDate).toLocaleDateString() : '—'} />
           <MetaItem label="Next scheduled" value={a.nextScheduledDate ? new Date(a.nextScheduledDate).toLocaleDateString() : nextScheduledFromTier(tier, a.lastAuditDate)} />
           <MetaItem label="Pages crawled" value={String(pagesCrawled)} />
-          <div style={{ marginLeft: 'auto' }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+            {activeSiteId && <RecheckButton siteId={activeSiteId} running={!!a.recheck?.running} onQueued={refetch} />}
             <button
               onClick={() => setActiveTab('issue-report')}
               style={{ padding: '7px 16px', fontSize: 12, fontWeight: 600, background: '#0B1C24', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}
@@ -122,7 +133,7 @@ export function SeoSiteAudit() {
 
       {/* Hero cards — 6 cards, each opens its matching Full Report tab */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 14 }}>
-        <HealthScoreGaugeCard score={healthScore} source={a.healthScoreSource} delta={deltas?.healthScore ?? null} onClick={() => setActiveTab('issue-report')} />
+        <HealthScoreGaugeCard score={healthScore} source={a.healthScoreSource} scoreLabel={a.scoreLabel} delta={deltas?.healthScore ?? null} onClick={() => setActiveTab('issue-report')} />
         <IssuesCard issues={issues} delta={deltas} onClick={() => setActiveTab('issue-report')} />
         <CrawledPagesCard count={pagesCrawled} delta={deltas?.crawled ?? null} onClick={() => setActiveTab('crawled-pages')} />
       </div>
@@ -185,7 +196,7 @@ export function SeoSiteAudit() {
           {a.indexability ? (
             <IndexabilityWidget data={a.indexability} totalPages={pagesCrawled} />
           ) : (
-            <AwaitingData message="Indexability breakdown populates once SE Ranking's next full audit completes. Typically within 24 hours of your audit schedule." />
+            <AwaitingData message="The indexability breakdown shows here after the next site audit finishes." />
           )}
         </WidgetContainer>
         <WidgetContainer title="HTTP Status Codes" subtitle="Distribution across crawled pages" action={null}>
@@ -203,7 +214,7 @@ export function SeoSiteAudit() {
           {a.coreWebVitals ? (
             <CoreWebVitalsWidget data={a.coreWebVitals} />
           ) : (
-            <AwaitingData message="Core Web Vitals require the v2 audit engine with Chrome UX Report + Lighthouse telemetry. Your next audit cycle will populate these." />
+            <AwaitingData message="Core Web Vitals show here after the audit's speed test of your key pages. You can also see them under Website > Performance." />
           )}
         </WidgetContainer>
       </div>
@@ -214,7 +225,7 @@ export function SeoSiteAudit() {
           {a.domain ? (
             <DomainMetricsWidget data={a.domain} />
           ) : (
-            <AwaitingData message="Domain Trust, backlinks, and referring domains populate on the next audit. These are sourced from SE Ranking's Backlink Checker database." />
+            <AwaitingData message="The site audit reads your own pages, not the links pointing at them. The sites linking to your website are counted on SEO > Competitors after each link check." />
           )}
         </WidgetContainer>
       </div>
@@ -309,7 +320,7 @@ function CardSeeDetailsButton({ color, onClick }: { color: string; onClick: () =
   );
 }
 
-function HealthScoreGaugeCard({ score, source, delta, onClick }: { score: number; source?: string; delta: number | null; onClick: () => void }) {
+function HealthScoreGaugeCard({ score, source, scoreLabel, delta, onClick }: { score: number; source?: string; scoreLabel?: string; delta: number | null; onClick: () => void }) {
   const color = score >= 80 ? '#1D9E75' : score >= 50 ? '#EF6C33' : '#D85A30';
   const label = score >= 80 ? 'Strong' : score >= 50 ? 'Needs Attention' : 'At Risk';
   const pieData = [{ name: 'Score', value: score }, { name: 'Rest', value: 100 - score }];
@@ -340,7 +351,7 @@ function HealthScoreGaugeCard({ score, source, delta, onClick }: { score: number
         </div>
       </div>
       <div style={{ fontSize: 9, color: '#94A3B8', marginTop: 6, fontStyle: 'italic' }}>
-        {source === 'se_ranking_official' ? 'SE Ranking score' : 'Computed (awaiting next audit for official score)'}
+        {source === 'ours' ? (scoreLabel || 'Our score') : 'Score from the earlier audit'}
       </div>
       <CardSeeDetailsButton color={color} onClick={onClick} />
     </div>
@@ -921,7 +932,7 @@ function IssueReportTab({ audit, initialCategory }: { audit: SeoAuditResponse; i
   const categories = Array.from(new Set(all.map((i) => i.categoryName || 'Other'))).sort();
 
   if (all.length === 0) {
-    return <AwaitingData message="Issue-level data comes from SE Ranking's /audit/{id}/report endpoint. If this is blank and your audit shows as complete above, the report payload is still propagating on SE Ranking's side — typically catches up within an hour of audit completion." />;
+    return <AwaitingData message="No issues are listed for this audit." />;
   }
 
   const filtered = all.filter((i) => {
@@ -1005,7 +1016,7 @@ function CrawledPagesTab({ audit, onPageDetail }: { audit: SeoAuditResponse; onP
   const [sortDir, setSortDir] = React.useState<'asc' | 'desc'>('asc');
 
   if (pages.length === 0) {
-    return <AwaitingData message="Per-page crawl data comes from /audit/{id}/pages. This is the heaviest payload SE Ranking serves and takes the longest to populate after a fresh audit — expect 10-30 minutes on first run, near-instant on subsequent runs." />;
+    return <AwaitingData message="No pages are listed for this audit yet. They show here when the next site audit finishes." />;
   }
 
   const filtered = pages.filter((p) => {
@@ -1361,7 +1372,7 @@ function IssueCategoriesWidget({
   onCategoryClick: (name: string) => void;
 }) {
   if (!categories || categories.length === 0) {
-    return <AwaitingData message="Issue category rollups populate after the next full audit. Each row breaks down the error / warning / notice count per SE Ranking category." />;
+    return <AwaitingData message="Issue categories show here after the next site audit. Each row counts the errors, warnings and notices in one category." />;
   }
   const chartData = categories.map((c) => ({
     name: c.name.length > 18 ? c.name.slice(0, 17) + '…' : c.name,
@@ -1497,7 +1508,7 @@ function SeoPageDetailModal({
           {loading && <div style={{ padding: 30, textAlign: 'center', color: '#5A7A8A', fontSize: 12 }}>Loading page detail…</div>}
           {!loading && err && <AwaitingData message={`Could not load page detail: ${err}`} />}
           {!loading && !err && (!detail || !detail.page) && (
-            <AwaitingData message="Page-level detail comes from SE Ranking's /audit/{id}/page endpoint. If this is blank, the per-page payload is still propagating — typically catches up within an hour of audit completion." />
+            <AwaitingData message="This page's detail could not be read. Reload the page to try again." />
           )}
           {!loading && !err && detail && detail.page && (
             <>
@@ -1819,7 +1830,7 @@ function PageResourcesTab({ page }: { page: Record<string, any> }) {
       )}
 
       {imgArr.length === 0 && cssArr.length === 0 && jsArr.length === 0 && (
-        <AwaitingData message="Resource-level arrays are not included in this audit payload. The summary counts above are sourced from SE Ranking's aggregated page metrics." />
+        <AwaitingData message="This audit lists the counts above, not each file." />
       )}
     </div>
   );
@@ -1903,7 +1914,7 @@ function PageLinksTab({ page }: { page: Record<string, any> }) {
       {brokenLinks.length > 0 && <LinkList title="Broken Links" items={brokenLinks} highlight />}
 
       {outlinksRaw.length === 0 && (typeof inlinksRaw[0] === 'number' || inlinksRaw.length === 0) && brokenLinks.length === 0 && (
-        <AwaitingData message="Full link inventory per page is not included in this payload. The counts above come from SE Ranking's aggregated page metrics." />
+        <AwaitingData message="This audit lists the counts above, not each link." />
       )}
     </div>
   );
@@ -2038,5 +2049,40 @@ function PluginAuditPanel({ siteId }: { siteId: string | null | undefined }) {
         )}
       </WidgetContainer>
     </div>
+  );
+}
+
+// ── Recheck (arion-api POST /seo/audit/recheck) ────────────────────────────
+// Queues our site audit now. The server allows one by-hand recheck an hour per
+// website and says so (429 RECHECK_TOO_SOON); its sentence is shown as given.
+// The "No site audit has run yet ... press Recheck" message refers to this.
+function RecheckButton({ siteId, running, onQueued }: { siteId: string; running: boolean; onQueued: () => void }) {
+  const { arionApi } = useArionContext();
+  const [busy, setBusy] = React.useState(false);
+  const [note, setNote] = React.useState<string | null>(null);
+  const press = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await arionApi.recheckSeoAudit(siteId);
+      setNote(r.message);
+      onQueued();
+    } catch (e: any) {
+      setNote(e?.message || 'The site audit could not be started just now. Try again in a minute.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {note && <span style={{ fontSize: 11, color: '#5A7A8A', maxWidth: 320 }}>{note}</span>}
+      <button
+        onClick={press}
+        disabled={busy || running}
+        style={{ padding: '7px 16px', fontSize: 12, fontWeight: 600, background: busy || running ? '#94A3B8' : '#0C4A60', color: '#fff', border: 'none', borderRadius: 6, cursor: busy || running ? 'default' : 'pointer' }}
+      >
+        {running ? 'Audit running…' : busy ? 'Starting…' : 'Recheck'}
+      </button>
+    </span>
   );
 }

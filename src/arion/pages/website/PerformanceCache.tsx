@@ -658,7 +658,7 @@ function OpportunitiesTab({ latestSnapshot }: { latestSnapshot: any }) {
 // the home page's own numbers when Google has enough visitors for it, the
 // whole site's otherwise, the lab test when Google has neither (labelled so).
 // The old Search > Core Web Vitals page printed "--" for these on every site.
-function RealVisitorVitals({ siteId }: { siteId: string | null | undefined }) {
+export function RealVisitorVitals({ siteId }: { siteId: string | null | undefined }) {
   const { arionApi } = useArionContext();
   const { data } = useArionData(
     () => siteId ? arionApi.getCoreWebVitals(siteId).catch(() => null) : Promise.resolve(null),
@@ -684,7 +684,11 @@ function RealVisitorVitals({ siteId }: { siteId: string | null | undefined }) {
       <div key={key} style={{ flex: 1, minWidth: 140 }}>
         <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{label}</div>
         <div style={{ fontSize: 22, fontWeight: 700, color: r?.color || '#0B1C24' }}>{value}</div>
-        <div style={{ fontSize: 11, color: r?.color || '#94A3B8' }}>{r ? r.label : key === 'inp' && d.source === 'lab' ? 'A lab test cannot measure this' : 'Not reported'}</div>
+        <div style={{ fontSize: 11, color: r?.color || '#94A3B8' }}>
+          {r ? r.label : key === 'inp' && d.source === 'lab' ? 'A lab test cannot measure this' : 'Not reported'}
+          {/* Google had real-visitor numbers for the other metrics but not this one: it is the lab test's (arion-api lib/seoOwn/coreWebVitals.js from). */}
+          {r && m?.from === 'lab' && d.source !== 'lab' ? ' · from the lab test' : ''}
+        </div>
       </div>
     );
   };
