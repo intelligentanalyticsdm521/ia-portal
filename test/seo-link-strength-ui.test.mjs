@@ -245,3 +245,21 @@ describe("KW: keyword research and the Overview widget (source pins)", () => {
     assert.match(s, /Your website/);
   });
 });
+
+describe("OP: Opportunities carry our keyword data (source pin)", () => {
+  test("searches a month and our difficulty, a dash when the cache has none", () => {
+    const s = fs.readFileSync(new URL("src/arion/pages/seo/SeoOpportunities.tsx", ROOT), "utf8");
+    assert.match(s, /<th style=\{th\}>Searches a month<\/th>/);
+    assert.match(s, /<th style=\{th\}>Difficulty \(ours\)<\/th>/);
+    assert.match(s, /typeof r\.monthlySearches === 'number' \? r\.monthlySearches\.toLocaleString\(\) : '—'/);
+    assert.match(s, /typeof r\.difficulty === 'number' \? r\.difficulty : '—'/);
+  });
+});
+
+describe("CA: the Content Agent's keyword source (source pin)", () => {
+  test("our keyword data is a choice beside the earlier tool, which names no vendor", () => {
+    const s = fs.readFileSync(new URL("src/pages/argus/ArgusAgentPage.tsx", ROOT), "utf8");
+    assert.match(s, /\{ value: "ours", label: "Our keyword data \(when the website's rank checks are on\)" \}/);
+    assert.doesNotMatch(s.slice(s.indexOf("KEYWORD_SOURCES"), s.indexOf("KEYWORD_SOURCES") + 600), VENDORS);
+  });
+});

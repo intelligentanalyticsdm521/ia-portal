@@ -102,7 +102,8 @@ import {
 /** The keyword source, in words — the founder's knob, never a vendor's name. */
 const KEYWORD_SOURCES: Array<{ value: string; label: string }> = [
   { value: "auto", label: "Pick for me" },
-  { value: "se_ranking", label: "Our paid keyword tool" },
+  { value: "ours", label: "Our keyword data (when the website's rank checks are on)" },
+  { value: "se_ranking", label: "The earlier keyword tool (until it is switched off)" },
   { value: "rankmath", label: "The website's own search plugin" },
   { value: "none", label: "No keyword tool" },
 ];

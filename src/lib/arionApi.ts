@@ -1068,6 +1068,10 @@ export interface SeoOpportunityRow {
   moreClicksAtPosition2?: number;
   expectedClickRate?: number;
   moreClicksAtExpectedRate?: number;
+  /** Average searches a month from our keyword data (the cache only); null = a dash. */
+  monthlySearches?: number | null;
+  /** Our difficulty, 0 to 100, from our keyword data; null = a dash. */
+  difficulty?: number | null;
 }
 
 export interface SeoOpportunitiesResponse {

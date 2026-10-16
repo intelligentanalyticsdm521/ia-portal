@@ -111,6 +111,8 @@ export function SeoOpportunitiesPanel() {
                     <th style={th}>Times shown</th>
                     <th style={th}>Clicks</th>
                     <th style={th}>Click rate</th>
+                    <th style={th}>Searches a month</th>
+                    <th style={th}>Difficulty (ours)</th>
                     <th style={th}>{words.moreLabel}</th>
                     <th style={{ ...th, textAlign: 'left' }}>Page Google showed</th>
                   </tr>
@@ -123,6 +125,8 @@ export function SeoOpportunitiesPanel() {
                       <td style={{ ...td, textAlign: 'right' }}>{r.impressions.toLocaleString()}</td>
                       <td style={{ ...td, textAlign: 'right' }}>{r.clicks.toLocaleString()}</td>
                       <td style={{ ...td, textAlign: 'right' }}>{r.clickRate}%{r.expectedClickRate != null ? ` (usual ${r.expectedClickRate}%)` : ''}</td>
+                      <td style={{ ...td, textAlign: 'right' }}>{typeof r.monthlySearches === 'number' ? r.monthlySearches.toLocaleString() : '—'}</td>
+                      <td style={{ ...td, textAlign: 'right' }}>{typeof r.difficulty === 'number' ? r.difficulty : '—'}</td>
                       <td style={{ ...td, textAlign: 'right' }}>{words.more(r) ?? '—'}</td>
                       <td style={{ ...td, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {r.page ? <a href={r.page} target="_blank" rel="noopener noreferrer" style={{ color: '#2D9CDB' }}>{r.page.replace(/^https?:\/\/[^/]+/, '') || '/'}</a> : '—'}
