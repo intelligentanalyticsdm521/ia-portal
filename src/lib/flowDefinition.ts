@@ -1403,10 +1403,26 @@ export function templatesFor(templates: FlowTemplate[], tag?: string | null): Fl
 
 export interface FlowRef { flow_id: string; name: string; tags: string[] }
 
-/** One thing waiting for the owner, from any flow. */
+/** One thing waiting for the owner, from any flow. `decision` marks a run held at an agent's decision step (Approve / Skip on the card). */
 export type FlowNeedsYouItem =
   | { kind: "approval"; flow: FlowRef; approval_id: string; send_day: string; held_runs: number }
-  | { kind: "draft"; flow: FlowRef; run_id: string; person: string; step: string; sentence: string | null; since: string | null };
+  | { kind: "draft"; flow: FlowRef; run_id: string; person: string; step: string; sentence: string | null; since: string | null; decision?: true };
+
+/** The engine's own decision step of an agent's role flow (platform-api lib/flows/roleFlows.js DECISION_STEP). */
+export const ROLE_DECISION_STEP = "argus.role_decision";
+
+/**
+ * A run held at an agent's decision step ("Ask me first, or go ahead"): the
+ * run is held and its last step is that step, held. Only such a run takes
+ * Approve / Skip (POST /me/flows/:id/runs/:runId/decide); the server refuses
+ * any other. PURE.
+ */
+export function heldAtDecision(run: Pick<FlowRun, "status" | "steps" | "current_node_id">): boolean {
+  if (run.status !== "held") return false;
+  const last = run.steps.length ? run.steps[run.steps.length - 1] : null;
+  if (!last || last.step_key !== ROLE_DECISION_STEP || last.status !== "held") return false;
+  return !run.current_node_id || !last.node_id || last.node_id === run.current_node_id;
+}
 
 /**
  * What waits for the owner across every flow: each flow's pending send-day
@@ -1434,6 +1450,7 @@ export function flowNeedsYou(
         kind: "draft", flow: f.flow, run_id: r.flow_run_id,
         person: r.person_name || (contactIdOf(r.person_key) != null ? `Contact ${contactIdOf(r.person_key)}` : r.person_key),
         step: stepName(key), sentence: last?.sentence || null, since: last?.started_at || r.entered_at,
+        ...(heldAtDecision(r) ? { decision: true as const } : {}),
       });
     }
   }

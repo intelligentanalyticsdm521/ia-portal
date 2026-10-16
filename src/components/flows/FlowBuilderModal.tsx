@@ -68,7 +68,8 @@ import {
   type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
 import type { FlowApproval, FlowDetail, FlowSummary } from "../../lib/flowsApi";
-import { groupLock, connectionValue } from "../../lib/flowDefinition";
+import { groupLock, connectionValue, heldAtDecision } from "../../lib/flowDefinition";
+import { runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import type { InboundConnection } from "../../lib/webhookConnections";
@@ -1289,6 +1290,16 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
     catch (err) { setError(`Trying again did not work. ${apiErrorMessage(err)}`); }
     finally { setBusy(null); }
   }
+  // A run held at an agent's decision step: the owner's Approve or Skip (lib/flowsApi.ts decideRun).
+  async function decideRun(runId: string, d: "approve" | "skip") {
+    setBusy(runId); setNotice(null); setError(null);
+    try {
+      const a = await flows.decideRun(flowId, runId, d);
+      if (a.ok) setNotice(runDecisionWords(a, "The workflow")); else setError(runDecisionWords(a, "The workflow"));
+      await load();
+    } catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
   async function decide(a: FlowApproval, d: "approve" | "decline") {
     setBusy(a.flow_approval_id); setNotice(null);
     try { await flows.decide(flowId, a.flow_approval_id, d); setNotice(d === "approve" ? "Approved. The day's emails go out now." : "Declined. Nothing goes out for that day."); await load(); }
@@ -1340,6 +1351,12 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
               </li>
             ))}
           </ol>
+          {heldAtDecision(r) && (
+            <div className="mt-1 flex gap-2">
+              <button type="button" disabled={busy === r.flow_run_id} onClick={() => void decideRun(r.flow_run_id, "approve")} className="spark-btn spark-btn-accent spark-btn-sm" data-flow-decide="approve">Approve</button>
+              <button type="button" disabled={busy === r.flow_run_id} onClick={() => void decideRun(r.flow_run_id, "skip")} className="spark-btn spark-btn-secondary spark-btn-sm" data-flow-decide="skip">Skip</button>
+            </div>
+          )}
           {r.status === "failed" && (
             <button type="button" disabled={busy === r.flow_run_id} onClick={() => void retry(r.flow_run_id)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-700 underline">
               <RotateCcw className="h-3 w-3" /> Try again

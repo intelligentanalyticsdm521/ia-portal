@@ -29,6 +29,7 @@ export function useFlowsApi() {
   const enroll = useCallback(async (id: string, keys: string[]) => api.enrollPeople(await params(), id, keys), [params]);
   const runs = useCallback(async (id: string, opts?: { status?: string; limit?: number }) => api.listRuns(await params(), id, opts), [params]);
   const retry = useCallback(async (id: string, runId: string) => api.retryRun(await params(), id, runId), [params]);
+  const decideRun = useCallback(async (id: string, runId: string, d: "approve" | "skip") => api.decideRun(await params(), id, runId, d), [params]);
   const catalog = useCallback(async () => api.getCatalog(await params()), [params]);
   const approvals = useCallback(async (id: string) => api.listApprovals(await params(), id), [params]);
   const decide = useCallback(async (id: string, approvalId: string, d: "approve" | "decline") => api.decideApproval(await params(), id, approvalId, d), [params]);
@@ -43,7 +44,7 @@ export function useFlowsApi() {
   const switchSetting = useCallback(async (input: { source_ref: string; template_key: string; on: boolean }) => api.switchSettingFlow(await params(), input), [params]);
 
   return useMemo(
-    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting }),
-    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting],
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting],
   );
 }

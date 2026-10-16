@@ -14,10 +14,15 @@
 //
 // Agents phase B: an agent's page (ARGUS -> Agents -> <agent>) shows the same
 // two lists for its own flows only (`only`: lib/roleCard.ts isAgentFlow), so an
-// agent's draft waits, and is approved, where the journeys' drafts are.
+// agent's draft waits, and is approved, where the journeys' drafts are. A run
+// held at an agent's decision step ("Ask me first, or go ahead") carries
+// Approve and Skip on its card (POST /me/flows/:id/runs/:runId/decide,
+// lib/flowsApi.ts decideRun); when the server says the run is no longer
+// waiting, its sentence is shown on the card.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { runDecisionWords } from "../../lib/flowsApi";
 import {
   catalogIndex, contactIdOf, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, stepStatusWords, valueWords,
   type CatalogStep, type FlowNeedsYouItem, type FlowRef, type FlowRun,
@@ -84,6 +89,17 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
   const items = useMemo<FlowNeedsYouItem[] | null>(() => (raw ? flowNeedsYou(raw, stepName) : null), [raw, stepName]);
   useEffect(() => { if (items) onCount?.(items.length); }, [items, onCount]);
 
+  // An agent's decision: the owner's Approve or Skip. A refusal keeps the card and says the server's sentence.
+  async function decideRun(it: Extract<FlowNeedsYouItem, { kind: "draft" }>, d: "approve" | "skip") {
+    setBusy(it.run_id); setNotice(null); setError(null);
+    try {
+      const a = await flows.decideRun(it.flow.flow_id, it.run_id, d);
+      if (a.ok) setNotice(runDecisionWords(a, it.flow.name)); else setError(runDecisionWords(a, it.flow.name));
+      await load();
+    } catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
+
   async function decide(it: Extract<FlowNeedsYouItem, { kind: "approval" }>, d: "approve" | "decline") {
     setBusy(it.approval_id); setNotice(null); setError(null);
     try {
@@ -117,8 +133,16 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
           <div key={`d${it.run_id}`} className="rounded-xl bg-white p-3 ring-1 ring-slate-200" data-flow-needs="draft">
             <div className="text-sm font-semibold text-slate-900">{it.person} is waiting on {it.step}</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name}{it.since ? ` · since ${when(it.since)}` : ""}</div>
-            <p className="mt-1 text-xs text-slate-700">{it.sentence || "The draft is waiting for your answer. Approve or change it in your agents' list below; the workflow moves on when you do."}</p>
-            <button type="button" onClick={() => setOpenId(it.flow.flow_id)} className="mt-1 text-xs font-semibold text-slate-700 underline">Open it</button>
+            <p className="mt-1 text-xs text-slate-700">{it.sentence || (it.decision ? "The agent's work is waiting for your answer." : "The draft is waiting for your answer. Approve or change it in your agents' list below; the workflow moves on when you do.")}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {it.decision && (
+                <>
+                  <button type="button" disabled={busy === it.run_id} onClick={() => void decideRun(it, "approve")} className="spark-btn spark-btn-accent spark-btn-sm" data-flow-decide="approve">Approve</button>
+                  <button type="button" disabled={busy === it.run_id} onClick={() => void decideRun(it, "skip")} className="spark-btn spark-btn-secondary spark-btn-sm" data-flow-decide="skip">Skip</button>
+                </>
+              )}
+              <button type="button" onClick={() => setOpenId(it.flow.flow_id)} className="text-xs font-semibold text-slate-700 underline">Open it</button>
+            </div>
           </div>
         ))}
       </div>

@@ -165,6 +165,39 @@ export async function listRuns(params: FlowCallParams, flowId: string, opts: { s
   return normalizeRuns(await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/runs?${q.toString()}`));
 }
 
+/** What Approve / Skip on a run held at an agent's decision step came to. */
+export type RunDecisionAnswer =
+  | { ok: true; decision: "approved" | "skipped"; alreadyDecided: boolean; resumed: boolean }
+  | { ok: false; status: number; sentence: string };
+
+/**
+ * POST /me/flows/:id/runs/:runId/decide { decision: "approve" | "skip" }: the
+ * owner's answer for a run held at an agent's decision step (agents phase B).
+ * A refusal (400, 403, 404, 409: the run is not waiting on that answer) comes
+ * back as { ok: false, sentence } with the server's own sentence, so the card
+ * can say it; anything else (no answer, 5xx) throws.
+ */
+export async function decideRun(params: FlowCallParams, flowId: string, runId: string, decision: "approve" | "skip"): Promise<RunDecisionAnswer> {
+  try {
+    const b = await flowRequest<{ decision?: string; already_decided?: boolean; resumed?: boolean }>(
+      params, `/me/flows/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}/decide`, { method: "POST", body: { decision } });
+    const d = b?.decision === "skipped" || b?.decision === "approved" ? b.decision : decision === "skip" ? "skipped" : "approved";
+    return { ok: true, decision: d, alreadyDecided: b?.already_decided === true, resumed: b?.resumed === true };
+  } catch (err) {
+    if (err instanceof PlatformApiError && [400, 403, 404, 409].includes(err.status)) {
+      return { ok: false, status: err.status, sentence: err.message || "That run is not waiting on your answer." };
+    }
+    throw err;
+  }
+}
+
+/** The line a card shows after Approve / Skip. PURE. */
+export function runDecisionWords(a: RunDecisionAnswer, flowName: string): string {
+  if (!a.ok) return a.sentence;
+  if (a.alreadyDecided) return `That was already answered, and the first answer stands. ${flowName} goes on with it.`;
+  return a.decision === "approved" ? `Approved. ${flowName} moves on now.` : `Skipped. ${flowName} does nothing more with it.`;
+}
+
 export async function retryRun(params: FlowCallParams, flowId: string, runId: string): Promise<void> {
   await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}/retry`, { method: "POST", body: {} });
 }
