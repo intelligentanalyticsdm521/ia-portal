@@ -1,0 +1,71 @@
+// AskArgusDraft - two small pieces of ARGUS -> Ask ARGUS (agents phase C
+// round 2), kept apart from the page so a test can draw them.
+//
+//   DraftAnswer   a work answer (D-CHAT-NO-WORK): the role's draft in the
+//                 answer card, the ONE action button with the product's own
+//                 door as its words ("Save to Social Content"), and the link to
+//                 where the product keeps it. The yes goes through the page's
+//                 existing Post it? path (lib/askArgus.ts actionCall); after it
+//                 the card says what the product did, in the product's words
+//                 (actionDoneWords). The work never lives in the chat.
+//   ProjectOffer  the one line under the box: "Save this chat as a project?"
+//                 with Yes / Not now (lib/askArgus.ts offersProject).
+import { Link } from "react-router-dom";
+import { TONE } from "../../config/productTheme";
+import { PROJECT_OFFER_WORDS, type ActionState, type Draft, type ProposedAction, type WorkLink } from "../../lib/askArgus";
+
+export const DECLINED_WORDS = "You said no, so nothing was posted or sent.";
+export const FAILED_WORDS = "That didn't go through. Nothing was posted or sent.";
+
+function WhereLink({ where }: { where: WorkLink }) {
+  return where.to.startsWith("/")
+    ? <Link to={where.to} className="font-semibold underline">{where.label}</Link>
+    : <a href={where.to} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{where.label}</a>;
+}
+
+export function DraftAnswer({ draft, action, onConfirm, onDecline }: {
+  draft: Draft;
+  action: ProposedAction & { state: ActionState; result?: string | null };
+  onConfirm: () => void;
+  onDecline: () => void;
+}) {
+  const a = action;
+  return (
+    <div className="mt-2 space-y-2" data-chat-work-answer>
+      <div className="rounded border border-slate-200 bg-slate-50 p-2" data-chat-draft>
+        {draft.title && <p className="text-xs font-semibold text-slate-900">{draft.title}</p>}
+        <p className="whitespace-pre-line text-[13px] text-slate-800">{draft.text}</p>
+      </div>
+      <div className={`rounded border p-2 text-xs ${a.state === "asking" ? `${TONE.warn.border} ${TONE.warn.box}` : "border-slate-200 bg-slate-50"}`} data-post-it={a.state}>
+        {a.state === "asking" && (
+          <>
+            <p>{a.words}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={onConfirm} className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white" data-draft-action>{a.label}</button>
+              <button type="button" onClick={onDecline} className="font-semibold text-slate-700 underline">Not now</button>
+            </div>
+          </>
+        )}
+        {a.state === "sending" && <p>Working on it...</p>}
+        {a.state === "done" && <p className={TONE.ok.text} data-draft-done>{a.result || `Done: ${a.words}`}</p>}
+        {a.state === "declined" && <p className="text-slate-600">{DECLINED_WORDS}</p>}
+        {a.state === "failed" && <p className={TONE.bad.text}>{a.result || FAILED_WORDS}</p>}
+        {draft.where && (
+          <p className="mt-1.5 text-slate-600" data-draft-where>
+            Where it&rsquo;s kept: <WhereLink where={draft.where} />
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ProjectOffer({ onYes, onNotNow }: { onYes: () => void; onNotNow: () => void }) {
+  return (
+    <p className="flex flex-wrap items-center gap-2 px-3 pb-3 text-xs text-slate-700" data-project-offer>
+      <span>{PROJECT_OFFER_WORDS}</span>
+      <button type="button" onClick={onYes} className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white" data-project-offer-yes>Yes</button>
+      <button type="button" onClick={onNotNow} className="font-semibold text-slate-700 underline" data-project-offer-no>Not now</button>
+    </p>
+  );
+}

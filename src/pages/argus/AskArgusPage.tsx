@@ -24,6 +24,13 @@
 // (platform-api /me/argus/chats; lib/askArgus.ts firstLoad and
 // createChatSaver): loaded first, every change saved about a second later,
 // this browser's copy kept only for when the server can't be reached.
+//
+// Phase C round 2: every question carries the chat's last turns; a work
+// answer shows the role's draft with the product's door as its one button and
+// the link to where the product keeps it (components/argus/AskArgusDraft.tsx);
+// a save that would pass the document's cap drops the oldest chats in no
+// project and says so once; a chat that keeps coming back is offered as a
+// project once.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -39,14 +46,15 @@ import { useCredits } from "../../hooks/useCredits";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { TicketForm } from "../../components/argus/TicketForm";
+import { DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
 import { matchIntent } from "../../components/argus/argusIntents";
 import { searchJourneySteps } from "../../journeys";
 import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, EMPTY_STATE, NO_ANSWER_WORDS, RESEARCH_PATH,
-  actionCall, actionDoneWords, argusIsOff, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject, creditsWords,
+  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, EMPTY_STATE, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject, creditsWords,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type LocalDeps, type PinnedThing, type Project, type StorageLike,
@@ -177,7 +185,8 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
   return (
     <div className="flex justify-start" data-chat-answer>
       <div className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
-        {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} <span className="whitespace-pre-line">{m.text}</span>
+        {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <span className="whitespace-pre-line">{m.text}</span>}
+        {a && m.draft && <DraftAnswer draft={m.draft} action={a} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
             {m.links.map((l) => (
@@ -208,7 +217,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
             </ol>
           </div>
         )}
-        {a && (
+        {a && !m.draft && (
           <div className={`mt-2 rounded border p-2 text-xs ${a.state === "asking" ? `${TONE.warn.border} ${TONE.warn.box}` : "border-slate-200 bg-slate-50"}`} data-post-it={a.state}>
             {a.state === "asking" && (
               <>
@@ -273,6 +282,9 @@ export function AskArgusPage() {
   const [loadNotice, setLoadNotice] = useState<string | null>(null);
   // A save that has not reached the server: the not-saved line (lib/askArgus.ts notSavedWords).
   const [notSaved, setNotSaved] = useState<string | null>(null);
+  // Older chats were dropped to make room under the document's cap: the one line, shown once.
+  const [prunedLine, setPrunedLine] = useState<string | null>(null);
+  const prunedShown = useRef(false);
   const saver = useRef<ChatSaver | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -296,6 +308,11 @@ export function AskArgusPage() {
     let gone = false;
     setLoaded(false);
     const cache = chatCache(storage, businessId);
+    const sayPruned = () => {
+      if (prunedShown.current) return;
+      prunedShown.current = true;
+      setPrunedLine(PRUNED_WORDS);
+    };
     void firstLoad(chatStore, cache).then((r) => {
       if (gone) return;
       saver.current = createChatSaver({
@@ -303,6 +320,7 @@ export function AskArgusPage() {
         onReport: (rep) => {
           if (gone) return;
           if (rep.merged) setState(rep.merged);
+          if (rep.pruned) sayPruned();
           setNotSaved(rep.ok ? null : notSavedWords(rep.localKept, rep.sentence));
         },
       });
@@ -310,6 +328,7 @@ export function AskArgusPage() {
       setActiveId(r.state.chats[0]?.id || null);
       setLoadNotice(r.notice);
       setNotSaved(r.notSaved ? notSavedWords(true, r.notSaved.sentence) : null);
+      if (r.pruned) sayPruned();
       setLoaded(true);
       if (r.saveNow) saver.current.change(r.state);
     });
@@ -408,6 +427,7 @@ export function AskArgusPage() {
         say(chatId, {
           text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits, note: answer.note,
           action: answer.action ? { ...answer.action, state: answer.action.done ? "done" : "asking" } : undefined,
+          draft: answer.draft && answer.action ? answer.draft : undefined,
         });
       }
     } catch (err) {
@@ -464,6 +484,12 @@ export function AskArgusPage() {
       <Meter />
       {loadNotice && <p className={`mb-2 rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-chats-load-notice>{loadNotice}</p>}
       {notSaved && <p className={`mb-2 rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-chats-not-saved>{notSaved}</p>}
+      {prunedLine && (
+        <p className="mb-2 flex items-start justify-between gap-2 rounded bg-white px-3 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200" role="status" data-chats-pruned>
+          <span>{prunedLine}</span>
+          <button type="button" onClick={() => setPrunedLine(null)} aria-label="Close" className="text-slate-500"><X className="h-3.5 w-3.5" /></button>
+        </p>
+      )}
 
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-label="Your chats">
@@ -594,6 +620,16 @@ export function AskArgusPage() {
               <Send className="h-3.5 w-3.5" />Send
             </button>
           </form>
+          {chat && offersProject(chat) && (
+            <ProjectOffer
+              onYes={() => {
+                const id = newId("proj");
+                setState((s) => answerProjectOffer(s, chat.id, true, { id, now: nowIso() }));
+                setOpenProjects((o) => ({ ...o, [id]: true }));
+              }}
+              onNotNow={() => setState((s) => answerProjectOffer(s, chat.id, false, { id: "", now: nowIso() }))}
+            />
+          )}
         </section>
       </div>
 

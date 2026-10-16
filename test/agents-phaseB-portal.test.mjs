@@ -224,7 +224,7 @@ test("a question carries its project's instructions and pins, the thing the chat
   assert.equal(body.project_id, "pr1");
   assert.deepEqual(body.project, { name: "Spring promotion", instructions: "10% off until April 30.", pinned: [{ kind: "post", id: "p9", title: "Spring" }] });
   assert.deepEqual(body.context, { kind: "post", id: "p9", title: "Spring", text: "Book now" });
-  assert.deepEqual(body.history, [{ role: "user", text: "How is it doing?" }], "a held line is not part of the conversation");
+  assert.deepEqual(body.turns, [{ from: "you", text: "How is it doing?" }], "a held line is not part of the conversation (phase C round 2: turns as { from, text })");
   assert.deepEqual(researchBody("q", null, null), { question: "q" });
 });
 

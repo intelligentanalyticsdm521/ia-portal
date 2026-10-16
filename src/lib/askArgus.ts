@@ -36,6 +36,14 @@
 // as the offline copy: chats this browser held before the server kept them
 // are imported once (merged by id when the server already has some); a load
 // that fails shows the copy; a save that fails keeps it and says so.
+//
+// Phase C round 2 (D-CHAT-NO-CONTEXT, D-CHAT-NO-WORK): every question carries
+// the chat's last turns (researchBody turns); a work answer carries the role's
+// draft and ONE proposed action whose label is the product's own door
+// ("Save to Social Content"), and the link to where the product keeps it
+// (normalizeAnswer draft); the chat document is kept under the server's cap
+// by dropping the oldest chats in no project (pruneToFit); and a chat that
+// keeps coming back is offered as a project once (offersProject).
 
 // -- where things are ---------------------------------------------------------------
 
@@ -102,6 +110,19 @@ export interface ProposedAction {
 
 export type ActionState = "asking" | "sending" | "done" | "declined" | "failed";
 
+/**
+ * A role's draft in a work answer (a social post, a blog post, a campaign, a
+ * reply): its words, and where the product keeps it. The chat never keeps the
+ * work: the product does (Social Content, Campaigns, Needs you), and `where`
+ * links there.
+ */
+export interface Draft {
+  text: string;
+  title: string | null;
+  /** Where the product keeps it ("Social Content"). */
+  where: WorkLink | null;
+}
+
 export interface HelpOffer { stepId: string; label: string; productLabel: string; hasDoIt: boolean }
 
 export interface ChatMessage {
@@ -112,6 +133,8 @@ export interface ChatMessage {
   sources?: Source[];
   links?: WorkLink[];
   action?: ProposedAction & { state: ActionState; result?: string | null };
+  /** A work answer: the role's draft, shown in the card with the action's one button. */
+  draft?: Draft;
   /** warn: held (out of credits, the plan could not be confirmed); bad: it did not work. */
   tone?: "warn" | "bad";
   /** The agent and role that answered, in words ("ARION, Social Media"). */
@@ -134,6 +157,8 @@ export interface Chat {
   messages: ChatMessage[];
   created_at: string;
   updated_at: string;
+  /** "Save this chat as a project?" was answered here (yes or not now): it is never offered again for this chat. */
+  project_offer?: "yes" | "no";
 }
 
 export interface PinnedThing { kind: ContextKind | "link"; id: string; title: string; route: string | null }
@@ -337,6 +362,46 @@ export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] 
   return state.chats.filter((c) => (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
+// -- "Save this chat as a project?" (scope 2.7: offered, never made on its own) ---------------
+
+/** The offer comes once a chat holds this many messages from the person. */
+export const PROJECT_OFFER_AFTER = 4;
+export const PROJECT_OFFER_WORDS = "Save this chat as a project?";
+
+/**
+ * Is "Save this chat as a project?" offered under the box? Only for a chat in
+ * no project that holds PROJECT_OFFER_AFTER messages from the person, and only
+ * until it is answered: a Yes or a Not now is kept on the chat (project_offer),
+ * so the same chat is never offered twice, on any device.
+ */
+export function offersProject(chat: Chat | null | undefined): boolean {
+  if (!chat) return false;
+  if (chat.project_id) return false;
+  if (chat.project_offer) return false;
+  return chat.messages.filter((m) => m.from === "you").length >= PROJECT_OFFER_AFTER;
+}
+
+/** The project's name, from the chat's title. */
+export function projectNameFor(chat: Pick<Chat, "title">): string {
+  const t = (chat.title || "").trim();
+  return t && t !== "New chat" ? t.replace(/…$/, "").trim().slice(0, 60) : "New project";
+}
+
+/**
+ * The answer to the offer. Yes makes a project named from the chat's title
+ * and moves the chat into it (createProject + moveChat); Not now only marks
+ * the chat. Either way the chat keeps the answer and is never offered again.
+ * A chat that is not being offered is left as it is.
+ */
+export function answerProjectOffer(state: AskArgusState, chatId: string, yes: boolean, opts: { id: string; now: string }): AskArgusState {
+  const chat = state.chats.find((c) => c.id === chatId);
+  if (!chat || !offersProject(chat)) return state;
+  const answer: Chat["project_offer"] = yes ? "yes" : "no";
+  const marked: AskArgusState = { ...state, chats: state.chats.map((c) => (c.id === chatId ? { ...c, project_offer: answer, updated_at: opts.now } : c)) };
+  if (!yes) return marked;
+  return moveChat(createProject(marked, { id: opts.id, now: opts.now, name: projectNameFor(chat) }), chatId, opts.id, opts.now);
+}
+
 // -- merging two copies ---------------------------------------------------------------------
 
 const stamp = (v: { updated_at?: string; created_at?: string }): string => v.updated_at || v.created_at || "";
@@ -388,6 +453,53 @@ export function mergeStates(mine: AskArgusState, theirs: AskArgusState): AskArgu
   };
   if (deleted.length) out.deleted = deleted;
   return out;
+}
+
+// -- the document's cap ---------------------------------------------------------------------------
+
+/** platform-api refuses a chat document over this many characters (413; JSON.stringify(state).length). */
+export const CHATS_SERVER_CAP = 1_000_000;
+/** The page makes room before a save would pass this (about 900,000 characters), well under the server's cap. */
+export const PRUNE_AT = 900_000;
+/** The one line the page shows when it made room. */
+export const PRUNED_WORDS = "Older chats were removed to make room; pin a chat to a project to keep it.";
+
+/** The document's size as the server measures it. */
+export function docSize(state: AskArgusState): number {
+  return JSON.stringify(state).length;
+}
+
+/**
+ * Makes room before a save. While the document would pass `limit`, the
+ * oldest chats in no project go first (a chat moved into a project is kept);
+ * their ids join `deleted`, so a merge with another device's copy never
+ * brings them back. Under the limit nothing changes. When dropping every
+ * loose chat is still not enough, what is left is sent as it is and the
+ * server's refusal is shown as before.
+ */
+export function pruneToFit(state: AskArgusState, limit: number = PRUNE_AT): { state: AskArgusState; removed: string[] } {
+  let size = docSize(state);
+  if (size <= limit) return { state, removed: [] };
+  const loose = state.chats.filter((c) => !c.project_id).sort((a, b) => (stamp(a) < stamp(b) ? -1 : stamp(a) > stamp(b) ? 1 : 0));
+  const gone = new Set<string>();
+  const build = (): AskArgusState => ({
+    ...state,
+    chats: state.chats.filter((c) => !gone.has(c.id)),
+    deleted: [...(state.deleted || []).filter((x) => !gone.has(x)), ...gone].slice(-MAX_DELETED),
+  });
+  let i = 0;
+  while (i < loose.length) {
+    // An estimate first (a chat's own characters out, its id in deleted), then the real measure.
+    while (i < loose.length && size > limit) {
+      const c = loose[i++];
+      gone.add(c.id);
+      size -= JSON.stringify(c).length - JSON.stringify(c.id).length;
+    }
+    const next = build();
+    size = docSize(next);
+    if (size <= limit) return { state: next, removed: [...gone] };
+  }
+  return gone.size ? { state: build(), removed: [...gone] } : { state, removed: [] };
 }
 
 /** Holds nothing worth importing: no chat and no project. */
@@ -522,26 +634,30 @@ export function refusalSentence(err: unknown): string | null {
 }
 
 export type SaveResult =
-  | { ok: true; state: AskArgusState; version: number; merged: boolean }
-  | { ok: false; sentence: string | null };
+  | { ok: true; state: AskArgusState; version: number; merged: boolean; pruned: string[] }
+  | { ok: false; sentence: string | null; pruned: string[] };
 
 /**
- * One save with the version it read. A 409 (another tab or device saved
- * first) merges this copy with the server's newer one and saves that once
- * more, with the newer version; any other refusal is a failed save.
+ * One save with the version it read. Room is made first (pruneToFit) when
+ * the document would pass PRUNE_AT. A 409 (another tab or device saved
+ * first) merges this copy with the server's newer one, makes room again, and
+ * saves that once more, with the newer version; any other refusal is a failed
+ * save with the server's sentence. `pruned`: the chats dropped to make room.
  */
 export async function saveWithMerge(api: ChatStoreApi, state: AskArgusState, version: number | null): Promise<SaveResult> {
   const sent = version ?? 0;
+  const first = pruneToFit(state);
   try {
-    return { ok: true, state, version: savedVersion(await api.save(state, sent), sent), merged: false };
+    return { ok: true, state: first.state, version: savedVersion(await api.save(first.state, sent), sent), merged: false, pruned: first.removed };
   } catch (err) {
     const stale = staleOf(err);
-    if (!stale) return { ok: false, sentence: refusalSentence(err) };
-    const merged = mergeStates(state, stale.state);
+    if (!stale) return { ok: false, sentence: refusalSentence(err), pruned: first.removed };
+    const second = pruneToFit(mergeStates(first.state, stale.state));
+    const pruned = [...new Set([...first.removed, ...second.removed])];
     try {
-      return { ok: true, state: merged, version: savedVersion(await api.save(merged, stale.version), stale.version), merged: true };
+      return { ok: true, state: second.state, version: savedVersion(await api.save(second.state, stale.version), stale.version), merged: true, pruned };
     } catch (again) {
-      return { ok: false, sentence: refusalSentence(again) };
+      return { ok: false, sentence: refusalSentence(again), pruned };
     }
   }
 }
@@ -566,6 +682,8 @@ export interface FirstLoad {
   saveNow: boolean;
   /** The import or merge save failed: the not-saved line, with the server's sentence. */
   notSaved: { sentence: string | null } | null;
+  /** Older chats were dropped to make room (the page shows PRUNED_WORDS once). */
+  pruned: boolean;
 }
 
 /**
@@ -584,17 +702,17 @@ export async function firstLoad(api: ChatStoreApi, cache: ChatCache): Promise<Fi
   try {
     server = serverCopy(await api.load());
   } catch {
-    return { state: local.state, version: null, notice: LOAD_FAILED_WORDS, saveNow: false, notSaved: null };
+    return { state: local.state, version: null, notice: LOAD_FAILED_WORDS, saveNow: false, notSaved: null, pruned: false };
   }
   if (!local.imported && !isEmptyState(local.state)) {
     const importing = server.version === 0 ? local.state : mergeStates(local.state, server.state);
     const r = await saveWithMerge(api, importing, server.version);
     if (!r.ok) {
       cache.write(importing, true);
-      return { state: importing, version: server.version, notice: null, saveNow: false, notSaved: { sentence: r.sentence } };
+      return { state: importing, version: server.version, notice: null, saveNow: false, notSaved: { sentence: r.sentence }, pruned: false };
     }
     cache.write(r.state, false);
-    return { state: r.state, version: r.version, notice: null, saveNow: false, notSaved: null };
+    return { state: r.state, version: r.version, notice: null, saveNow: false, notSaved: null, pruned: r.pruned.length > 0 };
   }
   // A change that never reached the server (a failed save, then a reload) is
   // merged in whatever the server's version: at version 0 the merge is this
@@ -602,10 +720,10 @@ export async function firstLoad(api: ChatStoreApi, cache: ChatCache): Promise<Fi
   // old condition needed version > 0, so a browser whose first save failed lost
   // its chats to the empty server copy on the next visit).
   if (local.pending && !isEmptyState(local.state)) {
-    return { state: mergeStates(local.state, server.state), version: server.version, notice: null, saveNow: true, notSaved: null };
+    return { state: mergeStates(local.state, server.state), version: server.version, notice: null, saveNow: true, notSaved: null, pruned: false };
   }
   cache.write(server.state, false);
-  return { state: server.state, version: server.version, notice: null, saveNow: false, notSaved: null };
+  return { state: server.state, version: server.version, notice: null, saveNow: false, notSaved: null, pruned: false };
 }
 
 /** About a second after the last change, the change is saved. */
@@ -624,8 +742,10 @@ export interface SaveReport {
   localKept: boolean;
   /** The server's sentence for a refused save (413, 400). */
   sentence: string | null;
-  /** A save that ran into a newer version came back merged: the page shows this state. */
+  /** A save came back changed (merged with a newer version, or older chats dropped to make room): the page shows this state. */
   merged: AskArgusState | null;
+  /** Older chats were dropped to make room (the page shows PRUNED_WORDS once). */
+  pruned: boolean;
 }
 
 export interface ChatSaver {
@@ -672,14 +792,16 @@ export function createChatSaver(opts: {
     inFlight = (async () => {
       const r = await saveWithMerge(opts.api, sending, version);
       if (!r.ok) {
-        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null });
+        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null, pruned: false });
         return;
       }
       version = r.version;
       onServer = r.state;
       let merged: AskArgusState | null = null;
-      if (r.merged) {
-        // A change made while the save was out is kept on top of the merged copy.
+      const pruned = r.pruned.length > 0;
+      if (r.merged || pruned) {
+        // A change made while the save was out is kept on top of the saved copy
+        // (the dropped chats stay dropped: their ids are in its deleted list).
         merged = latest === sending ? r.state : mergeStates(latest as AskArgusState, r.state);
         latest = merged;
         if (merged !== r.state) again = true;
@@ -687,7 +809,7 @@ export function createChatSaver(opts: {
         latest = r.state;
       }
       if (latest === onServer) localKept = opts.cache.write(onServer, false);
-      opts.onReport({ ok: true, localKept, sentence: null, merged });
+      opts.onReport({ ok: true, localKept, sentence: null, merged, pruned });
     })();
     try {
       await inFlight;
@@ -809,13 +931,24 @@ export function quickStartsFor(argusOff: boolean): ReadonlyArray<{ label: string
 
 // -- routing, steps 2-4: Research ------------------------------------------------------------------
 
-/** The last turns a question carries, so a follow-up ("make it shorter") has its place. */
-export const HISTORY_TURNS = 6;
+/** The last messages a question carries (D-CHAT-NO-CONTEXT), so a follow-up ("Irrigation tune-ups. Write the post.") has its place. */
+export const TURNS_SENT = 8;
+/** The longest text one turn carries. */
+export const TURN_TEXT_MAX = 2000;
+
+/** A turn's words: an answer's draft travels with it, so "make it shorter" knows what "it" is. */
+function turnText(m: ChatMessage): string {
+  const draft = m.draft?.text && m.draft.text !== m.text ? m.draft.text : "";
+  return [m.text, draft].filter(Boolean).join("\n\n");
+}
 
 /**
  * The body of POST /api/v1/argus/research. The question; the project (its id,
  * and the instructions and pinned things it holds, sent along so LUMEN never
- * reads the chat store); the thing the chat is about; and the last turns.
+ * reads the chat store); the thing the chat is about; and `turns`: the last
+ * TURNS_SENT messages of the open chat before this question, as
+ * { from: "you" | "argus", text } with each text cut to TURN_TEXT_MAX
+ * characters (a held or failed line is not part of the conversation).
  */
 export function researchBody(question: string, chat: Chat | null, project: Project | null): Record<string, unknown> {
   const body: Record<string, unknown> = { question: question.trim() };
@@ -828,8 +961,8 @@ export function researchBody(question: string, chat: Chat | null, project: Proje
     };
   }
   if (chat?.context) body.context = { kind: chat.context.kind, id: chat.context.id, title: chat.context.title, text: chat.context.text || null };
-  const turns = (chat?.messages || []).filter((m) => !m.tone && m.text).slice(-HISTORY_TURNS);
-  if (turns.length) body.history = turns.map((m) => ({ role: m.from === "you" ? "user" : "assistant", text: m.text.slice(0, 2000) }));
+  const turns = (chat?.messages || []).filter((m) => !m.tone && turnText(m)).slice(-TURNS_SENT);
+  if (turns.length) body.turns = turns.map((m) => ({ from: m.from, text: turnText(m).slice(0, TURN_TEXT_MAX) }));
   return body;
 }
 
@@ -844,6 +977,8 @@ export interface ResearchAnswer {
   held: string | null;
   /** The server's note beside the answer (web search off, a source it could not read). */
   note: string | null;
+  /** A work answer: the role's draft and where the product keeps it (null for a plain answer). */
+  draft: Draft | null;
 }
 
 function toSource(raw: unknown): Source | null {
@@ -894,6 +1029,47 @@ function toAction(raw: unknown): ProposedAction | null {
   };
 }
 
+/** A link to where a product keeps a draft: an object { label, to }, or an address with a label beside it. */
+function toWhere(raw: unknown, label: string | null): WorkLink | null {
+  if (!raw) return null;
+  if (typeof raw === "string") return toLink({ label: label || "Open it", to: raw });
+  if (typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  return toLink({ label: str(o.label) || str(o.title) || str(o.name) || label || "Open it", to: str(o.to) || str(o.route) || str(o.href) || str(o.url) });
+}
+
+/**
+ * The draft in a work answer. LUMEN sends the role's draft as `draft` (its
+ * words, a title, and where the product keeps it), or, when it sends only the
+ * answer and one action, the answer's words are the draft (a work answer is
+ * marked `work: true` or `kind: "work"`). Where the product keeps it comes from
+ * the draft, else the action, else the answer's first link.
+ */
+function toDraft(o: Record<string, unknown>, text: string | null, action: ProposedAction | null, links: WorkLink[]): Draft | null {
+  const raw = o.draft;
+  const isWork = o.work === true || o.kind === "work" || o.type === "work";
+  let words: string | null = null;
+  let title: string | null = null;
+  let where: WorkLink | null = null;
+  if (typeof raw === "string") words = str(raw);
+  else if (raw && typeof raw === "object") {
+    const d = raw as Record<string, unknown>;
+    words = str(d.text) || str(d.words) || str(d.body) || str(d.content);
+    title = str(d.title) || str(d.subject);
+    const whereLabel = str(d.where_label) || str(d.place) || str(d.door_label);
+    where = toWhere(d.where, whereLabel) || toWhere(d.link ?? d.route ?? d.to ?? d.url ?? null, whereLabel);
+  } else if (isWork && action) {
+    words = text;
+  }
+  if (!words || !action) return null;
+  if (!where) {
+    const a = (o.proposed_action ?? o.action ?? (Array.isArray(o.actions) ? o.actions[0] : null)) as Record<string, unknown> | null;
+    const aLabel = a && typeof a === "object" ? str(a.where_label) || str(a.place) : null;
+    where = (a && typeof a === "object" ? toWhere(a.where, aLabel) || toWhere(a.link ?? a.route ?? a.to ?? null, aLabel) : null) || links[0] || null;
+  }
+  return { text: words, title, where };
+}
+
 /** The Research answer, whatever it calls its fields; null when there is no answer in it. */
 export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   if (!body || typeof body !== "object") return null;
@@ -904,6 +1080,8 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   if (!text && !heldWords) return null;
   const actions = Array.isArray(o.actions) ? o.actions : [];
   const action = toAction(o.proposed_action ?? o.action ?? actions[0] ?? null);
+  const links = (Array.isArray(o.links) ? o.links : Array.isArray(o.work) ? o.work : []).map(toLink).filter((l): l is WorkLink => !!l);
+  const draft = heldWords ? null : toDraft(o, text, action, links);
   const meter = o.meter && typeof o.meter === "object" ? (o.meter as Record<string, unknown>) : null;
   const credits = Number(o.credits ?? o.credits_used ?? meter?.credits);
   // Research's own answer (it carries its routing tier) is ARGUS's Research role when it names no other.
@@ -912,12 +1090,14 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   return {
     text: text || "",
     sources: (Array.isArray(o.sources) ? o.sources : []).map(toSource).filter((s): s is Source => !!s),
-    links: (Array.isArray(o.links) ? o.links : Array.isArray(o.work) ? o.work : []).map(toLink).filter((l): l is WorkLink => !!l),
+    // The draft's own link is shown with the draft, not twice.
+    links: draft?.where ? links.filter((l) => l.to !== draft.where!.to) : links,
     action,
     by: agent ? (role ? `${agent}, ${role}` : agent) : null,
     credits: Number.isFinite(credits) && credits > 0 ? credits : null,
     held: heldWords,
     note: str(o.note) || str(o.notice) || (o.web && typeof o.web === "object" ? str((o.web as Record<string, unknown>).note) || str((o.web as Record<string, unknown>).message) || str((o.web as Record<string, unknown>).reason) : null),
+    draft,
   };
 }
 

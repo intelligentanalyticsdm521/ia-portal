@@ -1,0 +1,313 @@
+// test/agents-phaseC2-portal.test.mjs - the Portal's part of platform agents
+// phase C round 2 (D-CHAT-NO-CONTEXT, D-CHAT-NO-WORK; register 2026-10-16 09:27Z).
+//
+//   EXECUTED (pure, stubbed server): lib/askArgus.ts researchBody's turns;
+//   normalizeAnswer's draft for a work answer; pruneToFit and the save that
+//   makes room before the server's cap; offersProject / answerProjectOffer.
+//   DRAWN (react-dom/server, bundled with esbuild): components/argus/
+//   AskArgusDraft.tsx DraftAnswer (the draft, the one button with the
+//   product's door, the link, the product's words after the yes) and
+//   ProjectOffer.
+//   SOURCE-PINNED (the page): Ask ARGUS draws the draft card, keeps the draft
+//   on the answer, shows the room-made line once, and offers the project.
+//
+// MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs (R1-R9 must say RED).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+import {
+  researchBody, normalizeAnswer, actionCall, actionDoneWords, RESEARCH_PATH, TURNS_SENT, TURN_TEXT_MAX,
+  pruneToFit, docSize, saveWithMerge, createChatSaver, chatCache, PRUNE_AT, CHATS_SERVER_CAP, PRUNED_WORDS,
+  offersProject, answerProjectOffer, projectNameFor, PROJECT_OFFER_AFTER, PROJECT_OFFER_WORDS, mergeStates,
+  newChat, addMessage, createProject, moveChat, EMPTY_STATE,
+} from "../src/lib/askArgus.ts";
+
+const ROOT = process.cwd();
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+const page = read("src/pages/argus/AskArgusPage.tsx");
+
+/* -- the draw: DraftAnswer and ProjectOffer through react-dom/server ------------------ */
+
+const esbuild = createRequire(path.join(ROOT, "package.json"))("esbuild");
+const built = await esbuild.build({
+  stdin: {
+    contents: `
+      import { createElement } from "react";
+      import { renderToStaticMarkup } from "react-dom/server.browser";
+      import { MemoryRouter } from "react-router-dom";
+      export { DraftAnswer, ProjectOffer } from "./src/components/argus/AskArgusDraft.tsx";
+      export const render = (C, props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(C, props)));
+    `,
+    resolveDir: ROOT, loader: "tsx", sourcefile: "entry.tsx",
+  },
+  bundle: true, format: "esm", platform: "browser", jsx: "automatic", write: false, logLevel: "silent",
+  define: { "process.env.NODE_ENV": '"production"' },
+});
+const ui = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text, "utf8").toString("base64")}`);
+const noop = () => {};
+
+/* -- helpers ----------------------------------------------------------------------------- */
+
+const at = (n) => `2026-10-16T09:${String(n).padStart(2, "0")}:00Z`;
+function chatWith(texts, over = {}) {
+  let s = newChat(EMPTY_STATE, { id: "c1", now: at(0) });
+  texts.forEach((t, i) => {
+    const m = typeof t === "string" ? { text: t, from: i % 2 === 0 ? "you" : "argus" } : t;
+    s = addMessage(s, "c1", { id: `m${i}`, at: at(i + 1), ...m });
+  });
+  if (Object.keys(over).length) s = { ...s, chats: s.chats.map((c) => ({ ...c, ...over })) };
+  return s;
+}
+
+/* -- (a) the chat's recent turns travel with every question ------------------------------- */
+
+test("MUTATION guard: a question carries the open chat's last 8 messages as { from, text }, each cut to 2,000 characters", () => {
+  const long = "x".repeat(2500);
+  const s = chatWith([
+    "q0", "a1", "q2", "a3",
+    { text: "Out of credits.", from: "argus", tone: "warn" },
+    "Write a social post about our most popular service for this week.",
+    "Which service should it feature?",
+    long, "a8", "q9",
+    "Irrigation tune-ups. Write the post.",
+  ]);
+  const body = researchBody("Make it shorter", s.chats[0], null);
+  assert.equal(TURNS_SENT, 8);
+  assert.equal(TURN_TEXT_MAX, 2000);
+  assert.ok(Array.isArray(body.turns), "the turns are sent");
+  assert.equal(body.turns.length, 8);
+  assert.equal(body.history, undefined, "the old history field is gone (replace means delete)");
+  for (const t of body.turns) {
+    assert.deepEqual(Object.keys(t).sort(), ["from", "text"]);
+    assert.ok(t.from === "you" || t.from === "argus");
+    assert.ok(t.text.length <= 2000);
+  }
+  assert.deepEqual(body.turns[0], { from: "you", text: "q2" });
+  assert.ok(!body.turns.some((t) => t.text === "Out of credits."), "a held line is not part of the conversation");
+  assert.equal(body.turns[4].text, "x".repeat(2000));
+  assert.deepEqual(body.turns.at(-1), { from: "you", text: "Irrigation tune-ups. Write the post." });
+  assert.deepEqual(researchBody("q", null, null), { question: "q" }, "a first question carries no turns");
+});
+
+test("an answer's draft travels in its turn, so a follow-up knows what it is", () => {
+  const s = chatWith(["Write the post.", {
+    from: "argus", text: "Here is ARION's draft.",
+    draft: { text: "Spring irrigation tune-ups are booking now.", title: null, where: null },
+  }]);
+  const body = researchBody("Make it shorter", s.chats[0], null);
+  assert.deepEqual(body.turns[1], { from: "argus", text: "Here is ARION's draft.\n\nSpring irrigation tune-ups are booking now." });
+});
+
+/* -- (b) a work answer: the draft, one button with the product's door, the link ---------------- */
+
+const WORK = {
+  data: {
+    answer: "ARION wrote this post for you. It is saved in Social Content once you say so.",
+    draft: { text: "Spring is here: book your irrigation tune-up this week.", title: "Irrigation tune-ups", where: { label: "Social Content", to: "/arion/social" } },
+    proposed_action: { id: "act_1", label: "Save to Social Content", words: "ARION saves this post to Social Content for you to approve.", agent: "arion", role: "arion.social" },
+    links: [{ label: "Social Content", to: "/arion/social" }, { label: "Your Brief", to: "/settings/business" }],
+    agent: "ARION", role_name: "Social Media", credits: 6,
+  },
+};
+
+test("MUTATION guard: a work answer carries the role's draft, the action with the product's door, and where the product keeps it", () => {
+  const a = normalizeAnswer(WORK);
+  assert.ok(a.draft, "the draft is kept");
+  assert.equal(a.draft.text, "Spring is here: book your irrigation tune-up this week.");
+  assert.equal(a.draft.title, "Irrigation tune-ups");
+  assert.deepEqual(a.draft.where, { label: "Social Content", to: "/arion/social" });
+  assert.equal(a.action.label, "Save to Social Content", "the button says the product's own door");
+  assert.deepEqual(a.links, [{ label: "Your Brief", to: "/settings/business" }], "the draft's own link is shown once, with the draft");
+  assert.equal(a.by, "ARION, Social Media");
+});
+
+test("a work answer that sends only its words and one action: the words are the draft; the link comes from the action or the links", () => {
+  const a = normalizeAnswer({ answer: "Book your tune-up this week.", work: true, proposed_action: { id: "x", label: "Save as a campaign draft", words: "SPARK keeps it in Campaigns.", route: "/spark/campaigns", where_label: "Campaigns" } });
+  assert.deepEqual(a.draft, { text: "Book your tune-up this week.", title: null, where: { label: "Campaigns", to: "/spark/campaigns" } });
+  const b = normalizeAnswer({ answer: "Hi Dana, thanks for asking.", kind: "work", proposed_action: { id: "y", label: "Put it in Needs you", words: "OLIVER keeps the reply in Needs you." }, links: [{ label: "Needs you", to: "/app/services/argus_agents" }] });
+  assert.deepEqual(b.draft.where, { label: "Needs you", to: "/app/services/argus_agents" });
+  assert.deepEqual(b.links, []);
+});
+
+test("nothing changes for a plain answer: no action, an older action without a draft, or a held answer carry no draft", () => {
+  assert.equal(normalizeAnswer({ answer: "Leads were up 12%.", sources: [{ label: "This month's numbers" }] }).draft, null);
+  const old = normalizeAnswer({ answer: "Want me to post it?", proposed_action: { id: "p", label: "Post it", words: "Post the spring promo." } });
+  assert.equal(old.draft, null);
+  assert.equal(old.action.label, "Post it");
+  assert.equal(normalizeAnswer({ held: true, message: "Out of credits.", draft: { text: "x" }, proposed_action: { id: "p", words: "w" } }).draft, null);
+  assert.equal(normalizeAnswer({ answer: "Here it is.", draft: { text: "words" } }).draft, null, "a draft with no action to take it is a plain answer");
+});
+
+test("the yes goes through the existing Post it? path, and only with the yes", () => {
+  const a = normalizeAnswer(WORK);
+  assert.equal(actionCall(a.action, false), null);
+  assert.deepEqual(actionCall(a.action, true, { question: "Write the post.", projectId: null }), { path: RESEARCH_PATH, body: { confirm_action_id: "act_1", question: "Write the post." } });
+  assert.deepEqual(actionDoneWords({ answer: "Saved to Social Content. It waits for you in Needs you." }, a.action).words, "Saved to Social Content. It waits for you in Needs you.");
+});
+
+test("MUTATION guard: the draft card draws the draft, ONE button with the product's door, and the link to where it is kept", () => {
+  const a = normalizeAnswer(WORK);
+  const html = ui.render(ui.DraftAnswer, { draft: a.draft, action: { ...a.action, state: "asking" }, onConfirm: noop, onDecline: noop });
+  assert.match(html, /data-chat-draft/);
+  assert.match(html, /Spring is here: book your irrigation tune-up this week\./);
+  assert.match(html, /Irrigation tune-ups/);
+  const buttons = html.match(/data-draft-action[^>]*>([^<]*)</g) || [];
+  assert.equal(buttons.length, 1, "one action button");
+  assert.match(buttons[0], />Save to Social Content</);
+  assert.match(html, /<a[^>]*href="\/arion\/social"[^>]*>Social Content<\/a>/);
+  assert.match(html, />Not now</);
+});
+
+test("after the yes the card says what the product did, in the product's words, and offers no button", () => {
+  const a = normalizeAnswer(WORK);
+  const done = ui.render(ui.DraftAnswer, { draft: a.draft, action: { ...a.action, state: "done", result: "Saved to Social Content. It waits for you in Needs you." }, onConfirm: noop, onDecline: noop });
+  assert.match(done, /data-draft-done[^>]*>Saved to Social Content\. It waits for you in Needs you\.</);
+  assert.doesNotMatch(done, /data-draft-action/);
+  assert.match(done, /href="\/arion\/social"/, "the link stays");
+  const no = ui.render(ui.DraftAnswer, { draft: a.draft, action: { ...a.action, state: "declined" }, onConfirm: noop, onDecline: noop });
+  assert.match(no, /You said no, so nothing was posted or sent\./);
+});
+
+test("MUTATION guard: the page draws the draft card for a work answer, keeps the draft on the answer, and keeps the old card for a plain one", () => {
+  assert.match(page, /\{a && m\.draft && <DraftAnswer draft=\{m\.draft\} action=\{a\} onConfirm=\{\(\) => onConfirm\(m\)\} onDecline=\{\(\) => onDecline\(m\)\} \/>\}/);
+  assert.match(page, /\{a && !m\.draft && \(/);
+  assert.match(page, /draft: answer\.draft && answer\.action \? answer\.draft : undefined,/);
+  assert.match(page, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);/, "the yes goes through the existing guard");
+});
+
+/* -- (c) the chat document's cap -------------------------------------------------------------- */
+
+const big = (id, n, updated_at, project_id = null) => ({
+  id, title: id, project_id, context: null, created_at: updated_at, updated_at,
+  messages: [{ id: `${id}m`, at: updated_at, from: "you", text: "y".repeat(n) }],
+});
+/** platform-api's PUT /me/argus/chats as to its cap: over 1,000,000 characters answers 413 with its sentence. */
+const TOO_LARGE = "Your chats and projects are too large to save: they are over 1,000,000 characters. Delete some old chats and try again.";
+function cappedServer() {
+  const saves = [];
+  return {
+    saves,
+    async load() { return { data: { state: { chats: [], projects: [] }, version: 0 } }; },
+    async save(state, version) {
+      if (JSON.stringify(state).length > CHATS_SERVER_CAP) { const e = new Error("too large"); e.status = 413; e.body = { error: "too_large", message: TOO_LARGE }; throw e; }
+      saves.push({ state: JSON.parse(JSON.stringify(state)), version });
+      return { data: { version: version + 1 } };
+    },
+  };
+}
+function fullState() {
+  const chats = [];
+  for (let i = 0; i < 12; i++) chats.push(big(`old${i}`, 100_000, at(10 + i)));
+  chats.push(big("kept", 100_000, at(1), "pr1"));
+  return { chats, projects: [{ id: "pr1", name: "Spring", instructions: "", pinned: [], created_at: at(0), updated_at: at(0) }] };
+}
+
+test("under the limit nothing is dropped; over it the oldest chats in no project go first, a chat in a project stays, and the ids join deleted", () => {
+  const small = { chats: [big("a", 10, at(1))], projects: [] };
+  const same = pruneToFit(small);
+  assert.equal(same.state, small);
+  assert.deepEqual(same.removed, []);
+  assert.equal(PRUNE_AT, 900_000);
+
+  const s = fullState();
+  assert.ok(docSize(s) > CHATS_SERVER_CAP);
+  const r = pruneToFit(s);
+  assert.ok(docSize(r.state) <= PRUNE_AT);
+  assert.deepEqual(r.removed, ["old0", "old1", "old2", "old3", "old4"], "oldest first, only as many as it takes");
+  assert.ok(r.state.chats.some((c) => c.id === "kept"), "the oldest chat of all is in a project, so it stays");
+  assert.deepEqual(r.state.deleted, ["old0", "old1", "old2", "old3", "old4"]);
+  const merged = mergeStates(s, r.state);
+  assert.ok(!merged.chats.some((c) => r.removed.includes(c.id)), "another copy never brings a dropped chat back");
+});
+
+test("MUTATION guard: a save that would pass the cap makes room first and goes through, instead of the 413", async () => {
+  const api = cappedServer();
+  const r = await saveWithMerge(api, fullState(), 3);
+  assert.equal(r.ok, true, "the save went through");
+  assert.deepEqual(r.pruned, ["old0", "old1", "old2", "old3", "old4"]);
+  assert.equal(api.saves.length, 1);
+  assert.ok(JSON.stringify(api.saves[0].state).length <= PRUNE_AT);
+  assert.deepEqual(api.saves[0].state.deleted, ["old0", "old1", "old2", "old3", "old4"]);
+});
+
+test("a save still refused (every big chat is in a project) shows the server's sentence, as today", async () => {
+  const s = fullState();
+  const inProjects = { ...s, chats: s.chats.map((c) => ({ ...c, project_id: "pr1" })) };
+  const r = await saveWithMerge(cappedServer(), inProjects, 0);
+  assert.equal(r.ok, false);
+  assert.equal(r.sentence, TOO_LARGE);
+});
+
+test("MUTATION guard: the saver hands the page the smaller copy and says it made room", async () => {
+  const api = cappedServer();
+  const reports = [];
+  const timers = { set: (fn) => { timers.fn = fn; return 1; }, clear: () => {} };
+  const mem = new Map();
+  const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
+  const saver = createChatSaver({ api, cache: chatCache(storage, "b1"), version: 0, onReport: (r) => reports.push(r), timers });
+  saver.change(fullState());
+  await saver.flushNow();
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].ok, true);
+  assert.equal(reports[0].pruned, true);
+  assert.ok(reports[0].merged, "the page is handed the copy that was saved");
+  assert.ok(!reports[0].merged.chats.some((c) => c.id === "old0"));
+});
+
+test("MUTATION guard: the page shows the room-made line once, with the words the brief gives", () => {
+  assert.equal(PRUNED_WORDS, "Older chats were removed to make room; pin a chat to a project to keep it.");
+  assert.match(page, /if \(rep\.pruned\) sayPruned\(\);/);
+  assert.match(page, /if \(r\.pruned\) sayPruned\(\);/);
+  assert.match(page, /if \(prunedShown\.current\) return;\n\s*prunedShown\.current = true;\n\s*setPrunedLine\(PRUNED_WORDS\);/);
+  assert.match(page, /\{prunedLine && \(/);
+});
+
+/* -- (d) "Save this chat as a project?" ------------------------------------------------------ */
+
+const fourth = (over = {}) => chatWith(["Write a post about spring", "a", "Shorter", "b", "Add the price", "c", "Post it Monday"], over);
+
+test("MUTATION guard: the offer comes at the person's fourth message, only for a chat in no project", () => {
+  assert.equal(PROJECT_OFFER_AFTER, 4);
+  assert.equal(PROJECT_OFFER_WORDS, "Save this chat as a project?");
+  assert.equal(offersProject(chatWith(["1", "a", "2", "b", "3", "c"]).chats[0]), false, "three messages from the person");
+  assert.equal(offersProject(fourth().chats[0]), true);
+  let s = createProject(fourth(), { id: "pr1", now: at(30), name: "Spring" });
+  s = moveChat(s, "c1", "pr1", at(31));
+  assert.equal(offersProject(s.chats[0]), false, "a chat already in a project");
+  assert.equal(offersProject(null), false);
+});
+
+test("MUTATION guard: Not now is kept on the chat and the same chat is never offered again", () => {
+  const s = answerProjectOffer(fourth(), "c1", false, { id: "", now: at(40) });
+  assert.equal(s.chats[0].project_offer, "no");
+  assert.equal(s.projects.length, 0);
+  assert.equal(offersProject(s.chats[0]), false);
+  const more = addMessage(s, "c1", { id: "m99", at: at(41), from: "you", text: "One more" });
+  assert.equal(offersProject(more.chats[0]), false, "never twice");
+  assert.equal(answerProjectOffer(more, "c1", true, { id: "pr9", now: at(42) }), more, "an offer already answered changes nothing");
+});
+
+test("Yes makes a project named from the chat's title and moves the chat into it, once", () => {
+  const s = answerProjectOffer(fourth(), "c1", true, { id: "pr7", now: at(50) });
+  assert.deepEqual(s.projects.map((p) => [p.id, p.name]), [["pr7", "Write a post about spring"]]);
+  assert.equal(s.chats[0].project_id, "pr7");
+  assert.equal(s.chats[0].project_offer, "yes");
+  const out = moveChat(s, "c1", null, at(51));
+  assert.equal(offersProject(out.chats[0]), false, "moved back out, it is not offered again");
+  assert.equal(projectNameFor({ title: "A very long question that was cut down to size for…" }), "A very long question that was cut down to size for");
+  assert.equal(projectNameFor({ title: "New chat" }), "New project");
+});
+
+test("MUTATION guard: the offer line is drawn under the box with Yes / Not now, and the page answers it through answerProjectOffer", () => {
+  const html = ui.render(ui.ProjectOffer, { onYes: noop, onNotNow: noop });
+  assert.match(html, /Save this chat as a project\?/);
+  assert.match(html, /data-project-offer-yes[^>]*>Yes</);
+  assert.match(html, /data-project-offer-no[^>]*>Not now</);
+  assert.match(page, /<\/form>\n\s*\{chat && offersProject\(chat\) && \(\n\s*<ProjectOffer/);
+  assert.match(page, /answerProjectOffer\(s, chat\.id, true, \{ id, now: nowIso\(\) \}\)/);
+  assert.match(page, /answerProjectOffer\(s, chat\.id, false,/);
+});

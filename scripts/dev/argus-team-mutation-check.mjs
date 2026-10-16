@@ -33,6 +33,7 @@ const MINORS = "test/agents-phaseB-minors-portal.test.mjs";
 const ROUND5 = "test/agents-phaseB-fixround5-portal.test.mjs";
 const ROUND6 = "test/agents-phaseB-fixround6-portal.test.mjs";
 const PHASEC = "test/agents-phaseC-portal.test.mjs";
+const PHASEC2 = "test/agents-phaseC2-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -377,7 +378,7 @@ const MUTATIONS = [
   { id: "C2b", what: "an import over a server that already has chats overwrites them", file: "src/lib/askArgus.ts",
     find: "    const importing = server.version === 0 ? local.state : mergeStates(local.state, server.state);", to: "    const importing = local.state;", test: PHASEC },
   { id: "C3", what: "a failed save is dropped silently (the page is never told)", file: "src/lib/askArgus.ts",
-    find: "        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null });\n", to: "", test: PHASEC },
+    find: "        opts.onReport({ ok: false, localKept, sentence: r.sentence, merged: null, pruned: false });\n", to: "", test: PHASEC },
   { id: "C3b", what: "a change is not kept in this browser before it is sent", file: "src/lib/askArgus.ts",
     find: "      localKept = opts.cache.write(state, true);", to: "      localKept = true;", test: PHASEC },
   { id: "C4", what: "the Usage plan prints a daily share the plan answer never gave", file: "src/lib/usagePlan.ts",
@@ -396,6 +397,27 @@ const MUTATIONS = [
     find: "          if (rep.merged) setState(rep.merged);\n", to: "", test: PHASEC },
   { id: "PC10", what: "MAJ-2: a pending browser copy is wiped when the server is still at version 0", file: "src/lib/askArgus.ts",
     find: "  if (local.pending && !isEmptyState(local.state)) {", to: "  if (local.pending && server.version > 0 && !isEmptyState(local.state)) {", test: PHASEC },
+  // Phase C round 2 (D-CHAT-NO-CONTEXT, D-CHAT-NO-WORK, the document's cap, the project offer).
+  { id: "R1", what: "a question goes without the chat's recent turns", file: "src/lib/askArgus.ts",
+    find: "  if (turns.length) body.turns = turns.map((m) => ({ from: m.from, text: turnText(m).slice(0, TURN_TEXT_MAX) }));\n", to: "", test: PHASEC2 },
+  { id: "R2", what: "a work answer loses the role's draft", file: "src/lib/askArgus.ts",
+    find: "  const draft = heldWords ? null : toDraft(o, text, action, links);", to: "  const draft: Draft | null = null;", test: PHASEC2 },
+  { id: "R3", what: "the draft card hides its action button", file: "src/components/argus/AskArgusDraft.tsx",
+    find: "              <button type=\"button\" onClick={onConfirm} className=\"rounded bg-slate-900 px-2.5 py-1 font-semibold text-white\" data-draft-action>{a.label}</button>\n", to: "", test: PHASEC2 },
+  { id: "R4", what: "Ask ARGUS never draws the draft card for a work answer", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "        {a && m.draft && <DraftAnswer draft={m.draft} action={a} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}\n", to: "", test: PHASEC2 },
+  { id: "R5", what: "a save over the cap is sent as it is (no room made, the 413)", file: "src/lib/askArgus.ts",
+    find: "  const first = pruneToFit(state);", to: "  const first = { state, removed: [] as string[] };", test: PHASEC2 },
+  { id: "R6", what: "the saver keeps the dropped chats on the page and never says it made room", file: "src/lib/askArgus.ts",
+    find: "      const pruned = r.pruned.length > 0;", to: "      const pruned = false;", test: PHASEC2 },
+  { id: "R7", what: "Ask ARGUS never shows the room-made line", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "          if (rep.pruned) sayPruned();\n", to: "", test: PHASEC2 },
+  { id: "R8", what: "Not now is forgotten, so the same chat is offered again", file: "src/lib/askArgus.ts",
+    find: "  if (chat.project_offer) return false;\n", to: "", test: PHASEC2 },
+  { id: "R9", what: "a chat already in a project is offered as a project", file: "src/lib/askArgus.ts",
+    find: "  if (chat.project_id) return false;\n", to: "", test: PHASEC2 },
+  { id: "R10", what: "Ask ARGUS never draws the project offer under the box", file: "src/pages/argus/AskArgusPage.tsx",
+    find: "          {chat && offersProject(chat) && (", to: "          {false && chat && offersProject(chat) && (", test: PHASEC2 },
 ];
 
 function runTest(file) {
@@ -406,7 +428,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -443,7 +465,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);
