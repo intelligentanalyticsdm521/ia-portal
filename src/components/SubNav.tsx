@@ -359,6 +359,9 @@ const ARION_NAV: SubNavConfig = {
         { key: "arion_seo_overview", label: "Overview", route: "/app/services/arion_seo_overview" },
         { key: "arion_seo_keywords", label: "Keywords", route: "/app/services/arion_seo_keywords" },
         { key: "arion_seo_rankings", label: "Rankings", route: "/app/services/arion_seo_rankings" },
+        // Opportunities (Search Console searches + our rank checks + our keyword data) has had a
+        // page since SEO run 1 but no row here, so it could only be reached by its address.
+        { key: "arion_seo_opportunities", label: "Opportunities", route: "/app/services/arion_seo_opportunities" },
         { key: "arion_seo_site_audit", label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
         { key: "arion_seo_competitors", label: "Competitors", route: "/app/services/arion_seo_competitors" },
         // AI Search Results / AI Prompts are Growth+ inside the add-on
@@ -372,6 +375,9 @@ const ARION_NAV: SubNavConfig = {
         // locks the menu row + route below Authority; arion-api enforces the
         // same rung server-side (SeoMarketMonitor authorityGated).
         { key: "arion_seo_market_monitor", label: "Market Monitor", route: "/app/services/arion_seo_market_monitor" },
+        // SEO > Reports (SEO run 3, 16 Oct 2026): the report from our own checks, its schedule and
+        // the past reports. The page enforces the add-on itself; the row makes it reachable from the rail.
+        { key: "arion_seo_reports", label: "Reports", route: "/app/services/arion_seo_reports" },
       ],
     },
     {
