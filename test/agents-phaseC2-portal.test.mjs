@@ -176,7 +176,7 @@ test("after the yes the card says what the product did, in the product's words, 
 });
 
 test("MUTATION guard: the page draws the draft card for a work answer, keeps the draft on the answer, and keeps the old card for a plain one", () => {
-  assert.match(page, /\{a && m\.draft && <DraftAnswer draft=\{m\.draft\} action=\{a\} onConfirm=\{\(\) => onConfirm\(m\)\} onDecline=\{\(\) => onDecline\(m\)\} \/>\}/);
+  assert.match(page, /\{a && m\.draft && <DraftAnswer draft=\{m\.draft\} action=\{a\} waitsAt=\{[^}]*\}[^>]*onConfirm=\{\(\) => onConfirm\(m\)\} onDecline=\{\(\) => onDecline\(m\)\} \/>\}/);
   assert.match(page, /\{a && !m\.draft && \(/);
   assert.match(page, /draft: answer\.draft && answer\.action \? answer\.draft : undefined,/);
   assert.match(page, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);/, "the yes goes through the existing guard");

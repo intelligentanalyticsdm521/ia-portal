@@ -24,15 +24,19 @@ function WhereLink({ where }: { where: WorkLink }) {
     : <a href={where.to} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{where.label}</a>;
 }
 
-export function DraftAnswer({ draft, action, onConfirm, onDecline }: {
+export function DraftAnswer({ draft, action, waitsAt = null, onConfirm, onDecline }: {
   draft: Draft;
   action: ProposedAction & { state: ActionState; result?: string | null; resultLinks?: WorkLink[] };
+  /** Where the draft waits when the owner says Not now (the answer's Needs you link); the card then points there, not at the door. */
+  waitsAt?: WorkLink | null;
   onConfirm: () => void;
   onDecline: () => void;
 }) {
   const a = action;
   // After the yes: the links the product's answer sent, less the one already under "Where it's kept".
   const doneLinks = a.state === "done" ? (a.resultLinks || []).filter((l) => l.to !== draft.where?.to) : [];
+  // After Not now the draft is not where the door would have put it: it waits in Needs you.
+  const declinedTo = a.state === "declined" ? waitsAt : null;
   return (
     <div className="mt-2 space-y-2" data-chat-work-answer>
       <div className="rounded border border-slate-200 bg-slate-50 p-2" data-chat-draft>
@@ -58,7 +62,11 @@ export function DraftAnswer({ draft, action, onConfirm, onDecline }: {
         )}
         {a.state === "declined" && <p className="text-slate-600">{DECLINED_WORDS}</p>}
         {a.state === "failed" && <p className={TONE.bad.text}>{a.result || FAILED_WORDS}</p>}
-        {draft.where && (
+        {declinedTo ? (
+          <p className="mt-1.5 text-slate-600" data-draft-where>
+            It waits in <WhereLink where={declinedTo} />
+          </p>
+        ) : draft.where && (
           <p className="mt-1.5 text-slate-600" data-draft-where>
             Where it&rsquo;s kept: <WhereLink where={draft.where} />
           </p>

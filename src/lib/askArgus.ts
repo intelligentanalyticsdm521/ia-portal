@@ -389,7 +389,33 @@ export function offersProject(chat: Chat | null | undefined): boolean {
 /** The project's name, from the chat's title. */
 export function projectNameFor(chat: Pick<Chat, "title">): string {
   const t = (chat.title || "").trim();
-  return t && t !== "New chat" ? t.replace(/…$/, "").trim().slice(0, 60) : "New project";
+  return t && t !== "New chat" ? cutAtWord(t.replace(/…$/, "").trim(), 60) : "New project";
+}
+
+/** The first `max` characters of a title, cut at a word boundary so no word is left half (the first word stays whole whatever its length). PURE. */
+export function cutAtWord(text: string, max: number): string {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max + 1);
+  const space = head.lastIndexOf(" ");
+  return (space > 0 ? head.slice(0, space) : t.split(/\s+/)[0]).replace(/[\s,;:.\-]+$/, "");
+}
+
+/**
+ * A draft's words as plain text for the card: the chat shows plain text, so the
+ * markdown marks a role writes (heading hashes, bold and italic stars or
+ * underscores) are taken off; bullets and line breaks stay. PURE.
+ */
+export function plainOf(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => line.replace(/^\s{0,3}#{1,6}\s+/, ""))
+    .join("\n")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/(^|[\s(])\*(?!\s)([^*\n]+?)\*(?=[\s).,;:!?]|$)/g, "$1$2")
+    .replace(/(^|[\s(])_(?!\s)([^_\n]+?)_(?=[\s).,;:!?]|$)/g, "$1$2")
+    .trim();
 }
 
 /**
@@ -1064,7 +1090,7 @@ function isWorkAnswer(o: Record<string, unknown>): boolean {
  * draft (isWorkAnswer). Where the product keeps it comes from the draft, else
  * the action, else the answer's first link.
  */
-function toDraft(o: Record<string, unknown>, text: string | null, action: ProposedAction | null, links: WorkLink[]): Draft | null {
+function toDraft(o: Record<string, unknown>, text: string | null, action: ProposedAction | null, links: WorkLink[]): (Draft & { raw: string }) | null {
   const raw = o.draft;
   const isWork = isWorkAnswer(o);
   let words: string | null = null;
@@ -1086,7 +1112,8 @@ function toDraft(o: Record<string, unknown>, text: string | null, action: Propos
     const aLabel = a && typeof a === "object" ? str(a.where_label) || str(a.place) : null;
     where = (a && typeof a === "object" ? toWhere(a.where, aLabel) || toWhere(a.link ?? a.route ?? a.to ?? null, aLabel) : null) || links[0] || null;
   }
-  return { text: words, title, where };
+  // The card is plain text: a role's markdown marks never show raw. `raw` is the draft as the answer's words carry it.
+  return { text: plainOf(words), title, where, raw: words };
 }
 
 /** The Research answer, whatever it calls its fields; null when there is no answer in it. */
@@ -1100,14 +1127,15 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   const actions = Array.isArray(o.actions) ? o.actions : [];
   const action = toAction(o.proposed_action ?? o.action ?? actions[0] ?? null);
   const links = (Array.isArray(o.links) ? o.links : Array.isArray(o.work) ? o.work : []).map(toLink).filter((l): l is WorkLink => !!l);
-  const draft = heldWords ? null : toDraft(o, text, action, links);
+  const found = heldWords ? null : toDraft(o, text, action, links);
+  const draft: Draft | null = found ? { text: found.text, title: found.title, where: found.where } : null;
   const meter = o.meter && typeof o.meter === "object" ? (o.meter as Record<string, unknown>) : null;
   const credits = Number(o.credits ?? o.credits_used ?? meter?.credits);
   // Research's own answer (it carries its routing tier) is ARGUS's Research role when it names no other.
   const agent = str(o.agent) || str(o.agent_name) || str(o.agent_key) || (o.tier ? "ARGUS" : null);
   const role = str(o.role_name) || str(o.role) || str(o.role_key) || (o.tier && !str(o.agent) ? "Research" : null);
   // The draft is drawn in its card, so the answer keeps only its own line ("ARION's Social Media wrote this draft:").
-  const own = draft && text && text.includes(draft.text) ? text.replace(draft.text, "").replace(/\n{3,}/g, "\n\n").trim() : text;
+  const own = found && text && text.includes(found.raw) ? text.replace(found.raw, "").replace(/\n{3,}/g, "\n\n").trim() : text;
   return {
     text: own || "",
     sources: (Array.isArray(o.sources) ? o.sources : []).map(toSource).filter((s): s is Source => !!s),

@@ -34,6 +34,7 @@ const ROUND5 = "test/agents-phaseB-fixround5-portal.test.mjs";
 const ROUND6 = "test/agents-phaseB-fixround6-portal.test.mjs";
 const PHASEC = "test/agents-phaseC-portal.test.mjs";
 const PHASEC2 = "test/agents-phaseC2-portal.test.mjs";
+const PHASEC2FIX = "test/agents-phaseC2-fix-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -401,11 +402,11 @@ const MUTATIONS = [
   { id: "R1", what: "a question goes without the chat's recent turns", file: "src/lib/askArgus.ts",
     find: "  if (turns.length) body.turns = turns.map((m) => ({ from: m.from, text: turnText(m).slice(0, TURN_TEXT_MAX) }));\n", to: "", test: PHASEC2 },
   { id: "R2", what: "a work answer loses the role's draft", file: "src/lib/askArgus.ts",
-    find: "  const draft = heldWords ? null : toDraft(o, text, action, links);", to: "  const draft: Draft | null = null;", test: PHASEC2 },
+    find: "  const found = heldWords ? null : toDraft(o, text, action, links);", to: "  const found = null;", test: PHASEC2 },
   { id: "R3", what: "the draft card hides its action button", file: "src/components/argus/AskArgusDraft.tsx",
     find: "              <button type=\"button\" onClick={onConfirm} className=\"rounded bg-slate-900 px-2.5 py-1 font-semibold text-white\" data-draft-action>{a.label}</button>\n", to: "", test: PHASEC2 },
   { id: "R4", what: "Ask ARGUS never draws the draft card for a work answer", file: "src/pages/argus/AskArgusPage.tsx",
-    find: "        {a && m.draft && <DraftAnswer draft={m.draft} action={a} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}\n", to: "", test: PHASEC2 },
+    find: "        {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}\n", to: "", test: PHASEC2 },
   { id: "R5", what: "a save over the cap is sent as it is (no room made, the 413)", file: "src/lib/askArgus.ts",
     find: "  const first = pruneToFit(state);", to: "  const first = { state, removed: [] as string[] };", test: PHASEC2 },
   { id: "R6", what: "the saver keeps the dropped chats on the page and never says it made room", file: "src/lib/askArgus.ts",
@@ -427,6 +428,13 @@ const MUTATIONS = [
     find: "      const inCard = !!m.draft;", to: "      const inCard = false;", test: PHASEC2 },
   { id: "R14", what: "the draft card never draws the links the yes sent", file: "src/components/argus/AskArgusDraft.tsx",
     find: "        {doneLinks.length > 0 && (", to: "        {false && doneLinks.length > 0 && (", test: PHASEC2 },
+  // The dev clicks of 16 Oct 11:4xZ (register 11:45Z-11:58Z): the card's plain text, where a declined draft waits, the project's name.
+  { id: "R15", what: "a role's markdown marks show raw on the draft card", file: "src/lib/askArgus.ts",
+    find: "  return { text: plainOf(words), title, where, raw: words };", to: "  return { text: words, title, where, raw: words };", test: PHASEC2FIX },
+  { id: "R16", what: "after Not now the card still points at the door's place, not Needs you", file: "src/components/argus/AskArgusDraft.tsx",
+    find: "  const declinedTo = a.state === \"declined\" ? waitsAt : null;", to: "  const declinedTo = null;", test: PHASEC2FIX },
+  { id: "R17", what: "a project named from a chat's title is cut mid-word", file: "src/lib/askArgus.ts",
+    find: "cutAtWord(t.replace(/…$/, \"\").trim(), 60)", to: "t.replace(/…$/, \"\").trim().slice(0, 60)", test: PHASEC2FIX },
 ];
 
 function runTest(file) {
@@ -437,7 +445,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -474,7 +482,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

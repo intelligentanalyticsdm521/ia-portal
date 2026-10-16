@@ -186,7 +186,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
     <div className="flex justify-start" data-chat-answer>
       <div className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
         {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <span className="whitespace-pre-line">{m.text}</span>}
-        {a && m.draft && <DraftAnswer draft={m.draft} action={a} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
+        {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
             {m.links.map((l) => (
