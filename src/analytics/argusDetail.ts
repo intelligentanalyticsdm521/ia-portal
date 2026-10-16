@@ -64,22 +64,11 @@ export function demoArgusDetail(seed: string): DetailPayload {
     { name: "ARION (forms, site)", series: S("e2", 980, { drift: 0.02, integer: true, noise: 0.12 }) },
   ]);
 
-  add("argus_integrations", {
-    section: "automation_data.connectivity", label: "Integration Health", kind: "feed",
-    itemLabel: "Integration", format: "number", higherIsBetter: true,
-    columns: [
-      { key: "status", label: "Status", format: "text" },
-      { key: "lastSync", label: "Last sync", format: "text" },
-      { key: "records", label: "Records (30d)", format: "number" },
-    ],
-  }, [
-    { name: "Google Analytics 4", series: [], extra: { status: "Healthy", lastSync: "2h ago", records: 8400 } },
-    { name: "Google Search Console", series: [], extra: { status: "Healthy", lastSync: "6h ago", records: 3900 } },
-    { name: "Google Business Profile", series: [], extra: { status: "Healthy", lastSync: "1h ago", records: 720 } },
-    { name: "Stripe", series: [], extra: { status: "Healthy", lastSync: "20m ago", records: 210 } },
-    { name: "IA Plugin", series: [], extra: { status: "Degraded — last report 3d ago", lastSync: "3d ago", records: 48 } },
-    { name: "SE Ranking", series: [], extra: { status: "Healthy", lastSync: "12h ago", records: 1620 } },
-  ]);
+  // "Integration Health" is not built here any more (scope section 6, item 13):
+  // it listed six integrations as "Healthy" with made-up sync times and record
+  // counts, on a page every business sees. Real connection state lives on each
+  // product's own settings and status pages; a report that reads it can be
+  // added back here when there is one.
 
   return reports;
 }

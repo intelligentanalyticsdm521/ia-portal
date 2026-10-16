@@ -70,8 +70,20 @@ export function SeoCompetitors() {
   }
 
   const tier = (selectedSite?.seoAddonTier || 'starter').toLowerCase();
-  const maxCompetitors = tier === 'authority' ? 10 : tier === 'growth' || tier === 'essentials' ? 5 : 2;
-  const ourDomainTrust = s?.snapshot?.domainTrust ?? s?.domain?.domainTrust ?? null;
+  // The plan's competitor limit comes from the server (arion-api
+  // lib/seoOwn/limits.js, the same table onboarding uses: Starter 1,
+  // Essentials 3, Growth 5, Authority 10). This page used to hold its own
+  // 2 / 5 / 5 / 10 and offered slots the plan does not have. The map below is
+  // only for an older server that does not send the number, and matches it.
+  const LADDER_LIMITS: Record<string, number> = { starter: 1, essentials: 3, growth: 5, authority: 10 };
+  const sentLimit = (compData as any)?.competitorLimit;
+  const maxCompetitors = typeof sentLimit === 'number' ? sentLimit : (LADDER_LIMITS[tier] ?? 0);
+  // No score of ours exists for the site yet (our link strength ships with the
+  // backlink checks), and no vendor's score is shown for it. The card shows
+  // what we hold: the sites linking here on the latest stored link check.
+  const ourDomainTrust: number | null = null;
+  const ownLinks = s?.snapshot?.ownLinks as { checkedOn: string; referringDomains: number; newDomains: number; lostDomains: number } | null | undefined;
+  const ownLinksError = s?.snapshot?.ownLinksError as string | undefined;
   const ourVisibility = s?.snapshot?.searchVisibility ?? null;
   const ourTop10 = s?.snapshot?.top10Count ?? 0;
 
@@ -144,9 +156,11 @@ export function SeoCompetitors() {
           accent="#2D9CDB"
         />
         <SeoStatCard
-          label="Your Domain Trust"
-          value={ourDomainTrust ?? '—'}
-          sub="0-100 scale"
+          label="Sites linking to you"
+          value={ownLinks ? ownLinks.referringDomains : '—'}
+          sub={ownLinks
+            ? `on the ${new Date(`${ownLinks.checkedOn}T12:00:00Z`).toLocaleDateString()} link check · ${ownLinks.newDomains} new, ${ownLinks.lostDomains} lost`
+            : (ownLinksError || 'No link check on file yet')}
           accent="#1D9E75"
         />
         <SeoStatCard

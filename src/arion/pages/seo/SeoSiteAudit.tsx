@@ -19,7 +19,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, ErrorBanner, InfoCard } from '../../components/Ui';
 import { GlossaryIcon } from '../../components/Glossary';
-import type { SeoAuditResponse, SeoAuditHistorySnapshot, SeoAuditTopIssue, SeoAuditPageDetail } from '../../../lib/arionApi';
+import type { SeoAuditResponse, SeoAuditHistorySnapshot, SeoAuditTopIssue, SeoAuditPageDetail, SeoPluginAuditResponse, SeoPluginAuditIssue } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 
 type DetailTab = 'issue-report' | 'crawled-pages' | 'found-resources' | 'found-links' | 'audit-comparison';
@@ -65,11 +65,21 @@ export function SeoSiteAudit() {
   }
 
   if (a?.status === 'running') {
-    return <ErrorBanner message="Audit in progress — check back in a minute." />;
+    return (
+      <div>
+        <ErrorBanner message="Audit in progress — check back in a minute." />
+        <PluginAuditPanel siteId={activeSiteId} />
+      </div>
+    );
   }
 
   if (a?.status !== 'complete') {
-    return <ErrorBanner message="Audit data unavailable. SE Ranking may be catching up on this project." />;
+    return (
+      <div>
+        <ErrorBanner message="Audit data unavailable. SE Ranking may be catching up on this project." />
+        <PluginAuditPanel siteId={activeSiteId} />
+      </div>
+    );
   }
 
   const healthScore = a.healthScore ?? 0;
@@ -219,6 +229,8 @@ export function SeoSiteAudit() {
           )}
         </WidgetContainer>
       </div>
+
+      <PluginAuditPanel siteId={activeSiteId} />
 
       <ConsultingUpsell
         headline="Your site audit is a roadmap. IA executes the fixes and reports back."
@@ -1938,6 +1950,93 @@ function LinkList({ title, items, highlight }: { title: string; items: any[]; hi
           Showing first 50 of {items.length} entries.
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Found by the website's own plugin (arion-api GET /seo/audit/plugin) ────
+// The IA plugin's link graph and media audit, called into the audit: links
+// to missing or unpublished pages, pages nothing links to, images with no alt
+// text, heavy images, unused files. Read live from the website each time the
+// page opens; the plugin's own limits are printed under the list.
+const SEVERITY_WORDS: Record<string, { label: string; color: string }> = {
+  error: { label: 'Error', color: '#D85A30' },
+  warning: { label: 'Warning', color: '#EF6C33' },
+  notice: { label: 'Notice', color: '#2D9CDB' },
+};
+
+function PluginAuditPanel({ siteId }: { siteId: string | null | undefined }) {
+  const { arionApi } = useArionContext();
+  const [showAll, setShowAll] = React.useState(false);
+  const { data, loading, error } = useArionData(
+    () => siteId ? arionApi.getSeoPluginAudit(siteId) : Promise.resolve(null),
+    [siteId]
+  );
+  const p = data as SeoPluginAuditResponse | null;
+  const issues: SeoPluginAuditIssue[] = p?.issues ?? [];
+  const shown = showAll ? issues : issues.slice(0, 10);
+  const partMessages = [p?.links?.message, p?.media?.message].filter(Boolean) as string[];
+
+  return (
+    <div style={{ marginTop: 22 }}>
+      <WidgetContainer
+        title="Found by your website's plugin"
+        subtitle="Links and images, checked from inside the website"
+        action={null}
+      >
+        {loading ? (
+          <div style={{ fontSize: 12, color: '#5A7A8A' }}>Asking the website…</div>
+        ) : error ? (
+          <div style={{ fontSize: 12, color: '#D85A30' }}>The website's plugin could not be asked just now. Reload the page to try again.</div>
+        ) : !p ? null : (
+          <div>
+            {partMessages.map((m, i) => (
+              <div key={i} style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 8 }}>{m}</div>
+            ))}
+            {p.status !== 'unavailable' && (
+              <div style={{ display: 'flex', gap: 18, fontSize: 12, marginBottom: 10, flexWrap: 'wrap' }}>
+                <span><strong style={{ color: SEVERITY_WORDS.error.color }}>{p.counts.error}</strong> errors</span>
+                <span><strong style={{ color: SEVERITY_WORDS.warning.color }}>{p.counts.warning}</strong> warnings</span>
+                <span><strong style={{ color: SEVERITY_WORDS.notice.color }}>{p.counts.notice}</strong> notices</span>
+                {p.links?.summary && <span>{p.links.summary.pages_scanned ?? 0} pages and posts read</span>}
+                {p.media?.summary && <span>{p.media.summary.attachments_scanned ?? 0} media files read{p.media.summary.scan === 'partial' ? ' (part of the library)' : ''}</span>}
+              </div>
+            )}
+            {p.status !== 'unavailable' && issues.length === 0 && (
+              <div style={{ fontSize: 12, color: '#1D9E75' }}>Nothing found: no broken or unpublished links, no unreachable pages, and every image in use has alt text.</div>
+            )}
+            {issues.length > 0 && (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #E2E8F0', textAlign: 'left', color: '#5A7A8A', fontSize: 10, textTransform: 'uppercase' }}>
+                    <th style={{ padding: '6px 4px' }}>Severity</th>
+                    <th style={{ padding: '6px 4px' }}>What</th>
+                    <th style={{ padding: '6px 4px' }}>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((i, n) => (
+                    <tr key={`${i.issue_key}-${n}`} style={{ borderBottom: '1px solid #F1F5F9', verticalAlign: 'top' }}>
+                      <td style={{ padding: '6px 4px', color: (SEVERITY_WORDS[i.severity] || SEVERITY_WORDS.notice).color, fontWeight: 600 }}>{(SEVERITY_WORDS[i.severity] || SEVERITY_WORDS.notice).label}</td>
+                      <td style={{ padding: '6px 4px' }}>{i.title}</td>
+                      <td style={{ padding: '6px 4px', color: '#334155' }}>
+                        {i.detail_plain}
+                        {/^https?:\/\//.test(i.url) && <><br /><a href={i.url} target="_blank" rel="noopener noreferrer" style={{ color: '#2D9CDB', fontSize: 11 }}>{i.url}</a></>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {issues.length > 10 && (
+              <button onClick={() => setShowAll((v) => !v)} style={{ marginTop: 8, fontSize: 11, fontWeight: 600, background: 'transparent', color: '#2D9CDB', border: 'none', cursor: 'pointer' }}>
+                {showAll ? 'Show fewer' : `Show all ${issues.length}`}
+              </button>
+            )}
+            {p.status !== 'unavailable' && <div style={{ fontSize: 10, color: '#94A3B8', marginTop: 10 }}>{p.limits}</div>}
+          </div>
+        )}
+      </WidgetContainer>
     </div>
   );
 }

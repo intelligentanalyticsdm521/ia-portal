@@ -1,17 +1,24 @@
+import { useNavigate } from 'react-router-dom';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
-import { Card, AddonUpsell, EmptyPanel, Loading, ConsultingUpsell } from '../../components/Ui';
+import { Card, AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, InfoCard } from '../../components/Ui';
 
+// The five report cards stay. Each used to carry a "Generate Report" button
+// with no handler (scope section 6, item 14); scheduled per-client reports and
+// a PDF are built later (scope section 7, Phase 3), so until then each card
+// opens the live page that already holds the same numbers, and the page says
+// so in one sentence.
 const SEO_REPORTS = [
-  { title: 'Weekly Ranking Summary', description: 'Position changes for all tracked keywords over the past 7 days.' },
-  { title: 'Monthly SEO Overview', description: 'Visibility, traffic, and ranking trends for the month.' },
-  { title: 'Site Audit Report', description: 'Full technical SEO audit with prioritized fix recommendations.' },
-  { title: 'Competitor Comparison', description: 'Side-by-side keyword and visibility comparison with competitors.' },
-  { title: 'Backlink Profile', description: 'New and lost backlinks, referring domains, and authority score.' },
+  { title: 'Weekly Ranking Summary', description: 'Position changes for all tracked keywords over the past 7 days.', page: 'arion_seo_rankings', pageLabel: 'Rankings' },
+  { title: 'Monthly SEO Overview', description: 'Visibility, traffic, and ranking trends for the month.', page: 'arion_seo_overview', pageLabel: 'SEO Overview' },
+  { title: 'Site Audit Report', description: 'Full technical SEO audit with prioritized fix recommendations.', page: 'arion_seo_site_audit', pageLabel: 'Site Audit' },
+  { title: 'Competitor Comparison', description: 'Side-by-side keyword and visibility comparison with competitors.', page: 'arion_seo_competitors', pageLabel: 'Competitors' },
+  { title: 'Backlink Profile', description: 'New and lost backlinks and referring domains.', page: 'arion_seo_competitors', pageLabel: 'Competitors' },
 ];
 
 export function SeoReports() {
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
+  const navigate = useNavigate();
 
   const { data: seo, loading: seoLoading } = useArionData(
     () => activeSiteId ? arionApi.getSeo(activeSiteId) : Promise.resolve(null),
@@ -38,12 +45,17 @@ export function SeoReports() {
 
   return (
     <div>
+      <InfoCard title="SEO Reports">
+        Report scheduling and PDF downloads are coming; until then, each card below opens the page that already shows those numbers.
+      </InfoCard>
       <Card title="SEO Reports">
         <div className="grid2">
           {SEO_REPORTS.map((r) => (
             <Card key={r.title} title={r.title}>
               <div className="muted" style={{ fontSize: 12 }}>{r.description}</div>
-              <button className="btn" style={{ marginTop: 12 }}>Generate Report</button>
+              <button className="btn" style={{ marginTop: 12 }} onClick={() => navigate(`/app/services/${r.page}`)}>
+                Open {r.pageLabel}
+              </button>
             </Card>
           ))}
         </div>

@@ -741,8 +741,38 @@ export interface SeoHeroEngineCard {
   avgPositionDelta: number | null;
   visibilityDelta: number;
   top10Delta: number;
-  /** True when this card is sourced from AI Result Tracker and stats haven't been wired yet. */
-  placeholder?: boolean;
+}
+
+/** One AI-engine period on an Overview AI card, from OUR tables (arion.seo_ai_answer). */
+export interface SeoAiEnginePeriod {
+  answers: number;
+  mentions: number;
+  linked: number;
+  mentionRate: number | null;
+  visibility: number | null;
+  avgPosition: number | null;
+}
+
+/**
+ * An Overview AI card (arion-api lib/seoOwn/aiEngineCards.js). One per engine of
+ * ours: google_ai_overview, google_ai_mode, chatgpt, gemini, claude. `checked`
+ * false means no answer has been checked yet; the card says so, never a zero.
+ */
+export interface SeoAiEngineCard {
+  engineId: string;
+  type: string;
+  name: string;
+  label: string;
+  longLabel: string;
+  device: 'ai';
+  gate: 'available' | 'upgrade_growth' | 'upgrade_authority' | string;
+  checked: boolean;
+  lastCheckedFor: string | null;
+  prompts: number;
+  current: SeoAiEnginePeriod;
+  prior: SeoAiEnginePeriod;
+  mentionsDelta: number | null;
+  source: 'ours';
 }
 
 export interface SeoOverviewResponse {
@@ -755,8 +785,10 @@ export interface SeoOverviewResponse {
     providers: SeoHeroEngineCard[];
     /** Per-engine standard-search cards (Google Desktop, Google Mobile, Bing...). */
     standard: SeoHeroEngineCard[];
-    /** Per-engine AI-search cards (ChatGPT, Gemini, AI Mode, Perplexity, AI Overview). */
-    ai: SeoHeroEngineCard[];
+    /** Per-engine AI-search cards from our tables (Google AI Overviews, AI Mode, ChatGPT, Gemini, Claude). */
+    ai: SeoAiEngineCard[];
+    /** Set when our AI tables could not be read; the widget shows it instead of the cards. */
+    aiError?: string | null;
   };
   stats: {
     current: SeoAggregateStats;
@@ -833,7 +865,8 @@ export interface SeoAuditPage {
 
 export interface SeoAuditResponse {
   connected: boolean;
-  status: 'not_connected' | 'running' | 'unavailable' | 'complete';
+  /** 'none': no audit on file (SE Ranking's read, ?source=se_ranking). A read never starts one. */
+  status: 'not_connected' | 'running' | 'unavailable' | 'complete' | 'none';
   auditId?: string | null;
   projectId?: string | number | null;
   healthScore?: number;
@@ -980,6 +1013,8 @@ export interface SeoCompetitorsResponse {
   engineCount?: number;
   competitors: SeoCompetitorRecord[];
   contentGap?: SeoCompetitorContentGapRow[];
+  /** The plan's competitor limit, from the same table onboarding uses (Starter 1, Essentials 3, Growth 5, Authority 10). */
+  competitorLimit?: number;
   upstreamErrors?: Array<{ seId?: string; endpoint?: string; status: number; errorText: string | null }>;
 }
 
@@ -988,6 +1023,66 @@ export async function getSeoCompetitors(params: { baseUrl: string; bearerToken: 
     ...params,
     path: `/arion/seo/competitors?siteId=${encodeURIComponent(params.siteId)}`,
   });
+}
+
+// ────────────────────────────────────────────────────────────────
+// SEO pages that read OUR data (arion-api routes/arion/seoOwn.js)
+// ────────────────────────────────────────────────────────────────
+
+export interface SeoOpportunityRow {
+  query: string;
+  position: number;
+  impressions: number;
+  clicks: number;
+  clickRate: number;
+  page: string | null;
+  moreClicksAtPosition5?: number;
+  moreClicksAtPosition2?: number;
+  expectedClickRate?: number;
+  moreClicksAtExpectedRate?: number;
+}
+
+export interface SeoOpportunitiesResponse {
+  status: 'ok' | 'no_data' | 'not_connected';
+  message?: string;
+  connected: boolean;
+  days: number;
+  lastDay: string | null;
+  fetchedAt: string | null;
+  source: 'search_console';
+  strikingDistance: SeoOpportunityRow[];
+  nearTop3: SeoOpportunityRow[];
+  lowClickRate: SeoOpportunityRow[];
+  searchesFound: number;
+}
+
+export async function getSeoOpportunities(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; days?: number }) {
+  const days = params.days ? `&days=${encodeURIComponent(String(params.days))}` : '';
+  return requestJson<SeoOpportunitiesResponse>({ ...params, path: `/arion/seo/opportunities?siteId=${encodeURIComponent(params.siteId)}${days}` });
+}
+
+export interface SeoPluginAuditIssue {
+  url: string;
+  issue_key: string;
+  category: 'links' | 'images' | string;
+  severity: 'error' | 'warning' | 'notice';
+  title: string;
+  detail_plain: string;
+}
+
+export interface SeoPluginAuditResponse {
+  status: 'ok' | 'partial' | 'unavailable';
+  source: 'website_plugin';
+  links: { status: string; message: string | null; summary: Record<string, any> | null };
+  media: { status: string; message: string | null; summary: Record<string, any> | null };
+  counts: { error: number; warning: number; notice: number };
+  issues: SeoPluginAuditIssue[];
+  limits: string;
+  checkedAt: string;
+}
+
+export async function getSeoPluginAudit(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
+  return requestJson<SeoPluginAuditResponse>({ ...params, path: `/arion/seo/audit/plugin?siteId=${encodeURIComponent(params.siteId)}` });
 }
 
 // ────────────────────────────────────────────────────────────────
@@ -2179,7 +2274,26 @@ export interface SeoKeywordResearchRow {
   competition: number;
 }
 
+/** Bing's keyword tool for the typed phrase (arion-api lib/seoOwn/keywordResearchFree.js). */
+export interface SeoKeywordResearchBing {
+  connected: boolean;
+  available?: boolean;
+  message?: string;
+  phrase?: string;
+  latestWeek?: { date: string | null; searches: number; broadSearches: number } | null;
+  weekly?: Array<{ date: string | null; searches: number; broadSearches: number }>;
+  related?: Array<{ phrase: string; searches: number; broadSearches: number }>;
+}
+
+export interface SeoKeywordResearchFree {
+  bing: SeoKeywordResearchBing;
+  searchConsole: { available: boolean; message?: string; matches?: Array<{ query: string; clicks: number; impressions: number; position: number | null }> };
+}
+
 export interface SeoKeywordResearchResponse {
+  /** Set when the paid source failed; `free` still answers. */
+  dataError?: string | null;
+  free?: SeoKeywordResearchFree;
   data: {
     seed: string;
     overview: SeoKeywordResearchRow | null;
@@ -2187,7 +2301,7 @@ export interface SeoKeywordResearchResponse {
     related: SeoKeywordResearchRow[];
     longtail: SeoKeywordResearchRow[];
     questions: SeoKeywordResearchRow[];
-  };
+  } | null;
   meta: { tier: string; cap: number; used: number; remaining: number };
 }
 

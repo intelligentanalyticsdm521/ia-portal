@@ -49,7 +49,7 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
       { key: "keyword_rankings", label: "Keyword Rankings", weight: 0.30, metrics: [
         m("kw_top10", "Keywords in Top 10", "count", "bar", true, 0.35, "Tracked keywords ranking on page one.", undefined, 2),
         m("kw_top3", "Keywords in Top 3", "count", "bar", true, 0.25, "The premium positions that capture most clicks.", undefined, 1),
-        m("kw_visibility", "Visibility Score", "score", "line", true, 0.25, "SE Ranking's weighted measure of how visible you are for your tracked terms."),
+        m("kw_visibility", "Visibility Score", "score", "line", true, 0.25, "Our weighted measure of how visible you are for your tracked terms: each search counts by the share of clicks its position usually gets."),
         m("kw_top30", "Keywords in Top 30", "count", "line", true, 0.15, "Everything with a foothold worth improving.", undefined, 2),
       ]},
       { key: "search_traffic", label: "Search Traffic", weight: 0.30, metrics: [

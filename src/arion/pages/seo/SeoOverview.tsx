@@ -8,8 +8,10 @@
  *   3. Standard Search Engines hero cards — always visible regardless of
  *      toggle. Big brand name, ranking number, delta (count + %).
  *      No sparklines in these cards per feedback.
- *   4. AI Search Engines cards — fed from /airt/llm. Placeholder stats for
- *      now until /airt/llm/{id}/statistics is wired.
+ *   4. AI Search Engines cards — from OUR tables (arion-api
+ *      lib/seoOwn/aiEngineCards.js): Google AI Overviews, Google AI Mode,
+ *      ChatGPT, Gemini, Claude. A card with no checked answers says so; there
+ *      is no placeholder number.
  *   5. Key Metrics row — Search Visibility · Top 10 · Traffic Forecast ·
  *      Audit Health Score. Each card has an appropriate visual
  *      (donut for health score, sparklines for others).
@@ -39,6 +41,7 @@ import type {
   SeoRangeCode,
   SeoOverviewResponse,
   SeoHeroEngineCard,
+  SeoAiEngineCard,
   SeoAuditResponse,
   SeoMarketMonitorResponse,
   SeoCompetitorsResponse,
@@ -101,7 +104,8 @@ export function SeoOverview() {
   }
 
   const standardCards: SeoHeroEngineCard[] = o!.heroCards.standard || o!.heroCards.providers || [];
-  const aiCards: SeoHeroEngineCard[] = o!.heroCards.ai || [];
+  const aiCards: SeoAiEngineCard[] = o!.heroCards.ai || [];
+  const aiError: string | null = o!.heroCards.aiError || null;
   const distribution = o!.distributionSeries || [];
 
   // Active stats for the Rankings widget — filtered by engine toggle.
@@ -146,46 +150,20 @@ export function SeoOverview() {
     value: Math.round((d.top1 || 0) * 0.27 + (d.top2_3 || 0) * 0.13 + (d.top4_5 || 0) * 0.075),
   }));
 
-  // Plan gating for AI cards. The Google AI pair is the catalog row
-  // arion_seo_ai_search (the SEO add-on at its addon_min_tier) and the AI
-  // prompts are arion_seo_ai_prompts, read from the answer (2026-10-11). The
-  // further rung for ChatGPT / Gemini is per engine and the catalog has no row
-  // for it: it stays the site's rung (AI engine model AGREED 2026-08-21,
-  // arion-api's engine.tierRequired on the AI Search page). Perplexity: IA
-  // Consulting only (never self-serve).
+  // AI cards: one per engine of ours, in the order the server sends them,
+  // each carrying the rung it needs (gate) from arion-api lib/seoOwn/engines.js
+  // (Growth: the two Google engines; Authority: all five, Claude included).
+  // The catalog row arion_seo_ai_search still decides whether the business
+  // has AI search at all. Perplexity is consulting-only and never an SEO
+  // engine, so it has no card here.
   const tier = (selectedSite?.seoAddonTier || '').toLowerCase();
-  const googleAiAllowed = featureGate.allows('arion_seo_ai_search') && !!tier;
-  type AiGateReason = 'available' | 'upgrade_growth' | 'upgrade_authority' | 'consulting_only';
-  const aiGateFor = (type: string | null): AiGateReason => {
-    const t = (type || '').toLowerCase();
-    if (t === 'ai_mode' || t === 'aimode' || t === 'google_ai_mode' || t === 'ai_overview' || t === 'google_ai_overview') {
-      return googleAiAllowed ? 'available' : 'upgrade_growth';
-    }
-    if (t === 'chatgpt') return tier === 'authority' ? 'available' : 'upgrade_authority';
-    if (t === 'gemini') return tier === 'authority' ? 'available' : 'upgrade_authority';
-    if (t === 'perplexity') return 'consulting_only';
-    return tier === 'authority' ? 'available' : 'upgrade_authority';
+  const aiSearchAllowed = featureGate.allows('arion_seo_ai_search') && !!tier;
+  type AiGateReason = 'available' | 'upgrade_growth' | 'upgrade_authority';
+  const aiGateOf = (card: SeoAiEngineCard): AiGateReason => {
+    if (!aiSearchAllowed) return 'upgrade_growth';
+    return (card.gate === 'upgrade_authority' || card.gate === 'upgrade_growth') ? card.gate : 'available';
   };
-
-  // Canonical AI engine list — always render all 5 in this order regardless of
-  // whether SE Ranking has them configured on the project (Perplexity shows
-  // its consulting-only state).
-  const AI_CANONICAL: Array<{ type: string; label: string }> = [
-    { type: 'ai_overview', label: 'Google AI Overviews' },
-    { type: 'ai_mode', label: 'Google AI Mode' },
-    { type: 'chatgpt', label: 'ChatGPT' },
-    { type: 'gemini', label: 'Gemini' },
-    { type: 'perplexity', label: 'Perplexity' },
-  ];
-  const aiCanonicalCards = AI_CANONICAL.map((can) => {
-    const found = aiCards.find((c) => {
-      const t = String(c.type || '').toLowerCase();
-      if (can.type === 'ai_overview') return t === 'ai_overview' || t === 'google_ai_overview';
-      if (can.type === 'ai_mode') return t === 'ai_mode' || t === 'google_ai_mode' || t === 'aimode';
-      return t === can.type;
-    });
-    return { canonical: can, card: found ?? null };
-  });
+  const aiOpen = aiCards.filter((c) => aiGateOf(c) === 'available');
 
   // Canonical standard-engine list — Google / Google Mobile / Bing. Try to
   // match each engine by name/device/label. If ALL matchers fail (e.g.
@@ -331,17 +309,15 @@ export function SeoOverview() {
         AI Search Engines
         <GlossaryIcon termKey="ai_mentions" size={12} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${aiCanonicalCards.length}, 1fr)`, gap: 12 }}>
-        {aiCanonicalCards.map(({ canonical, card }) => (
-          <AiHeroCard
-            key={canonical.type}
-            card={card}
-            canonicalLabel={canonical.label}
-            canonicalType={canonical.type}
-            gate={aiGateFor(canonical.type)}
-          />
-        ))}
-      </div>
+      {aiError ? (
+        <ErrorBanner message={aiError} />
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(aiCards.length, 1)}, 1fr)`, gap: 12 }}>
+          {aiCards.map((card) => (
+            <AiHeroCard key={card.engineId} card={card} gate={aiGateOf(card)} />
+          ))}
+        </div>
+      )}
 
       {/* Key Metrics row — 4 cards with visuals */}
       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary, #0B1C24)', marginTop: 24, marginBottom: 10 }}>
@@ -465,29 +441,35 @@ export function SeoOverview() {
       {/* AI Search Results widget */}
       <WidgetContainer
         title="AI Search Results"
-        subtitle={aiCards.length > 0 ? `${aiCards.length} AI engines tracked` : 'Not configured'}
+        subtitle={!aiOpen.length
+          ? 'Comes with the Growth and Authority SEO plans'
+          : aiOpen.some((c) => c.checked)
+            ? `${aiOpen.filter((c) => c.checked).length} of ${aiOpen.length} AI engines checked`
+            : `${aiOpen.length} AI engines on your plan, none checked yet`}
         onSeeFull={() => navigate('/app/services/arion_seo_ai_search')}
         seeFullLabel="See Full AI Search Summary"
       >
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(aiCards.length, 1)}, 1fr)`, gap: 12 }}>
-          {aiCards.length === 0 ? (
-            <div style={{ color: '#5A7A8A', fontSize: 12, padding: 20, textAlign: 'center', background: '#F8FAFC', borderRadius: 6 }}>
-              Configure AI engines in SE Ranking to see mention tracking data.
-            </div>
-          ) : (
-            aiCards.map((c) => (
+        {aiError ? (
+          <div style={{ color: '#5A7A8A', fontSize: 12, padding: 20, textAlign: 'center', background: '#F8FAFC', borderRadius: 6 }}>{aiError}</div>
+        ) : !aiOpen.length ? (
+          <div style={{ color: '#5A7A8A', fontSize: 12, padding: 20, textAlign: 'center', background: '#F8FAFC', borderRadius: 6 }}>
+            AI search tracking (Google AI Overviews and AI Mode on Growth; ChatGPT, Gemini and Claude added on Authority) is part of the larger SEO plans.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${aiOpen.length}, 1fr)`, gap: 12 }}>
+            {aiOpen.map((c) => (
               <div key={c.engineId} style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 14px', borderLeft: '3px solid #0C4A60' }}>
                 <div style={{ fontSize: 11, fontWeight: 600, color: '#0B1C24' }}>{c.label}</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#0C4A60', marginTop: 4 }}>
-                  {c.placeholder ? '—' : (c.current.top10Count ?? 0)}
+                <div style={{ fontSize: c.checked ? 20 : 13, fontWeight: 700, color: '#0C4A60', marginTop: 4 }}>
+                  {c.checked ? c.current.mentions : 'Not checked yet'}
                 </div>
                 <div style={{ fontSize: 9, color: '#5A7A8A', marginTop: 2 }}>
-                  {c.placeholder ? 'stats coming soon' : 'mentions'}
+                  {c.checked ? `mentions in ${c.current.answers} answer${c.current.answers === 1 ? '' : 's'}` : 'no answers checked'}
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </WidgetContainer>
 
       {/* Market Monitor widget */}
@@ -589,51 +571,54 @@ function StandardEngineLockedCard({ label }: { label: string }) {
   );
 }
 
-function AiHeroCard({ card, canonicalLabel, canonicalType, gate }: {
-  card: SeoHeroEngineCard | null;
-  canonicalLabel: string;
-  canonicalType: string;
-  gate: 'available' | 'upgrade_growth' | 'upgrade_authority' | 'consulting_only';
+function AiHeroCard({ card, gate }: {
+  card: SeoAiEngineCard;
+  gate: 'available' | 'upgrade_growth' | 'upgrade_authority';
 }) {
-  const isPerplexity = canonicalType === 'perplexity';
-  const accent = isPerplexity ? '#20808D' : '#0C4A60';
+  const accent = '#0C4A60';
+  const box: React.CSSProperties = { background: '#F8FAFC', borderRadius: 8, padding: '14px 18px', borderLeft: `3px solid ${accent}`, minHeight: 110, position: 'relative' };
+  const title = <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{card.label}</div>;
 
-  // When gated OR no card data, show a compact gated-state card.
-  if (gate !== 'available' || !card) {
-    const messageTop = gate === 'consulting_only'
-      ? 'Consulting only'
-      : gate === 'upgrade_growth'
-        ? 'Upgrade to Growth'
-        : gate === 'upgrade_authority'
-          ? 'Upgrade to Authority'
-          : 'Not configured';
-    const messageBody = gate === 'consulting_only'
-      ? 'Perplexity tracking is available through a Build Your Brand consulting engagement — it is never a self-serve tier.'
-      : gate === 'upgrade_growth'
-        ? `Upgrade to unlock ${canonicalLabel} insights — Google AI Overviews and AI Mode are included with Growth and Authority tiers.`
-        : gate === 'upgrade_authority'
-          ? `Upgrade to unlock ${canonicalLabel} insights — included with the Authority tier.`
-          : `Enable ${canonicalLabel} tracking in your SE Ranking project to see insights.`;
-
+  if (gate !== 'available') {
+    const top = gate === 'upgrade_growth' ? 'Upgrade to Growth' : 'Upgrade to Authority';
+    const body = gate === 'upgrade_growth'
+      ? `${card.label} is included with the Growth and Authority SEO plans.`
+      : `${card.label} is included with the Authority SEO plan.`;
     return (
-      <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '14px 18px', borderLeft: `3px solid ${accent}`, minHeight: 110, position: 'relative', opacity: 0.92 }}>
-        <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{canonicalLabel}</div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: accent, marginTop: 8 }}>{messageTop}</div>
-        <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6, lineHeight: 1.5 }}>{messageBody}</div>
+      <div style={{ ...box, opacity: 0.92 }}>
+        {title}
+        <div style={{ fontSize: 13, fontWeight: 700, color: accent, marginTop: 8 }}>{top}</div>
+        <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6, lineHeight: 1.5 }}>{body}</div>
       </div>
     );
   }
 
-  // Available + data present
-  return (
-    <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '14px 18px', borderLeft: `3px solid ${accent}`, minHeight: 110, position: 'relative' }}>
-      <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{canonicalLabel}</div>
-      <div style={{ fontSize: 28, fontWeight: 700, color: accent, lineHeight: 1, marginTop: 6 }}>
-        {card.placeholder ? '—' : (card.current.top10Count ?? 0)}
+  // On the plan, nothing checked yet: say exactly that. No number is shown,
+  // because none has been measured.
+  if (!card.checked) {
+    return (
+      <div style={box}>
+        {title}
+        <div style={{ fontSize: 15, fontWeight: 700, color: accent, marginTop: 8 }}>No answers checked yet</div>
+        <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6, lineHeight: 1.5 }}>
+          {card.prompts > 0
+            ? `${card.prompts} prompt${card.prompts === 1 ? '' : 's'} set up. Mentions show here once ${card.label} has been asked.`
+            : `Mentions show here once ${card.label} has been asked your prompts.`}
+        </div>
       </div>
-      <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6 }}>
-        {card.placeholder ? 'Mention tracking — stats syncing' : 'mentions'}
-        {card.region && <><br />{card.region}</>}
+    );
+  }
+
+  const cur = card.current;
+  return (
+    <div style={box}>
+      {title}
+      <div style={{ fontSize: 28, fontWeight: 700, color: accent, lineHeight: 1, marginTop: 6 }}>{cur.mentions}</div>
+      <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 6, lineHeight: 1.5 }}>
+        {cur.answers > 0
+          ? <>mentioned in {cur.mentions} of {cur.answers} answer{cur.answers === 1 ? '' : 's'}{cur.visibility != null ? <><br />our visibility score {cur.visibility}</> : null}</>
+          : <>no answers in this range</>}
+        {card.lastCheckedFor && <><br />last checked {new Date(`${card.lastCheckedFor}T12:00:00Z`).toLocaleDateString()}</>}
       </div>
     </div>
   );

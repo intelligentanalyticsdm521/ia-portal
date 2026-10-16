@@ -76,12 +76,14 @@ function expectedCtrForPosition(pos: number): number {
 // Exported (v7.5) so the new IA Insights Trends modal can render the same
 // rich, data-driven ARGUS observations + actions that used to live only in
 // the legacy IAInsightsReports page.
-export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpPosts, gbpQanda, bingData, seoData, seoDecayData, pluginData }: { reportKey: string; data: any; searchData?: any; gbpData?: any; gbpReviews?: any; gbpPosts?: any; gbpQanda?: any; bingData?: any; seoData?: any; seoDecayData?: any; pluginData?: any }) {
+export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpPosts, gbpQanda, bingData, seoData, seoDecayData, pluginData, siteDomain }: { reportKey: string; data: any; searchData?: any; gbpData?: any; gbpReviews?: any; gbpPosts?: any; gbpQanda?: any; bingData?: any; seoData?: any; seoDecayData?: any; pluginData?: any; siteDomain?: string | null }) {
   const sessions = d?.summary?.totalSessions || 255;
   const engaged = d?.engagement?.engagedSessions || 64;
   const engRate = formatPct(d?.engagement?.engagementRate || 0.251);
   const bounce = formatPct(d?.summary?.bounceRate || 0.749);
-  const domain = 'intelligentanalyticsdm.com';
+  // The business's own website, never ours: this box named
+  // intelligentanalyticsdm.com for every business.
+  const domain = siteDomain || '';
 
   // GBP-derived numbers (Phase 1 Step 2.7) — used in local/visibility/conversion/presence observations
   const gbpConnected = gbpData?.connected === true && !gbpData?.error;
@@ -136,45 +138,10 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
       ))
     : 0;
 
-  // Bing for Phase 2 visibility observation (gscCtr + gscAvgPos are declared just below)
-  const bingConnected = bingData?.connected === true && !bingData?.error;
-  const bingImpressions = bingData?.summary?.impressions || 0;
-  const bingClicks = bingData?.summary?.clicks || 0;
-  const bingCtr = Number(bingData?.summary?.ctr || 0);
-  const bingAvgPosition = bingData?.summary?.avgPosition != null ? Number(bingData.summary.avgPosition) : null;
-
-  // Derive search-specific numbers from real GSC data when present
-  const sd = searchData || {};
-  const gscSummary = sd.summary || {};
-  const gscQueries: any[] = sd.breakdowns?.queries || [];
-  const gscDevices: any[] = sd.breakdowns?.devices || [];
-
-  const impressions = (typeof gscSummary.impressions === 'number' && gscSummary.impressions > 0) ? gscSummary.impressions : 10869;
-  const gscClicks = (typeof gscSummary.clicks === 'number') ? gscSummary.clicks : 66;
-  const gscCtr = (typeof gscSummary.ctr === 'number') ? gscSummary.ctr : 0.61; // percentage number
-  const gscAvgPos = (typeof gscSummary.avgPosition === 'number') ? gscSummary.avgPosition : 22.08;
-  const expCtr = expectedCtrForPosition(gscAvgPos);
-  const ctrGap = Number((expCtr - gscCtr).toFixed(2));
-  const missedClicks = Math.round(Math.max(0, (ctrGap / 100) * impressions));
-
-  // Top opportunity query = max(impressions × (expectedCtr - actualCtr))
-  const topOpp = [...gscQueries]
-    .map(q => {
-      const pos = Number(q.position ?? q.avgPosition ?? 0);
-      const ctr = Number(q.ctr ?? 0);
-      const imp = Number(q.impressions ?? 0);
-      const eCtr = expectedCtrForPosition(pos);
-      return { query: q.query, impressions: imp, clicks: Number(q.clicks ?? 0), ctr, position: pos, expectedCtr: eCtr, opportunity: imp * Math.max(0, eCtr - ctr) };
-    })
-    .filter(q => q.impressions > 0 && q.opportunity > 0)
-    .sort((a, b) => b.opportunity - a.opportunity)[0];
-
-  // Device CTR comparison
-  const desktop = gscDevices.find(d2 => (d2.device || '').toUpperCase() === 'DESKTOP');
-  const mobile = gscDevices.find(d2 => (d2.device || '').toUpperCase() === 'MOBILE');
-  const mobileCtrGap = (desktop && mobile && desktop.ctr > 0 && mobile.ctr < desktop.ctr)
-    ? Number((desktop.ctr - mobile.ctr).toFixed(2))
-    : 0;
+  // The search numbers this box once worked out itself (with Intelligent
+  // Analytics' own Search Console figures as the fallback: 10,869 impressions,
+  // position 22.08) are gone; the rule library below reads searchData directly
+  // and says nothing about a source that is not connected.
 
   // v7.6 — Visibility & Reach now uses the 26-rule conditional library.
   // Every rule's appliesWhen() is data-driven; the library returns 0-8
@@ -281,7 +248,7 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
     <div style={{ background: '#0B1C24', borderRadius: 10, padding: 20, marginTop: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
         <span style={{ background: 'rgba(151,204,4,0.15)', color: '#97CC04', fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 3 }}>ARGUS</span>
-        <span style={{ color: '#D5E8F0', fontSize: 13 }}>Intelligence for intelligentanalyticsdm.com · Q1 2026</span>
+        <span style={{ color: '#D5E8F0', fontSize: 13 }}>Intelligence for {domain || 'your website'}</span>
       </div>
       {(() => {
         // Paired INSIGHT + RECOMMENDATION (Brandon, 2026-07-24). An insight is
@@ -357,17 +324,24 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
 export function renderModalContent(reportKey: string, d: any, searchData?: any, gbpCtx?: { gbp?: any; reviews?: any; posts?: any; qanda?: any }, bingData?: any, seoData?: any, seoDecayData?: any, pluginData?: any) {
   switch (reportKey) {
     case 'visibility': {
-  const sessions = d?.summary?.totalSessions || 255;
-  const impressions = 10869;
-  const visitRate = ((sessions / impressions) * 100).toFixed(1);
-  const nonClickers = impressions - sessions; // 10614
-  const nonClickRate = (((impressions - sessions) / impressions) * 100).toFixed(1);
-  const domain = 'intelligentanalyticsdm.com';
+  // This site's own Search Console impressions and GA4 sessions. Both were
+  // Intelligent Analytics' numbers and domain for every business (10,869
+  // impressions, 255 sessions, intelligentanalyticsdm.com).
+  const numOrNull = (v: any) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const sessionsReal = numOrNull(d?.summary?.totalSessions);
+  const impressionsReal = numOrNull(searchData?.summary?.impressions);
+  const haveBoth = sessionsReal != null && impressionsReal != null && impressionsReal > 0;
+  const sessions = sessionsReal ?? 0;
+  const impressions = impressionsReal ?? 0;
+  const visitRate = haveBoth ? ((sessions / impressions) * 100).toFixed(1) : null;
+  const nonClickers = haveBoth ? Math.max(0, impressions - sessions) : 0;
+  const nonClickRate = haveBoth ? (((impressions - sessions) / impressions) * 100).toFixed(1) : null;
+  const domain = 'your website';
 
   return (
     <div>
       {/* Invisible audience callout — FIRST, most important */}
-      <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '14px 18px', marginBottom: 20 }}>
+      {haveBoth && <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '14px 18px', marginBottom: 20 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 6 }}>The invisible audience</div>
         <p style={{ fontSize: 12, color: '#5A7A8A', margin: 0, lineHeight: 1.6 }}>
           <strong>{formatNumber(nonClickers)}</strong> people saw {domain} in Google search this quarter and chose not to click.
@@ -375,14 +349,14 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
           would generate approximately <strong>{Math.round((impressions * 0.15) - sessions)}</strong> additional monthly visitors
           without any improvement in rankings.
         </p>
-      </div>
+      </div>}
 
       {/* Stat cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 16 }}>
         {[
-          { label: 'Total Impressions', value: formatNumber(impressions), sub: 'GSC · search appearances', accent: '#2D9CDB' },
-          { label: 'Website Visits', value: formatNumber(sessions), sub: 'GA4 · actual visitors', accent: '#2D9CDB' },
-          { label: 'Visit Rate', value: visitRate + '%', sub: impressions + ' saw → ' + sessions + ' visited', accent: '#EF6C33' },
+          { label: 'Total Impressions', value: impressionsReal != null ? formatNumber(impressionsReal) : '--', sub: impressionsReal != null ? 'Search Console · search appearances' : 'Connect Search Console', accent: '#2D9CDB' },
+          { label: 'Website Visits', value: sessionsReal != null ? formatNumber(sessionsReal) : '--', sub: sessionsReal != null ? 'GA4 · actual visitors' : 'Connect Google Analytics', accent: '#2D9CDB' },
+          { label: 'Visit Rate', value: visitRate != null ? visitRate + '%' : '--', sub: haveBoth ? impressions + ' saw → ' + sessions + ' visited' : 'Needs both of the above', accent: '#EF6C33' },
           { label: 'GBP Impressions', value: '--', sub: 'Connect GBP for local data', accent: 'rgba(12,74,96,0.8)' },
         ].map(c => (
           <div key={c.label} style={{ background: '#F8FAFC', borderRadius: 6, padding: '10px 12px', borderLeft: '3px solid ' + c.accent }}>
@@ -1565,14 +1539,25 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 }
 
     case 'presence': {
-  const sessions = d?.summary?.totalSessions || 255;
-  const bounce = d?.summary?.bounceRate || 0.749;
-  const engRate = d?.engagement?.engagementRate || 0.251;
-  const pps = d?.engagement?.pageviewsPerSession || 1.35;
+  // Every component is scored from this site's own numbers, or left out.
+  // Before (scope section 6, item 9): Search Visibility was built from three
+  // constants (10,869 impressions, 66 clicks, position 22.08) and Website
+  // Performance fell back to fixed numbers, so every site got the same score.
+  const num = (v: any) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const bounce = num(d?.summary?.bounceRate);
+  const engRate = num(d?.engagement?.engagementRate);
+  const pps = num(d?.engagement?.pageviewsPerSession);
 
-  // Component scores (0-100)
-  const webScore = Math.round((1 - bounce) * 40 + engRate * 40 + Math.min(pps / 3, 1) * 20);
-  const searchScore = Math.round(Math.min(10869 / 50000, 1) * 50 + Math.min(66 / 500, 1) * 30 + Math.max(0, (30 - 22.08) / 30) * 20);
+  // Component scores (0-100); null = not measured for this site.
+  const webScore = bounce != null && engRate != null && pps != null
+    ? Math.round((1 - bounce) * 40 + engRate * 40 + Math.min(pps / 3, 1) * 20)
+    : null;
+  const gscImpr = num(searchData?.summary?.impressions);
+  const gscClicks = num(searchData?.summary?.clicks);
+  const gscPos = num(searchData?.summary?.avgPosition ?? searchData?.summary?.position);
+  const searchScore = gscImpr != null && gscClicks != null && gscImpr > 0
+    ? Math.round(Math.min(gscImpr / 50000, 1) * 50 + Math.min(gscClicks / 500, 1) * 30 + (gscPos != null && gscPos > 0 ? Math.max(0, (30 - gscPos) / 30) * 20 : 0))
+    : null;
 
   // Phase 3 Step 4.5 — Search Rankings component now uses real SE Ranking data
   const seConnected = seoData?.connected === true;
@@ -1584,28 +1569,37 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         (seVisibility * 0.6) // visibility contributes up to 60 points
         + (Math.min(seTop10 / Math.max(1, seKw.length || 1), 1) * 40) // top-10 ratio up to 40 points
       ))
-    : 0;
+    : null;
 
-  const gbpScore = 35; // connected but limited
-  const contentScore = 0; // no RankMath data
+  // Local Presence and Content Quality have no scored source on this report
+  // yet; they were fixed at 35 and 0. Left out (shown as not measured) until
+  // they do, so they cannot drag or lift the total.
+  const gbpScore: number | null = null;
+  const contentScore: number | null = null;
 
-  const overallScore = Math.round(webScore * 0.25 + searchScore * 0.25 + seRankingScore * 0.20 + gbpScore * 0.20 + contentScore * 0.10);
-
+  const colorOf = (v: number | null) => (v == null ? '#94A3B8' : v > 70 ? '#1D9E75' : v > 40 ? '#D4A800' : '#D85A30');
   const components = [
-    { name: 'Website Performance', score: webScore, weight: '25%', source: 'GA4', connected: true, color: webScore > 70 ? '#1D9E75' : webScore > 40 ? '#D4A800' : '#D85A30' },
-    { name: 'Search Visibility', score: searchScore, weight: '25%', source: 'GSC', connected: true, color: searchScore > 70 ? '#1D9E75' : searchScore > 40 ? '#D4A800' : '#D85A30' },
-    { name: 'Search Rankings', score: seRankingScore, weight: '20%', source: 'SE Ranking', connected: seConnected, color: seRankingScore > 70 ? '#1D9E75' : seRankingScore > 40 ? '#D4A800' : '#D85A30' },
-    { name: 'Local Presence', score: gbpScore, weight: '20%', source: 'GBP', connected: true, color: gbpScore > 70 ? '#1D9E75' : gbpScore > 40 ? '#D4A800' : '#D85A30' },
-    { name: 'Content Quality', score: contentScore, weight: '10%', source: 'RankMath', connected: false, color: '#D85A30' },
+    { name: 'Website Performance', score: webScore, w: 0.25, weight: '25%', source: 'GA4', connected: webScore != null, color: colorOf(webScore) },
+    { name: 'Search Visibility', score: searchScore, w: 0.25, weight: '25%', source: 'Search Console', connected: searchScore != null, color: colorOf(searchScore) },
+    { name: 'Search Rankings', score: seRankingScore, w: 0.20, weight: '20%', source: 'SE Ranking', connected: seRankingScore != null, color: colorOf(seRankingScore) },
+    { name: 'Local Presence', score: gbpScore, w: 0.20, weight: '20%', source: 'GBP', connected: false, color: colorOf(gbpScore) },
+    { name: 'Content Quality', score: contentScore, w: 0.10, weight: '10%', source: 'RankMath', connected: false, color: colorOf(contentScore) },
   ];
+  // The overall score is the weighted average of the components that ARE
+  // measured, re-weighted to 100%; with none measured there is no score.
+  const measured = components.filter((c) => c.score != null);
+  const measuredWeight = measured.reduce((t, c) => t + c.w, 0);
+  const overallScore: number | null = measuredWeight > 0
+    ? Math.round(measured.reduce((t, c) => t + (c.score as number) * c.w, 0) / measuredWeight)
+    : null;
 
   return (
     <div>
       {/* Overall score */}
       <div style={{ textAlign: 'center', marginBottom: 20 }}>
-        <div style={{ fontSize: 48, fontWeight: 700, color: overallScore > 70 ? '#1D9E75' : overallScore > 40 ? '#D4A800' : '#D85A30' }}>{overallScore}</div>
+        <div style={{ fontSize: 48, fontWeight: 700, color: colorOf(overallScore) }}>{overallScore ?? '—'}</div>
         <div style={{ fontSize: 14, color: '#5A7A8A' }}>Business Presence Score</div>
-        <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 4 }}>out of 100 · weighted average of 5 components</div>
+        <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 4 }}>{overallScore == null ? "Not enough of this site's data is connected to score it yet" : `out of 100 · weighted average of the ${measured.length} measured component${measured.length === 1 ? '' : 's'}`}</div>
       </div>
 
       {/* Component breakdown */}
@@ -1614,9 +1608,9 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, padding: '8px 0', borderBottom: '1px solid #f5f5f5' }}>
           <div style={{ width: 160, fontSize: 12, fontWeight: 500 }}>{comp.name}</div>
           <div style={{ flex: 1, background: '#F2F6F9', borderRadius: 3, height: 18 }}>
-            <div style={{ width: `${comp.score}%`, height: '100%', background: comp.color, borderRadius: 3 }} />
+            <div style={{ width: `${comp.score ?? 0}%`, height: '100%', background: comp.color, borderRadius: 3 }} />
           </div>
-          <div style={{ width: 40, fontSize: 14, fontWeight: 600, textAlign: 'right', color: comp.color }}>{comp.score}</div>
+          <div style={{ width: 40, fontSize: 14, fontWeight: 600, textAlign: 'right', color: comp.color }}>{comp.score ?? '—'}</div>
           <div style={{ width: 35, fontSize: 10, color: '#5A7A8A', textAlign: 'right' }}>{comp.weight}</div>
           <div style={{ width: 80, fontSize: 10, textAlign: 'right' }}>
             {comp.connected ? (
@@ -1639,8 +1633,12 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         </tr></thead>
         <tbody>
           {[
-            { channel: 'Website', status: 'Active', statusColor: '#1D9E75', metric: sessions + ' sessions', action: 'Reduce bounce rate' },
-            { channel: 'Google Search', status: 'Active', statusColor: '#1D9E75', metric: '10,869 impressions', action: 'Improve CTR' },
+            num(d?.summary?.totalSessions) != null
+              ? { channel: 'Website', status: 'Active', statusColor: '#1D9E75', metric: `${Number(d.summary.totalSessions).toLocaleString()} sessions`, action: 'Reduce bounce rate' }
+              : { channel: 'Website', status: 'No data', statusColor: '#D85A30', metric: '--', action: 'Connect Google Analytics' },
+            gscImpr != null
+              ? { channel: 'Google Search', status: 'Active', statusColor: '#1D9E75', metric: `${gscImpr.toLocaleString()} impressions`, action: 'Improve CTR' }
+              : { channel: 'Google Search', status: 'Not connected', statusColor: '#D85A30', metric: '--', action: 'Connect Search Console' },
             { channel: 'Google Business', status: 'Connected', statusColor: '#D4A800', metric: 'Limited data', action: 'Optimize listing' },
             bingData?.connected && !bingData?.error
               ? { channel: 'Bing', status: 'Active', statusColor: '#1D9E75', metric: (bingData.summary?.impressions ?? 0) + ' impressions', action: 'Review Bing tab' }
@@ -1694,7 +1692,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
 }
 
 /* ── Report Modal ── */
-function ReportModal({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpPosts, gbpQanda, bingData, seoData, seoDecayData, pluginData, onClose }: { reportKey: string; data: any; searchData?: any; gbpData?: any; gbpReviews?: any; gbpPosts?: any; gbpQanda?: any; bingData?: any; seoData?: any; seoDecayData?: any; pluginData?: any; onClose: () => void }) {
+function ReportModal({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpPosts, gbpQanda, bingData, seoData, seoDecayData, pluginData, siteDomain, onClose }: { reportKey: string; data: any; searchData?: any; gbpData?: any; gbpReviews?: any; gbpPosts?: any; gbpQanda?: any; bingData?: any; seoData?: any; seoDecayData?: any; pluginData?: any; siteDomain?: string | null; onClose: () => void }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={onClose}>
       <div style={{ background: '#fff', borderRadius: 12, maxWidth: 900, width: '90vw', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
@@ -1712,7 +1710,7 @@ function ReportModal({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpP
           {renderModalContent(reportKey, d, searchData, { gbp: gbpData, reviews: gbpReviews, posts: gbpPosts, qanda: gbpQanda }, bingData, seoData, seoDecayData, pluginData)}
 
           {/* ARGUS Insight Box — always last */}
-          <ArgusInsightBox reportKey={reportKey} data={d} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} />
+          <ArgusInsightBox reportKey={reportKey} data={d} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} siteDomain={siteDomain} />
         </div>
 
         {/* Sticky footer */}
@@ -1970,7 +1968,7 @@ export function IAInsightsReports() {
       <ConsultingUpsell headline="Want IA to interpret your reports and build a growth plan?" subtext="Strategy sessions with your data." serviceType="Analytics Consulting" triggerPage="ia-insights" />
 
       {/* Modal */}
-      {activeModal && <ReportModal reportKey={activeModal} data={data} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} onClose={() => setActiveModal(null)} />}
+      {activeModal && <ReportModal reportKey={activeModal} data={data} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} siteDomain={selectedSite?.primaryDomain || null} onClose={() => setActiveModal(null)} />}
     </div>
   );
 }

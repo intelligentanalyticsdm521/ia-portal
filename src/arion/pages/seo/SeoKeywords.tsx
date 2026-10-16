@@ -28,6 +28,8 @@ import type {
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 import { SeoPageCheckPanel } from './SeoPageCheckPanel';
+import { SeoKeywordResearchFree } from './SeoKeywordResearchFree';
+import { SeoOpportunitiesPanel } from './SeoOpportunities';
 
 type Tab = 'suggestions' | 'related' | 'longtail' | 'questions';
 
@@ -439,6 +441,18 @@ export function SeoKeywords() {
             )}
           </div>
         )}
+
+        {/* Free sources beside the paid results: Bing's keyword tool asked
+            about this phrase, and the searches with it the site already
+            shows up for on Google. One failing never blanks the other. */}
+        {research?.dataError && <ErrorBanner message={research.dataError} />}
+        {research && <SeoKeywordResearchFree free={research.free} phrase={research.free?.bing?.phrase || research.data?.seed || seed.trim()} />}
+      </Card>
+
+      {/* ───────────── Opportunities (Search Console positions) ───────────── */}
+      <Card>
+        <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Opportunities</h2>
+        <SeoOpportunitiesPanel />
       </Card>
 
       {/* ───────────── Check this page (on-page checker) ───────────── */}

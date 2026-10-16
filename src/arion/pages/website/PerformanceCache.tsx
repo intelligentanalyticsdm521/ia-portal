@@ -234,6 +234,9 @@ export function PerformanceCache() {
         </button>
       </div>
 
+      {/* Real visitors (Chrome field data from the stored speed tests) */}
+      <RealVisitorVitals siteId={activeSiteId} />
+
       {/* ── Summary stat row ───────────────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 14 }}>
         <StatCard
@@ -645,6 +648,56 @@ function OpportunitiesTab({ latestSnapshot }: { latestSnapshot: any }) {
             )}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// What real Chrome visitors got over the last 28 days, from the stored speed
+// tests (arion-api GET /arion/search/core-web-vitals, lib/seoOwn/coreWebVitals.js):
+// the home page's own numbers when Google has enough visitors for it, the
+// whole site's otherwise, the lab test when Google has neither (labelled so).
+// The old Search > Core Web Vitals page printed "--" for these on every site.
+function RealVisitorVitals({ siteId }: { siteId: string | null | undefined }) {
+  const { arionApi } = useArionContext();
+  const { data } = useArionData(
+    () => siteId ? arionApi.getCoreWebVitals(siteId).catch(() => null) : Promise.resolve(null),
+    [siteId]
+  );
+  const d = data as any;
+  if (!d || d.status !== 'ok') return null;
+  const words: Record<string, string> = {
+    field_page: 'What real Chrome visitors to your home page got over the last 28 days',
+    field_site: 'What real Chrome visitors to your website got over the last 28 days',
+    lab: 'Google has too few Chrome visitors to report real-visitor numbers, so these are from the lab speed test',
+  };
+  const rating: Record<string, { label: string; color: string }> = {
+    good: { label: 'Good', color: '#1D9E75' },
+    needs_improvement: { label: 'Needs improvement', color: '#D97706' },
+    poor: { label: 'Poor', color: '#D85A30' },
+  };
+  const show = (key: 'lcp' | 'inp' | 'cls', label: string) => {
+    const m = d.metrics?.[key];
+    const value = m?.p75 == null ? '—' : key === 'lcp' ? `${(m.p75 / 1000).toFixed(2)}s` : key === 'inp' ? `${Math.round(m.p75)}ms` : Number(m.p75).toFixed(2);
+    const r = m?.rating ? rating[m.rating] : null;
+    return (
+      <div key={key} style={{ flex: 1, minWidth: 140 }}>
+        <div style={{ fontSize: 10, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>{label}</div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: r?.color || '#0B1C24' }}>{value}</div>
+        <div style={{ fontSize: 11, color: r?.color || '#94A3B8' }}>{r ? r.label : key === 'inp' && d.source === 'lab' ? 'A lab test cannot measure this' : 'Not reported'}</div>
+      </div>
+    );
+  };
+  return (
+    <div style={{ background: '#F8FAFC', borderRadius: 8, padding: '12px 16px', marginBottom: 14 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>
+        {words[d.source] || words.lab}{d.headlineStrategy ? ` (${d.headlineStrategy})` : ''}
+        {d.testedOn ? <span style={{ fontWeight: 400, color: '#5A7A8A' }}> · tested {new Date(`${d.testedOn}T12:00:00Z`).toLocaleDateString()}</span> : null}
+      </div>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+        {show('lcp', 'Largest Contentful Paint')}
+        {show('inp', 'Interaction to Next Paint')}
+        {show('cls', 'Cumulative Layout Shift')}
       </div>
     </div>
   );
