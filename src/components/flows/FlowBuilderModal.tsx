@@ -61,8 +61,8 @@ import {
   layoutGraph, slotPosition, NODE_W, NODE_H, RANK_GAP, type FlowDirection, type GraphPlaced,
 } from "./layout";
 import {
-  catalogIndex, checkBanner, checkLines, checkSummary, connectorOf, journeyCampaignChoices, contactIdOf, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
-  insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, setExit, setNodeConfig, setStart,
+  catalogIndex, checkBanner, checkLines, checkSummary, connectorOf, journeyCampaignChoices, endReasonWords, enrollWords, errorsFromBody, fromFormValue,
+  insertNode, missingRequired, nodeExits, personKeysFor, removeNode, runStatusWords, runSubjectWords, setExit, setNodeConfig, setStart,
   stepLock, stepStatusWords, stepSummary, tagToOffer, timeWords, toFormValue, toGraph, valueWords, visibleFields, WEEKDAYS,
   defaultConfig,
   type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
@@ -163,12 +163,6 @@ function openExitPoint(n: Pt, dir: FlowDirection, at: number): Pt {
   return dir === "TB"
     ? { x: n.x + NODE_W * at, y: n.y + NODE_H + RANK_GAP / 2 }
     : { x: n.x + NODE_W + RANK_GAP / 2, y: n.y + NODE_H * at };
-}
-
-function personWords(r: FlowRun): string {
-  if (r.person_name) return r.person_name;
-  const id = contactIdOf(r.person_key);
-  return id != null ? `Contact ${id}` : r.person_key;
 }
 
 function dateWords(iso: string | null): string {
@@ -1338,7 +1332,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
       {runs?.map((r) => (
         <div key={r.flow_run_id} className="rounded border border-slate-200 p-2" data-flow-run={r.flow_run_id}>
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm font-semibold text-slate-900">{personWords(r)}</span>
+            <span className="truncate text-sm font-semibold text-slate-900">{runSubjectWords(r) || "Your business"}</span>
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? TONE.bad.pill : r.status === "done" ? TONE.ok.pill : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>
           </div>
           <div className="text-[11px] text-slate-500">Entered {dateWords(r.entered_at)}{r.ended_at ? `, ended ${dateWords(r.ended_at)}` : ""}</div>

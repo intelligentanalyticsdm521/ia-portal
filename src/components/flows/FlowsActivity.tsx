@@ -24,7 +24,7 @@ import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { runDecisionWords } from "../../lib/flowsApi";
 import {
-  catalogIndex, contactIdOf, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, stepStatusWords, valueWords,
+  catalogIndex, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, runSubjectWords, stepStatusWords, valueWords,
   type CatalogStep, type FlowNeedsYouItem, type FlowRef, type FlowRun,
 } from "../../lib/flowDefinition";
 import { FlowBuilderModal } from "./FlowBuilderModal";
@@ -131,7 +131,7 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
           </div>
         ) : (
           <div key={`d${it.run_id}`} className="rounded-xl bg-white p-3 ring-1 ring-slate-200" data-flow-needs="draft">
-            <div className="text-sm font-semibold text-slate-900">{it.person} is waiting on {it.step}</div>
+            <div className="text-sm font-semibold text-slate-900">{it.person || it.flow.name} is waiting on {it.step}</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name}{it.since ? ` · since ${when(it.since)}` : ""}</div>
             <p className="mt-1 text-xs text-slate-700">{it.sentence || (it.decision ? "The agent's work is waiting for your answer." : "The draft is waiting for your answer. Approve or change it in your agents' list below; the workflow moves on when you do.")}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -187,14 +187,16 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => {
             const last = r.steps.length ? r.steps[r.steps.length - 1] : null;
-            const person = r.person_name || (contactIdOf(r.person_key) != null ? `Contact ${contactIdOf(r.person_key)}` : r.person_key);
+            // A business-level run names the business when the list gives it, else only the workflow.
+            const person = runSubjectWords(r);
             const reason = endReasonWords(r.end_reason);
             return (
               <li key={r.flow_run_id} className="py-2 text-xs" data-flow-history-run={r.flow_run_id}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <button type="button" onClick={() => setOpenId(r.flow.flow_id)} className="min-w-0 text-left">
-                    <span className="font-semibold text-slate-900">{person}</span>
-                    <span className="text-slate-500"> in {r.flow.name}</span>
+                    {person
+                      ? <><span className="font-semibold text-slate-900">{person}</span><span className="text-slate-500"> in {r.flow.name}</span></>
+                      : <span className="font-semibold text-slate-900">{r.flow.name}</span>}
                   </button>
                   <span className="flex items-center gap-2 text-[11px] text-slate-500">
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${r.status === "failed" ? TONE.bad.pill : r.status === "done" ? TONE.ok.pill : "bg-slate-100 text-slate-700"}`}>{runStatusWords(r.status)}</span>

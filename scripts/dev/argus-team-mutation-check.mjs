@@ -30,6 +30,7 @@ const BRIEF = "test/business-profile-form.test.mjs";
 const HOLDS = "test/agent-holds.test.mjs";
 const PHASEB = "test/agents-phaseB-portal.test.mjs";
 const MINORS = "test/agents-phaseB-minors-portal.test.mjs";
+const ROUND5 = "test/agents-phaseB-fixround5-portal.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -357,6 +358,11 @@ const MUTATIONS = [
     find: "return `${words}, ${BUILDER_START_WINS}.`;", to: "return words;", test: MINORS },
   { id: "P29", what: "a door save OLIVER changed (more than three reminder days) says only Saved", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "if (said) { setNotice(`${done} ${said}`); return; }", to: "", test: MINORS },
+  // Phase B fix round 5 (16 Oct 2026): no raw person key on History.
+  { id: "P30", what: "a business-level run shows its raw business: key on History", file: "src/lib/flowDefinition.ts",
+    find: "if (/^business:/i.test(key)) return run.business_name || null;", to: "if (/^business:/i.test(key)) return run.business_name || key;", test: ROUND5 },
+  { id: "P31", what: "History prints the raw person key again", file: "src/components/flows/FlowsActivity.tsx",
+    find: "const person = runSubjectWords(r);", to: "const person = r.person_name || r.person_key;", test: ROUND5 },
 ];
 
 function runTest(file) {
@@ -367,7 +373,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -404,7 +410,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

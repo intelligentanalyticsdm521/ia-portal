@@ -1228,6 +1228,8 @@ export interface FlowRun {
   flow_run_id: string;
   person_key: string;
   person_name: string | null;
+  /** The business's name on a business-level run (person_key "business:<id>"), when the list API gives it. */
+  business_name?: string | null;
   status: string;
   current_node_id: string | null;
   entered_at: string | null;
@@ -1258,6 +1260,7 @@ export function normalizeRuns(body: unknown): FlowRun[] {
       flow_run_id: String(o.flow_run_id || o.id || ""),
       person_key: String(o.person_key || ""),
       person_name: o.person_name ? String(o.person_name) : o.name ? String(o.name) : null,
+      business_name: o.business_name ? String(o.business_name) : null,
       status: String(o.status || ""),
       current_node_id: o.current_node_id ? String(o.current_node_id) : null,
       entered_at: o.entered_at ? String(o.entered_at) : null,
@@ -1313,6 +1316,22 @@ export function endReasonWords(r: string | null): string | null {
 export function contactIdOf(personKey: string): number | null {
   const m = /^contact:(\d+)$/.exec(String(personKey || ""));
   return m ? Number(m[1]) : null;
+}
+
+/**
+ * Who a run is for, in words, or null when the line should name only the
+ * workflow (agents phase B fix round 5): a person's name, "Contact 12", or for
+ * a business-level run (person_key "business:<id>", a role's weekly run) the
+ * business's name when the list API gives it. A raw "business:" key never
+ * reaches the screen.
+ */
+export function runSubjectWords(run: Pick<FlowRun, "person_key" | "person_name" | "business_name">): string | null {
+  if (run.person_name) return run.person_name;
+  const key = String(run.person_key || "");
+  const contact = contactIdOf(key);
+  if (contact != null) return `Contact ${contact}`;
+  if (/^business:/i.test(key)) return run.business_name || null;
+  return key || null;
 }
 
 /** Contact ids -> the person keys the enroll route takes, deduplicated. */
@@ -1406,7 +1425,7 @@ export interface FlowRef { flow_id: string; name: string; tags: string[] }
 /** One thing waiting for the owner, from any flow. `decision` marks a run held at an agent's decision step (Approve / Skip on the card). */
 export type FlowNeedsYouItem =
   | { kind: "approval"; flow: FlowRef; approval_id: string; send_day: string; held_runs: number }
-  | { kind: "draft"; flow: FlowRef; run_id: string; person: string; step: string; sentence: string | null; since: string | null; decision?: true };
+  | { kind: "draft"; flow: FlowRef; run_id: string; person: string | null; step: string; sentence: string | null; since: string | null; decision?: true };
 
 /** The engine's own decision step of an agent's role flow (platform-api lib/flows/roleFlows.js DECISION_STEP). */
 export const ROLE_DECISION_STEP = "argus.role_decision";
@@ -1448,7 +1467,7 @@ export function flowNeedsYou(
       if (!key || !key.startsWith("argus.")) continue;
       out.push({
         kind: "draft", flow: f.flow, run_id: r.flow_run_id,
-        person: r.person_name || (contactIdOf(r.person_key) != null ? `Contact ${contactIdOf(r.person_key)}` : r.person_key),
+        person: runSubjectWords(r),
         step: stepName(key), sentence: last?.sentence || null, since: last?.started_at || r.entered_at,
         ...(heldAtDecision(r) ? { decision: true as const } : {}),
       });
