@@ -142,7 +142,9 @@ test("a suggestion is shown with the rule NAMED, and the page never saves it by 
   // (a fifth argument, the progress counter, may follow the category)
   assert.match(inbox, /sendBulk\(post, action, targets\.map\(\(r\) => r\.transaction_id\), bulkCoa[,)]/);
   assert.doesNotMatch(inbox, /sendBulk\([^)]*suggestion/);
-  assert.match(inbox, /Nothing is saved until you press Categorize/);
+  // 19 Oct 2026: the hover sentence lives in inboxBulk.ts (suggestionTitle), a Personal suggestion waits for Approve instead.
+  assert.match(inbox, /title=\{suggestionTitle\(r\.suggestion\)\}/);
+  assert.match(read("pages/stella/inboxBulk.ts"), /Nothing is saved until you press Categorize/);
 });
 
 /* ── Item 5 — deposit grouping ───────────────────────────────────────────── */
