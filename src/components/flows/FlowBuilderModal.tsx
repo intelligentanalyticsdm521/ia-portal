@@ -1479,7 +1479,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
           <ol className="mt-1 space-y-0.5">
             {r.steps.map((s, i) => (
               <li key={i} className="text-[11px] text-slate-700">
-                <span className="font-semibold">{stepName(s)}</span>: {stepStatusWords(s.status)}{s.outcome ? ` (${valueWords(s.outcome)})` : ""}{s.attempt > 1 ? `, try ${s.attempt}` : ""}
+                <span className="font-semibold">{stepName(s)}</span>: {stepStatusWords(s.status)}{s.outcome ? ` (${(s.status === "ok" && exitWords(def?.nodes.find(function atNode(x) { return x.id === s.node_id; }), s.outcome)) || valueWords(s.outcome)})` : ""}{s.attempt > 1 ? `, try ${s.attempt}` : ""}
                 {s.sentence && <span className="block text-slate-500">{s.sentence}</span>}
                 {s.outputs && <RunStepOutputs step={s} def={def} index={index} />}
               </li>
