@@ -272,7 +272,7 @@ describe("loadStellaSetup — one list of reads for both pages", () => {
     // 2 Oct 2026 review: it ticked from this browser's localStorage only.
     const R = STELLA_SETUP_READS;
     const recorded = await loadStellaSetup(fakeApi({ [R.packExports]: [{ audit_log_id: "a1", action: "export" }] }).api, null, "biz-1");
-    assert.equal(recorded.steps[5].key, "accountant_pack");
+    assert.equal(recorded.steps[5].key, "accountant_access");
     assert.equal(recorded.steps[5].done, true);
     const none = await loadStellaSetup(fakeApi({ [R.packExports]: [] }).api, null, "biz-1");
     assert.equal(none.steps[5].done, false);
@@ -455,7 +455,8 @@ describe("an accountant sees only what their own nav holds (2 Oct 2026 review)",
 
   test("an accountant's Dashboard: no bank setup steps, no Unit Economics, Settings → Period Close", () => {
     const steps = setupStepsFor(stellaSetupSteps(NOTHING_DONE), ACCOUNTANT_KEYS);
-    assert.deepEqual(steps.map((s) => s.key), ["coa", "sales_tax", "first_statement", "accountant_pack"]);
+    // 19 Oct 2026: step 6 became "Give your accountant access" (Settings -> Team Access, an owner page), so the accountant does not see it.
+    assert.deepEqual(steps.map((s) => s.key), ["coa", "sales_tax", "first_statement"]);
     // Not-switched-on keys route step 1 to Accounting, which they DO have — it still goes (owner's act).
     const offSteps = setupStepsFor(stellaSetupSteps({ ...NOTHING_DONE, plaidStatus: { configured: false, itemCount: 0 } }), ACCOUNTANT_KEYS);
     assert.ok(!offSteps.some((s) => s.key === "bank"));
@@ -470,7 +471,7 @@ describe("an accountant sees only what their own nav holds (2 Oct 2026 review)",
     assert.ok(!html.includes('href="/app/services/stella_settings_bank"'), "no link to the bank page anywhere");
     assert.ok(!html.includes('href="/app/services/stella_ue_margins"'), "no Unit Economics shortcut");
     assert.doesNotMatch(html, /Connect your bank and card|Mark your personal card/);
-    assert.match(html, /0 of 4 done/);
+    assert.match(html, /0 of 3 done/);
     assert.ok(html.includes('href="/app/services/stella_settings_period_close"'));
   });
 

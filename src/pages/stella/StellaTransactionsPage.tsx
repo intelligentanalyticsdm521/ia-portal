@@ -29,6 +29,8 @@ import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } fro
 import type { CoaAccount } from "./RecordTransactionModal";
 import { TransactionDetailModal } from "./TransactionDetailModal";
 import { RecurringTab } from "./RecurringTab";
+import { TimeRangeSelector, type TimeRange } from "../../components/oliver/ui/TimeRangeSelector";
+import { moneyWindow, rangeFooter, rangeFromSearch, rangeParams, rangeSearchParams } from "./stellaRange";
 // STELLA pack 2, item 5 — several payments, one bank line. The panel shows
 // itself only when there IS money waiting to be banked.
 import { DepositGroupingPanel } from "./DepositGroupingPanel";
@@ -161,21 +163,36 @@ export function StellaTransactionsPage() {
   // together; the overview soft-fails (the money bar simply hides) rather than
   // poisoning the page. Recurring loads its own data inside RecurringTab —
   // it is a whole surface now, not one extra list.
+  // The date range (stellaRange.ts): this month to start, the same presets as
+  // OLIVER and ARION, kept in the address (?range= or ?from=&to=) like the
+  // other filters. The list and the money tiles both follow it.
+  const [range, setRangeState] = useState<TimeRange>(() => rangeFromSearch(location.search));
+  const setRange = useCallback((r: TimeRange) => {
+    setRangeState(r);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("range"); url.searchParams.delete("from"); url.searchParams.delete("to");
+    for (const [k, v] of Object.entries(rangeSearchParams(r))) url.searchParams.set(k, v);
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
+
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const month = new Date().toISOString().slice(0, 7);
       const qs = new URLSearchParams();
       if (reimbOnly) qs.set("reimbursable", "open");
       if (personalOnly) qs.set("status", "personal");
       if (coaFilter) qs.set("coa_account_id", coaFilter);
       if (jobFilter) qs.set("job_id", jobFilter);
+      const days = rangeParams(range);
+      if (days.from) qs.set("from", days.from);
+      if (days.to) qs.set("to", days.to);
       const query = qs.toString();
+      const win = moneyWindow(range);
       const [txns, accounts, ovw] = await Promise.all([
         get<StellaTransaction[]>(`/ledger/transactions${query ? `?${query}` : ""}`),
         get<CoaAccount[]>("/ledger/coa").catch(() => [] as CoaAccount[]),
-        get<OverviewMoney>(`/ledger/overview?month=${month}`).catch(() => null),
+        get<OverviewMoney>(`/ledger/overview?from=${win.from}&to=${win.to}`).catch(() => null),
       ]);
       setRows(txns || []);
       setCoa(accounts || []);
@@ -185,7 +202,7 @@ export function StellaTransactionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [get, reimbOnly, personalOnly, coaFilter, jobFilter]);
+  }, [get, reimbOnly, personalOnly, coaFilter, jobFilter, range]);
 
   useEffect(() => {
     if (ready) reload();
@@ -383,7 +400,7 @@ export function StellaTransactionsPage() {
         <div style={{ fontSize: 20, fontWeight: 700, color: color || "#0B1C24", marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
           {fmtMoney(value)}
         </div>
-        <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 2 }}>this month · click to filter</div>
+        <div style={{ fontSize: 10, color: "#94A3B8", marginTop: 2 }}>{rangeFooter(range)}</div>
       </button>
     );
   };
@@ -407,7 +424,13 @@ export function StellaTransactionsPage() {
         </div>
       )}
 
-      {/* Money bar — this month's totals, click to filter */}
+      {/* The range the list and the tiles cover (stellaRange.ts). */}
+      <div data-tour="stella-txn-range" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>Showing</span>
+        <TimeRangeSelector value={range} onChange={setRange} />
+      </div>
+
+      {/* Money bar — the range's totals, click to filter by direction */}
       {money && (
         <div data-tour="stella-money-bar" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 14 }}>
           {moneyTile("Money in", toNum(money.income), "income", "#047857")}

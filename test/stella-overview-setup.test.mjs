@@ -35,9 +35,10 @@ import { MemoryRouter } from "react-router-dom";
 
 import {
   STELLA_SETUP_ROUTES, COA_ADDED_LATER_MS,
-  bankStep, personalCardStep, coaStep, coaMadeOwn, salesTaxStep, firstStatementStep, accountantPackStep,
+  bankStep, personalCardStep, coaStep, coaMadeOwn, coaConfirmedWords, salesTaxStep, firstStatementStep, accountantAccessStep,
   stellaSetupSteps, allStepsDone, packKey, markPackDownloaded, packDownloaded,
 } from "../src/pages/stella/stellaSetupSteps.ts";
+import { coaConfirmedAtOf, accountantCountOf } from "../src/pages/stella/stellaSetupLoad.ts";
 import { StellaOverviewView } from "../src/pages/stella/StellaOverviewView.tsx";
 import { StellaFinishSetup } from "../src/pages/stella/StellaDashboardView.tsx";
 
@@ -178,6 +179,27 @@ describe("step 3 — Confirm your chart of accounts", () => {
     assert.equal(coaMadeOwn(null), false);
     assert.match(coaStep([]).detail, /one click/);
   });
+
+  test("19 Oct 2026: the owner's 'This list is right' ticks the step on a chart exactly as first set up", () => {
+    // Brandon: "the STELLA Dashboard says I need to review it and I have but
+    // there is no save or approve so I can't check that off".
+    const s = coaStep(seeded, "2026-10-19T14:02:11.000Z");
+    assert.equal(s.done, true);
+    assert.match(s.detail, /^Confirmed — the list is right as it stands/);
+    assert.equal(coaStep(seeded, null).done, false);
+    assert.equal(coaStep(seeded, "not a date").done, false);
+    assert.match(coaStep(seeded, null).detail, /press This list is right/, "the reminder names the button");
+    // The chip's words on the Chart of Accounts page.
+    assert.equal(coaConfirmedWords("2026-10-19T14:02:11.000Z"), "Confirmed Oct 19, 2026");
+    assert.equal(coaConfirmedWords(null), null);
+    assert.equal(coaConfirmedWords("nope"), null);
+    // The loader reads the newest audit row: the recorded confirmed_at, else the row's time.
+    assert.equal(coaConfirmedAtOf([{ created_at: "2026-10-19T14:02:12.000Z", changed: { confirmed_at: "2026-10-19T14:02:11.000Z" } }]), "2026-10-19T14:02:11.000Z");
+    assert.equal(coaConfirmedAtOf([{ created_at: "2026-10-19T14:02:12.000Z", changed: null }]), "2026-10-19T14:02:12.000Z");
+    assert.equal(coaConfirmedAtOf([]), null);
+    assert.equal(coaConfirmedAtOf(null), null);
+    assert.equal(stellaSetupSteps({ ...NOTHING_DONE, coaConfirmedAt: "2026-10-19T14:02:11.000Z" })[2].done, true);
+  });
 });
 
 /* ── Step 4 — Set your sales-tax rate ────────────────────────────────────── */
@@ -214,14 +236,45 @@ describe("step 5 — Review your first statement", () => {
   });
 });
 
-/* ── Step 6 — Accountant pack ────────────────────────────────────────────── */
+/* ── Step 6 — Give your accountant access ────────────────────────────────── */
 
-describe("step 6 — Accountant pack", () => {
-  test("done once downloaded; links to Reports → Accountant pack", () => {
-    assert.equal(accountantPackStep(true).done, true);
-    assert.equal(accountantPackStep(false).done, false);
-    assert.equal(accountantPackStep(false).route, "/app/services/stella_ledger_reports?open=accountant_pack");
-    assert.equal(accountantPackStep(false).linkLabel, "Reports → Accountant pack");
+describe("step 6 — Give your accountant access (until 19 Oct 2026: Accountant pack)", () => {
+  // Brandon, 19 Oct 2026: "The accountant stuff I should just be able to add
+  // my accountant, right and then they can go in and pull the necessary data
+  // and only see what they need". The step now points at Team Access and the
+  // Accountant role; a pack download still counts.
+  test("not done with no accountant and no pack: points at Settings → Team Access and says what the role sees", () => {
+    const s = accountantAccessStep(0, false);
+    assert.equal(s.key, "accountant_access");
+    assert.equal(s.label, "Give your accountant access");
+    assert.equal(s.done, false);
+    assert.equal(s.route, "/app/services/oliver_team_access");
+    assert.equal(s.linkLabel, "Settings → Team Access");
+    assert.match(s.detail, /Accountant role/);
+    assert.match(s.detail, /not your bank links or settings/);
+    assert.equal(accountantAccessStep(null, false).done, false, "an unreadable list is a reminder, never a tick");
+  });
+
+  test("done once someone holds the Accountant role; the sentence counts them", () => {
+    const one = accountantAccessStep(1, false);
+    assert.equal(one.done, true);
+    assert.match(one.detail, /^Your accountant has the Accountant role/);
+    assert.equal(one.route, "/app/services/oliver_team_access");
+    assert.match(accountantAccessStep(2, false).detail, /^2 accountants have the Accountant role/);
+    // The count comes from GET /tenant-users, Accountant rows only; a 403 reads as unknown.
+    assert.equal(accountantCountOf({ users: [{ role: "admin" }, { role: "accountant" }, { role: "Accountant" }] }), 2);
+    assert.equal(accountantCountOf({ users: [] }), 0);
+    assert.equal(accountantCountOf(null), null);
+    assert.equal(accountantCountOf({}), null);
+  });
+
+  test("a pack download alone still ticks it, and that sentence points at the pack", () => {
+    const s = accountantAccessStep(0, true);
+    assert.equal(s.done, true);
+    assert.match(s.detail, /^Pack downloaded/);
+    assert.equal(s.route, "/app/services/stella_ledger_reports?open=accountant_pack");
+    assert.equal(s.linkLabel, "Reports → Accountant pack");
+    assert.equal(accountantAccessStep(1, true).route, "/app/services/oliver_team_access", "with an accountant on file the link is Team Access");
   });
 
   test("a download from this browser is also remembered per business (the API record is the main signal)", () => {
@@ -249,11 +302,12 @@ test("six steps, in order, each with a title, one sentence, a route and the word
     "Confirm your chart of accounts",
     "Set your sales-tax rate",
     "Review your first statement",
-    "Accountant pack",
+    "Give your accountant access",
   ]);
   for (const s of steps) {
     assert.ok(s.detail && /[.]$/.test(s.detail), `${s.key}: one sentence ending in a full stop`);
-    assert.match(s.route, /^\/app\/services\/stella_/);
+    // Five STELLA pages and OLIVER's Team Access, which serves both products.
+    assert.match(s.route, s.key === "accountant_access" ? /^\/app\/services\/oliver_team_access$/ : /^\/app\/services\/stella_/);
     assert.ok(s.linkLabel);
     assert.doesNotMatch(`${s.label} ${s.detail}`, /tenant/i);
   }
@@ -312,12 +366,12 @@ describe("StellaFinishSetup — the card", () => {
     assert.match(html, />Finish setting up</);
     assert.match(html, /0 of 6 done/);
     for (const label of ["Connect your bank and card", "Mark your personal card", "Confirm your chart of accounts",
-      "Set your sales-tax rate", "Review your first statement", "Accountant pack"]) {
+      "Set your sales-tax rate", "Review your first statement", "Give your accountant access"]) {
       assert.ok(html.includes(label), label);
     }
     assert.ok(html.includes('href="/app/services/stella_ledger_accounting?tab=reconcile"'), "statement import when keys are off");
     assert.ok(html.includes('href="/app/services/stella_settings_bank"'));
-    assert.ok(html.includes('href="/app/services/stella_ledger_reports?open=accountant_pack"'));
+    assert.ok(html.includes('href="/app/services/oliver_team_access"'), "step 6 links to Team Access");
     assert.equal((html.match(/aria-label="Done"/g) || []).length, 0);
   });
 
@@ -359,9 +413,20 @@ describe("one checklist drawing, and the links land where they say", () => {
     const loader = read("pages/stella/stellaSetupLoad.ts");
     for (const p of ["/ledger/plaid/status", "/ledger/plaid/items", "/ledger/coa", "/ledger/tax-rates",
       "/ledger/transactions?status=categorized&limit=1", "/ledger/transactions?status=reconciled&limit=1",
-      "/ledger/audit-log?entity_table=stella.accountant_pack&action=export&limit=1"]) {
+      "/ledger/audit-log?entity_table=stella.accountant_pack&action=export&limit=1",
+      "/ledger/audit-log?entity_table=stella.coa_chart&action=update&limit=1", "/tenant-users"]) {
       assert.ok(loader.includes(`"${p}"`), p);
     }
+    assert.match(loader, /coaConfirmedAt: coaConfirmedAtOf\(confirmRows\)/);
+    assert.match(loader, /accountantCount: accountantCountOf\(members\)/);
+    // The members list is an enveloped answer: `get` unwraps it (getFull left the count null, dev click 19 Oct 2026).
+    assert.match(loader, /safeRead\(api\.get<TenantUsers>\(R\.tenantUsers\)\)/);
+    // The Chart of Accounts page writes the confirmation and shows the same row back.
+    const coa = read("pages/stella/StellaCoaPage.tsx");
+    assert.match(coa, /post<\{ confirmed_at\?: string \}>\("\/ledger\/coa\/confirm", \{\}\)/);
+    assert.match(coa, /get<AuditRow\[\]>\(STELLA_SETUP_READS\.coaConfirm\)/);
+    assert.match(coa, /data-tour="stella-coa-confirm"/);
+    assert.match(coa, /\{confirming \? "Recording…" : confirmedAt \? "Confirm again" : "This list is right"\}/);
     assert.match(loader, /accountantPackDownloaded: packRecorded \|\| packDownloaded\(storage, businessId\)/);
     const dash = read("pages/stella/StellaDashboardPage.tsx");
     assert.match(dash, /loadStellaSetup\(\{ get, getFull \}, browserStorage\(\), businessId\)/);

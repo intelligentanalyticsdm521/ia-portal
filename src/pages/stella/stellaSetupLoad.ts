@@ -10,8 +10,12 @@
 //   GET /ledger/plaid/status + /items  step 1, step 2 (a connection that needs
 //                                      attention keeps step 1 open)
 //   GET /ledger/coa                    step 3
+//   GET /ledger/audit-log?entity_table=stella.coa_chart&action=update&limit=1
+//                                      step 3 ("This list is right", 19 Oct 2026)
 //   GET /ledger/tax-rates              step 4
 //   GET /ledger/transactions?status=categorized|reconciled&limit=1   step 5
+//   GET /tenant-users                  step 6 (anyone with the Accountant role;
+//                                      admins only — a 403 reads as unknown)
 //   GET /ledger/audit-log?entity_table=stella.accountant_pack&action=export&limit=1
 //     + localStorage (a download from this browser before the API kept a
 //       record)                                                      step 6
@@ -47,6 +51,12 @@ export const STELLA_SETUP_READS = {
   reconciled: "/ledger/transactions?status=reconciled&limit=1",
   // oliver-api routes/stellaAccountantExport.js records each real download.
   packExports: "/ledger/audit-log?entity_table=stella.accountant_pack&action=export&limit=1",
+  // oliver-api routes/stellaLedger.js POST /ledger/coa/confirm records "This
+  // list is right" (the chart as one entity; "update" because the audit
+  // table's CHECK constraint has no "confirm").
+  coaConfirm: "/ledger/audit-log?entity_table=stella.coa_chart&action=update&limit=1",
+  // oliver-api routes/tenantUsers.js — { data: { users: [{ role: 'admin' | 'accountant' }] } }, admins only.
+  tenantUsers: "/tenant-users",
 } as const;
 
 /** GET /ledger/plaid/items row, as far as the setup steps read it. */
@@ -80,13 +90,38 @@ function pagedTotal(r: Paged | null): number | null {
   return r ? Number(r.pagination?.total || 0) : null;
 }
 
+/** GET /ledger/audit-log row, as far as the confirm read needs it. */
+export interface AuditRow {
+  created_at?: string | null;
+  changed?: { confirmed_at?: string | null } | null;
+}
+
+/** When the chart was last confirmed: the newest audit row's time; null when none, or unreadable. */
+export function coaConfirmedAtOf(rows: AuditRow[] | null | undefined): string | null {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  const row = rows[0];
+  const at = row?.changed?.confirmed_at || row?.created_at || null;
+  return at ? String(at) : null;
+}
+
+/** GET /tenant-users envelope, as far as step 6 reads it. */
+export interface TenantUsers {
+  users?: Array<{ role?: string | null }> | null;
+}
+
+/** How many people hold the Accountant role; null when the list could not be read (a non-admin's 403). */
+export function accountantCountOf(r: TenantUsers | null | undefined): number | null {
+  if (!r || !Array.isArray(r.users)) return null;
+  return r.users.filter((u) => String(u?.role || "").toLowerCase() === "accountant").length;
+}
+
 export async function loadStellaSetup(
   api: StellaReader,
   storage: PackStorage | null | undefined,
   businessId: string | null | undefined,
 ): Promise<StellaSetupData> {
   const R = STELLA_SETUP_READS;
-  const [ps, pi, coa, rates, categorized, reconciled, packRows] = await Promise.all([
+  const [ps, pi, coa, rates, categorized, reconciled, packRows, confirmRows, members] = await Promise.all([
     safeRead(api.get<PlaidStatusInput>(R.plaidStatus)),
     safeRead(api.get<PlaidItemRow[]>(R.plaidItems)),
     safeRead(api.get<CoaAccountInput[]>(R.coa)),
@@ -94,6 +129,10 @@ export async function loadStellaSetup(
     safeRead(api.getFull<Paged>(R.categorized)),
     safeRead(api.getFull<Paged>(R.reconciled)),
     safeRead(api.get<unknown[]>(R.packExports)),
+    safeRead(api.get<AuditRow[]>(R.coaConfirm)),
+    // { data: { users } } — `get` unwraps the envelope (dev click 19 Oct 2026:
+    // read with getFull, the count was null and step 6 never ticked).
+    safeRead(api.get<TenantUsers>(R.tenantUsers)),
   ]);
   const plaidItems = Array.isArray(pi) ? pi : null;
   const plaidStatus = ps ? { configured: !!ps.configured, itemCount: Number(ps.itemCount || 0) } : null;
@@ -106,8 +145,10 @@ export async function loadStellaSetup(
       plaidStatus,
       plaidItems,
       coa: Array.isArray(coa) ? coa : null,
+      coaConfirmedAt: coaConfirmedAtOf(confirmRows),
       taxRates: Array.isArray(rates) ? rates : null,
       bookedCount,
+      accountantCount: accountantCountOf(members),
       accountantPackDownloaded: packRecorded || packDownloaded(storage, businessId),
     }),
     plaidStatus,

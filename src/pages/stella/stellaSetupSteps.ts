@@ -16,20 +16,35 @@
 //                                  broken feed still read "Connected — new
 //                                  transactions come in on their own")
 //   2 Mark your personal card      GET /ledger/plaid/items  any is_personal_card
-//   3 Confirm your chart of accounts  GET /ledger/coa — an account edited
+//   3 Confirm your chart of accounts  the owner's "This list is right" on
+//                                  Ledger → Chart of Accounts (POST
+//                                  /ledger/coa/confirm, read back from GET
+//                                  /ledger/audit-log entity_table
+//                                  stella.coa_chart action update —
+//                                  Brandon, 19 Oct 2026: "there is no save or
+//                                  approve so I can't check that off"), or
+//                                  GET /ledger/coa — an account edited
 //                                  (updated_at is only ever set by a saved edit)
 //                                  or added after the chart was first set up
 //   4 Set your sales-tax rate      GET /ledger/tax-rates   any active rate
 //   5 Review your first statement  GET /ledger/transactions — any booked row
 //                                  (status categorized or reconciled)
-//   6 Accountant pack              a download recorded by the API (GET
+//   6 Give your accountant access  GET /tenant-users — anyone with the
+//                                  Accountant role (Settings → Team Access;
+//                                  they see the books and reports, not the
+//                                  bank links or settings), or an accountant
+//                                  pack download recorded by the API (GET
 //                                  /ledger/audit-log, entity_table
 //                                  stella.accountant_pack, action export —
 //                                  2 Oct 2026 review: it was this browser's
 //                                  localStorage only, so a second browser
 //                                  showed it undone), or one remembered on
 //                                  this browser from before the API kept a
-//                                  record (markPackDownloaded)
+//                                  record (markPackDownloaded). Until 19 Oct
+//                                  2026 the step was "Accountant pack" alone;
+//                                  Brandon: "I'm not really sure what I'm
+//                                  supposed to do here … I should just be able
+//                                  to add my accountant, right?"
 //
 // An input that could not be read arrives as null and its step stays not-done
 // with its ordinary sentence: a reminder, never a false tick.
@@ -63,11 +78,15 @@ export interface StellaSetupInputs {
   taxRates: TaxRateInput[] | null;
   /** How many transactions are booked (categorized + reconciled); null = unknown. */
   bookedCount: number | null;
+  /** When the owner pressed "This list is right" on the chart (the newest audit row); null = never, or unreadable. */
+  coaConfirmedAt?: string | null;
+  /** How many people hold the Accountant role (GET /tenant-users); null = unreadable (a non-admin cannot list them). */
+  accountantCount?: number | null;
   accountantPackDownloaded: boolean;
 }
 
 export interface StellaSetupStep {
-  key: "bank" | "personal_card" | "coa" | "sales_tax" | "first_statement" | "accountant_pack";
+  key: "bank" | "personal_card" | "coa" | "sales_tax" | "first_statement" | "accountant_access";
   label: string;
   /** One plain sentence. */
   detail: string;
@@ -84,6 +103,9 @@ export const STELLA_SETUP_ROUTES = {
   salesTax: "/app/services/stella_settings_sales_tax",
   inbox: "/app/services/stella_ledger_inbox",
   accountantPack: "/app/services/stella_ledger_reports?open=accountant_pack",
+  // OLIVER's Team Access page is where the Accountant role is given; one
+  // page serves OLIVER and STELLA (oliver-api lib/accountantRole.js).
+  teamAccess: "/app/services/oliver_team_access",
 } as const;
 
 /** An account created this long after the first one was added later, by someone — not by the first setup. */
@@ -167,17 +189,27 @@ export function coaMadeOwn(coa: CoaAccountInput[] | null): boolean {
   return times.some((t) => t - first > COA_ADDED_LATER_MS);
 }
 
-export function coaStep(coa: CoaAccountInput[] | null): StellaSetupStep {
-  const done = coaMadeOwn(coa);
+/** "Confirmed 19 Oct 2026" — the chip on the Chart of Accounts page, from the audit row's time. */
+export function coaConfirmedWords(confirmedAt: string | null | undefined): string | null {
+  const t = Date.parse(String(confirmedAt ?? ""));
+  if (!Number.isFinite(t)) return null;
+  return `Confirmed ${new Date(t).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+export function coaStep(coa: CoaAccountInput[] | null, confirmedAt: string | null | undefined = null): StellaSetupStep {
+  const confirmed = Number.isFinite(Date.parse(String(confirmedAt ?? "")));
+  const done = confirmed || coaMadeOwn(coa);
   const empty = Array.isArray(coa) && coa.length === 0;
   return {
     key: "coa",
     label: "Confirm your chart of accounts",
-    detail: done
-      ? "You've made the list your own."
-      : empty
-        ? "Set up the categories your money is sorted into — the standard set for a service business is one click."
-        : "Look over the categories your money is sorted into, and rename, add or hide any that don't fit.",
+    detail: confirmed
+      ? "Confirmed — the list is right as it stands; rename, add or hide accounts any time."
+      : done
+        ? "You've made the list your own."
+        : empty
+          ? "Set up the categories your money is sorted into — the standard set for a service business is one click."
+          : "Look over the categories your money is sorted into, then press This list is right (or rename, add or hide any that don't fit).",
     done,
     route: STELLA_SETUP_ROUTES.coa,
     linkLabel: "Ledger → Chart of Accounts",
@@ -213,16 +245,27 @@ export function firstStatementStep(bookedCount: number | null): StellaSetupStep 
   };
 }
 
-export function accountantPackStep(downloaded: boolean): StellaSetupStep {
+/**
+ * Step 6. The accountant is given the Accountant role (they sign in and pull
+ * what they need: the books, the reports, the pack; never the bank links or
+ * settings). A pack download also counts — an accountant who only takes a
+ * yearly file has been served.
+ */
+export function accountantAccessStep(accountantCount: number | null | undefined, packDownloaded: boolean): StellaSetupStep {
+  const n = Number(accountantCount || 0);
+  const invited = n > 0;
+  const done = invited || !!packDownloaded;
   return {
-    key: "accountant_pack",
-    label: "Accountant pack",
-    detail: downloaded
-      ? "Downloaded — make a fresh one whenever your accountant asks."
-      : "Download the general ledger, trial balance and transaction list for your accountant in one go.",
-    done: !!downloaded,
-    route: STELLA_SETUP_ROUTES.accountantPack,
-    linkLabel: "Reports → Accountant pack",
+    key: "accountant_access",
+    label: "Give your accountant access",
+    detail: invited
+      ? `${n === 1 ? "Your accountant has" : `${n} accountants have`} the Accountant role — they see the books and reports, not your bank links or settings.`
+      : packDownloaded
+        ? "Pack downloaded — or give your accountant the Accountant role under Team Access so they pull what they need themselves."
+        : "Add your accountant under Team Access with the Accountant role; they see the books and reports (and can download the accountant pack), not your bank links or settings.",
+    done,
+    route: invited || !packDownloaded ? STELLA_SETUP_ROUTES.teamAccess : STELLA_SETUP_ROUTES.accountantPack,
+    linkLabel: invited || !packDownloaded ? "Settings → Team Access" : "Reports → Accountant pack",
   };
 }
 
@@ -231,10 +274,10 @@ export function stellaSetupSteps(i: StellaSetupInputs): StellaSetupStep[] {
   return [
     bankStep(i.plaidStatus, i.plaidItems),
     personalCardStep(i.plaidItems),
-    coaStep(i.coa),
+    coaStep(i.coa, i.coaConfirmedAt ?? null),
     salesTaxStep(i.taxRates),
     firstStatementStep(i.bookedCount),
-    accountantPackStep(i.accountantPackDownloaded),
+    accountantAccessStep(i.accountantCount ?? null, i.accountantPackDownloaded),
   ];
 }
 

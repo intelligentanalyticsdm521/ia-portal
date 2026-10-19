@@ -27,6 +27,8 @@ import { useNavigate } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { Button, DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
+import { coaConfirmedWords } from "./stellaSetupSteps";
+import { STELLA_SETUP_READS, coaConfirmedAtOf, type AuditRow } from "./stellaSetupLoad";
 
 interface CoaAccount {
   coa_account_id: string;
@@ -86,19 +88,42 @@ export function StellaCoaPage() {
   const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; account: CoaAccount } | null>(null);
   const [flash, setFlash] = useState<{ msg: string; kind: "ok" | "err" } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // "This list is right" (Brandon, 19 Oct 2026: the Dashboard's setup step
+  // had no save or approve). The newest confirm row in the audit log is the
+  // chip; the button writes one (POST /ledger/coa/confirm) and the Dashboard
+  // reads the same row (stellaSetupLoad.ts).
+  const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await get<CoaAccount[]>("/ledger/coa");
+      const [data, confirms] = await Promise.all([
+        get<CoaAccount[]>("/ledger/coa"),
+        get<AuditRow[]>(STELLA_SETUP_READS.coaConfirm).catch(() => null),
+      ]);
       setRows(data || []);
+      setConfirmedAt(coaConfirmedAtOf(confirms));
     } catch (e) {
       setError(e);
     } finally {
       setLoading(false);
     }
   }, [get]);
+
+  async function confirmChart() {
+    setConfirming(true);
+    try {
+      const r = await post<{ confirmed_at?: string }>("/ledger/coa/confirm", {});
+      setConfirmedAt(r?.confirmed_at || new Date().toISOString());
+      flashMsg("Confirmed — the Dashboard's setup step is ticked.");
+    } catch (e) {
+      flashMsg(`Couldn't record it: ${(e as Error)?.message || "try again"}`, "err");
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   useEffect(() => {
     if (ready) reload();
@@ -282,6 +307,34 @@ export function StellaCoaPage() {
             onSearchChange={setSearch}
             searchPlaceholder="Search by account name or code…"
             rightSlot={
+              <>
+              {coaConfirmedWords(confirmedAt) ? (
+                <span
+                  data-tour="stella-coa-confirmed"
+                  title="Press This list is right again whenever you change it"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px",
+                    fontSize: 11, fontWeight: 600, borderRadius: 99, background: "#ECFDF5", color: "#047857",
+                    border: "1px solid #A7F3D0",
+                  }}
+                >
+                  ✓ {coaConfirmedWords(confirmedAt)}
+                </span>
+              ) : null}
+              <button
+                data-tour="stella-coa-confirm"
+                onClick={confirmChart}
+                disabled={confirming}
+                title="Record that you've looked the list over and it's right — this ticks the Dashboard's setup step"
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: 6,
+                  padding: "6px 12px", fontSize: 11, fontWeight: 600, borderRadius: 99,
+                  border: `1px solid ${STELLA_INDIGO}`, background: STELLA_INDIGO, color: "#fff",
+                  cursor: confirming ? "wait" : "pointer", opacity: confirming ? 0.7 : 1,
+                }}
+              >
+                {confirming ? "Recording…" : confirmedAt ? "Confirm again" : "This list is right"}
+              </button>
               <button
                 onClick={() => setShowInactive((v) => !v)}
                 title="Include deactivated accounts in the list"
@@ -307,6 +360,7 @@ export function StellaCoaPage() {
                   </span>
                 )}
               </button>
+              </>
             }
           />
           <div style={{ fontSize: 11, color: "#94A3B8", margin: "-6px 0 8px" }}>
