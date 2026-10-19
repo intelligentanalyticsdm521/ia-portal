@@ -38,11 +38,29 @@ describe("the words", () => {
   });
 
   test("exact to the cent", () => {
-    assert.deepEqual(selectionWords(600, 600), { text: "Selected $600.00 — matches this line.", exact: true });
-    assert.equal(selectionWords(600.004, 600).exact, true);
-    assert.deepEqual(selectionWords(500, 600), { text: "Selected $500.00 of $600.00 — $100.00 to go.", exact: false });
-    assert.deepEqual(selectionWords(650, 600), { text: "Selected $650.00 — $50.00 more than this line. Untick something.", exact: false });
-    assert.equal(selectionWords(600.01, 600).exact, false);
+    assert.deepEqual(selectionWords("reimbursement", 600, 600), { text: "Selected $600.00 — matches this line.", exact: true });
+    assert.equal(selectionWords("deposit", 600.004, 600).exact, true);
+    assert.equal(selectionWords("reimbursement", 600.01, 600).exact, false);
+  });
+
+  test("a processing fee kept out of a deposit is explained and allowed; a bigger gap is not", () => {
+    // Brandon, 19 Oct 2026: OLIVER shows $104.98 paid, the bank shows $100.91.
+    const fee = selectionWords("deposit", 104.98, 100.91);
+    assert.equal(fee.exact, true);
+    assert.equal(fee.text, "Selected $104.98 — $4.07 more than this deposit; the difference is booked as card processing fees.");
+    assert.equal(selectionWords("deposit", 200, 100.91).exact, false, "half the money is not a fee");
+    const short = selectionWords("deposit", 50, 100.91);
+    assert.equal(short.exact, false);
+    assert.match(short.text, /Pick the rest of the payments/);
+  });
+
+  test("the rest of a transfer is a draw to the owner; more than the transfer is refused", () => {
+    const draw = selectionWords("reimbursement", 300, 500);
+    assert.equal(draw.exact, true);
+    assert.equal(draw.text, "Selected $300.00 of $500.00 — the rest ($200.00) is booked as a draw to you.");
+    const over = selectionWords("reimbursement", 650, 600);
+    assert.equal(over.exact, false);
+    assert.match(over.text, /a transfer pays back whole lines/);
   });
 });
 

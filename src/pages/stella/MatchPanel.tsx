@@ -43,6 +43,8 @@ export interface MatchCandidates {
   candidates: MatchCandidate[];
   suggested: string[];
   matched: MatchCandidate[];
+  /** What a match settled beside the rows: a processing fee on a deposit, a draw on a transfer. */
+  settled?: { fee: number; draw: number } | null;
 }
 
 const money = (n: number) => `$${Math.abs(n).toFixed(2)}`;
@@ -130,7 +132,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
   const intro = matchIntro(kind);
   const matched = data?.matched || [];
   const isMatched = matched.length > 0;
-  const words = data ? selectionWords(selectedTotal, data.amount) : null;
+  const words = data ? selectionWords(kind, selectedTotal, data.amount) : null;
 
   const row = (c: MatchCandidate, tick: boolean) => (
     <li key={c.transaction_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: `1px solid ${STELLA_LAVENDER}` }}>
@@ -167,7 +169,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span>
           <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-            {isMatched ? (kind === "deposit" ? `Matched: the deposit of ${matched.length} payment${matched.length === 1 ? "" : "s"}` : `Matched: a reimbursement for ${matched.length} line${matched.length === 1 ? "" : "s"}`) : intro.title}
+            {isMatched ? (kind === "deposit" ? `Matched: the deposit of ${matched.length} payment${matched.length === 1 ? "" : "s"}${data?.settled?.fee ? ` (${money(data.settled.fee)} processing fees)` : ""}` : `Matched: a reimbursement for ${matched.length} line${matched.length === 1 ? "" : "s"}${data?.settled?.draw ? ` (${money(data.settled.draw)} as a draw to you)` : ""}`) : intro.title}
           </span>
           {!isMatched && <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>{intro.help}</span>}
         </span>

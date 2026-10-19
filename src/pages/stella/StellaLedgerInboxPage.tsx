@@ -59,6 +59,8 @@ interface InboxItem {
   status: string; // needs_categorization | flagged
   coa_account_id: string | null;
   raw_source?: string | null;
+  /** Where the line came from, in words: "Capital One · Venture X ••7800", "Statement file · personal card" (19 Oct 2026). */
+  source_account?: string | null;
   trust_flags?: string[] | null;
   is_reimbursable?: boolean | number | null;
   reimbursed_at?: string | null;
@@ -553,6 +555,7 @@ export function StellaLedgerInboxPage() {
       render: (r) => (
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.description || "—"}</div>
+          {r.source_account && <div data-source-account="1" style={{ fontSize: 10, color: "#5A7A8A" }}>{r.source_account}</div>}
           {r.memo && <div style={{ fontSize: 10, color: "#94A3B8" }}>{r.memo}</div>}
         </div>
       ),

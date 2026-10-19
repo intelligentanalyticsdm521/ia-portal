@@ -42,6 +42,7 @@ export interface DetailTxn {
   coa_account_id?: string | null;
   status?: string | null;
   raw_source?: string | null;
+  source_account?: string | null;
   is_reimbursable?: boolean | number | null;
   reimbursed_at?: string | null;
   job_id?: string | null;
@@ -482,8 +483,8 @@ export function TransactionDetailModal({
           </label>
           <div>
             <div style={fLabel}>Source</div>
-            <div style={{ fontSize: 12, color: "#5A7A8A", padding: "7px 0", textTransform: "capitalize" }}>
-              {(txn.raw_source || "manual").replace(/_/g, " ")}
+            <div style={{ fontSize: 12, color: "#5A7A8A", padding: "7px 0", textTransform: txn.source_account ? "none" : "capitalize" }}>
+              {txn.source_account || (txn.raw_source || "manual").replace(/_/g, " ")}
             </div>
           </div>
           <label>

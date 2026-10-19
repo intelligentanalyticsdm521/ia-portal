@@ -49,6 +49,8 @@ interface StellaTransaction {
   raw_source: string | null;
   is_reimbursable?: boolean | number | null;
   reimbursed_at?: string | null;
+  /** Where the line came from, in words (19 Oct 2026). */
+  source_account?: string | null;
   // Job tag (Unit Economics) — the API LEFT JOINs oliver.job on tagged rows.
   job_id?: string | null;
   job_number?: string | null;
@@ -270,8 +272,11 @@ export function StellaTransactionsPage() {
       header: "Counterparty / Description",
       render: (r) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-            {r.counterparty_name || r.description || r.memo || "—"}
+          <span style={{ display: "inline-flex", flexDirection: "column" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
+              {r.counterparty_name || r.description || r.memo || "—"}
+            </span>
+            {r.source_account && <span data-source-account="1" style={{ fontSize: 10, color: "#5A7A8A" }}>{r.source_account}</span>}
           </span>
           {r.job_id && (
             <button
