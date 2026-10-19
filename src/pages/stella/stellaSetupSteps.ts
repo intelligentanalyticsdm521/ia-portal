@@ -262,7 +262,7 @@ export function accountantAccessStep(accountantCount: number | null | undefined,
       ? `${n === 1 ? "Your accountant has" : `${n} accountants have`} the Accountant role — they see the books and reports, not your bank links or settings.`
       : packDownloaded
         ? "Pack downloaded — or give your accountant the Accountant role under Team Access so they pull what they need themselves."
-        : "Add your accountant under Team Access with the Accountant role; they see the books and reports (and can download the accountant pack), not your bank links or settings.",
+        : "Invite your accountant under Settings → Team Members, then give them the Accountant role under Team Access; they see the books and reports (and can download the accountant pack), not your bank links or settings.",
     done,
     route: invited || !packDownloaded ? STELLA_SETUP_ROUTES.teamAccess : STELLA_SETUP_ROUTES.accountantPack,
     linkLabel: invited || !packDownloaded ? "Settings → Team Access" : "Reports → Accountant pack",
