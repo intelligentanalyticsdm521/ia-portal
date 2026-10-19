@@ -559,3 +559,22 @@ export function categoryProblem(state: { loading: boolean; failed: boolean; coun
   if (state.count === 0) return "You have no categories yet.";
   return null;
 }
+
+// ── Approve suggestions (19 Oct 2026) ──────────────────────────────────────
+// Brandon: "mark Netflix ... as personal, then I can just go to my inbox every
+// week or month and just click categorize and it automatically categorizes
+// everything as the system recognizes it. Then anything uncategorized stays."
+export type SuggestionLite = { personal?: boolean; account_name?: string | null; coa_account_id?: string | null };
+/** The shown lines that carry a suggestion: what one press of Approve applies. */
+export function approveTargets<T extends { transaction_id: string; suggestion?: SuggestionLite | null }>(rows: T[]): T[] {
+  return rows.filter((r) => !!r.suggestion && (r.suggestion.personal || !!r.suggestion.coa_account_id));
+}
+/** The button's words. */
+export function approveLabel(n: number): string {
+  if (!n) return "Nothing to approve";
+  return `Approve ${n} suggestion${n === 1 ? "" : "s"}`;
+}
+/** The cell's hover sentence: a category waits for Categorize, Personal for Approve. */
+export function suggestionTitle(s: SuggestionLite & { why: string }): string {
+  return s.personal ? `${s.why}. Approve suggestions marks it personal; nothing is saved until then.` : `${s.why}. Nothing is saved until you press Categorize.`;
+}

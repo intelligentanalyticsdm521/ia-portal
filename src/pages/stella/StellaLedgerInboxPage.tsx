@@ -45,6 +45,7 @@ import {
   clickRow, selectAllShown, allShownSelected, selectedShown,
   sendBulk, bulkResultSentence, queueLine, moreToLoad, showMoreOutcome, shownNote,
   readInboxEnvelope, mergePage, undoPersonalBody, categoryProblem,
+  approveTargets, approveLabel, suggestionTitle,
   type BulkAction, type InboxSelection,
 } from "./inboxBulk";
 
@@ -72,7 +73,9 @@ interface InboxItem {
   // applied until somebody presses Categorize, because setting the category is
   // what puts the line in the books.
   suggestion?: {
-    coa_account_id: string;
+    /** A learned Personal rule (19 Oct 2026): approve marks the line personal. */
+    personal?: boolean;
+    coa_account_id: string | null;
     coa_code: string | null;
     account_name: string | null;
     confidence: number;
@@ -288,6 +291,24 @@ export function StellaLedgerInboxPage() {
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [approving, setApproving] = useState(false);
+  // One press: every shown line with a suggestion is applied the way you would
+  // have pressed it (a category, or Personal); the rest stay for you.
+  const approveAll = async () => {
+    const targets = approveTargets(filtered);
+    if (!targets.length) return;
+    setApproving(true);
+    try {
+      const r = await post<{ message?: string; categorized?: number; personal?: number; refused?: number; left?: number }>(
+        "/ledger/inbox/apply-suggestions", { transaction_ids: targets.map((t) => t.transaction_id) });
+      setNotice({ tone: r?.refused ? "problem" : "ok", text: r?.message || "Approved." });
+      await load(Math.max(INBOX_PAGE_SIZE, rows.length));
+    } catch (e) {
+      setNotice({ tone: "problem", text: sentenceOf(e, "The suggestions couldn't be approved. Please try again.") });
+    } finally {
+      setApproving(false);
+    }
+  };
   const [detail, setDetail] = useState<InboxItem | null>(null);
   // Per-row pending category pick for the inline quick-categorize combobox.
   const [picks, setPicks] = useState<Record<string, string>>({});
@@ -308,7 +329,7 @@ export function StellaLedgerInboxPage() {
     setPicks((prev) => {
       const next = { ...prev };
       for (const r of page) {
-        if (r.suggestion && !next[r.transaction_id]) next[r.transaction_id] = r.suggestion.coa_account_id;
+        if (r.suggestion?.coa_account_id && !r.suggestion.personal && !next[r.transaction_id]) next[r.transaction_id] = r.suggestion.coa_account_id;
       }
       return next;
     });
@@ -592,11 +613,11 @@ export function StellaLedgerInboxPage() {
       render: (r) =>
         r.suggestion ? (
           <span
-            title={`${r.suggestion.why}. Nothing is saved until you press Categorize.`}
+            title={suggestionTitle(r.suggestion)}
             style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}
           >
-            <span style={{ fontSize: 11, fontWeight: 600, color: STELLA_INDIGO }}>
-              {r.suggestion.account_name || "—"}
+            <span style={{ fontSize: 11, fontWeight: 600, color: r.suggestion.personal ? "#92400E" : STELLA_INDIGO }}>
+              {r.suggestion.personal ? "Personal" : r.suggestion.account_name || "—"}
             </span>
             <span style={{ fontSize: 10, color: "#94A3B8" }}>{r.suggestion.why}</span>
           </span>
@@ -770,6 +791,11 @@ export function StellaLedgerInboxPage() {
             <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 12, fontWeight: 600, color: STELLA_INDIGO }}>
               Edit categories
             </Link>
+            {!selecting && (
+              <Button data-tour="stella-inbox-approve" variant="secondary" size="sm" onClick={approveAll} disabled={approving || approveTargets(filtered).length === 0} loading={approving}>
+                {approving ? "Approving…" : approveLabel(approveTargets(filtered).length)}
+              </Button>
+            )}
             {!selecting && (
               <Button data-tour="stella-inbox-bulk-assign" variant="primary" size="sm" style={{ background: STELLA_INDIGO }} onClick={startSelecting}>
                 <ListChecks size={12} /> Bulk assign
