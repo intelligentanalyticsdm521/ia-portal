@@ -105,6 +105,23 @@ function toNum(v: number | string | null | undefined): number {
   return Number.isFinite(n as number) ? (n as number) : 0;
 }
 
+
+// Brandon, 19 Oct 2026: "I have the date range set to all time ... nothing
+// before August shows up." The server answers 50 rows unless asked (200 at
+// most), and the search box only looks through what is on the page. The page
+// now reads the whole range, 200 a request, until a request comes back short.
+export const TXN_PAGE = 200;
+export const TXN_MAX_ROWS = 10000;
+export async function readAllRows<T>(page: (offset: number) => Promise<T[] | null | undefined>): Promise<T[]> {
+  const all: T[] = [];
+  for (let offset = 0; offset < TXN_MAX_ROWS; offset += TXN_PAGE) {
+    const got = (await page(offset)) || [];
+    all.push(...got);
+    if (got.length < TXN_PAGE) break;
+  }
+  return all;
+}
+
 export function StellaTransactionsPage() {
   const api = useStellaApi();
   const { get, ready } = api;
@@ -195,7 +212,7 @@ export function StellaTransactionsPage() {
       const query = qs.toString();
       const win = moneyWindow(range);
       const [txns, accounts, ovw] = await Promise.all([
-        get<StellaTransaction[]>(`/ledger/transactions${query ? `?${query}` : ""}`),
+        readAllRows((offset) => get<StellaTransaction[]>(`/ledger/transactions?${query ? `${query}&` : ""}limit=${TXN_PAGE}&offset=${offset}`)),
         get<CoaAccount[]>("/ledger/coa").catch(() => [] as CoaAccount[]),
         get<OverviewMoney>(`/ledger/overview?from=${win.from}&to=${win.to}`).catch(() => null),
       ]);
