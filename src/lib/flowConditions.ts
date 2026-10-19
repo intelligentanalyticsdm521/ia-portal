@@ -1,0 +1,408 @@
+// flowConditions.ts - the Power Automate model in the builder (ARGUS Process
+// Flow rescope, phase 1, 19 Oct 2026). PURE: no React, no fetch, so test/
+// imports it directly.
+//
+// Brandon, 19 Oct 2026: "I should just be able to say send a campaign, then
+// create an if statement off the step above it and have it recognize the
+// outcomes for the step above it and say if opened or engaged branch."
+//
+//   outputs          every catalog step says what it PRODUCES (GET /me/flows/catalog
+//                    `outputs`: key, label, type, choices, pending)
+//   dynamic content  the values a step can read: the Trigger (the person) and
+//                    each step ABOVE it, grouped by the step's card name; a
+//                    value goes in a Condition's rule or, as a token
+//                    ({{trigger.first_name}}, {{n3.task_id}}), in any text field
+//   Condition        global.condition: rules (value, operator, value), Any / All,
+//                    "Decide after" days and hours; If yes / If no
+//   Switch           global.switch: one value, its cases, Anything else
+//   presets          the four old split tiles (catalog `replaced_by`) insert a
+//                    Condition already filled in
+// platform-api lib/flows/condition.js is the engine's side of the same words.
+import type { CatalogStep, FlowDefinition, FlowNodeDef, InsertAt } from "./flowDefinition";
+
+export const CONDITION_STEP = "global.condition";
+export const SWITCH_STEP = "global.switch";
+export const TRIGGER = "trigger";
+/** The old "Opened or clicked?" tile read the run's newest send; a Condition made from it may say so. */
+export const LAST_SEND = "last_send";
+
+export type OutputType = "text" | "number" | "boolean" | "date" | "choice" | "list";
+
+export interface StepOutput {
+  key: string;
+  label: string;
+  type: OutputType;
+  choices?: Array<{ value: string; label: string }>;
+  /** Not known when the step runs; it arrives later (an open, a call outcome). */
+  pending?: boolean;
+}
+
+export interface OutputRef { node: string; output: string }
+export interface ConditionRule { left: OutputRef | null; op: string; right?: unknown }
+export interface ConditionConfig { match?: "any" | "all"; rules?: ConditionRule[]; decide_after?: { days?: number; hours?: number } | null }
+export interface SwitchCase { value: string; label?: string }
+export interface SwitchConfig { left?: OutputRef | null; cases?: SwitchCase[]; decide_after?: { days?: number; hours?: number } | null }
+
+const TYPES: OutputType[] = ["text", "number", "boolean", "date", "choice", "list"];
+
+/** outputs from the catalog row (a list or JSON), read tolerantly. */
+export function parseOutputs(raw: unknown): StepOutput[] {
+  let v: unknown = raw;
+  if (typeof raw === "string") { try { v = JSON.parse(raw); } catch { v = []; } }
+  if (!Array.isArray(v)) return [];
+  const out: StepOutput[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const key = String(o.key ?? "").trim();
+    if (!key) continue;
+    const type = (TYPES as string[]).includes(String(o.type)) ? (String(o.type) as OutputType) : "text";
+    const choices = Array.isArray(o.choices)
+      ? (o.choices as unknown[]).filter((c) => c && typeof c === "object").map((c) => ({ value: String((c as Record<string, unknown>).value ?? ""), label: String((c as Record<string, unknown>).label ?? (c as Record<string, unknown>).value ?? "") }))
+      : undefined;
+    out.push({ key, label: String(o.label ?? key), type, ...(choices ? { choices } : {}), ...(o.pending === true ? { pending: true } : {}) });
+  }
+  return out;
+}
+
+/** "Produces: Opened, Clicked, ..." for a step card's hover; "" when it produces nothing. */
+export function producesWords(step: Pick<CatalogStep, "outputs"> | undefined): string {
+  const list = step?.outputs || [];
+  return list.length ? `Produces: ${list.map((o) => o.label).join(", ")}` : "";
+}
+
+/* -- the operators ----------------------------------------------------------- */
+
+export const OPERATORS_BY_TYPE: Record<OutputType, string[]> = {
+  text: ["is", "is_not", "contains", "starts_with", "is_one_of", "is_empty", "is_not_empty"],
+  number: ["is", "is_not", "gt", "lt", "gte", "lte", "is_one_of", "is_empty", "is_not_empty"],
+  boolean: ["is", "is_not"],
+  date: ["before", "after", "within_days", "is_empty", "is_not_empty"],
+  choice: ["is", "is_not", "is_one_of", "is_empty", "is_not_empty"],
+  list: ["contains", "is_one_of", "is_empty", "is_not_empty"],
+};
+
+export const OPERATOR_WORDS: Record<string, string> = {
+  is: "is", is_not: "is not", contains: "contains", starts_with: "starts with", gt: "is more than", lt: "is less than",
+  gte: "is at least", lte: "is at most", is_empty: "is empty", is_not_empty: "is not empty", is_one_of: "is one of",
+  before: "is before", after: "is after", within_days: "is within (days of now)",
+};
+
+/** The operators a value of this type takes. */
+export function operatorsFor(type: OutputType | undefined): string[] {
+  return OPERATORS_BY_TYPE[type || "text"] || OPERATORS_BY_TYPE.text;
+}
+export const needsRight = (op: string) => op !== "is_empty" && op !== "is_not_empty";
+
+export const isRef = (v: unknown): v is OutputRef =>
+  !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as OutputRef).node === "string" && !!(v as OutputRef).node && typeof (v as OutputRef).output === "string" && !!(v as OutputRef).output;
+
+/* -- the steps above ----------------------------------------------------------- */
+
+function targets(n: FlowNodeDef): string[] {
+  const out: string[] = [];
+  if (n.next) out.push(n.next);
+  for (const v of Object.values(n.outcomes || {})) if (v) out.push(v);
+  return out;
+}
+
+/** The node ids that come before `id` on some path (its steps above), in the flow's order. */
+export function stepsAbove(def: FlowDefinition, id: string | null): string[] {
+  if (!id) return [];
+  const preds = new Map<string, Set<string>>();
+  for (const n of def.nodes) for (const t of targets(n)) {
+    if (!preds.has(t)) preds.set(t, new Set());
+    preds.get(t)!.add(n.id);
+  }
+  const seen = new Set<string>();
+  const stack = [...(preds.get(id) || [])];
+  while (stack.length) {
+    const x = stack.pop() as string;
+    if (seen.has(x)) continue;
+    seen.add(x);
+    for (const p of preds.get(x) || []) stack.push(p);
+  }
+  seen.delete(id);
+  // The flow's order: the order a person meets them from the first step.
+  const order: string[] = [];
+  const visit = new Set<string>();
+  const queue = def.entry ? [def.entry] : [];
+  while (queue.length) {
+    const x = queue.shift() as string;
+    if (visit.has(x)) continue;
+    visit.add(x);
+    order.push(x);
+    const n = def.nodes.find((m) => m.id === x);
+    if (n) queue.push(...targets(n));
+  }
+  return order.filter((x) => seen.has(x));
+}
+
+export interface DynamicGroup { node: string; label: string; outputs: StepOutput[] }
+
+/**
+ * The dynamic content a step may read: the Trigger first, then each step
+ * above it with what it produces (grouped by the step's card name; two of the
+ * same kind are told apart by their step number). Only steps that produce
+ * something are listed.
+ */
+export function dynamicGroups(def: FlowDefinition, nodeId: string | null, index: Map<string, CatalogStep>): DynamicGroup[] {
+  const out: DynamicGroup[] = [];
+  const start = index.get(def.start.step_key);
+  if (start?.outputs?.length) out.push({ node: TRIGGER, label: "Trigger", outputs: start.outputs || [] });
+  for (const id of stepsAbove(def, nodeId)) {
+    const n = def.nodes.find((m) => m.id === id);
+    const st = n ? index.get(n.step_key) : undefined;
+    if (!n || !st?.outputs?.length) continue;
+    out.push({ node: id, label: `${st.display_name} (step ${def.nodes.indexOf(n) + 1})`, outputs: st.outputs || [] });
+  }
+  return out;
+}
+
+/** The output a reference names (the trigger's, a step's, or the last email sent's), or null. */
+export function outputOf(ref: OutputRef | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): StepOutput | null {
+  if (!isRef(ref)) return null;
+  if (ref.node === TRIGGER) return index.get(def.start.step_key)?.outputs?.find((o) => o.key === ref.output) || null;
+  if (ref.node === LAST_SEND) {
+    const send = index.get("spark.send_campaign") || index.get("spark.send_email");
+    return send?.outputs?.find((o) => o.key === ref.output) || null;
+  }
+  const n = def.nodes.find((m) => m.id === ref.node);
+  return (n && index.get(n.step_key)?.outputs?.find((o) => o.key === ref.output)) || null;
+}
+
+/** "Send a campaign: Clicked", "Trigger: First name", "The last email sent: Opened or clicked". */
+export function refWords(ref: OutputRef | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): string {
+  if (!isRef(ref)) return "Pick a value";
+  const o = outputOf(ref, def, index);
+  const label = o?.label || ref.output;
+  if (ref.node === TRIGGER) return `Trigger: ${label}`;
+  if (ref.node === LAST_SEND) return `The last email sent: ${label}`;
+  const n = def.nodes.find((m) => m.id === ref.node);
+  const st = n ? index.get(n.step_key) : undefined;
+  return `${st?.display_name || "A step that is gone"}: ${label}`;
+}
+
+/** The token a dynamic content pick inserts in a text field. */
+export const tokenFor = (ref: OutputRef) => `{{${ref.node}.${ref.output}}}`;
+const TOKEN_RE = /\{\{\s*([A-Za-z][\w-]*)\.([A-Za-z]\w*)\s*\}\}/g;
+
+/** The tokens in a text, each with its words, for the chips under the field (only ours: trigger or a step of this flow). */
+export function tokenChips(text: string, def: FlowDefinition, index: Map<string, CatalogStep>): Array<{ token: string; words: string; known: boolean }> {
+  const out: Array<{ token: string; words: string; known: boolean }> = [];
+  if (typeof text !== "string" || !text.includes("{{")) return out;
+  const ids = new Set(def.nodes.map((n) => n.id));
+  for (const m of text.matchAll(TOKEN_RE)) {
+    const ref = { node: m[1], output: m[2] };
+    if (ref.node !== TRIGGER && !ids.has(ref.node)) continue;
+    if (out.some((x) => x.token === m[0])) continue;
+    out.push({ token: m[0], words: refWords(ref, def, index), known: !!outputOf(ref, def, index) });
+  }
+  return out;
+}
+
+/** Put a token at the caret (or the end), with a space between it and the words around it. */
+export function insertToken(text: string, token: string, at: number | null = null): { text: string; caret: number } {
+  const s = String(text ?? "");
+  const i = at === null || at < 0 || at > s.length ? s.length : at;
+  const before = s.slice(0, i);
+  const after = s.slice(i);
+  const pre = before && !/\s$/.test(before) ? " " : "";
+  const post = after && !/^\s/.test(after) ? " " : "";
+  const out = `${before}${pre}${token}${post}${after}`;
+  return { text: out, caret: before.length + pre.length + token.length };
+}
+
+/* -- the Condition and the Switch ------------------------------------------------ */
+
+/** A Switch's ways: each case value with its label, then Anything else. */
+export function switchExits(config: SwitchConfig | Record<string, unknown> | undefined): Array<{ value: string; label: string }> {
+  const out: Array<{ value: string; label: string }> = [];
+  for (const c of Array.isArray((config as SwitchConfig)?.cases) ? (config as SwitchConfig).cases! : []) {
+    const value = String(c?.value ?? "").trim();
+    if (!value || value === "default" || out.some((x) => x.value === value)) continue;
+    out.push({ value, label: String(c?.label || value) });
+  }
+  return [...out, { value: "default", label: "Anything else" }];
+}
+
+/** A way out of a Condition or Switch, in words: "If yes", "If no", a case's label, "Anything else". */
+export function exitWords(node: FlowNodeDef | undefined, exit: string): string | null {
+  if (!node) return null;
+  if (node.step_key === CONDITION_STEP && (exit === "yes" || exit === "no")) return exit === "yes" ? "If yes" : "If no";
+  if (node.step_key === SWITCH_STEP) return switchExits(node.config).find((x) => x.value === exit)?.label || exit;
+  return null;
+}
+
+/** A case's value for a choice the person picked (its label), e.g. Booked -> booked. */
+export function choiceValue(output: StepOutput | null, typed: string): string {
+  const t = typed.trim();
+  const c = output?.choices?.find((x) => x.label.toLowerCase() === t.toLowerCase() || x.value.toLowerCase() === t.toLowerCase());
+  return c ? c.value : t;
+}
+
+/** One rule in words: "Send a campaign: Clicked is yes". */
+export function ruleWords(rule: ConditionRule, def: FlowDefinition, index: Map<string, CatalogStep>): string {
+  if (!rule || !isRef(rule.left)) return "Pick a value";
+  const o = outputOf(rule.left, def, index);
+  const op = OPERATOR_WORDS[rule.op] || rule.op;
+  if (!needsRight(rule.op)) return `${refWords(rule.left, def, index)} ${op}`;
+  let right: string;
+  if (isRef(rule.right)) right = refWords(rule.right, def, index);
+  else if (o?.type === "boolean") right = rule.right === true || String(rule.right).toLowerCase() === "yes" || String(rule.right).toLowerCase() === "true" ? "yes" : "no";
+  else if (Array.isArray(rule.right)) right = rule.right.map((v) => o?.choices?.find((c) => c.value === String(v))?.label || String(v)).join(", ");
+  else right = `"${o?.choices?.find((c) => c.value === String(rule.right ?? ""))?.label || String(rule.right ?? "")}"`;
+  return `${refWords(rule.left, def, index)} ${op} ${right}`;
+}
+
+/** A Condition card's line: "If Clicked is yes or Opened is yes, after 2 days". */
+export function conditionSummary(config: ConditionConfig | Record<string, unknown>, def: FlowDefinition, index: Map<string, CatalogStep>): string {
+  const c = config as ConditionConfig;
+  const rules = Array.isArray(c.rules) ? c.rules.filter((r) => r && isRef(r.left)) : [];
+  if (!rules.length) return "Add a rule";
+  const join = c.match === "all" ? " and " : " or ";
+  const words = rules.map((r) => {
+    const o = outputOf(r.left, def, index);
+    const full = ruleWords(r, def, index);
+    return o ? full.replace(/^[^:]*: /, "") : full;
+  });
+  return `If ${words.join(join)}${decideWords(c.decide_after)}`;
+}
+
+/** A Switch card's line: "On Call outcome: Booked, Called, anything else". */
+export function switchSummary(config: SwitchConfig | Record<string, unknown>, def: FlowDefinition, index: Map<string, CatalogStep>): string {
+  const c = config as SwitchConfig;
+  if (!isRef(c.left)) return "Pick the value to look at";
+  const o = outputOf(c.left, def, index);
+  const cases = switchExits(c).slice(0, -1).map((x) => x.label);
+  return `On ${o?.label || c.left.output}: ${cases.length ? `${cases.join(", ")}, anything else` : "add a case"}${decideWords(c.decide_after)}`;
+}
+
+/** ", decides after 2 days 3 hours" / "" (decides now). */
+export function decideWords(d: { days?: number; hours?: number } | null | undefined): string {
+  const days = Number(d?.days) || 0, hours = Number(d?.hours) || 0;
+  if (days <= 0 && hours <= 0) return "";
+  const parts: string[] = [];
+  if (days) parts.push(`${days} day${days === 1 ? "" : "s"}`);
+  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+  return `, decides after ${parts.join(" ")}`;
+}
+
+/* -- presets: the old split tiles ------------------------------------------------- */
+
+const SEND_KEYS = ["spark.send_campaign", "spark.send_email"];
+
+/** The nearest send at or above a "+" (the step the new Condition reads), or null. */
+export function nearestSendAbove(def: FlowDefinition, at: InsertAt | null): string | null {
+  if (!at || at.fromId == null) return null;
+  const from = def.nodes.find((n) => n.id === at.fromId);
+  if (from && SEND_KEYS.includes(from.step_key)) return from.id;
+  const above = stepsAbove(def, at.fromId);
+  for (let i = above.length - 1; i >= 0; i--) {
+    const n = def.nodes.find((m) => m.id === above[i]);
+    if (n && SEND_KEYS.includes(n.step_key)) return n.id;
+  }
+  return null;
+}
+
+/**
+ * The Condition an old split tile becomes when picked from the library:
+ *   Opened or clicked?  Clicked is yes OR Opened is yes on the nearest send above, decide after 2 days
+ *   Score is at least   the person's score is at least (fill in the number)
+ *   Has a tag?          the person's tags contain (fill in the tag)
+ *   Field equals        the person's first name is (pick the field, fill in the value)
+ */
+export function presetConfig(legacyKey: string, def: FlowDefinition, at: InsertAt | null): ConditionConfig {
+  const key = legacyKey.split(".").pop() || legacyKey;
+  if (key === "split_engagement") {
+    const send = nearestSendAbove(def, at);
+    const left = (output: string): OutputRef | null => (send ? { node: send, output } : null);
+    return { match: "any", rules: [{ left: left("clicked"), op: "is", right: true }, { left: left("opened"), op: "is", right: true }], decide_after: { days: 2, hours: 0 } };
+  }
+  if (key === "split_score") return { match: "all", rules: [{ left: { node: TRIGGER, output: "score" }, op: "gte", right: "" }], decide_after: null };
+  if (key === "split_tag") return { match: "all", rules: [{ left: { node: TRIGGER, output: "tags" }, op: "contains", right: "" }], decide_after: null };
+  return { match: "all", rules: [{ left: { node: TRIGGER, output: "first_name" }, op: "is", right: "" }], decide_after: null };
+}
+
+/** The presets the library offers: the catalog rows a Condition replaced (catalog `replaced_by`). */
+export function conditionPresets(steps: CatalogStep[]): CatalogStep[] {
+  return steps.filter((s) => s.replaced_by === CONDITION_STEP && s.kind !== "start");
+}
+
+/* -- History ----------------------------------------------------------------- */
+
+/** One output's value as words: yes / no, a choice's label, a list, a date. */
+export function outputValueWords(value: unknown, output: StepOutput | undefined): string {
+  if (value === null || value === undefined || value === "") return "empty";
+  if (Array.isArray(value)) return value.length ? value.map(String).join(", ") : "none";
+  if (output?.type === "boolean" || typeof value === "boolean") return value === true || value === 1 || String(value).toLowerCase() === "true" ? "yes" : "no";
+  if (output?.type === "choice") return output.choices?.find((c) => c.value === String(value))?.label || String(value);
+  if (output?.type === "date") {
+    const d = new Date(String(value));
+    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  return String(value);
+}
+
+/** A History step's outputs as lines, in the order the step declares them; a pending one says it is still to come. */
+export function outputLines(outputs: Record<string, unknown> | null | undefined, pending: string[] | null | undefined, step: CatalogStep | undefined): Array<{ key: string; label: string; words: string; pending: boolean }> {
+  if (!outputs || typeof outputs !== "object") return [];
+  const declared = step?.outputs || [];
+  const keys = declared.length ? declared.map((o) => o.key).filter((k) => k in outputs) : Object.keys(outputs);
+  const wait = new Set(pending || []);
+  return keys.map((k) => {
+    const o = declared.find((x) => x.key === k);
+    const isPending = wait.has(k);
+    return { key: k, label: o?.label || k, words: isPending ? "not known yet" : outputValueWords(outputs[k], o), pending: isPending };
+  });
+}
+
+/* -- an old split tile, changed to a Condition by the owner ------------------------- */
+
+/** "Field equals" fields -> the trigger value that carries the same thing (platform-api definition.js READ_FIELD_OUTPUTS). */
+export const READ_FIELD_OUTPUTS: Record<string, string> = {
+  first_name: "first_name", last_name: "last_name", company: "business", title: "title", source: "lead_source",
+  contact_intelligence_tier: "tier", email_unsubscribed: "unsubscribed", is_oliver_customer: "is_customer",
+  address_city: "city", address_state: "state", address_zip: "zip", preferred_locale: "language",
+};
+
+/**
+ * The Condition (or Switch) an old split node becomes, as the engine reads it
+ * (platform-api lib/flows/definition.js upgradeLegacyNode), or null when it
+ * stays as it is (a stage: SPARK reads a stage word its own way). "Opened or
+ * clicked?" reads the nearest send above it here (the engine reads the run's
+ * last send, the same email on a straight line).
+ */
+export function legacyNodeAsCondition(def: FlowDefinition, node: FlowNodeDef): FlowNodeDef | null {
+  const key = node.step_key.split(".").pop() || "";
+  const cfg = (node.config || {}) as Record<string, unknown>;
+  const out = node.outcomes || {};
+  if (key === "split_engagement") {
+    const pred = def.nodes.find((n) => n.next === node.id || Object.values(n.outcomes || {}).includes(node.id));
+    const send = (pred && (SEND_KEYS.includes(pred.step_key) ? pred.id : nearestSendAbove(def, { fromId: pred.id, exit: "next" }))) || LAST_SEND;
+    return {
+      id: node.id, step_key: SWITCH_STEP,
+      config: { left: { node: send, output: "engagement" }, cases: [{ value: "clicked", label: "Clicked" }, { value: "opened", label: "Opened" }] },
+      outcomes: { clicked: out.clicked ?? null, opened: out.opened ?? null, default: out.not_opened ?? null },
+    };
+  }
+  const condition = (rule: ConditionRule): FlowNodeDef => ({
+    id: node.id, step_key: CONDITION_STEP, config: { match: "all", rules: [rule], decide_after: null },
+    outcomes: { yes: out.yes ?? null, no: out.no ?? null },
+  });
+  if (key === "split_score") return condition({ left: { node: TRIGGER, output: "score" }, op: "gte", right: Number(cfg.gte) || 0 });
+  if (key === "split_tag") return condition({ left: { node: TRIGGER, output: "tags" }, op: "contains", right: String(cfg.tag_name ?? "").trim() });
+  if (key === "read_field") {
+    const output = READ_FIELD_OUTPUTS[String(cfg.field ?? "").trim()];
+    return output ? condition({ left: { node: TRIGGER, output }, op: "is", right: cfg.equals ?? "" }) : null;
+  }
+  return null;
+}
+
+/** The flow with one old split node changed to its Condition or Switch (unchanged when it cannot be). */
+export function legacyAsCondition(def: FlowDefinition, nodeId: string): FlowDefinition {
+  const node = def.nodes.find((n) => n.id === nodeId);
+  const next = node ? legacyNodeAsCondition(def, node) : null;
+  if (!next) return def;
+  return { ...def, nodes: def.nodes.map((n) => (n.id === nodeId ? next : n)) };
+}

@@ -33,6 +33,18 @@
 //   - History lists each person's run, step by step, with Retry on a failed one;
 //   - Enroll people adds the contacts of a list when the flow starts by hand.
 //
+// The Power Automate model (ARGUS Process Flow rescope, phase 1, 19 Oct 2026;
+// Brandon: "send a campaign, then create an if statement off the step above it
+// ... and say if opened or engaged branch"): a Condition card draws If yes / If
+// no under it, a Switch one way per case and Anything else, each with its own
+// +; selecting one opens its editor on the right (FlowConditionEditors.tsx:
+// a value from the dynamic content picker, an operator for its type, a typed
+// or step value, + Add a rule, Any / All, Decide after). Every text field has
+// a Dynamic content button that puts a token ({{trigger.first_name}}) in it,
+// shown as chips. A card's hover says what the step produces; History shows
+// each step's outputs, the ones still to come marked. The four old split tiles
+// are offered as Conditions already filled in (presets).
+//
 // Phase 3 (2026-10-15): the library lists every connector the catalog sends
 // (ARION, STELLA and Custom beside SPARK, OLIVER and ARGUS), each step in its
 // product's color, a step the plan does not include saying what it needs.
@@ -42,7 +54,7 @@
 // save's refusal list; the chat's Live switch, links and paths stay on the
 // Website chat card, and there is no History, Enroll or Switch on here (the
 // chat runs on its own real-time runner).
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
@@ -72,6 +84,12 @@ import { groupLock, connectionValue, heldAtDecision } from "../../lib/flowDefini
 import { runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
+import { nodeSummary } from "../../lib/flowDefinition";
+import {
+  CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
+  type DynamicGroup,
+} from "../../lib/flowConditions";
+import { ConditionEditor, SwitchEditor, DynamicContent } from "./FlowConditionEditors";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
@@ -469,6 +487,17 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
+  /** A preset (an old split tile): a Condition already filled in, added where `target` says. */
+  function addPreset(legacy: CatalogStep) {
+    const cond = index.get(CONDITION_STEP);
+    if (!def || !target || !cond || stepLock(cond).locked) return;
+    const r = insertNode(def, target, cond);
+    change(setNodeConfig(r.def, r.id, { ...presetConfig(legacy.step_key, def, target) }));
+    setPanel({ kind: "step", id: r.id });
+    setInsertAt(null);
+    setPicker(false);
+  }
+
   function selectStep(id: string) { setPanel({ kind: "step", id }); setInsertAt(null); setPicker(false); }
   function selectTrigger() { setPanel({ kind: "start" }); setInsertAt(null); setPicker(false); }
   function closePanel() { setPanel({ kind: "idle" }); setInsertAt(null); setPicker(false); }
@@ -533,7 +562,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       const exits = nodeExits(n.data, index.get(n.data.step_key));
       exits.forEach((x, slot) => {
         if (x.to && ids.has(x.to)) return;
-        openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? null : valueWords(x.label) });
+        openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? null : (exitWords(n.data, x.label) || valueWords(x.label)) });
       });
     }
   }
@@ -546,7 +575,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   // LEFT: the steps library and nothing else.
   const library = (
     <StepsLibrary catalog={catalog} busy={busy || loading || !def} currentStart={def?.start.step_key}
-      where={def && target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} />
+      where={def && target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} onPreset={addPreset} />
   );
 
   // RIGHT: the options of the selected thing (the Trigger, a step, History, Enroll), or the journey's own settings.
@@ -560,6 +589,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
         <StepPanel key={selected.id} node={selected} def={def} index={index} lookups={lookups} zoneWords={zoneWords} noun={noun}
           onClose={closePanel}
           onConfig={(cfg) => change(setNodeConfig(def, selected.id, cfg))}
+          onReplace={(next) => change(next)}
           onOutcomes={(labels, renamed) => change(setNodeOutcomes(def, selected.id, labels, renamed))}
           onWire={(exit, to) => wire({ fromId: selected.id, exit }, to)}
           onDelete={() => deleteStep(selected.id)} />
@@ -691,7 +721,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                   <button type="button" onClick={() => { setPicker(false); setInsertAt(null); }} aria-label="Close" className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900">&times;</button>
                 </div>
                 <StepsLibrary catalog={catalog} busy={busy || loading} currentStart={def.start.step_key} hideTriggers
-                  where={target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} />
+                  where={target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} onPreset={addPreset} />
               </div>
             )}
             {loading || !def ? (
@@ -741,7 +771,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     <div key={`l${i}`}>
                       {e.label !== "next" && (
                         <span className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white px-1 text-[10px] font-bold uppercase text-slate-700" data-flow-line-label
-                          style={{ left: shape.label.x, top: shape.label.y }}>{valueWords(e.label)}</span>
+                          style={{ left: shape.label.x, top: shape.label.y }}>{exitWords(placed.get(e.from)?.data, e.label) || valueWords(e.label)}</span>
                       )}
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
                       <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
@@ -761,7 +791,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     <NodeCard key={n.id} node={n.data} pos={at(n)} step={index.get(n.data.step_key)} catalog={catalog} homeTag={tags[0]}
                       selected={panel.kind === "step" && panel.id === n.id} orphan={!layout.nodes.includes(n)}
                       problem={check?.errorIds.has(n.id) ? "error" : check?.warningIds.has(n.id) ? "warning" : undefined}
-                      summary={stepSummary(index.get(n.data.step_key), n.data.config, summaryNames)}
+                      summary={def ? nodeSummary(n.data, def, index, summaryNames) : stepSummary(index.get(n.data.step_key), n.data.config, summaryNames)}
                       onClick={() => selectStep(n.id)} />
                   ))}
                   {layout && layout.orphans.length > 0 && (() => {
@@ -809,7 +839,8 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
     <button type="button" onClick={onClick} data-flow-node={node.id} data-step-key={node.step_key}
       className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
       style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H, borderColor: selected && color ? color : undefined }}
-      title={step ? `${step.display_name}: ${summary}` : "This step is not in the list any more"}>
+      title={step ? `${step.display_name}: ${summary}${producesWords(step) ? `\n${producesWords(step)}` : ""}` : "This step is not in the list any more"}
+      data-flow-produces={producesWords(step) || undefined}>
       <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
         <Icon className="h-4 w-4" />
       </span>
@@ -843,18 +874,25 @@ function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }
  * where the header says. A locked tile says the plan it needs and cannot be
  * picked; a whole group the plan leaves out says so in its header.
  */
-function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, hideTriggers = false }: {
+function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, onPreset, hideTriggers = false }: {
   catalog: CatalogConnector[]; busy: boolean; currentStart: string | undefined; where: string;
-  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; hideTriggers?: boolean;
+  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; onPreset?: (s: CatalogStep) => void; hideTriggers?: boolean;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out, and so
   // does a row the catalog says cannot be added now (inactive, coming soon).
   const tiles = catalog.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && ((s.kind === "start" && !hideTriggers) || isAddable(s))).map((s) => ({ s, c })));
+  // The old split tiles a Condition replaced: offered under Conditions as a Condition already filled in.
+  const condition = catalog.flatMap((c) => c.steps).find((s) => s.step_key === CONDITION_STEP);
+  const presets = onPreset && condition && catalogOffers(condition)
+    ? catalog.flatMap((c) => conditionPresets(c.steps).map((s) => ({ s, c }))).filter(({ s, c }) => !needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))
+    : [];
+  // The Condition and the Switch lead the Conditions group: every question is one of them now.
+  const first = (s: CatalogStep) => (s.step_key === CONDITION_STEP ? 0 : s.step_key === SWITCH_STEP ? 1 : 2);
   const groups = LIBRARY_GROUPS
-    .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
-    .filter((x) => x.tiles.length > 0);
+    .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))).sort((a, b) => first(a.s) - first(b.s)) }))
+    .filter((x) => x.tiles.length > 0 || (x.g.key === "conditions" && presets.length > 0));
   return (
     <div className="p-3" data-flow-library>
       <div className="mb-2">
@@ -911,6 +949,27 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
                   </button>
                 );
               })}
+              {g.key === "conditions" && presets.map(({ s, c }) => {
+                const Icon = stepIcon(CONDITION_STEP, "split");
+                const color = condition ? stepColor(condition, catalog) : null;
+                const lock = condition ? stepLock(condition) : { locked: false, words: null };
+                return (
+                  <button key={`preset-${s.step_key}`} type="button" disabled={busy || lock.locked} onClick={() => onPreset?.(s)}
+                    data-library-preset={s.step_key} title={`${s.description} Adds a Condition already filled in, which you can change.`}
+                    className="flex w-full items-start gap-2 rounded border border-dashed border-slate-300 px-2 py-1.5 text-left hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1">
+                        <span className="block truncate text-sm font-medium text-slate-900">{s.display_name}</span>
+                        {c.product_key && <span className="flex-shrink-0 rounded px-1 text-[9px] font-bold uppercase text-slate-800" style={{ boxShadow: `inset 0 0 0 1.5px ${stepColor(s, catalog) || "currentColor"}` }}>{c.display_name}</span>}
+                      </span>
+                      <span className="block text-xs text-slate-500">A Condition, filled in for you.</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         );
@@ -952,11 +1011,13 @@ function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
   );
 }
 
-function StepForm({ form, config, lookups, connectorKey, onChange }: {
+function StepForm({ form, config, lookups, connectorKey, onChange, dynamic }: {
   form: FormField[]; config: Record<string, unknown>; lookups: Lookups;
   /** The step's product, for a "field" picker's list when the row lists none. */
   connectorKey?: string;
   onChange: (cfg: Record<string, unknown>) => void;
+  /** The values this step may put in its words (the Trigger and the steps above), for the Dynamic content button. */
+  dynamic?: DynamicSource;
 }) {
   const shown = visibleFields(form, config);
   const missing = missingRequired(form, config);
@@ -964,7 +1025,7 @@ function StepForm({ form, config, lookups, connectorKey, onChange }: {
   return (
     <div className="space-y-3">
       {shown.map((f) => (
-        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups} connectorKey={connectorKey}
+        <FieldInput key={f.key} field={f} value={toFormValue(f, config[f.key])} lookups={lookups} connectorKey={connectorKey} dynamic={dynamic}
           onChange={(s) => onChange({ ...config, [f.key]: fromFormValue(f, s) })} />
       ))}
       {missing.length > 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Still needed: {missing.join(", ")}.</p>}
@@ -973,11 +1034,15 @@ function StepForm({ form, config, lookups, connectorKey, onChange }: {
   );
 }
 
-function FieldInput({ field, value, lookups, connectorKey, onChange }: {
+function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: {
   field: FormField; value: string; lookups: Lookups; connectorKey?: string;
-  onChange: (v: string) => void;
+  onChange: (v: string) => void; dynamic?: DynamicSource;
 }) {
   const label = <span className="spark-field-label">{field.label}{field.required ? " (needed)" : ""}</span>;
+  // Words a person types (a subject, a message, a tag, a task's title, a note) take dynamic content.
+  if (dynamic && dynamic.groups.length && (field.type === "text" || field.type === "textarea" || field.type === "tag")) {
+    return <WordsInput field={field} value={value} label={label} lookups={lookups} dynamic={dynamic} onChange={onChange} />;
+  }
   // Phase 4 pickers (SCOPE 7.2), each read tolerantly from the catalog's form_json.
   if (field.type === "channels") return <ChannelsInput field={field} value={value} label={label} onChange={onChange} />;
   if (field.type === "field") return <FieldPicker field={field} options={fieldChoices(field, connectorKey)} value={value} label={label} onChange={onChange} />;
@@ -1103,6 +1168,51 @@ function FieldInput({ field, value, lookups, connectorKey, onChange }: {
   );
 }
 
+/** The step a History row is about: its own key, else its node's in the flow. */
+function stepKeyOf(step: { step_key: string | null; node_id: string | null }, def: FlowDefinition | null): string {
+  if (step.step_key) return step.step_key;
+  const node = def ? def.nodes.find(function sameNode(n) { return n.id === step.node_id; }) : undefined;
+  return node ? node.step_key : "";
+}
+
+/** A History step's outputs (19 Oct 2026): each value, the ones still to come marked. */
+function RunStepOutputs({ step, def, index }: { step: FlowRun["steps"][number]; def: FlowDefinition | null; index: Map<string, CatalogStep> }) {
+  const lines = outputLines(step.outputs, step.pending, index.get(stepKeyOf(step, def)));
+  if (!lines.length) return null;
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-x-2 text-[10px] text-slate-500" data-flow-run-outputs>
+      {lines.map((l) => (
+        <span key={l.key} className={l.pending ? "italic text-slate-400" : ""} data-flow-output={l.key} data-pending={l.pending ? "1" : undefined}>{l.label}: {l.words}</span>
+      ))}
+    </span>
+  );
+}
+
+/** What a step's words may read: the dynamic content groups, and the flow to name them in. */
+interface DynamicSource { groups: DynamicGroup[]; def: FlowDefinition; index: Map<string, CatalogStep> }
+
+/** A text, message or tag field with its Dynamic content button and the tokens in it as chips. */
+function WordsInput({ field, value, label, lookups, dynamic, onChange }: {
+  field: FormField; value: string; label: ReactNode; lookups: Lookups; dynamic: DynamicSource; onChange: (v: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const long = field.type === "textarea" || field.key === "body_html";
+  const listId = field.type === "tag" ? `flow-tags-${field.key}` : undefined;
+  return (
+    <div className="block" data-flow-words={field.key}>
+      <label className="block">{label}
+        {long ? (
+          <textarea ref={ref} className="spark-field-textarea w-full" rows={5} value={value} onChange={(e) => onChange(e.target.value)} />
+        ) : (
+          <input ref={ref} className="spark-field-input w-full" list={listId} value={value} placeholder={field.type === "tag" ? "Pick or type a tag" : undefined} onChange={(e) => onChange(e.target.value)} />
+        )}
+      </label>
+      {listId && <datalist id={listId}>{lookups.tags.map((t) => <option key={t.id} value={t.name} />)}</datalist>}
+      <DynamicContent value={value} groups={dynamic.groups} def={dynamic.def} index={dynamic.index} onInsert={onChange} inputRef={ref} />
+    </div>
+  );
+}
+
 /** "Notify me": email, text and push, ticked. */
 function ChannelsInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
   const options = field.options && field.options.length ? field.options : CHANNEL_OPTIONS;
@@ -1149,11 +1259,14 @@ function FieldPicker({ options, value, label, onChange }: { field: FormField; op
   );
 }
 
-function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete }: {
+function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConfig, onOutcomes, onWire, onDelete, onReplace }: {
   node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; lookups: Lookups; zoneWords: string; noun: string;
   onClose: () => void; onConfig: (cfg: Record<string, unknown>) => void; onOutcomes: (labels: string[], renamed?: Record<string, string>) => void;
-  onWire: (exit: string, to: string | null) => void; onDelete: () => void;
+  onWire: (exit: string, to: string | null) => void; onDelete: () => void; onReplace?: (def: FlowDefinition) => void;
 }) {
+  const dynamic: DynamicSource = { groups: dynamicGroups(def, node.id, index), def, index };
+  const isCondition = node.step_key === CONDITION_STEP;
+  const isSwitch = node.step_key === SWITCH_STEP;
   const [confirm, setConfirm] = useState(false);
   const step = index.get(node.step_key);
   const others = def.nodes.filter((n) => n.id !== node.id);
@@ -1170,10 +1283,20 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {!step && <p className="text-sm text-slate-600">This step is not in the list of steps any more, so it cannot run. Delete it and add one from the list.</p>}
       {step && <p className="text-xs text-slate-500">{step.description}</p>}
       {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
-      {step && step.form.length > 0 && (
+      {isCondition && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} />}
+      {isSwitch && <SwitchEditor node={node} def={def} index={index} onConfig={onConfig} />}
+      {step && !isCondition && !isSwitch && step.form.length > 0 && (
         <div className="border-t border-slate-200 pt-3">
-          <StepForm form={step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} />
+          <StepForm form={step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} dynamic={dynamic} />
           {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
+        </div>
+      )}
+      {step?.replaced_by === CONDITION_STEP && onReplace && index.get(CONDITION_STEP) && legacyNodeAsCondition(def, node) && (
+        <div className={`space-y-1 rounded border p-2 text-xs ${TONE.info.box} ${TONE.info.border}`} data-flow-legacy>
+          <p>This is the older way to ask this question. It keeps working, and a Condition can do the same with any step above it.</p>
+          <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={() => onReplace(legacyAsCondition(def, node.id))} data-flow-legacy-convert>
+            Change it to a Condition
+          </button>
         </div>
       )}
       {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
@@ -1183,7 +1306,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           <div className="text-xs font-semibold text-slate-700">{exits.length > 1 ? "Where each answer goes" : "What comes next"}</div>
           {exits.map((x) => (
             <label key={x.label} className="block">
-              <span className="spark-field-label">{x.label === "next" ? "Then go to" : `If "${valueWords(x.label)}", go to`}</span>
+              <span className="spark-field-label">{x.label === "next" ? "Then go to" : exitWords(node, x.label) ? `${exitWords(node, x.label)}, go to` : `If "${valueWords(x.label)}", go to`}</span>
               <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
                 <option value="">{x.label === "next" ? `Nothing: the ${noun} ends here` : "Nothing yet"}</option>
                 {others.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
@@ -1358,6 +1481,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
               <li key={i} className="text-[11px] text-slate-700">
                 <span className="font-semibold">{stepName(s)}</span>: {stepStatusWords(s.status)}{s.outcome ? ` (${valueWords(s.outcome)})` : ""}{s.attempt > 1 ? `, try ${s.attempt}` : ""}
                 {s.sentence && <span className="block text-slate-500">{s.sentence}</span>}
+                {s.outputs && <RunStepOutputs step={s} def={def} index={index} />}
               </li>
             ))}
           </ol>

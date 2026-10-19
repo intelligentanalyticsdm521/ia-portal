@@ -17,6 +17,8 @@
 // config into form values and back, and makes every change to the graph
 // (insert, delete, re-point) as a new definition.
 
+import { parseOutputs, conditionSummary, switchSummary, switchExits, exitWords, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
+
 // -- wire shapes -------------------------------------------------------------
 
 export type StepKind = "start" | "action" | "split" | "wait" | "end";
@@ -33,9 +35,11 @@ export type StepKind = "start" | "action" | "split" | "wait" | "end";
 // a record is plain fields (date_field select, direction select, days, time),
 // review stars a number field (gte, 1 to 5) and Inside business hours has no
 // form, so none of those has a picker of its own.
+// The Power Automate model (19 Oct 2026): "condition" is a Condition's rules
+// (the Condition editor, lib/flowConditions.ts), "switch" a Switch's cases.
 export type FieldType =
   | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
-  | "flow" | "playbook" | "channels" | "field";
+  | "flow" | "playbook" | "channels" | "field" | "condition" | "switch";
 
 export interface FormField {
   key: string;
@@ -71,6 +75,10 @@ export interface CatalogStep {
    * offer it, while a step already on the canvas still reads in words.
    */
   addable?: boolean;
+  /** What the step produces (19 Oct 2026): dynamic content, Conditions, "Produces: ..." on its card. */
+  outputs?: StepOutput[];
+  /** An old tile a newer step replaced ("global.condition"): offered as a preset of that step. */
+  replaced_by?: string | null;
 }
 
 export interface CatalogConnector {
@@ -158,7 +166,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "flow", "playbook", "channels", "field",
+  "flow", "playbook", "channels", "field", "condition", "switch",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
@@ -271,6 +279,8 @@ function normalizeStep(s: Record<string, unknown>, connectorKey: string): Catalo
     needs: s.needs ? String(s.needs) : null,
     category: s.category ? String(s.category) : null,
     addable: addableOf(s),
+    outputs: parseOutputs(s.outputs ?? s.outputs_json),
+    replaced_by: s.replaced_by ? String(s.replaced_by) : null,
   };
 }
 
@@ -580,7 +590,7 @@ export function insertWords(at: InsertAt, def: FlowDefinition, index: Map<string
   if (at.fromId == null) return def.entry ? "before the first step" : "as the first step";
   const i = def.nodes.findIndex((n) => n.id === at.fromId);
   const name = i >= 0 ? index.get(def.nodes[i].step_key)?.display_name || `step ${i + 1}` : "that step";
-  return at.exit === "next" ? `after ${name}` : `after ${name}, for "${valueWords(at.exit)}"`;
+  return at.exit === "next" ? `after ${name}` : `after ${name}, for "${exitWords(def.nodes[i], at.exit) || valueWords(at.exit)}"`;
 }
 
 /**
@@ -596,6 +606,8 @@ export function isBackgroundClick(e: { target: unknown; currentTarget: unknown }
 
 /** The value a fresh step starts with, per field type. */
 function fieldDefault(f: FormField): unknown {
+  // A Condition starts with no rules; a Switch with no cases (their editors add them).
+  if (f.type === "condition" || f.type === "switch") return [];
   if (f.type === "weekday") return 1;
   if (f.type === "time") return "09:00";
   if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
@@ -707,6 +719,19 @@ export function definitionFieldProblems(def: FlowDefinition, index: Map<string, 
     if (st) for (const m of fieldProblems(st.form, n.config || {})) out.push({ node_id: n.id, message: m });
   }
   return out;
+}
+
+/**
+ * A card's line for a node: a Condition or a Switch in words ("If Clicked is
+ * yes or Opened is yes, decides after 2 days"), any other step as stepSummary.
+ */
+export function nodeSummary(
+  node: FlowNodeDef, def: FlowDefinition, index: Map<string, CatalogStep>,
+  names: Parameters<typeof stepSummary>[2] = {},
+): string {
+  if (node.step_key === CONDITION_STEP) return conditionSummary(node.config, def, index);
+  if (node.step_key === SWITCH_STEP) return switchSummary(node.config, def, index);
+  return stepSummary(index.get(node.step_key), node.config, names);
 }
 
 /** One line under a card's name: what this step does with what is filled in. */
@@ -966,6 +991,8 @@ export function nextNodeId(def: FlowDefinition): string {
 /** Where a node goes, in drawing order: a split's outcomes in the catalog's order, else its one next. */
 export function nodeExits(node: FlowNodeDef, step: CatalogStep | undefined): Array<{ label: string; to: string | null }> {
   if (step?.kind === "end") return [];
+  // A Switch: one way per case, then Anything else (its config says them, not the catalog).
+  if (node.step_key === SWITCH_STEP) return switchExits(node.config).map((x) => ({ label: x.value, to: node.outcomes?.[x.value] ?? null }));
   if (step?.kind === "split" || (node.outcomes && !step)) {
     const names = step?.outcomes.length ? step.outcomes : Object.keys(node.outcomes || {});
     return names.map((o) => ({ label: o, to: node.outcomes?.[o] ?? null }));
@@ -1027,7 +1054,10 @@ export function insertNode(def: FlowDefinition, at: InsertAt, step: CatalogStep)
   const old = targetAt(out, at);
   const node: FlowNodeDef = { id, step_key: step.step_key, config: defaultConfig(step.form) };
   let detached: string | null = null;
-  if (step.kind === "split" && step.outcomes.length === 0) {
+  if (step.step_key === SWITCH_STEP) {
+    // A Switch starts with Anything else carrying on to what followed; cases are added in its editor.
+    node.outcomes = { default: old };
+  } else if (step.kind === "split" && step.outcomes.length === 0) {
     // A split whose answers are its own (a chat's buttons) starts with one,
     // carrying on to what followed, so nothing after this spot is lost.
     node.outcomes = { "Button 1": old };
@@ -1222,6 +1252,9 @@ export interface RunStep {
   sentence: string | null;
   started_at: string | null;
   attempt: number;
+  /** What the step produced (19 Oct 2026), and the keys still to come. */
+  outputs?: Record<string, unknown> | null;
+  pending?: string[];
 }
 
 export interface FlowRun {
@@ -1276,6 +1309,9 @@ export function normalizeRuns(body: unknown): FlowRun[] {
           sentence: sentenceOf(x.detail ?? x.detail_json),
           started_at: x.started_at ? String(x.started_at) : null,
           attempt: Number(x.attempt || 1),
+          ...(x.outputs && typeof x.outputs === "object" && !Array.isArray(x.outputs)
+            ? { outputs: x.outputs as Record<string, unknown>, pending: Array.isArray(x.pending) ? (x.pending as unknown[]).map(String) : [] }
+            : {}),
         };
       }),
     };

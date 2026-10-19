@@ -85,7 +85,8 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
     assert.equal(CATALOG.find((c) => c.connector_key === "custom").product_key, null, "Custom belongs to no product: the neutral look");
     // Phase 4 (15 Oct 2026): the library flattens the catalog's rows and groups them by what a step does.
     // A row the catalog says cannot be added now (inactive, coming soon) stays out (catalogOffers).
-    assert.match(builder, /catalog\.flatMap\(\(c\) => c\.steps\.filter\(\(s\) => catalogOffers\(s\) && \(s\.kind === "start" \|\| isAddable\(s\)\)\)/, "the library maps the catalog, never a list of its own");
+    // 19 Oct 2026: the + picker (the same library, over the canvas) leaves the triggers out (hideTriggers).
+    assert.match(builder, /catalog\.flatMap\(\(c\) => c\.steps\.filter\(\(s\) => catalogOffers\(s\) && \(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)\)/, "the library maps the catalog, never a list of its own");
   });
 
   test("a locked group says the plan it needs; a group with something addable says nothing (M1)", () => {
