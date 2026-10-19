@@ -17,7 +17,7 @@
 // config into form values and back, and makes every change to the graph
 // (insert, delete, re-point) as a new definition.
 
-import { parseOutputs, conditionSummary, switchSummary, switchExits, exitWords, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
+import { parseOutputs, parseSample, conditionSummary, switchSummary, switchExits, exitWords, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
 
 // -- wire shapes -------------------------------------------------------------
 
@@ -39,7 +39,9 @@ export type StepKind = "start" | "action" | "split" | "wait" | "end";
 // (the Condition editor, lib/flowConditions.ts), "switch" a Switch's cases.
 export type FieldType =
   | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
-  | "flow" | "playbook" | "channels" | "field" | "condition" | "switch";
+  | "flow" | "playbook" | "channels" | "field" | "condition" | "switch"
+  // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample" (one JSON object; its fields become outputs).
+  | "sample_json";
 
 export interface FormField {
   key: string;
@@ -52,6 +54,10 @@ export interface FormField {
   /** number / days only: the smallest and the largest value the field takes (the catalog's min and max). */
   min?: number;
   max?: number;
+  /** A line under the field in plain words (the catalog's help). */
+  help?: string;
+  /** sample_json only: how the sample's fields become outputs (platform-api lib/flows/sampleOutputs.js). */
+  sample?: { prefix: string; flatten: boolean; labelPrefix: string };
 }
 
 export interface CatalogStep {
@@ -166,7 +172,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "flow", "playbook", "channels", "field", "condition", "switch",
+  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
@@ -218,6 +224,10 @@ export function parseForm(formJson: unknown): FormField[] {
       const min = limitOf(o.min), max = limitOf(o.max);
       if (min !== null) extra.min = min;
       if (max !== null) extra.max = max;
+    }
+    if (typeof o.help === "string" && o.help.trim()) extra.help = o.help.trim();
+    if (type === "sample_json") {
+      extra.sample = { prefix: typeof o.prefix === "string" ? o.prefix : "", flatten: o.flatten === true, labelPrefix: typeof o.label_prefix === "string" ? o.label_prefix : "" };
     }
     out.push({ key, label: String(o.label || valueWords(key)), type, ...(options ? { options } : {}), ...(required ? { required: true } : {}), ...(when ? { when } : {}), ...extra });
   }
@@ -693,6 +703,12 @@ export function fieldMin(f: Pick<FormField, "type" | "min">): number | undefined
 export function fieldProblems(form: FormField[], config: Record<string, unknown>): string[] {
   const out: string[] = [];
   for (const f of visibleFields(form, config)) {
+    // Phase 2 (19 Oct 2026): a pasted sample must be one JSON object, or its fields cannot be read.
+    if (f.type === "sample_json") {
+      const v = config[f.key];
+      if (v !== undefined && v !== null && String(v).trim() !== "" && !parseSample(v)) out.push(`${f.label}: paste what one call sends, the text that starts with { and ends with }.`);
+      continue;
+    }
     if (f.type !== "number" && f.type !== "days") continue;
     const v = config[f.key];
     if (v === undefined || v === null || String(v).trim() === "") continue;

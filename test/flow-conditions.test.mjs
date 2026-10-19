@@ -180,7 +180,8 @@ test("the builder: Condition and Switch editors on the right, presets in the lib
   assert.match(code, /\{isSwitch && <SwitchEditor node=\{node\} def=\{def\} index=\{index\} onConfig=\{onConfig\} \/>\}/);
   assert.match(code, /conditionPresets\(c\.steps\)/, "presets come from the catalog's replaced tiles");
   assert.match(code, /change\(setNodeConfig\(r\.def, r\.id, \{ \.\.\.presetConfig\(legacy\.step_key, def, target\) \}\)\)/);
-  assert.match(code, /data-flow-produces=\{producesWords\(step\) \|\| undefined\}/);
+  // Phase 2: a node's pasted sample (a webhook's fields) counts in Produces.
+  assert.match(code, /data-flow-produces=\{producesWords\(step, node\.config\) \|\| undefined\}/);
   assert.match(code, /\{s\.outputs && <RunStepOutputs step=\{s\} def=\{def\} index=\{index\} \/>\}/);
   assert.match(code, /field\.type === "text" \|\| field\.type === "textarea" \|\| field\.type === "tag"\)\) \{\n\s+return <WordsInput/);
   assert.match(code, /exitWords\(placed\.get\(e\.from\)\?\.data, e\.label\) \|\| valueWords\(e\.label\)/, "the lines say If yes / If no and the cases");
@@ -191,4 +192,32 @@ test("the builder: Condition and Switch editors on the right, presets in the lib
   assert.match(editors, /Decide after/);
   assert.match(editors, /Any of these is true/);
   assert.doesNotMatch(editors, /#[0-9a-fA-F]{6}\b/, "no color outside productTheme");
+});
+
+/* -- phase 2 (19 Oct 2026): a pasted sample's fields, the same rules as platform-api ------- */
+
+test("a pasted sample's fields: typed, nested objects flattened one level, keys that cannot be a token left out (platform-api sampleOutputs.js)", async () => {
+  const { sampleOutputs, nodeOutputs, outputOptionWords, parseSample } = await import("../src/lib/flowConditions.ts");
+  const { parseForm, fieldProblems } = await import("../src/lib/flowDefinition.ts");
+  const SAMPLE = JSON.stringify({ name: "Dana", total: 120.5, vip: true, tags: ["a"], placed: "2026-11-03T15:00:00Z", order: { id: "A-7", total: 99, deep: { x: 1 } }, "bad key": 1, "first-name": "D" });
+  assert.deepEqual(sampleOutputs(SAMPLE, { flatten: true }).map((o) => [o.key, o.type]), [
+    ["name", "text"], ["total", "number"], ["vip", "boolean"], ["tags", "list"], ["placed", "date"],
+    ["order.id", "text"], ["order.total", "number"], ["order.deep", "text"], ["first-name", "text"],
+  ], "the same list platform-api's test/flow-connector-outputs.test.js pins");
+  assert.deepEqual(sampleOutputs('{"id":1}', { prefix: "body.", labelPrefix: "Answer: " }).map((o) => [o.key, o.label]), [["body.id", "Answer: id"]]);
+  assert.equal(parseSample("[1]"), null);
+  const form = parseForm(JSON.stringify([{ key: "sample", label: "Paste a sample", type: "sample_json", flatten: true, help: "Paste it." }]));
+  assert.deepEqual([form[0].type, form[0].sample, form[0].help], ["sample_json", { prefix: "", flatten: true, labelPrefix: "" }, "Paste it."]);
+  assert.deepEqual(fieldProblems(form, { sample: "{ nope" }), ["Paste a sample: paste what one call sends, the text that starts with { and ends with }."]);
+  assert.deepEqual(fieldProblems(form, { sample: "" }), []);
+  const step = { step_key: "custom.start_webhook", form, outputs: [{ key: "received_at", label: "When the call came", type: "date" }] };
+  assert.deepEqual(nodeOutputs(step, { sample: '{"order":{"total":1}}' }).map((o) => o.key), ["order.total", "received_at"]);
+  assert.equal(outputOptionWords({ key: "x", label: "Opened", type: "boolean", pending: true }), "Opened · yes or no (arrives later)");
+  assert.equal(outputOptionWords({ key: "x", label: "Replied", type: "boolean", pending: true, note: "Not known yet: ..." }), "Replied · yes or no (not known yet)");
+  assert.equal(producesWords(step, { sample: '{"a":1}' }), "Produces: a, When the call came");
+  // A token may name a flattened field.
+  const def = { version: 1, start: { step_key: "custom.start_webhook", config: { sample: '{"order":{"id":"x"}}' } }, nodes: [], entry: null, exit_tags: [], goal: null };
+  const idx = new Map([["custom.start_webhook", step]]);
+  assert.deepEqual(tokenChips("Order {{trigger.order.id}}", def, idx).map((c) => [c.token, c.known]), [["{{trigger.order.id}}", true]]);
+  assert.deepEqual(outputLines({ "order.id": "x", received_at: null }, [], step, def.start.config).map((l) => l.label), ["order.id", "When the call came"]);
 });

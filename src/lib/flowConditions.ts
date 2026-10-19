@@ -35,6 +35,10 @@ export interface StepOutput {
   choices?: Array<{ value: string; label: string }>;
   /** Not known when the step runs; it arrives later (an open, a call outcome). */
   pending?: boolean;
+  /** Phase 2: why a value is never known today, in plain words (an email's Replied). */
+  note?: string;
+  /** Phase 2: made from the sample the owner pasted (a webhook's body field). */
+  sample?: boolean;
 }
 
 export interface OutputRef { node: string; output: string }
@@ -60,14 +64,95 @@ export function parseOutputs(raw: unknown): StepOutput[] {
     const choices = Array.isArray(o.choices)
       ? (o.choices as unknown[]).filter((c) => c && typeof c === "object").map((c) => ({ value: String((c as Record<string, unknown>).value ?? ""), label: String((c as Record<string, unknown>).label ?? (c as Record<string, unknown>).value ?? "") }))
       : undefined;
-    out.push({ key, label: String(o.label ?? key), type, ...(choices ? { choices } : {}), ...(o.pending === true ? { pending: true } : {}) });
+    out.push({
+      key, label: String(o.label ?? key), type, ...(choices ? { choices } : {}), ...(o.pending === true ? { pending: true } : {}),
+      ...(typeof o.note === "string" && o.note.trim() ? { note: o.note.trim() } : {}), ...(o.sample === true ? { sample: true } : {}),
+    });
   }
   return out;
 }
 
-/** "Produces: Opened, Clicked, ..." for a step card's hover; "" when it produces nothing. */
-export function producesWords(step: Pick<CatalogStep, "outputs"> | undefined): string {
-  const list = step?.outputs || [];
+/* -- a pasted sample's fields (phase 2, 19 Oct 2026; the Power Automate way) ------
+   The same rules as platform-api lib/flows/sampleOutputs.js: the sample is one
+   JSON object; each top-level field is an output, nested objects flattened one
+   level ("order.total") when the field says flatten; a key that could not be a
+   token is left out; at most MAX_SAMPLE_OUTPUTS. */
+
+export const MAX_SAMPLE_OUTPUTS = 60;
+export const MAX_SAMPLE_CHARS = 20000;
+const SAMPLE_KEY_RE = /^[A-Za-z_][\w-]{0,63}$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** The pasted text as one JSON object, or null (empty, not JSON, not an object, too long). */
+export function parseSample(text: unknown): Record<string, unknown> | null {
+  if (isPlainObject(text)) return text;
+  if (typeof text !== "string" || !text.trim() || text.length > MAX_SAMPLE_CHARS) return null;
+  try {
+    const v = JSON.parse(text);
+    return isPlainObject(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A sample value's type: yes/no, number, list, date (an ISO date or time), else text. */
+export function sampleType(v: unknown): OutputType {
+  if (typeof v === "boolean") return "boolean";
+  if (typeof v === "number" && Number.isFinite(v)) return "number";
+  if (Array.isArray(v)) return "list";
+  if (typeof v === "string" && ISO_DATE_RE.test(v.trim())) return "date";
+  return "text";
+}
+
+/** The outputs a pasted sample makes. */
+export function sampleOutputs(text: unknown, opts: { prefix?: string; flatten?: boolean; labelPrefix?: string } = {}): StepOutput[] {
+  const body = parseSample(text);
+  if (!body) return [];
+  const prefix = opts.prefix || "";
+  const labelPrefix = opts.labelPrefix || "";
+  const out: StepOutput[] = [];
+  const add = (key: string, label: string, v: unknown) => { if (out.length < MAX_SAMPLE_OUTPUTS) out.push({ key, label: `${labelPrefix}${label}`, type: isPlainObject(v) ? "text" : sampleType(v), sample: true }); };
+  for (const [k, v] of Object.entries(body)) {
+    if (out.length >= MAX_SAMPLE_OUTPUTS) break;
+    if (!SAMPLE_KEY_RE.test(k)) continue;
+    if (opts.flatten && isPlainObject(v)) {
+      for (const [j, w] of Object.entries(v)) if (SAMPLE_KEY_RE.test(j)) add(`${prefix}${k}.${j}`, `${k}.${j}`, w);
+      continue;
+    }
+    add(`${prefix}${k}`, k, v);
+  }
+  return out;
+}
+
+/** What a node's pasted samples make (a webhook start's body, Call a webhook's answer). */
+export function nodeSampleOutputs(step: Pick<CatalogStep, "form"> | undefined, config: Record<string, unknown> | undefined): StepOutput[] {
+  const out: StepOutput[] = [];
+  for (const f of step?.form || []) {
+    if (f.type !== "sample_json" || !f.sample) continue;
+    for (const o of sampleOutputs(config?.[f.key], f.sample)) if (!out.some((x) => x.key === o.key)) out.push(o);
+  }
+  return out;
+}
+
+/** A node's outputs: what its pasted sample makes, then the catalog's own (the engine's outputsForNode). */
+export function nodeOutputs(step: CatalogStep | undefined, config: Record<string, unknown> | undefined): StepOutput[] {
+  const own = step?.outputs || [];
+  const sample = nodeSampleOutputs(step, config);
+  return sample.length ? [...sample.filter((x) => !own.some((y) => y.key === x.key)), ...own] : own;
+}
+
+/** An output's type in words, for the value picker ("Invoice total · number"). */
+export const TYPE_WORDS: Record<OutputType, string> = { text: "words", number: "number", boolean: "yes or no", date: "date", choice: "one of a list", list: "list" };
+
+/** One output as the value picker lists it: its label, its type, and whether it arrives later or is not known yet. */
+export function outputOptionWords(o: StepOutput): string {
+  return `${o.label} · ${TYPE_WORDS[o.type] || "words"}${o.note ? " (not known yet)" : o.pending ? " (arrives later)" : ""}`;
+}
+
+/** "Produces: Opened, Clicked, ..." for a step card's hover; "" when it produces nothing. A node's pasted sample counts. */
+export function producesWords(step: CatalogStep | Pick<CatalogStep, "outputs"> | undefined, config?: Record<string, unknown>): string {
+  const list = config && step && "form" in step ? nodeOutputs(step as CatalogStep, config) : step?.outputs || [];
   return list.length ? `Produces: ${list.map((o) => o.label).join(", ")}` : "";
 }
 
@@ -149,12 +234,15 @@ export interface DynamicGroup { node: string; label: string; outputs: StepOutput
 export function dynamicGroups(def: FlowDefinition, nodeId: string | null, index: Map<string, CatalogStep>): DynamicGroup[] {
   const out: DynamicGroup[] = [];
   const start = index.get(def.start.step_key);
-  if (start?.outputs?.length) out.push({ node: TRIGGER, label: "Trigger", outputs: start.outputs || [] });
+  // Phase 2: a webhook start's pasted sample adds the body's fields.
+  const triggerOutputs = nodeOutputs(start, def.start.config);
+  if (triggerOutputs.length) out.push({ node: TRIGGER, label: "Trigger", outputs: triggerOutputs });
   for (const id of stepsAbove(def, nodeId)) {
     const n = def.nodes.find((m) => m.id === id);
     const st = n ? index.get(n.step_key) : undefined;
-    if (!n || !st?.outputs?.length) continue;
-    out.push({ node: id, label: `${st.display_name} (step ${def.nodes.indexOf(n) + 1})`, outputs: st.outputs || [] });
+    const outputs = n ? nodeOutputs(st, n.config) : [];
+    if (!n || !st || !outputs.length) continue;
+    out.push({ node: id, label: `${st.display_name} (step ${def.nodes.indexOf(n) + 1})`, outputs });
   }
   return out;
 }
@@ -162,13 +250,13 @@ export function dynamicGroups(def: FlowDefinition, nodeId: string | null, index:
 /** The output a reference names (the trigger's, a step's, or the last email sent's), or null. */
 export function outputOf(ref: OutputRef | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): StepOutput | null {
   if (!isRef(ref)) return null;
-  if (ref.node === TRIGGER) return index.get(def.start.step_key)?.outputs?.find((o) => o.key === ref.output) || null;
+  if (ref.node === TRIGGER) return nodeOutputs(index.get(def.start.step_key), def.start.config).find((o) => o.key === ref.output) || null;
   if (ref.node === LAST_SEND) {
     const send = index.get("spark.send_campaign") || index.get("spark.send_email");
     return send?.outputs?.find((o) => o.key === ref.output) || null;
   }
   const n = def.nodes.find((m) => m.id === ref.node);
-  return (n && index.get(n.step_key)?.outputs?.find((o) => o.key === ref.output)) || null;
+  return (n && nodeOutputs(index.get(n.step_key), n.config).find((o) => o.key === ref.output)) || null;
 }
 
 /** "Send a campaign: Clicked", "Trigger: First name", "The last email sent: Opened or clicked". */
@@ -185,7 +273,8 @@ export function refWords(ref: OutputRef | null | undefined, def: FlowDefinition,
 
 /** The token a dynamic content pick inserts in a text field. */
 export const tokenFor = (ref: OutputRef) => `{{${ref.node}.${ref.output}}}`;
-const TOKEN_RE = /\{\{\s*([A-Za-z][\w-]*)\.([A-Za-z]\w*)\s*\}\}/g;
+// Phase 2: an output may be a flattened body field ({{trigger.order.total}}) or have a dash.
+const TOKEN_RE = /\{\{\s*([A-Za-z][\w-]*)\.([A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?)\s*\}\}/g;
 
 /** The tokens in a text, each with its words, for the chips under the field (only ours: trigger or a step of this flow). */
 export function tokenChips(text: string, def: FlowDefinition, index: Map<string, CatalogStep>): Array<{ token: string; words: string; known: boolean }> {
@@ -345,9 +434,9 @@ export function outputValueWords(value: unknown, output: StepOutput | undefined)
 }
 
 /** A History step's outputs as lines, in the order the step declares them; a pending one says it is still to come. */
-export function outputLines(outputs: Record<string, unknown> | null | undefined, pending: string[] | null | undefined, step: CatalogStep | undefined): Array<{ key: string; label: string; words: string; pending: boolean }> {
+export function outputLines(outputs: Record<string, unknown> | null | undefined, pending: string[] | null | undefined, step: CatalogStep | undefined, config?: Record<string, unknown>): Array<{ key: string; label: string; words: string; pending: boolean }> {
   if (!outputs || typeof outputs !== "object") return [];
-  const declared = step?.outputs || [];
+  const declared = nodeOutputs(step, config);
   const keys = declared.length ? declared.map((o) => o.key).filter((k) => k in outputs) : Object.keys(outputs);
   const wait = new Set(pending || []);
   return keys.map((k) => {

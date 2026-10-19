@@ -16,7 +16,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Plus, X, Braces } from "lucide-react";
 import {
-  dynamicGroups, operatorsFor, OPERATOR_WORDS, needsRight, isRef, outputOf, refWords, tokenChips, insertToken, tokenFor,
+  dynamicGroups, operatorsFor, OPERATOR_WORDS, needsRight, isRef, outputOf, refWords, tokenChips, insertToken, tokenFor, outputOptionWords,
   switchExits, choiceValue, TRIGGER,
   type ConditionConfig, type ConditionRule, type DynamicGroup, type OutputRef, type StepOutput, type SwitchConfig,
 } from "../../lib/flowConditions";
@@ -37,6 +37,8 @@ export function ValuePicker({ groups, value, onChange, placeholder = "Pick a val
   const shown = groups.map((g) => ({ ...g, outputs: filter ? g.outputs.filter(filter) : g.outputs })).filter((g) => g.outputs.length);
   const v = refValue(value);
   const known = !v || shown.some((g) => g.outputs.some((o) => `${g.node}|${o.key}` === v));
+  // Phase 2: a value that is never known today says why, under the picker (an email's Replied).
+  const picked = v ? shown.flatMap((g) => g.outputs.map((o) => ({ id: `${g.node}|${o.key}`, o }))).find((x) => x.id === v)?.o : undefined;
   return (
     <label className="block" data-flow-value-picker={testId || "value"}>
       {label}
@@ -46,11 +48,12 @@ export function ValuePicker({ groups, value, onChange, placeholder = "Pick a val
         {shown.map((g) => (
           <optgroup key={g.node} label={g.label}>
             {g.outputs.map((o) => (
-              <option key={o.key} value={`${g.node}|${o.key}`}>{o.label}{o.pending ? " (arrives later)" : ""}</option>
+              <option key={o.key} value={`${g.node}|${o.key}`}>{outputOptionWords(o)}</option>
             ))}
           </optgroup>
         ))}
       </select>
+      {picked?.note && <span className="mt-0.5 block text-[11px] text-slate-500" data-flow-output-note>{picked.note}</span>}
     </label>
   );
 }

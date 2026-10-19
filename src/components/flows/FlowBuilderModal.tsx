@@ -87,6 +87,7 @@ import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import { nodeSummary } from "../../lib/flowDefinition";
 import {
   CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
+  sampleOutputs, outputOptionWords,
   type DynamicGroup,
 } from "../../lib/flowConditions";
 import { ConditionEditor, SwitchEditor, DynamicContent } from "./FlowConditionEditors";
@@ -739,7 +740,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
                   {/* The Trigger card (T-FB1): what starts it, in words; click it for its settings on the right */}
                   <button type="button" onClick={selectTrigger} data-flow-start={def.start.step_key} data-flow-trigger="true"
-                    title="What starts this. Click to change"
+                    title={`What starts this. Click to change${producesWords(startStep, def.start.config) ? `\n${producesWords(startStep, def.start.config)}` : ""}`}
+                    data-flow-produces={producesWords(startStep, def.start.config) || undefined}
                     className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 bg-white px-3 py-2 text-left shadow-sm hover:shadow ${check?.errorIds.has("start") ? TONE.bad.focusBorder : panel.kind === "start" ? "border-slate-900" : "border-dashed border-slate-400"}`}
                     style={{ left: startCard.x, top: startCard.y, width: NODE_W, height: NODE_H }}>
                     {(() => {
@@ -839,8 +841,8 @@ function NodeCard({ node, pos, step, catalog, homeTag, selected, orphan, problem
     <button type="button" onClick={onClick} data-flow-node={node.id} data-step-key={node.step_key}
       className={`absolute z-20 flex items-start gap-2 rounded-lg border-2 border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:shadow ${orphan ? "border-dashed" : ""} ${ring}`}
       style={{ left: pos.x, top: pos.y, width: NODE_W, height: NODE_H, borderColor: selected && color ? color : undefined }}
-      title={step ? `${step.display_name}: ${summary}${producesWords(step) ? `\n${producesWords(step)}` : ""}` : "This step is not in the list any more"}
-      data-flow-produces={producesWords(step) || undefined}>
+      title={step ? `${step.display_name}: ${summary}${producesWords(step, node.config) ? `\n${producesWords(step, node.config)}` : ""}` : "This step is not in the list any more"}
+      data-flow-produces={producesWords(step, node.config) || undefined}>
       <span className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${color ? inkOn(color) : "bg-slate-600 text-white"}`} style={color ? { background: color } : undefined}>
         <Icon className="h-4 w-4" />
       </span>
@@ -1043,6 +1045,8 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
   if (dynamic && dynamic.groups.length && (field.type === "text" || field.type === "textarea" || field.type === "tag")) {
     return <WordsInput field={field} value={value} label={label} lookups={lookups} dynamic={dynamic} onChange={onChange} />;
   }
+  // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample", its fields listed under it.
+  if (field.type === "sample_json") return <SampleInput field={field} value={value} label={label} onChange={onChange} />;
   // Phase 4 pickers (SCOPE 7.2), each read tolerantly from the catalog's form_json.
   if (field.type === "channels") return <ChannelsInput field={field} value={value} label={label} onChange={onChange} />;
   if (field.type === "field") return <FieldPicker field={field} options={fieldChoices(field, connectorKey)} value={value} label={label} onChange={onChange} />;
@@ -1168,6 +1172,34 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
   );
 }
 
+/**
+ * "Paste a sample" (Power Automate's "Use sample payload to generate schema"):
+ * one call's JSON pasted here; the fields it makes are listed under it, each
+ * with its type, and become values the steps below can use.
+ */
+function SampleInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
+  const derived = sampleOutputs(value, field.sample || {});
+  const bad = value.trim() !== "" && !derived.length;
+  return (
+    <div className="block" data-flow-sample={field.key}>
+      <label className="block">{label}
+        <textarea className="spark-field-textarea w-full font-mono text-xs" rows={6} value={value} spellCheck={false}
+          placeholder={'{ "name": "Dana", "order": { "id": "A-7", "total": 120 } }'} onChange={(e) => onChange(e.target.value)} />
+      </label>
+      {field.help && <span className="mt-0.5 block text-[11px] text-slate-500">{field.help}</span>}
+      {bad && <span className={`mt-1 block text-[11px] ${TONE.warn.text}`} data-flow-sample-bad>{"This is not what one call sends (text that starts with { and ends with }), so no values come from it yet."}</span>}
+      {derived.length > 0 && (
+        <div className="mt-2 rounded border border-slate-200 bg-slate-50 p-2" data-flow-sample-fields>
+          <p className="text-[11px] font-semibold text-slate-700">Values the steps below can use ({derived.length})</p>
+          <ul className="mt-1 space-y-0.5">
+            {derived.map((o) => <li key={o.key} className="text-[11px] text-slate-600" data-flow-sample-field={o.key}>{outputOptionWords(o)}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The step a History row is about: its own key, else its node's in the flow. */
 function stepKeyOf(step: { step_key: string | null; node_id: string | null }, def: FlowDefinition | null): string {
   if (step.step_key) return step.step_key;
@@ -1177,7 +1209,8 @@ function stepKeyOf(step: { step_key: string | null; node_id: string | null }, de
 
 /** A History step's outputs (19 Oct 2026): each value, the ones still to come marked. */
 function RunStepOutputs({ step, def, index }: { step: FlowRun["steps"][number]; def: FlowDefinition | null; index: Map<string, CatalogStep> }) {
-  const lines = outputLines(step.outputs, step.pending, index.get(stepKeyOf(step, def)));
+  const node = def ? def.nodes.find(function sameNode(n) { return n.id === step.node_id; }) : undefined;
+  const lines = outputLines(step.outputs, step.pending, index.get(stepKeyOf(step, def)), node?.config);
   if (!lines.length) return null;
   return (
     <span className="mt-0.5 flex flex-wrap gap-x-2 text-[10px] text-slate-500" data-flow-run-outputs>
