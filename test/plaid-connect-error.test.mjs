@@ -40,7 +40,7 @@ describe("plaidErrorSentence — the words for a failed connect", () => {
     const s = plaidErrorSentence(old, "connect");
     assert.equal(s, PLAID_SENTENCES.needsSetup);
     assert.match(s, /one setting on our side isn't finished/);
-    assert.match(s, /Import a bank statement under Accounting/);
+    assert.match(s, /\+ Record → Import a statement on any Ledger page/); // 19 Oct 2026: the Inbox-bound import
     // 2 Oct 2026 review: nobody is told (one server log line, no alert), and
     // for the account holder "nothing you need to do" is wrong.
     assert.doesNotMatch(s, /been told|notified|nothing you need to do/i);

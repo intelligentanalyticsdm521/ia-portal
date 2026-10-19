@@ -33,6 +33,7 @@ import { AlertTriangle, CreditCard, Landmark, RefreshCw, Wallet } from "lucide-r
 import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from "react-plaid-link";
 import { Button } from "../../components/oliver/ui";
 import { useStellaApi } from "../../hooks/useStellaApi";
+import { accountWords, type PlaidAccount } from "./bankAccountWords";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 import {
   clearToken, readReturn, rememberToken, stripReturnParam, type PlaidReturn, type TokenStorage,
@@ -56,7 +57,11 @@ interface PlaidItem {
   last_synced_at?: string | null;
   created_at?: string | null;
   is_personal_card?: boolean | number | null;
+  /** The accounts behind this login (19 Oct 2026): name, last four, kind, what came in, and whether it is in the books. */
+  accounts?: PlaidAccount[];
+  excluded_account_ids?: string[];
 }
+
 
 function fmtDateTime(d?: string | null): string | null {
   if (!d) return null;
@@ -255,6 +260,33 @@ export function StellaBankPage() {
 
   // Persisted personal-card designation — PATCH then reload so the chip, the
   // Overview accounts card, and future promotions all reflect the same truth.
+  // "In your books" per account (19 Oct 2026): the whole switched-off list is
+  // sent each time, so two quick switches cannot undo each other.
+  const [scoping, setScoping] = useState<string | null>(null);
+  const toggleAccount = useCallback(
+    async (it: PlaidItem, a: PlaidAccount) => {
+      setScoping(`${it.raw_plaid_item_id}|${a.account_id}`);
+      setActionError(null);
+      const current = new Set(it.excluded_account_ids || []);
+      if (a.included) current.add(a.account_id); else current.delete(a.account_id);
+      try {
+        const r = await patch<{ removed_from_inbox?: number }>(`/ledger/plaid/items/${it.raw_plaid_item_id}`, { excluded_account_ids: [...current] });
+        const who = `${a.name || "That account"}${a.mask ? ` ••${a.mask}` : ""}`;
+        const removed = Number(r?.removed_from_inbox || 0);
+        setNotice(a.included
+          ? `${who} is out of your books. ${removed > 0 ? `${removed} uncategorized line${removed === 1 ? "" : "s"} left the Inbox; lines you had already categorized stay.` : "Nothing new comes in from it."}`
+          : `${who} is back in your books. Its new lines come in from the next sync.`);
+        await reload();
+      } catch (e) {
+        console.error("[stella.bank] account switch failed", e);
+        setActionError("That switch couldn't be saved — please try again.");
+      } finally {
+        setScoping(null);
+      }
+    },
+    [patch, reload],
+  );
+
   const toggleDesignation = useCallback(
     async (it: PlaidItem) => {
       setDesignating(it.raw_plaid_item_id);
@@ -499,6 +531,27 @@ export function StellaBankPage() {
                       Disconnect
                     </Button>
                   </div>
+                  {/* The accounts behind this login (19 Oct 2026: eight accounts looked like one). */}
+                  {(it.accounts || []).length > 0 && (
+                    <ul data-tour="stella-bank-accounts" style={{ listStyle: "none", margin: "10px 0 0 42px", padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                      {(it.accounts || []).map((a) => {
+                        const w = accountWords(a);
+                        const busy = scoping === `${it.raw_plaid_item_id}|${a.account_id}`;
+                        return (
+                          <li key={a.account_id} data-account-mask={a.mask || ""} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", opacity: a.included ? 1 : 0.6 }}>
+                            <div style={{ flex: 1, minWidth: 200 }}>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{w.title}</div>
+                              <div style={{ fontSize: 11, color: "#5A7A8A" }}>{w.detail}{a.included ? "" : " · out of your books"}</div>
+                            </div>
+                            <SwitchToggle on={a.included} disabled={busy} label="In your books" onToggle={() => toggleAccount(it, a)} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {(it.accounts || []).length === 0 && (
+                    <div style={{ fontSize: 11, color: "#5A7A8A", margin: "8px 0 0 42px" }}>The accounts behind this login show after the first sync.</div>
+                  )}
                   {askDisconnect === it.raw_plaid_item_id && (
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 8, marginLeft: 52, padding: "10px 12px", fontSize: 12, color: "#7A2E0E", background: "#FFFAEB", border: "1px solid #FEDF89", borderRadius: 8, lineHeight: 1.5, maxWidth: 640 }}>
                       <span>

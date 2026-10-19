@@ -37,8 +37,8 @@
 export const PLAID_NEEDS_SETUP_CODES: readonly string[] = ["INVALID_LINK_CUSTOMIZATION"];
 
 export const PLAID_SENTENCES = {
-  needsSetup: "Bank connections can't open yet because one setting on our side isn't finished — until then, bring your transactions in with Import a bank statement under Accounting.",
-  notSwitchedOn: "Bank connections aren't switched on here yet — you can bring transactions in with Import a bank statement under Accounting.",
+  needsSetup: "Bank connections can't open yet because one setting on our side isn't finished — until then, bring your transactions in with + Record → Import a statement on any Ledger page.",
+  notSwitchedOn: "Bank connections aren't switched on here yet — you can bring transactions in with + Record → Import a statement on any Ledger page.",
   connect: "The bank connection couldn't start — please try again.",
   finish: "The bank connection couldn't be finished — please try again.",
   sync: "That account couldn't sync just now — please try again.",
