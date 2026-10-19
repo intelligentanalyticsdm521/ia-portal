@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { readAllRows, TXN_PAGE } from "../src/pages/stella/StellaTransactionsPage.tsx";
+import { readAllRows, TXN_PAGE } from "../src/pages/stella/transactionsRows.ts";
 
 const read = (rel) => readFileSync(path.join(process.cwd(), "src", rel), "utf8").replace(/\r\n/g, "\n");
 
@@ -27,6 +27,7 @@ test("the page reads 200 a request until a request comes back short", async () =
 
 test("the Transactions page asks with limit and offset, for every range", () => {
   const page = read("pages/stella/StellaTransactionsPage.tsx");
+  assert.match(page, /import \{ readAllRows, TXN_PAGE \} from "\.\/transactionsRows";/);
   assert.match(page, /readAllRows\(\(offset\) => get<StellaTransaction\[\]>\(`\/ledger\/transactions\?\$\{query \? `\$\{query\}&` : ""\}limit=\$\{TXN_PAGE\}&offset=\$\{offset\}`\)\)/);
   assert.equal(TXN_PAGE, 200, "the server's largest page");
 });
