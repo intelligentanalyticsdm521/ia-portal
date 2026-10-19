@@ -111,7 +111,7 @@ export function ImportStatementModal({ onClose, onImported }: { onClose: () => v
   const words = preview ? previewWords(preview.summary) : null;
 
   return (
-    <IadmModal open onClose={onClose} product="stella" title="Import a statement" subtitle="A file from your bank goes straight into the Inbox. Nothing to type." size="md">
+    <IadmModal open onClose={onClose} product="stella" title="Import a statement" subtitle="A file from your bank goes straight into the Inbox: the PDF statement itself, or a CSV or OFX/QFX export. Nothing to type." size="md">
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#0B1C24", marginBottom: 6 }}>Which account is this file from?</div>
