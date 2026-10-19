@@ -684,7 +684,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
           {/* MIDDLE: the canvas */}
           <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction} onClick={onCanvasBackground}>
             {picker && def && (
-              <div className="sticky top-0 left-0 z-20 float-left h-full w-80 overflow-auto border-r border-slate-200 bg-white shadow-xl" data-flow-picker role="dialog" aria-label="What do you want to do?"
+              <div className="absolute inset-y-0 left-0 z-20 w-80 overflow-auto border-r border-slate-200 bg-white shadow-xl" data-flow-picker role="dialog" aria-label="What do you want to do?"
                 onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
                   <div className="text-sm font-semibold text-slate-900">What do you want to do?</div>
