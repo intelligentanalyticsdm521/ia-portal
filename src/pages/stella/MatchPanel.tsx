@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
-import { matchIntro, selectionWords, type MatchKind } from "./matchWords";
+import { matchIntro, selectionWords, type MatchKind, matchedTitle, unitsOf, selectedNet } from "./matchWords";
 
 export type { MatchKind } from "./matchWords";
 
@@ -29,6 +29,9 @@ export interface MatchCandidate {
   transaction_id: string;
   posted_date: string;
   amount: number;
+  direction?: string | null;
+  /** A Stripe fee row riding with this payment's id (19 Oct 2026): ticked with it, taken off its amount. */
+  rides_with?: string | null;
   description?: string | null;
   memo?: string | null;
   counterparty_name?: string | null;
@@ -90,12 +93,9 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
     return () => { cancelled = true; };
   }, [get, ready, transactionId]);
 
-  const selectedTotal = useMemo(() => {
-    const by = new Map((data?.candidates || []).map((c) => [c.transaction_id, c.amount]));
-    let s = 0;
-    picked.forEach((id) => { s += by.get(id) || 0; });
-    return Number(s.toFixed(2));
-  }, [data, picked]);
+  // Payments less the Stripe fees riding with them: what the bank shows.
+  const selectedTotal = useMemo(() => selectedNet(data?.candidates || [], picked), [data, picked]);
+  const units = useMemo(() => unitsOf(data?.candidates || []), [data]);
 
   async function match() {
     setBusy(true);
@@ -134,15 +134,17 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
   const isMatched = matched.length > 0;
   const words = data ? selectionWords(kind, selectedTotal, data.amount) : null;
 
-  const row = (c: MatchCandidate, tick: boolean) => (
-    <li key={c.transaction_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: `1px solid ${STELLA_LAVENDER}` }}>
+  // A unit is a payment with the fee rows that ride with it: one tick for all of them.
+  const row = (c: MatchCandidate, tick: boolean, fees: MatchCandidate[] = []) => (
+    <li key={c.transaction_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderBottom: `1px solid ${STELLA_LAVENDER}`, flexWrap: "wrap" }}>
       {tick && (
         <input
           type="checkbox"
           checked={picked.has(c.transaction_id)}
           onChange={(e) => {
             const next = new Set(picked);
-            if (e.target.checked) next.add(c.transaction_id); else next.delete(c.transaction_id);
+            const ids = [c.transaction_id, ...fees.map((f) => f.transaction_id)];
+            if (e.target.checked) ids.forEach((id) => next.add(id)); else ids.forEach((id) => next.delete(id));
             setPicked(next);
           }}
           disabled={busy}
@@ -154,6 +156,12 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
         {c.account_name ? <span style={{ color: "#5A7A8A" }}> · {c.account_name}</span> : null}
       </span>
       <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24", fontVariantNumeric: "tabular-nums" }}>{money(c.amount)}</span>
+      {fees.map((f) => (
+        <span key={f.transaction_id} data-testid="riding-fee" style={{ flexBasis: "100%", display: "flex", justifyContent: "space-between", paddingLeft: tick ? 118 : 88, fontSize: 11, color: "#5A7A8A" }}>
+          <span>less {f.description || "Stripe fee"}</span>
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>− {money(f.amount)}</span>
+        </span>
+      ))}
     </li>
   );
 
@@ -169,7 +177,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <span>
           <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>
-            {isMatched ? (kind === "deposit" ? `Matched: the deposit of ${matched.length} payment${matched.length === 1 ? "" : "s"}${data?.settled?.fee ? ` (${money(data.settled.fee)} processing fees)` : ""}` : `Matched: a reimbursement for ${matched.length} line${matched.length === 1 ? "" : "s"}${data?.settled?.draw ? ` (${money(data.settled.draw)} as a draw to you)` : ""}`) : intro.title}
+            {isMatched ? matchedTitle(kind, matched, data?.settled) : intro.title}
           </span>
           {!isMatched && <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.45 }}>{intro.help}</span>}
         </span>
@@ -209,7 +217,7 @@ export function MatchPanel({ transactionId, kind, onChanged }: {
           )}
           {data && data.can_match && data.candidates.length > 0 && (
             <>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 240, overflowY: "auto" }}>{data.candidates.map((c) => row(c, true))}</ul>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 240, overflowY: "auto" }}>{units.map((u) => row(u.head, true, u.fees))}</ul>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 <span data-tour="stella-match-sum" style={{ fontSize: 12, color: words?.exact ? "#047857" : "#5A7A8A", fontWeight: words?.exact ? 600 : 400 }}>{words?.text}</span>
                 <button

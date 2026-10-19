@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { matchIntro, selectionWords } from "../src/pages/stella/matchWords.ts";
+import { matchIntro, selectionWords, matchedTitle, unitsOf, selectedNet } from "../src/pages/stella/matchWords.ts";
 
 const SRC = path.join(process.cwd(), "src");
 const read = (rel) => readFileSync(path.join(SRC, rel), "utf8").replace(/\r\n/g, "\n");
@@ -75,7 +75,7 @@ describe("the window is wired to it (a typecheck cannot see this)", () => {
 
   test("the panel reads the candidates, pre-ticks the suggestion, matches and undoes through the three routes", () => {
     const panel = read("pages/stella/MatchPanel.tsx");
-    assert.match(panel, /import \{ matchIntro, selectionWords, type MatchKind \} from "\.\/matchWords";/);
+    assert.match(panel, /import \{ matchIntro, selectionWords, type MatchKind, matchedTitle, unitsOf, selectedNet \} from "\.\/matchWords";/);
     assert.match(panel, /`\/ledger\/transactions\/\$\{transactionId\}\/match-candidates`/);
     assert.match(panel, /setPicked\(new Set\(d\?\.suggested \|\| \[\]\)\)/);
     assert.match(panel, /post<\{ message\?: string \}>\(`\/ledger\/transactions\/\$\{transactionId\}\/match`, \{ transaction_ids: \[\.\.\.picked\] \}\)/);
@@ -92,4 +92,30 @@ describe("the window is wired to it (a typecheck cannot see this)", () => {
     const marks = modal.split("void loadOwed();").length - 1;
     assert.ok(marks >= 3, `loadOwed runs after mark, undo and a match (${marks})`);
   });
+});
+
+test("the matched box counts payments and fees by what they are", () => {
+  // Dev click 19 Oct 2026: a Stripe payout's deposit read "the deposit of 6 payments" for 3 payments and 3 fee rows.
+  const i = { direction: "inflow" }, o = { direction: "outflow" };
+  assert.equal(matchedTitle("deposit", [i, i, i, o, o, o], null), "Matched: the deposit of 3 payments less 3 fees");
+  assert.equal(matchedTitle("deposit", [i], { fee: 8.8 }), "Matched: the deposit of 1 payment ($8.80 processing fees)");
+  assert.equal(matchedTitle("deposit", [i, o], null), "Matched: the deposit of 1 payment less 1 fee");
+  assert.equal(matchedTitle("reimbursement", [o, o], { draw: 73.85 }), "Matched: a reimbursement for 2 lines ($73.85 as a draw to you)");
+  const panel = read("pages/stella/MatchPanel.tsx");
+  assert.match(panel, /matchedTitle\(kind, matched, data\?\.settled\)/);
+});
+
+test("a Stripe fee rides with its payment: one tick, the net the bank shows", () => {
+  const pay = { transaction_id: "P1", amount: 267.5, direction: "inflow" };
+  const fee = { transaction_id: "F1", amount: 8.06, direction: "outflow", rides_with: "P1", description: "Stripe fee on OLIVER invoice PW2-PAID-S" };
+  const other = { transaction_id: "P2", amount: 50, direction: "inflow" };
+  const units = unitsOf([pay, fee, other]);
+  assert.deepEqual(units.map((u) => [u.id, u.fees.length, u.net]), [["P1", 1, 259.44], ["P2", 0, 50]]);
+  assert.equal(selectedNet([pay, fee, other], new Set(["P1", "F1"])), 259.44);
+  assert.equal(selectedNet([pay, fee, other], new Set(["P1", "F1", "P2"])), 309.44);
+  assert.equal(selectedNet([pay, fee, other], new Set(["P1"])), 267.5, "a fee not ticked is not taken off");
+  const panel = read("pages/stella/MatchPanel.tsx");
+  assert.match(panel, /const ids = \[c\.transaction_id, \.\.\.fees\.map\(\(f\) => f\.transaction_id\)\];/, "the tick takes the fees along");
+  assert.match(panel, /units\.map\(\(u\) => row\(u\.head, true, u\.fees\)\)/);
+  assert.match(panel, /less \{f\.description \|\| "Stripe fee"\}/);
 });

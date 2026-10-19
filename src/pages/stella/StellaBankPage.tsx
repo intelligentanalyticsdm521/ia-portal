@@ -34,6 +34,8 @@ import { usePlaidLink, type PlaidLinkOnSuccessMetadata } from "react-plaid-link"
 import { Button } from "../../components/oliver/ui";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { accountWords, type PlaidAccount } from "./bankAccountWords";
+// Stripe: fees and payouts (19 Oct 2026) — Gross > Fees > Net, booked by itself.
+import { StripeMoneyCard } from "./StripeMoneyCard";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 import {
   clearToken, readReturn, rememberToken, stripReturnParam, type PlaidReturn, type TokenStorage,
@@ -597,6 +599,9 @@ export function StellaBankPage() {
           </div>
         )}
       </div>
+
+      {/* Stripe's money: gross income, its fee, the payout matched to the bank line */}
+      <StripeMoneyCard />
 
       {/* Account types explainer */}
       <div style={{ margin: "16px 0 8px", fontSize: 12, fontWeight: 700, color: "#5A7A8A", textTransform: "uppercase", letterSpacing: 0.4 }}>
