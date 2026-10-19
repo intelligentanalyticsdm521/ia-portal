@@ -163,7 +163,7 @@ test("the builder is three panes: the library left, the canvas, the options righ
   assert.match(code, /\{panel\.kind === "step" && selected && def && \(\s*<StepPanel/, "a step's form on the right");
   assert.match(code, /&& def && !isChat && \(\s*<SettingsPanel/, "the journey's own settings when nothing is selected");
   assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: e\.from, exit: e\.label \}\); setPicker\(true\); \}\}/, "a + marks where the next tile lands and asks what you want to do");
-  assert.match(code, /onClick=\{\(\) => setInsertAt\(\{ fromId: o\.fromId, exit: o\.exit \}\)\}/);
+  assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: o\.fromId, exit: o\.exit \}\); setPicker\(true\); \}\}/);
   assert.match(code, /insertAt \?\? \(panel\.kind === "step" \? insertAfter\(def, panel\.id, index\) : lineEnd\(def, index\)\)/, "else after the selected card, else the end of the line");
   assert.match(code, /onClick=\{\(\) => \(isTrigger \? onPickTrigger\(s\) : onPick\(s\)\)\}/, "one tile click adds it");
 });
