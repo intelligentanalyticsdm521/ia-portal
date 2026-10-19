@@ -569,10 +569,14 @@ export type SuggestionLite = { personal?: boolean; account_name?: string | null;
 export function approveTargets<T extends { transaction_id: string; suggestion?: SuggestionLite | null }>(rows: T[]): T[] {
   return rows.filter((r) => !!r.suggestion && (r.suggestion.personal || !!r.suggestion.coa_account_id));
 }
-/** The button's words. */
-export function approveLabel(n: number): string {
+/** The button's words. With no search or filter on, one press covers the WHOLE Inbox (the server applies up to 500 lines), not only the page on screen. */
+export function approveLabel(n: number, wholeInbox = false): string {
   if (!n) return "Nothing to approve";
-  return `Approve ${n} suggestion${n === 1 ? "" : "s"}`;
+  return wholeInbox ? `Approve all suggestions (${n} shown)` : `Approve ${n} suggestion${n === 1 ? "" : "s"}`;
+}
+/** Whole Inbox when nothing narrows the list; else only the lines on screen. */
+export function approveBody(targets: Array<{ transaction_id: string }>, wholeInbox: boolean): { transaction_ids?: string[] } {
+  return wholeInbox ? {} : { transaction_ids: targets.map((t) => t.transaction_id) };
 }
 /** The cell's hover sentence: a category waits for Categorize, Personal for Approve. */
 export function suggestionTitle(s: SuggestionLite & { why: string }): string {

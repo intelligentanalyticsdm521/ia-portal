@@ -45,7 +45,7 @@ import {
   clickRow, selectAllShown, allShownSelected, selectedShown,
   sendBulk, bulkResultSentence, queueLine, moreToLoad, showMoreOutcome, shownNote,
   readInboxEnvelope, mergePage, undoPersonalBody, categoryProblem,
-  approveTargets, approveLabel, suggestionTitle,
+  approveTargets, approveLabel, approveBody, suggestionTitle,
   type BulkAction, type InboxSelection,
 } from "./inboxBulk";
 
@@ -297,10 +297,11 @@ export function StellaLedgerInboxPage() {
   const approveAll = async () => {
     const targets = approveTargets(filtered);
     if (!targets.length) return;
+    const wholeInbox = filter === "all" && !search.trim();
     setApproving(true);
     try {
       const r = await post<{ message?: string; categorized?: number; personal?: number; refused?: number; left?: number }>(
-        "/ledger/inbox/apply-suggestions", { transaction_ids: targets.map((t) => t.transaction_id) });
+        "/ledger/inbox/apply-suggestions", approveBody(targets, wholeInbox));
       setNotice({ tone: r?.refused ? "problem" : "ok", text: r?.message || "Approved." });
       await load(Math.max(INBOX_PAGE_SIZE, rows.length));
     } catch (e) {
@@ -793,7 +794,7 @@ export function StellaLedgerInboxPage() {
             </Link>
             {!selecting && (
               <Button data-tour="stella-inbox-approve" variant="secondary" size="sm" onClick={approveAll} disabled={approving || approveTargets(filtered).length === 0} loading={approving}>
-                {approving ? "Approving…" : approveLabel(approveTargets(filtered).length)}
+                {approving ? "Approving…" : approveLabel(approveTargets(filtered).length, filter === "all" && !search.trim())}
               </Button>
             )}
             {!selecting && (
