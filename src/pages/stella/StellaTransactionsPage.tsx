@@ -34,7 +34,6 @@ import { moneyWindow, rangeFooter, rangeFromSearch, rangeParams, rangeSearchPara
 import { readAllRows, TXN_PAGE } from "./transactionsRows";
 // STELLA pack 2, item 5 — several payments, one bank line. The panel shows
 // itself only when there IS money waiting to be banked.
-import { DepositGroupingPanel } from "./DepositGroupingPanel";
 
 // GET /ledger/transactions returns stella.[transaction] rows (t.*).
 interface StellaTransaction {
@@ -449,13 +448,11 @@ export function StellaTransactionsPage() {
         </div>
       )}
 
-      {/* Money taken in and not yet banked (STELLA pack 2, item 5). The panel
-          renders nothing at all when there is none, which is the normal state
-          for a business that takes cards. */}
-      <DepositGroupingPanel
-        accounts={coa}
-        onDeposited={(msg) => { flashMsg(msg); reload(); }}
-      />
+      {/* "Group into a deposit" (STELLA pack 2, item 5) is off this page since
+          19 Oct 2026: Brandon ("I didn't ask for this feature"). A card payment
+          is banked by the Stripe payout match by itself; a bank line is matched
+          from its own window. DepositGroupingPanel stays for a business that
+          banks checks in batches, behind no door for now. */}
 
       <StellaTabs tabs={TABS} active={tab} onChange={setTab} dataTour="stella-txn-tabs" />
 
