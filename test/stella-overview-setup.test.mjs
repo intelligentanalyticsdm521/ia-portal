@@ -83,18 +83,19 @@ describe("step 1 — Connect your bank and card", () => {
   test("keys not switched on here: the step says import a statement and links to Accounting", () => {
     const s = bankStep({ configured: false, itemCount: 0 });
     assert.equal(s.done, false);
-    assert.equal(s.route, "/app/services/stella_ledger_accounting?tab=reconcile");
-    assert.equal(s.linkLabel, "Accounting → Bank Reconciliation");
-    assert.match(s.detail, /use Import a bank statement/);
+    // 19 Oct 2026: the statement goes straight into the Inbox from + Record.
+    assert.equal(s.route, "/app/services/stella_ledger_inbox");
+    assert.equal(s.linkLabel, "Ledger → Inbox");
+    assert.match(s.detail, /use \+ Record → Import a statement/);
     assert.doesNotMatch(s.detail, /plaid/i, "no vendor name in the sentence");
   });
 
   test("keys not switched on but a connection already on file: ticked, and still points at the statement import", () => {
     const s = bankStep({ configured: false, itemCount: 1 });
     assert.equal(s.done, true);
-    assert.equal(s.route, "/app/services/stella_ledger_accounting?tab=reconcile");
+    assert.equal(s.route, "/app/services/stella_ledger_inbox");
     assert.match(s.detail, /1 connection is on file/);
-    assert.match(s.detail, /Import a bank statement/);
+    assert.match(s.detail, /Import a statement/);
   });
 
   test("status unreadable: a reminder pointing at the Bank page, not a tick", () => {
@@ -369,7 +370,7 @@ describe("StellaFinishSetup — the card", () => {
       "Set your sales-tax rate", "Review your first statement", "Give your accountant access"]) {
       assert.ok(html.includes(label), label);
     }
-    assert.ok(html.includes('href="/app/services/stella_ledger_accounting?tab=reconcile"'), "statement import when keys are off");
+    assert.ok(html.includes('href="/app/services/stella_ledger_inbox"'), "the Inbox (Import a statement on + Record) when keys are off");
     assert.ok(html.includes('href="/app/services/stella_settings_bank"'));
     assert.ok(html.includes('href="/app/services/oliver_team_access"'), "step 6 links to Team Access");
     assert.equal((html.match(/aria-label="Done"/g) || []).length, 0);

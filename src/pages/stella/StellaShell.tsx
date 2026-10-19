@@ -15,6 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { RecordTransactionModal } from "./RecordTransactionModal";
+import { ImportStatementModal } from "./ImportStatementModal";
 
 // The palette and the money formatter live in a LEAF module (stellaTheme.ts)
 // and are re-exported here so every existing `from "./StellaShell"` import
@@ -110,6 +111,8 @@ export function StellaShell({
 function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transactionId?: string) => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [modal, setModal] = useState<"inflow" | "outflow" | null>(null);
+  // Import a statement (19 Oct 2026): a bank file straight into the Inbox.
+  const [importing, setImporting] = useState(false);
 
   // tourId → data-tour anchor for the guided-tour / do-it-with-me system
   // (journeys/content/stellaPages.ts targets these; SPARK convention).
@@ -192,6 +195,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
           >
             {item("Record income", () => { setMenuOpen(false); setModal("inflow"); }, undefined, "stella-record-income")}
             {item("Record expense", () => { setMenuOpen(false); setModal("outflow"); }, undefined, "stella-record-expense")}
+            {item("Import a statement", () => { setMenuOpen(false); setImporting(true); }, undefined, "stella-import-statement")}
             <div style={{ height: 1, background: STELLA_LAVENDER, margin: "4px 6px" }} />
             {item("Mileage", undefined, "P3")}
             {item("Material", undefined, "P3")}
@@ -207,6 +211,12 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
             setModal(null);
             onRecorded?.(msg, transactionId);
           }}
+        />
+      )}
+      {importing && (
+        <ImportStatementModal
+          onClose={() => setImporting(false)}
+          onImported={(msg) => onRecorded?.(msg)}
         />
       )}
     </div>

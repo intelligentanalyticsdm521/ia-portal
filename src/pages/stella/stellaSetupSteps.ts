@@ -126,14 +126,14 @@ export function bankStep(status: PlaidStatusInput | null, items: PlaidItemInput[
       key: "bank",
       label: "Connect your bank and card",
       detail: done
-        ? `${count} ${count === 1 ? "connection is" : "connections are"} on file, but automatic bank connection isn't switched on yet — open a reconciliation and use Import a bank statement for new transactions.`
-        : "Automatic bank connection isn't switched on yet — open a reconciliation and use Import a bank statement to bring your transactions in.",
+        ? `${count} ${count === 1 ? "connection is" : "connections are"} on file, but automatic bank connection isn't switched on yet — use + Record → Import a statement for new transactions.`
+        : "Automatic bank connection isn't switched on yet — use + Record → Import a statement to bring your transactions in.",
       done,
-      route: STELLA_SETUP_ROUTES.statementImport,
-      // The import lives inside a reconciliation, so the link names the tab it
-      // really lands on (clicked 1 Oct: the list of reconciliations, not an
-      // import screen).
-      linkLabel: "Accounting → Bank Reconciliation",
+      // 19 Oct 2026: a statement file goes straight into the Inbox from the
+      // + Record menu (ImportStatementModal); the reconciliation import stays
+      // for reconciling.
+      route: STELLA_SETUP_ROUTES.inbox,
+      linkLabel: "Ledger → Inbox",
     };
   }
   // A connection that stopped working is not a finished step: the Bank page
