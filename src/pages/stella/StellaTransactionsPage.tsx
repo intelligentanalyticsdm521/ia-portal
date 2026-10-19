@@ -184,7 +184,10 @@ export function StellaTransactionsPage() {
       if (personalOnly) qs.set("status", "personal");
       if (coaFilter) qs.set("coa_account_id", coaFilter);
       if (jobFilter) qs.set("job_id", jobFilter);
-      const days = rangeParams(range);
+      // The Reimbursable view is "everything still waiting to be paid back",
+      // whatever the range (dev click 19 Oct 2026: this month hid every open
+      // line while the pill still said $326.15 owed). The tiles keep the range.
+      const days = reimbOnly ? { from: null, to: null } : rangeParams(range);
       if (days.from) qs.set("from", days.from);
       if (days.to) qs.set("to", days.to);
       const query = qs.toString();

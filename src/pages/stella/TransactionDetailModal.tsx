@@ -18,8 +18,9 @@
 // business books" right there is the undo (personal rows lock like void).
 // Save (PATCH the edited fields). The caller reloads its list when
 // onClose(changed=true) fires.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
+import { MatchPanel } from "./MatchPanel";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
@@ -174,6 +175,24 @@ export function TransactionDetailModal({
     can_mark_personal: txn.can_mark_personal,
   });
   const isVoid = status === "void";
+  // A bank line: from a connected account, a statement import, or typed in.
+  const isBankLine = ["plaid", "bank_import", "manual"].includes(String(txn.raw_source || "manual"));
+  // Owed to you, all time (Brandon, 19 Oct 2026: "it doesn't say 'hey now you
+  // have $500 for reimbursement'") — read on open and after every mark.
+  const [owed, setOwed] = useState<number | null>(null);
+  const loadOwed = useCallback(async () => {
+    try {
+      const today = new Date();
+      const d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      const ov = await get<{ owedToYou?: number }>(`/ledger/overview?from=2000-01-01&to=${d}`);
+      setOwed(Number(ov?.owedToYou ?? 0));
+    } catch {
+      setOwed(null);
+    }
+  }, [get]);
+  useEffect(() => {
+    if (ready && isExpense) void loadOwed();
+  }, [ready, isExpense, loadOwed]);
   // Personal (Brandon's walkthrough, 2026-08-13): the expense is excluded from
   // the business books entirely — fields lock like void, but an "Add back to
   // business books" action reverses it.
@@ -235,6 +254,7 @@ export function TransactionDetailModal({
       setReimbursedAt(now);
       setSavedNote("Marked reimbursed and saved — it no longer counts toward Owed to you.");
       changedRef.current = true;
+      void loadOwed();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not mark this reimbursed. Please try again.");
     } finally {
@@ -250,6 +270,7 @@ export function TransactionDetailModal({
       setReimbursedAt(null);
       setSavedNote("Reimbursement reopened and saved — it counts toward Owed to you again.");
       changedRef.current = true;
+      void loadOwed();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not update the reimbursement. Please try again.");
     } finally {
@@ -564,6 +585,11 @@ export function TransactionDetailModal({
                       ? "Paid personally — counts toward the Owed to you total until marked reimbursed. Mark reimbursed saves instantly."
                       : "Turn on if this was paid with a personal card or cash."}
                 </span>
+                {owed !== null && (
+                  <span data-tour="stella-owed-now" style={{ display: "block", fontSize: 11, fontWeight: 600, color: owed > 0 ? STELLA_INDIGO : "#047857", marginTop: 4 }}>
+                    {owed > 0 ? `Owed to you now: $${owed.toFixed(2)} across every line waiting to be paid back.` : "Nothing is waiting to be paid back right now."}
+                  </span>
+                )}
               </span>
             </label>
             {isReimbursable && (
@@ -584,6 +610,18 @@ export function TransactionDetailModal({
               )
             )}
           </div>
+        )}
+
+        {/* Match this bank line to the rows it settles (19 Oct 2026): money out to
+            the open reimbursable lines, money in to booked customer payments.
+            Not for a line that is itself waiting to be paid back, nor money in
+            from a personal card (that is the owner paying the card). */}
+        {!locked && isBankLine && !(isReimbursable && !reimbursedAt) && !(!isExpense && personalAllowed) && (
+          <MatchPanel
+            transactionId={txn.transaction_id}
+            kind={isExpense ? "reimbursement" : "deposit"}
+            onChanged={() => { setSavedNote(null); changedRef.current = true; void loadOwed(); }}
+          />
         )}
 
         {savedNote && !err && (

@@ -111,7 +111,8 @@ describe("the page is wired to it (a typecheck cannot see this)", () => {
     const page = read("pages/stella/StellaTransactionsPage.tsx");
     assert.match(page, /import \{ TimeRangeSelector, type TimeRange \} from "\.\.\/\.\.\/components\/oliver\/ui\/TimeRangeSelector"/);
     assert.match(page, /useState<TimeRange>\(\(\) => rangeFromSearch\(location\.search\)\)/);
-    assert.match(page, /const days = rangeParams\(range\);\s*if \(days\.from\) qs\.set\("from", days\.from\);\s*if \(days\.to\) qs\.set\("to", days\.to\);/);
+    // The Reimbursable view ignores the range: every open line, whatever month it is from.
+    assert.match(page, /const days = reimbOnly \? \{ from: null, to: null \} : rangeParams\(range\);\s*if \(days\.from\) qs\.set\("from", days\.from\);\s*if \(days\.to\) qs\.set\("to", days\.to\);/);
     assert.match(page, /const win = moneyWindow\(range\);/);
     assert.match(page, /`\/ledger\/overview\?from=\$\{win\.from\}&to=\$\{win\.to\}`/);
     assert.doesNotMatch(page, /\/ledger\/overview\?month=/, "the tiles no longer total a month the list ignores");
