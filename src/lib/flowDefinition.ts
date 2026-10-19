@@ -408,8 +408,8 @@ export function triggerWords(step: CatalogStep | undefined, config: Record<strin
   if (!step) return "Pick a trigger under Triggers on the left";
   const k = step.step_key;
   const c = config || {};
-  if (k.endsWith("start_schedule")) return `When this runs: ${lowerFirst(stepSummary(step, c))}`;
-  if (k.endsWith("start_daily")) return `When this runs: every day${c.time ? ` at ${timeWords(c.time)}` : ""}`;
+  if (k.endsWith("start_schedule")) return `When this runs: ${lowerFirst(stepSummary(step, c))}${perRunWords(c)}`;
+  if (k.endsWith("start_daily")) return `When this runs: every day${c.time ? ` at ${timeWords(c.time)}` : ""}${perRunWords(c)}`;
   if (k.endsWith("start_weekly")) return `When this runs: every week${c.weekday !== undefined && c.weekday !== "" ? ` on ${WEEKDAYS[Number(c.weekday)] ?? "a day"}` : ""}`;
   if (k.endsWith("start_event")) return c.event ? `When ${lowerFirst(valueWords(String(c.event)))}` : "Pick what starts it";
   if (k.endsWith("start_manual")) return "When you add people";
@@ -1300,6 +1300,13 @@ const STEP_STATUS_WORDS: Record<string, string> = {
   waiting: "Waiting",
 };
 export function stepStatusWords(s: string): string { return STEP_STATUS_WORDS[s] || valueWords(s); }
+
+/** "How many people each run" on a clock start (19 Oct 2026): " · up to 10 people each run", or nothing. */
+export function perRunWords(c: Record<string, unknown>): string {
+  const n = Number(c?.max_per_run);
+  if (!Number.isInteger(n) || n <= 0) return "";
+  return ` · up to ${n} ${n === 1 ? "person" : "people"} each run`;
+}
 
 /** Why a run ended, in words. */
 export function endReasonWords(r: string | null): string | null {

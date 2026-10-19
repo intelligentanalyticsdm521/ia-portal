@@ -48,13 +48,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  normalizeCatalog, catalogIndex, parseForm, fieldTypeOf, defaultConfig, toFormValue, fromFormValue, missingRequired,
-  stepCategory, libraryGroupOf, LIBRARY_GROUPS, triggerWords, stepSummary,
-  recordDateParts, recordDatePhrase, channelList,
-  flowChoices, playbookChoices, isBackgroundClick, fieldChoices, READ_FIELD_CHOICES,
-  fieldMin, fieldProblems, definitionFieldProblems, catalogOffers,
-} from "../src/lib/flowDefinition.ts";
+import { normalizeCatalog, catalogIndex, parseForm, fieldTypeOf, defaultConfig, toFormValue, fromFormValue, missingRequired, stepCategory, libraryGroupOf, LIBRARY_GROUPS, triggerWords, stepSummary, recordDateParts, recordDatePhrase, channelList, flowChoices, playbookChoices, isBackgroundClick, fieldChoices, READ_FIELD_CHOICES, fieldMin, fieldProblems, definitionFieldProblems, catalogOffers, perRunWords } from "../src/lib/flowDefinition.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const F = (fields) => JSON.stringify(fields);
@@ -507,4 +501,14 @@ test("D: the Journeys page guide names the groups' highlights in one sentence, o
 test("D: the guided tour \"Build the Leads Marketing journey\" (T-FB3) is not built yet: it waits for Brandon's approval", () => {
   const tour = read("src/components/GuidedTour.tsx");
   assert.ok(!/Leads Marketing/.test(tour));
+});
+
+test("the trigger card says how many people each run (19 Oct 2026)", () => {
+  assert.equal(perRunWords({ max_per_run: "10" }), " · up to 10 people each run");
+  assert.equal(perRunWords({ max_per_run: 1 }), " · up to 1 person each run");
+  assert.equal(perRunWords({ max_per_run: "" }), "");
+  assert.equal(perRunWords({}), "");
+  const src = readFileSync(path.join(process.cwd(), "src/lib/flowDefinition.ts"), "utf8").replace(/\r\n/g, "\n");
+  assert.match(src, /start_schedule"\)\) return `When this runs: \$\{lowerFirst\(stepSummary\(step, c\)\)\}\$\{perRunWords\(c\)\}`;/);
+  assert.match(src, /start_daily"\)\) return `When this runs: every day\$\{c\.time \? ` at \$\{timeWords\(c\.time\)\}` : ""\}\$\{perRunWords\(c\)\}`;/);
 });
