@@ -162,7 +162,7 @@ test("the builder is three panes: the library left, the canvas, the options righ
   assert.match(code, /\{panel\.kind === "start" && def && \(\s*<TriggerPanel/, "the Trigger's settings on the right");
   assert.match(code, /\{panel\.kind === "step" && selected && def && \(\s*<StepPanel/, "a step's form on the right");
   assert.match(code, /&& def && !isChat && \(\s*<SettingsPanel/, "the journey's own settings when nothing is selected");
-  assert.match(code, /onClick=\{\(\) => setInsertAt\(\{ fromId: e\.from, exit: e\.label \}\)\}/, "a + marks where the next tile lands");
+  assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: e\.from, exit: e\.label \}\); setPicker\(true\); \}\}/, "a + marks where the next tile lands and asks what you want to do");
   assert.match(code, /onClick=\{\(\) => setInsertAt\(\{ fromId: o\.fromId, exit: o\.exit \}\)\}/);
   assert.match(code, /insertAt \?\? \(panel\.kind === "step" \? insertAfter\(def, panel\.id, index\) : lineEnd\(def, index\)\)/, "else after the selected card, else the end of the line");
   assert.match(code, /onClick=\{\(\) => \(isTrigger \? onPickTrigger\(s\) : onPick\(s\)\)\}/, "one tile click adds it");
@@ -187,4 +187,14 @@ test("no palette, no pop-up, no 'How people enter' (Q5)", () => {
     assert.equal(/How people enter/.test(read(rel)), false, `${rel} never says How people enter`);
   }
   assert.match(read("src/pages/spark/SparkJourneyBuilderPage.tsx"), /Pick a trigger from the list on the left/, "the page help says where the steps are");
+});
+
+test("the + asks what you want to do: it opens the step picker at that spot, and a pick lands there (19 Oct 2026)", () => {
+  // Brandon: "I hit the plus button and it does nothing ... this should be asking me what I want to do."
+  assert.equal((code.match(/setPicker\(true\)/g) || []).length, 3, "every + (after the trigger, after a step, on a branch) opens the picker");
+  assert.match(code, /data-flow-picker role="dialog" aria-label="What do you want to do\?"/);
+  assert.match(code, /onClick=\{\(e\) => e\.stopPropagation\(\)\}/, "a click inside the picker never counts as a click on the canvas background");
+  assert.match(code, /<StepsLibrary catalog=\{catalog\} busy=\{busy \|\| loading\} currentStart=\{def\.start\.step_key\} hideTriggers/);
+  assert.match(code, /setInsertAt\(null\);\s*setPicker\(false\);\s*if \(r\.detached\)/, "the pick closes the picker");
+  assert.match(code, /\(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)/, "the picker offers steps, not triggers");
 });

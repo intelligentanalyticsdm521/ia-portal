@@ -207,6 +207,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [panel, setPanel] = useState<Panel>({ kind: "idle" });
   // The "+" clicked last: where the next tile from the library lands. null = after the selected card, else the end of the line.
   const [insertAt, setInsertAt] = useState<InsertAt | null>(null);
+  // Brandon, 19 Oct 2026: "I hit the plus button and it does nothing ... this
+  // should be asking me what I want to do." The + opens the picker, right on
+  // the canvas, and the step picked lands at that +.
+  const [picker, setPicker] = useState(false);
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
   const [lookups, setLookups] = useState<Lookups>({ campaigns: [], abTests: [], lists: [], tags: [], webhooks: [], connections: [], reports: [], tools: [], flows: [], playbooks: [], selfFlowId: null });
@@ -459,14 +463,15 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     change(r.def);
     setPanel({ kind: "step", id: r.id });
     setInsertAt(null);
+    setPicker(false);
     if (r.detached) setBanner({ kind: "info", text: "An end has nothing after it, so what came after this spot is now under Not connected. Connect it or delete it." });
     // A chat workflow is not a flow in a product's menu, so it never asks to show elsewhere.
     setTagOffer(isChat ? null : tagToOffer(tags, step));
   }
 
-  function selectStep(id: string) { setPanel({ kind: "step", id }); setInsertAt(null); }
-  function selectTrigger() { setPanel({ kind: "start" }); setInsertAt(null); }
-  function closePanel() { setPanel({ kind: "idle" }); setInsertAt(null); }
+  function selectStep(id: string) { setPanel({ kind: "step", id }); setInsertAt(null); setPicker(false); }
+  function selectTrigger() { setPanel({ kind: "start" }); setInsertAt(null); setPicker(false); }
+  function closePanel() { setPanel({ kind: "idle" }); setInsertAt(null); setPicker(false); }
   /** A click on the empty canvas (the gray background, never a card, a + or a line) closes the selection so the journey's own settings show again. */
   function onCanvasBackground(e: { target: unknown; currentTarget: unknown }) { if (isBackgroundClick(e)) closePanel(); }
 
@@ -678,6 +683,17 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
           <IadmBuilderPanes pane={library} inspector={inspector} inspectorWidth={360}>
           {/* MIDDLE: the canvas */}
           <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction} onClick={onCanvasBackground}>
+            {picker && def && (
+              <div className="sticky top-0 left-0 z-20 float-left h-full w-80 overflow-auto border-r border-slate-200 bg-white shadow-xl" data-flow-picker role="dialog" aria-label="What do you want to do?"
+                onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+                  <div className="text-sm font-semibold text-slate-900">What do you want to do?</div>
+                  <button type="button" onClick={() => { setPicker(false); setInsertAt(null); }} aria-label="Close" className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900">&times;</button>
+                </div>
+                <StepsLibrary catalog={catalog} busy={busy || loading} currentStart={def.start.step_key} hideTriggers
+                  where={target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} />
+              </div>
+            )}
             {loading || !def ? (
               <div className="p-10 text-center text-sm text-slate-500">{loading ? (isChat ? "Loading the chat..." : "Loading the workflow...") : ""}</div>
             ) : (
@@ -719,7 +735,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                   <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
                     size={firstNode ? "sm" : "md"} active={!!insertAt && insertAt.fromId === null}
                     title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
-                    onClick={() => setInsertAt({ fromId: null, exit: "next" })} />
+                    onClick={() => { setInsertAt({ fromId: null, exit: "next" }); setPicker(true); }} />
 
                   {shaped.map(({ e, shape }, i) => (
                     <div key={`l${i}`}>
@@ -730,7 +746,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
                       <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
                         active={!!insertAt && insertAt.fromId === e.from && insertAt.exit === e.label}
-                        onClick={() => setInsertAt({ fromId: e.from, exit: e.label })} />
+                        onClick={() => { setInsertAt({ fromId: e.from, exit: e.label }); setPicker(true); }} />
                     </div>
                   ))}
 
@@ -738,7 +754,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     <PlusButton key={`o${o.fromId}${o.exit}`} p={o.p} disabled={busy || !catalog.length} label={o.label || undefined}
                       title={o.label ? `Add a step for "${o.label}"` : "Add the next step"}
                       active={!!insertAt && insertAt.fromId === o.fromId && insertAt.exit === o.exit}
-                      onClick={() => setInsertAt({ fromId: o.fromId, exit: o.exit })} />
+                      onClick={() => { setInsertAt({ fromId: o.fromId, exit: o.exit }); setPicker(true); }} />
                   ))}
 
                   {layout && [...layout.nodes, ...layout.orphans].map((n) => (
@@ -827,15 +843,15 @@ function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }
  * where the header says. A locked tile says the plan it needs and cannot be
  * picked; a whole group the plan leaves out says so in its header.
  */
-function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger }: {
+function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, hideTriggers = false }: {
   catalog: CatalogConnector[]; busy: boolean; currentStart: string | undefined; where: string;
-  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void;
+  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; hideTriggers?: boolean;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out, and so
   // does a row the catalog says cannot be added now (inactive, coming soon).
-  const tiles = catalog.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && (s.kind === "start" || isAddable(s))).map((s) => ({ s, c })));
+  const tiles = catalog.flatMap((c) => c.steps.filter((s) => catalogOffers(s) && ((s.kind === "start" && !hideTriggers) || isAddable(s))).map((s) => ({ s, c })));
   const groups = LIBRARY_GROUPS
     .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))) }))
     .filter((x) => x.tiles.length > 0);
