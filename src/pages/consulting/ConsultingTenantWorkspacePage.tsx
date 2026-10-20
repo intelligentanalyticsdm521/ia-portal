@@ -23,6 +23,7 @@ import {
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { CORE_BLUE, PRODUCT_ACCENT } from "../../components/IadmModal";
 import { OnboardingWizardModal } from "../../components/consulting/OnboardingWizardModal";
+import { OneTimeLeadsCard } from "../../components/consulting/OneTimeLeadsCard";
 
 // ── Types — mirror the backend response in onboardClient.js ─────────────
 
@@ -331,6 +332,10 @@ export function ConsultingTenantWorkspacePage() {
           </div>
         )}
       </div>
+
+      {/* ── One-time leads (SPARK Leads; LUMEN migration 202) ──────── */}
+      <div className="mt-6 mb-3 text-sm font-semibold text-slate-800">Leads</div>
+      <OneTimeLeadsCard tenantId={tenantId} businessName={tenant.business_name} />
 
       {/* ── Footer CTA ─────────────────────────────────────────────── */}
       <div className="mt-8 border-t pt-5 flex items-center justify-between gap-3 flex-wrap">

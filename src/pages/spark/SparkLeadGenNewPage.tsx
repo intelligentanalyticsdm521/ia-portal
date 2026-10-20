@@ -21,7 +21,7 @@ import {
 } from "../../lib/b2cSearch";
 import {
   type LeadGenCredits, type LeadGenForecast,
-  BILLING_SETTINGS_ROUTE, fmtUsd, friendlyApiError, hasLeadsPackage, splitRun,
+  BILLING_SETTINGS_ROUTE, fmtUsd, friendlyApiError, hasLeadsPackage, hasIncludedLeads, oneTimeLeadsLine, splitRun,
 } from "../../lib/leadgenBilling";
 import {
   type ExpandedKeyword, withTypedTopics, mergeExpansions, categoryPayloadFrom,
@@ -690,7 +690,11 @@ export function SparkLeadGenNewPage() {
   // The slider may run PAST the included leads: extras are metered per run at
   // the tier rate ("20 more at $1.15 = $23.00 on your card ending 4242"). A
   // tenant without a Leads package pays per delivered lead, minimum 10 per run.
-  const subscriber = hasLeadsPackage(credits);
+  // Included leads (a package, or one-time leads this month) vs pay per lead.
+  const subscriber = hasIncludedLeads(credits);
+  // Scheduled searches stay a package feature (decision B5).
+  const packageHolder = hasLeadsPackage(credits);
+  const oneTimeNote = oneTimeLeadsLine(credits);
   const minLeads = credits ? (subscriber ? LEADS_STEP : credits.one_off_min) : 10;
   const dynamicMaxCap = credits
     ? Math.min(LEADS_HARD_CAP, Math.max(100, Math.ceil((credits.remaining + 100) / 50) * 50))
@@ -1326,7 +1330,7 @@ export function SparkLeadGenNewPage() {
               <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Included leads</div>
-                  <div className="text-[10px] text-slate-400">{PACKAGE_LABEL[credits.package] ?? credits.package}</div>
+                  <div className="text-[10px] text-slate-400">{credits.package === "none" ? "One-time leads" : (PACKAGE_LABEL[credits.package] ?? credits.package)}</div>
                 </div>
                 <div className="flex items-baseline gap-1.5 mb-2">
                   <span className="text-2xl font-bold text-slate-900 tabular-nums">{credits.remaining.toLocaleString()}</span>
@@ -1339,6 +1343,9 @@ export function SparkLeadGenNewPage() {
                   <span>{used.toLocaleString()} used</span>
                   <span>Extra leads {fmtUsd(credits.rate_cents)} each, per run</span>
                 </div>
+                {oneTimeNote && (
+                  <p className="mt-2 text-[11px] text-emerald-700" data-testid="one-time-leads-note">{oneTimeNote}</p>
+                )}
               </div>
             );
           })()}
@@ -1515,7 +1522,7 @@ export function SparkLeadGenNewPage() {
                 </p>
               )}
               {/* Decision B5: scheduled (recurring) searches are a subscriber feature. */}
-              {credits && !subscriber && (
+              {credits && !packageHolder && (
                 <p className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1.5">
                   <CalendarClock className="h-3 w-3 text-slate-400" />
                   Recurring (scheduled) searches are included with a SPARK Leads package.

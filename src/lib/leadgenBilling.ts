@@ -27,6 +27,25 @@ export interface LeadGenCredits {
   stripe_customer: boolean;
   period_start: string | null;
   period_end: string | null;
+  /** One-time leads for this month (LUMEN migration 202), already inside included/remaining. */
+  base_included?: number;
+  one_time_leads?: number;
+  one_time_remaining?: number;
+  one_time_ends_at?: string | null;
+  one_time_grants?: Array<{ leads: number; reason: string; ends_at: string; added_at: string }>;
+}
+
+/** A one-time grant as the consulting side lists it (LUMEN GET /leadgen/one-time-leads). */
+export interface OneTimeLeadsGrant {
+  grant_id: string;
+  leads: number;
+  reason: string;
+  month_start: string;
+  expires_at: string;
+  source: "admin" | "oliver_invoice";
+  granted_by_name: string | null;
+  created_at: string;
+  revoked_at: string | null;
 }
 
 /**
@@ -78,13 +97,43 @@ export function hasLeadsPackage(c: LeadGenCredits | null | undefined): boolean {
   return !!c && c.package !== "none";
 }
 
+/** Leads come out of an allowance (a package, or one-time leads this month), not pay-per-lead. */
+export function hasIncludedLeads(c: LeadGenCredits | null | undefined): boolean {
+  return hasLeadsPackage(c) || (Number(c?.one_time_remaining) || 0) > 0;
+}
+
+/** "Mar 31" for the last day a one-time grant can be used (it ends at the first moment of the next month). */
+function lastDayWords(endsAt: string | null | undefined): string | null {
+  if (!endsAt) return null;
+  const d = new Date(endsAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const last = new Date(d.getTime() - 1);
+  return last.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+/**
+ * The sentence under the leads balance when one-time leads are in it, in the
+ * owner's words: "Includes 250 one-time leads (One-time lead generation), usable
+ * until Oct 31. Your plan gives 50 a month." Null when there are none.
+ */
+export function oneTimeLeadsLine(c: LeadGenCredits | null | undefined): string | null {
+  const n = Number(c?.one_time_leads) || 0;
+  if (!c || n <= 0) return null;
+  const reasons = (c.one_time_grants || []).map((g) => g.reason).filter(Boolean);
+  const why = reasons.length === 1 ? ` (${reasons[0]})` : "";
+  const until = lastDayWords(c.one_time_ends_at);
+  const base = Number(c.base_included ?? 0) || 0;
+  return `Includes ${n.toLocaleString()} one-time lead${n === 1 ? "" : "s"}${why}${until ? `, usable until ${until}` : " this month"}.`
+    + (base > 0 ? ` Your plan gives ${base.toLocaleString()} a month.` : "");
+}
+
 export function fmtUsd(cents: number | null | undefined): string {
   return `$${((Number(cents) || 0) / 100).toFixed(2)}`;
 }
 
 /** Credits first, then metered extras — the same split the server applies. */
 export function splitRun(c: LeadGenCredits | null, target: number): { fromCredits: number; metered: number; meteredCents: number } {
-  if (!c || !hasLeadsPackage(c)) {
+  if (!c || !hasIncludedLeads(c)) {
     return { fromCredits: 0, metered: target, meteredCents: target * (c?.rate_cents ?? 0) };
   }
   const fromCredits = Math.max(0, Math.min(c.remaining, target));
