@@ -499,6 +499,11 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and it becomes a real field on every contact — filterable, segmentable, and usable as a merge tag in a campaign.",
   },
+  spark_customer_lifecycle: {
+    title: "Customer lifecycle — Lead, Prospect, Customer",
+    body:
+      "Pick the stages your contacts move through: Basic (Lead, Prospect, Customer, Past customer, Re-engaged customer), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every stage). Under each stage you see what puts someone there by itself, and you can switch any of those rules off. Saving applies from now on; nobody already on a stage is moved.",
+  },
   spark_quiet_hours: {
     title: "Quiet Hours — don't text people at 3am",
     body:

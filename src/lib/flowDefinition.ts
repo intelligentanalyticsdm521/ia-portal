@@ -41,7 +41,9 @@ export type FieldType =
   | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
   | "flow" | "playbook" | "channels" | "field" | "condition" | "switch"
   // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample" (one JSON object; its fields become outputs).
-  | "sample_json";
+  | "sample_json"
+  // 20 Oct 2026: an on/off switch ("Include leads still in the Lead Inbox", "Hold the rest until the test is decided").
+  | "toggle";
 
 export interface FormField {
   key: string;
@@ -172,7 +174,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json",
+  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
@@ -638,6 +640,7 @@ export function defaultConfig(form: FormField[]): Record<string, unknown> {
 
 /** A stored config value -> what the input holds (always a string). */
 export function toFormValue(f: FormField, v: unknown): string {
+  if (f.type === "toggle") return v === true || v === "true" ? "true" : "";
   if (v === undefined || v === null) return "";
   if (f.type === "channels") return channelList(v).join(",");
   if (Array.isArray(v)) return v.map(String).join(",");
@@ -647,6 +650,7 @@ export function toFormValue(f: FormField, v: unknown): string {
 
 /** What the input holds -> the stored config value (numbers for number-like fields; "" stays ""). */
 export function fromFormValue(f: FormField, s: string): unknown {
+  if (f.type === "toggle") return s === "true";
   if (f.type === "channels") return channelList(s);
   if (f.type === "weekday" || f.type === "number" || f.type === "days") {
     if (s.trim() === "") return "";
@@ -1356,8 +1360,15 @@ export function stepStatusWords(s: string): string { return STEP_STATUS_WORDS[s]
 /** "How many people each run" on a clock start (19 Oct 2026): " · up to 10 people each run", or nothing. */
 export function perRunWords(c: Record<string, unknown>): string {
   const n = Number(c?.max_per_run);
-  if (!Number.isInteger(n) || n <= 0) return "";
-  return ` · up to ${n} ${n === 1 ? "person" : "people"} each run`;
+  // 20 Oct 2026: "Include leads still in the Lead Inbox" on New leads from the last N days.
+  const inbox = c?.include_inbox_leads === true && String(c?.rule ?? "") === "new_leads_days" ? " · Lead Inbox leads too" : "";
+  if (!Number.isInteger(n) || n <= 0) return inbox;
+  return ` · up to ${n} ${n === 1 ? "person" : "people"} each run${inbox}`;
+}
+
+/** A clock trigger (every week, every day): the ones Run now fires (20 Oct 2026). PURE. */
+export function isClockTrigger(stepKey: string | null | undefined): boolean {
+  return stepKey === "spark.start_schedule" || stepKey === "spark.start_daily";
 }
 
 /** Why a run ended, in words. */
@@ -1368,6 +1379,9 @@ export function endReasonWords(r: string | null): string | null {
   if (r === "no_next") return "There was no step after the last one.";
   if (r === "goal") return "They reached the goal.";
   if (r.startsWith("exit_tag")) return `They got an exit tag${r.includes(":") ? ` (${r.split(":").slice(1).join(":")})` : ""}.`;
+  // 20 Oct 2026: "Not this one" on an approval card, and a lead dismissed from the Lead Inbox.
+  if (r === "skipped by you") return "You took them off the approval card, so nothing was sent.";
+  if (r === "left: the lead was dismissed") return "They left: the lead was dismissed from your Lead Inbox.";
   return r;
 }
 
@@ -1498,9 +1512,12 @@ export function templatesFor(templates: FlowTemplate[], tag?: string | null): Fl
 
 export interface FlowRef { flow_id: string; name: string; tags: string[] }
 
+/** A person on a send-day card (20 Oct 2026; lib/flowsApi.ts ApprovalPerson). */
+export interface ApprovalCardPerson { flow_run_id: string; contact_id: number | null; name: string | null; first_name: string | null; last_name: string | null; company: string | null }
+
 /** One thing waiting for the owner, from any flow. `decision` marks a run held at an agent's decision step (Approve / Skip on the card). */
 export type FlowNeedsYouItem =
-  | { kind: "approval"; flow: FlowRef; approval_id: string; send_day: string; held_runs: number }
+  | { kind: "approval"; flow: FlowRef; approval_id: string; send_day: string; held_runs: number; people: ApprovalCardPerson[] }
   | { kind: "draft"; flow: FlowRef; run_id: string; person: string | null; step: string; sentence: string | null; since: string | null; decision?: true };
 
 /** The engine's own decision step of an agent's role flow (platform-api lib/flows/roleFlows.js DECISION_STEP). */
@@ -1527,14 +1544,14 @@ export function heldAtDecision(run: Pick<FlowRun, "status" | "steps" | "current_
  * left out; runs held on an approval card are counted by the card.
  */
 export function flowNeedsYou(
-  perFlow: Array<{ flow: FlowRef; approvals: Array<{ flow_approval_id: string; send_day: string; status: string; held_runs: number }>; heldRuns: FlowRun[] }>,
+  perFlow: Array<{ flow: FlowRef; approvals: Array<{ flow_approval_id: string; send_day: string; status: string; held_runs: number; people?: ApprovalCardPerson[] }>; heldRuns: FlowRun[] }>,
   stepName: (stepKey: string | null) => string,
 ): FlowNeedsYouItem[] {
   const out: FlowNeedsYouItem[] = [];
   for (const f of perFlow) {
     for (const a of f.approvals) {
       if (a.status !== "pending") continue;
-      out.push({ kind: "approval", flow: f.flow, approval_id: a.flow_approval_id, send_day: a.send_day, held_runs: a.held_runs });
+      out.push({ kind: "approval", flow: f.flow, approval_id: a.flow_approval_id, send_day: a.send_day, held_runs: a.held_runs, people: Array.isArray(a.people) ? a.people : [] });
     }
     for (const r of f.heldRuns) {
       if (r.status !== "held") continue;

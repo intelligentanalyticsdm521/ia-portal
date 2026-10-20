@@ -265,13 +265,15 @@ test("the Webhooks page is the existing API, not a promise", () => {
 /* ══ item 13 — the disabled lifecycle option ═══════════════════════════════ */
 
 test("the greyed-out 'Coming soon' lifecycle option is removed, not disabled", () => {
-  const p = code("pages/spark/SparkLifecyclePage.tsx");
-  assert.doesNotMatch(p, /on_counter_reply", label:/);
+  // 20 Oct 2026: SparkLifecyclePage is SPARK -> Settings -> Customer lifecycle
+  // now, which offers no negotiation choice at all (a saved row is never sent
+  // back, so it round-trips on OLIVER's side untouched).
+  const p = code("pages/spark/SparkCustomerLifecyclePage.tsx");
+  assert.doesNotMatch(p, /on_counter_reply/);
   assert.doesNotMatch(p, /Auto when they reply with changes/);
   assert.doesNotMatch(p, /Coming soon/i);
   assert.doesNotMatch(p, /disabled: true/);
-  // The type keeps the value so an already-saved row still round-trips.
-  assert.match(p, /negotiation_trigger: "manual" \| "on_counter_reply" \| null/);
+  assert.doesNotMatch(p, /negotiation_trigger/, "the page never sends it");
 });
 
 /* ══ item 10 — the checklist has a surface, and every row links ════════════ */

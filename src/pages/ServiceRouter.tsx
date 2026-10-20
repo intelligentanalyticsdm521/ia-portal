@@ -262,6 +262,7 @@ const SparkContactMergePage = lazyNamed(() => import('./spark/SparkContactMergeP
 const SparkWebhookDeliveriesPage = lazyNamed(() => import('./spark/SparkWebhookDeliveriesPage'), 'SparkWebhookDeliveriesPage');
 const SparkSavedSearchesPage = lazyNamed(() => import('./spark/SparkSavedSearchesPage'), 'SparkSavedSearchesPage');
 const SparkQuietHoursPage = lazyNamed(() => import('./spark/SparkQuietHoursPage'), 'SparkQuietHoursPage');
+const SparkCustomerLifecyclePage = lazyNamed(() => import('./spark/SparkCustomerLifecyclePage'), 'SparkCustomerLifecyclePage');
 const SparkNpsSchedulesPage = lazyNamed(() => import('./spark/SparkNpsSchedulesPage'), 'SparkNpsSchedulesPage');
 // Settings -> Custom fields. Moved out of SPARK 2026-09-16: a property's
 // trigger depth is read by a crew on a job sheet, not by a marketer, and the
@@ -1049,6 +1050,7 @@ function ServiceRouterInner() {
       case 'spark_webhook_deliveries': sparkPage = <SparkWebhookDeliveriesPage />; break;
       case 'spark_saved_searches': sparkPage = <SparkSavedSearchesPage />; break;
       case 'spark_quiet_hours': sparkPage = <SparkQuietHoursPage />; break;
+      case 'spark_customer_lifecycle': sparkPage = <SparkCustomerLifecyclePage />; break;
       case 'spark_nps_schedules': sparkPage = <SparkNpsSchedulesPage />; break;
       case 'spark_custom_fields': sparkPage = <SparkCustomFieldsPage />; break;
       case 'spark_config_backup': sparkPage = <SparkConfigBackupPage />; break;

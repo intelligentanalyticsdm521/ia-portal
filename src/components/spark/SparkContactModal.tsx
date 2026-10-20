@@ -17,6 +17,7 @@
 //     they were filtering. A centered modal puts the contact front-and-center.
 //   - Modal layout scales to richer tabs (Activity timeline, Notes thread).
 //   - Same interaction model OLIVER uses → users recognise the pattern.
+import { stageLabel, presetLabel } from "../../lib/lifecycleStages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Mail, Phone, Building2, MapPin, Cake, Tag as TagIcon, List as ListIcon,
@@ -716,11 +717,11 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                       value={contact.lifecycle_stage || ""}
                       onChange={(e) => setLifecycleStage(e.target.value)}
                       disabled={lifecycleBusy}
-                      className="text-xs px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-800 disabled:opacity-40 capitalize"
+                      className="text-xs px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-800 disabled:opacity-40"
                     >
-                      {!contact.lifecycle_stage && <option value="">— unset —</option>}
+                      {!contact.lifecycle_stage && <option value="">No stage yet</option>}
                       {lifecyclePreset.stages.map((s) => (
-                        <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
+                        <option key={s} value={s}>{stageLabel(s)}</option>
                       ))}
                       {/* If the persisted stage isn't in the preset's visible
                           set (a cutover edge case) render it as a read-only
@@ -728,12 +729,12 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                           forcing a save. */}
                       {contact.lifecycle_stage && !lifecyclePreset.stages.includes(contact.lifecycle_stage) && (
                         <option value={contact.lifecycle_stage}>
-                          {contact.lifecycle_stage.replace(/_/g, " ")} (outside preset)
+                          {stageLabel(contact.lifecycle_stage)} (not in your {presetLabel(lifecyclePreset.preset)} stages)
                         </option>
                       )}
                     </select>
                     <span className="text-[10px] uppercase text-slate-400 tracking-wider">
-                      preset: {lifecyclePreset.preset}
+                      {presetLabel(lifecyclePreset.preset)}
                     </span>
                     {lifecycleBusy && <span className="text-[10px] text-slate-500">Saving…</span>}
                   </div>

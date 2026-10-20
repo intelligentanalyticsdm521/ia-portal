@@ -27,7 +27,7 @@ import {
   catalogIndex, endReasonWords, flowNeedsYou, mergeFlowHistory, runStatusWords, runSubjectWords, stepStatusWords, valueWords,
   type CatalogStep, type FlowNeedsYouItem, type FlowRef, type FlowRun,
 } from "../../lib/flowDefinition";
-import { FlowBuilderModal } from "./FlowBuilderModal";
+import { ApprovalPeople, FlowBuilderModal } from "./FlowBuilderModal";
 import { tagName } from "./FlowsList";
 import { TONE } from "../../config/productTheme";
 
@@ -100,6 +100,17 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
     finally { setBusy(null); }
   }
 
+  // "Not this one" (20 Oct 2026): that person comes off the card before Send them; their run ends "skipped by you".
+  async function skipPerson(it: Extract<FlowNeedsYouItem, { kind: "approval" }>, runId: string, who: string) {
+    setBusy(runId); setNotice(null); setError(null);
+    try {
+      await flows.skipPerson(it.flow.flow_id, it.approval_id, runId);
+      setNotice(`${who} is off ${it.flow.name}'s card for ${it.send_day}; nothing goes to them.`);
+      await load();
+    } catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
+
   async function decide(it: Extract<FlowNeedsYouItem, { kind: "approval" }>, d: "approve" | "decline") {
     setBusy(it.approval_id); setNotice(null); setError(null);
     try {
@@ -123,6 +134,7 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
           <div key={`a${it.approval_id}`} className={`rounded-xl bg-white p-3 ring-1 ${TONE.warn.ring}`} data-flow-needs="approval">
             <div className="text-sm font-semibold text-slate-900">Emails for {it.send_day} are waiting for you ({it.held_runs} {it.held_runs === 1 ? "person" : "people"})</div>
             <div className="mt-0.5 text-[11px] text-slate-500">{it.flow.name} · {it.flow.tags.map(tagName).join(", ")}</div>
+            <ApprovalPeople people={it.people} busy={busy} onSkip={(runId, who) => void skipPerson(it, runId, who)} />
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" disabled={busy === it.approval_id} onClick={() => void decide(it, "approve")} className="spark-btn spark-btn-accent spark-btn-sm">Send them</button>
               <button type="button" disabled={busy === it.approval_id} onClick={() => void decide(it, "decline")} className="spark-btn spark-btn-secondary spark-btn-sm">Don't send</button>

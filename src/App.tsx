@@ -76,7 +76,6 @@ import { SparkLeadGenNewPage } from './pages/spark/SparkLeadGenNewPage';
 import { SparkLeadGenJobPage } from './pages/spark/SparkLeadGenJobPage';
 import SparkLeadGenTermsPage from './pages/spark/SparkLeadGenTermsPage';
 import SparkCustomerFlowPage from './pages/spark/SparkCustomerFlowPage';
-import SparkLifecyclePage from './pages/spark/SparkLifecyclePage';
 import SparkSyncIssuesPage from './pages/spark/SparkSyncIssuesPage';
 import SettingsTutorialsPage from './pages/settings/SettingsTutorialsPage';
 
@@ -461,7 +460,8 @@ export function App() {
               <Route path="saved" element={<Navigate to="/app/services/spark_lead_inbox?tab=saved" replace />} />
             </Route>
             <Route path="spark/customer-flow" element={<ProductGate product="spark"><SparkCustomerFlowPage /></ProductGate>} />
-            <Route path="spark/lifecycle" element={<ProductGate product="spark"><SparkLifecyclePage /></ProductGate>} />
+            {/* 20 Oct 2026: the old Lifecycle page is SPARK -> Settings -> Customer lifecycle now. */}
+            <Route path="spark/lifecycle" element={<Navigate to="/app/services/spark_customer_lifecycle" replace />} />
             <Route path="spark/sync-issues" element={<ProductGate product="spark"><SparkSyncIssuesPage /></ProductGate>} />
 
             {/* Platform admin: team access */}

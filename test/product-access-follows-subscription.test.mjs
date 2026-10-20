@@ -114,9 +114,11 @@ describe("G: only a decided 'not owned' closes a product", () => {
     // Contact Scoring is SPARK Business: the tier wall sits inside the product gate.
     assert.ok(app.includes('<Route path="spark/contact-scoring" element={<ProductGate product="spark"><PlanWall serviceKey="spark_contact_scoring"><SparkContactScoringPage /></PlanWall></ProductGate>} />'), "spark/contact-scoring: product gate, then the tier wall");
     for (const [route, el] of [["spark/leadgen", "RequireLeadgenRoute"],
-      ["spark/customer-flow", "SparkCustomerFlowPage"], ["spark/lifecycle", "SparkLifecyclePage"], ["spark/sync-issues", "SparkSyncIssuesPage"]]) {
+      ["spark/customer-flow", "SparkCustomerFlowPage"], ["spark/sync-issues", "SparkSyncIssuesPage"]]) {
       assert.match(app, new RegExp(`<Route path="${route}" element=\\{<ProductGate product="spark"><${el} /></ProductGate>\\}`), route);
     }
+    // 20 Oct 2026: the old Lifecycle page opens SPARK -> Settings -> Customer lifecycle, behind the services gate.
+    assert.ok(app.includes('<Route path="spark/lifecycle" element={<Navigate to="/app/services/spark_customer_lifecycle" replace />} />'), "spark/lifecycle opens the settings page");
     assert.match(app, /<Route path="spark\/pricing" element=\{<SparkPricingPage \/>\} \/>/, "the pricing page is never gated");
   });
   test("the rail's padlock never locks on 'we don't know' (an undecided payload, or an undecided node)", () => {

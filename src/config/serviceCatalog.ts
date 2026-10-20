@@ -423,6 +423,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_saved_searches', displayName: 'Saved Searches', section: 'LUMEN', route: '/app/services/spark_saved_searches', description: 'Reusable named filter sets across Contacts, Deals, Leads, and Campaigns. Pin and share with your business.' },
   { key: 'spark_quiet_hours', displayName: 'Quiet Hours', section: 'LUMEN', route: '/app/services/spark_quiet_hours', description: 'Business-wide outbound-SMS quiet window. Block, queue, or reject sends during the configured hours with a live 24-segment clock view.' },
   { key: 'spark_nps_schedules', displayName: 'NPS Schedules', section: 'LUMEN', route: '/app/services/spark_nps_schedules', description: 'Recurring NPS or CSAT surveys on a once/weekly/monthly/quarterly cadence with fire-now and pause controls.' },
+  // 20 Oct 2026 (Brandon): "there is no path to actually set the customer lifecycle". SPARK -> Settings -> Customer lifecycle.
+  { key: 'spark_customer_lifecycle', displayName: 'Customer lifecycle', section: 'LUMEN', route: '/app/services/spark_customer_lifecycle', description: 'Pick Basic, Moderate or Advanced stages, and switch the rules that move a person from Lead to Prospect to Customer by themselves.' },
   { key: 'spark_custom_fields', displayName: 'Custom Fields', section: 'LUMEN', route: '/app/services/spark_custom_fields', description: 'Business-defined extra fields on contacts, deals, and accounts with string/number/date/boolean/enum types.' },
 
   // ── Coming-Soon placeholders for FORGE / ARGUS ─────────────────────────────

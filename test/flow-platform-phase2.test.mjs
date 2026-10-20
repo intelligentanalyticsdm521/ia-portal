@@ -283,7 +283,8 @@ test("Needs you: pending approval cards and runs held on an ARGUS draft; a run h
     ] },
   ], (k) => (k === "argus.ask_marketer" ? "Ask your marketer to draft" : "A step"));
   assert.equal(items.length, 2);
-  assert.deepEqual(items[0], { kind: "approval", flow: FLOW_A, approval_id: "ap1", send_day: "2026-10-15", held_runs: 3 });
+  // 20 Oct 2026: the card carries who it would send to (none read here).
+  assert.deepEqual(items[0], { kind: "approval", flow: FLOW_A, approval_id: "ap1", send_day: "2026-10-15", held_runs: 3, people: [] });
   assert.deepEqual(items[1], { kind: "draft", flow: FLOW_B, run_id: "r1", person: "Dana Ruiz", step: "Ask your marketer to draft", sentence: "Waiting for the owner to approve the draft.", since: "2026-10-14T11:00:00Z" });
 });
 

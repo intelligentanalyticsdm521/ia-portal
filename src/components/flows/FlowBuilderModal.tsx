@@ -79,9 +79,10 @@ import {
   defaultConfig,
   type AbPairRow, type CampaignChoiceRow, type CatalogConnector, type CatalogStep, type FlowDefinition, type FlowNodeDef, type FlowRun, type FormField, type InsertAt,
 } from "../../lib/flowDefinition";
-import type { FlowApproval, FlowDetail, FlowSummary } from "../../lib/flowsApi";
+import type { ApprovalPerson, FlowApproval, FlowDetail, FlowSummary } from "../../lib/flowsApi";
 import { groupLock, connectionValue, heldAtDecision } from "../../lib/flowDefinition";
-import { runDecisionWords } from "../../lib/flowsApi";
+import { isClockTrigger } from "../../lib/flowDefinition";
+import { approvalPersonWords, runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import { nodeSummary } from "../../lib/flowDefinition";
@@ -595,6 +596,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     <div className="flex h-full flex-col" data-flow-panel={panel.kind}>
       {panel.kind === "start" && def && (
         <TriggerPanel def={def} step={startStep} lookups={lookups} zoneWords={zoneWords} onClose={closePanel}
+          flowId={flow?.flow_id ?? null} isActive={!!isActive} unsaved={dirty || draftDiffers}
           onChange={(key, config) => change(setStart(def, key, config))} />
       )}
       {panel.kind === "step" && selected && def && (
@@ -993,12 +995,28 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
 }
 
 /** RIGHT, with the Trigger card selected: the trigger's settings. A different trigger is picked under Triggers on the left (T-FB5). */
-function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
+function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose, flowId = null, isActive = false, unsaved = false }: {
   def: FlowDefinition; step: CatalogStep | undefined; lookups: Lookups; zoneWords: string;
   onChange: (stepKey: string, config: Record<string, unknown>) => void; onClose: () => void;
+  /** Run now (20 Oct 2026): the flow, whether it is switched on, and whether the canvas differs from what is switched on. */
+  flowId?: string | null; isActive?: boolean; unsaved?: boolean;
 }) {
   const Icon = stepIcon(def.start.step_key, "start");
   const lock = step ? stepLock(step) : null;
+  const flows = useFlowsApi();
+  const [running, setRunning] = useState(false);
+  const [ran, setRan] = useState<{ ok: boolean; words: string; notes: string[] } | null>(null);
+  const clock = isClockTrigger(def.start.step_key);
+  async function runNow() {
+    if (!flowId) return;
+    setRunning(true); setRan(null);
+    try {
+      const a = await flows.runNow(flowId);
+      setRan({ ok: true, words: a.message || "Run now: done.", notes: a.notes });
+    } catch (err) {
+      setRan({ ok: false, words: `Run now did not work. ${apiErrorMessage(err)}`, notes: [] });
+    } finally { setRunning(false); }
+  }
   return (
     <div className="space-y-4 p-4" data-flow-start-panel>
       <PanelHead onClose={onClose} title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4 text-slate-600" />Trigger</span>} />
@@ -1019,6 +1037,21 @@ function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose }: {
       )}
       {step?.step_key.endsWith("start_manual") && (
         <p className="text-xs text-slate-600">Nobody enters on their own. Use <strong>Enroll people</strong> in the toolbar to add the people on a list.</p>
+      )}
+      {clock && (
+        <div className="space-y-1.5 border-t border-slate-200 pt-3" data-flow-run-now>
+          <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" disabled={!flowId || !isActive || running} onClick={() => void runNow()}
+            title="Lets in, now, the people Who enters picks, up to the limit you set">
+            {running ? "Running..." : "Run now"}
+          </button>
+          <p className="text-[11px] text-slate-500">
+            {!isActive ? "Switch the journey on first; Run now runs the switched-on version."
+              : unsaved ? "Run now runs the switched-on version, not the changes on the canvas."
+              : "Lets in, now, the people Who enters picks, up to the limit you set. It does not change when it runs next."}
+          </p>
+          {ran && <div role={ran.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${ran.ok ? TONE.ok.box : TONE.bad.box}`} data-flow-run-now-result>{ran.words}</div>}
+          {ran?.notes.map((n) => <p key={n} className={`text-[11px] ${TONE.warn.text}`}>{n}</p>)}
+        </div>
       )}
       <p className="border-t border-slate-200 pt-3 text-xs text-slate-600">To start it a different way, pick another trigger under <strong>Triggers</strong> on the left.</p>
     </div>
@@ -1104,6 +1137,18 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
     return (
       <label className="block" data-flow-field={field.type}>{label}
         <input type="number" min={fieldMin(field) ?? 0} max={field.max} className="spark-field-input w-full" value={value} onChange={(e) => onChange(e.target.value)} />
+      </label>
+    );
+  }
+  if (field.type === "toggle") {
+    // 20 Oct 2026: an on/off switch (Include leads still in the Lead Inbox; Hold the rest until the test is decided).
+    return (
+      <label className="flex items-start gap-2 text-sm text-slate-800" data-flow-field="toggle" data-flow-toggle={field.key}>
+        <input type="checkbox" className="mt-0.5" checked={value === "true"} onChange={(e) => onChange(e.target.checked ? "true" : "")} />
+        <span>
+          <span className="font-medium">{field.label}</span>
+          {field.help && <span className="mt-0.5 block text-[11px] text-slate-500">{field.help}</span>}
+        </span>
       </label>
     );
   }
@@ -1484,6 +1529,13 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
     catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
     finally { setBusy(null); }
   }
+  // "Not this one" (20 Oct 2026): that person comes off the card before Send them.
+  async function skipPerson(a: FlowApproval, runId: string, who: string) {
+    setBusy(runId); setNotice(null); setError(null);
+    try { await flows.skipPerson(flowId, a.flow_approval_id, runId); setNotice(`${who} is off the card; nothing goes to them.`); await load(); }
+    catch (err) { setError(`That did not work. ${apiErrorMessage(err)}`); }
+    finally { setBusy(null); }
+  }
 
   return (
     <div className="space-y-3 p-4" data-flow-history>
@@ -1505,6 +1557,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
       {approvals.filter((a) => a.status === "pending").map((a) => (
         <div key={a.flow_approval_id} className={`rounded border p-2 text-xs ${TONE.warn.box} ${TONE.warn.border}`}>
           <div className="font-semibold">Emails for {a.send_day} are waiting for you ({a.held_runs} {a.held_runs === 1 ? "person" : "people"})</div>
+          <ApprovalPeople people={a.people} busy={busy} onSkip={(runId, who) => void skipPerson(a, runId, who)} />
           <div className="mt-1 flex gap-2">
             <button type="button" disabled={busy === a.flow_approval_id} onClick={() => void decide(a, "approve")} className="spark-btn spark-btn-accent spark-btn-sm">Send them</button>
             <button type="button" disabled={busy === a.flow_approval_id} onClick={() => void decide(a, "decline")} className="spark-btn spark-btn-secondary spark-btn-sm">Don't send</button>
@@ -1544,6 +1597,25 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
         </div>
       ))}
     </div>
+  );
+}
+
+/** The people a send-day card would send to, each with "Not this one" (20 Oct 2026). */
+export function ApprovalPeople({ people, busy, onSkip }: { people: ApprovalPerson[]; busy: string | null; onSkip: (runId: string, who: string) => void }) {
+  if (!people.length) return null;
+  return (
+    <ul className="mt-1 divide-y divide-slate-200/70 rounded bg-white/70" data-flow-approval-people>
+      {people.map((p) => {
+        const who = approvalPersonWords(p);
+        return (
+          <li key={p.flow_run_id} className="flex items-center justify-between gap-2 px-2 py-1 text-xs" data-flow-approval-person={p.flow_run_id}>
+            <span className="min-w-0 truncate text-slate-800">{who}</span>
+            <button type="button" disabled={busy === p.flow_run_id} onClick={() => onSkip(p.flow_run_id, who)}
+              className="flex-shrink-0 text-[11px] font-semibold text-slate-600 underline" data-flow-not-this-one>Not this one</button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -294,7 +294,8 @@ const EMPTY_STATE: OnboardingState = {
     preset: "simple",
     qualify_trigger: "manual",
     oliver_create_trigger: "on_prospect",
-    past_customer_days: 90,
+    // 20 Oct 2026: the Past customer check's default (core.tenant_lifecycle_config, migration 237).
+    past_customer_days: 180,
     negotiation_trigger: null,
     confirmed: false,
   },
@@ -1119,7 +1120,7 @@ function ProfileSection({ profile, setProfile, api }: { profile: BusinessProfile
 function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: (v: OnboardingState["lifecycle"]) => void }) {
   const isModerate = v.preset === "moderate";
   const isDetailed = v.preset === "detailed";
-  const promotionLabel = isModerate || isDetailed ? "Qualified Prospect" : "Prospect";
+  const promotionLabel = isModerate || isDetailed ? "Qualified prospect" : "Prospect";
 
   function Pick({ id, title, summary, stages }: { id: "simple" | "moderate" | "detailed"; title: string; summary: string; stages: string }) {
     const active = v.preset === id;
@@ -1156,23 +1157,26 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
       {/* Sub-block 1: pick a preset */}
       <div className="space-y-2">
         <div className="text-sm font-semibold text-slate-700">1. Pick the flow that matches your business</div>
+        {/* 20 Oct 2026 (Brandon): Basic / Moderate / Advanced, the same three as
+            SPARK -> Settings -> Customer lifecycle. The values stay simple /
+            moderate / detailed; OLIVER stores them as basic / moderate / advanced. */}
         <Pick
           id="simple"
-          title="Simple — 5 stages (recommended for most)"
-          stages="Lead → Prospect → Active Customer → Past Customer → Repeat Customer"
-          summary="Best for: solo operators, service businesses, anyone without a formal sales process."
+          title="Basic (recommended for most)"
+          stages="Lead → Prospect → Customer → Past customer → Re-engaged customer"
+          summary="Simple and easy to follow. The right start for most businesses."
         />
         <Pick
           id="moderate"
-          title="Moderate — 6 stages"
-          stages="Lead → Engaged → Qualified → Active → Past → Repeat"
-          summary="Best for: B2B with a sales cycle; separates warm leads from qualified prospects."
+          title="Moderate"
+          stages="Lead → Prospect → Qualified prospect → Proposal sent → Customer → Past customer → Re-engaged customer"
+          summary="For a business that books calls and sends proposals."
         />
         <Pick
           id="detailed"
-          title="Detailed — 8 stages"
-          stages="Lead → Engaged → Qualified → Proposal → Negotiation → Active → Past → Repeat"
-          summary="Best for: agencies, consultants, high-touch B2B with formal proposal/negotiation phases."
+          title="Advanced"
+          stages="Every stage, including Engaged prospect, Negotiation, Proposal lapsed and Disqualified"
+          summary="For agencies, consultants and high-touch sales with formal proposals."
         />
       </div>
 
@@ -1180,17 +1184,15 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
         <div className="text-sm font-semibold text-slate-700">2. These happen automatically — no action needed</div>
         <ul className="text-xs text-slate-700 space-y-1.5 list-none pl-0">
-          <li>✓ Anyone who fills a form, gets imported, or you add manually starts as a <b>Lead</b>.</li>
+          <li>✓ Anyone you add yourself, or who comes from Lead Gen, starts as a <b>Lead</b>.</li>
+          <li>✓ A website form, inquiry, chat or intake that comes in makes them a <b>Prospect</b>.</li>
           {(isModerate || isDetailed) && (
-            <li>✓ When they reply, book a meeting, or open 2+ emails they become an <b>Engaged Prospect</b>.</li>
+            <li>✓ When a proposal is sent to them they become <b>Proposal sent</b>.</li>
           )}
-          {isDetailed && (
-            <li>✓ When you send them a quote or invoice they become <b>Proposal Sent</b>.</li>
-          )}
-          <li>✓ When they pay for the first time they become an <b>Active Customer</b>.</li>
+          <li>✓ When a quote or proposal is accepted, or a subscription or job starts, they become a <b>Customer</b>.</li>
           <li>
-            ✓ When they cancel everything AND go quiet for{" "}
-            <b>{v.past_customer_days} days</b> they move to <b>Past Customer</b>.
+            ✓ With no subscription, accepted quote or proposal, or job for{" "}
+            <b>{v.past_customer_days} days</b> they move to <b>Past customer</b>.
             <div className="mt-1 flex items-center gap-2">
               <input
                 type="range"
@@ -1204,7 +1206,7 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
               <span className="text-xs text-slate-500 w-20 text-right">{v.past_customer_days} days</span>
             </div>
           </li>
-          <li>✓ If a Past Customer pays again, they automatically become a <b>Repeat Customer</b>.</li>
+          <li>✓ If a Past customer comes back, they become a <b>Re-engaged customer</b>.</li>
         </ul>
       </div>
 
@@ -1289,9 +1291,9 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
         <div className="text-sm font-semibold text-slate-700">4. Your flow at a glance</div>
         <div className="font-mono text-xs text-slate-700 whitespace-pre-line leading-5">
 {`Lead ──(${v.qualify_trigger === "manual" ? "you qualify manually" : v.qualify_trigger === "on_quote_or_meeting" ? "quote/meeting triggers it" : "every Lead auto-qualifies"})──→ ${promotionLabel}${v.oliver_create_trigger === "on_prospect" ? " [now in OLIVER]" : ""}
-     ──(auto on first payment)──→ Active Customer
-     ──(subs cancelled + ${v.past_customer_days}d)──→ Past Customer
-     ──(auto on next payment)──→ Repeat Customer`}
+     ──(a quote or proposal accepted, a subscription or job)──→ Customer
+     ──(nothing active for ${v.past_customer_days}d)──→ Past customer
+     ──(comes back)──→ Re-engaged customer`}
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-600">
           <input type="checkbox" checked={v.confirmed} onChange={(e) => setV({ ...v, confirmed: e.target.checked })} />

@@ -220,7 +220,7 @@ export const WALKTHROUGHS: Walkthrough[] = [
       {
         kind: "explain",
         title: "Lifecycle stages",
-        body: "Each contact has a lifecycle stage based on the flow you picked in onboarding. Default: Lead → Prospect → Active Customer → Past Customer → Repeat Customer.",
+        body: "Each contact has a stage. Basic, the default: Lead → Prospect → Customer → Past customer → Re-engaged customer.",
       },
       {
         kind: "explain",
@@ -315,20 +315,20 @@ export const WALKTHROUGHS: Walkthrough[] = [
       },
       {
         kind: "explain",
-        title: "The 3 presets",
-        body: "Simple (5 stages), Moderate (7 stages with engaged/qualified split), Detailed (9 stages with proposal + negotiation). Picked during onboarding; switch anytime.",
+        title: "Basic, Moderate, Advanced",
+        body: "Basic (Lead, Prospect, Customer, Past customer, Re-engaged customer), Moderate (adds Qualified prospect and Proposal sent), Advanced (every stage). Switch anytime; nobody is moved when you do.",
       },
       {
         kind: "explain",
         title: "Auto vs manual transitions",
-        body: "Some moves are automatic (first payment → Active Customer). Some you control (Lead → Prospect can be manual click or auto-on-quote-request).",
+        body: "Some moves happen by themselves: a website form or inquiry makes someone a Prospect; an accepted quote or proposal, or a subscription or job, makes them a Customer. Switch off any you would rather do by hand.",
       },
       {
         kind: "cta",
         title: "Tune your lifecycle",
-        body: "Open Settings → CRM → Lifecycle to switch presets, change triggers, adjust the past-customer timeout.",
-        ctaLabel: "Go to Lifecycle Settings",
-        ctaPath: "/app/spark/lifecycle",
+        body: "Open SPARK, Settings, Customer lifecycle to pick your stages, switch the rules, and set when a customer becomes a Past customer.",
+        ctaLabel: "Open Customer lifecycle",
+        ctaPath: "/app/services/spark_customer_lifecycle",
       },
     ],
   },

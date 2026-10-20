@@ -19,23 +19,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { STAGE_LABELS as LIFECYCLE_LABELS } from "../../lib/lifecycleStages";
 
-// Stable display labels for every possible stage. The preset endpoint
-// returns the ORDERED visible list — we look up the label here.
-const STAGE_LABELS: Record<string, string> = {
-  lead: "Lead",
-  engaged_prospect: "Engaged Prospect",
-  qualified_prospect: "Qualified",
-  prospect: "Prospect",
-  proposal_sent: "Proposal Sent",
-  proposal_lapsed: "Proposal Lapsed",
-  negotiation: "Negotiation",
-  active_customer: "Active Customer",
-  past_customer: "Past Customer",
-  repeat_customer: "Repeat Customer",
-  disqualified: "Disqualified",
-  _other: "Other",
-};
+// Stable display labels for every possible stage: the customer lifecycle's
+// words (lib/lifecycleStages.ts, 20 Oct 2026: Customer, Re-engaged customer).
+// The preset endpoint returns the ORDERED visible list; we look up the label here.
+const STAGE_LABELS: Record<string, string> = { ...LIFECYCLE_LABELS, _other: "Other" };
 
 // Per-stage accent (subtle bg + ring). Mirrors the SubscriptionPill palette
 // on SparkContactsPage so the page-wide colour language reads consistently.

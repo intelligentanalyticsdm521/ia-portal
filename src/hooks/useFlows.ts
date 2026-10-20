@@ -33,6 +33,9 @@ export function useFlowsApi() {
   const catalog = useCallback(async () => api.getCatalog(await params()), [params]);
   const approvals = useCallback(async (id: string) => api.listApprovals(await params(), id), [params]);
   const decide = useCallback(async (id: string, approvalId: string, d: "approve" | "decline") => api.decideApproval(await params(), id, approvalId, d), [params]);
+  // 20 Oct 2026: "Not this one" on an approval card, and the Trigger card's "Run now".
+  const skipPerson = useCallback(async (id: string, approvalId: string, runId: string) => api.skipApprovalPerson(await params(), id, approvalId, runId), [params]);
+  const runNow = useCallback(async (id: string) => api.runFlowNow(await params(), id), [params]);
   const templates = useCallback(async (tag?: string | null) => api.listTemplates(await params(), tag), [params]);
   const fromTemplate = useCallback(async (input: { template_key: string; name?: string; tags?: string[] }) => api.createFromTemplate(await params(), input), [params]);
   const connections = useCallback(async () => api.listConnections(await params()), [params]);
@@ -44,7 +47,7 @@ export function useFlowsApi() {
   const switchSetting = useCallback(async (input: { source_ref: string; template_key: string; on: boolean }) => api.switchSettingFlow(await params(), input), [params]);
 
   return useMemo(
-    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting }),
-    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting],
+    () => ({ ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, skipPerson, runNow, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting }),
+    [ready, params, list, create, get, save, validate, activate, pause, enroll, runs, retry, decideRun, catalog, approvals, decide, skipPerson, runNow, templates, fromTemplate, connections, createConnection, updateConnection, deleteConnection, rotateConnectionSecret, settingFlow, switchSetting],
   );
 }

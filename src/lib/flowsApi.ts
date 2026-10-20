@@ -36,6 +36,16 @@ export interface FlowDetail extends FlowSummary {
   reentry: "once" | "always";
 }
 
+/** One person a pending send-day card would send to (20 Oct 2026). */
+export interface ApprovalPerson {
+  flow_run_id: string;
+  contact_id: number | null;
+  name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  company: string | null;
+}
+
 export interface FlowApproval {
   flow_approval_id: string;
   send_day: string;
@@ -43,6 +53,27 @@ export interface FlowApproval {
   held_runs: number;
   decided_at: string | null;
   decided_by: string | null;
+  /** Who it would send to (a pending card only; empty when the names could not be read). */
+  people: ApprovalPerson[];
+}
+
+/** POST /me/flows/:id/run-now's answer: the sentence and the counts. */
+export interface RunNowAnswer {
+  ok: boolean;
+  entered: number;
+  already_in: number;
+  matched: number;
+  promoted_leads: number;
+  message: string;
+  notes: string[];
+}
+
+/** A person on an approval card in words: "Pat Lee, Harbor Plumbing"; the name alone, the business alone, else "Someone". PURE. */
+export function approvalPersonWords(p: Pick<ApprovalPerson, "first_name" | "last_name" | "name" | "company">): string {
+  const full = [p.first_name, p.last_name].map((s) => String(s ?? "").trim()).filter(Boolean).join(" ") || String(p.name ?? "").trim();
+  const company = String(p.company ?? "").trim();
+  if (full && company) return `${full}, ${company}`;
+  return full || company || "Someone";
 }
 
 export interface EnrollAnswer { entered: number; skipped: { already_in: number; not_yours: number } }
@@ -219,12 +250,36 @@ export async function listApprovals(params: FlowCallParams, flowId: string): Pro
       held_runs: Number(o.held_runs || 0),
       decided_at: o.decided_at ? String(o.decided_at) : null,
       decided_by: o.decided_by ? String(o.decided_by) : null,
+      people: (Array.isArray(o.people) ? o.people : []).filter((p) => p && typeof p === "object").map((p) => {
+        const r = p as Record<string, unknown>;
+        const t = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+        return {
+          flow_run_id: String(r.flow_run_id || ""),
+          contact_id: Number.isInteger(Number(r.contact_id)) && r.contact_id !== null ? Number(r.contact_id) : null,
+          name: t(r.name), first_name: t(r.first_name), last_name: t(r.last_name), company: t(r.company),
+        };
+      }).filter((p) => p.flow_run_id),
     };
   });
 }
 
 export async function decideApproval(params: FlowCallParams, flowId: string, approvalId: string, decision: "approve" | "decline"): Promise<void> {
   await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/approvals/${encodeURIComponent(approvalId)}/${decision}`, { method: "POST", body: {} });
+}
+
+/** "Not this one" (20 Oct 2026): that person comes off the card before Send them; their run ends "skipped by you". */
+export async function skipApprovalPerson(params: FlowCallParams, flowId: string, approvalId: string, runId: string): Promise<{ held_runs: number | null }> {
+  const b = await flowRequest<{ held_runs?: number | null }>(params, `/me/flows/${encodeURIComponent(flowId)}/approvals/${encodeURIComponent(approvalId)}/runs/${encodeURIComponent(runId)}/skip`, { method: "POST", body: {} });
+  return { held_runs: b?.held_runs ?? null };
+}
+
+/** The Trigger card's "Run now" (20 Oct 2026): the clock trigger fires once, now, with its own Who enters and limit. */
+export async function runFlowNow(params: FlowCallParams, flowId: string): Promise<RunNowAnswer> {
+  const b = await flowRequest<Partial<RunNowAnswer>>(params, `/me/flows/${encodeURIComponent(flowId)}/run-now`, { method: "POST", body: {} });
+  return {
+    ok: b?.ok !== false, entered: Number(b?.entered || 0), already_in: Number(b?.already_in || 0), matched: Number(b?.matched || 0),
+    promoted_leads: Number(b?.promoted_leads || 0), message: String(b?.message || ""), notes: Array.isArray(b?.notes) ? b!.notes!.map(String) : [],
+  };
 }
 
 /** GET /me/flows/templates (?tag= narrows it to one menu's). The templates a flow can start from. */

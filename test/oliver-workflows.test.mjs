@@ -102,9 +102,12 @@ test("a locked template names the plan it needs: needs, plan_needed or the first
   assert.match(tick(read("src/components/flows/FlowsList.tsx")), /Needs \{t\.needs \|\| "a higher plan"\}/);
 });
 
-test("the qualify_trigger setting says what it does, on SPARK Lifecycle and in the onboarding wizard", () => {
-  const S = "This creates and switches on the 'Booking confirmed: the person becomes a prospect' journey; Manual pauses it.";
-  for (const f of ["src/pages/spark/SparkLifecyclePage.tsx", "src/components/consulting/OnboardingWizardModal.tsx"]) {
+test("the qualify_trigger setting says what it does, on SPARK -> Settings -> Customer lifecycle and in the onboarding wizard", () => {
+  // 20 Oct 2026: on the Customer lifecycle page it is one switch ("A booking is confirmed"), so its sentence says on and off.
+  for (const [f, S] of [
+    ["src/pages/spark/SparkCustomerLifecyclePage.tsx", "Switching this on creates and switches on the 'Booking confirmed: the person becomes a prospect' journey; switching it off pauses it."],
+    ["src/components/consulting/OnboardingWizardModal.tsx", "This creates and switches on the 'Booking confirmed: the person becomes a prospect' journey; Manual pauses it."],
+  ]) {
     const src = read(f);
     assert.ok(src.includes(S), `${f} is missing the sentence`);
     assert.match(src, /name="qualify_trigger"/, `${f} keeps the setting`);

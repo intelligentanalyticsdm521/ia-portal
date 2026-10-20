@@ -1036,6 +1036,8 @@ const SETTINGS_NAV: SubNavConfig = {
         // until you had been to the first. Nobody thinks in domains — they
         // think "I want to send as hello@". One entry now; adding a sender runs
         // the whole setup, domain and all.
+        // 20 Oct 2026 (Brandon): Basic / Moderate / Advanced and the rules that move people.
+        { key: "spark_customer_lifecycle", label: "Customer lifecycle", route: "/app/services/spark_customer_lifecycle" },
         { key: "spark_senders", label: "Senders", route: "/app/services/spark_senders" },
         { key: "spark_signatures", label: "Signatures", route: "/app/services/spark_signatures" },
         { key: "spark_api_keys", label: "API Keys", route: "/app/services/spark_api_keys" },
@@ -1233,6 +1235,7 @@ function getDefaultSection(path: string): string | null {
   // — the hub (arion_brand) and every my_brand_* child expand it.
   if (path.includes("/arion_brand") || path.includes("/my_brand_")) return "arion_my_brand";
   if (
+    path.includes("/spark_customer_lifecycle") ||
     path.includes("/spark_sender_domains") ||
     path.includes("/spark_senders") ||
     path.includes("/spark_signatures") ||

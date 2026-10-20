@@ -274,7 +274,8 @@ export function refWords(ref: OutputRef | null | undefined, def: FlowDefinition,
 /** The token a dynamic content pick inserts in a text field. */
 export const tokenFor = (ref: OutputRef) => `{{${ref.node}.${ref.output}}}`;
 // Phase 2: an output may be a flattened body field ({{trigger.order.total}}) or have a dash.
-const TOKEN_RE = /\{\{\s*([A-Za-z][\w-]*)\.([A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?)\s*\}\}/g;
+// 20 Oct 2026: and a fallback after a bar ({{trigger.first_name|there}}), the engine's tokens.js.
+const TOKEN_RE = /\{\{\s*([A-Za-z][\w-]*)\.([A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)?)\s*(?:\|([^{}]*?))?\s*\}\}/g;
 
 /** The tokens in a text, each with its words, for the chips under the field (only ours: trigger or a step of this flow). */
 export function tokenChips(text: string, def: FlowDefinition, index: Map<string, CatalogStep>): Array<{ token: string; words: string; known: boolean }> {

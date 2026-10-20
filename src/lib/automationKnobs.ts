@@ -42,7 +42,7 @@ export const KNOB_PRODUCTS: Array<{ product: KnobProduct; name: string }> = [
 
 export const AUTOMATION_KNOBS: AutomationKnob[] = [
   { key: "spark_rules", product: "spark", label: "Lead rules", what: "Scores, routes and tags every new lead the moment it arrives.", route: "/app/services/spark_rules", feature_key: "spark_rules" },
-  { key: "spark_lifecycle", product: "spark", label: "Customer stages", what: "How a person moves from lead to customer, and what makes them a prospect.", route: "/app/spark/lifecycle", feature_key: null },
+  { key: "spark_lifecycle", product: "spark", label: "Customer lifecycle", what: "Basic, Moderate or Advanced stages, and the rules that move a person from Lead to Customer.", route: "/app/services/spark_customer_lifecycle", feature_key: null },
   { key: "spark_nps_schedules", product: "spark", label: "Survey schedules", what: "Sends your customer survey once, weekly, monthly or quarterly.", route: "/app/services/spark_nps_schedules", feature_key: "spark_nps_schedules" },
   { key: "spark_anomaly_alerts", product: "spark", label: "Alerts", what: "Tells you when bounces, unsubscribes or sign-ups jump.", route: "/app/services/spark_anomaly_alerts", feature_key: "spark_anomaly_alerts" },
   { key: "spark_quiet_hours", product: "spark", label: "Quiet hours", what: "Holds emails and texts until morning.", route: "/app/services/spark_quiet_hours", feature_key: "spark_quiet_hours" },

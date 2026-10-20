@@ -46,7 +46,7 @@ import { ArionOnboardExistingPage } from "../../pages/admin/ArionOnboardExisting
 import { SparkPricingPage } from "../../pages/spark/SparkPricingPage";
 import { SparkContactScoringPage } from "../../pages/spark/SparkContactScoringPage";
 import SparkCustomerFlowPage from "../../pages/spark/SparkCustomerFlowPage";
-import SparkLifecyclePage from "../../pages/spark/SparkLifecyclePage";
+import SparkCustomerLifecyclePage from "../../pages/spark/SparkCustomerLifecyclePage";
 import SparkSyncIssuesPage from "../../pages/spark/SparkSyncIssuesPage";
 import SettingsTutorialsPage from "../../pages/settings/SettingsTutorialsPage";
 import { PlatformTeamAccess } from "../../pages/settings/PlatformTeamAccess";
@@ -195,7 +195,7 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="spark/leadgen/terms" element={<FeatureUnavailable name="Lead Gen" />} />
                   <Route path="spark/leadgen/jobs/:id" element={<FeatureUnavailable name="Lead Gen" />} />
                   <Route path="spark/customer-flow" element={<SparkCustomerFlowPage />} />
-                  <Route path="spark/lifecycle" element={<SparkLifecyclePage />} />
+                  <Route path="spark/lifecycle" element={<SparkCustomerLifecyclePage />} />
                   <Route path="spark/sync-issues" element={<SparkSyncIssuesPage />} />
                   <Route path="team-access" element={<PlatformTeamAccess />} />
                   <Route path="sites/new" element={<AddSiteFlow />} />
