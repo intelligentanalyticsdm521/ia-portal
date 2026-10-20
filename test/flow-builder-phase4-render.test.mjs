@@ -34,6 +34,10 @@
 //   R6 runCheck: drop the stopOnFieldProblems line                                              -> S "Check never sends 0 stars" RED
 //   R7 FieldInput: number input without max={field.max}                                         -> R "the days carry 0 to 365" RED
 //   R8 StepsLibrary: drop the catalogOffers filter                                              -> L RED
+//   (20 Oct 2026, P: the + turns the LEFT pane to "What do you want to do?"; all RED here and in flow-builder-panes)
+//   P1 openPicker without setPicker(true) -> P RED;  P2 hideTriggers={false} -> P "no trigger tiles" RED
+//   P3 addStep keeps pick mode -> P "back to Steps" RED;  P4 backToSteps keeps pick mode -> P "Back returns" RED
+//   P5 the + after the Trigger card always drawn -> P "no + until a trigger" RED;  P6 mode="steps" always -> P RED
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -486,5 +490,61 @@ test("R, S: the rows as migration 065 carries them: the date trigger with its ti
 
     await click(host.querySelector('[data-flow-node="n3"]'));
     assert.deepEqual(optionWords(host.querySelector('[data-flow-field="flow"] select')), ["Pick a workflow", "Win back"]);
+  } finally { m.unmount(); }
+});
+
+// -- P: the + turns the LEFT pane into "What do you want to do?" (Brandon, 20 Oct 2026: "Two panes aren't needed") --
+
+const libraryMode = (host) => host.querySelector("[data-flow-library]")?.getAttribute("data-flow-library");
+
+test("P: a + turns the left pane to What do you want to do? (no trigger tiles), the pick lands at that + and the left returns to Steps", async () => {
+  const m = await open();
+  const { host } = m;
+  try {
+    assert.equal(libraryMode(host), "steps");
+    assert.equal(text(host.querySelector("[data-flow-library-title]")), "Steps");
+    assert.ok(host.querySelector('[data-library-step="oliver.start_record_date"]'), "the Steps pane has the Triggers group");
+    assert.equal(host.querySelectorAll("[data-flow-library]").length, 1, "one left pane, never a second column");
+
+    const plus = [...host.querySelectorAll("[data-flow-plus]")].find((b) => /^Add a step for/.test(b.getAttribute("aria-label")));
+    await click(plus);
+    assert.equal(libraryMode(host), "pick", "the + switches the left pane");
+    assert.equal(text(host.querySelector("[data-flow-library-title]")), "What do you want to do?");
+    assert.match(text(host.querySelector("[data-flow-library-where]")), /^The next step goes after Inside business hours, for /);
+    assert.equal(host.querySelector('[data-library-step="oliver.start_record_date"]'), null, "the flow has a trigger: no trigger tiles");
+    assert.equal(host.querySelectorAll("[data-flow-library]").length, 1);
+
+    const before = host.querySelectorAll('[data-step-key="global.notify_me"]').length;
+    await click(host.querySelector('[data-library-step="global.notify_me"]'));
+    assert.equal(host.querySelectorAll('[data-step-key="global.notify_me"]').length, before + 1, "the pick is on the canvas");
+    assert.equal(libraryMode(host), "steps", "the left pane is back to Steps");
+    assert.equal(panelKind(host), "step", "the new step is selected on the right");
+    const newId = [...host.querySelectorAll('[data-step-key="global.notify_me"]')].map((b) => b.getAttribute("data-flow-node")).find((id) => id !== "n1");
+    assert.ok(host.querySelector(`[data-flow-step-panel="${newId}"]`), "its form is on the right");
+
+    // Back to Steps drops the pending +; a card and the canvas do too.
+    await click(plus.isConnected ? plus : host.querySelector('[data-flow-plus="sm"]'));
+    assert.equal(libraryMode(host), "pick");
+    await click(host.querySelector("[data-flow-library-back]"));
+    assert.equal(libraryMode(host), "steps", "Back returns to Steps");
+    assert.equal(host.querySelector('[data-flow-plus-active="1"]'), null, "and the pending + is cleared");
+    await click(host.querySelector('[data-flow-plus="sm"]'));
+    await click(host.querySelector('[data-flow-node="n1"]'));
+    assert.equal(libraryMode(host), "steps", "selecting a card returns to Steps");
+    await click(host.querySelector('[data-flow-plus="sm"]'));
+    await click(host.querySelector('[data-flow-background="inner"]'));
+    assert.equal(libraryMode(host), "steps", "the canvas background returns to Steps");
+  } finally { m.unmount(); }
+});
+
+test("P: a new journey with no trigger draws no + after the Trigger card; the card says Pick a trigger on the left", async () => {
+  const m = await open({ nodes: [], start: { step_key: "spark.start_none_yet", config: {} } });
+  const { host } = m;
+  try {
+    assert.equal(host.querySelectorAll("[data-flow-plus]").length, 0, "no + until a trigger is picked");
+    assert.equal(text(host.querySelector("[data-flow-trigger-words]")), "Pick a trigger on the left");
+    assert.equal(libraryMode(host), "steps");
+    await click(host.querySelector('[data-library-step="oliver.start_record_date"]'));
+    assert.equal(host.querySelectorAll("[data-flow-plus]").length, 1, "with a trigger, the + after it is drawn");
   } finally { m.unmount(); }
 });

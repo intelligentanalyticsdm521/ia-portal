@@ -476,7 +476,7 @@ test("B: the canvas, its inner layers and only they listen; the Trigger card, th
   assert.match(code, /data-flow-background="inner" onClick=\{onCanvasBackground\}/);
   assert.match(code, /<button type="button" onClick=\{selectTrigger\} data-flow-start=/, "the Trigger card");
   assert.match(code, /onClick=\{\(\) => selectStep\(n\.id\)\}/, "a card");
-  assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: e\.from, exit: e\.label \}\); setPicker\(true\); \}\}/, "a + on a line (19 Oct 2026: it also opens the picker)");
+  assert.match(code, /onClick=\{\(\) => openPicker\(\{ fromId: e\.from, exit: e\.label \}\)\}/, "a + on a line (20 Oct 2026: it turns the left pane to What do you want to do?)");
   assert.match(code, /pointerEvents="stroke"/, "a line takes its own click, so clicking a line is not a click on the background");
 });
 

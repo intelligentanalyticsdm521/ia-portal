@@ -227,8 +227,9 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   // The "+" clicked last: where the next tile from the library lands. null = after the selected card, else the end of the line.
   const [insertAt, setInsertAt] = useState<InsertAt | null>(null);
   // Brandon, 19 Oct 2026: "I hit the plus button and it does nothing ... this
-  // should be asking me what I want to do." The + opens the picker, right on
-  // the canvas, and the step picked lands at that +.
+  // should be asking me what I want to do." 20 Oct: "Two panes aren't needed."
+  // A + turns the LEFT pane into "What do you want to do?" (pick mode); the
+  // step picked lands at that +, and the left pane goes back to Steps.
   const [picker, setPicker] = useState(false);
   const [check, setCheck] = useState<ReturnType<typeof checkLines> | null>(null);
   const [timeZone, setTimeZone] = useState<string | null>(null);
@@ -573,9 +574,19 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     ? `Times are in your business time zone, ${timeZone}.`
     : "Your business has no time zone set, so times use the platform's default (Central time). Set yours in Settings, Your business.";
 
-  // LEFT: the steps library and nothing else.
+  // A flow has a trigger once its start step is one the catalog knows. With one, a + never offers
+  // another trigger; without one, the Triggers group on the left is the way in.
+  const hasTrigger = !!startStep;
+  /** A + pressed: the left pane asks what goes there. */
+  function openPicker(at: InsertAt) { setInsertAt(at); setPicker(true); }
+  /** Back to Steps: the pending + is dropped; the right pane stays as it was. */
+  function backToSteps() { setPicker(false); setInsertAt(null); }
+
+  // LEFT: one list, two modes. "steps" = the library (every group, adds where the header says);
+  // "pick" = "What do you want to do?" for the + pressed, no triggers once the flow has one.
   const library = (
     <StepsLibrary catalog={catalog} busy={busy || loading || !def} currentStart={def?.start.step_key}
+      mode={picker && def ? "pick" : "steps"} hideTriggers={picker && hasTrigger} onBack={backToSteps}
       where={def && target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} onPreset={addPreset} />
   );
 
@@ -714,17 +725,6 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
           <IadmBuilderPanes pane={library} inspector={inspector} inspectorWidth={360}>
           {/* MIDDLE: the canvas */}
           <div className="relative h-full min-w-0 overflow-auto bg-slate-50" data-flow-canvas data-direction={direction} onClick={onCanvasBackground}>
-            {picker && def && (
-              <div className="absolute inset-y-0 left-0 z-20 w-80 overflow-auto border-r border-slate-200 bg-white shadow-xl" data-flow-picker role="dialog" aria-label="What do you want to do?"
-                onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-                  <div className="text-sm font-semibold text-slate-900">What do you want to do?</div>
-                  <button type="button" onClick={() => { setPicker(false); setInsertAt(null); }} aria-label="Close" className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900">&times;</button>
-                </div>
-                <StepsLibrary catalog={catalog} busy={busy || loading} currentStart={def.start.step_key} hideTriggers
-                  where={target ? insertWords(target, def, index) : ""} onPick={addStep} onPickTrigger={pickTrigger} onPreset={addPreset} />
-              </div>
-            )}
             {loading || !def ? (
               <div className="p-10 text-center text-sm text-slate-500">{loading ? (isChat ? "Loading the chat..." : "Loading the workflow...") : ""}</div>
             ) : (
@@ -759,15 +759,18 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                         <span className="flex-shrink-0 text-[10px] font-semibold text-slate-400">Click to change</span>
                       </span>
                       <span className="line-clamp-2 text-[11px] leading-snug text-slate-600" data-flow-trigger-words>
-                        {triggerWords(startStep, def.start.config)}
+                        {startStep ? triggerWords(startStep, def.start.config) : "Pick a trigger on the left"}
                       </span>
                     </span>
                   </button>
 
-                  <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
-                    size={firstNode ? "sm" : "md"} active={!!insertAt && insertAt.fromId === null}
-                    title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
-                    onClick={() => { setInsertAt({ fromId: null, exit: "next" }); setPicker(true); }} />
+                  {/* No trigger yet (a new journey): no + after the empty Trigger card; the Triggers group on the left is the way in. */}
+                  {(hasTrigger || firstNode) && (
+                    <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
+                      size={firstNode ? "sm" : "md"} active={!!insertAt && insertAt.fromId === null}
+                      title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
+                      onClick={() => openPicker({ fromId: null, exit: "next" })} />
+                  )}
 
                   {shaped.map(({ e, shape }, i) => (
                     <div key={`l${i}`}>
@@ -778,7 +781,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
                       <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
                         active={!!insertAt && insertAt.fromId === e.from && insertAt.exit === e.label}
-                        onClick={() => { setInsertAt({ fromId: e.from, exit: e.label }); setPicker(true); }} />
+                        onClick={() => openPicker({ fromId: e.from, exit: e.label })} />
                     </div>
                   ))}
 
@@ -786,7 +789,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     <PlusButton key={`o${o.fromId}${o.exit}`} p={o.p} disabled={busy || !catalog.length} label={o.label || undefined}
                       title={o.label ? `Add a step for "${o.label}"` : "Add the next step"}
                       active={!!insertAt && insertAt.fromId === o.fromId && insertAt.exit === o.exit}
-                      onClick={() => { setInsertAt({ fromId: o.fromId, exit: o.exit }); setPicker(true); }} />
+                      onClick={() => openPicker({ fromId: o.fromId, exit: o.exit })} />
                   ))}
 
                   {layout && [...layout.nodes, ...layout.orphans].map((n) => (
@@ -875,11 +878,15 @@ function PanelHead({ title, onClose }: { title: ReactNode; onClose: () => void }
  * badge. A trigger tile goes on the Trigger card; any other tile is added
  * where the header says. A locked tile says the plan it needs and cannot be
  * picked; a whole group the plan leaves out says so in its header.
+ * mode "pick" (a + was pressed, 20 Oct 2026): the same list headed "What do you
+ * want to do?", where the pick lands, and Back to Steps.
  */
-function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, onPreset, hideTriggers = false }: {
+function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigger, onPreset, mode = "steps", onBack, hideTriggers = false }: {
   catalog: CatalogConnector[]; busy: boolean; currentStart: string | undefined; where: string;
-  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; onPreset?: (s: CatalogStep) => void; hideTriggers?: boolean;
+  onPick: (s: CatalogStep) => void; onPickTrigger: (s: CatalogStep) => void; onPreset?: (s: CatalogStep) => void;
+  mode?: "steps" | "pick"; onBack?: () => void; hideTriggers?: boolean;
 }) {
+  const picking = mode === "pick";
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   // The catalog's rows, never a list of this file's own; the chat's hidden rule row stays out, and so
@@ -896,9 +903,14 @@ function StepsLibrary({ catalog, busy, currentStart, where, onPick, onPickTrigge
     .map((g) => ({ g, tiles: tiles.filter(({ s, c }) => libraryGroupOf(s) === g.key && (!needle || `${s.display_name} ${s.description} ${c.display_name}`.toLowerCase().includes(needle))).sort((a, b) => first(a.s) - first(b.s)) }))
     .filter((x) => x.tiles.length > 0 || (x.g.key === "conditions" && presets.length > 0));
   return (
-    <div className="p-3" data-flow-library>
+    <div className="p-3" data-flow-library={mode}>
       <div className="mb-2">
-        <div className="text-sm font-semibold text-slate-900">Steps</div>
+        {picking && onBack && (
+          <button type="button" onClick={onBack} data-flow-library-back className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline">
+            &larr; Back to Steps
+          </button>
+        )}
+        <div className="text-sm font-semibold text-slate-900" data-flow-library-title>{picking ? "What do you want to do?" : "Steps"}</div>
         <div className="text-[11px] text-slate-500" data-flow-library-where>{where ? `The next step goes ${where}.` : "Click a step to add it."}</div>
       </div>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search steps" aria-label="Search steps"
@@ -1383,7 +1395,7 @@ function SettingsPanel({ noun, name, onName, reentry, onReentry, approvalRequire
   return (
     <div className="space-y-4 p-4 text-sm text-slate-700" data-flow-settings>
       <div className="font-semibold text-slate-900">Build the {noun}</div>
-      <p className="text-xs text-slate-600">Pick a trigger under <strong>Triggers</strong> on the left; it goes on the Trigger card. Click any other step on the left to add it: it lands at the <strong>+</strong> you clicked last, else after the selected card. Click a card to change its options here. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
+      <p className="text-xs text-slate-600">Pick a trigger under <strong>Triggers</strong> on the left; it goes on the Trigger card. Press a <strong>+</strong> on the canvas and the left side asks what you want to do there, or click a step on the left to add it after the selected card. Click a card to change its options here. <strong>Save</strong> keeps your changes; <strong>Switch on</strong> saves, checks and starts it.</p>
       <label className="block">
         <span className="spark-field-label">Name</span>
         <input className="spark-field-input w-full" value={name} onChange={(e) => onName(e.target.value)} />

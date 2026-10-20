@@ -162,8 +162,8 @@ test("the builder is three panes: the library left, the canvas, the options righ
   assert.match(code, /\{panel\.kind === "start" && def && \(\s*<TriggerPanel/, "the Trigger's settings on the right");
   assert.match(code, /\{panel\.kind === "step" && selected && def && \(\s*<StepPanel/, "a step's form on the right");
   assert.match(code, /&& def && !isChat && \(\s*<SettingsPanel/, "the journey's own settings when nothing is selected");
-  assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: e\.from, exit: e\.label \}\); setPicker\(true\); \}\}/, "a + marks where the next tile lands and asks what you want to do");
-  assert.match(code, /onClick=\{\(\) => \{ setInsertAt\(\{ fromId: o\.fromId, exit: o\.exit \}\); setPicker\(true\); \}\}/);
+  assert.match(code, /onClick=\{\(\) => openPicker\(\{ fromId: e\.from, exit: e\.label \}\)\}/, "a + marks where the next tile lands and asks what you want to do");
+  assert.match(code, /onClick=\{\(\) => openPicker\(\{ fromId: o\.fromId, exit: o\.exit \}\)\}/);
   assert.match(code, /insertAt \?\? \(panel\.kind === "step" \? insertAfter\(def, panel\.id, index\) : lineEnd\(def, index\)\)/, "else after the selected card, else the end of the line");
   assert.match(code, /onClick=\{\(\) => \(isTrigger \? onPickTrigger\(s\) : onPick\(s\)\)\}/, "one tile click adds it");
 });
@@ -172,7 +172,7 @@ test("the start card is the Trigger card and the trigger chooser is the Triggers
   assert.match(code, /data-flow-trigger="true"/);
   assert.match(code, /<span className="block text-sm font-semibold text-slate-900">Trigger<\/span>/);
   assert.match(code, /Click to change<\/span>/);
-  assert.match(code, /\{triggerWords\(startStep, def\.start\.config\)\}/);
+  assert.match(code, /\{startStep \? triggerWords\(startStep, def\.start\.config\) : "Pick a trigger on the left"\}/);
   assert.match(code, /function pickTrigger\(step: CatalogStep\)/);
   assert.match(code, /change\(setStart\(def, step\.step_key, defaultConfig\(step\.form\)\)\);\s*setPanel\(\{ kind: "start" \}\);/, "a trigger tile puts it on the card and opens its settings at once");
   assert.match(code, /pick another trigger under <strong>Triggers<\/strong> on the left/);
@@ -189,12 +189,31 @@ test("no palette, no pop-up, no 'How people enter' (Q5)", () => {
   assert.match(read("src/pages/spark/SparkJourneyBuilderPage.tsx"), /Pick a trigger from the list on the left/, "the page help says where the steps are");
 });
 
-test("the + asks what you want to do: it opens the step picker at that spot, and a pick lands there (19 Oct 2026)", () => {
-  // Brandon: "I hit the plus button and it does nothing ... this should be asking me what I want to do."
-  assert.equal((code.match(/setPicker\(true\)/g) || []).length, 3, "every + (after the trigger, after a step, on a branch) opens the picker");
-  assert.match(code, /data-flow-picker role="dialog" aria-label="What do you want to do\?"/);
-  assert.match(code, /onClick=\{\(e\) => e\.stopPropagation\(\)\}/, "a click inside the picker never counts as a click on the canvas background");
-  assert.match(code, /<StepsLibrary catalog=\{catalog\} busy=\{busy \|\| loading\} currentStart=\{def\.start\.step_key\} hideTriggers/);
-  assert.match(code, /setInsertAt\(null\);\s*setPicker\(false\);\s*if \(r\.detached\)/, "the pick closes the picker");
-  assert.match(code, /\(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)/, "the picker offers steps, not triggers");
+test("the + asks what you want to do in the LEFT pane, not a second column (Brandon, 20 Oct 2026)", () => {
+  // "I don't want another column ... bring in the What do you want to do pane and fully replace the steps pane when they select the plus."
+  assert.equal(/data-flow-picker|role="dialog" aria-label="What do you want to do\?"/.test(code), false, "the overlay on the canvas is deleted");
+  assert.equal((code.match(/<StepsLibrary\b/g) || []).length, 1, "one list serves both modes");
+  assert.equal((code.match(/onClick=\{\(\) => openPicker\(/g) || []).length, 3, "every + (after the trigger, on a line, on an open outcome) switches the left pane");
+  assert.match(code, /function openPicker\(at: InsertAt\) \{ setInsertAt\(at\); setPicker\(true\); \}/, "a + marks its spot and asks");
+  assert.match(code, /mode=\{picker && def \? "pick" : "steps"\}/, "+ switches the left pane to pick mode");
+  assert.match(code, /\{picking \? "What do you want to do\?" : "Steps"\}/, "pick mode is headed What do you want to do?");
+  assert.match(code, /data-flow-library-where>\{where \? `The next step goes \$\{where\}\.`/, "it says where the pick lands");
+});
+
+test("pick mode hides trigger tiles once the flow has a trigger; with none, no + after the empty Trigger card", () => {
+  assert.match(code, /const hasTrigger = !!startStep;/);
+  assert.match(code, /hideTriggers=\{picker && hasTrigger\}/, "pick mode with a trigger: Conditions, Actions, Waits, End only");
+  assert.match(code, /\(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)/, "hideTriggers drops the trigger tiles");
+  assert.match(code, /\{\(hasTrigger \|\| firstNode\) && \(\s*<PlusButton/, "a new journey with no trigger draws no + after the Trigger card");
+  assert.match(code, /\{startStep \? triggerWords\(startStep, def\.start\.config\) : "Pick a trigger on the left"\}/, "the empty Trigger card says where to go");
+});
+
+test("a pick lands at the + and the left pane returns to Steps; Back, a card or the canvas returns it too", () => {
+  assert.match(code, /setPanel\(\{ kind: "step", id: r\.id \}\);\s*setInsertAt\(null\);\s*setPicker\(false\);\s*if \(r\.detached\)/, "the pick is selected on the right and the left goes back to Steps");
+  assert.match(code, /insertAt \?\? \(panel\.kind === "step"/, "the pick lands at the + pressed");
+  assert.match(code, /function backToSteps\(\) \{ setPicker\(false\); setInsertAt\(null\); \}/, "Back to Steps drops the pending +");
+  assert.match(code, /onBack=\{backToSteps\}/);
+  assert.match(code, /\{picking && onBack && \(\s*<button type="button" onClick=\{onBack\} data-flow-library-back/, "pick mode shows Back to Steps");
+  assert.match(code, /function selectStep\(id: string\) \{ setPanel\(\{ kind: "step", id \}\); setInsertAt\(null\); setPicker\(false\); \}/, "selecting a card returns to Steps");
+  assert.match(code, /function closePanel\(\) \{ setPanel\(\{ kind: "idle" \}\); setInsertAt\(null\); setPicker\(false\); \}/, "the canvas background returns to Steps");
 });
