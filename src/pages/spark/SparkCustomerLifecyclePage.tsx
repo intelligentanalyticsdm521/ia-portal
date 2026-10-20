@@ -19,6 +19,12 @@
 //
 // Replaces SparkLifecyclePage (/app/spark/lifecycle), which mixed two preset
 // pickers and was not on the menu; that address now opens this page.
+//
+// 20 Oct 2026 (Brandon: "I want them to be considered a prospect but still
+// stay in the leads inbox"): each stage counts its people in contacts AND in
+// the Lead Inbox ("Prospect: 16 people now (12 in your Lead Inbox, 4 in
+// contacts)"), and "When they become an OLIVER customer" starts on "When they
+// move to your contacts" (OLIVER's eager, the default since oliver migration 238).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -26,13 +32,22 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { TONE } from "../../config/productTheme";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
-  PRESETS, PRESET_LABELS, PRESET_STAGES, stageLabel, stageRules, readSettings, keptOff,
+  PRESETS, PRESET_LABELS, PRESET_STAGES, stageLabel, stageRules, readSettings, keptOff, stageCountWords,
   type LifecyclePreset, type LifecycleRule, type LifecycleSettings as Settings,
 } from "../../lib/lifecycleStages";
 
 interface OliverConfig {
   qualify_trigger: "manual" | "on_quote_or_meeting" | "every_lead";
   oliver_create_trigger: "eager" | "on_prospect" | "manual";
+}
+
+/** "When they become an OLIVER customer": the choices, the default first (OLIVER's eager). PURE. */
+function oliverCreateOptions(preset: LifecyclePreset): Array<{ id: OliverConfig["oliver_create_trigger"]; label: string }> {
+  return [
+    { id: "eager", label: "When they move to your contacts (recommended)" },
+    { id: "on_prospect", label: `When they become a ${preset === "basic" ? "Prospect" : "Qualified prospect"} in your contacts` },
+    { id: "manual", label: "Only when I press Add to OLIVER" },
+  ];
 }
 
 const PRESET_WORDS: Record<LifecyclePreset, string> = {
@@ -155,7 +170,7 @@ export function SparkCustomerLifecyclePage() {
             <div key={s.stage} className="rounded-lg border border-slate-200 bg-white p-3" data-lifecycle-stage={s.stage}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold text-slate-900">{s.label}</span>
-                <span className="text-[11px] text-slate-500">{(draft.counts[s.stage] || 0)} {(draft.counts[s.stage] || 0) === 1 ? "person" : "people"} now</span>
+                <span className="text-[11px] text-slate-500" data-lifecycle-count={s.stage}>{stageCountWords(s.stage, draft)}</span>
               </div>
               <ul className="mt-1.5 space-y-1.5">
                 {s.lines.map((l) => {
@@ -201,11 +216,8 @@ export function SparkCustomerLifecyclePage() {
         {oliverDraft && (
           <section className="space-y-2" data-lifecycle-oliver>
             <h2 className="text-sm font-semibold text-slate-800">3. When they become an OLIVER customer</h2>
-            {[
-              { id: "on_prospect", label: `When they become a ${draft.preset === "basic" ? "Prospect" : "Qualified prospect"} (recommended)` },
-              { id: "eager", label: "Right away, when they are a Lead" },
-              { id: "manual", label: "Only when I press Add to OLIVER" },
-            ].map((o) => (
+            <p className="text-xs text-slate-600">OLIVER works with your contacts. People waiting in your Lead Inbox are not in OLIVER until they move to your contacts.</p>
+            {oliverCreateOptions(draft.preset).map((o) => (
               <label key={o.id} className="flex items-start gap-2 text-sm">
                 <input type="radio" name="oliver_create_trigger" className="mt-1" checked={oliverDraft.oliver_create_trigger === o.id}
                   onChange={() => setOliverDraft({ ...oliverDraft, oliver_create_trigger: o.id as OliverConfig["oliver_create_trigger"] })} />

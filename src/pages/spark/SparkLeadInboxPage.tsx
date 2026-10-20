@@ -45,6 +45,9 @@ import { type LeadGenBillingRow, BILLING_STATUS_LABEL, fmtUsd, friendlyApiError 
 // Inbox v1 (LOCKED 2026-09-04): the lead card, the shared capacity banner, and
 // the source/channel labels the row and the card both read from one place.
 import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
+// 20 Oct 2026: Move to contacts and Set the stage, on a row, on the picked rows, in the lead's window.
+import { StageChip, MoveToContactsDialog, SetStageDialog, asksProspectFirst, moveLeads, useLifecycleLadder, type StageLead } from "../../components/spark/LeadStageActions";
+import { stageLabel } from "../../lib/lifecycleStages";
 import { SparkCapacityBanner } from "../../components/spark/SparkCapacityBanner";
 import { FilterChip, FilterChipRow, TAB_STRIP_ROW, TAB_STRIP_ITEM } from "../../components/spark/FilterChip";
 import { rowSourceLabel, rowChannelLabel, sourceFacetLabel } from "../../lib/leadSource";
@@ -96,7 +99,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         <p className="font-semibold text-slate-900 pt-1">Use this tab to:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Triage incoming leads, hottest first.</li>
-          <li>Promote a lead to a CRM contact (lifecycle stage = lead).</li>
+          <li>Move a lead to your contacts (their stage comes with them), or set their stage while they stay in the Lead Inbox.</li>
           <li>Suppress a noisy domain so it never re-appears.</li>
           <li>Dismiss leads that aren't a fit.</li>
         </ul>
@@ -502,6 +505,13 @@ interface Lead {
   channel?: string | null;
   kind?: "business" | "person" | null;
   lifecycle_stage: string | null;
+  // 20 Oct 2026: the stage in the customer lifecycle's codes and words, and
+  // whether the person is in contacts (then the stage is their contact's).
+  stage?: string | null;
+  stage_label?: string | null;
+  in_contacts?: boolean;
+  first_name?: string | null;
+  last_name?: string | null;
   review_flag: string | null;
   is_from_cache: boolean | null;
   cache_age_days: number | null;
@@ -568,6 +578,8 @@ interface LeadListResponse {
     //   last_rescored_at — newest re-score in the whole inbox, every tier
     band_counts?: { all: number; hot: number; warm: number; cold: number; unscored: number } | null;
     source_counts?: Record<string, number> | null;
+    // 20 Oct 2026: people still in the Lead Inbox at each stage (the stage chips).
+    stage_counts?: Record<string, number> | null;
     last_rescored_at?: string | null;
   };
 }
@@ -599,6 +611,15 @@ function LeadInboxTab() {
   // Grouped by the source KEY, never by the client's own label, so ten Google
   // Ads forms are one chip and not ten.
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  // 20 Oct 2026: the customer-lifecycle stage (Lead, Prospect ...), and the
+  // two actions on a lead: Move to contacts and Set the stage, on a row or on
+  // the rows picked with the checkboxes.
+  const [stageFilter, setStageFilter] = useState<string>("all");
+  const ladder = useLifecycleLadder();
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [moveFor, setMoveFor] = useState<StageLead[] | null>(null);
+  const [stageFor, setStageFor] = useState<StageLead[] | null>(null);
+  const [stageNotice, setStageNotice] = useState<string | null>(null);
   const [actionMenuOpen, setActionMenuOpen] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [recentRun, setRecentRun] = useState<RecentRun | null>(null);
@@ -666,8 +687,9 @@ function LeadInboxTab() {
     if (sourceFilter !== "all" && sourceKeysByLabel[sourceFilter]?.length) {
       qs.set("source", sourceKeysByLabel[sourceFilter].join(","));
     }
+    if (stageFilter !== "all") qs.set("stage", stageFilter);
     return qs;
-  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel]);
+  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -804,20 +826,41 @@ function LeadInboxTab() {
     }
   };
 
-  const onPromote = async (lead: Lead) => {
-    setBusyId(lead.id);
+  const leadName = (l: Lead) => [l.first_name, l.last_name].filter(Boolean).join(" ") || l.business_name || l.domain || l.email || null;
+  const asStageLead = (l: Lead): StageLead => ({ id: l.id, lifecycle_stage: l.lifecycle_stage, stage: l.stage, in_contacts: l.in_contacts, contact_id: l.contact_id, name: leadName(l) });
+
+  // Move to contacts: a Lead is asked "Make them a Prospect too?" first; any
+  // other stage moves at once, the stage carried over.
+  const startMove = async (rows: Lead[]) => {
     setActionMenuOpen(null);
+    setStageNotice(null);
+    const targets = rows.filter((l) => !l.contact_id && !l.locked).map(asStageLead);
+    if (!targets.length) return;
+    if (asksProspectFirst(targets)) { setMoveFor(targets); return; }
+    setBusyId(targets.length === 1 ? targets[0].id : -1);
     try {
-      const r = await post<{ data?: { contact_id?: number } }>(`/api/v1/leads/${lead.id}/promote`, {});
-      const contactId = (r as { data?: { contact_id?: number } })?.data?.contact_id;
-      setLeads((rows) => rows.map((row) => row.id === lead.id ? { ...row, contact_id: contactId ?? row.contact_id, status: "accepted" } : row));
+      afterStageAction(await moveLeads(post, targets, "keep"));
     } catch (err) {
       // 409 lead_locked_unpaid arrives as a sentence from the server.
-      alert(`Promote failed: ${friendlyApiError(err).message}`);
+      alert(`Move to contacts failed: ${friendlyApiError(err).message}`);
     } finally {
       setBusyId(null);
     }
   };
+  const startSetStage = (rows: Lead[]) => {
+    setActionMenuOpen(null);
+    setStageNotice(null);
+    if (rows.length) setStageFor(rows.map(asStageLead));
+  };
+  const afterStageAction = (sentence: string) => {
+    setMoveFor(null);
+    setStageFor(null);
+    setPicked(new Set());
+    setStageNotice(sentence);
+    void load();
+  };
+  const pickedLeads = leads.filter((l) => picked.has(l.id));
+  const togglePick = (id: number) => setPicked((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const onDismiss = async (lead: Lead) => {
     setBusyId(lead.id);
@@ -1086,6 +1129,22 @@ function LeadInboxTab() {
                 ))}
               </>
             )}
+            {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
+            <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Stage:</span>
+            <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>
+              Any stage
+            </FilterChip>
+            {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
+              <FilterChip
+                key={st}
+                active={stageFilter === st}
+                onClick={() => { setStageFilter(st); setPage(1); }}
+                title={`Only the people in your Lead Inbox who are ${stageLabel(st)}`}
+              >
+                {stageLabel(st)}{meta?.stage_counts ? ` (${meta.stage_counts[st] ?? 0})` : ""}
+              </FilterChip>
+            ))}
           </FilterChipRow>
           <div className="relative ml-2 max-md:ml-0 max-md:w-full">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -1137,10 +1196,37 @@ function LeadInboxTab() {
           Score, Status, Contact and every action were unreachable on a phone
           with no scrollbar to say so. x scrolls, y still clips so the rounded
           corners survive. */}
+      {stageNotice && (
+        <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200" data-lead-stage-notice>
+          <span>{stageNotice}</span>
+          <button type="button" onClick={() => setStageNotice(null)} className="text-emerald-700 hover:text-emerald-900" title="Close"><X className="h-4 w-4" /></button>
+        </div>
+      )}
+      {picked.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white" data-lead-bulk-bar>
+          <span className="font-semibold">{picked.size} picked</span>
+          <button type="button" disabled={busyId === -1} onClick={() => void startMove(pickedLeads)} className="rounded-md bg-[#EF6C33] px-3 py-1 text-xs font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50" data-bulk-move>
+            {busyId === -1 ? "Moving..." : "Move to contacts"}
+          </button>
+          <button type="button" onClick={() => startSetStage(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20" data-bulk-stage>
+            Set the stage
+          </button>
+          <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-xs text-slate-300 hover:text-white">Clear</button>
+        </div>
+      )}
+
       <div className="rounded-xl bg-white ring-1 ring-slate-200 overflow-y-hidden overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
+              <th className="w-8 px-3 py-3">
+                <input
+                  type="checkbox"
+                  aria-label="Pick every lead on this page"
+                  checked={filteredLeads.length > 0 && filteredLeads.every((l) => picked.has(l.id))}
+                  onChange={(e) => setPicked(e.target.checked ? new Set(filteredLeads.map((l) => l.id)) : new Set())}
+                />
+              </th>
               <th className="px-4 py-3">Business</th>
               {showIntel && <th className="px-4 py-3">
                 <button
@@ -1156,7 +1242,7 @@ function LeadInboxTab() {
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Phone</th>
               <th className="px-4 py-3">City</th>
-              <th className="px-4 py-3">Lifecycle</th>
+              <th className="px-4 py-3">Stage</th>
               <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">
                 <button
@@ -1202,6 +1288,9 @@ function LeadInboxTab() {
                   title="Open this business"
                   onClick={() => { dismissVisitPill(); setOpenLeadId(l.id); }}
                 >
+                  <td className="w-8 px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" aria-label={`Pick ${l.business_name || l.email || "this lead"}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div>
@@ -1254,7 +1343,7 @@ function LeadInboxTab() {
                   <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">
                     {cityLine(parsePlace(l.relevance_json)) || <span className="text-slate-400">—</span>}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-700">{l.lifecycle_stage || "lead"}</td>
+                  <td className="px-4 py-3 text-xs text-slate-700"><StageChip lead={asStageLead(l)} /></td>
                   {/* "Source · via Channel" (post-capture L9). An Intake lead
                       shows the name the client gave the connection; a B2B
                       search lead falls back to the map in lib/leadSource. */}
@@ -1315,12 +1404,21 @@ function LeadInboxTab() {
                       {actionMenuOpen === l.id && (
                         <div className="absolute right-0 top-full mt-1 z-20 rounded-lg bg-white shadow-lg ring-1 ring-slate-200 py-1 w-44 text-left">
                           <button
-                            onClick={() => onPromote(l)}
+                            onClick={() => void startMove([l])}
                             disabled={!!l.contact_id || !!l.locked}
-                            title={l.locked ? "Locked until the invoice for this run is paid (Billing tab)." : undefined}
+                            title={l.locked ? "Locked until the invoice for this run is paid (Billing tab)." : "Moves them from your Lead Inbox to your contacts. Their stage comes with them."}
                             className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            data-row-move
                           >
-                            {l.contact_id ? "✓ Already a contact" : l.locked ? "Locked — payment pending" : "Promote to contact"}
+                            {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked — payment pending" : "Move to contacts"}
+                          </button>
+                          <button
+                            onClick={() => startSetStage([l])}
+                            title="Changes their stage only. They stay where they are."
+                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
+                            data-row-stage
+                          >
+                            Set the stage
                           </button>
                           <button onClick={() => onSuppress(l)} className="w-full px-3 py-1.5 text-xs text-left hover:bg-rose-50 text-rose-700">
                             Suppress domain
@@ -1337,8 +1435,10 @@ function LeadInboxTab() {
             })}
             {!loading && filteredLeads.length === 0 && (
               <tr>
-                <td colSpan={showIntel ? 10 : 9} className="px-4 py-12 text-center text-sm text-slate-500">
-                  {leads.length === 0
+                <td colSpan={showIntel ? 11 : 10} className="px-4 py-12 text-center text-sm text-slate-500">
+                  {leads.length === 0 && (tierFilter !== "all" || verifiedFilter !== "all" || sourceFilter !== "all" || stageFilter !== "all")
+                    ? "Nobody in your Lead Inbox matches these filters."
+                    : leads.length === 0
                     ? <>You haven't run a sweep yet. <a href="/app/spark/leadgen/b2b_new" className="text-[#EF6C33] font-semibold underline">Start a new B2B Lead Run →</a></>
                     : `No leads match "${search}".`}
                 </td>
@@ -1374,6 +1474,10 @@ function LeadInboxTab() {
         onChanged={load}
         onRemoved={(id) => setLeads((rows) => rows.filter((r) => r.id !== id))}
       />
+
+      {/* 20 Oct 2026: "Make them a Prospect too?" before a Lead moves to contacts, and Set the stage. */}
+      <MoveToContactsDialog open={!!moveFor} leads={moveFor || []} onClose={() => setMoveFor(null)} onMoved={afterStageAction} />
+      <SetStageDialog open={!!stageFor} leads={stageFor || []} onClose={() => setStageFor(null)} onSet={afterStageAction} />
 
       {/* C7b — the ONLY way cold leads leave the inbox. Two buttons, both
           pressed by the client, neither of them on a timer. */}

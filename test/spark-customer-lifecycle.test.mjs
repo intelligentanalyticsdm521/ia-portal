@@ -57,10 +57,10 @@ test("MUTATION guard: under each stage, the rules that put someone there: an inq
   const basic = Object.fromEntries(stageRules("basic").map((s) => [s.stage, s.lines]));
   assert.deepEqual(Object.keys(basic), PRESET_STAGES.basic);
   assert.match(basic.lead[0].text, /business card|typed in/);
-  assert.match(basic.lead[0].text, /Lead Gen leads wait in your Lead Inbox/);
+  assert.match(basic.lead[0].text, /They wait in your Lead Inbox until you move them to your contacts/);
   assert.equal(basic.lead[0].rule, undefined, "a Lead is the definition, not a switch");
   assert.deepEqual(basic.prospect.map((l) => l.rule || (l.booking ? "booking" : null)), ["inquiry_prospect", "booked", "booking"]);
-  assert.match(basic.prospect[0].text, /A website form, inquiry, website chat or intake comes in/);
+  assert.match(basic.prospect[0].text, /A website form, inquiry, website chat or intake comes in: Prospect, in your Lead Inbox/);
   assert.equal(basic.active_customer[0].rule, "accepted_customer");
   assert.match(basic.active_customer[0].text, /A quote or proposal is accepted, or a subscription or job starts: Customer/);
   assert.deepEqual([basic.past_customer[0].rule, basic.past_customer[0].days], ["past_customer_sweep", true]);

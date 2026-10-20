@@ -293,7 +293,8 @@ const EMPTY_STATE: OnboardingState = {
   lifecycle: {
     preset: "simple",
     qualify_trigger: "manual",
-    oliver_create_trigger: "on_prospect",
+    // 20 Oct 2026: "When they move to your contacts" is the default (oliver migration 238).
+    oliver_create_trigger: "eager",
     // 20 Oct 2026: the Past customer check's default (core.tenant_lifecycle_config, migration 237).
     past_customer_days: 180,
     negotiation_trigger: null,
@@ -1241,8 +1242,8 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
         <div className="text-sm font-semibold text-slate-700 pt-2">When should they be added as an OLIVER customer?</div>
         <div className="space-y-1.5">
           {[
-            { id: "on_prospect", label: `When they become a ${promotionLabel}  (recommended — keeps your customer list clean, ready to send proposals and invoices)` },
-            { id: "eager",       label: "Right away when they're a Lead  (every contact is also an OLIVER customer)" },
+            { id: "eager",       label: "When they move to your contacts  (recommended: a website inquiry waits in the Lead Inbox until then)" },
+            { id: "on_prospect", label: `When they become a ${promotionLabel} in your contacts` },
             { id: "manual",      label: "Only when I click \"Add to OLIVER\"" },
           ].map((opt) => (
             <label key={opt.id} className="flex items-start gap-2 text-sm">

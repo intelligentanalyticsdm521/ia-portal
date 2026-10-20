@@ -13,7 +13,10 @@
 //               phone, LinkedIn; per-person Promote; the primary marked
 //   Notes     — free text; "follow up in 7 days" also raises the task
 //   Activity  — the system timeline (notes, promotions, lifecycle, emails)
-//   Actions   — Promote business, Change lifecycle, Suppress domain, Dismiss
+//   Actions   — Move to contacts, Set the stage, Suppress domain, Dismiss
+//               (20 Oct 2026: Move to contacts carries the stage over, and a
+//               Lead is asked "Make them a Prospect too?"; Set the stage is the
+//               customer lifecycle's, and the lead stays in the Lead Inbox)
 //
 // Tier gate (T1/T2): Standard sees the capture facts; Pro and above see points,
 // reasons and Hot / Warm / Cold. The server strips the numbers; this hides the
@@ -37,6 +40,8 @@ import { scoreWhyLine, localityLine, parseRelevance, relevancePhrases, parsePlac
 // The ARGUS Responder's panel — one tab, its own component, so this modal
 // stays a modal and the agent surface can grow without it.
 import { LeadResponderPanel } from "./LeadResponderPanel";
+import { MoveToContactsDialog, asksProspectFirst, setLeadsStage, useLifecycleLadder } from "./LeadStageActions";
+import { leadStageOf, stageLabel } from "../../lib/lifecycleStages";
 // Conversations 4 — the website chat behind this lead. One tab, its own
 // component, for the same reason the Responder panel is one.
 import { LeadChatPanel } from "./LeadChatPanel";
@@ -126,15 +131,6 @@ export interface LeadDetail {
 type Tab = "overview" | "contacts" | "notes" | "conversation" | "textscalls" | "responder" | "activity" | "actions";
 export type SparkLeadModalTab = Tab;
 
-// The lead's own ladder. The contact it becomes moves through the SPARK
-// workflow separately.
-const LIFECYCLE: Array<{ key: string; label: string }> = [
-  { key: "new", label: "New" },
-  { key: "contacted", label: "Contacted" },
-  { key: "qualified", label: "Qualified" },
-  { key: "customer", label: "Customer" },
-  { key: "lost", label: "Lost" },
-];
 
 const TIER_BADGE: Record<string, string> = {
   hot: "bg-rose-100 text-rose-700 ring-1 ring-rose-200",
@@ -166,6 +162,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
   const [newNote, setNewNote] = useState("");
   const [followUpDays, setFollowUpDays] = useState<string>("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // 20 Oct 2026: "Make them a Prospect too?" before a Lead moves to contacts.
+  const [moveAsk, setMoveAsk] = useState<{ ids: number[] | null; createAccount: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const ladder = useLifecycleLadder();
 
   const load = useCallback(async () => {
     if (!ready || !leadId) return;
@@ -219,19 +219,34 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
     }
   }
 
-  const promote = (ids: number[] | null, createAccount: boolean) => run(
-    ids && ids.length === 1 ? `promote-${ids[0]}` : "promote",
-    async () => {
-      await post(`/api/v1/leads/${leadId}/promote`, {
-        ...(ids && ids.length ? { lead_contact_ids: ids } : {}),
-        create_account: createAccount,
-      });
-      await load();
-    },
-  );
+  // Move to contacts (the people picked, or the primary): the stage carried
+  // over ("keep"), or made a Prospect as they move.
+  const moveNow = async (ids: number[] | null, createAccount: boolean, stage: "prospect" | "keep"): Promise<string> => {
+    const r = await post<{ data?: { stage?: string } }>(`/api/v1/leads/${leadId}/move-to-contacts`, {
+      ...(ids && ids.length ? { lead_contact_ids: ids } : {}),
+      create_account: createAccount,
+      stage,
+    });
+    await load();
+    onChanged?.();
+    const st = (r as { data?: { stage?: string } })?.data?.stage;
+    return `Moved to your contacts${st ? ` as ${stageLabel(st)}` : ""}.`;
+  };
+  const promote = (ids: number[] | null, createAccount: boolean) => {
+    if (!lead) return;
+    setNotice(null);
+    // A Lead still in the Lead Inbox is asked first; anyone else moves with their stage.
+    if (asksProspectFirst([{ id: lead.id, lifecycle_stage: lead.lifecycle_stage, contact_id: lead.contact_id }])) {
+      setMoveAsk({ ids, createAccount });
+      return;
+    }
+    void run(ids && ids.length === 1 ? `promote-${ids[0]}` : "promote", async () => {
+      setNotice(await moveNow(ids, createAccount, "keep"));
+    });
+  };
 
   const changeLifecycle = (stage: string) => run("lifecycle", async () => {
-    await put(`/api/v1/leads/${leadId}/lifecycle`, { lifecycle_stage: stage });
+    setNotice(await setLeadsStage(put, post, [{ id: Number(leadId), lifecycle_stage: lead?.lifecycle_stage, contact_id: lead?.contact_id }], stage));
     await load();
   });
 
@@ -448,7 +463,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Lifecycle">{titleCase(lead.lifecycle_stage || "lead")}</Field>
+                <Field label="Stage">{stageLabel(leadStageOf(lead.lifecycle_stage))}{lead.contact_id ? " (in your contacts)" : ""}</Field>
                 <Field label="Source">{rowSourceAndChannel(lead)}</Field>
                 <Field label="Found">{new Date(lead.created_at).toLocaleDateString()}</Field>
                 <Field label="Run">{lead.search_job_id ? `#${lead.search_job_id}` : "—"}</Field>
@@ -564,10 +579,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                           type="button"
                           disabled={!!busy || c.promoted || locked}
                           onClick={() => promote([c.id], false)}
-                          title={locked ? "Locked until the invoice for this run is paid." : "Add just this person to Contacts"}
+                          title={locked ? "Locked until the invoice for this run is paid." : "Move just this person to your contacts"}
                           className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         >
-                          {c.promoted ? "Promoted" : busy === `promote-${c.id}` ? "Promoting…" : "Promote"}
+                          {c.promoted ? "In your contacts" : busy === `promote-${c.id}` ? "Moving…" : "Move to contacts"}
                         </button>
                       </div>
                     </div>
@@ -585,7 +600,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                     onClick={() => promote([...selected], true)}
                     className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50"
                   >
-                    {busy === "promote" ? "Promoting…" : "Promote business + selected"}
+                    {busy === "promote" ? "Moving…" : "Move the business + selected to contacts"}
                   </button>
                 </div>
               )}
@@ -687,9 +702,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {/* ── Actions ──────────────────────────────────────────────── */}
           {tab === "actions" && lead && (
             <div className="space-y-4">
+              {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200" data-lead-modal-notice>{notice}</p>}
               <ActionRow
-                title="Promote business"
-                body="Creates the business in your CRM and adds the people you picked on the Contacts tab. Only promoted people count against your contact plan."
+                title="Move to contacts"
+                body="Moves them from your Lead Inbox to your contacts, with their stage: the people you picked on the Contacts tab, and their business when it is one. In your Lead Inbox they count toward its room; in your contacts, toward your contact plan."
               >
                 <button
                   type="button"
@@ -697,26 +713,26 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                   onClick={() => promote(selected.size ? [...selected] : null, true)}
                   className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50"
                 >
-                  {busy === "promote" ? "Promoting…" : lead.account ? "Promote more people" : "Promote business"}
+                  {busy === "promote" ? "Moving…" : lead.contact_id ? "Move more people" : "Move to contacts"}
                 </button>
               </ActionRow>
 
-              <ActionRow title="Change lifecycle" body="Where this business is in your sales conversation.">
+              <ActionRow title="Set the stage" body="Where they are in your customer lifecycle (SPARK, Settings, Customer lifecycle). Only the stage changes: they stay where they are.">
                 <div className="flex flex-wrap gap-1.5">
-                  {LIFECYCLE.map((s) => {
-                    const current = String(lead.lifecycle_stage || "lead").toLowerCase() === s.key
-                      || (s.key === "new" && String(lead.lifecycle_stage || "lead").toLowerCase() === "lead");
+                  {ladder.map((st) => {
+                    const current = leadStageOf(lead.lifecycle_stage) === st;
                     return (
                       <button
-                        key={s.key}
+                        key={st}
                         type="button"
                         disabled={!!busy || current}
-                        onClick={() => changeLifecycle(s.key)}
+                        onClick={() => changeLifecycle(st)}
                         className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:opacity-100 ${
                           current ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                         }`}
+                        data-modal-set-stage={st}
                       >
-                        {s.label}
+                        {stageLabel(st)}
                       </button>
                     );
                   })}
@@ -754,6 +770,15 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           )}
         </div>
       </div>
+      {lead && (
+        <MoveToContactsDialog
+          open={!!moveAsk}
+          leads={[{ id: lead.id, lifecycle_stage: lead.lifecycle_stage, contact_id: lead.contact_id, name }]}
+          onClose={() => setMoveAsk(null)}
+          onChoose={(stage) => moveNow(moveAsk?.ids ?? null, moveAsk?.createAccount ?? true, stage)}
+          onMoved={(sentence) => { setMoveAsk(null); setNotice(sentence); }}
+        />
+      )}
     </IadmModal>
   );
 }
@@ -818,11 +843,13 @@ const ACTIVITY_LABELS: Record<string, string> = {
   note_added: "Note added",
   follow_up_scheduled: "Follow-up scheduled",
   lifecycle_changed: "Lifecycle changed",
+  lifecycle_stage_changed: "Stage changed",
+  moved_back_to_lead_inbox: "Back in your Lead Inbox",
   promoted: "Promoted to Contacts",
   contact_promoted: "Contact promoted",
   suppressed: "Domain suppressed",
   dismissed: "Dismissed",
-  moved_to_contacts: "Moved to Contacts",
+  moved_to_contacts: "Moved to your contacts",
   removed_from_inbox: "Removed from the inbox",
   email_sent: "Email sent",
   // 2 Oct 2026 — every score and re-score says why, in one sentence.

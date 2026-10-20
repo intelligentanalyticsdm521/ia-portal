@@ -39,6 +39,33 @@ export const PRESET_STAGES: Record<LifecyclePreset, string[]> = {
   ],
 };
 
+/**
+ * A Lead Inbox lead's stage as a stage code (20 Oct 2026: a person still in
+ * the Lead Inbox has a stage too). Nothing, or a word that is not a stage,
+ * reads as Lead; the Lead Inbox's old words read as the stage they mean (LUMEN
+ * lifecycleTransitions.leadStageOf is the same rule). PURE.
+ */
+export const OLD_LEAD_WORDS: Record<string, string> = {
+  new: "lead", contacted: "lead", qualified: "qualified_prospect", customer: "active_customer", lost: "disqualified",
+};
+export function leadStageOf(raw: string | null | undefined): string {
+  const v = String(raw ?? "").trim().toLowerCase();
+  if (!v) return "lead";
+  if (STAGE_LABELS[v]) return v;
+  return OLD_LEAD_WORDS[v] || "lead";
+}
+
+/** "Prospect: 16 people (12 in your Lead Inbox, 4 in contacts)": the counts for one stage, in words. PURE. */
+export function stageCountWords(stage: string, counts: { counts?: Record<string, number>; inbox_counts?: Record<string, number>; contact_counts?: Record<string, number> }): string {
+  const total = Number(counts.counts?.[stage]) || 0;
+  const inbox = Number(counts.inbox_counts?.[stage]) || 0;
+  // The page's total is contacts + Lead Inbox (LUMEN settingsView), so the rest are in contacts.
+  const contacts = Math.max(0, total - inbox);
+  const people = `${total} ${total === 1 ? "person" : "people"}`;
+  if (!inbox) return `${people} now`;
+  return `${people} now (${inbox} in your Lead Inbox, ${contacts} in contacts)`;
+}
+
 /** A stage in words ("Re-engaged customer"); an unknown code with its underscores as spaces. PURE. */
 export function stageLabel(code: string | null | undefined): string {
   const c = String(code || "");
@@ -79,10 +106,10 @@ export function stageRules(preset: LifecyclePreset): Array<{ stage: string; labe
   const prospectStage = preset === "basic" ? "prospect" : "qualified_prospect";
   const bookedTo = stageLabel(prospectStage);
   const lines: Record<string, StageRuleLine[]> = {
-    lead: [{ text: "You add someone yourself (from a business card, or typed in), or they come from Lead Gen. Lead Gen leads wait in your Lead Inbox until you promote them." }],
+    lead: [{ text: "You add someone yourself (from a business card, or typed in), or they come from Lead Gen. They wait in your Lead Inbox until you move them to your contacts." }],
     engaged_prospect: [{ text: "You move people here yourself, or a journey's Set the stage step does." }],
     prospect: [
-      { text: "A website form, inquiry, website chat or intake comes in: they go straight into your contacts as a Prospect.", rule: "inquiry_prospect" },
+      { text: "A website form, inquiry, website chat or intake comes in: Prospect, in your Lead Inbox. They count toward your Lead Inbox, not your contacts, until you move them.", rule: "inquiry_prospect" },
       ...(preset === "basic" ? [
         { text: `A call on your Call list is marked Booked: ${bookedTo}.`, rule: "booked" as LifecycleRule },
         { text: `A booking is confirmed (OLIVER): ${bookedTo}.`, booking: true as const },
@@ -110,6 +137,9 @@ export interface LifecycleSettings {
   past_customer_days: number;
   rules: Record<LifecycleRule, boolean>;
   counts: Record<string, number>;
+  /** 20 Oct 2026: the people still in the Lead Inbox at each stage, and those in contacts. */
+  inbox_counts: Record<string, number>;
+  contact_counts: Record<string, number>;
   kept_off_ladder: number;
   days_min: number;
   days_max: number;
@@ -127,6 +157,8 @@ export function readSettings(raw: unknown): LifecycleSettings {
     past_customer_days: Number.isInteger(n) ? n : 180,
     rules,
     counts: (d.counts && typeof d.counts === "object" ? d.counts : {}) as Record<string, number>,
+    inbox_counts: (d.inbox_counts && typeof d.inbox_counts === "object" ? d.inbox_counts : {}) as Record<string, number>,
+    contact_counts: (d.contact_counts && typeof d.contact_counts === "object" ? d.contact_counts : (d.counts && typeof d.counts === "object" ? d.counts : {})) as Record<string, number>,
     kept_off_ladder: Number(d.kept_off_ladder) || 0,
     days_min: Number(d.days_min) || 30,
     days_max: Number(d.days_max) || 365,
