@@ -63,7 +63,7 @@ export default function SparkSyncIssuesPage() {
                       {row.lifecycle_stage && (
                         <>
                           <span>•</span>
-                          <span>Stage: {row.lifecycle_stage.replace(/_/g, " ")}</span>
+                          <span>Lifecycle status: {row.lifecycle_stage.replace(/_/g, " ")}</span>
                         </>
                       )}
                     </div>

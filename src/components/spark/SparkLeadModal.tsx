@@ -13,7 +13,7 @@
 //               phone, LinkedIn; per-person Promote; the primary marked
 //   Notes     — free text; "follow up in 7 days" also raises the task
 //   Activity  — the system timeline (notes, promotions, lifecycle, emails)
-//   Actions   — Move to contacts, Set the stage, Suppress domain, Dismiss
+//   Actions   — Move to contacts, Modify lifecycle, Suppress domain, Dismiss
 //               (20 Oct 2026: Move to contacts carries the stage over, and a
 //               Lead is asked "Make them a Prospect too?"; Set the stage is the
 //               customer lifecycle's, and the lead stays in the Lead Inbox)
@@ -463,7 +463,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Stage">{stageLabel(leadStageOf(lead.lifecycle_stage))}{lead.contact_id ? " (in your contacts)" : ""}</Field>
+                <Field label="Lifecycle status">{stageLabel(leadStageOf(lead.lifecycle_stage))}{lead.contact_id ? " (in your contacts)" : ""}</Field>
                 <Field label="Source">{rowSourceAndChannel(lead)}</Field>
                 <Field label="Found">{new Date(lead.created_at).toLocaleDateString()}</Field>
                 <Field label="Run">{lead.search_job_id ? `#${lead.search_job_id}` : "—"}</Field>
@@ -705,7 +705,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200" data-lead-modal-notice>{notice}</p>}
               <ActionRow
                 title="Move to contacts"
-                body="Moves them from your Lead Inbox to your contacts, with their stage: the people you picked on the Contacts tab, and their business when it is one. In your Lead Inbox they count toward its room; in your contacts, toward your contact plan."
+                body="Moves them from your Lead Inbox to your contacts, with their lifecycle status: the people you picked on the Contacts tab, and their business when it is one. In your Lead Inbox they count toward its room; in your contacts, toward your contact plan."
               >
                 <button
                   type="button"
@@ -717,7 +717,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                 </button>
               </ActionRow>
 
-              <ActionRow title="Set the stage" body="Where they are in your customer lifecycle (SPARK, Settings, Customer lifecycle). Only the stage changes: they stay where they are.">
+              <ActionRow title="Modify lifecycle" body="Where they are in your customer lifecycle (SPARK, Settings, Customer lifecycle). Only the lifecycle status changes: they stay where they are.">
                 <div className="flex flex-wrap gap-1.5">
                   {ladder.map((st) => {
                     const current = leadStageOf(lead.lifecycle_stage) === st;
@@ -843,7 +843,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   note_added: "Note added",
   follow_up_scheduled: "Follow-up scheduled",
   lifecycle_changed: "Lifecycle changed",
-  lifecycle_stage_changed: "Stage changed",
+  lifecycle_stage_changed: "Lifecycle status changed",
   moved_back_to_lead_inbox: "Back in your Lead Inbox",
   promoted: "Promoted to Contacts",
   contact_promoted: "Contact promoted",

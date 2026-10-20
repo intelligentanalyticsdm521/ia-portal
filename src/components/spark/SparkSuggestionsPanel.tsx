@@ -690,7 +690,7 @@ export function SparkSuggestionsPanel({ contactId, onAccepted, onDismissed, onCu
 
   if (opened) {
     return (
-      <FlowBuilderModal open flowId={opened.flowId} eyebrow="SPARK · Journey" product="spark" noun="journey"
+      <FlowBuilderModal open flowId={opened.flowId} eyebrow="SPARK · Workflow" product="spark" noun="workflow"
         notice={acceptNotice(opened)}
         onClose={() => { const o = opened; setOpened(null); onAccepted?.(o.flowId, o.suggestionId); }} />
     );

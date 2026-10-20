@@ -19,12 +19,12 @@ export function SparkJourneyBuilderPage() {
     <SparkPageShell
       title="Journeys"
       subtitle="Steps that run for each person on their own: emails, waits, tags and calls."
-      help="New journey makes a journey and opens it in the builder; Start from a template makes one with its steps laid out. Pick a trigger from the list on the left (on a schedule, when something happens, or by hand), then click steps on the left to add them; each one's options open on the right. Switch on starts it."
+      help="New workflow makes a workflow and opens it in the builder; Start from a template makes one with its steps laid out. Pick a trigger from the list on the left (on a schedule, when something happens, or by hand), then click steps on the left to add them; each one's options open on the right. Switch on starts it."
       loading={false}
       error={null}
     >
-      <FlowsList tag="spark" newTags={["spark"]} newLabel="New journey" noun="journey" eyebrow="SPARK · Journey" product="spark" templates
-        emptyWords="No journeys yet. Start one with New journey, or from a template." />
+      <FlowsList tag="spark" newTags={["spark"]} newLabel="New workflow" noun="workflow" eyebrow="SPARK · Workflow" product="spark" templates
+        emptyWords="No workflows here yet. Start one with New workflow, or from a template." />
     </SparkPageShell>
   );
 }

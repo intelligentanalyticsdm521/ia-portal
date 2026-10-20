@@ -719,7 +719,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                       disabled={lifecycleBusy}
                       className="text-xs px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-800 disabled:opacity-40"
                     >
-                      {!contact.lifecycle_stage && <option value="">No stage yet</option>}
+                      {!contact.lifecycle_stage && <option value="">No lifecycle status yet</option>}
                       {lifecyclePreset.stages.map((s) => (
                         <option key={s} value={s}>{stageLabel(s)}</option>
                       ))}
@@ -729,7 +729,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                           forcing a save. */}
                       {contact.lifecycle_stage && !lifecyclePreset.stages.includes(contact.lifecycle_stage) && (
                         <option value={contact.lifecycle_stage}>
-                          {stageLabel(contact.lifecycle_stage)} (not in your {presetLabel(lifecyclePreset.preset)} stages)
+                          {stageLabel(contact.lifecycle_stage)} (not in your {presetLabel(lifecyclePreset.preset)} lifecycle statuses)
                         </option>
                       )}
                     </select>

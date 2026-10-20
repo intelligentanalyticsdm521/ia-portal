@@ -123,12 +123,12 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
 
   return (
     <section className="mb-4" data-flows-needs-you>
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "From your journeys and workflows"}</h2>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "From your workflows"}</h2>
       {notice && <div role="status" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.ok.box} ${TONE.ok.ring}`}>{notice}</div>}
       {error && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.bad.box} ${TONE.bad.ring}`}>{error}</div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {items === null && <p className="text-xs text-slate-500">Loading...</p>}
-      {items && items.length === 0 && !error && <p className="text-xs text-slate-500">{words?.empty || "Nothing from your journeys or workflows needs you right now."}</p>}
+      {items && items.length === 0 && !error && <p className="text-xs text-slate-500">{words?.empty || "Nothing from your workflows needs you right now."}</p>}
       <div className="space-y-2">
         {items?.map((it) => it.kind === "approval" ? (
           <div key={`a${it.approval_id}`} className={`rounded-xl bg-white p-3 ring-1 ${TONE.warn.ring}`} data-flow-needs="approval">
@@ -190,11 +190,11 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
 
   return (
     <section className="mb-4 rounded-xl bg-white p-4 ring-1 ring-slate-200" data-flows-history>
-      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "Journeys and workflows"}</h2>
+      <h2 className="mb-2 text-sm font-semibold text-slate-900">{words?.title || "Workflows"}</h2>
       {error && <div role="alert" className={`mb-2 flex flex-wrap items-center gap-2 text-xs ${TONE.bad.text}`}><span>{error}</span><button type="button" onClick={() => void load()} className={`rounded border px-2 py-0.5 font-semibold ${TONE.bad.strongBorder}`}>Try again</button></div>}
       {failedWords(failed) && <div role="alert" className={`mb-2 rounded px-3 py-2 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`}>{failedWords(failed)}</div>}
       {perFlow === null && <p className="text-xs text-slate-500">Loading...</p>}
-      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{words?.empty || "Nobody has gone through a journey or workflow yet."}</p>}
+      {perFlow && rows.length === 0 && !error && <p className="text-sm text-slate-600">{words?.empty || "Nobody has gone through a workflow yet."}</p>}
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100">
           {rows.map((r) => {

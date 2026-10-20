@@ -69,7 +69,7 @@ export function SparkCallListPage() {
     <SparkPageShell
       title="Call list"
       subtitle={`${rows.length} call${rows.length === 1 ? "" : "s"} to make`}
-      help="Your journeys add a call here when someone is worth a phone call. The hottest leads are at the top. After each call, press the button for how it went: it tags the contact, and Booked also sets their stage to booked."
+      help="Your workflows add a call here when someone is worth a phone call. The hottest leads are at the top. After each call, press the button for how it went: it tags the contact, and Booked also sets their lifecycle status to booked."
       loading={loading}
       error={error}
     >

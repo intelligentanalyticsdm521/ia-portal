@@ -61,12 +61,12 @@ test("MUTATION guard: When they become an OLIVER customer starts on When they mo
 
 test("MUTATION guard: the Lead Inbox shows each lead's stage (a column and a filter that asks the server) and offers Move to contacts and Set the stage on a row and on the picked rows", () => {
   const src = read("src/pages/spark/SparkLeadInboxPage.tsx");
-  assert.match(src, /<th className="px-4 py-3">Stage<\/th>/);
+  assert.match(src, /<th className="px-4 py-3">Lifecycle status<\/th>/);
   assert.match(src, /<StageChip lead=\{asStageLead\(l\)\} \/>/);
   assert.match(src, /if \(stageFilter !== "all"\) qs\.set\("stage", stageFilter\);/, "the stage chips filter the whole inbox, on the server");
   assert.match(src, /meta\.stage_counts\[st\]/, "each chip says how many");
   assert.match(src, /"Move to contacts"/);
-  assert.match(src, /Set the stage/);
+  assert.match(src, /Modify lifecycle/);
   assert.doesNotMatch(src, /Promote to contact/, "the old button is gone");
   assert.match(src, /data-lead-bulk-bar/);
   assert.match(src, /onClick=\{\(\) => void startMove\(pickedLeads\)\}/, "bulk Move to contacts");
@@ -87,7 +87,7 @@ test("MUTATION guard: Make them a Prospect too? has two buttons, Yes, Prospect a
   assert.match(src, /return leads\.some\(\(l\) => !l\.in_contacts && !l\.contact_id && stageOfLead\(l\) === "lead"\);/, "asked only for a Lead still in the inbox");
   const modal = read("src/components/spark/SparkLeadModal.tsx");
   assert.match(modal, /title="Move to contacts"/);
-  assert.match(modal, /<ActionRow title="Set the stage"/);
+  assert.match(modal, /<ActionRow title="Modify lifecycle"/);
   assert.doesNotMatch(modal, /title="Promote business"|title="Change lifecycle"/, "the lead's window says the same two actions");
   assert.match(modal, /`\/api\/v1\/leads\/\$\{leadId\}\/move-to-contacts`/);
   assert.match(modal, /<MoveToContactsDialog/);

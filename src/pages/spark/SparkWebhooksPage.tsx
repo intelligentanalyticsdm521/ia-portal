@@ -404,7 +404,7 @@ export function SparkWebhooksPage() {
         </ul>
       )}
 
-      <FlowBuilderModal open={!!openFlowId} flowId={openFlowId} eyebrow="SPARK · Journey" product="spark" noun="journey" onClose={() => setOpenFlowId(null)} />
+      <FlowBuilderModal open={!!openFlowId} flowId={openFlowId} eyebrow="SPARK · Workflow" product="spark" noun="workflow" onClose={() => setOpenFlowId(null)} />
 
       {/* Create / edit drawer */}
       {drawer && (

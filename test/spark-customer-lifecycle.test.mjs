@@ -39,7 +39,7 @@ test("MUTATION guard: Basic, Moderate, Advanced and the stage words Brandon name
   }
   assert.equal(presetLabel("simplified"), "Basic");
   assert.equal(stageLabel("repeat_customer"), "Re-engaged customer");
-  assert.equal(stageLabel(null), "No stage yet");
+  assert.equal(stageLabel(null), "No lifecycle status yet");
   assert.equal(Object.keys(STAGE_LABELS).length, 11);
 });
 
@@ -93,7 +93,7 @@ test("MUTATION guard: Save writes LUMEN's settings (preset, days, rules) and OLI
   assert.match(src, /spark\.put<unknown>\("\/api\/v1\/lifecycle\/settings", \{\s*preset: draft\.preset, past_customer_days: draft\.past_customer_days, rules: draft\.rules,\s*\}\)/);
   assert.match(src, /if \(oliverDraft && JSON\.stringify\(oliverDraft\) !== JSON\.stringify\(oliverSaved\)\) \{\s*const o = await oliverPatch/);
   assert.match(src, /name="qualify_trigger"/);
-  assert.match(src, /Saving applies from now on\. Nobody already on a stage is moved\./);
+  assert.match(src, /Saving applies from now on\. Nobody already on a lifecycle status is moved./);
   assert.match(src, /disabled=\{!dirty \|\| saving \|\| !!daysProblem\}/);
   const words = screenWords(read("src/pages/spark/SparkCustomerLifecyclePage.tsx")).join(" | ");
   assert.doesNotMatch(words, /\btenant\b/i);

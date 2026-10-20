@@ -40,7 +40,7 @@ const TEMPLATES: Array<{ name: string; description: string; filters: SegmentFilt
       { field: "phone", op: "exists", value: "" },
       { field: "email", op: "not_exists", value: "" },
     ] } },
-  { name: "Customers", description: "Everyone whose lifecycle stage is customer",
+  { name: "Customers", description: "Everyone whose lifecycle status is customer",
     filters: { match: "all", rules: [{ field: "stage", op: "=", value: "customer" }] } },
 ];
 

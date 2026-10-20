@@ -23,7 +23,7 @@ import { FlowBuilderModal } from "./FlowBuilderModal";
 const TAG_NAMES: Record<string, string> = { spark: "SPARK", oliver: "OLIVER", arion: "ARION", stella: "STELLA", argus: "ARGUS", global: "Global", custom: "Custom" };
 export function tagName(tag: string): string { return TAG_NAMES[tag] || valueWords(tag); }
 
-export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "journey", eyebrow, emptyWords, title, product, templates = false, namePlaceholder }: {
+export function FlowsList({ tag, newTags, newLabel = "New workflow", noun = "workflow", eyebrow, emptyWords, title, product, templates = false, namePlaceholder }: {
   /** Only flows with this tag; omit for every flow. */
   tag?: string;
   /** Tags a new flow is created with; omit to hide the New button. */
@@ -157,7 +157,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void create(); } }}
-              placeholder={namePlaceholder || (noun === "journey" ? "Weekly new-lead outreach" : "Booking confirmed follow-up")} className="min-w-[16rem] flex-1 rounded border border-slate-300 px-2 py-1 text-sm" />
+              placeholder={namePlaceholder || (product === "spark" ? "Weekly new-lead outreach" : "Booking confirmed follow-up")} className="min-w-[16rem] flex-1 rounded border border-slate-300 px-2 py-1 text-sm" />
             <button type="button" onClick={() => void create()} disabled={!newName.trim()} className="spark-btn spark-btn-accent spark-btn-sm">Create</button>
             <button type="button" onClick={() => { setCreating(false); setNewName(""); setCreateError(null); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
           </div>

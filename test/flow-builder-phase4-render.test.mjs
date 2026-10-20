@@ -479,10 +479,10 @@ test("R, S: the rows as migration 065 carries them: the date trigger with its ti
 
     await click(host.querySelector('[data-flow-node="n1"]'));
     const sparkField = host.querySelector('[data-flow-field="field"] select');
-    assert.deepEqual(optionWords(sparkField), ["Pick a field", "Stage", "Where they came from", "First name", "Last name", "Company", "Job title", "Lead tier", "Unsubscribed from email", "Is an OLIVER customer", "Another field (type its name)"]);
+    assert.deepEqual(optionWords(sparkField), ["Pick a field", "Lifecycle status", "Where they came from", "First name", "Last name", "Company", "Job title", "Lead tier", "Unsubscribed from email", "Is an OLIVER customer", "Another field (type its name)"]);
     await pick(sparkField, "lifecycle_stage");
     await type(host.querySelector('[data-flow-step-panel="n1"] input.spark-field-input'), "customer");
-    assert.match(text(host.querySelector('[data-flow-node="n1"]')), /Is stage "customer"\?/);
+    assert.match(text(host.querySelector('[data-flow-node="n1"]')), /Is lifecycle status "customer"\?/);
 
     await click(host.querySelector('[data-flow-node="n2"]'));
     assert.equal(host.querySelector('[data-flow-field="field"] select'), null, "OLIVER lists no fields here: a typed name");

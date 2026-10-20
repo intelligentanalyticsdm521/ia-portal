@@ -191,7 +191,7 @@ function dateWords(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "journey", chat, notice = null }: {
+export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "workflow", chat, notice = null }: {
   open: boolean;
   flowId: string | null;
   /** A website chat workflow to open instead of a flow (read and saved through LUMEN's as-flow route). */
@@ -199,11 +199,11 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   onClose: () => void;
   /** Called with the flow after it is saved, switched on or paused. */
   onChanged?: (flow: FlowDetail) => void;
-  /** The small line above the title ("SPARK · Journey", "ARGUS · Workflow"). */
+  /** The small line above the title ("SPARK · Workflow", "ARGUS · Workflow"). */
   eyebrow?: string;
   /** Whose menu opened it: the modal's accent ("oliver" from OLIVER -> Workflows). */
   product?: IadmModalProduct;
-  /** What the screen calls it: "journey" in SPARK, "workflow" in OLIVER and ARGUS. */
+  /** What the screen calls it: "workflow" everywhere but website chat. */
   noun?: string;
   /** A line from the screen that opened it, shown over the canvas (an accepted suggestion's left-out steps). */
   notice?: string | null;
@@ -1046,7 +1046,7 @@ function TriggerPanel({ def, step, lookups, zoneWords, onChange, onClose, flowId
             {running ? "Running..." : "Run now"}
           </button>
           <p className="text-[11px] text-slate-500">
-            {!isActive ? "Switch the journey on first; Run now runs the switched-on version."
+            {!isActive ? "Switch the workflow on first; Run now runs the switched-on version."
               : unsaved ? "Run now runs the switched-on version, not the changes on the canvas."
               : "Lets in, now, the people Who enters picks, up to the limit you set. It does not change when it runs next."}
           </p>
@@ -1392,7 +1392,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           </button>
         </div>
       )}
-      {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this journey sent the person. Put it after a send step and a wait.</p>}
+      {step?.step_key.endsWith("split_engagement") && <p className="text-xs text-slate-600">It looks at the last email this workflow sent the person. Put it after a send step and a wait.</p>}
       {hasOwnOutcomes(step) && <OutcomesEditor labels={exits.map((x) => x.label)} onChange={onOutcomes} />}
       {exits.length > 0 && (
         <div className="space-y-2 border-t border-slate-200 pt-3">
@@ -1479,7 +1479,7 @@ function SettingsPanel({ noun, name, onName, reentry, onReentry, approvalRequire
         </div>
       </div>
       <label className="block border-t border-slate-200 pt-3">
-        <span className="spark-field-label">They also leave when their stage becomes</span>
+        <span className="spark-field-label">They also leave when their lifecycle status becomes</span>
         <input className="spark-field-input w-full" value={def.goal?.equals || ""} placeholder="booked"
           onChange={(e) => onDef({ ...def, goal: e.target.value.trim() ? { field: def.goal?.field || "lifecycle_stage", equals: e.target.value } : null })} />
       </label>
@@ -1664,7 +1664,7 @@ function EnrollPanel({ flowId, lists, isActive, onClose }: {
   return (
     <div className="space-y-3 p-4" data-flow-enroll>
       <PanelHead title="Enroll people" onClose={onClose} />
-      {!isActive && <p className={`text-xs ${TONE.warn.strong}`}>This journey is paused. People you add wait at the start until it is switched on.</p>}
+      {!isActive && <p className={`text-xs ${TONE.warn.strong}`}>This workflow is paused. People you add wait at the start until it is switched on.</p>}
       <label className="block">
         <span className="spark-field-label">From the list</span>
         <select className="spark-field-select w-full" value={listId} onChange={(e) => setListId(e.target.value)}>
@@ -1691,7 +1691,7 @@ function EnrollPanel({ flowId, lists, isActive, onClose }: {
         <UserPlus className="h-3.5 w-3.5" /> Enroll {picked.size} {picked.size === 1 ? "person" : "people"}
       </button>
       {words && <div role={words.ok ? "status" : "alert"} className={`rounded px-2 py-1.5 text-xs ${words.ok ? TONE.ok.box : TONE.bad.box}`}>{words.text}</div>}
-      <p className="text-[11px] text-slate-500">Someone already in this journey is not added twice.</p>
+      <p className="text-[11px] text-slate-500">Someone already in this workflow is not added twice.</p>
     </div>
   );
 }

@@ -69,7 +69,7 @@ export function stageCountWords(stage: string, counts: { counts?: Record<string,
 /** A stage in words ("Re-engaged customer"); an unknown code with its underscores as spaces. PURE. */
 export function stageLabel(code: string | null | undefined): string {
   const c = String(code || "");
-  if (!c) return "No stage yet";
+  if (!c) return "No lifecycle status yet";
   return STAGE_LABELS[c] || c.replace(/_/g, " ");
 }
 
@@ -107,7 +107,7 @@ export function stageRules(preset: LifecyclePreset): Array<{ stage: string; labe
   const bookedTo = stageLabel(prospectStage);
   const lines: Record<string, StageRuleLine[]> = {
     lead: [{ text: "You add someone yourself (from a business card, or typed in), or they come from Lead Gen. They wait in your Lead Inbox until you move them to your contacts." }],
-    engaged_prospect: [{ text: "You move people here yourself, or a journey's Set the stage step does." }],
+    engaged_prospect: [{ text: "You move people here yourself, or a workflow's Modify lifecycle step does." }],
     prospect: [
       { text: "A website form, inquiry, website chat or intake comes in: Prospect, in your Lead Inbox. They count toward your Lead Inbox, not your contacts, until you move them.", rule: "inquiry_prospect" },
       ...(preset === "basic" ? [
@@ -118,7 +118,7 @@ export function stageRules(preset: LifecyclePreset): Array<{ stage: string; labe
     qualified_prospect: [
       { text: `A call on your Call list is marked Booked: ${bookedTo}.`, rule: "booked" },
       { text: `A booking is confirmed (OLIVER): ${bookedTo}.`, booking: true },
-      { text: "Or a journey's Set the stage step puts them here." },
+      { text: "Or a workflow's Modify lifecycle step puts them here." },
     ],
     proposal_sent: [{ text: "A proposal is sent to them: Proposal sent.", rule: "proposal_sent" }],
     proposal_lapsed: [{ text: "A sent proposal passes its date with no answer: Proposal lapsed.", rule: "proposal_lapsed" }],
@@ -126,7 +126,7 @@ export function stageRules(preset: LifecyclePreset): Array<{ stage: string; labe
     active_customer: [{ text: "A quote or proposal is accepted, or a subscription or job starts: Customer. A first payment counts too.", rule: "accepted_customer" }],
     past_customer: [{ text: "No subscription, accepted quote or proposal, or job for", rule: "past_customer_sweep", days: true }],
     repeat_customer: [{ text: "A Past customer accepts a quote or proposal again, or starts a subscription or job: Re-engaged customer. Switched off, they go back to Customer.", rule: "reengaged" }],
-    disqualified: [{ text: "You move people here yourself, or a journey's Set the stage step does." }],
+    disqualified: [{ text: "You move people here yourself, or a workflow's Modify lifecycle step does." }],
   };
   return PRESET_STAGES[preset].map((stage) => ({ stage, label: stageLabel(stage), lines: lines[stage] || [] }));
 }

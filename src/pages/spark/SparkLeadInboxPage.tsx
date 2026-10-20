@@ -99,7 +99,7 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
         <p className="font-semibold text-slate-900 pt-1">Use this tab to:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Triage incoming leads, hottest first.</li>
-          <li>Move a lead to your contacts (their stage comes with them), or set their stage while they stay in the Lead Inbox.</li>
+          <li>Move a lead to your contacts (their lifecycle status comes with them), or modify their lifecycle while they stay in the Lead Inbox.</li>
           <li>Suppress a noisy domain so it never re-appears.</li>
           <li>Dismiss leads that aren't a fit.</li>
         </ul>
@@ -1131,9 +1131,9 @@ function LeadInboxTab() {
             )}
             {/* 20 Oct 2026: the customer-lifecycle stage of the people still in the Lead Inbox. */}
             <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
-            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Stage:</span>
+            <span className="shrink-0 text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Lifecycle status:</span>
             <FilterChip active={stageFilter === "all"} onClick={() => { setStageFilter("all"); setPage(1); }}>
-              Any stage
+              Any lifecycle status
             </FilterChip>
             {ladder.filter((st) => st === stageFilter || (meta?.stage_counts?.[st] ?? 0) > 0 || st === "lead" || st === "prospect").map((st) => (
               <FilterChip
@@ -1209,7 +1209,7 @@ function LeadInboxTab() {
             {busyId === -1 ? "Moving..." : "Move to contacts"}
           </button>
           <button type="button" onClick={() => startSetStage(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20" data-bulk-stage>
-            Set the stage
+            Modify lifecycle
           </button>
           <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-xs text-slate-300 hover:text-white">Clear</button>
         </div>
@@ -1242,7 +1242,7 @@ function LeadInboxTab() {
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Phone</th>
               <th className="px-4 py-3">City</th>
-              <th className="px-4 py-3">Stage</th>
+              <th className="px-4 py-3">Lifecycle status</th>
               <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">
                 <button
@@ -1406,7 +1406,7 @@ function LeadInboxTab() {
                           <button
                             onClick={() => void startMove([l])}
                             disabled={!!l.contact_id || !!l.locked}
-                            title={l.locked ? "Locked until the invoice for this run is paid (Billing tab)." : "Moves them from your Lead Inbox to your contacts. Their stage comes with them."}
+                            title={l.locked ? "Locked until the invoice for this run is paid (Billing tab)." : "Moves them from your Lead Inbox to your contacts. Their lifecycle status comes with them."}
                             className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                             data-row-move
                           >
@@ -1414,11 +1414,11 @@ function LeadInboxTab() {
                           </button>
                           <button
                             onClick={() => startSetStage([l])}
-                            title="Changes their stage only. They stay where they are."
+                            title="Changes their lifecycle status only. They stay where they are."
                             className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
                             data-row-stage
                           >
-                            Set the stage
+                            Modify lifecycle
                           </button>
                           <button onClick={() => onSuppress(l)} className="w-full px-3 py-1.5 text-xs text-left hover:bg-rose-50 text-rose-700">
                             Suppress domain

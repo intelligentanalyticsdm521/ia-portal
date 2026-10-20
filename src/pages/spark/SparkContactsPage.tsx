@@ -635,7 +635,7 @@ export function SparkContactsPage() {
               className={`px-2 py-1 text-xs flex items-center gap-1 rounded ${
                 view === "kanban" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
               }`}
-              title="Lifecycle kanban — drag cards between stages"
+              title="Lifecycle kanban — drag cards between lifecycle statuses"
             >
               <Columns3 className="h-3.5 w-3.5" /> Kanban
             </button>
@@ -717,7 +717,7 @@ export function SparkContactsPage() {
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
         { id: 'spark_list_health', label: 'List health' },
         { id: 'spark_contact_sources', label: 'By source' },
-        { id: 'spark_lifecycle_stages', label: 'By lifecycle stage' },
+        { id: 'spark_lifecycle_stages', label: 'By lifecycle status' },
         { id: 'spark_segments', label: 'Segments' },
         { id: 'spark_tag_usage', label: 'Tag usage' },
         { id: 'spark_contact_scoring', label: 'Engagement scores' },

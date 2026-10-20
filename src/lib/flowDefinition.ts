@@ -495,7 +495,7 @@ export function recordDatePhrase(p: RecordDateParts, article: "a" | "the"): stri
  */
 export const READ_FIELD_CHOICES: Record<string, Array<{ value: string; label: string }>> = {
   spark: [
-    { value: "lifecycle_stage", label: "Stage" },
+    { value: "lifecycle_stage", label: "Lifecycle status" },
     { value: "source", label: "Where they came from" },
     { value: "first_name", label: "First name" },
     { value: "last_name", label: "Last name" },
@@ -794,7 +794,7 @@ export function stepSummary(
   if (k.endsWith("split_score")) return c.gte !== undefined && c.gte !== "" ? `Is their score ${String(c.gte)} or more?` : "Set the score";
   if (k.endsWith("split_engagement")) return "Did they open or click the last email?";
   if (k.endsWith("update_field")) return c.field ? `Sets ${String(c.field)}` : "Pick a field";
-  if (k.endsWith("set_stage")) return c.stage ? `Stage: ${valueWords(String(c.stage))}` : "Pick a stage";
+  if (k.endsWith("set_stage")) return c.stage ? `Lifecycle status: ${valueWords(String(c.stage))}` : "Pick a lifecycle status";
   if (k.endsWith("create_call_task")) return c.title ? `"${String(c.title)}"` : "A call for your team";
   if (k.endsWith("rescore")) return "Scores them again now";
   if (k.endsWith(".end")) {
@@ -1141,7 +1141,7 @@ export function removeNode(def: FlowDefinition, id: string, index: Map<string, C
 /** Point one exit of a node (or the start) at another node, or at nothing. */
 export function setExit(def: FlowDefinition, at: InsertAt, to: string | null): { ok: true; def: FlowDefinition } | { ok: false; error: string } {
   if (at.fromId != null && at.fromId === to) return { ok: false, error: "A step cannot lead to itself." };
-  if (to != null && !def.nodes.some((n) => n.id === to)) return { ok: false, error: "That step is not in this journey." };
+  if (to != null && !def.nodes.some((n) => n.id === to)) return { ok: false, error: "That step is not in this workflow." };
   const out = clone(def);
   pointAt(out, at, to);
   return { ok: true, def: out };

@@ -125,7 +125,7 @@ export function MoveToContactsDialog({ open, leads, onClose, onMoved, leadContac
     >
       <div className="space-y-4 px-6 py-5 text-sm text-slate-700" data-move-to-contacts-dialog>
         <p>
-          {many ? "Some of them are" : `${who} is`} a <strong>Lead</strong>. Moving {who} to your contacts keeps their stage unless you
+          {many ? "Some of them are" : `${who} is`} a <strong>Lead</strong>. Moving {who} to your contacts keeps their lifecycle status unless you
           make them a Prospect now. Either way they leave your Lead Inbox and count toward your contacts.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -162,14 +162,14 @@ export async function moveLeads(post: Post, leads: StageLead[], stage: "prospect
   const d = (r as { data?: { moved?: number; failed?: Array<{ message?: string }> } })?.data || {};
   const n = d.moved ?? 0;
   const failed = d.failed?.length ?? 0;
-  return `Moved ${n} ${n === 1 ? "person" : "people"} to your contacts${stage === "prospect" ? " (Leads made Prospects)" : ", each with their stage"}.${failed ? ` ${failed} could not be moved: ${d.failed?.[0]?.message || "try again"}` : ""}`;
+  return `Moved ${n} ${n === 1 ? "person" : "people"} to your contacts${stage === "prospect" ? " (Leads made Prospects)" : ", each with their lifecycle status"}.${failed ? ` ${failed} could not be moved: ${d.failed?.[0]?.message || "try again"}` : ""}`;
 }
 
 /** Set these leads' stage; the sentence to show. The leads stay in the Lead Inbox. */
 export async function setLeadsStage(put: Put, post: Post, leads: StageLead[], stage: string): Promise<string> {
   if (leads.length === 1) {
     await put(`/api/v1/leads/${leads[0].id}/lifecycle`, { stage });
-    return `Stage set to ${stageLabel(stage)}.${leads[0].in_contacts || leads[0].contact_id ? "" : " They stay in your Lead Inbox."}`;
+    return `Lifecycle status set to ${stageLabel(stage)}.${leads[0].in_contacts || leads[0].contact_id ? "" : " They stay in your Lead Inbox."}`;
   }
   const r = await post<{ data?: { changed?: number; failed?: Array<{ message?: string }> } }>("/api/v1/leads/bulk", { action: "set_stage", lead_ids: leads.map((l) => l.id), stage });
   const d = (r as { data?: { changed?: number; failed?: Array<{ message?: string }> } })?.data || {};
@@ -210,20 +210,20 @@ export function SetStageDialog({ open, leads, onClose, onSet }: SetStageProps) {
       open={open}
       onClose={onClose}
       product="spark"
-      eyebrow="SET THE STAGE"
-      title={leads.length > 1 ? `Set the stage for ${leads.length} people` : "Set the stage"}
+      eyebrow="MODIFY LIFECYCLE"
+      title={leads.length > 1 ? `Modify lifecycle for ${leads.length} people` : "Modify lifecycle"}
       size="confirm"
       footer={<IadmButton variant="ghost" onClick={onClose} disabled={!!busy}>Close</IadmButton>}
     >
       <div className="space-y-3 px-6 py-5 text-sm text-slate-700" data-set-stage-dialog>
-        <p>Where {leads.length > 1 ? "they are" : "this person is"} in your customer lifecycle. Only the stage changes: they stay where they are.</p>
+        <p>Where {leads.length > 1 ? "they are" : "this person is"} in your customer lifecycle. Only the lifecycle status changes: they stay where they are.</p>
         <div className="flex flex-wrap gap-1.5">
           {ladder.map((st) => (
             <FilterChip
               key={st}
               active={st === current}
               onClick={() => { if (!busy && st !== current) void pick(st); }}
-              title={st === current ? "Their stage now" : `Set the stage to ${stageLabel(st)}`}
+              title={st === current ? "Their lifecycle status now" : `Set the lifecycle status to ${stageLabel(st)}`}
             >
               {busy === st ? "Saving..." : stageLabel(st)}
             </FilterChip>

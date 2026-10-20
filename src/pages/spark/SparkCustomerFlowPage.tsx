@@ -129,7 +129,7 @@ export default function SparkCustomerFlowPage() {
         name: customName.trim() || `Our ${rawFlow.name.toLowerCase()}`,
         stages,
       });
-      setSavedMsg("Saved as your own flow. Your pipeline uses these stages, in this order, with these names.");
+      setSavedMsg("Saved as your own flow. Your pipeline uses these lifecycle statuses, in this order, with these names.");
       const mine = await get<{ data: TenantFlow }>("/api/v1/tenant/customer-flow");
       setCurrent(mine?.data || null);
       setEditingLabels(false);
@@ -173,7 +173,7 @@ export default function SparkCustomerFlowPage() {
   return (
     <SparkPageShell
       title="Customer Lifecycle Flow"
-      subtitle="Pick the customer journey your business follows. Stages drive scoring, automations, and reporting. You can rename any stage label to match your own vocabulary."
+      subtitle="Pick the customer lifecycle your business follows. Lifecycle statuses drive scoring, workflows, and reporting. You can rename any lifecycle status label to match your own vocabulary."
     >
       {current && !current.is_default && (
         <div className="mb-6 rounded-lg border border-sparkOrange/30 bg-sparkOrange/5 p-3 text-sm text-sparkOrange flex items-start gap-2">
@@ -231,13 +231,13 @@ export default function SparkCustomerFlowPage() {
       {selectedFlow && (
         <div className="rounded-xl border border-gray-200 bg-white p-4 mb-6">
           <div className="flex items-center justify-between mb-3">
-            <div className="font-semibold text-sm">Stages for {selectedFlow.name}</div>
+            <div className="font-semibold text-sm">Lifecycle statuses for {selectedFlow.name}</div>
             <button
               type="button"
               onClick={() => setEditingLabels((v) => !v)}
               className="text-xs flex items-center gap-1 text-gray-600 hover:text-sparkOrange"
             >
-              <Edit2 size={12} /> {editingLabels ? "Done editing" : "Rename stages"}
+              <Edit2 size={12} /> {editingLabels ? "Done editing" : "Rename lifecycle statuses"}
             </button>
           </div>
           <div className="grid grid-cols-1 gap-2">
@@ -294,7 +294,7 @@ export default function SparkCustomerFlowPage() {
               </label>
               <p className="mt-1 text-[11px] text-gray-500">
                 Renaming and reordering changes what YOU see. It does not change what any
-                automation, score or report does — those keep following the same stages.
+                automation, score or report does — those keep following the same lifecycle statuses.
               </p>
             </div>
           )}
@@ -315,7 +315,7 @@ export default function SparkCustomerFlowPage() {
           type="button"
           onClick={saveAsOwn}
           disabled={saving || !selectedFlowId || !dirty}
-          title={dirty ? undefined : "Rename or reorder a stage first"}
+          title={dirty ? undefined : "Rename or reorder a lifecycle status first"}
           className="rounded-lg border border-sparkOrange px-4 py-2 text-sm font-medium text-sparkOrange disabled:opacity-40"
         >
           Save as our own flow

@@ -61,7 +61,7 @@ describe("(a) accepting a suggestion makes a journey and opens it in the one bui
   test("the panel opens the journey: accept -> acceptAnswer -> the one builder with the notice; closing it closes the composer", () => {
     assert.match(panel, /const made = acceptAnswer\(await post<unknown>\(`\/api\/v1\/il\/suggestions\/\$\{id\}\/accept`, \{\}\)\);/);
     assert.match(panel, /setOpened\(\{ \.\.\.made, suggestionId: id \}\);/);
-    assert.match(panel, /<FlowBuilderModal open flowId=\{opened\.flowId\} eyebrow="SPARK · Journey" product="spark" noun="journey"\s+notice=\{acceptNotice\(opened\)\}/);
+    assert.match(panel, /<FlowBuilderModal open flowId=\{opened\.flowId\} eyebrow="SPARK · Workflow" product="spark" noun="workflow"\s+notice=\{acceptNotice\(opened\)\}/);
     assert.match(panel, /setError\(acceptFailureWords\(sparkErrorBody\(err\)\)\);/, "a refusal shows LUMEN's sentence, not the raw body");
     assert.match(panel, /onAccepted\?\.\(o\.flowId, o\.suggestionId\)/);
     assert.match(panel, /if \(!confirm\(ACCEPT_QUESTION\)\) return;/);

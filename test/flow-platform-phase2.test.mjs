@@ -240,7 +240,7 @@ test("Start from a template is on Journeys, OLIVER Workflows and ARGUS Workflows
   assert.match(list, /disabled=\{locked \|\| templateBusy !== null\}/, "a locked template cannot be used");
   assert.match(list, /Needs \{t\.needs \|\| "a higher plan"\}/);
   assert.match(tick(read("src/pages/spark/SparkJourneyBuilderPage.tsx")), /<FlowsList tag="spark"[^>]* templates/);
-  assert.match(tick(read("src/pages/argus/ArgusWorkflowsPage.tsx")), /<FlowsList title="Journeys and workflows"[^>]* templates/);
+  assert.match(tick(read("src/pages/argus/ArgusWorkflowsPage.tsx")), /<FlowsList title="Workflows"[^>]* templates/);
 });
 
 // -- (d) Webhooks -> Use in a flow ----------------------------------------------------

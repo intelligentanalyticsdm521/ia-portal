@@ -193,7 +193,7 @@ export function SparkLifecycleKanban({ onOpenContact, includeClosed }: SparkLife
           <span>{columns.length} columns</span>
         </div>
         <div className="text-[11px] text-slate-400">
-          Drag a card to a new column to change a contact&apos;s stage.
+          Drag a card to a new column to change a contact&apos;s lifecycle status.
         </div>
       </div>
 

@@ -53,7 +53,7 @@ function oliverCreateOptions(preset: LifecyclePreset): Array<{ id: OliverConfig[
 const PRESET_WORDS: Record<LifecyclePreset, string> = {
   basic: "Simple and easy to follow. The right start for most businesses.",
   moderate: "Adds Qualified prospect and Proposal sent, for a business that books calls and sends proposals.",
-  advanced: "Every stage, including Engaged prospect, Negotiation, Proposal lapsed and Disqualified.",
+  advanced: "Every lifecycle status, including Engaged prospect, Negotiation, Proposal lapsed and Disqualified.",
 };
 
 export function SparkCustomerLifecyclePage() {
@@ -104,7 +104,7 @@ export function SparkCustomerLifecyclePage() {
       setSaved(out);
       setDraft(out);
       const sentences = [`Saved. Your customer lifecycle is ${PRESET_LABELS[out.preset]}, from now on.`];
-      if (out.kept_off_ladder) sentences.push(`${out.kept_off_ladder} ${out.kept_off_ladder === 1 ? "person keeps a stage" : "people keep stages"} ${PRESET_LABELS[out.preset]} does not show; nobody was moved.`);
+      if (out.kept_off_ladder) sentences.push(`${out.kept_off_ladder} ${out.kept_off_ladder === 1 ? "person keeps a lifecycle status" : "people keep lifecycle statuses"} ${PRESET_LABELS[out.preset]} does not show; nobody was moved.`);
       if (oliverDraft && JSON.stringify(oliverDraft) !== JSON.stringify(oliverSaved)) {
         const o = await oliverPatch<OliverConfig & { booking_rule?: { sentence?: string } }>("/lifecycle/config", {
           qualify_trigger: oliverDraft.qualify_trigger, oliver_create_trigger: oliverDraft.oliver_create_trigger,
@@ -136,11 +136,11 @@ export function SparkCustomerLifecyclePage() {
     <SparkPageShell
       title="Customer lifecycle"
       subtitle="How a person moves from Lead to Customer, and what moves them by itself."
-      help="Pick the stages you want to see on your contacts, then switch off any rule you would rather do by hand. Changes apply from now on; nobody already on a stage is moved."
+      help="Pick the lifecycle statuses you want to see on your contacts, then switch off any rule you would rather do by hand. Changes apply from now on; nobody already on a lifecycle status is moved."
     >
       <div className="max-w-4xl space-y-6 p-6" data-customer-lifecycle>
         <section className="space-y-2" data-lifecycle-presets>
-          <h2 className="text-sm font-semibold text-slate-800">1. Pick your stages</h2>
+          <h2 className="text-sm font-semibold text-slate-800">1. Pick your lifecycle statuses</h2>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
             {PRESETS.map((p) => {
               const on = draft.preset === p;
@@ -159,13 +159,13 @@ export function SparkCustomerLifecyclePage() {
           </div>
           {offLadder > 0 && (
             <p className={`text-xs ${TONE.warn.text}`} data-lifecycle-kept>
-              {offLadder} {offLadder === 1 ? "person is" : "people are"} on a stage {PRESET_LABELS[draft.preset]} does not show. They keep it (under Other on your board) until you move them.
+              {offLadder} {offLadder === 1 ? "person is" : "people are"} on a lifecycle status {PRESET_LABELS[draft.preset]} does not show. They keep it (under Other on your board) until you move them.
             </p>
           )}
         </section>
 
         <section className="space-y-3" data-lifecycle-rules>
-          <h2 className="text-sm font-semibold text-slate-800">2. The stages, and what puts someone there</h2>
+          <h2 className="text-sm font-semibold text-slate-800">2. The lifecycle statuses, and what puts someone there</h2>
           {stageRules(draft.preset).map((s) => (
             <div key={s.stage} className="rounded-lg border border-slate-200 bg-white p-3" data-lifecycle-stage={s.stage}>
               <div className="flex items-baseline justify-between gap-2">
@@ -210,7 +210,7 @@ export function SparkCustomerLifecyclePage() {
             </div>
           ))}
           {daysProblem && <p className={`text-xs ${TONE.bad.text}`}>{daysProblem}</p>}
-          <p className="text-xs text-slate-600">You can always move a person yourself on their contact card, or with a journey's Set the stage step. A rule never moves anyone backwards by itself; the one exception is the daily Past customer check.</p>
+          <p className="text-xs text-slate-600">You can always move a person yourself on their contact card, or with a workflow's Modify lifecycle step. A rule never moves anyone backwards by itself; the one exception is the daily Past customer check.</p>
         </section>
 
         {oliverDraft && (
@@ -232,7 +232,7 @@ export function SparkCustomerLifecyclePage() {
             {saving ? "Saving..." : "Save"}
           </button>
           {!dirty && !notice && <span className="text-xs text-slate-500">No unsaved changes.</span>}
-          {dirty && <span className="text-xs text-slate-500">Saving applies from now on. Nobody already on a stage is moved.</span>}
+          {dirty && <span className="text-xs text-slate-500">Saving applies from now on. Nobody already on a lifecycle status is moved.</span>}
           {notice && <span role="status" className={`rounded px-2 py-1 text-xs ${TONE.ok.box}`}>{notice}</span>}
           {error && <span role="alert" className={`rounded px-2 py-1 text-xs ${TONE.bad.box}`}>{error}</span>}
         </div>

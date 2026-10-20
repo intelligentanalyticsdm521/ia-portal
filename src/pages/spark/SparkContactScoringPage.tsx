@@ -79,7 +79,7 @@ const DIMENSIONS: Array<{
   blurb: string;
 }> = [
   { key: "weight_engagement",        label: "Engagement",        blurb: "Opens, clicks, replies, form fills, page visits (90d, decayed)." },
-  { key: "weight_lifecycle_stage",   label: "Lifecycle Stage",   blurb: "Customer-flow stage weight (lead → opportunity → customer → champion)." },
+  { key: "weight_lifecycle_stage",   label: "Lifecycle status", blurb: "Customer-flow lifecycle status weight (lead → opportunity → customer → champion)." },
   { key: "weight_revenue",           label: "Revenue (LTV)",     blurb: "Lifetime paid invoices from OLIVER. Log-scaled $0 → $50K+." },
   { key: "weight_recency",           label: "Recency",           blurb: "Days since last engagement event (7d→100, 180d+→5)." },
   { key: "weight_channel_diversity", label: "Channel Diversity", blurb: "How many channels (email/SMS/forms/web) saw activity in 180d." },

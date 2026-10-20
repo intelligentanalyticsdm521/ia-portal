@@ -200,7 +200,7 @@ test("W: the rows as migration 065 carries them read in words (the Trigger card 
   const lines = [
     ["oliver.wait_record_date", { date_field: "invoice_due", direction: "after", days: 2, time: "08:00" }, "Until 2 days after the invoice's due date"],
     ["oliver.read_field", { field: "job_type", equals: "Repair" }, 'Is job type (a job) "Repair"?'],
-    ["spark.read_field", { field: "lifecycle_stage", equals: "customer" }, 'Is stage "customer"?'],
+    ["spark.read_field", { field: "lifecycle_stage", equals: "customer" }, 'Is lifecycle status "customer"?'],
     ["oliver.review_stars", { gte: 4 }, "Is the review 4 stars or more?"],
     ["oliver.create_service_request", { title: "Fix the gate" }, 'Creates the service request "Fix the gate"'],
     ["spark.send_sms", { message: "On our way" }, 'Texts "On our way"'],
