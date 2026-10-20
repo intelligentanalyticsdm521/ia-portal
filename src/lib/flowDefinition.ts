@@ -77,6 +77,8 @@ export interface CatalogStep {
   needs: string | null;
   /** What the step does (trigger, condition, message, people, agent, timing, control) when the catalog says; stepCategory reads it. */
   category: string | null;
+  /** Who a start brings ("person", "business", "any") when the catalog says; an End reads "the flow is done" for a business. */
+  subject?: string | null;
   /**
    * false = the catalog says the row cannot be added now (active false,
    * availability coming_soon or hidden, addable false): the library does not
@@ -290,6 +292,7 @@ function normalizeStep(s: Record<string, unknown>, connectorKey: string): Catalo
     allowed: allowedRaw === true ? true : allowedRaw === false ? false : s.feature_key ? null : true,
     needs: s.needs ? String(s.needs) : null,
     category: s.category ? String(s.category) : null,
+    subject: s.subject ? String(s.subject) : null,
     addable: addableOf(s),
     outputs: parseOutputs(s.outputs ?? s.outputs_json),
     replaced_by: s.replaced_by ? String(s.replaced_by) : null,
@@ -751,6 +754,8 @@ export function nodeSummary(
 ): string {
   if (node.step_key === CONDITION_STEP) return conditionSummary(node.config, def, index);
   if (node.step_key === SWITCH_STEP) return switchSummary(node.config, def, index);
+  // An End after a business-subject trigger (no person in it) says the flow is done.
+  if (node.step_key === END_STEP_KEY && !String(node.config?.reason ?? "").trim() && index.get(def.start?.step_key)?.subject === "business") return "The flow is done";
   return stepSummary(index.get(node.step_key), node.config, names);
 }
 
@@ -792,7 +797,10 @@ export function stepSummary(
   if (k.endsWith("set_stage")) return c.stage ? `Stage: ${valueWords(String(c.stage))}` : "Pick a stage";
   if (k.endsWith("create_call_task")) return c.title ? `"${String(c.title)}"` : "A call for your team";
   if (k.endsWith("rescore")) return "Scores them again now";
-  if (k.endsWith(".end")) return "They leave the journey";
+  if (k.endsWith(".end")) {
+    const why = String(c.reason ?? "").trim();
+    return why ? `Why they leave: ${why}` : "The person leaves the flow";
+  }
   const phase4 = phase4Summary(step, c, names);
   if (phase4) return phase4;
   // Website chat steps (the chat connector) and other steps that carry words.
@@ -970,6 +978,26 @@ export function emptyDefinition(startKey = "spark.start_manual"): FlowDefinition
     exit_tags: [...DEFAULT_EXIT_TAGS],
     goal: { field: "lifecycle_stage", equals: "booked" },
   };
+}
+
+/** The End step's key. Every path in a flow reaches one (20 Oct 2026). */
+export const END_STEP_KEY = "global.end";
+
+/** A flow made from a New button: a Trigger card and one End card (n1). */
+export function newFlowDefinition(startKey = "spark.start_manual"): FlowDefinition {
+  return { ...emptyDefinition(startKey), nodes: [{ id: "n1", step_key: END_STEP_KEY, config: {} }], entry: "n1" };
+}
+
+/** The "Go to" value that means "make a new End here". */
+export const NEW_END_VALUE = "__new_end__";
+
+/** Point an exit at a brand-new End card (what was there is left as it was, under Not connected if nothing else points at it). */
+export function addEndAt(def: FlowDefinition, at: InsertAt): { def: FlowDefinition; id: string } {
+  const out = clone(def);
+  const id = nextNodeId(out);
+  out.nodes.push({ id, step_key: END_STEP_KEY, config: {} });
+  pointAt(out, at, id);
+  return { def: out, id };
 }
 
 /** Whatever the server stored (a string or an object) -> a complete definition. */
@@ -1623,7 +1651,7 @@ export function connectionValue(fieldKey: string, conn: { id: string; key: strin
 
 /** A new flow that starts when this inbound connection receives a call (no steps yet). */
 export function webhookStartDefinition(step: CatalogStep, conn: { id: string; key: string }): FlowDefinition {
-  const def = emptyDefinition(step.step_key);
+  const def = newFlowDefinition(step.step_key);
   const field = connectionFieldKey(step);
   return { ...def, start: { step_key: step.step_key, config: { ...defaultConfig(step.form), [field]: connectionValue(field, conn) } } };
 }
@@ -1632,5 +1660,5 @@ export function webhookStartDefinition(step: CatalogStep, conn: { id: string; ke
 export function webhookFlowDefinition(step: CatalogStep, webhookId: number | string): FlowDefinition {
   const def = emptyDefinition();
   const config = { ...defaultConfig(step.form), [webhookFieldKey(step)]: webhookId };
-  return { ...def, nodes: [{ id: "n1", step_key: step.step_key, config, next: null }], entry: "n1" };
+  return { ...def, nodes: [{ id: "n1", step_key: step.step_key, config, next: "n2" }, { id: "n2", step_key: END_STEP_KEY, config: {} }], entry: "n1" };
 }

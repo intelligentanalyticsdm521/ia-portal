@@ -59,7 +59,7 @@ import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
 } from "lucide-react";
-import { sameDefinition, insertAfter, insertWords, lineEnd, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick, catalogOffers } from "../../lib/flowDefinition";
+import { sameDefinition, insertAfter, insertWords, lineEnd, addEndAt, NEW_END_VALUE, END_STEP_KEY, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick, catalogOffers } from "../../lib/flowDefinition";
 import {
   CHANNEL_OPTIONS, channelList, fieldChoices, flowChoices, playbookChoices, fieldMin, fieldProblems, definitionFieldProblems,
 } from "../../lib/flowDefinition";
@@ -517,6 +517,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
   function wire(at: InsertAt, to: string | null) {
     if (!def) return;
+    if (to === NEW_END_VALUE) { const e = addEndAt(def, at); change(e.def); return; }
     const r = setExit(def, at, to);
     if (!r.ok) { setBanner({ kind: "error", text: r.error }); return; }
     change(r.def);
@@ -1360,6 +1361,8 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
   const [confirm, setConfirm] = useState(false);
   const step = index.get(node.step_key);
   const others = def.nodes.filter((n) => n.id !== node.id);
+  const ends = others.filter((n) => n.step_key === END_STEP_KEY);
+  const steps = others.filter((n) => n.step_key !== END_STEP_KEY);
   const exits = nodeExits(node, step);
   const Icon = stepIcon(node.step_key, step?.kind);
   const lock = step ? stepLock(step) : null;
@@ -1398,8 +1401,10 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
             <label key={x.label} className="block">
               <span className="spark-field-label">{x.label === "next" ? "Then go to" : exitWords(node, x.label) ? `${exitWords(node, x.label)}, go to` : `If "${valueWords(x.label)}", go to`}</span>
               <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
-                <option value="">{x.label === "next" ? `Nothing: the ${noun} ends here` : "Nothing yet"}</option>
-                {others.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
+                <option value="">Nothing yet (Check wants an End)</option>
+                {ends.map((n, i) => <option key={n.id} value={n.id}>{ends.length > 1 ? `End ${i + 1}` : "End"}</option>)}
+                <option value={NEW_END_VALUE}>A new End</option>
+                {steps.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
               </select>
             </label>
           ))}

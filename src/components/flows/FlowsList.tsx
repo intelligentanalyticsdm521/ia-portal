@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, ChevronRight, LayoutTemplate, Lock, X } from "lucide-react";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { emptyDefinition, templatesFor, valueWords, type FlowTemplate } from "../../lib/flowDefinition";
+import { newFlowDefinition, templatesFor, valueWords, type FlowTemplate } from "../../lib/flowDefinition";
 import type { FlowSummary } from "../../lib/flowsApi";
 import { productColor, TONE } from "../../config/productTheme";
 import type { IadmModalProduct } from "../IadmModal";
@@ -69,7 +69,7 @@ export function FlowsList({ tag, newTags, newLabel = "New journey", noun = "jour
     if (!name || !newTags) return;
     setCreateError(null);
     try {
-      const f = await flows.create({ name, tags: newTags, definition: emptyDefinition() });
+      const f = await flows.create({ name, tags: newTags, definition: newFlowDefinition() });
       if (!f.flow_id) { setCreateError(`The ${noun} was not created: the server sent nothing back. Try again.`); return; }
       setNewName(""); setCreating(false);
       await load();

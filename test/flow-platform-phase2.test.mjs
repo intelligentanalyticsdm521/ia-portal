@@ -253,7 +253,7 @@ test("Use in a flow makes a journey whose one step calls this webhook", () => {
   assert.equal(webhookFieldKey({ form: [] }), "webhook_id");
   const def = webhookFlowDefinition(step, 42);
   assert.equal(def.entry, "n1");
-  assert.deepEqual(def.nodes, [{ id: "n1", step_key: "custom.call_webhook", config: { webhook_id: 42 }, next: null }]);
+  assert.deepEqual(def.nodes, [{ id: "n1", step_key: "custom.call_webhook", config: { webhook_id: 42 }, next: "n2" }, { id: "n2", step_key: "global.end", config: {} }]);
   assert.equal(def.start.step_key, "spark.start_manual");
   assert.equal(findWebhookStep(normalizeCatalog({ data: [] })), null);
   const page = tick(read("src/pages/spark/SparkWebhooksPage.tsx"));
