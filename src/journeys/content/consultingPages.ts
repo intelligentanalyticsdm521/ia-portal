@@ -52,6 +52,6 @@ export const CONSULTING_PAGES: PageContentMap = {
   consulting_workspace: {
     title: "Clients — every business you work with",
     body:
-      "The list of client businesses. Opening one gives you their workspace, scoped to their tenant, so you can do the work in their context without them having to hand over a login. Everything you change there is attributed to you.",
+      "The list of client businesses. Opening one gives you their workspace, as if you were signed in to their account, so you can do the work in their context without them having to hand over a login. Everything you change there is attributed to you.",
   },
 };

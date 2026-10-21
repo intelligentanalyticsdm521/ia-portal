@@ -224,7 +224,7 @@ export default function ConsultingClientsPage() {
           Clients
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Open a client's workspace to run consulting work — SPARK campaigns, OLIVER templates, ARION insights — scoped to their tenant. Audit logs still attribute everything to you.
+          Open a client's workspace to run consulting work — SPARK campaigns, OLIVER templates, ARION insights, as if you were signed in to their account. Everything you do there is recorded under your name.
         </p>
       </div>
 
