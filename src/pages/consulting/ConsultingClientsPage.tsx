@@ -268,7 +268,7 @@ export default function ConsultingClientsPage() {
                     className="border-t border-slate-100 hover:bg-slate-50 transition cursor-pointer"
                     onClick={() => setSelectedClient(c)}
                   >
-                    <td className="px-4 py-3 font-semibold text-slate-900">{c.name || "Unnamed tenant"}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{c.name || "Unnamed business"}</td>
                     <td className="px-4 py-3 text-slate-600">{branchReasonLabel(c.branch_reason)}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
@@ -337,7 +337,7 @@ function ClientDetailsModal({
   // Prefer richer tenant-workspace fields; fall back to what the clients-nav
   // + in-progress rows already gave us so the modal still renders even if
   // /admin/tenant-workspace 404s or races.
-  const businessName = tenant?.business_name || client.name || rowFromList?.business_name || "Unnamed tenant";
+  const businessName = tenant?.business_name || client.name || rowFromList?.business_name || "Unnamed business";
   const email = tenant?.primary_contact_email || rowFromList?.contact_email || null;
   const phone = tenant?.primary_contact_phone || null;
   // BYB status: the clients-nav branch reason is authoritative when it says
