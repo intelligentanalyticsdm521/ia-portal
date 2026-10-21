@@ -156,21 +156,28 @@ function DecideAfter({ value, onChange, pendingNamed }: { value: { days?: number
   );
 }
 
-/** RIGHT, a Condition selected: its rules, Any / All, and Decide after. */
-export function ConditionEditor({ node, def, index, onConfig }: {
+/**
+ * RIGHT, a Condition selected: its rules, Any / All, and Decide after.
+ * Phase 3: Do until uses the same editor (`until`): its rules may read the
+ * steps inside it too (`groups`), it checks after each time round with what
+ * is known then, so it has no Decide after.
+ */
+export function ConditionEditor({ node, def, index, onConfig, groups: given, until = false }: {
   node: FlowNodeDef; def: FlowDefinition; index: Map<string, CatalogStep>; onConfig: (cfg: Record<string, unknown>) => void;
+  groups?: DynamicGroup[]; until?: boolean;
 }) {
   const cfg = (node.config || {}) as ConditionConfig;
   const rules: ConditionRule[] = Array.isArray(cfg.rules) ? cfg.rules : [];
-  const groups = dynamicGroups(def, node.id, index);
+  const groups = given || dynamicGroups(def, node.id, index);
   const write = (patch: Partial<ConditionConfig>) => onConfig({ ...cfg, match: cfg.match === "all" ? "all" : "any", decide_after: cfg.decide_after ?? null, ...patch, rules: patch.rules ?? rules });
   const setRule = (i: number, r: ConditionRule) => write({ rules: rules.map((x, j) => (j === i ? r : x)) });
   const pendingNamed = rules.some((r) => outputOf(r.left, def, index)?.pending);
   return (
-    <div className="space-y-3 border-t border-slate-200 pt-3" data-flow-condition-editor={node.id}>
-      {groups.length === 0 && <p className={`text-[11px] ${TONE.warn.text}`}>Nothing above this step produces a value yet. Put it after a step (Send a campaign, Create a call task), or pick a trigger that brings a person.</p>}
+    <div className="space-y-3 border-t border-slate-200 pt-3" data-flow-condition-editor={node.id} data-flow-until={until ? "1" : undefined}>
+      {groups.length === 0 && <p className={`text-[11px] ${TONE.warn.text}`}>{until ? "Nothing above or inside this step produces a value yet. Add a step inside it (Create a call task, Send a campaign) to check what it did." : "Nothing above this step produces a value yet. Put it after a step (Send a campaign, Create a call task), or pick a trigger that brings a person."}</p>}
+      {until && <p className="text-[11px] text-slate-500">After each time round it checks these with what is known then; when they are true it stops going round and goes on after.</p>}
       <label className="block">
-        <span className="spark-field-label">Go the If yes way when</span>
+        <span className="spark-field-label">{until ? "Stop going round when" : "Go the If yes way when"}</span>
         <select className="spark-field-select w-full" value={cfg.match === "all" ? "all" : "any"} onChange={(e) => write({ match: e.target.value === "all" ? "all" : "any" })} data-flow-match>
           <option value="any">Any of these is true</option>
           <option value="all">All of these are true</option>
@@ -197,7 +204,7 @@ export function ConditionEditor({ node, def, index, onConfig }: {
               {ops.map((op) => <option key={op} value={op}>{OPERATOR_WORDS[op]}</option>)}
             </select>
             <RightValue rule={r} output={out} groups={groups} onChange={(right) => setRule(i, { ...r, right })} />
-            {out?.pending && !(Number(cfg.decide_after?.days) > 0 || Number(cfg.decide_after?.hours) > 0) && (
+            {!until && out?.pending && !(Number(cfg.decide_after?.days) > 0 || Number(cfg.decide_after?.hours) > 0) && (
               <p className="text-[11px] text-slate-500">{out.label} arrives after the step runs, so set Decide after to give it time.</p>
             )}
           </div>
@@ -207,7 +214,7 @@ export function ConditionEditor({ node, def, index, onConfig }: {
         onClick={() => write({ rules: [...rules, { left: null, op: "is", right: "" }] })}>
         <Plus className="h-3.5 w-3.5" /> Add a rule
       </button>
-      <DecideAfter value={cfg.decide_after} onChange={(v) => write({ decide_after: v })} pendingNamed={pendingNamed} />
+      {!until && <DecideAfter value={cfg.decide_after} onChange={(v) => write({ decide_after: v })} pendingNamed={pendingNamed} />}
     </div>
   );
 }

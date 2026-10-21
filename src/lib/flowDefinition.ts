@@ -17,7 +17,8 @@
 // config into form values and back, and makes every change to the graph
 // (insert, delete, re-point) as a new definition.
 
-import { parseOutputs, parseSample, conditionSummary, switchSummary, switchExits, exitWords, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
+import { parseOutputs, parseSample, conditionSummary, switchSummary, switchExits, exitWords, refWords, isRef, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
+import { isContainer, CONTAINERS, EACH_STEP, UNTIL_STEP, eachLimitWords, untilLimitWords } from "./flowLoops";
 
 // -- wire shapes -------------------------------------------------------------
 
@@ -43,7 +44,9 @@ export type FieldType =
   // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample" (one JSON object; its fields become outputs).
   | "sample_json"
   // 20 Oct 2026: an on/off switch ("Include leads still in the Lead Inbox", "Hold the rest until the test is decided").
-  | "toggle";
+  | "toggle"
+  // Phase 3 (20 Oct 2026): Apply to each's list, picked from the trigger or a step above (lib/flowLoops.ts).
+  | "list_ref";
 
 export interface FormField {
   key: string;
@@ -176,7 +179,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle",
+  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle", "list_ref",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
@@ -654,6 +657,10 @@ export function toFormValue(f: FormField, v: unknown): string {
 /** What the input holds -> the stored config value (numbers for number-like fields; "" stays ""). */
 export function fromFormValue(f: FormField, s: string): unknown {
   if (f.type === "toggle") return s === "true";
+  // Phase 3: Apply to each's list is a reference to a step's output ({ node, output }).
+  if (f.type === "list_ref") {
+    try { const v = JSON.parse(s); return v && typeof v === "object" && !Array.isArray(v) ? v : ""; } catch { return ""; }
+  }
   if (f.type === "channels") return channelList(s);
   if (f.type === "weekday" || f.type === "number" || f.type === "days") {
     if (s.trim() === "") return "";
@@ -754,6 +761,16 @@ export function nodeSummary(
 ): string {
   if (node.step_key === CONDITION_STEP) return conditionSummary(node.config, def, index);
   if (node.step_key === SWITCH_STEP) return switchSummary(node.config, def, index);
+  // Phase 3: the containers say what they go through and when they stop.
+  if (node.step_key === EACH_STEP) {
+    const ref = node.config?.items;
+    return isRef(ref) ? `For each of ${refWords(ref, def, index)}, ${eachLimitWords(node.config)}` : "Pick the list to go through";
+  }
+  if (node.step_key === UNTIL_STEP) {
+    const rules = Array.isArray(node.config?.rules) ? node.config.rules : [];
+    return rules.length ? `Until ${conditionSummary(node.config, def, index).replace(/^If /, "")}; ${untilLimitWords(node.config)}` : "Pick when it stops";
+  }
+  if (isContainer(node.step_key)) return "If a step inside does not work, it goes the If it fails way";
   // An End after a business-subject trigger (no person in it) says the flow is done.
   if (node.step_key === END_STEP_KEY && !String(node.config?.reason ?? "").trim() && index.get(def.start?.step_key)?.subject === "business") return "The flow is done";
   return stepSummary(index.get(node.step_key), node.config, names);
@@ -1102,7 +1119,13 @@ export function insertNode(def: FlowDefinition, at: InsertAt, step: CatalogStep)
   const old = targetAt(out, at);
   const node: FlowNodeDef = { id, step_key: step.step_key, config: defaultConfig(step.form) };
   let detached: string | null = null;
-  if (step.step_key === SWITCH_STEP) {
+  if (isContainer(step.step_key)) {
+    // Phase 3: Apply to each, Do until, the Group. What followed this spot comes
+    // after the container; the steps inside start empty (their own "+"), and a
+    // Group's If it fails way is for the owner to pick.
+    const c = CONTAINERS[step.step_key];
+    node.outcomes = Object.fromEntries([[c.exits[0], old], [c.body, null], ...c.exits.slice(1).map((e) => [e, null])]);
+  } else if (step.step_key === SWITCH_STEP) {
     // A Switch starts with Anything else carrying on to what followed; cases are added in its editor.
     node.outcomes = { default: old };
   } else if (step.kind === "split" && step.outcomes.length === 0) {
@@ -1303,6 +1326,8 @@ export interface RunStep {
   /** What the step produced (19 Oct 2026), and the keys still to come. */
   outputs?: Record<string, unknown> | null;
   pending?: string[];
+  /** Phase 3: which time round of which loop it ran in ("n4#2"), when it ran inside one. */
+  iteration?: string | null;
 }
 
 export interface FlowRun {
@@ -1357,6 +1382,7 @@ export function normalizeRuns(body: unknown): FlowRun[] {
           sentence: sentenceOf(x.detail ?? x.detail_json),
           started_at: x.started_at ? String(x.started_at) : null,
           attempt: Number(x.attempt || 1),
+          ...(x.iteration ? { iteration: String(x.iteration) } : {}),
           ...(x.outputs && typeof x.outputs === "object" && !Array.isArray(x.outputs)
             ? { outputs: x.outputs as Record<string, unknown>, pending: Array.isArray(x.pending) ? (x.pending as unknown[]).map(String) : [] }
             : {}),

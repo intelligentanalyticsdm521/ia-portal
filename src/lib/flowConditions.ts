@@ -19,6 +19,7 @@
 //                    Condition already filled in
 // platform-api lib/flows/condition.js is the engine's side of the same words.
 import type { CatalogStep, FlowDefinition, FlowNodeDef, InsertAt } from "./flowDefinition";
+import { EACH_STEP, CONTAINERS, isContainer, containerBody, containerExitWords } from "./flowLoops";
 
 export const CONDITION_STEP = "global.condition";
 export const SWITCH_STEP = "global.switch";
@@ -39,6 +40,8 @@ export interface StepOutput {
   note?: string;
   /** Phase 2: made from the sample the owner pasted (a webhook's body field). */
   sample?: boolean;
+  /** Phase 3: a list's items' fields (an invoice's line items), offered inside Apply to each. */
+  items?: Array<{ key: string; label: string; type: OutputType }>;
 }
 
 export interface OutputRef { node: string; output: string }
@@ -64,9 +67,14 @@ export function parseOutputs(raw: unknown): StepOutput[] {
     const choices = Array.isArray(o.choices)
       ? (o.choices as unknown[]).filter((c) => c && typeof c === "object").map((c) => ({ value: String((c as Record<string, unknown>).value ?? ""), label: String((c as Record<string, unknown>).label ?? (c as Record<string, unknown>).value ?? "") }))
       : undefined;
+    const items = Array.isArray(o.items)
+      ? (o.items as unknown[]).filter((i) => i && typeof i === "object" && String((i as Record<string, unknown>).key ?? "").trim())
+        .map((i) => { const x = i as Record<string, unknown>; return { key: String(x.key), label: String(x.label ?? x.key), type: (TYPES as string[]).includes(String(x.type)) ? (String(x.type) as OutputType) : "text" as OutputType }; })
+      : undefined;
     out.push({
       key, label: String(o.label ?? key), type, ...(choices ? { choices } : {}), ...(o.pending === true ? { pending: true } : {}),
       ...(typeof o.note === "string" && o.note.trim() ? { note: o.note.trim() } : {}), ...(o.sample === true ? { sample: true } : {}),
+      ...(items && items.length ? { items } : {}),
     });
   }
   return out;
@@ -112,7 +120,14 @@ export function sampleOutputs(text: unknown, opts: { prefix?: string; flatten?: 
   const prefix = opts.prefix || "";
   const labelPrefix = opts.labelPrefix || "";
   const out: StepOutput[] = [];
-  const add = (key: string, label: string, v: unknown) => { if (out.length < MAX_SAMPLE_OUTPUTS) out.push({ key, label: `${labelPrefix}${label}`, type: isPlainObject(v) ? "text" : sampleType(v), sample: true }); };
+  const add = (key: string, label: string, v: unknown) => {
+    if (out.length >= MAX_SAMPLE_OUTPUTS) return;
+    // Phase 3: a list of objects offers its first item's fields (Apply to each reads them).
+    const items = Array.isArray(v) && isPlainObject(v[0])
+      ? Object.entries(v[0] as Record<string, unknown>).filter(([k]) => SAMPLE_KEY_RE.test(k)).slice(0, 30).map(([k, w]) => ({ key: k, label: k, type: isPlainObject(w) ? "text" as OutputType : sampleType(w) }))
+      : [];
+    out.push({ key, label: `${labelPrefix}${label}`, type: isPlainObject(v) ? "text" : sampleType(v), sample: true, ...(items.length ? { items } : {}) });
+  };
   for (const [k, v] of Object.entries(body)) {
     if (out.length >= MAX_SAMPLE_OUTPUTS) break;
     if (!SAMPLE_KEY_RE.test(k)) continue;
@@ -140,6 +155,38 @@ export function nodeOutputs(step: CatalogStep | undefined, config: Record<string
   const own = step?.outputs || [];
   const sample = nodeSampleOutputs(step, config);
   return sample.length ? [...sample.filter((x) => !own.some((y) => y.key === x.key)), ...own] : own;
+}
+
+/**
+ * Phase 3: a node's outputs in its flow: its own, and for an Apply to each one
+ * per field its list's items carry ("The current item: Description"), the
+ * engine's nodeOutputsIn (platform-api lib/flows/loops.js).
+ */
+export function nodeOutputsIn(def: FlowDefinition, index: Map<string, CatalogStep>, node: FlowNodeDef | undefined, depth = 0): StepOutput[] {
+  if (!node) return [];
+  const own = nodeOutputs(index.get(node.step_key), node.config);
+  if (node.step_key !== EACH_STEP || depth > 2) return own;
+  const ref = node.config?.items;
+  if (!isRef(ref)) return own;
+  const src = ref.node === TRIGGER ? nodeOutputs(index.get(def.start.step_key), def.start.config)
+    : nodeOutputsIn(def, index, def.nodes.find((n) => n.id === ref.node), depth + 1);
+  const list = src.find((o) => o.key === ref.output);
+  return [...own, ...(list?.items || []).map((f) => ({ key: `item.${f.key}`, label: `The current item: ${f.label}`, type: f.type }))];
+}
+
+/** Do until's rules may read the steps inside it too (they run before it checks): the groups above, then the ones inside. */
+export function untilGroups(def: FlowDefinition, nodeId: string, index: Map<string, CatalogStep>): DynamicGroup[] {
+  const above = dynamicGroups(def, nodeId, index);
+  const inside = [...containerBody(def, nodeId)];
+  const order = def.nodes.map((n) => n.id).filter((id) => inside.includes(id));
+  for (const id of order) {
+    const n = def.nodes.find((m) => m.id === id);
+    const outputs = nodeOutputsIn(def, index, n);
+    const st = n ? index.get(n.step_key) : undefined;
+    if (!n || !st || !outputs.length || above.some((g) => g.node === id)) continue;
+    above.push({ node: id, label: `${st.display_name} (step ${def.nodes.indexOf(n) + 1}, inside)`, outputs });
+  }
+  return above;
 }
 
 /** An output's type in words, for the value picker ("Invoice total · number"). */
@@ -195,9 +242,19 @@ function targets(n: FlowNodeDef): string[] {
 export function stepsAbove(def: FlowDefinition, id: string | null): string[] {
   if (!id) return [];
   const preds = new Map<string, Set<string>>();
-  for (const n of def.nodes) for (const t of targets(n)) {
+  const add = (t: string, from: string) => {
     if (!preds.has(t)) preds.set(t, new Set());
-    preds.get(t)!.add(n.id);
+    preds.get(t)!.add(from);
+  };
+  for (const n of def.nodes) for (const t of targets(n)) add(t, n.id);
+  // Phase 3: the steps inside a loop or a group run before what comes after it.
+  for (const n of def.nodes) {
+    if (!isContainer(n.step_key)) continue;
+    const body = containerBody(def, n.id);
+    for (const exit of CONTAINERS[n.step_key].exits) {
+      const t = n.outcomes?.[exit];
+      if (t) for (const b of body) add(t, b);
+    }
   }
   const seen = new Set<string>();
   const stack = [...(preds.get(id) || [])];
@@ -240,7 +297,7 @@ export function dynamicGroups(def: FlowDefinition, nodeId: string | null, index:
   for (const id of stepsAbove(def, nodeId)) {
     const n = def.nodes.find((m) => m.id === id);
     const st = n ? index.get(n.step_key) : undefined;
-    const outputs = n ? nodeOutputs(st, n.config) : [];
+    const outputs = n ? nodeOutputsIn(def, index, n) : [];
     if (!n || !st || !outputs.length) continue;
     out.push({ node: id, label: `${st.display_name} (step ${def.nodes.indexOf(n) + 1})`, outputs });
   }
@@ -256,7 +313,7 @@ export function outputOf(ref: OutputRef | null | undefined, def: FlowDefinition,
     return send?.outputs?.find((o) => o.key === ref.output) || null;
   }
   const n = def.nodes.find((m) => m.id === ref.node);
-  return (n && nodeOutputs(index.get(n.step_key), n.config).find((o) => o.key === ref.output)) || null;
+  return (n && nodeOutputsIn(def, index, n).find((o) => o.key === ref.output)) || null;
 }
 
 /** "Send a campaign: Clicked", "Trigger: First name", "The last email sent: Opened or clicked". */
@@ -321,7 +378,8 @@ export function exitWords(node: FlowNodeDef | undefined, exit: string): string |
   if (!node) return null;
   if (node.step_key === CONDITION_STEP && (exit === "yes" || exit === "no")) return exit === "yes" ? "If yes" : "If no";
   if (node.step_key === SWITCH_STEP) return switchExits(node.config).find((x) => x.value === exit)?.label || exit;
-  return null;
+  // Phase 3: Apply to each, Do until and the Group.
+  return containerExitWords(node, exit);
 }
 
 /** A case's value for a choice the person picked (its label), e.g. Booked -> booked. */

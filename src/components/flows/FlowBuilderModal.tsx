@@ -91,7 +91,12 @@ import {
   sampleOutputs, outputOptionWords,
   type DynamicGroup,
 } from "../../lib/flowConditions";
-import { ConditionEditor, SwitchEditor, DynamicContent } from "./FlowConditionEditors";
+import { ConditionEditor, SwitchEditor, DynamicContent, ValuePicker } from "./FlowConditionEditors";
+import { untilGroups } from "../../lib/flowConditions";
+import {
+  UNTIL_STEP, bodyExitOf, backWords, groupBoxes, innermostContainer, iterationWords, isContainer, retryOf, withRetry, retryWords, retryProblems,
+  RETRY_CHOICES, MAX_RETRY_COUNT, MAX_RETRY_MINUTES, listRefOf, listRefText, type RetryPolicy,
+} from "../../lib/flowLoops";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
@@ -566,7 +571,9 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       const exits = nodeExits(n.data, index.get(n.data.step_key));
       exits.forEach((x, slot) => {
         if (x.to && ids.has(x.to)) return;
-        openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? null : (exitWords(n.data, x.label) || valueWords(x.label)) });
+        // Phase 3: a "+" with nothing after it inside a loop or a group says the workflow goes back there.
+        const back = x.label === "next" || !(isContainer(n.data.step_key) && x.label === bodyExitOf(n.data.step_key)) ? backWords(def, n.id) : null;
+        openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? back : `${exitWords(n.data, x.label) || valueWords(x.label)}${back && x.label !== "next" ? ` (${back.toLowerCase()})` : ""}` });
       });
     }
   }
@@ -733,6 +740,13 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
             ) : (
               <div className="flex min-h-full min-w-full" data-flow-background="outer" onClick={onCanvasBackground}>
                 <div className={`relative ${direction === "TB" ? "mx-auto" : "my-auto"}`} style={{ width: canvasW, height: canvasH }} data-flow-background="inner" onClick={onCanvasBackground}>
+                  {/* Phase 3: a box around the steps inside each Apply to each, Do until and Group */}
+                  {def && layout && groupBoxes(def, (id) => { const n = placed.get(id); return n ? at(n) : null; }, { w: NODE_W, h: NODE_H }, index).map((b) => (
+                    <div key={`g${b.id}`} className={`pointer-events-none absolute rounded-xl border-2 border-dashed ${b.kind === "scope" ? "border-slate-300 bg-slate-100/60" : "border-slate-400 bg-white/50"}`}
+                      style={{ left: b.x, top: b.y, width: b.w, height: b.h }} data-flow-group={b.id} data-flow-group-kind={b.kind}>
+                      <span className="absolute left-2 top-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{b.label}</span>
+                    </div>
+                  ))}
                   <svg className="pointer-events-none absolute inset-0" width={canvasW} height={canvasH} aria-hidden="true">
                     {firstNode && <path d={edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).d} fill="none" className="stroke-slate-400" strokeWidth={1.5} pointerEvents="stroke" data-flow-line="start" />}
                     {shaped.map(({ e, shape }, i) => (
@@ -1093,6 +1107,8 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
   }
   // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample", its fields listed under it.
   if (field.type === "sample_json") return <SampleInput field={field} value={value} label={label} onChange={onChange} />;
+  // Phase 3: Apply to each's list, from the trigger or a step above (only lists are offered).
+  if (field.type === "list_ref") return <ListRefInput field={field} value={value} label={label} groups={dynamic?.groups || []} onChange={onChange} />;
   // Phase 4 pickers (SCOPE 7.2), each read tolerantly from the catalog's form_json.
   if (field.type === "channels") return <ChannelsInput field={field} value={value} label={label} onChange={onChange} />;
   if (field.type === "field") return <FieldPicker field={field} options={fieldChoices(field, connectorKey)} value={value} label={label} onChange={onChange} />;
@@ -1304,6 +1320,57 @@ function WordsInput({ field, value, label, lookups, dynamic, onChange }: {
   );
 }
 
+/** Apply to each: the list it goes through, picked from the dynamic content (lists only). */
+function ListRefInput({ field, value, label, groups, onChange }: { field: FormField; value: string; label: ReactNode; groups: DynamicGroup[]; onChange: (v: string) => void }) {
+  const ref = listRefOf(value);
+  const lists = groups.some((g) => g.outputs.some((o) => o.type === "list"));
+  return (
+    <div data-flow-field="list_ref">
+      <ValuePicker groups={groups} value={ref} label={label} filter={(o) => o.type === "list"} placeholder="Pick a list" testId="list"
+        onChange={(r) => onChange(listRefText(r))} />
+      <span className="mt-0.5 block text-[11px] text-slate-500">
+        {lists ? (field.help || "The steps inside run once for each item, one at a time. Inside, the current item is in Dynamic content.")
+          : "Nothing above this step gives a list yet: the person's tags, an invoice's line items, or a list a webhook sends."}
+      </span>
+    </div>
+  );
+}
+
+/** A step's retry policy, the Power Automate way: none, the same gap, or twice as long each time. */
+function RetryEditor({ config, onConfig }: { config: Record<string, unknown>; onConfig: (cfg: Record<string, unknown>) => void }) {
+  const r = retryOf(config);
+  const set = (next: RetryPolicy | null) => onConfig(withRetry(config, next));
+  const problems = retryProblems(r);
+  return (
+    <div className="space-y-2 border-t border-slate-200 pt-3" data-flow-retry>
+      <label className="block">
+        <span className="spark-field-label">If it does not work</span>
+        <select className="spark-field-select w-full" value={r?.policy || ""} data-flow-retry-policy
+          onChange={(e) => {
+            const v = e.target.value;
+            set(v === "" ? null : v === "none" ? { policy: "none" } : { policy: v as "fixed" | "exponential", count: r && r.policy !== "none" ? r.count : 3, minutes: r && r.policy !== "none" ? r.minutes : 5 });
+          }}>
+          {RETRY_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </select>
+      </label>
+      {r && r.policy !== "none" && (
+        <div className="flex gap-2">
+          <label className="block flex-1"><span className="spark-field-label">More tries</span>
+            <input type="number" min={1} max={MAX_RETRY_COUNT} className="spark-field-input w-full" value={r.count} data-flow-retry-count
+              onChange={(e) => set({ ...r, count: Number(e.target.value) || 0 })} />
+          </label>
+          <label className="block flex-1"><span className="spark-field-label">{r.policy === "fixed" ? "Minutes apart" : "First wait (minutes)"}</span>
+            <input type="number" min={1} max={MAX_RETRY_MINUTES} className="spark-field-input w-full" value={r.minutes} data-flow-retry-minutes
+              onChange={(e) => set({ ...r, minutes: Number(e.target.value) || 0 })} />
+          </label>
+        </div>
+      )}
+      {retryWords(r) && <p className="text-[11px] text-slate-500">{retryWords(r)} Only a problem worth another try is tried again (the other side was busy or down); a refusal is not. History shows each try.</p>}
+      {problems.map((m) => <p key={m} className={`text-[11px] ${TONE.warn.text}`}>{m}</p>)}
+    </div>
+  );
+}
+
 /** "Notify me": email, text and push, ticked. */
 function ChannelsInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
   const options = field.options && field.options.length ? field.options : CHANNEL_OPTIONS;
@@ -1358,6 +1425,10 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
   const dynamic: DynamicSource = { groups: dynamicGroups(def, node.id, index), def, index };
   const isCondition = node.step_key === CONDITION_STEP;
   const isSwitch = node.step_key === SWITCH_STEP;
+  // Phase 3: Do until's rules use the Condition editor; its limits are its form.
+  const isUntil = node.step_key === UNTIL_STEP;
+  const inside = innermostContainer(def).get(node.id);
+  const insideName = inside ? index.get(def.nodes.find((n) => n.id === inside)?.step_key || "")?.display_name : null;
   const [confirm, setConfirm] = useState(false);
   const step = index.get(node.step_key);
   const others = def.nodes.filter((n) => n.id !== node.id);
@@ -1378,9 +1449,10 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {lock?.words && <p className={`text-xs font-semibold ${lock.locked ? TONE.warn.text : "text-slate-500"}`}>{lock.locked ? `${lock.words}. Until then a person who reaches this step leaves the ${noun} here.` : lock.words}</p>}
       {isCondition && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} />}
       {isSwitch && <SwitchEditor node={node} def={def} index={index} onConfig={onConfig} />}
-      {step && !isCondition && !isSwitch && step.form.length > 0 && (
+      {isUntil && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} groups={untilGroups(def, node.id, index)} until />}
+      {step && !isCondition && !isSwitch && step.form.some((f) => !(isUntil && f.type === "condition")) && (
         <div className="border-t border-slate-200 pt-3">
-          <StepForm form={step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} dynamic={dynamic} />
+          <StepForm form={isUntil ? step.form.filter((f) => f.type !== "condition") : step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} dynamic={dynamic} />
           {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
         </div>
       )}
@@ -1401,7 +1473,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
             <label key={x.label} className="block">
               <span className="spark-field-label">{x.label === "next" ? "Then go to" : exitWords(node, x.label) ? `${exitWords(node, x.label)}, go to` : `If "${valueWords(x.label)}", go to`}</span>
               <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
-                <option value="">Nothing yet (Check wants an End)</option>
+                <option value="">{isContainer(node.step_key) && x.label === bodyExitOf(node.step_key) ? "Nothing yet (add a step inside it)" : insideName ? `Nothing (back to ${insideName})` : "Nothing yet (Check wants an End)"}</option>
                 {ends.map((n, i) => <option key={n.id} value={n.id}>{ends.length > 1 ? `End ${i + 1}` : "End"}</option>)}
                 <option value={NEW_END_VALUE}>A new End</option>
                 {steps.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
@@ -1410,6 +1482,8 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           ))}
         </div>
       )}
+      {step?.kind === "action" && <RetryEditor config={node.config} onConfig={onConfig} />}
+      {insideName && <p className="text-[11px] text-slate-500" data-flow-inside={inside}>This step is inside {insideName}. A path here that stops goes back to {insideName}.</p>}
       <div className="border-t border-slate-200 pt-3">
         {!confirm ? (
           <button type="button" onClick={() => setConfirm(true)} className={`inline-flex items-center gap-1 rounded border bg-white px-3 py-1.5 text-xs font-semibold ${TONE.bad.strongBorder} ${TONE.bad.text} ${TONE.bad.hover}`}>
@@ -1582,6 +1656,7 @@ function HistoryPanel({ flowId, def, index, approvalRequired, onClose }: {
           <ol className="mt-1 space-y-0.5">
             {r.steps.map((s, i) => (
               <li key={i} className="text-[11px] text-slate-700">
+                {iterationWords(s.iteration, def, index) && <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400" data-flow-iteration={s.iteration || undefined}>{iterationWords(s.iteration, def, index)}</span>}
                 <span className="font-semibold">{stepName(s)}</span>: {stepStatusWords(s.status)}{s.outcome ? ` (${(s.status === "ok" && exitWords(def?.nodes.find(function atNode(x) { return x.id === s.node_id; }), s.outcome)) || valueWords(s.outcome)})` : ""}{s.attempt > 1 ? `, try ${s.attempt}` : ""}
                 {s.sentence && <span className="block text-slate-500">{s.sentence}</span>}
                 {s.outputs && <RunStepOutputs step={s} def={def} index={index} />}
