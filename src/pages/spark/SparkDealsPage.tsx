@@ -1,94 +1,192 @@
+// SparkDealsPage — SPARK Sales: the pipeline board, on real records.
+//
+// SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 section 6. One card per deal,
+// each about a real person (a Lead Inbox person or a contact; nothing typed
+// twice), with value, close date, win chance and owner. A card moves through
+// the open stages, closes Won or Lost, and makes a proposal with OLIVER's one
+// proposal builder (no OLIVER needed: signing it makes the person a Customer
+// and the deal Won). The forecast strip is the open total (Essentials) and, from
+// Growth, one line per rep. A business without SPARK Sales sees the page's
+// lock with what to buy (SparkPageShell reads LUMEN's refusal).
+//
+// Words and sums: src/lib/salesBoard.ts (pure; test/sales-board.test.mjs).
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useOliverApi } from "../../hooks/useOliverApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
-import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight } from "lucide-react";
+import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
+import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp } from "lucide-react";
+import {
+  SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
+  type Forecast, type SalesDeal, type SalesStage,
+} from "../../lib/salesBoard";
 
-interface Pipeline { id: number; name: string; is_default: boolean; }
-interface Stage { id: number; name: string; sort_order: number; is_won: boolean; is_lost: boolean; }
-interface Deal {
-  id: number; pipeline_id: number; stage_id: number; contact_id: number | null;
-  title: string; value: number; currency: string; status: string;
-  expected_close_date: string | null; actual_close_date: string | null;
-  created_at: string; updated_at: string;
+interface Pipeline { id: number; name: string; is_default: boolean }
+interface Person { kind: "lead" | "contact"; id: number; name: string; email?: string | null }
+interface LeadRow { id: number; first_name?: string | null; last_name?: string | null; business_name?: string | null; email?: string | null; contact_id?: number | null }
+interface ContactRow { id: number; first_name?: string | null; last_name?: string | null; company?: string | null; email?: string | null }
+interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string }
+
+const nameOf = (r: { first_name?: string | null; last_name?: string | null; business_name?: string | null; company?: string | null; email?: string | null }) =>
+  [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || r.business_name || r.company || r.email || "Unnamed";
+
+/** The API's own sentence from a thrown error ("SPARK API 403: {...}"), else its message. */
+function errorWords(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const m = /^[A-Z ]*API (\d{3}): ([\s\S]*)$/.exec(raw);
+  if (m) {
+    try {
+      const b = JSON.parse(m[2]) as { message?: string; error?: string; details?: string };
+      return b.message || b.details || b.error || raw;
+    } catch { /* not JSON */ }
+  }
+  return raw || "That did not work. Try again in a minute.";
 }
 
 export function SparkDealsPage() {
   const { get, post, put, ready } = useSparkApi();
+  const oliver = useOliverApi();
+  const { search } = useLocation();
+  const askedLead = useMemo(() => Number(new URLSearchParams(search).get("lead_id")) || null, [search]);
+
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [pipelineId, setPipelineId] = useState<number | null>(null);
-  const [stages, setStages] = useState<Stage[]>([]);
-  const [deals, setDeals] = useState<Deal[]>([]);
+  const [stages, setStages] = useState<SalesStage[]>([]);
+  const [deals, setDeals] = useState<SalesDeal[]>([]);
+  const [forecast, setForecast] = useState<Forecast | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // New deal
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", value: 0, stage_id: 0 });
+  const [people, setPeople] = useState<Person[]>([]);
+  const [peopleSearch, setPeopleSearch] = useState("");
+  const [person, setPerson] = useState<Person | null>(null);
+  const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // A proposal from a card
+  const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
 
   const loadPipelines = useCallback(async () => {
     if (!ready) return;
     try {
       const r = await get<{ data: Pipeline[] }>("/api/v1/pipelines");
       setPipelines(r.data || []);
-      const def = r.data?.find(p => p.is_default) || r.data?.[0];
+      const def = r.data?.find((p) => p.is_default) || r.data?.[0];
       if (def && !pipelineId) setPipelineId(def.id);
-    } catch (err) { setError(err); }
+      if (!r.data?.length) setLoading(false);
+    } catch (err) { setError(err); setLoading(false); }
   }, [get, ready, pipelineId]);
 
-  const loadStages = useCallback(async () => {
-    if (!ready || !pipelineId) return;
-    try {
-      const r = await get<{ data: Stage[] }>(`/api/v1/pipelines/${pipelineId}/stages`);
-      setStages(r.data || []);
-      if (r.data?.[0]) setForm(f => ({ ...f, stage_id: r.data[0].id }));
-    } catch (err) { setError(err); }
-  }, [get, ready, pipelineId]);
-
-  const loadDeals = useCallback(async () => {
+  const loadBoard = useCallback(async () => {
     if (!ready || !pipelineId) return;
     setLoading(true); setError(null);
     try {
-      const r = await get<{ data: Deal[] }>(`/api/v1/deals?pipeline_id=${pipelineId}&limit=200`);
-      setDeals(r.data || []);
+      const [s, d] = await Promise.all([
+        get<{ data: SalesStage[] }>(`/api/v1/pipelines/${pipelineId}/stages`),
+        get<{ data: SalesDeal[] }>(`/api/v1/deals?pipeline_id=${pipelineId}&limit=200`),
+      ]);
+      setStages(s.data || []);
+      setDeals(d.data || []);
+      const first = openStages(s.data || [])[0];
+      if (first) setForm((f) => (f.stage_id ? f : { ...f, stage_id: first.id }));
+      get<{ data: Forecast }>(`/api/v1/deals/forecast?pipeline_id=${pipelineId}`).then((f) => setForecast(f.data)).catch(() => setForecast(null));
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready, pipelineId]);
 
-  useEffect(() => { loadPipelines(); }, [loadPipelines]);
-  useEffect(() => { loadStages(); }, [loadStages]);
-  useEffect(() => { loadDeals(); }, [loadDeals]);
+  useEffect(() => { void loadPipelines(); }, [loadPipelines]);
+  useEffect(() => { void loadBoard(); }, [loadBoard]);
+
+  // The people a deal can be about: the Lead Inbox and the contacts (searched).
+  const loadPeople = useCallback(async (q: string) => {
+    if (!ready) return;
+    const found: Person[] = [];
+    try {
+      const leads = await get<{ data: LeadRow[] }>("/api/v1/leads?limit=100");
+      for (const l of leads.data || []) {
+        if (l.contact_id) continue;
+        const name = nameOf(l);
+        if (!q || name.toLowerCase().includes(q.toLowerCase()) || String(l.email || "").toLowerCase().includes(q.toLowerCase())) found.push({ kind: "lead", id: l.id, name, email: l.email });
+      }
+    } catch { /* the Lead Inbox is not on this plan: contacts only */ }
+    try {
+      const c = await get<{ data: ContactRow[] }>(`/api/v1/contacts?limit=25${q ? `&search=${encodeURIComponent(q)}` : ""}`);
+      for (const x of c.data || []) found.push({ kind: "contact", id: x.id, name: nameOf(x), email: x.email });
+    } catch { /* none */ }
+    setPeople(found);
+    return found;
+  }, [get, ready]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const t = setTimeout(() => { void loadPeople(peopleSearch.trim()); }, peopleSearch ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [drawerOpen, peopleSearch, loadPeople]);
+
+  // "Make a deal" from the Lead Inbox: the drawer opens with that person chosen.
+  useEffect(() => {
+    if (!askedLead || !ready || !stages.length) return;
+    setDrawerOpen(true);
+    void loadPeople("").then((list) => {
+      const hit = (list || []).find((p) => p.kind === "lead" && p.id === askedLead);
+      setPerson(hit || { kind: "lead", id: askedLead, name: `Lead Inbox person #${askedLead}` });
+      if (hit) setForm((f) => ({ ...f, title: f.title || `Deal for ${hit.name}` }));
+    });
+  }, [askedLead, ready, stages.length, loadPeople]);
 
   async function moveDeal(dealId: number, stageId: number) {
-    try { await post(`/api/v1/deals/${dealId}/move`, { stage_id: stageId }); await loadDeals(); }
-    catch (err) { setError(err); }
+    try { await post(`/api/v1/deals/${dealId}/move`, { stage_id: stageId }); await loadBoard(); }
+    catch (err) { setNotice(errorWords(err)); }
+  }
+
+  async function closeDeal(d: SalesDeal, status: "won" | "lost") {
+    const target = stages.find((s) => (status === "won" ? s.is_won : s.is_lost));
+    try {
+      await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id });
+      await loadBoard();
+    } catch (err) { setNotice(errorWords(err)); }
   }
 
   async function createDeal() {
-    if (!form.title.trim() || !pipelineId || !form.stage_id) return;
+    setFormError(null);
+    if (!person) { setFormError(SALES_WORDS.pickPerson); return; }
+    if (!pipelineId || !form.stage_id) return;
     try {
-      await post("/api/v1/deals", { pipeline_id: pipelineId, stage_id: form.stage_id, title: form.title.trim(), value: form.value });
-      setDrawerOpen(false);
-      setForm({ title: "", value: 0, stage_id: stages[0]?.id || 0 });
-      await loadDeals();
-    } catch (err) { setError(err); }
-  }
-
-  async function markStatus(d: Deal, status: "won" | "lost") {
-    const target = stages.find(s => status === "won" ? s.is_won : s.is_lost);
-    try {
-      await put(`/api/v1/deals/${d.id}`, {
-        status, stage_id: target?.id || d.stage_id,
-        actual_close_date: new Date().toISOString().slice(0, 10),
+      await post("/api/v1/deals", {
+        pipeline_id: pipelineId, stage_id: form.stage_id,
+        ...(person.kind === "lead" ? { lead_id: person.id } : { contact_id: person.id }),
+        title: form.title.trim() || undefined, value: form.value || 0,
+        expected_close_date: form.expected_close_date || null,
+        win_chance: form.win_chance === "" ? null : Number(form.win_chance),
+        owner_user_id: form.owner_user_id.trim() || null,
       });
-      await loadDeals();
-    } catch (err) { setError(err); }
+      setDrawerOpen(false);
+      setPerson(null);
+      setForm({ title: "", value: 0, stage_id: openStages(stages)[0]?.id || 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
+      await loadBoard();
+    } catch (err) { setFormError(errorWords(err)); }
   }
 
-  const stageOpenDeals = (stageId: number) => deals.filter(d => d.stage_id === stageId && d.status === "open");
+  async function makeProposal(d: SalesDeal) {
+    setNotice(null);
+    try {
+      const r = await post<{ data: ProposalPerson }>(`/api/v1/deals/${d.id}/proposal-person`, {});
+      if (!r.data?.oliver_contact_id) { setNotice("This person has no record a proposal can go to yet."); return; }
+      if (r.data.moved_to_contacts) setNotice(SALES_WORDS.proposalMoved);
+      setProposalFor(r.data);
+    } catch (err) { setNotice(errorWords(err)); }
+  }
 
+  const columns = openStages(stages);
   const totals = useMemo(() => {
-    const open = deals.filter(d => d.status === "open");
-    const won = deals.filter(d => d.status === "won");
-    const lost = deals.filter(d => d.status === "lost");
+    const open = deals.filter((d) => d.status === "open");
+    const won = deals.filter((d) => d.status === "won");
+    const lost = deals.filter((d) => d.status === "lost");
     return {
       openCount: open.length,
       openValue: open.reduce((s, d) => s + Number(d.value || 0), 0),
@@ -100,26 +198,26 @@ export function SparkDealsPage() {
 
   return (
     <SparkPageShell
-      title="Deals"
-      subtitle="Drag deals through your pipeline"
+      title={SALES_WORDS.boardTitle}
+      subtitle={SALES_WORDS.boardSubtitle}
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!stages.length}>
-          <Plus className="h-3.5 w-3.5" /> New deal
+        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!columns.length} data-new-deal>
+          <Plus className="h-3.5 w-3.5" /> {SALES_WORDS.newDeal}
         </button>
       }
       stats={
         <SparkStatStrip stats={[
           { label: "Open deals", value: totals.openCount, icon: Briefcase },
-          { label: "Open value", value: `$${totals.openValue.toLocaleString()}`, icon: DollarSign, accent: "emerald" },
-          { label: "Won", value: totals.wonCount, icon: Trophy, accent: "emerald", delta: totals.wonValue > 0 ? `$${totals.wonValue.toLocaleString()}` : undefined, deltaPositive: true },
+          { label: "Open value", value: money(totals.openValue), icon: DollarSign, accent: "emerald" },
+          { label: "Expected", value: forecast ? money(forecast.total.weighted) : "—", icon: TrendingUp, accent: "emerald" },
+          { label: "Won", value: totals.wonCount, icon: Trophy, accent: "emerald", delta: totals.wonValue > 0 ? money(totals.wonValue) : undefined, deltaPositive: true },
           { label: "Lost", value: totals.lostCount, icon: XCircle, accent: "rose" },
         ]} />
       }
       filters={
         <div className="flex flex-wrap items-center gap-1.5">
-          {pipelines.map(p => (
-            <button key={p.id} onClick={() => setPipelineId(p.id)}
-              className={`spark-pill ${pipelineId === p.id ? "spark-pill-active" : ""}`}>
+          {pipelines.map((p) => (
+            <button key={p.id} onClick={() => setPipelineId(p.id)} className={`spark-pill ${pipelineId === p.id ? "spark-pill-active" : ""}`}>
               {p.name}
             </button>
           ))}
@@ -128,37 +226,74 @@ export function SparkDealsPage() {
       loading={loading}
       error={error}
     >
-      {stages.length === 0 ? (
+      {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
+
+      {forecast && (
+        <div className="spark-mini-card mb-3" data-forecast>
+          <div className="spark-mini-card-header">
+            <span className="spark-mini-card-title">Forecast</span>
+            <span className="text-xs text-slate-600">{forecastWords(forecast)}</span>
+          </div>
+          {forecast.by_rep ? (
+            <ul className="space-y-0.5" data-forecast-by-rep>
+              {forecast.by_rep.map((r) => (
+                <li key={r.owner || "none"} className="flex justify-between text-xs text-slate-600">
+                  <span>{r.owner || "No owner"}</span>
+                  <span>{r.deals} · {money(r.value)} open · {money(r.weighted)} expected</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            forecast.by_rep_note && <p className="text-xs text-slate-500">{forecast.by_rep_note}</p>
+          )}
+        </div>
+      )}
+
+      {!pipelines.length && !loading ? (
+        <div className="spark-mini-card py-8 text-center">
+          <div className="text-sm text-slate-500">You have no pipeline yet.</div>
+          <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Make your pipeline →</a>
+        </div>
+      ) : columns.length === 0 ? (
         <div className="spark-mini-card py-8 text-center">
           <div className="text-sm text-slate-500">This pipeline has no stages yet.</div>
-          <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Configure pipeline stages →</a>
+          <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Add its stages →</a>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-          {stages.filter(s => !s.is_won && !s.is_lost).map(stage => {
-            const open = stageOpenDeals(stage.id);
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3" data-sales-board>
+          {columns.map((stage) => {
+            const open = dealsIn(deals, stage.id);
             const totalVal = open.reduce((a, d) => a + Number(d.value || 0), 0);
             return (
-              <div key={stage.id} className="bg-white border border-slate-200 rounded-lg flex flex-col min-h-[300px]">
+              <div key={stage.id} className="bg-white border border-slate-200 rounded-lg flex flex-col min-h-[300px]" data-stage={stage.name}>
                 <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                   <span className="text-xs uppercase font-semibold text-slate-700 tracking-wide">{stage.name}</span>
-                  <span className="text-[10px] text-slate-500 font-mono">{open.length} · ${(totalVal / 1000).toFixed(0)}k</span>
+                  <span className="text-[10px] text-slate-500 font-mono">{open.length} · {money(totalVal)}</span>
                 </div>
                 <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                   {open.length === 0 && <div className="text-center text-xs text-slate-400 py-6">No deals</div>}
-                  {open.map(d => (
-                    <div key={d.id} className="bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition">
+                  {open.map((d) => (
+                    <div key={d.id} className="bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition" data-deal-card={d.id}>
                       <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
-                      <div className="text-xs text-emerald-700 font-semibold mt-0.5">${Number(d.value).toLocaleString()}</div>
+                      <div className="text-xs text-slate-600 truncate" data-deal-person>{personWords(d)}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                        <span className="font-semibold text-emerald-700">{money(d.value)}</span>
+                        <span className="text-slate-500">{closeWords(d.expected_close_date)}</span>
+                        <span className="text-slate-500" data-deal-win>{winChanceOf(d, stages)}% win chance</span>
+                      </div>
+                      {d.owner_user_id && <div className="text-[11px] text-slate-500 truncate">Owner: {d.owner_user_id}</div>}
                       <div className="flex gap-1 mt-2 flex-wrap">
-                        {stages.filter(s => !s.is_won && !s.is_lost && s.id !== d.stage_id).slice(0, 2).map(s => (
+                        {columns.filter((s) => s.id !== d.stage_id).slice(0, 2).map((s) => (
                           <button key={s.id} onClick={() => moveDeal(d.id, s.id)}
                             className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 px-1.5 py-0.5 rounded transition">
                             <ArrowRight className="h-2.5 w-2.5" /> {s.name}
                           </button>
                         ))}
-                        <button onClick={() => markStatus(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded">Won</button>
-                        <button onClick={() => markStatus(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
+                        <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded">Won</button>
+                        <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
+                        <button onClick={() => void makeProposal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-make-proposal>
+                          <FileText className="h-2.5 w-2.5" /> {proposalButtonLabel(d)}
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -172,30 +307,76 @@ export function SparkDealsPage() {
       <SparkDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Create deal"
-        subtitle="Track an opportunity through your pipeline"
+        title={SALES_WORDS.newDeal}
+        subtitle={SALES_WORDS.pickPersonHelp}
         footer={
           <>
             <button onClick={() => setDrawerOpen(false)} className="spark-btn spark-btn-secondary">Cancel</button>
-            <button onClick={createDeal} disabled={!form.title.trim()} className="spark-btn spark-btn-primary">Create deal</button>
+            <button onClick={() => void createDeal()} disabled={!person} className="spark-btn spark-btn-primary" data-create-deal>Make the deal</button>
           </>
         }
       >
         <div className="spark-field">
-          <label className="spark-field-label">Title</label>
-          <input className="spark-field-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Acme Inc. — annual contract" autoFocus />
+          <label className="spark-field-label">{SALES_WORDS.pickPerson}</label>
+          {person ? (
+            <div className="flex items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-sm" data-picked-person>
+              <span>{person.name}{person.kind === "lead" ? " (Lead Inbox)" : ""}</span>
+              <button className="text-xs text-slate-500 hover:underline" onClick={() => setPerson(null)}>Change</button>
+            </div>
+          ) : (
+            <>
+              <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search by name or email" autoFocus />
+              <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-slate-100">
+                {people.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-slate-500">{SALES_WORDS.noPeople}</div>
+                ) : people.map((p) => (
+                  <button key={`${p.kind}:${p.id}`} onClick={() => { setPerson(p); setForm((f) => ({ ...f, title: f.title || `Deal for ${p.name}` })); }}
+                    className="flex w-full justify-between px-3 py-1.5 text-left text-xs hover:bg-slate-50" data-person-option={`${p.kind}:${p.id}`}>
+                    <span>{p.name}</span>
+                    <span className="text-slate-400">{p.kind === "lead" ? "Lead Inbox" : "Contact"}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="spark-field">
+          <label className="spark-field-label">Deal</label>
+          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Roof replacement" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Value (USD)</label>
-          <input type="number" className="spark-field-input" value={form.value || ""} onChange={e => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" />
+          <input type="number" className="spark-field-input" value={form.value || ""} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" />
+        </div>
+        <div className="spark-field">
+          <label className="spark-field-label">Close date</label>
+          <input type="date" className="spark-field-input" value={form.expected_close_date} onChange={(e) => setForm({ ...form, expected_close_date: e.target.value })} />
+        </div>
+        <div className="spark-field">
+          <label className="spark-field-label">Win chance (%), empty = the stage's</label>
+          <input type="number" min={0} max={100} className="spark-field-input" value={form.win_chance} onChange={(e) => setForm({ ...form, win_chance: e.target.value })} placeholder="50" />
+        </div>
+        <div className="spark-field">
+          <label className="spark-field-label">Owner</label>
+          <input className="spark-field-input" value={form.owner_user_id} onChange={(e) => setForm({ ...form, owner_user_id: e.target.value })} placeholder="rep@yourbusiness.com" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Starting stage</label>
-          <select className="spark-field-select" value={form.stage_id || ""} onChange={e => setForm({ ...form, stage_id: Number(e.target.value) })}>
-            {stages.filter(s => !s.is_won && !s.is_lost).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          <select className="spark-field-select" value={form.stage_id || ""} onChange={(e) => setForm({ ...form, stage_id: Number(e.target.value) })}>
+            {columns.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
+        {formError && <p className="text-xs text-rose-700" role="alert" data-deal-error>{formError}</p>}
       </SparkDrawer>
+
+      {proposalFor && (
+        <ProposalBuilder
+          api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
+          deal={{ dealId: proposalFor.deal_id, contactId: String(proposalFor.oliver_contact_id), name: proposalFor.name, email: proposalFor.email, title: proposalFor.title }}
+          onClose={() => { setProposalFor(null); void loadBoard(); }}
+          onSaved={(msg) => { setProposalFor(null); setNotice(msg); void loadBoard(); }}
+        />
+      )}
     </SparkPageShell>
   );
 }

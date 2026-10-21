@@ -123,6 +123,13 @@ export interface ProposalBuilderProps {
    * `project_id` when it is opened.
    */
   projectId?: string | null;
+  /**
+   * SPARK Sales (21 Oct 2026): a proposal made from a deal card. The person
+   * comes with it (their OLIVER contact id, which is their SPARK contact), the
+   * deal's title starts the document's, and the deal is kept on the proposal
+   * (deal_id), so signing it marks the deal Won and the person a Customer.
+   */
+  deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -205,7 +212,7 @@ const saveRow: React.CSSProperties = {
   color: "#0B1C24", cursor: "pointer",
 };
 
-export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, onClose, onSaved }: ProposalBuilderProps) {
+export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onClose, onSaved }: ProposalBuilderProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -223,6 +230,14 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
   const [locations, setLocations] = useState<LocationRow[]>([]);
   const [pickedLocationIds, setPickedLocationIds] = useState<string[]>([]);
   const [title, setTitle] = useState("");
+  // A deal card's proposal: its person and its title, once.
+  useEffect(() => {
+    if (!deal || proposalId) return;
+    setContactId(deal.contactId);
+    setPickedContact({ contact_id: deal.contactId, first_name: deal.name, email: deal.email || undefined });
+    if (deal.title) setTitle((t) => t || deal.title || "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deal?.dealId]);
   const [validUntil, setValidUntil] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() + 30);
     return d.toISOString().slice(0, 10);
@@ -1077,8 +1092,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         await api.patch(`/proposals/${id}`, payload);
       } else {
         // Born on its project when opened from the project's Proposals tab.
+        const body = attachedProjectId ? { ...payload, project_id: attachedProjectId } : payload;
+        // A deal card's proposal keeps its deal (SPARK Sales): signing it marks the deal Won.
         const res = await api.post<{ proposal_id: string; proposal_number: string }>("/proposals",
-          attachedProjectId ? { ...payload, project_id: attachedProjectId } : payload);
+          deal ? { ...body, deal_id: deal.dealId } : body);
         id = (res as any).proposal_id; number = (res as any).proposal_number;
         setLiveId(id);
       }

@@ -594,6 +594,8 @@ const TIER_BADGE: Record<Tier, string> = {
 };
 
 function LeadInboxTab() {
+  // SPARK Sales (21 Oct 2026): "Make a deal" opens the Sales board's new deal for this person.
+  const navigateToDeal = useNavigate();
   const { get, post, download, ready } = useSparkApi();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [meta, setMeta] = useState<LeadListResponse["meta"] | null>(null);
@@ -1429,6 +1431,14 @@ function LeadInboxTab() {
                             data-row-move
                           >
                             {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked — payment pending" : "Move to contacts"}
+                          </button>
+                          <button
+                            onClick={() => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`)}
+                            title="Starts a deal for this person on your Sales pipeline (SPARK Sales). They stay in your Lead Inbox."
+                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
+                            data-row-deal
+                          >
+                            Make a deal
                           </button>
                           <button
                             onClick={() => void addToCallList([l])}

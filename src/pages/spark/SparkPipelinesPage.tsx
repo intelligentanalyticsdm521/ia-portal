@@ -5,6 +5,15 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { Plus, GitBranch, DollarSign, Trophy, XCircle } from "lucide-react";
 
+// SPARK Sales (21 Oct 2026): the number of pipelines follows the add-on (Essentials 1,
+// Growth up to 5, Authority unlimited); LUMEN refuses one past it in plain words.
+function apiSentence(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const m = /^[A-Z ]*API (\d{3}): ([\s\S]*)$/.exec(raw);
+  if (m) { try { const b = JSON.parse(m[2]); return b.message || b.error || raw; } catch { /* not JSON */ } }
+  return raw || "That did not work. Try again in a minute.";
+}
+
 interface Pipeline { id: number; name: string; description: string | null; is_default: boolean; is_archived: boolean; }
 interface Stage { id: number; pipeline_id: number; name: string; sort_order: number; win_probability: number; is_won: boolean; is_lost: boolean; color: string | null; }
 interface FunnelRow { stage_id: number; stage_name: string; sort_order: number; deal_count: number; total_value: number; }
@@ -23,6 +32,7 @@ export function SparkPipelinesPage() {
   const [stageDrawer, setStageDrawer] = useState(false);
   const [pipelineForm, setPipelineForm] = useState({ name: "", description: "" });
   const [stageForm, setStageForm] = useState({ name: "", win_probability: 50, is_won: false, is_lost: false });
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
 
   const loadPipelines = useCallback(async () => {
     if (!ready) return;
@@ -49,7 +59,13 @@ export function SparkPipelinesPage() {
 
   async function createPipeline() {
     if (!pipelineForm.name.trim()) return;
-    await post("/api/v1/pipelines", pipelineForm);
+    setPipelineError(null);
+    try {
+      await post("/api/v1/pipelines", pipelineForm);
+    } catch (err) {
+      setPipelineError(apiSentence(err));
+      return;
+    }
     setPipelineForm({ name: "", description: "" });
     setPipelineDrawer(false);
     await loadPipelines();
@@ -80,7 +96,7 @@ export function SparkPipelinesPage() {
   return (
     <SparkPageShell
       title="Pipelines"
-      subtitle="Multi-stage opportunity tracking"
+      subtitle="Your Sales pipelines and their stages (SPARK Sales)"
       actions={
         <button onClick={() => setPipelineDrawer(true)} className="spark-btn spark-btn-accent">
           <Plus className="h-3.5 w-3.5" /> New pipeline
@@ -191,6 +207,7 @@ export function SparkPipelinesPage() {
           <label className="spark-field-label">Description</label>
           <textarea className="spark-field-textarea" value={pipelineForm.description} onChange={e => setPipelineForm({ ...pipelineForm, description: e.target.value })} placeholder="Optional — used for internal context only" />
         </div>
+        {pipelineError && <p className="text-xs text-rose-700" role="alert" data-pipeline-error>{pipelineError}</p>}
       </SparkDrawer>
 
       {/* Add stage drawer */}
