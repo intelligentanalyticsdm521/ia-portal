@@ -1,4 +1,5 @@
-// askArgus.ts - ARGUS -> Ask ARGUS, the one chat for the whole business
+// askArgus.ts - ARGUS -> ARGUS AI (the menu page; until 21 Oct 2026 it was
+// called "Ask ARGUS", which is now the chat bubble: lib/askArgusBubble.ts), the one chat for the whole business
 // (scope SCOPE_PLATFORM_AGENTS_2026-10-15 sections 2.6 and 2.7; agents phase B).
 //
 //   Chats       listed on the left, a New chat from anywhere; a chat can be
@@ -52,14 +53,24 @@
 
 // -- where things are ---------------------------------------------------------------
 
-/** The catalog key and the page's address (ARGUS -> Ask ARGUS). */
+/** The catalog key and the page's address (ARGUS -> ARGUS AI). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
 import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
 import { dataIntentOf, HELP_NOTE, type DataIntent } from "./askArgusData";
 
-export const ASK_ARGUS_KEY = "argus_chat";
-export const ASK_ARGUS_ROUTE = "/app/services/argus_chat";
+/**
+ * ARGUS -> ARGUS AI, the menu page (Brandon, 21 Oct 2026: "ask argus is
+ * not a freaking nav menu ... it's the bottom right chat bubble"). The catalog
+ * key and the address are unchanged, so every old link lands on it.
+ * "Ask ARGUS" is the chat bubble (components/argus/ArgusChatbot.tsx,
+ * lib/askArgusBubble.ts): free help, no model.
+ */
+export const ARGUS_AI_KEY = "argus_chat";
+export const ARGUS_AI_ROUTE = "/app/services/argus_chat";
+/** The old names of the page's key and address (kept so nothing that still says them breaks). */
+export const ASK_ARGUS_KEY = ARGUS_AI_KEY;
+export const ASK_ARGUS_ROUTE = ARGUS_AI_ROUTE;
 /** LUMEN: the Research answer (agents phase B). */
 export const RESEARCH_PATH = "/api/v1/argus/research";
 /** LUMEN: a support ticket to the platform's team (the old floating chat's form). */
@@ -68,9 +79,14 @@ export const TICKETS_PATH = "/api/v1/argus/tickets";
 /** ARGUS's Research role (scope 2.1): it is this chat, never a card with a switch. */
 export const CHAT_ROLE_KEY = "argus.research";
 
+/** The chat bubble's name (bottom right, every page). */
 export const ASK_ARGUS_TITLE = "Ask ARGUS";
-export const ASK_ARGUS_INTRO =
-  "One chat for your whole business. Ask about your own numbers, posts, customers and reports, or the web. ARGUS picks the agent that does the work, and nothing is posted or sent until you say yes.";
+/** The menu page's name and its header. */
+export const ARGUS_AI_TITLE = "ARGUS AI";
+export const ARGUS_AI_INTRO =
+  "Your AI assistant. Uses your AI usage.";
+/** The one line in the page's header that points at the bubble. */
+export const ARGUS_AI_BUBBLE_LINE = "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.";
 
 // -- the shapes -------------------------------------------------------------------
 
@@ -173,6 +189,8 @@ export interface Chat {
   updated_at: string;
   /** "Save this chat as a project?" was answered here (yes or not now): it is never offered again for this chat. */
   project_offer?: "yes" | "no";
+  /** "bubble": an Ask ARGUS chat (the chat bubble). Kept in the same document; ARGUS AI does not list it. */
+  via?: "bubble";
 }
 
 export interface PinnedThing { kind: ContextKind | "link"; id: string; title: string; route: string | null }
@@ -269,10 +287,11 @@ export function chatTitleFrom(ctx: ChatContext | null, firstQuestion?: string | 
 
 // -- the store (pure reducers) -------------------------------------------------------------
 
-export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null }): AskArgusState {
+export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null; via?: "bubble" }): AskArgusState {
   const chat: Chat = {
     id: opts.id, title: chatTitleFrom(opts.context || null), project_id: opts.projectId ?? null,
     context: opts.context || null, messages: [], created_at: opts.now, updated_at: opts.now,
+    ...(opts.via ? { via: opts.via } : {}),
   };
   return { ...state, chats: [chat, ...state.chats] };
 }
@@ -371,9 +390,19 @@ export function unpinThing(state: AskArgusState, projectId: string, kind: Pinned
   };
 }
 
-/** The chats on the left: in a project, or loose (projectId null); newest first. */
+/** An Ask ARGUS chat (the chat bubble), not a Research chat. */
+export function isBubbleChat(c: Pick<Chat, "via"> | null | undefined): boolean {
+  return !!c && c.via === "bubble";
+}
+
+/** The chats on ARGUS AI's left: in a project, or loose (projectId null); newest first. The bubble's chats are not listed there. */
 export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] {
-  return state.chats.filter((c) => (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+  return state.chats.filter((c) => !isBubbleChat(c) && (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+}
+
+/** The bubble's chats, newest first. */
+export function bubbleChats(state: AskArgusState): Chat[] {
+  return state.chats.filter(isBubbleChat).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
 // -- "Save this chat as a project?" (scope 2.7: offered, never made on its own) ---------------

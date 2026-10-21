@@ -1,4 +1,4 @@
-// AskArgusDraft - two small pieces of ARGUS -> Ask ARGUS (agents phase C
+// AskArgusDraft - two small pieces of ARGUS -> ARGUS AI (agents phase C
 // round 2), kept apart from the page so a test can draw them.
 //
 //   DraftAnswer   a work answer (D-CHAT-NO-WORK): the role's draft in the

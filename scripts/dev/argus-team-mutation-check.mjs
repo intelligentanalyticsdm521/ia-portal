@@ -35,6 +35,7 @@ const ROUND6 = "test/agents-phaseB-fixround6-portal.test.mjs";
 const PHASEC = "test/agents-phaseC-portal.test.mjs";
 const PHASEC2 = "test/agents-phaseC2-portal.test.mjs";
 const PHASEC2FIX = "test/agents-phaseC2-fix-portal.test.mjs";
+const BUBBLE = "test/ask-argus-bubble.test.mjs";
 
 const MUTATIONS = [
   { id: "M19", what: "an always-asks job gets the mode control", file: "src/lib/team.ts",
@@ -337,13 +338,13 @@ const MUTATIONS = [
   { id: "P17", what: "the chat page posts an action without the yes guard", file: "src/pages/argus/AskArgusPage.tsx",
     find: "    if (!call) return;\n", to: "", test: PHASEB },
   { id: "P18", what: "an entry point puts the inquiry's words in the address", file: "src/components/argus/AskArgusButton.tsx",
-    find: "navigate(ASK_ARGUS_ROUTE, { state: { [CONTEXT_STATE_KEY]: ctx } })", to: "navigate(`${ASK_ARGUS_ROUTE}?about=${ctx.kind}&text=${encodeURIComponent(ctx.text || \"\")}`)", test: PHASEB },
+    find: "navigate(ARGUS_AI_ROUTE, { state: { [CONTEXT_STATE_KEY]: ctx } })", to: "navigate(`${ARGUS_AI_ROUTE}?about=${ctx.kind}&text=${encodeURIComponent(ctx.text || \"\")}`)", test: PHASEB },
   { id: "P19", what: "an agent's Needs you and History list every flow", file: "src/pages/argus/ArgusAgentPage.tsx",
     find: "const onlyMine = useCallback((tags: string[]) => isAgentFlow(tags, agent), [agent]);", to: "const onlyMine = useCallback((_tags: string[]) => true, [agent]);", test: PHASEB },
   { id: "P20", what: "the engine's lists ignore the agent filter", file: "src/components/flows/FlowsActivity.tsx",
     find: "(await flows.list(null)).filter((f) => !only || only(f.tags))", to: "(await flows.list(null))", test: PHASEB },
-  { id: "P21", what: "the floating button stays on top of a builder", file: "src/components/argus/ArgusChatbot.tsx",
-    find: "  if (builderOpen || onChatPage) return null;", to: "  if (onChatPage) return null;", test: PHASEB },
+  { id: "P21", what: "the chat bubble stays on top of a builder", file: "src/components/argus/ArgusChatbot.tsx",
+    find: "  if (builderOpen) return null;", to: "  if (false) return null;", test: PHASEB },
   // Agents phase B fix round 3: the lock on a door role's card.
   { id: "P22", what: "a door role's card has no What I changed (no lock)", file: "src/lib/roleCard.ts",
     find: '  return control === "switch" || control === "door";', to: '  return control === "switch";', test: PHASEB },
@@ -435,6 +436,19 @@ const MUTATIONS = [
     find: "  const declinedTo = a.state === \"declined\" ? waitsAt : null;", to: "  const declinedTo = null;", test: PHASEC2FIX },
   { id: "R17", what: "a project named from a chat's title is cut mid-word", file: "src/lib/askArgus.ts",
     find: "cutAtWord(t.replace(/…$/, \"\").trim(), 60)", to: "t.replace(/…$/, \"\").trim().slice(0, 60)", test: PHASEC2FIX },
+  // 21 Oct 2026: Ask ARGUS is the chat bubble, and it never reaches a model (the no-model guard).
+  { id: "AB1", what: "the bubble passes a Research route through (freeOnly lets it out)", file: "src/lib/askArgusBubble.ts",
+    find: "  if (route.kind === \"data\" || route.kind === \"ticket\") return route;", to: "  if (route.kind !== \"answer\") return route as BubbleRoute;", test: BUBBLE },
+  { id: "AB2", what: "the bubble's routing skips the guard (routeLocally straight through)", file: "src/lib/askArgusBubble.ts",
+    find: "  return freeOnly(routeLocally(t, false, deps), t, deps);", to: "  return routeLocally(t, false, deps) as BubbleRoute;", test: BUBBLE },
+  { id: "AB3", what: "Research becomes one of the bubble's kinds", file: "src/lib/askArgusBubble.ts",
+    find: "Object.freeze([\"answer\", \"data\", \"ticket\"])", to: "Object.freeze([\"answer\", \"data\", \"ticket\", \"research\"])", test: BUBBLE },
+  { id: "AB4", what: "the panel acts on a route without assertFree", file: "src/components/argus/AskArgusPanel.tsx",
+    find: "    assertFree(route);\n", to: "", test: BUBBLE },
+  { id: "AB5", what: "the bubble forgets the page it is on (\"how does this work\")", file: "src/lib/askArgusBubble.ts",
+    find: "  if (asksAboutThisPage(t)) return", to: "  if (false && asksAboutThisPage(t)) return", test: BUBBLE },
+  { id: "AB6", what: "ARGUS AI lists the bubble's chats", file: "src/lib/askArgus.ts",
+    find: "!isBubbleChat(c) && (c.project_id ?? null) === projectId", to: "(c.project_id ?? null) === projectId", test: BUBBLE },
 ];
 
 function runTest(file) {
@@ -445,7 +459,7 @@ function runTest(file) {
 }
 
 console.log("ARGUS → Agents — Portal mutation check");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX, BUBBLE]) {
   const { failed } = runTest(f);
   console.log(`  baseline ${failed === 0 ? "GREEN" : "RED  "} ${f}`);
   if (failed !== 0) { console.error("A guard test is red before any mutation; fix that first."); process.exit(2); }
@@ -482,7 +496,7 @@ for (const m of MUTATIONS) {
 }
 
 console.log("\nre-running the guard files to prove the restore:");
-for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX]) {
+for (const f of [LIB, UI, SURFACES, USAGE, BRIEF, HOLDS, PHASEB, MINORS, ROUND5, ROUND6, PHASEC, PHASEC2, PHASEC2FIX, BUBBLE]) {
   const { failed } = runTest(f);
   console.log(`  ${failed === 0 ? "PASS" : "FAIL"}  ${f}`);
   if (failed !== 0) process.exit(2);

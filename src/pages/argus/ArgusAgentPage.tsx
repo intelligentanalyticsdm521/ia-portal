@@ -76,7 +76,7 @@ import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords, roleRunNote } from "../../lib/roleCard";
-import { ASK_ARGUS_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
+import { ARGUS_AI_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
 // The one builder, for a role's steps (loaded when a card opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -614,8 +614,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
                   <div key={c.key} className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-role-card={c.key}>
                     <span className="text-[15px] font-bold text-slate-900">{c.name}</span>
                     <p className="mt-0.5 text-xs text-slate-600">{c.line}</p>
-                    <Link to={ASK_ARGUS_ROUTE} className="mt-2 inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50" data-open-chat>
-                      <MessageSquare className="h-3 w-3" />Ask ARGUS
+                    <Link to={ARGUS_AI_ROUTE} className="mt-2 inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50" data-open-chat>
+                      <MessageSquare className="h-3 w-3" />Open ARGUS AI
                     </Link>
                   </div>
                 );

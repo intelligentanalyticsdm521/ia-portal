@@ -1,6 +1,6 @@
 // TicketForm - "I'm stuck": a support ticket to the platform's team, inside
-// Ask ARGUS (moved from the deleted floating chat panel, ArgusChatbot, when the
-// one chat replaced it; agents phase B).
+// Ask ARGUS (the chat bubble's panel, AskArgusPanel) and ARGUS AI (agents
+// phase B; the bubble's panel came back on 21 Oct 2026).
 //
 // POST /api/v1/argus/tickets on LUMEN through the SPARK client (it carries the
 // sign-in and the business). The ticket names the business and the person so

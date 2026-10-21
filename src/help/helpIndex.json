@@ -3575,7 +3575,8 @@
     "where are my campaigns",
     "schedule an email",
     "how do I A/B test a subject line",
-    "how do I send a newsletter email"
+    "how do I send a newsletter email",
+    "I need to set up an email campaign"
    ],
    "steps": [
     "Open CRM & Marketing > Outreach > Campaigns and press New campaign.",
@@ -6433,24 +6434,28 @@
   {
    "id": "argus_chat",
    "kind": "page",
-   "name": "Ask ARGUS",
+   "name": "ARGUS AI",
    "product": "argus",
    "area": "Agents & Automations",
-   "section": "Ask ARGUS",
+   "section": "ARGUS AI",
    "path": [
     "Agents & Automations",
-    "Ask ARGUS",
-    "Ask ARGUS"
+    "ARGUS AI",
+    "ARGUS AI"
    ],
    "route": "/app/services/argus_chat",
-   "answer": "This chat: ask where something is or how it works, ask about your own numbers, or ask an agent to draft a post, a campaign or a reply. Nothing is posted or sent until you say yes.",
+   "answer": "Your AI assistant. Uses your AI usage. Ask about your own numbers, posts, customers and reports, or the web, and get answers with sources, or ask an agent to draft a post, a campaign or a reply. It uses your AI and agent usage. For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.",
    "asks": [
-    "what can ask argus do",
-    "where is the chat",
-    "ask a question about my business"
+    "where is argus ai",
+    "write a post with ai",
+    "research a question with sources",
+    "ask a question about my business",
+    "have an agent write a post"
    ],
    "synonyms": [
-    "chat",
+    "ai assistant",
+    "research",
+    "ai chat",
     "assistant"
    ],
    "feature": {
@@ -6688,7 +6693,7 @@
     "ARGUS"
    ],
    "route": "/app/services/argus_agent_argus",
-   "answer": "Research: answers from your own data and the web, with sources. It is this chat.",
+   "answer": "Research: answers from your own data and the web, with sources. It is ARGUS AI, in the menu.",
    "asks": [
     "research agent",
     "where is argus",

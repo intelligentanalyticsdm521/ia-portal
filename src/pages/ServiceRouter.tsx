@@ -3,7 +3,7 @@ import { ForgeLinePage } from './forge/ForgeLinePage';
 import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { AGENTS_OVERVIEW_KEY, OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
-import { ASK_ARGUS_KEY } from '../lib/askArgus';
+import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
@@ -923,8 +923,8 @@ function ServiceRouterInner() {
       </PageErrorBoundary>
     );
   }
-  // ARGUS → Ask ARGUS: the one chat (agents phase B). The floating button opens it too.
-  if (service.key === ASK_ARGUS_KEY) {
+  // ARGUS → ARGUS AI: the AI assistant (agents phase B; renamed 21 Oct 2026, the key is unchanged so old links land here).
+  if (service.key === ARGUS_AI_KEY) {
     return (
       <PageErrorBoundary scope={`argus/${service.key}`}>
         <Suspense fallback={<RouteLoading />}><AskArgusPage /></Suspense>

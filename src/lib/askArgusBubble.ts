@@ -1,0 +1,162 @@
+// askArgusBubble.ts - Ask ARGUS, the chat bubble at the bottom right of every
+// page (Brandon, 21 Oct 2026: "ask argus is not a freaking nav menu it's
+// literally on your screen, it's the bottom right chat bubble").
+//
+//   What it answers   where things are and how they work (the help index), and
+//                     the business's own setup from its own data (the Call
+//                     list, a workflow in plain steps, leads left, campaigns,
+//                     approvals, the plan): lib/helpAnswer.ts and
+//                     lib/askArgusData.ts, the same answerer ARGUS AI
+//                     uses for its free step.
+//   This page         it knows the page it is open on, so "how does this work"
+//                     means this page (pageEntryFor + THIS_PAGE).
+//   Never a model     routeBubble can only return answer, data or ticket: a
+//                     question that would go to Research on the menu page is
+//                     answered from the help index here, or pointed at ARGUS
+//                     Research. Nothing in this file or the bubble's panel can
+//                     reach the Research address (test/ask-argus-bubble.test.mjs,
+//                     with its mutation check).
+//
+// PURE: no React, no fetch, no import.meta.
+
+import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
+import { answerHelp, asksHowItWorks, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
+import { HELP_NOTE, type DataIntent } from "./askArgusData";
+
+export const BUBBLE_TITLE = "Ask ARGUS";
+export const BUBBLE_INTRO = "Ask where something is or how it works, or about your own setup: your call list, workflows, leads and plan. It's free: no AI usage.";
+export const BUBBLE_PLACEHOLDER = "Ask where something is, or how it works";
+
+/** A question about Ask ARGUS or the bubble itself. */
+const ABOUT = /\b(ask argus|chat bubble|this chat|argus ai)\b/i;
+export const ABOUT_WORDS =
+  `Ask ARGUS is this chat bubble, on every page. It answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or an agent writing a post, a campaign or a reply), use ${ARGUS_AI_TITLE}, your AI assistant (Agents & Automations > ${ARGUS_AI_TITLE}), or the AI inside the builder that does the job. Those use your AI usage.`;
+
+/** No free answer: said plainly, with ARGUS AI, the walkthroughs and the team. */
+export const NOT_HERE_WORDS =
+  `I answer where things are and how they work, from the platform's help and your own setup, for free. I couldn't find a page that matches that. Try asking with the page's name, take a walkthrough, or ask the team. For AI work, like research or writing, use ${ARGUS_AI_TITLE}, your AI assistant.`;
+
+/** The line under a page answer that has a tour (Brandon: "That's in ... Need a tutorial? Click here."). */
+export const TUTORIAL_WORDS = "Need a tutorial? Press Show me.";
+
+/**
+ * A request for AI work ("write me a proposal", "draft a blog"): Ask ARGUS
+ * never writes (it never uses AI). It says where the builder that writes it
+ * is, and offers ARGUS AI; both use the business's AI usage.
+ */
+export const AI_WORK = /^(please,? )?((can|could|would|will) you |i (need|want) (you )?to |i'?d like (you )?to |help me )?(write|draft|compose|generate|rewrite|summarize|summarise|research|come up with|brainstorm)\b/i;
+/** The builder whose AI does each kind of writing (help index ids); the first match wins. */
+export const AI_BUILDERS: ReadonlyArray<{ words: RegExp; entry: string; what: string }> = Object.freeze([
+  { words: /\b(proposal|quote|estimate|bid)s?\b/i, entry: "oliver_proposals", what: "The proposal builder writes it with you" },
+  { words: /\b(blog|article)s?\b/i, entry: "arion_website_posts", what: "The blog post editor writes it with you" },
+  { words: /\b(web ?page|landing page|website|page)s?\b/i, entry: "arion_website_pages", what: "The website builder writes it with you" },
+  { words: /\b(social|facebook|instagram|linkedin|post|caption)s?\b/i, entry: "my_brand_social_content", what: "Social posts are written in My Brand" },
+  { words: /\b(email|e-mail|campaign|newsletter|subject line)s?\b/i, entry: "spark_ai_writer", what: "The email writer writes it with you" },
+]);
+
+export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {
+  const p = prepareIndex(index);
+  const b = AI_BUILDERS.find((x) => x.words.test(text));
+  const e = b ? p.byId.get(b.entry) : null;
+  const card = e ? toCard(e, features ?? null, p.byId) : null;
+  const where = card && b ? ` ${b.what}: ${card.path}.` : "";
+  return {
+    text: `That's AI work, and Ask ARGUS doesn't use AI, so it stays free.${where} Or ask ${ARGUS_AI_TITLE}, your AI assistant. Both use your AI usage.`,
+    ...(card ? { pages: [card] } : {}),
+    cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE },
+    note: HELP_NOTE,
+  };
+}
+
+/** "How does this work", "what is this page", "explain this": about the page the bubble is open on. */
+export const THIS_PAGE = /\b(this|current) (page|screen|view)\b|^(so,? )?(how does (this|it) work|how do i use (this|it)|what (is|does) this( do)?|what am i looking at|explain (this|it)|what can i do here|help( me)?( here)?)\s*[?.!]*$/i;
+
+export function asksAboutThisPage(text: string): boolean {
+  return THIS_PAGE.test(text.trim());
+}
+
+const routeOf = (r: string | null) => (r || "").split(/[?#]/)[0].replace(/\/+$/, "");
+
+/**
+ * The help entry for the page on screen: a page (or a setting) whose address is
+ * this one; else the longest address this one starts with. null: the index has
+ * no write-up for this screen.
+ */
+export function pageEntryFor(pathname: string, index: HelpIndex): HelpEntry | null {
+  const here = routeOf(pathname);
+  if (!here) return null;
+  const rank = (e: HelpEntry) => (e.kind === "page" ? 0 : e.kind === "setting" ? 1 : 2);
+  const pages = index.entries.filter((e) => (e.kind === "page" || e.kind === "setting") && e.route);
+  const exact = pages.filter((e) => routeOf(e.route) === here).sort((a, b) => rank(a) - rank(b) || (a.parent ? 1 : 0) - (b.parent ? 1 : 0));
+  if (exact.length) return exact[0];
+  const under = pages.filter((e) => routeOf(e.route).length > 1 && here.startsWith(`${routeOf(e.route)}/`))
+    .sort((a, b) => routeOf(b.route).length - routeOf(a.route).length || rank(a) - rank(b));
+  return under[0] || null;
+}
+
+/** The answer to "how does this work" on a page: what it is, where it is, its steps, Open and Show me. */
+export function thisPageMessage(entry: HelpEntry | null, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {
+  if (!entry) {
+    return { text: "I don't have a write-up for this screen yet. Take a walkthrough, or ask the team and we'll answer.", walkthroughs: true, ticket: true, note: HELP_NOTE };
+  }
+  const card = toCard(entry, features ?? null, prepareIndex(index).byId);
+  return { text: `You're on ${card.name}.\n\n${helpWords({ kind: "one", cards: [card] }, true)}`, pages: [card], note: HELP_NOTE };
+}
+
+/** The quick starts on an empty bubble chat. */
+export function bubbleStarts(entry: HelpEntry | null): ReadonlyArray<{ label: string; text: string }> {
+  return [
+    ...(entry ? [{ label: `How does ${entry.name} work?`, text: "How does this page work?" }] : []),
+    { label: "What is Ask ARGUS?", text: "What can Ask ARGUS answer?" },
+    { label: "Take a tour", text: "Take a tour of the platform" },
+    { label: "I'm stuck", text: "I'm stuck" },
+  ];
+}
+
+/** What the bubble does with a question. There is no Research here: every kind is free. */
+export type BubbleRoute =
+  | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from"> }
+  | { kind: "data"; intent: DataIntent; flowName?: string }
+  | { kind: "ticket" };
+
+/** The only kinds the bubble may act on. */
+export const BUBBLE_KINDS: ReadonlyArray<BubbleRoute["kind"]> = Object.freeze(["answer", "data", "ticket"]);
+
+export interface BubbleDeps extends LocalDeps {
+  help: NonNullable<LocalDeps["help"]>;
+}
+
+/** Every answer is marked free; a one-page answer with a tour offers it ("Need a tutorial?"). */
+const withNote = (m: Omit<ChatMessage, "id" | "at" | "from">): Omit<ChatMessage, "id" | "at" | "from"> => {
+  const tutorial = m.pages?.length === 1 && m.pages[0].stepId && !m.text.includes(TUTORIAL_WORDS) ? `${m.text}\n${TUTORIAL_WORDS}` : m.text;
+  return { ...m, text: tutorial, note: m.note || HELP_NOTE };
+};
+
+/**
+ * THE NO-MODEL GUARD for the bubble. Whatever routeLocally says, the bubble
+ * answers here: a Research question (or a yes / no with nothing waiting) is
+ * answered from the help index when a page fits, else pointed at ARGUS
+ * Research. Nothing is ever sent on.
+ */
+export function freeOnly(route: ReturnType<typeof routeLocally>, text: string, deps: BubbleDeps): BubbleRoute {
+  if (route.kind === "answer") return { kind: "answer", message: withNote(route.message) };
+  if (route.kind === "data" || route.kind === "ticket") return route;
+  const found = answerHelp(text, deps.help.index, deps.help.features ?? null);
+  if (found.kind !== "none") return { kind: "answer", message: withNote({ text: helpWords(found, asksHowItWorks(text)), pages: found.cards, note: HELP_NOTE }) };
+  return { kind: "answer", message: { text: NOT_HERE_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, walkthroughs: true, ticket: true, note: HELP_NOTE } };
+}
+
+/** The bubble's routing: this page first, then what Ask ARGUS is, then the shared free step, kept free by freeOnly. */
+export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
+  const t = text.trim();
+  if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO, note: HELP_NOTE } };
+  if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
+  if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features) };
+  if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE }, note: HELP_NOTE } };
+  return freeOnly(routeLocally(t, false, deps), t, deps);
+}
+
+/** The panel acts only on a free route; anything else is a bug, and it says so instead of calling anything. */
+export function assertFree(route: { kind: string }): asserts route is BubbleRoute {
+  if (!BUBBLE_KINDS.includes(route.kind as BubbleRoute["kind"])) throw new Error(`Ask ARGUS only answers for free; "${route.kind}" is not one of its answers.`);
+}

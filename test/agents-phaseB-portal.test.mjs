@@ -25,7 +25,7 @@ import {
   lockedVarsOf, roleFlowId, roleFlowSource, isAgentFlow, noFlowWords, settingList, showsRoleChanges,
 } from "../src/lib/roleCard.ts";
 import {
-  ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
+  ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, ARGUS_AI_KEY, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, ARGUS_AI_INTRO, ARGUS_AI_BUBBLE_LINE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
   routeLocally, actionCall, normalizeAnswer, researchFailure, researchBody, actionDoneWords,
   newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
   readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, creditsWords, EMPTY_STATE,
@@ -321,6 +321,7 @@ const agentPage = read("src/pages/argus/ArgusAgentPage.tsx");
 const activity = read("src/components/flows/FlowsActivity.tsx");
 const chatPage = read("src/pages/argus/AskArgusPage.tsx");
 const launcher = read("src/components/argus/ArgusChatbot.tsx");
+const panel = read("src/components/argus/AskArgusPanel.tsx");
 const door = read("src/components/argus/AskArgusButton.tsx");
 
 test("the card: Ask me first | Automatic, Automatic blocked with 'Needs the Business plan' when the plan says no", () => {
@@ -358,12 +359,20 @@ test("Needs you and History on an agent's page read the engine, this agent's flo
 
 /* ── SOURCE-PINNED: Ask ARGUS ───────────────────────────────────────────── */
 
-test("Ask ARGUS is a page under ARGUS: menu row, catalog row, route, help copy, open when ARGUS is off", () => {
-  assert.equal(ASK_ARGUS_KEY, "argus_chat");
-  assert.equal(ASK_ARGUS_ROUTE, "/app/services/argus_chat");
-  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat",\s+label: "Ask ARGUS",\s+route: "\/app\/services\/argus_chat" \}/);
-  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'Ask ARGUS', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
-  assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ASK_ARGUS_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
+test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): menu row, catalog row, same key and route, help copy", () => {
+  assert.equal(ARGUS_AI_KEY, "argus_chat", "the catalog key is unchanged");
+  assert.equal(ARGUS_AI_ROUTE, "/app/services/argus_chat", "so every old link lands on it");
+  assert.equal(ASK_ARGUS_KEY, ARGUS_AI_KEY, "the old names point at the same page");
+  assert.equal(ASK_ARGUS_ROUTE, ARGUS_AI_ROUTE);
+  assert.equal(ARGUS_AI_TITLE, "ARGUS AI");
+  assert.equal(ARGUS_AI_INTRO, "Your AI assistant. Uses your AI usage.");
+  assert.equal(ARGUS_AI_BUBBLE_LINE, "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.");
+  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat",\s+label: "ARGUS AI",\s+route: "\/app\/services\/argus_chat" \}/);
+  assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask ARGUS"/, "Ask ARGUS is the bubble, never a menu row");
+  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'ARGUS AI', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
+  assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ARGUS_AI_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
+  assert.match(chatPage, /<h1 className="text-xl font-bold text-slate-900">\{ARGUS_AI_TITLE\}<\/h1>/);
+  assert.match(chatPage, /data-research-bubble-line>\{ARGUS_AI_BUBBLE_LINE\}<\/p>/, "the header points at the bubble");
   assert.match(read("src/journeys/content/argusPages.ts"), /argus_chat: \{/);
   assert.match(read("src/lib/productAccess.ts"), /'argus_chat', 'argus_agents',/);
   const fixture = JSON.parse(read("test/fixtures/feature-keys.json"));
@@ -384,7 +393,7 @@ test("the page routes cheapest first, and a yes is the only way an action is sen
 });
 
 test("an entry point carries its thing in the router's state, never in the address", () => {
-  assert.match(door, /navigate\(ASK_ARGUS_ROUTE, \{ state: \{ \[CONTEXT_STATE_KEY\]: ctx \} \}\)/);
+  assert.match(door, /navigate\(ARGUS_AI_ROUTE, \{ state: \{ \[CONTEXT_STATE_KEY\]: ctx \} \}\)/);
   assert.doesNotMatch(stripComments(door), /\?(about|context|text|id)=/);
   assert.match(door, /return useInRouterContext\(\) \? <Door \{\.\.\.props\} \/> : null;/, "a report drawn outside the app has no button");
   assert.match(door, /data-app-chrome/, "a printed page never carries it");
@@ -394,23 +403,30 @@ test("an entry point carries its thing in the router's state, never in the addre
   assert.match(read("src/arion/pages/website/WebsiteInquiries.tsx"), /<AskArgusButton context=\{\{ kind: 'inquiry', id: r\.id,/);
 });
 
-test("ARGUS's Research role is the chat: its card opens Ask ARGUS, the Overview says so", () => {
-  assert.match(agentPage, /if \(c\.soon && c\.key === CHAT_ROLE_KEY\) \{[\s\S]*?<Link to=\{ASK_ARGUS_ROUTE\}/);
-  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in Ask ARGUS"/);
+test("ARGUS's Research role is ARGUS AI: its card opens it, the Overview says so", () => {
+  assert.match(agentPage, /if \(c\.soon && c\.key === CHAT_ROLE_KEY\) \{[\s\S]*?<Link to=\{ARGUS_AI_ROUTE\}[\s\S]*?Open ARGUS AI/);
+  assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in ARGUS AI"/);
 });
 
-test("the floating button opens the chat; its old panel is gone", () => {
-  assert.match(launcher, /onClick=\{\(\) => navigate\(ASK_ARGUS_ROUTE\)\}/);
-  assert.match(launcher, /if \(builderOpen \|\| onChatPage\) return null;/);
+test("the bubble IS Ask ARGUS: it opens its panel in place (never a navigate), lazy-loaded, out of a builder's way", () => {
   const code = stripComments(launcher);
-  for (const gone of ["matchIntent", "InlineTicketForm", "mailto:", "setMessages", "GuidedTour"]) {
-    assert.equal(code.includes(gone), false, `${gone} left the floating button`);
+  assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); setOpen\(true\); \}\}/);
+  assert.match(code, /const AskArgusPanel = lazy\(\(\) => import\("\.\/AskArgusPanel"\)\);/);
+  assert.match(code, /<AskArgusPanel open=\{open\} onClose=\{\(\) => setOpen\(false\)\} \/>/);
+  assert.match(code, /if \(builderOpen\) return null;/);
+  for (const gone of ["navigate(", "useNavigate", "ARGUS_AI_ROUTE", "ASK_ARGUS_ROUTE", "mailto:"]) {
+    assert.equal(code.includes(gone), false, `${gone} is not in the bubble: it opens in place`);
   }
+  const p = stripComments(panel);
+  assert.match(p, /data-app-chrome/, "a printed statement never carries the panel");
+  assert.match(p, /const route = routeBubble\(text, pathname, free\.localDeps\);\s*assertFree\(route\);/);
+  assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble" \}\)/, "its chats are kept as bubble chats");
+  assert.match(p, /void firstLoad\(chatStore, cache\)\.then/, "per person, on the server, like Research's chats");
   assert.equal(stripComments(read("src/components/argus/TicketForm.tsx")).includes("mailto:"), false, "no hardcoded address to fall back to");
 });
 
 test("plain words: no 'tenant' on these screens, and no color outside productTheme", () => {
-  for (const rel of ["src/pages/argus/AskArgusPage.tsx", "src/components/argus/AskArgusButton.tsx", "src/components/argus/TicketForm.tsx", "src/components/argus/team/RoleChanges.tsx", "src/components/argus/ArgusChatbot.tsx", "src/lib/askArgus.ts", "src/lib/roleCard.ts"]) {
+  for (const rel of ["src/pages/argus/AskArgusPage.tsx", "src/components/argus/AskArgusButton.tsx", "src/components/argus/TicketForm.tsx", "src/components/argus/team/RoleChanges.tsx", "src/components/argus/ArgusChatbot.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/HelpAnswerParts.tsx", "src/lib/askArgusBubble.ts", "src/lib/askArgus.ts", "src/lib/roleCard.ts"]) {
     const src = read(rel);
     for (const w of screenWords(src)) assert.doesNotMatch(w, /\btenant\b/i, `${rel}: "${w}"`);
     assert.doesNotMatch(stripComments(src), /#[0-9A-Fa-f]{6}\b/, `${rel} names a color itself`);

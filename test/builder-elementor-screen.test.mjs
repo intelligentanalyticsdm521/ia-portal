@@ -519,8 +519,8 @@ describe("SCREEN LAW 7 — the top bar is the reference editor's", () => {
     assert.match(frame, /askArgus\?: ReactNode;/);
     assert.ok(!code(readSrc("builder/Inspector.tsx")).includes("askArgus"),
       "the settings panel has an Ask ARGUS button again");
-    // Agents phase B: the floating button only opens Ask ARGUS now; it still steps aside for a builder.
-    assert.match(code(readSrc("components/argus/ArgusChatbot.tsx")), /if \(builderOpen \|\| onChatPage\) return null;/);
+    // 21 Oct 2026: the bubble is Ask ARGUS again (its panel opens in place); it still steps aside for a builder, panel and all.
+    assert.match(code(readSrc("components/argus/ArgusChatbot.tsx")), /if \(builderOpen\) return null;/);
   });
 
   test("the save actions are ONE chevron beside the verb", () => {

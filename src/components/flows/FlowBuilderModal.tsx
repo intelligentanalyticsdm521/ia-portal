@@ -99,6 +99,7 @@ import {
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
+import { openBuilder } from "../../builder/builderOpen";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -245,6 +246,11 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const [lookupError, setLookupError] = useState<string | null>(null);
 
   const index = useMemo(() => catalogIndex(catalog), [catalog]);
+
+  // The workflow builder owns the screen while it is open: Ask ARGUS (the chat
+  // bubble and its panel) steps aside, as it does for the other builders (D-172;
+  // found 21 Oct 2026 when the bubble's Open landed on a workflow and stayed over it).
+  useEffect(() => (open ? openBuilder() : undefined), [open]);
 
   // A website chat workflow: the playbook as a flow, with its own step list.
   useEffect(() => {

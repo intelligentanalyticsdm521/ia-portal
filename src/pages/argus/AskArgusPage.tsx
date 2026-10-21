@@ -1,4 +1,6 @@
-// AskArgusPage - ARGUS -> Ask ARGUS (catalog key argus_chat): the one chat for
+// AskArgusPage - ARGUS -> ARGUS AI (catalog key argus_chat; it was called
+// "Ask ARGUS" until 21 Oct 2026, which is now the chat bubble,
+// components/argus/ArgusChatbot.tsx): the AI assistant for
 // the whole business (scope SCOPE_PLATFORM_AGENTS_2026-10-15 sections 2.6 and
 // 2.7; agents phase B). Every rule and every sentence is in lib/askArgus.ts.
 //
@@ -18,9 +20,10 @@
 // waiting "Post it?"), else POST /api/v1/argus/research on LUMEN, which picks
 // the agent and role, meters every stage, and answers with sources.
 //
-// It replaced the floating chat panel (components/argus/ArgusChatbot.tsx is
-// now only the button that opens this page) and its rule-based answers moved
-// here as step 1. Chats and projects live on the server, per business
+// Its free step is shared with Ask ARGUS, the chat bubble (hooks/useFreeAnswers.ts,
+// components/argus/HelpAnswerParts.tsx): a how-do-I or where-is question asked
+// here is answered from the same help index, free. The bubble's own chats are
+// kept in the same document and not listed here (lib/askArgus.ts isBubbleChat). Chats and projects live on the server, per business
 // (platform-api /me/argus/chats; lib/askArgus.ts firstLoad and
 // createChatSaver): loaded first, every change saved about a second later,
 // this browser's copy kept only for when the server can't be reached.
@@ -34,46 +37,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, MousePointerClick, Pencil, Pin, Play,
+  AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
   Plus, Send, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useArgusChatsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
-import { AGENT_FEATURE_KEY, WAITING_PATHS, isWaitingItem } from "../../lib/team";
+import { AGENT_FEATURE_KEY } from "../../lib/team";
 import { useCredits } from "../../hooks/useCredits";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { TicketForm } from "../../components/argus/TicketForm";
 import { DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
-import { matchIntent } from "../../components/argus/argusIntents";
-import { searchJourneySteps, ALL_JOURNEYS } from "../../journeys";
 // 21 Oct 2026 (Brandon: "I don't want it to call Claude or ChatGPT because that costs us money"):
-// "how do I / where is" from our own help index, the business's own setup from its own data.
-import HELP_INDEX_JSON from "../../help/helpIndex.json";
-import type { HelpIndex } from "../../lib/helpAnswer";
-import { answerData, type DataSources } from "../../lib/askArgusData";
-import { useFlowsApi } from "../../hooks/useFlows";
-import { CHAT_WF } from "../../lib/chatWorkflows";
-import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaunchBus";
+// "how do I / where is" from our own help index, the business's own setup from its own data,
+// the same free answerer as Ask ARGUS (the chat bubble).
+import { answerData } from "../../lib/askArgusData";
+import { HELP_INDEX, useFreeAnswers } from "../../hooks/useFreeAnswers";
+import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, EMPTY_STATE, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
-  type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type LocalDeps, type PinnedThing, type Project, type StorageLike,
+  type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
-const HELP_INDEX = HELP_INDEX_JSON as unknown as HelpIndex;
-const LOCAL: LocalDeps = { matchIntent, searchSteps: searchJourneySteps };
-
-/** The walkthroughs offered when no page matched: each product's tour from its first page, and every tutorial. */
-const WALKTHROUGHS = ALL_JOURNEYS.filter((j) => j.steps.length > 0 && ["spark", "argus", "oliver", "arion", "stella"].includes(j.product))
-  .map((j) => ({ stepId: j.steps[0].id, label: `${j.productLabel} tour` }));
 
 /** This browser's storage, or none (a private window may refuse it). */
 function browserStorage(): StorageLike | null {
@@ -250,62 +243,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
             {a.state === "failed" && <p className={TONE.bad.text}>{a.result || "That didn't go through. Nothing was posted or sent."}</p>}
           </div>
         )}
-        {m.help && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => launchJourneyStep(m.help!.stepId, "explain")} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"><Play className="h-3 w-3" /> Show me</button>
-            {m.help.hasDoIt && (
-              <button type="button" onClick={() => launchJourneyStep(m.help!.stepId, "doIt")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"><MousePointerClick className="h-3 w-3" /> Walk me through it</button>
-            )}
-          </div>
-        )}
-        {m.alsoTry && m.alsoTry.length > 0 && (
-          <div className="mt-2 border-t border-slate-100 pt-1.5 text-[11px]">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Or did you mean</div>
-            {m.alsoTry.map((alt) => (
-              <button key={alt.stepId} type="button" onClick={() => launchJourneyStep(alt.stepId, "explain")} className="block text-left text-slate-600 hover:underline">
-                {alt.label} <span className="text-slate-400">· {alt.productLabel}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {m.pages && m.pages.length > 0 && (
-          <div className="mt-2 space-y-1.5" data-help-pages>
-            {m.pages.map((pg) => (
-              <div key={`${pg.id}-${pg.route}`} className="rounded-md border border-slate-200 bg-slate-50 p-2 text-xs" data-help-page={pg.id}>
-                {pg.path && !m.text.includes(pg.path) && <div className="text-[11px] text-slate-600" data-help-path>{pg.path}</div>}
-                {pg.needs && <div className={`mt-0.5 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <Link to={pg.route} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {pg.name.startsWith("Open ") ? pg.name : `Open ${pg.name}`}</Link>
-                  {pg.stepId && (
-                    <button type="button" onClick={() => launchJourneyStep(pg.stepId!, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700" data-help-show-me><Play className="h-3 w-3" /> Show me</button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {m.suggestions && m.suggestions.length > 0 && onAsk && (
-          <div className="mt-2 flex flex-wrap gap-1.5" data-help-suggestions>
-            {m.suggestions.map((q) => (
-              <button key={q} type="button" onClick={() => onAsk(q)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{q}</button>
-            ))}
-          </div>
-        )}
-        {m.walkthroughs && (
-          <div className="mt-2 border-t border-slate-100 pt-1.5 text-[11px]" data-help-walkthroughs>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Walkthroughs</div>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {WALKTHROUGHS.map((w) => (
-                <button key={w.stepId} type="button" onClick={() => launchJourneyStep(w.stepId, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700"><Play className="h-3 w-3" />{w.label}</button>
-              ))}
-              <Link to="/app/settings/tutorials" className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">All tutorials</Link>
-            </div>
-          </div>
-        )}
-        {m.cta && <div className="mt-2"><Link to={m.cta.to} className="inline-flex items-center gap-1 text-xs font-semibold underline"><ExternalLink className="h-3 w-3" />{m.cta.label}</Link></div>}
-        {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
-        {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline" data-help-ask-team>{m.walkthroughs ? "Ask the team" : "Open the ticket form"}</button></div>}
-        {m.note && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
+        <HelpAnswerParts m={m} onAsk={onAsk} onTour={onTour} onTicket={onTicket} />
         {m.by && (
           <div className="mt-1.5 text-[10px] text-slate-500">{m.by}</div>
         )}
@@ -322,8 +260,7 @@ export function AskArgusPage() {
   const argusOff = argusIsOff(payload?.agents?.argus || featuresOf(payload)?.[AGENT_FEATURE_KEY.argus] || null);
   const navigate = useNavigate();
   const spark = useSparkApi();
-  const flowsApi = useFlowsApi();
-  const usageApi = useCredits();
+  const free = useFreeAnswers(payload);
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   const chatStore = useArgusChatsApi(businessId);
@@ -341,16 +278,7 @@ export function AskArgusPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
-  // The business's workflow names, so "what does <workflow> do" is read as that workflow (one read per visit).
-  const [flowNames, setFlowNames] = useState<string[]>([]);
-  useEffect(() => {
-    if (!flowsApi.ready) return;
-    let gone = false;
-    flowsApi.list().then((rows) => { if (!gone) setFlowNames(rows.map((r) => r.name)); }).catch(() => { /* a name the chat doesn't know is asked as "which one?" */ });
-    return () => { gone = true; };
-  }, [flowsApi]);
-  const features = useMemo(() => featuresOf(payload), [payload]);
-  const localDeps = useMemo<LocalDeps>(() => ({ ...LOCAL, help: { index: HELP_INDEX, features, flowNames } }), [features, flowNames]);
+  const localDeps = free.localDeps;
   const [tour, setTour] = useState<TourDef | null>(null);
   const [editing, setEditing] = useState<Project | "new" | null>(null);
   const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
@@ -386,7 +314,7 @@ export function AskArgusPage() {
         },
       });
       setState(r.state);
-      setActiveId(r.state.chats[0]?.id || null);
+      setActiveId(r.state.chats.find((c) => !isBubbleChat(c))?.id || null);
       setLoadNotice(r.notice);
       setNotSaved(r.notSaved ? notSavedWords(true, r.notSaved.sentence) : null);
       if (r.pruned) sayPruned();
@@ -406,7 +334,7 @@ export function AskArgusPage() {
     if (loaded) saver.current?.change(state);
   }, [state, loaded]);
 
-  const chat: Chat | null = state.chats.find((c) => c.id === activeId) || null;
+  const chat: Chat | null = state.chats.find((c) => c.id === activeId && !isBubbleChat(c)) || null;
   const project: Project | null = chat?.project_id ? state.projects.find((p) => p.id === chat.project_id) || null : null;
 
   const startChat = useCallback((opts: { context?: Chat["context"]; projectId?: string | null } = {}) => {
@@ -485,22 +413,7 @@ export function AskArgusPage() {
       // The business's own setup, from its own data: GETs on our APIs, never Research, never a model.
       setBusy(true);
       try {
-        const sources: DataSources = {
-          lumenGet: (path) => spark.get(path),
-          flows: flowsApi.ready ? { list: flowsApi.list, get: flowsApi.get, catalog: flowsApi.catalog, approvals: flowsApi.approvals, held: (id) => flowsApi.runs(id, { status: "held" }) } : null,
-          // Needs you outside the flows: the chat's items and the SPARK agent's drafts (both on LUMEN).
-          needsYou: async () => {
-            const [chatItems, agentItems] = await Promise.all([
-              spark.get<{ data?: unknown[] }>(CHAT_WF.needsYou).then((r) => (r?.data || []).length).catch(() => 0),
-              spark.get<{ data?: { rows?: Parameters<typeof isWaitingItem>[0][] } }>(WAITING_PATHS.spark).then((r) => (r?.data?.rows || []).filter(isWaitingItem).length).catch(() => 0),
-            ]);
-            return chatItems + agentItems;
-          },
-          usage: usageApi.ready ? { balance: usageApi.balance } : null,
-          features,
-          products: (payload?.products as DataSources["products"]) || null,
-          usagePlan: payload?.usage_plan || null,
-        };
+        const sources = free.sources();
         const a = await answerData(route.intent, text, sources, HELP_INDEX, route.flowName);
         say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
       } finally {
@@ -542,7 +455,7 @@ export function AskArgusPage() {
   const removeChat = () => {
     if (!chat || !window.confirm(`Delete "${chat.title}"? It is gone for good, on every device.`)) return;
     setState((s) => deleteChat(s, chat.id));
-    setActiveId(state.chats.find((c) => c.id !== chat.id)?.id || null);
+    setActiveId(state.chats.find((c) => c.id !== chat.id && !isBubbleChat(c))?.id || null);
   };
 
   const pendingInChat = !!chat?.messages.some((m) => m.action?.state === "asking");
@@ -565,10 +478,11 @@ export function AskArgusPage() {
   const loose = chatsIn(state, null);
 
   return (
-    <OliverPageWrapper title={ASK_ARGUS_TITLE} loading={!loaded} error={null}>
+    <OliverPageWrapper title={ARGUS_AI_TITLE} loading={!loaded} error={null}>
       <header className="mb-3 border-l-4 pl-3" style={{ borderColor: accent }}>
-        <h1 className="text-xl font-bold text-slate-900">{ASK_ARGUS_TITLE}</h1>
-        <p className="mt-0.5 text-sm text-slate-600">{ASK_ARGUS_INTRO}</p>
+        <h1 className="text-xl font-bold text-slate-900">{ARGUS_AI_TITLE}</h1>
+        <p className="mt-0.5 text-sm text-slate-600">{ARGUS_AI_INTRO}</p>
+        <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{ARGUS_AI_BUBBLE_LINE}</p>
       </header>
 
       <Meter />
@@ -703,7 +617,7 @@ export function AskArgusPage() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
               rows={2}
-              placeholder={pendingInChat ? "Say yes to post it, or no" : "Ask ARGUS anything about your business"}
+              placeholder={pendingInChat ? "Say yes to post it, or no" : "Ask ARGUS AI anything about your business"}
               className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm"
               aria-label="Message ARGUS"
             />

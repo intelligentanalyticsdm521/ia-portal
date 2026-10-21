@@ -1,45 +1,55 @@
-// ArgusChatbot - the floating "Ask ARGUS" button, bottom right on every page.
+// ArgusChatbot - Ask ARGUS, the chat bubble at the bottom right of every page.
 //
-// Agents phase B (scope SCOPE_PLATFORM_AGENTS_2026-10-15 sections 2.6-2.7): the
-// one chat is a page now, ARGUS -> Ask ARGUS (pages/argus/AskArgusPage.tsx).
-// This button opens it; it is no longer a chat of its own. The floating
-// panel that was here (its rule-based answers, the guided tours, the "I'm
-// stuck" ticket form and the alerts greeting) is DELETED: the answers, the
-// tours and the ticket moved into the page as the first, free step of its
-// routing (lib/askArgus.ts routeLocally; components/argus/TicketForm.tsx).
+// Brandon, 21 Oct 2026: "ask argus is not a freaking nav menu it's literally on
+// your screen, it's the bottom right chat bubble". Clicking it opens the Ask
+// ARGUS panel in place, over the page (AskArgusPanel), without navigating: free
+// answers to "how do I / where is" and the business's own setup, from our help
+// index and its data, never a model. The menu page is ARGUS AI
+// (pages/argus/AskArgusPage.tsx), the AI assistant that uses the business's AI usage.
+//
+// The panel is loaded the first time the bubble is opened, and stays mounted
+// (hidden when closed) so a chat survives moving between pages.
 //
 // It steps aside while a builder owns the screen (D-172: the builder's bar has
 // the one door to the AI; builder/builderOpen.ts publishes the fact and this
-// is a real subscription) and on the chat page itself.
-import { useSyncExternalStore } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+// is a real subscription), and data-app-chrome keeps it off a printed
+// statement (walk row S2).
+import { Suspense, lazy, useState, useSyncExternalStore } from "react";
 import { MessageSquare } from "lucide-react";
 import { builderIsOpen, builderIsOpenOnServer, subscribeBuilderOpen } from "../../builder/builderOpen";
 import { productColor } from "../../config/productTheme";
-import { ASK_ARGUS_ROUTE } from "../../lib/askArgus";
+
+const AskArgusPanel = lazy(() => import("./AskArgusPanel"));
 
 export function ArgusChatbot() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
   const builderOpen = useSyncExternalStore(subscribeBuilderOpen, builderIsOpen, builderIsOpenOnServer);
-  const onChatPage = pathname.startsWith(ASK_ARGUS_ROUTE);
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
 
-  if (builderOpen || onChatPage) return null;
+  if (builderOpen) return null;
   return (
-    <button
-      type="button"
-      onClick={() => navigate(ASK_ARGUS_ROUTE)}
-      aria-label="Open Ask ARGUS"
-      title="Ask ARGUS"
-      // data-app-chrome: the app around the page. A printed financial
-      // statement must not carry a chat launcher (walk row S2).
-      data-app-chrome
-      className="fixed bottom-5 right-5 z-[9000] flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-shadow hover:shadow-xl"
-      style={{ background: productColor("argus") }}
-    >
-      <MessageSquare className="h-4 w-4" />
-      <span className="hidden md:inline">Ask ARGUS</span>
-    </button>
+    <>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => { setOpened(true); setOpen(true); }}
+          aria-label="Open Ask ARGUS"
+          title="Ask ARGUS: where things are and how they work, free"
+          data-app-chrome
+          data-ask-argus-bubble
+          className="fixed bottom-5 right-5 z-[9000] flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-shadow hover:shadow-xl"
+          style={{ background: productColor("argus") }}
+        >
+          <MessageSquare className="h-4 w-4" />
+          <span className="hidden md:inline">Ask ARGUS</span>
+        </button>
+      )}
+      {opened && (
+        <Suspense fallback={null}>
+          <AskArgusPanel open={open} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
+    </>
   );
 }
 

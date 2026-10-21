@@ -338,10 +338,17 @@
    "entry": "spark_anomaly_alerts"
   },
   {
-   "feature": "Ask ARGUS",
+   "feature": "ARGUS AI (the menu page; was called Ask ARGUS until 21 Oct 2026)",
    "source": "AGENTS_GUIDE",
    "status": "covered",
    "entry": "argus_chat"
+  },
+  {
+   "feature": "Ask ARGUS, the chat bubble: free how-do-I and where-is help",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_chat",
+   "note": "the bubble is not a page; ARGUS AI's entry names it, and the bubble answers questions about itself (lib/askArgusBubble.ts)"
   },
   {
    "feature": "Agents overview, roles On/Off, Ask me first / Automatic",
@@ -728,7 +735,7 @@
    "note": "coming soon"
   },
   {
-   "feature": "Web search in Ask ARGUS",
+   "feature": "Web search in ARGUS AI",
    "source": "AGENTS_GUIDE",
    "status": "not_shipped",
    "note": "off until switched on"

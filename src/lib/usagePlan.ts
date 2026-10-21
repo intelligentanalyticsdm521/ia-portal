@@ -3,7 +3,7 @@
 // Brandon on 21 Oct 2026; it replaced the "Usage plan" screen of
 // SCOPE_PLATFORM_AGENTS_2026-10-15 §2.4/§2.7 and, before it, the ARGUS AI Data
 // Plan screen). One usage pool for the whole business: every agent, the AI in
-// the builders, Ask ARGUS answers and the insights' own calls draw from it.
+// the builders, ARGUS AI answers and the insights' own calls draw from it.
 //
 // CUSTOMERS NEVER SEE CREDITS. The screen shows a meter ("62% used this
 // month"), broken down by agent and by tool. Credits stay our internal unit.
@@ -39,7 +39,7 @@ export const OLD_DATA_PLAN_ROUTE = "/app/settings/argus-data-plan";
 
 export const USAGE_PLAN_TITLE = "AI and agent usage";
 export const USAGE_PLAN_INTRO =
-  "One pool for your whole business. Every agent, the AI in your builders, Ask ARGUS answers and your insights use it. At 100% work waits until the month starts again or you add more. Nothing is ever charged automatically.";
+  "One pool for your whole business. Every agent, the AI in your builders, ARGUS AI answers and your insights use it. Ask ARGUS, the chat bubble, is free. At 100% work waits until the month starts again or you add more. Nothing is ever charged automatically.";
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
@@ -274,7 +274,7 @@ export function roleOfUsage(r: Pick<UsageByAction, "action_type" | "agent_key" |
   const agent = String(r.agent_key || "").trim();
   if (agent && (AGENT_KEYS as readonly string[]).includes(agent)) return `agent:${agent}`;
   if (ACTION_ROLE[r.action_type]) return ACTION_ROLE[r.action_type];
-  // Ask ARGUS: every stage of a Research answer (classify, write, search) is the research role's.
+  // ARGUS AI: every stage of a Research answer (classify, write, search) is the research role's.
   if (/^argus\.research(\.|_|$)/.test(r.action_type)) return "argus.research";
   return undefined;
 }

@@ -1106,13 +1106,14 @@ const ARGUS_NAV: SubNavConfig = {
   productName: "ARGUS",
   tagline: "AI & Agents",
   groups: [
-    // ARGUS → Ask ARGUS (agents phase B, scope SCOPE_PLATFORM_AGENTS §2.6-2.7):
-    // the one chat for the whole business (catalog key argus_chat). The
-    // floating button on every page opens it too.
+    // ARGUS → ARGUS AI (agents phase B, scope SCOPE_PLATFORM_AGENTS §2.6-2.7;
+    // renamed 21 Oct 2026, catalog key argus_chat unchanged so old links land
+    // here): the AI assistant (projects and chats, the agents do the work), metered. "Ask ARGUS" is the chat bubble on
+    // every page (components/argus/ArgusChatbot.tsx), not a menu row.
     {
-      label: "Ask ARGUS", icon: MessageSquare, collapsible: false, sectionId: "argus_chat",
+      label: "ARGUS AI", icon: MessageSquare, collapsible: false, sectionId: "argus_chat",
       items: [
-        { key: "argus_chat",         label: "Ask ARGUS",            route: "/app/services/argus_chat" },
+        { key: "argus_chat",         label: "ARGUS AI",       route: "/app/services/argus_chat" },
       ],
     },
     // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5, the ARGUS

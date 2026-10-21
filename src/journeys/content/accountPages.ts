@@ -28,7 +28,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain — send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting — your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
-  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials — every tour, any time", "Replay any guided tour or walkthrough, switch the built-in help on or off, or run setup again. Ask ARGUS answers where things are, too."),
+  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials — every tour, any time", "Replay any guided tour or walkthrough, switch the built-in help on or off, or run setup again. Ask ARGUS, the chat bubble at the bottom right, answers where things are, too."),
   step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, and how to change your password."),
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),

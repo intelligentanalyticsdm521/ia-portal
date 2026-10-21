@@ -1,4 +1,4 @@
-// AskArgusButton - a context-aware door into ARGUS -> Ask ARGUS (scope
+// AskArgusButton - a context-aware door into ARGUS -> ARGUS AI (scope
 // SCOPE_PLATFORM_AGENTS_2026-10-15 section 2.6; agents phase B): "Ask about this
 // post" on Social Hub, "Ask about this month" on an Insights report, "Draft a
 // reply" on an inquiry. It opens a new chat with the thing already in it.
@@ -10,7 +10,7 @@
 // does not carry it.
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
-import { ASK_ARGUS_ROUTE, CONTEXT_STATE_KEY, ENTRY_LABEL, toContext, type ChatContext } from "../../lib/askArgus";
+import { ARGUS_AI_ROUTE, CONTEXT_STATE_KEY, ENTRY_LABEL, toContext, type ChatContext } from "../../lib/askArgus";
 
 interface Props {
   context: ChatContext;
@@ -26,7 +26,7 @@ function Door({ context, className }: Props) {
       type="button"
       data-app-chrome
       data-ask-argus={ctx.kind}
-      onClick={() => navigate(ASK_ARGUS_ROUTE, { state: { [CONTEXT_STATE_KEY]: ctx } })}
+      onClick={() => navigate(ARGUS_AI_ROUTE, { state: { [CONTEXT_STATE_KEY]: ctx } })}
       className={className || "inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"}
     >
       <MessageSquare className="h-3 w-3" />{ENTRY_LABEL[ctx.kind]}
