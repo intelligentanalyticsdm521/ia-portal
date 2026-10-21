@@ -11,6 +11,7 @@ import { LogoPicker } from '../../components/oliver/LogoPicker';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
+import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
 import { tierDisplayName } from '../../lib/tierLabels';
 import {
@@ -590,8 +591,10 @@ export function SubscriptionBillingTab() {
       {/* SCOPE 2026-10-07 §5 — what used to be ONE "Downgrade scheduled" banner
           for the whole business (and read a STELLA downgrade as OLIVER's) is
           now one line on each product's own card, with its own Keep control. */}
+      {/* The product cards are "Your products"; "Your subscriptions" below is
+          every subscription, active and cancelled (20 Oct 2026). */}
       <SectionLabel
-        title="Your subscriptions"
+        title="Your products"
         description={data?.owner
           ? "Platform account — all products are included at no charge."
           : "Every IA product you pay for, in one place. Open a product's plan to upgrade or downgrade, or remove one product without touching the others."}
@@ -742,6 +745,18 @@ export function SubscriptionBillingTab() {
             </button>
             {portalNote?.key === "any" && <p className="text-xs text-gray-600">{portalNote.text}</p>}
           </div>}
+        </div>
+      )}
+
+      {/* Every subscription, active and cancelled, from the same read that
+          decides what this business can use (Brandon, 20 Oct 2026). */}
+      {!data?.owner && (
+        <div className="border-t pt-4" data-section="subscription-history">
+          <SectionLabel
+            title="Your subscriptions"
+            description="Every subscription on your account, active and cancelled: what it covers, what it costs and when it ran."
+          />
+          <SubscriptionHistoryList rows={data?.history} loading={loading} />
         </div>
       )}
 

@@ -151,7 +151,8 @@ function SparkPageHeader({ title, subtitle, help, leading, actions }: SparkPageH
           card. Links to /app/services/spark_usage for full per-metric
           detail. Hidden silently when usage fetch fails so the header
           can't break the page. */}
-      <div className="flex items-center gap-3 flex-shrink-0">
+      {/* Wraps (never clips): five meters do not fit one line on a narrow window. */}
+      <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
         <UsageChip />
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>

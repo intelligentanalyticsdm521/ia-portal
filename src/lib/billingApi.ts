@@ -7,6 +7,7 @@
 //   { mode:'owner', message }   → platform account, nothing to buy
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { billingRefusalSentence } from "./productAccess";
+import type { SubscriptionHistoryRow } from "./subscriptionHistory";
 
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
@@ -73,6 +74,8 @@ export interface SubscriptionsResponse {
   hasAnySubscription: boolean;
   customerId: string | null;
   owner: boolean;
+  /** Every subscription, active and ended ("Your subscriptions", 20 Oct 2026). */
+  history?: SubscriptionHistoryRow[];
 }
 
 export async function fetchSubscriptions(params: {
