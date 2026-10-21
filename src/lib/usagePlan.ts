@@ -1,29 +1,32 @@
-// usagePlan.ts — what Settings → Usage plan says (scope
-// SCOPE_PLATFORM_AGENTS_2026-10-15 §2.4, §2.7). It replaced, and deleted, the
-// ARGUS AI Data Plan screen: one business-wide pool of credits (Free,
-// Standard, Pro, Max, plus top-ups) that every agent role, every journey
-// writing step, every chat answer and ARGUS Research draw from, and the
-// agents each business switches on (one per product, from Pro).
+// usagePlan.ts — what Settings → AI and agent usage says
+// (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 sections 1 to 5, agreed with
+// Brandon on 21 Oct 2026; it replaced the "Usage plan" screen of
+// SCOPE_PLATFORM_AGENTS_2026-10-15 §2.4/§2.7 and, before it, the ARGUS AI Data
+// Plan screen). One usage pool for the whole business: every agent, the AI in
+// the builders, Ask ARGUS answers and the insights' own calls draw from it.
+//
+// CUSTOMERS NEVER SEE CREDITS. The screen shows a meter ("62% used this
+// month"), broken down by agent and by tool. Credits stay our internal unit.
+// At 100% work waits until next month or an upgrade; nothing is ever charged
+// automatically (the automatic top-up and the credit packs are gone).
 //
 // PURE: no React, no MSAL, no import.meta, so test/usage-plan.test.mjs reads
 // exactly what the page says and sends. Nothing here names a business.
 //
 // Where the numbers come from (read tolerantly, nothing invented):
-//   · the plan          the plan answer's features (usage_plan_free … _max,
-//                       platform-api catalog rows, §2.4) when it carries them,
-//                       else the plan name the credit balance reports
-//   · the credits       oliver-api GET /argus/credits/balance (the canonical
-//                       meter: granted, used, remaining, renewal date)
-//   · used, by agent    arion-api GET /argus/usage?days=N (the metered calls,
-//                       by kind of work). A row that carries the ledger's own
-//                       agent_key and role_key (phase A's meter columns) is
-//                       placed by them; any other row by the kind of work
-//                       (ACTION_ROLE, and argus.research* for Ask ARGUS);
-//                       anything else is "Other work", named by its price
-//                       row's description
-//   · top-ups           oliver-api POST /argus/checkout (Stripe checkout)
-//   · agent switch-ons  the plan answer's agent_<key> rows (§2.4); prices are
-//                       not set yet, so the button is a "Contact us" line
+//   · the plan          the plan answer's usage_plan (platform-api: tier,
+//                       included_tier, used_percent, at_limit, boosts) — Free
+//                       comes with any Pro plan, Lite with any Business plan,
+//                       Standard / Extra / Max are bought
+//   · the meter         oliver-api GET /argus/credits/balance used_percent
+//                       (argus.sp_balance, LUMEN migration 205: the month's plan
+//                       first, then boosts)
+//   · used, by agent    arion-api GET /argus/usage?days=N, shown as each agent's
+//                       and each tool's share of the month's pool
+//   · what's on sale    oliver-api GET /argus/offers (Stripe's prices by lookup
+//                       key, never a number of ours) and POST /argus/checkout
+//   · what work costs   arion-api GET /argus/pricing (the price list), turned
+//                       into "about N blog posts a month"
 import {
   AGENT_COMING_SOON, AGENT_FEATURE_KEY, AGENT_KEYS, AGENT_NAME, AGENT_PRODUCT, ROLES, SWITCH_ON_CONTACT_WORDS,
   agentTrial, trialEndedWords, trialWords,
@@ -34,79 +37,145 @@ export const USAGE_PLAN_ROUTE = "/app/settings/usage-plan";
 /** The deleted ARGUS AI Data Plan screen's address; App.tsx sends it here. */
 export const OLD_DATA_PLAN_ROUTE = "/app/settings/argus-data-plan";
 
-export const USAGE_PLAN_TITLE = "Usage plan";
+export const USAGE_PLAN_TITLE = "AI and agent usage";
 export const USAGE_PLAN_INTRO =
-  "One pool of credits for your whole business. Every agent's roles, every journey step that writes, every chat answer and ARGUS Research use it. When it runs out, every role waits and nothing is spent until you top up or the month starts again.";
+  "One pool for your whole business. Every agent, the AI in your builders, Ask ARGUS answers and your insights use it. At 100% work waits until the month starts again or you add more. Nothing is ever charged automatically.";
 
 // ── the plan ────────────────────────────────────────────────────────────────
 
-export type UsagePlanKey = "free" | "standard" | "pro" | "max";
-export const USAGE_PLANS: ReadonlyArray<{ key: UsagePlanKey; name: string; featureKey: string }> = Object.freeze([
-  { key: "free", name: "Free", featureKey: "usage_plan_free" },
-  { key: "standard", name: "Standard", featureKey: "usage_plan_standard" },
-  { key: "pro", name: "Pro", featureKey: "usage_plan_pro" },
-  { key: "max", name: "Max", featureKey: "usage_plan_max" },
+export type UsagePlanKey = "free" | "lite" | "standard" | "extra" | "max";
+export const USAGE_PLANS: ReadonlyArray<{ key: UsagePlanKey; name: string; featureKey: string; times: string; comesWith: string | null }> = Object.freeze([
+  { key: "free", name: "Free", featureKey: "usage_plan_free", times: "1x", comesWith: "Comes with every Pro plan" },
+  { key: "lite", name: "Lite", featureKey: "usage_plan_lite", times: "1.5x", comesWith: "Comes with every Business plan" },
+  { key: "standard", name: "Standard", featureKey: "usage_plan_standard", times: "3x", comesWith: null },
+  { key: "extra", name: "Extra", featureKey: "usage_plan_extra", times: "6x", comesWith: null },
+  { key: "max", name: "Max", featureKey: "usage_plan_max", times: "15x", comesWith: null },
 ]);
 
-interface FeatureLike { allowed: boolean | null; needs?: string | null }
-/** payload.agents[<agent>] (bought, allowed, needs), or a features entry (allowed, needs) from an older server. */
-interface AgentAnswerLike extends FeatureLike { bought?: boolean | null; trial_ends_at?: string | null }
+interface FeatureLike { allowed: boolean | null; needs?: string | null; terms?: Record<string, number | null> | null }
+/** payload.agents[<agent>] (bought, allowed, needs, included, price_cents), or a features entry from an older server. */
+interface AgentAnswerLike extends FeatureLike { bought?: boolean | null; trial_ends_at?: string | null; included?: boolean | null; price_cents?: number | null }
+
+const PLAN_KEYS = USAGE_PLANS.map((p) => p.key) as readonly string[];
+/** "pro" was the old name of Extra (renamed 21 Oct 2026). */
+const planKeyOf = (raw: unknown): UsagePlanKey | null => {
+  const k = String(raw || "").toLowerCase();
+  const key = k === "pro" ? "extra" : k;
+  return PLAN_KEYS.includes(key) ? (key as UsagePlanKey) : null;
+};
 
 /**
- * The plan this business is on: the plan answer's usage_plan.tier
- * (platform-api reads it from this month's grant); else the highest
- * usage_plan_* row the plan answer allows; else the name the balance reports,
- * when it is one of the four; else unknown (said as "not set yet", never guessed).
+ * The plan this business is on: the plan answer's usage_plan.tier; else the
+ * highest usage_plan_* row the plan answer allows; else the name the balance
+ * reports; else none ("Not set yet", never guessed).
  */
 export function currentPlan(
   features: Record<string, FeatureLike> | null | undefined,
   balancePlan?: string | null,
   usagePlanTier?: string | null,
 ): { key: UsagePlanKey | null; name: string } {
-  const answered = USAGE_PLANS.find((p) => p.key === String(usagePlanTier || "").toLowerCase());
-  if (answered) return { key: answered.key, name: answered.name };
+  const answered = planKeyOf(usagePlanTier);
+  if (answered) return { key: answered, name: USAGE_PLANS.find((p) => p.key === answered)!.name };
   const allowed = USAGE_PLANS.filter((p) => features?.[p.featureKey]?.allowed === true);
   if (allowed.length) {
     const top = allowed[allowed.length - 1];
     return { key: top.key, name: top.name };
   }
-  const raw = String(balancePlan || "").toLowerCase();
-  for (const p of [...USAGE_PLANS].reverse()) {
-    if (new RegExp(`(^|[^a-z])${p.key}([^a-z]|$)`).test(raw)) return { key: p.key, name: p.name };
-  }
+  const m = /usage_plan_([a-z]+)/.exec(String(balancePlan || "").toLowerCase());
+  const fromBalance = m ? planKeyOf(m[1]) : null;
+  if (fromBalance) return { key: fromBalance, name: USAGE_PLANS.find((p) => p.key === fromBalance)!.name };
   return { key: null, name: "Not set yet" };
 }
 
+/** oliver-api GET /argus/credits/balance. The numbers are internal; the screen reads used_percent. */
 export interface CreditBalance {
   granted: number;
   used: number;
   remaining: number;
   plan: string | null;
   renewal_date: string | null;
+  used_month?: number;
+  plan_credits?: number;
+  carry_credits?: number;
+  carry_left?: number;
+  used_percent?: number | null;
 }
 
-/** "1,250 of 2,000 left" — or what we couldn't read, never a 0 we don't know. */
-export function creditsLeftWords(b: CreditBalance | null | undefined): string {
-  if (!b || !Number.isFinite(b.remaining)) return "We couldn't read your credits just now.";
-  if (Number.isFinite(b.granted) && b.granted > 0) return `${b.remaining.toLocaleString("en-US")} of ${b.granted.toLocaleString("en-US")} credits left`;
-  return `${b.remaining.toLocaleString("en-US")} credits left`;
+/** The plan answer's usage_plan node (platform-api lib/agents.js buildUsagePlan). */
+export interface UsagePlanAnswer {
+  tier?: string | null;
+  included_tier?: string | null;
+  credits_month?: number | null;
+  used_percent?: number | null;
+  at_limit?: boolean | null;
+  boosts?: Array<{ plan_key: string; credits: number; expires_at: string | null }>;
+  role_daily_cap?: number | null;
 }
 
-export function outOfCreditsWords(b: CreditBalance | null | undefined): string | null {
-  if (!b || !Number.isFinite(b.remaining) || b.remaining > 0) return null;
-  return "You're out of credits. Every role is waiting, and nothing is spent, until you top up or the month starts again.";
+/** The share used this month, whole percent, from the meter or the plan answer; null when neither says. Pure. */
+export function usedPercent(b: CreditBalance | null | undefined, plan?: UsagePlanAnswer | null): number | null {
+  const fromBalance = b && typeof b.used_percent === "number" && Number.isFinite(b.used_percent) ? b.used_percent : null;
+  const fromPlan = plan && typeof plan.used_percent === "number" && Number.isFinite(plan.used_percent) ? plan.used_percent : null;
+  const v = fromBalance ?? fromPlan;
+  return v === null ? null : Math.max(0, Math.min(100, Math.round(v)));
+}
+
+/** No pool at all: the business has no AI features (below Pro). Pure. */
+export function hasNoPool(b: CreditBalance | null | undefined, plan?: UsagePlanAnswer | null): boolean {
+  if (plan && plan.tier === null && plan.included_tier === null) return true;
+  if (b && typeof b.plan_credits === "number" && typeof b.carry_credits === "number") return b.plan_credits + b.carry_credits <= 0 && (b.used_month || 0) <= 0;
+  return false;
+}
+
+export const NO_AI_WORDS = "AI features and agents come with Pro. Move up to Pro in Plan & Pricing to use them.";
+export const UNREAD_WORDS = "We couldn't read your usage just now.";
+
+/** "62% used this month" — or what we couldn't read, never a 0 we don't know. Never a credit count. */
+export function usedWords(b: CreditBalance | null | undefined, plan?: UsagePlanAnswer | null): string {
+  if (hasNoPool(b, plan)) return NO_AI_WORDS;
+  const p = usedPercent(b, plan);
+  if (p === null) return UNREAD_WORDS;
+  return `${p}% used this month`;
+}
+
+/** At 100%: work waits; nothing is charged. null below 100%. */
+export function usageFullWords(b: CreditBalance | null | undefined, plan?: UsagePlanAnswer | null): string | null {
+  if (hasNoPool(b, plan)) return null;
+  const full = (b && Number.isFinite(b.remaining) && b.remaining <= 0) || plan?.at_limit === true || usedPercent(b, plan) === 100;
+  return full
+    ? "This month's AI and agent usage is used up. Work waits until the month starts again, or until you add a boost or a bigger plan. Nothing is charged automatically."
+    : null;
+}
+
+/** The boosts the business holds: "Boost 20x: good until 19 Jan 2027". Pure. */
+export function boostLines(plan?: UsagePlanAnswer | null): string[] {
+  return (plan?.boosts || []).map((b) => {
+    const name = String(b.plan_key || "").replace(/^boost_/, "");
+    const until = b.expires_at ? dayMonthYear(b.expires_at) : null;
+    return `Boost ${name}${until ? `: good until ${until}` : ""}`;
+  });
+}
+
+function dayMonthYear(iso: string): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 /**
  * The per-role daily share (platform-api lib/agents.js roleDailyCap, answered
  * as usage_plan.role_daily_cap): about twice a role's even share of the
- * month's credits, so one busy role never empties the pool the chat needs.
- * null (the line is hidden) when the plan answer has no such number.
+ * month, so one busy role never empties the pool the chat needs. Said as a
+ * share of the month, never in credits. null (the line is hidden) when the
+ * plan answer has no such number.
  */
-export function roleDailyCapWords(cap: unknown): string | null {
+export function roleDailyCapWords(cap: unknown, creditsMonth?: unknown): string | null {
   if (typeof cap !== "number" || !Number.isFinite(cap) || cap <= 0) return null;
-  const n = Math.round(cap);
-  return `Each role may spend about ${n.toLocaleString("en-US")} ${n === 1 ? "credit" : "credits"} a day; past that it waits for tomorrow, so one busy role never empties the pool.`;
+  const month = typeof creditsMonth === "number" && Number.isFinite(creditsMonth) && creditsMonth > 0 ? creditsMonth : null;
+  const share = month ? Math.max(1, Math.round((cap / month) * 100)) : null;
+  return share
+    ? `Each role may use about ${share}% of the month's usage in a day; past that it waits for tomorrow, so one busy role never empties the pool.`
+    : "Each role has a daily share of the month's usage; past that it waits for tomorrow, so one busy role never empties the pool.";
 }
 
 /** The number of days of usage that make up "this month" (the 1st through today). */
@@ -114,7 +183,52 @@ export function daysThisMonth(now: Date = new Date()): number {
   return Math.max(1, now.getDate());
 }
 
-// ── credits used, by agent and by role ──────────────────────────────────────
+/** A whole-number share of the pool: "30%", or "under 1%" for a little. Pure. */
+export function shareWords(part: number, pool: number | null | undefined): string | null {
+  if (!pool || !Number.isFinite(pool) || pool <= 0 || !Number.isFinite(part) || part <= 0) return null;
+  const p = (part / pool) * 100;
+  return p < 1 ? "under 1%" : `${Math.round(p)}%`;
+}
+
+// ── what typical work uses (section 4) ──────────────────────────────────────
+
+/** The kinds of work the page counts for each plan, by their price-list rows. */
+export const TYPICAL_WORK: ReadonlyArray<{ action: string; noun: string }> = Object.freeze([
+  { action: "arion.content_draft", noun: "blog posts" },
+  { action: "spark.campaign_agent_draft", noun: "campaign drafts" },
+  { action: "spark.responder_draft", noun: "inquiry replies" },
+]);
+
+/**
+ * "Standard covers about 100 blog posts, or 171 campaign drafts, or 300
+ * inquiry replies a month." From the plan's monthly credits and the price
+ * list; a kind of work the list does not price is left out; null when
+ * nothing can be said. Pure.
+ */
+export function coversWords(planName: string, creditsMonth: number | null | undefined, prices: Array<{ action_type: string; credits_per_call: number | string | null }>): string | null {
+  if (!creditsMonth || !Number.isFinite(creditsMonth) || creditsMonth <= 0) return null;
+  const parts: string[] = [];
+  for (const w of TYPICAL_WORK) {
+    const per = Number(prices.find((p) => p.action_type === w.action)?.credits_per_call);
+    if (!Number.isFinite(per) || per <= 0) continue;
+    parts.push(`${Math.floor(creditsMonth / per).toLocaleString("en-US")} ${w.noun}`);
+  }
+  if (!parts.length) return null;
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", or ")}, or ${parts[parts.length - 1]}`;
+  return `${planName} covers about ${list} a month.`;
+}
+
+/** The plan's monthly credits from the catalog terms in the plan answer's features. */
+export function planCredits(features: Record<string, FeatureLike> | null | undefined, key: UsagePlanKey): number | null {
+  const n = features?.[`usage_plan_${key}`]?.terms?.credits_month;
+  return typeof n === "number" && n > 0 ? n : null;
+}
+
+export const BOOST_DAYS = 90;
+export const AT_100_WORDS = "At 100%, work waits until the month starts again or until you add more. Nothing is ever charged automatically.";
+export const BOOST_TERMS_WORDS = `A boost adds usage for ${BOOST_DAYS} days from the day you buy it, and it is used after your monthly plan runs out.`;
+
+// ── used, by agent and by role (internal credits, shown as shares of the pool) ──
 
 /**
  * Each metered kind of work → the role that does it (a role key from
@@ -220,48 +334,76 @@ export function usageByAgent(rows: UsageByAction[] | null | undefined, prices: P
   };
 }
 
-// ── top-ups (oliver-api POST /argus/checkout → Stripe) ──────────────────────
 
-/** The pack sizes the checkout route accepts (and the Stripe prices it looks up). */
-export const PACK_SIZES: readonly number[] = Object.freeze([50, 100, 150, 200, 250, 300, 400, 500, 750, 1000]);
-export const PACK_DISCOUNTS: Readonly<Record<number, number>> = Object.freeze({
-  50: 0, 100: 0, 150: 0, 200: 0,
-  250: 0.10, 300: 0.10, 400: 0.10,
-  500: 0.15, 750: 0.15,
-  1000: 0.20,
-});
+// ── what is on sale (oliver-api GET /argus/offers, POST /argus/checkout) ────
 
-/** A one-time top-up's price in cents (the seeded Stripe prices: 10 cents a credit, less the pack's discount). */
-export function packPriceCents(credits: number): number {
-  return Math.round(credits * 0.10 * (1 - (PACK_DISCOUNTS[credits] || 0)) * 100);
+export const OFFERS_PATH = "/argus/offers";
+export const CHECKOUT_PATH = "/argus/checkout";
+
+export type OfferKind = "boost" | "usage_plan" | "agent" | "sales";
+export interface Offer {
+  kind: OfferKind;
+  key: string;
+  price_cents: number | null;
+  interval: string | null;
+  on_sale: boolean;
+  refused?: { code: string; message: string };
+}
+export interface Offers { items: Offer[]; agent_prices?: { first_cents: number | null; additional_cents: number | null } }
+
+/** One offer from the list, or null. Pure. */
+export function offerOf(offers: Offers | null | undefined, kind: OfferKind, key: string): Offer | null {
+  return (offers?.items || []).find((o) => o.kind === kind && o.key === key) || null;
+}
+
+/** The body a purchase sends: one kind and one key the checkout knows (anything else is refused before it is sent). */
+export function checkoutBody(kind: OfferKind, key: string): { kind: OfferKind; key: string } | null {
+  const keys: Record<OfferKind, readonly string[]> = {
+    boost: ["20x", "50x"], usage_plan: ["standard", "extra", "max"],
+    agent: AGENT_KEYS as readonly string[], sales: ["essentials", "growth", "authority"],
+  };
+  return keys[kind] && keys[kind].includes(key) ? { kind, key } : null;
 }
 
 export function fmtUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return cents % 100 === 0 ? `$${(cents / 100).toLocaleString("en-US")}` : `$${(cents / 100).toFixed(2)}`;
 }
 
-export const CHECKOUT_PATH = "/argus/checkout";
-
-/** The body a top-up sends: one-time, one of the pack sizes (anything else is refused before it is sent). */
-export function topUpBody(credits: number): { credits: number; mode: "onetime" } | null {
-  return PACK_SIZES.includes(credits) ? { credits, mode: "onetime" } : null;
+/** "$29 a month" / "$199 one time" from an offer's Stripe price; null when it has none. Pure. */
+export function priceWords(o: Offer | null | undefined): string | null {
+  if (!o || typeof o.price_cents !== "number") return null;
+  return o.interval ? `${fmtUsd(o.price_cents)} a ${o.interval}` : `${fmtUsd(o.price_cents)} one time`;
 }
 
-// ── the agents' switch-ons (§2.4: one per product agent, from Pro) ─────────
+/** The boosts on sale: how much more each adds, in the pool's own measure. */
+export const BOOSTS: ReadonlyArray<{ key: "20x" | "50x"; name: string; words: string }> = Object.freeze([
+  { key: "20x", name: "Boost 20x", words: `20 times the Free pool, good for ${BOOST_DAYS} days, used after your monthly plan.` },
+  { key: "50x", name: "Boost 50x", words: `50 times the Free pool, good for ${BOOST_DAYS} days, used after your monthly plan.` },
+]);
 
-/** The tier each agent can be switched on from, by its product (ARGUS: any paid plan). */
+/** The agents' prices, in words: "$10 a month for your first agent, $5 for each after". null until both are read. */
+export function agentPriceWords(offers: Offers | null | undefined): string | null {
+  const f = offers?.agent_prices?.first_cents;
+  const a = offers?.agent_prices?.additional_cents;
+  if (typeof f !== "number" || typeof a !== "number") return null;
+  return `${fmtUsd(f)} a month for your first agent, ${fmtUsd(a)} for each after. A platform's Business plan includes its own agent and ARGUS.`;
+}
+
+// ── the agents' switch-ons (Pro: bought; Business: that platform's agent and ARGUS included) ──
+
 const AGENT_MIN_TIER = "pro";
 const RANK: Readonly<Record<string, number>> = Object.freeze({ lite: 1, standard: 2, pro: 3, business: 4, enterprise: 5 });
 
-export type SwitchOnState = "on" | "trial" | "available" | "needs_plan" | "coming_soon" | "unknown";
+export type SwitchOnState = "on" | "included" | "trial" | "available" | "needs_plan" | "coming_soon" | "unknown";
 
 export interface ProductNodeLike { owned?: boolean; tier?: string | null; decided?: boolean }
 
 /**
  * Where one agent's switch-on stands, and the words for it.
+ *   included     a Business plan includes it (that platform's own agent, or ARGUS)
  *   on           bought (payload.agents says so, or the catalog allows agent_<key>), or on the team by agreement
- *   trial        on its two-week trial (trial_ends_at still ahead): "ARION is on a two-week trial until 29 Oct."
- *   available    the product is on Pro or above: it can be switched on
+ *   trial        on its two-week trial (trial_ends_at still ahead)
+ *   available    the product is on Pro or above: it can be switched on, at its price
  *   needs_plan   the product is missing or below Pro: what to add first
  *   coming_soon  not released yet (STELLA)
  *   unknown      the plan couldn't be read: nothing is said either way
@@ -275,6 +417,11 @@ export function agentSwitchOn(
 ): { state: SwitchOnState; words: string } {
   const name = AGENT_NAME[agent];
   if (AGENT_COMING_SOON.has(agent)) return { state: "coming_soon", words: `${name} is coming soon.` };
+  if (entry?.included === true) {
+    return { state: "included", words: agent === "argus"
+      ? "ARGUS's agent is included with your Business plan."
+      : `${name}'s agent is included with your ${name} Business plan.` };
+  }
   const trial = agentTrial(entry, now);
   if (trial?.state === "on") return { state: "trial", words: trialWords(agent, trial.endsAt) };
   const out = switchOnWithoutTrial(agent, entry, products, onTeam);
@@ -295,23 +442,22 @@ function switchOnWithoutTrial(
   }
   if (!products) return { state: "unknown", words: `We couldn't read your plan just now, so we can't say whether ${name} can be switched on.` };
   if (agent === "argus") {
-    const anyPaid = Object.values(products).some((p) => p?.owned === true);
-    return anyPaid
+    const anyPro = Object.values(products).some((p) => p?.owned === true && (RANK[String(p.tier || "").toLowerCase()] || 0) >= RANK[AGENT_MIN_TIER]);
+    return anyPro
       ? { state: "available", words: `${name} can be switched on for your business.` }
-      : { state: "needs_plan", words: `${name} can be switched on once your business has a paid plan.` };
+      : { state: "needs_plan", words: `${name} can be switched on once any of your platforms is on Pro.` };
   }
   const product = AGENT_PRODUCT[agent];
   const node = products[product];
-  const productName = AGENT_NAME[agent];
   if (!node || node.decided === false) return { state: "unknown", words: `We couldn't read your plan just now, so we can't say whether ${name} can be switched on.` };
-  if (node.owned !== true) return { state: "needs_plan", words: `${name} works inside ${productName}. Add ${productName} Pro or above first.` };
+  if (node.owned !== true) return { state: "needs_plan", words: `${name}'s agent works inside ${name}. Add ${name} Pro or above first.` };
   if ((RANK[String(node.tier || "").toLowerCase()] || 0) < RANK[AGENT_MIN_TIER]) {
-    return { state: "needs_plan", words: (entry?.needs || "").trim() ? `Needs ${entry?.needs}.` : `${name} can be switched on from ${productName} Pro.` };
+    return { state: "needs_plan", words: `${name}'s agent can be switched on from ${name} Pro.` };
   }
   return { state: "available", words: `${name} can be switched on for your business.` };
 }
 
-/** Prices for the agents are not set yet: the switch-on is a request, said plainly (lib/team.ts, where the agent page reads it too). */
+/** The line under an agent that is not on, where it can be bought (lib/team.ts, where the agent pages read it too). */
 export { SWITCH_ON_CONTACT_WORDS };
 
 /** One line per agent's switch-on feature key, for the test and the page. */

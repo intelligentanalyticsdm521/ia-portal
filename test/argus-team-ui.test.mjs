@@ -292,7 +292,8 @@ test("the Overview: every agent, bought or not, its roles on or off, this week's
   // Agents phase B: ARGUS's Research role is the chat, said as such, never "coming soon".
   assert.match(overview, /\{c\.name\}: \{c\.key === CHAT_ROLE_KEY \? "in Ask ARGUS" : c\.soon \? "coming soon" : isOn \? "on" : "off"\}/);
   assert.match(overview, /nothing ran this week/);
-  assert.match(overview, /credits this month/);
+  assert.match(overview, /of this month's usage/, "each agent's share of the pool, never credits");
+  assert.doesNotMatch(overview.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"), /credits this month/);
   assert.match(overview, /to=\{agentRoute\(a\)\}/);
   assert.match(overview, /const settled = await Promise\.allSettled\(list\.map\(\(e\) => team\.employee\(e\.employee_key\)\)\);/, "each agent's roles, doors included, by the server's own key");
   assert.match(overview, /credits\.usage\(daysThisMonth\(\)\)/);

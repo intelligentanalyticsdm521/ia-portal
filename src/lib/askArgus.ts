@@ -1151,7 +1151,8 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
 }
 
 export const HELD_WORDS = "ARGUS couldn't answer just now, and nothing was spent.";
-export const OUT_OF_CREDITS_WORDS = "Out of credits. Add credits under Settings -> Usage plan.";
+/** At 100% (scope 21 Oct 2026: customers never see credits; work waits; nothing is charged). The server's sentence, word for word. */
+export const OUT_OF_CREDITS_WORDS = "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
 export const NO_ANSWER_WORDS = "ARGUS didn't send an answer. Nothing was spent. Try asking again.";
 /** LUMEN's refusal when ARGUS is not switched on, when it sends no sentence of its own. */
 export const ARGUS_OFF_WORDS = "ARGUS isn't switched on for your business.";
@@ -1173,7 +1174,8 @@ export function researchFailure(err: unknown): { words: string; tone: "warn" | "
   const statusMatch = /^(?:SPARK|LUMEN) API (\d{3}):/.exec(msg);
   const status = typeof e.status === "number" ? e.status : statusMatch ? Number(statusMatch[1]) : null;
   const sentence = sentenceIn(msg);
-  if (status === 402 || /out of credits/i.test(msg)) return { words: OUT_OF_CREDITS_WORDS, tone: "warn" };
+  // The server's own sentence when it has one and it says no credit count; else the used-up sentence.
+  if (status === 402 || /out of credits|usage is used up/i.test(msg)) return { words: sentence && !/credit/i.test(sentence) ? sentence : OUT_OF_CREDITS_WORDS, tone: "warn" };
   // ARGUS not switched on: the server's sentence and the contact line the agent cards carry.
   if (codeIn(msg) === "agent_not_switched_on") return { words: `${sentence || ARGUS_OFF_WORDS} ${SWITCH_ON_CONTACT_WORDS}`, tone: "warn" };
   if (status === 503 && sentence) return { words: sentence, tone: "warn" };

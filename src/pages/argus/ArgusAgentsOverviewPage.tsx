@@ -30,7 +30,7 @@ import { featuresOf } from "../../lib/entitlements";
 import { productColor } from "../../config/productTheme";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { briefEssentials } from "../../lib/businessProfileForm";
-import { USAGE_PLAN_ROUTE, agentSwitchOn, daysThisMonth, usageByAgent, type UsageByAction } from "../../lib/usagePlan";
+import { USAGE_PLAN_ROUTE, agentSwitchOn, daysThisMonth, shareWords, usageByAgent, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 import { CHAT_ROLE_KEY } from "../../lib/askArgus";
 import type { AgentRunRow, AgentRunsPayload } from "../../components/agents/types";
 import {
@@ -62,6 +62,7 @@ export function ArgusAgentsOverviewPage() {
   const [runs, setRuns] = useState<Array<AgentRunRow & { source: NeedsSource }>>([]);
   const [runsFailed, setRunsFailed] = useState(false);
   const [usage, setUsage] = useState<UsageByAction[] | null>(null);
+  const [balance, setBalance] = useState<CreditBalance | null>(null);
   const [usageFailed, setUsageFailed] = useState(false);
   const [brief, setBrief] = useState<BusinessProfileFields | null>(null);
   const [briefFailed, setBriefFailed] = useState(false);
@@ -106,6 +107,8 @@ export function ArgusAgentsOverviewPage() {
         setRunsFailed(failed);
       })(),
       credits.usage(daysThisMonth()).then((u) => { setUsage(u); setUsageFailed(false); }).catch(() => { setUsage(null); setUsageFailed(true); }),
+      // The month's pool, so each agent's use is said as its share (customers never see credits).
+      credits.balance().then(setBalance).catch(() => setBalance(null)),
       (async () => {
         if (!account || !tenantId) return;
         try {
@@ -131,6 +134,7 @@ export function ArgusAgentsOverviewPage() {
   }, [ready, load]);
 
   const usageSummary = useMemo(() => usageByAgent(usage), [usage]);
+  const pool = balance && Number.isFinite(balance.remaining) ? (balance.used_month ?? usageSummary.total) + balance.remaining : null;
   const weekAgo = Date.now() - WEEK_MS;
   const essentials = briefEssentials(brief);
 
@@ -166,7 +170,7 @@ export function ArgusAgentsOverviewPage() {
 
       {listError && <p className="mb-3 rounded-lg bg-rose-50 px-4 py-2.5 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{listError}</p>}
       {runsFailed && <p className="mb-3 text-xs text-rose-700" role="alert">We couldn&rsquo;t load everything your agents did this week. Try again in a minute.</p>}
-      {usageFailed && <p className="mb-3 text-xs text-rose-700" role="alert">We couldn&rsquo;t read this month&rsquo;s credits just now.</p>}
+      {usageFailed && <p className="mb-3 text-xs text-rose-700" role="alert">We couldn&rsquo;t read this month&rsquo;s usage just now.</p>}
       {loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
 
       {!loading && (
@@ -193,7 +197,7 @@ export function ArgusAgentsOverviewPage() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-bold text-slate-900">{AGENT_NAME[a]}</span>
                   <span className="text-[11px] font-semibold text-slate-600" data-agent-state={sw.state}>
-                    {sw.state === "on" ? "Switched on" : sw.state === "trial" ? "On trial" : sw.state === "coming_soon" ? (
+                    {sw.state === "on" ? "Switched on" : sw.state === "included" ? "Included" : sw.state === "trial" ? "On trial" : sw.state === "coming_soon" ? (
                       <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />Coming soon</span>
                     ) : sw.state === "unknown" ? "" : "Not switched on"}
                   </span>
@@ -217,9 +221,9 @@ export function ArgusAgentsOverviewPage() {
                   {" · "}
                   {weekRuns.length === 0 ? "nothing ran this week" : `ran ${weekRuns.length} time${weekRuns.length === 1 ? "" : "s"} this week${drafted ? `, wrote ${drafted}` : ""}`}
                   {waiting > 0 ? ` · ${waiting} need${waiting === 1 ? "s" : ""} you` : ""}
-                  {usage ? ` · ${used.toLocaleString("en-US")} credits this month` : ""}
+                  {usage && shareWords(used, pool) ? ` · used ${shareWords(used, pool)} of this month's usage` : ""}
                 </p>
-                {sw.state !== "on" && sw.state !== "unknown" && sw.state !== "coming_soon" && (
+                {sw.state !== "on" && sw.state !== "included" && sw.state !== "unknown" && sw.state !== "coming_soon" && (
                   <p className="mt-1 text-[11px] text-slate-500">{sw.words}</p>
                 )}
               </Link>
@@ -229,7 +233,7 @@ export function ArgusAgentsOverviewPage() {
       )}
 
       <p className="mt-4 text-xs text-slate-500">
-        Every role uses your business&rsquo;s credits. <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+        Every role uses your business&rsquo;s AI and agent usage. <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</Link>
       </p>
     </OliverPageWrapper>
   );

@@ -54,12 +54,12 @@ import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour
 import { TONE, productColor } from "../../config/productTheme";
 import {
   ASK_ARGUS_INTRO, ASK_ARGUS_TITLE, EMPTY_STATE, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
-  actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject, creditsWords,
+  actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type LocalDeps, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
-import { USAGE_PLAN_ROUTE, creditsLeftWords, daysThisMonth, outOfCreditsWords, usageByAgent, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
+import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
 const LOCAL: LocalDeps = { matchIntent, searchSteps: searchJourneySteps };
 
@@ -86,25 +86,27 @@ function Meter() {
     credits.usage(daysThisMonth()).then(setUsage).catch(() => setUsage(null));
   }, [credits]);
   const summary = useMemo(() => usageByAgent(usage), [usage]);
-  const out = outOfCreditsWords(balance);
+  // Customers never see credits (scope 21 Oct 2026): a percentage, and each agent's share of the pool.
+  const out = usageFullWords(balance);
+  const pool = balance && Number.isFinite(balance.remaining) ? (balance.used_month ?? summary.total) + balance.remaining : null;
   return (
     <div className="mb-3 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200" data-chat-meter>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold text-slate-900">{failed ? "We couldn't read your credits just now." : creditsLeftWords(balance)}</span>
+        <span className="font-semibold text-slate-900">{failed ? "We couldn't read your usage just now." : `AI and agent usage: ${usedWords(balance)}`}</span>
         {summary.agents.length > 0 && (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-slate-700 underline">
             {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}This month by agent and role
           </button>
         )}
-        <Link to={USAGE_PLAN_ROUTE} className="font-semibold text-slate-700 underline">Usage plan</Link>
+        <Link to={USAGE_PLAN_ROUTE} className="font-semibold text-slate-700 underline">{USAGE_PLAN_TITLE}</Link>
       </div>
       {out && <p className={`mt-1 ${TONE.warn.strong}`} role="status">{out}</p>}
       {open && (
         <ul className="mt-2 grid gap-1 sm:grid-cols-2" data-chat-meter-agents>
           {summary.agents.map((a) => (
             <li key={a.agent}>
-              <span className="font-semibold text-slate-800">{a.name}: {creditsWords(a.credits)}</span>
-              <span className="block text-slate-500">{a.roles.map((r) => `${r.name} ${creditsWords(r.credits)}`).join(" · ")}</span>
+              <span className="font-semibold text-slate-800">{a.name}: {shareWords(a.credits, pool) || "a little"}</span>
+              <span className="block text-slate-500">{a.roles.map((r) => `${r.name} ${shareWords(r.credits, pool) || ""}`.trim()).join(" · ")}</span>
             </li>
           ))}
         </ul>
@@ -257,8 +259,8 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
         {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
         {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline">Open the ticket form</button></div>}
         {m.note && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
-        {(m.by || m.credits) && (
-          <div className="mt-1.5 text-[10px] text-slate-500">{[m.by, creditsWords(m.credits)].filter(Boolean).join(" · ")}</div>
+        {m.by && (
+          <div className="mt-1.5 text-[10px] text-slate-500">{m.by}</div>
         )}
       </div>
     </div>

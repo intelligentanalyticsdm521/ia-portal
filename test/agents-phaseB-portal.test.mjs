@@ -198,7 +198,7 @@ test("LUMEN's Research answer, as services/argus/research.js sends it: labels, k
   assert.equal(a.by, "ARGUS, Research");
   assert.equal(a.credits, 4);
   assert.equal(normalizeAnswer({ data: { answer: "x", tier: "own", web: { used: false, note: "Web search is not switched on yet, so this answer uses your business's own data only." } } }).note, "Web search is not switched on yet, so this answer uses your business's own data only.");
-  assert.deepEqual(researchFailure(new Error('SPARK API 403: {"error":{"code":"agent_not_switched_on","message":"ARGUS is not switched on for this business.","status":403}}')), { words: "ARGUS is not switched on for this business. Contact us to switch it on. Agents are priced per month, separately from your plan.", tone: "warn" });
+  assert.deepEqual(researchFailure(new Error('SPARK API 403: {"error":{"code":"agent_not_switched_on","message":"ARGUS is not switched on for this business.","status":403}}')), { words: "ARGUS is not switched on for this business. Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.", tone: "warn" });
   assert.deepEqual(researchFailure(new Error('SPARK API 402: {"error":{"code":"out_of_credits","message":"Out of credits. Add credits under Settings -> Usage plan.","status":402}}')), { words: OUT_OF_CREDITS_WORDS, tone: "warn" });
 });
 

@@ -679,8 +679,13 @@ export function trialEndedWords(key: AgentKey, endsAt: string): string {
 /** The heading over an agent whose switch-on is not bought (the Overview and Usage plan say the same). */
 export const NOT_SWITCHED_ON_WORDS = "Not switched on";
 
-/** Prices for the agents are not set yet: the switch-on is a request, said plainly. */
-export const SWITCH_ON_CONTACT_WORDS = "Contact us to switch it on. Agents are priced per month, separately from your plan.";
+/**
+ * Where an agent is switched on (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21
+ * section 1): bought on Settings -> AI and agent usage ($10 a month for the
+ * first, $5 for each after, Stripe's prices), or included with that
+ * platform's Business plan.
+ */
+export const SWITCH_ON_CONTACT_WORDS = "Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.";
 
 /**
  * Where this agent stands for this business:
@@ -740,8 +745,7 @@ export function productNotOwnedWords(key: AgentKey): string {
 
 /**
  * The line under "Not switched on": the trial that ended (when there was
- * one), the plan it can be switched on from, and the contact line (agent
- * prices are not set, so the switch-on is a request).
+ * one), the plan it can be switched on from, and where it is switched on.
  */
 export function notBoughtWords(key: AgentKey, needs?: string | null, trialEndedAt?: string | null): string {
   const n = (needs || "").trim();

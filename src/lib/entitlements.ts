@@ -139,15 +139,31 @@ export interface AgentAnswer {
   availability?: string | null;
   /** The two-week trial's end (ISO), when the agent is on one (scope §0). Not sent by platform-api yet. */
   trial_ends_at?: string | null;
+  /** Included with that platform's Business plan, or ARGUS with any (21 Oct 2026). */
+  included?: boolean;
+  /** What switching it on costs a month, in cents ($10 for the first, $5 for each after); null when it is on. */
+  price_cents?: number | null;
   roles: Record<string, { feature: string; name: string; allowed: boolean | null; availability?: string | null; reason?: string; needs?: string | null; automatic_allowed: boolean | null }>;
 }
 
-/** payload.usage_plan: the tier (free | standard | pro | max) and this month's credits; nulls when the meter couldn't be read. */
+/**
+ * payload.usage_plan: the tier (free | lite | standard | extra | max; null
+ * below Pro) and this month's figures; nulls when the meter couldn't be read.
+ * The credit numbers are internal: a screen shows used_percent.
+ */
 export interface UsagePlanAnswer {
   tier: string | null;
+  /** The pool the platform plans include: Pro -> free, Business -> lite, below Pro -> null. */
+  included_tier?: string | null;
   credits_month: number | null;
   credits_used: number | null;
   credits_left: number | null;
+  /** "62% used this month" */
+  used_percent?: number | null;
+  /** At 100% work waits. */
+  at_limit?: boolean | null;
+  /** Each boost held: { plan_key: boost_20x, credits, expires_at }. */
+  boosts?: Array<{ plan_key: string; credits: number; expires_at: string | null }>;
   /** About how many credits one role may spend in a day (platform-api roleDailyCap); null when the month's credits are unknown. */
   role_daily_cap?: number | null;
   decided: boolean;

@@ -25,7 +25,7 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 /* ── Ask ARGUS while ARGUS is not switched on ───────────────────────────── */
 
 test("MUTATION guard: the refusal while ARGUS is not switched on carries the contact line the cards use", () => {
-  assert.equal(SWITCH_ON_CONTACT_WORDS, "Contact us to switch it on. Agents are priced per month, separately from your plan.");
+  assert.equal(SWITCH_ON_CONTACT_WORDS, "Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.");
   const lumen = researchFailure(new Error('SPARK API 403: {"error":{"code":"agent_not_switched_on","message":"ARGUS is not switched on for this business.","status":403}}'));
   assert.deepEqual(lumen, { words: `ARGUS is not switched on for this business. ${SWITCH_ON_CONTACT_WORDS}`, tone: "warn" });
   const bare = researchFailure(new Error('LUMEN API 403: {"error":"agent_not_switched_on"}'));

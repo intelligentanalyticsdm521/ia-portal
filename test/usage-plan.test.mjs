@@ -1,12 +1,14 @@
-// test/usage-plan.test.mjs — Settings → Usage plan (scope
-// SCOPE_PLATFORM_AGENTS_2026-10-15 §2.4, §2.7). It replaced, and deleted, the
-// ARGUS AI Data Plan screen (and its test, argus-data-plan-plain-words): one
-// business-wide pool of credits by plan (Free, Standard, Pro, Max), credits
-// used by agent and by role, top-ups through Stripe checkout, and the agents'
-// switch-ons (from Pro).
+// test/usage-plan.test.mjs — Settings → AI and agent usage
+// (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21, agreed with Brandon 21 Oct
+// 2026). One usage pool per business, said as a percentage (customers never
+// see credits); the plans Free (comes with Pro), Lite (comes with Business),
+// Standard, Extra and Max; one-time boosts for 90 days; the agents at $10 for
+// the first and $5 for each after, or included with that platform's Business
+// plan; at 100% work waits and nothing is charged automatically (the credit
+// packs and the automatic top-up are gone).
 //
-// The pure half (lib/usagePlan.ts) is executed; the page and the hook are
-// source-pinned. MUTATIONS: node scripts/dev/argus-team-mutation-check.mjs.
+// The pure half (lib/usagePlan.ts) is executed; the page, the hook and the
+// header meter are source-pinned.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -14,8 +16,9 @@ import path from "node:path";
 import { stripComments, screenWords } from "./helpers/screenWords.mjs";
 
 import {
-  USAGE_PLAN_ROUTE, OLD_DATA_PLAN_ROUTE, USAGE_PLANS, currentPlan, creditsLeftWords, outOfCreditsWords,
-  daysThisMonth, ACTION_ROLE, usageByAgent, PACK_SIZES, packPriceCents, fmtUsd, topUpBody, CHECKOUT_PATH,
+  USAGE_PLAN_ROUTE, OLD_DATA_PLAN_ROUTE, USAGE_PLAN_TITLE, USAGE_PLANS, currentPlan, usedWords, usedPercent, usageFullWords, hasNoPool,
+  NO_AI_WORDS, daysThisMonth, ACTION_ROLE, usageByAgent, shareWords, coversWords, planCredits, boostLines,
+  fmtUsd, priceWords, checkoutBody, CHECKOUT_PATH, OFFERS_PATH, offerOf, agentPriceWords, BOOSTS, BOOST_TERMS_WORDS, AT_100_WORDS,
   agentSwitchOn, SWITCH_ON_CONTACT_WORDS, AGENT_SWITCH_KEYS,
 } from "../src/lib/usagePlan.ts";
 import { ROLES } from "../src/lib/team.ts";
@@ -28,49 +31,66 @@ const app = read("src/App.tsx");
 const modal = read("src/components/consulting/ClientTenantModal.tsx");
 const badge = read("src/components/ArgusBalanceBadge.tsx");
 const tiles = read("src/pages/settings/SettingsRoutes.tsx");
+const arionApi = read("src/lib/arionApi.ts");
 
-/* ── where it lives, and what it replaced ────────────────────────────── */
+const bal = (o) => ({ granted: 0, used: 0, remaining: 0, plan: null, renewal_date: "2026-11-01", ...o });
 
-test("Settings → Usage plan is the page; the ARGUS AI Data Plan screen is deleted and its address lands here", () => {
+/* ── where it lives ──────────────────────────────────────────────────── */
+
+test("Settings → AI and agent usage is the page; the old Data Plan address lands here; the header meter opens it", () => {
   assert.equal(USAGE_PLAN_ROUTE, "/app/settings/usage-plan");
+  assert.equal(USAGE_PLAN_TITLE, "AI and agent usage");
   assert.equal(existsSync(path.join(ROOT, "src/pages/settings/ArgusDataPlanPage.tsx")), false);
-  assert.equal(existsSync(path.join(ROOT, "test/argus-data-plan-plain-words.test.mjs")), false);
   assert.match(app, /<Route path="settings\/usage-plan" element=\{<UsagePlanPage \/>\} \/>/);
   assert.match(app, /<Route path="settings\/argus-data-plan" element=\{<Navigate to="\/app\/settings\/usage-plan" replace \/>\} \/>/);
   assert.match(modal, /<Route path="settings\/usage-plan" element=\{<UsagePlanPage \/>\} \/>/, "view-as reaches the same page");
-  assert.equal(/ArgusDataPlanPage/.test(app + modal), false);
-  assert.match(badge, /navigate\(USAGE_PLAN_ROUTE\);/, "the credits badge opens the usage plan");
-  assert.match(tiles, /\{ to: '\/app\/settings\/usage-plan', label: 'Usage plan',/);
-  assert.equal(/argus-data-plan|ARGUS AI Data Plan/.test(tiles), false);
+  assert.match(badge, /navigate\(USAGE_PLAN_ROUTE\)/, "the header meter opens the page");
+  assert.match(tiles, /\{ to: '\/app\/settings\/usage-plan', label: 'AI and agent usage',/);
+  assert.match(page, /<Link to="\/app\/settings\/plan-pricing"/, "linked to and from Plan & Pricing");
   assert.equal(OLD_DATA_PLAN_ROUTE, "/app/settings/argus-data-plan");
 });
 
 /* ── the plan ────────────────────────────────────────────────────────── */
 
-test("the plan: the plan answer's tier first, then the catalog rows, then the balance's name; else not set yet", () => {
-  assert.deepEqual(USAGE_PLANS.map((p) => p.featureKey), ["usage_plan_free", "usage_plan_standard", "usage_plan_pro", "usage_plan_max"]);
-  assert.deepEqual(currentPlan(null, null, "pro"), { key: "pro", name: "Pro" });
-  assert.deepEqual(currentPlan({ usage_plan_free: { allowed: true }, usage_plan_standard: { allowed: true } }, null), { key: "standard", name: "Standard" });
-  assert.deepEqual(currentPlan(null, "argus_max_monthly"), { key: "max", name: "Max" });
+test("the five plans: Free comes with Pro, Lite with Business, then Standard, Extra (was Pro) and Max", () => {
+  assert.deepEqual(USAGE_PLANS.map((p) => p.featureKey), ["usage_plan_free", "usage_plan_lite", "usage_plan_standard", "usage_plan_extra", "usage_plan_max"]);
+  assert.deepEqual(USAGE_PLANS.map((p) => p.times), ["1x", "1.5x", "3x", "6x", "15x"]);
+  assert.equal(USAGE_PLANS[0].comesWith, "Comes with every Pro plan");
+  assert.equal(USAGE_PLANS[1].comesWith, "Comes with every Business plan");
+  assert.deepEqual(currentPlan(null, null, "extra"), { key: "extra", name: "Extra" });
+  assert.deepEqual(currentPlan(null, null, "pro"), { key: "extra", name: "Extra" }, "the old name of Extra");
+  assert.deepEqual(currentPlan({ usage_plan_free: { allowed: true }, usage_plan_lite: { allowed: true } }, null), { key: "lite", name: "Lite" });
+  assert.deepEqual(currentPlan(null, "usage_plan_max"), { key: "max", name: "Max" });
   assert.deepEqual(currentPlan(null, "something-else"), { key: null, name: "Not set yet" });
-  assert.deepEqual(currentPlan(null, null, "space"), { key: null, name: "Not set yet" }, "an unknown tier is not a plan");
 });
 
-test("credits left, and out of credits: every role waits and nothing is spent", () => {
-  assert.equal(creditsLeftWords({ granted: 2000, used: 750, remaining: 1250, plan: null, renewal_date: null }), "1,250 of 2,000 credits left");
-  assert.equal(creditsLeftWords({ granted: 0, used: 0, remaining: 40, plan: null, renewal_date: null }), "40 credits left");
-  assert.equal(creditsLeftWords(null), "We couldn't read your credits just now.", "unknown is never a zero");
-  assert.equal(outOfCreditsWords({ granted: 100, used: 100, remaining: 0, plan: null, renewal_date: null }),
-    "You're out of credits. Every role is waiting, and nothing is spent, until you top up or the month starts again.");
-  assert.equal(outOfCreditsWords({ granted: 100, used: 10, remaining: 90, plan: null, renewal_date: null }), null);
-  assert.equal(outOfCreditsWords(null), null, "unknown says nothing");
+test("the meter is a percentage, never credits; at 100% work waits and nothing is charged; below Pro there is no AI", () => {
+  assert.equal(usedWords(bal({ used_percent: 62, remaining: 152, plan_credits: 400, carry_credits: 0, used_month: 248 })), "62% used this month");
+  assert.equal(usedWords(null, { tier: "free", used_percent: 40 }), "40% used this month", "from the plan answer");
+  assert.equal(usedWords(null), "We couldn't read your usage just now.", "unknown is never a zero");
+  assert.equal(usedPercent(bal({ used_percent: 140 })), 100);
+  const full = bal({ used_percent: 100, remaining: 0, plan_credits: 400, carry_credits: 0, used_month: 400 });
+  assert.equal(usageFullWords(full), "This month's AI and agent usage is used up. Work waits until the month starts again, or until you add a boost or a bigger plan. Nothing is charged automatically.");
+  assert.equal(usageFullWords(bal({ used_percent: 50, remaining: 200, plan_credits: 400, carry_credits: 0, used_month: 200 })), null);
+  const none = bal({ remaining: 0, plan_credits: 0, carry_credits: 0, used_month: 0, used_percent: null });
+  assert.equal(hasNoPool(none), true);
+  assert.equal(usedWords(none), NO_AI_WORDS);
+  assert.equal(usedWords(null, { tier: null, included_tier: null }), NO_AI_WORDS, "the plan answer: below Pro");
+  assert.equal(usageFullWords(none), null, "no pool is not 'used up'");
+  for (const w of [usedWords(full), usageFullWords(full), NO_AI_WORDS, AT_100_WORDS, BOOST_TERMS_WORDS]) assert.doesNotMatch(w, /credit/i, w);
   assert.equal(daysThisMonth(new Date(2026, 9, 15)), 15);
-  assert.equal(daysThisMonth(new Date(2026, 9, 1)), 1);
 });
 
-/* ── used, by agent and by role ──────────────────────────────────────── */
+test("the boosts held, each with its end; a boost is 90 days and used after the monthly plan", () => {
+  assert.deepEqual(boostLines({ boosts: [{ plan_key: "boost_20x", credits: 8000, expires_at: "2027-01-19T12:00:00.000Z" }] }), ["Boost 20x: good until Jan 19, 2027"]);
+  assert.deepEqual(boostLines(null), []);
+  assert.match(BOOST_TERMS_WORDS, /90 days from the day you buy it, and it is used after your monthly plan runs out/);
+  assert.deepEqual(BOOSTS.map((b) => b.key), ["20x", "50x"]);
+});
 
-test("each kind of metered work sits on the agent and role that does it; the Responder's is OLIVER's Virtual Assistant's", () => {
+/* ── used, by agent and by role, as shares ───────────────────────────── */
+
+test("each kind of metered work sits on the agent and role that does it, and is shown as its share of the pool", () => {
   for (const [kind, target] of Object.entries(ACTION_ROLE)) {
     if (target.startsWith("agent:")) continue;
     assert.ok(ROLES.some((r) => r.key === target), `${kind} -> ${target} is a role`);
@@ -79,85 +99,93 @@ test("each kind of metered work sits on the agent and role that does it; the Res
     { action_type: "arion.content_draft", credits_spent: 30 },
     { action_type: "arion.social_copy", credits_spent: "5" },
     { action_type: "spark.responder_draft", credits_spent: 12 },
-    { action_type: "spark.subject_lines", credits_spent: 3 },
-    { action_type: "oliver.insight_report", credits_spent: 4 },
     { action_type: "page_add", credits_spent: 25 },
-    { action_type: "arion.content_draft", credits_spent: 0 },
   ], [{ action_type: "page_add", description: "Generate a full new page" }]);
-  assert.equal(out.total, 79);
-  assert.deepEqual(out.agents.map((a) => [a.agent, a.credits]), [["arion", 35], ["spark", 3], ["oliver", 16]]);
-  assert.deepEqual(out.agents.find((a) => a.agent === "oliver").roles, [
-    { key: "oliver.assistant", name: "Virtual Assistant", credits: 12 },
-    { key: "", name: "Other work", credits: 4 },
-  ]);
-  assert.deepEqual(out.agents[0].roles.map((r) => r.name), ["Blog Posts", "Social Media"]);
-  assert.deepEqual(out.other, [{ words: "Generate a full new page", credits: 25 }], "work no role does is named by its price row, never its key");
-  assert.deepEqual(usageByAgent([{ action_type: "unknown.kind", credits_spent: 2 }]).other, [{ words: "Other work", credits: 2 }]);
-  assert.deepEqual(usageByAgent(null), { total: 0, agents: [], other: [] });
+  assert.equal(out.total, 72);
+  assert.deepEqual(out.agents.map((a) => [a.agent, a.credits]), [["arion", 35], ["oliver", 12]]);
+  assert.deepEqual(out.other, [{ words: "Generate a full new page", credits: 25 }]);
+  assert.equal(shareWords(35, 400), "9%");
+  assert.equal(shareWords(1, 400), "under 1%");
+  assert.equal(shareWords(5, null), null, "no pool: no share invented");
+  assert.match(page, /shareWords\(a\.credits, pool\)/);
+  assert.doesNotMatch(stripComments(page), /credits['"]?\s*\}|\{[^}]*\.credits\.toLocaleString/, "no credit number is printed");
 });
 
-/* ── top-ups ─────────────────────────────────────────────────────────── */
+test("what a plan covers, from the price list: about N blog posts, or N campaign drafts, or N inquiry replies a month", () => {
+  const prices = [
+    { action_type: "arion.content_draft", credits_per_call: 12 },
+    { action_type: "spark.campaign_agent_draft", credits_per_call: 7 },
+    { action_type: "spark.responder_draft", credits_per_call: 4 },
+  ];
+  assert.equal(coversWords("Standard", 1200, prices), "Standard covers about 100 blog posts, or 171 campaign drafts, or 300 inquiry replies a month.");
+  assert.equal(coversWords("Free", 400, prices.slice(0, 1)), "Free covers about 33 blog posts a month.");
+  assert.equal(coversWords("Max", null, prices), null, "no monthly figure: nothing said");
+  assert.equal(planCredits({ usage_plan_standard: { allowed: true, terms: { credits_month: 1200 } } }, "standard"), 1200);
+  assert.match(page, /coversWords\(p\.name, planCredits\(features, p\.key\), pricing\)/);
+});
 
-test("a top-up is one of the seeded packs, one-time, sent to the existing checkout route", () => {
-  assert.deepEqual([...PACK_SIZES], [50, 100, 150, 200, 250, 300, 400, 500, 750, 1000], "the sizes oliver-api POST /argus/checkout accepts");
-  assert.equal(packPriceCents(200), 2000);
-  assert.equal(packPriceCents(250), 2250, "10% off");
-  assert.equal(packPriceCents(1000), 8000, "20% off");
-  assert.equal(fmtUsd(2250), "$22.50");
-  assert.deepEqual(topUpBody(200), { credits: 200, mode: "onetime" });
-  assert.equal(topUpBody(123), null, "a size the checkout would refuse is never sent");
+/* ── buying: OLIVER checkouts, Stripe's prices ───────────────────────── */
+
+test("a purchase is one kind and key sent to OLIVER's checkout; prices are Stripe's, read from the offers", () => {
   assert.equal(CHECKOUT_PATH, "/argus/checkout");
-  assert.match(hook, /const body = topUpBody\(credits\);\s*if \(!body\) throw new Error\("Pick one of the pack sizes shown\."\);\s*return oliver\.post<\{ checkout_url: string \}>\(CHECKOUT_PATH, body\);/);
-  assert.match(page, /const data = await credits\.checkout\(packSize\);/);
+  assert.equal(OFFERS_PATH, "/argus/offers");
+  assert.deepEqual(checkoutBody("boost", "20x"), { kind: "boost", key: "20x" });
+  assert.deepEqual(checkoutBody("usage_plan", "max"), { kind: "usage_plan", key: "max" });
+  assert.deepEqual(checkoutBody("agent", "arion"), { kind: "agent", key: "arion" });
+  assert.equal(checkoutBody("boost", "10x"), null, "something the checkout would refuse is never sent");
+  assert.equal(checkoutBody("usage_plan", "free"), null, "Free and Lite come with a plan; they are not bought");
+  const offers = { items: [{ kind: "boost", key: "20x", price_cents: 19900, interval: null, on_sale: true }, { kind: "usage_plan", key: "standard", price_cents: 2900, interval: "month", on_sale: true }], agent_prices: { first_cents: 1000, additional_cents: 500 } };
+  assert.equal(priceWords(offerOf(offers, "boost", "20x")), "$199 one time");
+  assert.equal(priceWords(offerOf(offers, "usage_plan", "standard")), "$29 a month");
+  assert.equal(priceWords(offerOf(offers, "boost", "50x")), null, "not in Stripe: no price invented");
+  assert.equal(agentPriceWords(offers), "$10 a month for your first agent, $5 for each after. A platform's Business plan includes its own agent and ARGUS.");
+  assert.equal(fmtUsd(2999), "$29.99");
+  assert.match(hook, /const body = checkoutBody\(kind, key\);/);
+  assert.match(hook, /oliver\.post<\{ checkout_url: string; price_cents\?: number \}>\(CHECKOUT_PATH, body\)/);
+  assert.match(page, /const data = await credits\.checkout\(kind, key\);/);
   assert.match(page, /window\.location\.href = data\.checkout_url;/);
-  assert.match(page, /setCheckoutError\(`The checkout didn't start, so nothing was charged\. \$\{apiErrorMessage\(e\)\}`\);/, "a failed checkout is said in rose, never an alert box");
+  assert.match(page, /setBuyError\(`The checkout didn't start, so nothing was charged\. \$\{apiErrorMessage\(e\)\}`\);/);
   assert.equal(/(?<![.\w$])(?:window\s*\.\s*)?(alert|confirm|prompt)\s*\(/.test(stripComments(page)), false);
 });
 
-test("the automatic top-up keeps its setting, saved only when changed, and says what happened", () => {
-  assert.match(hook, /\(await patchArgusAutoTopoff\(\{ \.\.\.\(await arionParams\(\)\), body \}\)\)\.data/);
-  assert.match(page, /disabled=\{!autoDirty \|\| autoSaving\}/);
-  assert.match(page, /setAutoError\(`That didn't save, so nothing changed\. \$\{apiErrorMessage\(e\)\}`\);/);
+test("nothing is charged automatically: the credit packs and the automatic top-up are gone", () => {
+  for (const src of [page, hook, arionApi]) {
+    assert.doesNotMatch(stripComments(src), /AutoTopoff|auto-topoff|topUpBody|PACK_SIZES|packPriceCents/);
+  }
 });
 
-/* ── the agents' switch-ons ──────────────────────────────────────────── */
+/* ── the agents ──────────────────────────────────────────────────────── */
 
-test("each agent's switch-on: bought, can be switched on from Pro, needs a plan first, coming soon, or unknown", () => {
+test("each agent: included with its platform's Business plan, switched on, at its price, needs a plan first, coming soon, or unknown", () => {
   assert.deepEqual(AGENT_SWITCH_KEYS.map((a) => a.featureKey), ["agent_arion", "agent_spark", "agent_oliver", "agent_stella", "agent_argus"]);
   const pro = { arion: { owned: true, tier: "pro", decided: true }, spark: { owned: true, tier: "standard", decided: true }, oliver: { owned: false, decided: true } };
+  assert.deepEqual(agentSwitchOn("spark", { bought: true, included: true }, { spark: { owned: true, tier: "business", decided: true } }),
+    { state: "included", words: "SPARK's agent is included with your SPARK Business plan." });
+  assert.equal(agentSwitchOn("argus", { bought: true, included: true }, pro).words, "ARGUS's agent is included with your Business plan.");
   assert.equal(agentSwitchOn("arion", { bought: true, allowed: true }, pro).state, "on");
-  assert.equal(agentSwitchOn("arion", { bought: false, allowed: false }, pro).state, "available");
-  assert.equal(agentSwitchOn("spark", { bought: false, allowed: false, needs: "SPARK Pro" }, pro).words, "Needs SPARK Pro.");
-  assert.equal(agentSwitchOn("spark", null, pro).words, "SPARK can be switched on from SPARK Pro.");
-  assert.equal(agentSwitchOn("oliver", null, pro).words, "OLIVER works inside OLIVER. Add OLIVER Pro or above first.");
+  assert.equal(agentSwitchOn("arion", { bought: false, allowed: false, price_cents: 1000 }, pro).state, "available");
+  assert.equal(agentSwitchOn("spark", null, pro).words, "SPARK's agent can be switched on from SPARK Pro.");
+  assert.equal(agentSwitchOn("oliver", null, pro).words, "OLIVER's agent works inside OLIVER. Add OLIVER Pro or above first.");
   assert.equal(agentSwitchOn("stella", { bought: true, allowed: true }, pro).state, "coming_soon");
-  assert.equal(agentSwitchOn("argus", null, pro).state, "available", "ARGUS: any paid business");
-  assert.equal(agentSwitchOn("argus", null, { oliver: { owned: false, decided: true } }).state, "needs_plan");
-  assert.equal(agentSwitchOn("arion", null, null).state, "unknown", "no plan answer: nothing said either way");
-  assert.equal(agentSwitchOn("arion", null, pro, true).state, "on", "on the team by agreement, from a server without the agents answer");
-  assert.equal(agentSwitchOn("arion", { bought: false, allowed: false }, pro, true).state, "available", "the plan answer's 'not bought' wins over an old hire flag");
-  assert.equal(agentSwitchOn("arion", { allowed: true }, pro).state, "on", "an older server's features entry");
-  assert.equal(agentSwitchOn("arion", null, { arion: { owned: true, tier: "pro", decided: false } }).state, "unknown");
+  assert.equal(agentSwitchOn("argus", null, pro).state, "available", "ARGUS: any platform at Pro");
+  assert.equal(agentSwitchOn("argus", null, { spark: { owned: true, tier: "standard", decided: true } }).state, "needs_plan", "Standard has no agents");
+  assert.equal(agentSwitchOn("arion", null, null).state, "unknown");
   const NOW = Date.parse("2026-10-15T12:00:00Z");
   assert.deepEqual(agentSwitchOn("arion", { bought: false, allowed: false, trial_ends_at: "2026-10-29T12:00:00Z" }, pro, null, NOW),
-    { state: "trial", words: "ARION is on a two-week trial until 29 Oct." }, "the trial");
-  assert.deepEqual(agentSwitchOn("arion", { bought: false, allowed: false, trial_ends_at: "2026-10-01T12:00:00Z" }, pro, null, NOW),
-    { state: "available", words: "ARION's two-week trial ended on 1 Oct. ARION can be switched on for your business." }, "after the trial");
-  assert.equal(agentSwitchOn("arion", { bought: true, allowed: true, trial_ends_at: "2026-10-01T12:00:00Z" }, pro, null, NOW).words,
-    "ARION is switched on. Every one of its roles is yours to switch on or off.", "switched on after the trial: no trial words");
-  assert.match(SWITCH_ON_CONTACT_WORDS, /^Contact us to switch it on\./);
-  assert.match(page, /\{st\.state === 'available' && <p className="mt-1 text-xs font-semibold text-slate-800">\{SWITCH_ON_CONTACT_WORDS\}<\/p>\}/);
-  assert.match(page, /agentSwitchOn\(a, payload\?\.agents\?\.\[a\] \|\| features\?\.\[AGENT_FEATURE_KEY\[a\]\] \|\| null, payload\?\.products \|\| null, row\?\.on_team\?\.yes \?\? null\)/);
+    { state: "trial", words: "ARION is on a two-week trial until 29 Oct." });
+  assert.match(SWITCH_ON_CONTACT_WORDS, /^Switch it on under Settings -> AI and agent usage\./);
+  assert.match(page, /onClick=\{\(\) => void buy\('agent', a\)\}/);
+  assert.match(page, /\(st\.state === 'available' \|\| st\.state === 'trial'\) && offer\?\.on_sale/);
 });
 
 /* ── the words ───────────────────────────────────────────────────────── */
 
-test("the page's words: plain, no model or vendor, no account-record word, no raw key, no old data plan name", () => {
-  const words = screenWords(page);
-  assert.ok(words.includes("Used this month"), "the extractor sees the page");
-  const BANNED = /\bAI\b|\bmodels?\b|action[ _]type|founder|provider|tenant|anthropic|claude|openai|sonnet|haiku|opus|data plan|data pack/i;
-  assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
+test("the page's and the header meter's words: plain, no credits, no model or vendor, no raw key, no old data plan name", () => {
+  for (const src of [page, badge]) {
+    const words = screenWords(src);
+    assert.ok(words.length > 3, "the extractor sees the source");
+    const BANNED = /\bcredits?\b|\bmodels?\b|action[ _]type|founder|provider|tenant|anthropic|claude|openai|sonnet|haiku|opus|data plan|data pack|top[- ]?up/i;
+    assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
+  }
   assert.equal(/>\s*\{p\.action_type\}\s*</.test(page), false, "a price row's key is never printed");
-  assert.match(page, /\{p\.description \|\| '—'\}/);
-  assert.match(page, /<th className="py-1\.5 font-medium">What you get<\/th>/);
 });

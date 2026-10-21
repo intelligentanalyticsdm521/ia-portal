@@ -288,7 +288,7 @@ describe("4. the menu, the page and the label read the one answer", () => {
   const WALK = [
     // business, key, menu path, owned tier, expected allowed, expected needs
     { who: "RII", key: "spark_segments", path: "SPARK > CRM > Segments", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" },
-    { who: "RII", key: "spark_ai_writer", path: "SPARK > AI Tools > AI Writer", product: "spark", have: "standard", min: "business", allowed: false, needs: "SPARK Business" },
+    { who: "RII", key: "spark_ai_writer", path: "SPARK > AI Tools > AI Writer", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" }, // 21 Oct 2026: AI from Pro
     { who: "RII", key: "stella_report_sql", path: "STELLA > Custom Reporting > SQL Editor", product: "stella", have: null, min: "pro", allowed: false, needs: "STELLA Pro" },
     { who: "Briarwood", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: null, min: "standard", allowed: false, needs: "OLIVER Standard" },
     { who: "RII", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: "pro", min: "standard", allowed: true, needs: null },

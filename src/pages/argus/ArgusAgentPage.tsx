@@ -550,7 +550,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       {standing === "trial" && trial && (
         <div className="mb-3 rounded-lg bg-violet-50 px-4 py-2.5 text-xs text-slate-800 ring-1 ring-violet-200" data-agent-standing="trial">
           {trialWords(agent, trial.endsAt)}{" "}
-          <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+          <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</Link>
         </div>
       )}
       {standing === "not_bought" && (
@@ -558,7 +558,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <p className="font-semibold">{NOT_SWITCHED_ON_WORDS}</p>
           <p className="mt-0.5">
             {notBoughtWords(agent, switchOn?.needs, trial?.state === "ended" ? trial.endsAt : null)}{" "}
-            <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">Usage plan</Link>
+            <Link to={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</Link>
           </p>
         </div>
       )}

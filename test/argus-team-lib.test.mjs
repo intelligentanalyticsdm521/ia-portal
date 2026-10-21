@@ -181,8 +181,8 @@ test("where an agent stands: from GET /me/team and the plan answer's agents (pla
   assert.equal(agentStanding("arion", null, [], { allowed: false, needs: "ARION Pro" }), "not_bought", "an older server's features entry: a refusal reads as not bought");
   assert.equal(agentStanding("arion", agentRow("arion", WIRE.TEAM_LIST_NO_ARION.employees), [], null), "not_owned", "the old keys still read");
   assert.equal(agentStanding("oliver", { product_owned: true, on_team: { yes: false, source: null } }, [{ hire_required: true, on_team: false }], null), "not_on_team");
-  assert.equal(notBoughtWords("spark", "SPARK Pro"), "SPARK can be switched on from SPARK Pro. Contact us to switch it on. Agents are priced per month, separately from your plan.");
-  assert.equal(notBoughtWords("spark"), "Contact us to switch it on. Agents are priced per month, separately from your plan.");
+  assert.equal(notBoughtWords("spark", "SPARK Pro"), "SPARK can be switched on from SPARK Pro. Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.");
+  assert.equal(notBoughtWords("spark"), "Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.");
   assert.equal(needsPlanWords("oliver", "OLIVER Pro"), "OLIVER is switched on, but it needs OLIVER Pro to run. Its roles wait until then.");
   assert.equal(comingSoonWords("stella"), "STELLA is coming soon. Its roles are listed so you can see what it will do.");
 });
@@ -1005,9 +1005,9 @@ test("the two-week trial: on until its date, then not switched on with the conta
   assert.equal(trialWords("arion", "2026-10-29T12:00:00Z"), "ARION is on a two-week trial until 29 Oct.");
   assert.equal(trialEndedWords("arion", "2026-10-01T12:00:00Z"), "ARION's two-week trial ended on 1 Oct.");
   assert.equal(notBoughtWords("arion", "ARION Pro", "2026-10-01T12:00:00Z"),
-    "ARION's two-week trial ended on 1 Oct. ARION can be switched on from ARION Pro. Contact us to switch it on. Agents are priced per month, separately from your plan.");
+    "ARION's two-week trial ended on 1 Oct. ARION can be switched on from ARION Pro. Switch it on under Settings -> AI and agent usage. A platform's Business plan includes its own agent.");
   assert.equal(NOT_SWITCHED_ON_WORDS, "Not switched on");
-  assert.match(SWITCH_ON_CONTACT_WORDS, /^Contact us to switch it on\./);
+  assert.match(SWITCH_ON_CONTACT_WORDS, /^Switch it on under Settings -> AI and agent usage\./);
 });
 
 test("Automatic needs the Business plan: the plan answer's roles[role].automatic_allowed decides the card", () => {

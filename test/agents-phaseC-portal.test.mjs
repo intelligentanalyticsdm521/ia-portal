@@ -323,11 +323,13 @@ test("Ask ARGUS loads from the server first, saves every change through the save
 /* ── Settings -> Usage plan: the daily share per role ────────────────────── */
 
 test("MUTATION guard: the Usage plan prints each role's daily share, and nothing when the plan answer has none", () => {
-  assert.equal(roleDailyCapWords(20), "Each role may spend about 20 credits a day; past that it waits for tomorrow, so one busy role never empties the pool.");
-  assert.equal(roleDailyCapWords(1300), "Each role may spend about 1,300 credits a day; past that it waits for tomorrow, so one busy role never empties the pool.");
+  // 21 Oct 2026: customers never see credits; the share is said as part of the month.
+  assert.equal(roleDailyCapWords(27, 400), "Each role may use about 7% of the month's usage in a day; past that it waits for tomorrow, so one busy role never empties the pool.");
+  assert.equal(roleDailyCapWords(20), "Each role has a daily share of the month's usage; past that it waits for tomorrow, so one busy role never empties the pool.");
+  assert.doesNotMatch(roleDailyCapWords(1300, 6000), /credit/i);
   for (const none of [null, undefined, 0, -5, NaN, "130"]) assert.equal(roleDailyCapWords(none), null, `${String(none)} hides the line`);
   const page = read("src/pages/settings/UsagePlanPage.tsx");
-  assert.match(page, /const roleShare = roleDailyCapWords\(payload\?\.usage_plan\?\.role_daily_cap\);/);
+  assert.match(page, /const roleShare = roleDailyCapWords\(usagePlan\?\.role_daily_cap, usagePlan\?\.credits_month\);/);
   assert.match(page, /\{roleShare && <p className="mt-3 text-xs text-slate-600" data-role-daily-cap>\{roleShare\}<\/p>\}/);
   assert.match(read("src/lib/entitlements.ts"), /role_daily_cap\?: number \| null;/);
 });
