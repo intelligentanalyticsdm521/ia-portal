@@ -53,13 +53,13 @@ export function AddSiteFlow() {
   const usage = useCredits();
   const [shareLine, setShareLine] = useState<string | null>(null);
   useEffect(() => {
-    if (!usage.ready || step !== 'branding') return;
+    if (!usage.ready) return;
     let live = true;
     usage.expectedShare(BIG_JOBS.site_build.action)
       .then((s) => { if (live) setShareLine(jobShareWords(BIG_JOBS.site_build.name, s)); })
       .catch(() => { if (live) setShareLine(null); });
     return () => { live = false; };
-  }, [usage, step]);
+  }, [usage]);
 
   if (!activeTenantId) {
     return <CenteredMessage title="No active tenant" body="Please pick a tenant from the menu before adding a site." />;
@@ -116,6 +116,12 @@ export function AddSiteFlow() {
           </div>
         )}
 
+        {step !== 'submitting' && shareLine && (
+          <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-job-share>
+            {shareLine}{' '}
+            <a href={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</a>
+          </p>
+        )}
         {step === 'domain' && (
           <DomainStep
             value={domain}
@@ -140,12 +146,6 @@ export function AddSiteFlow() {
             onBack={() => setStep('questionnaire')}
             onContinue={() => setStep('branding')}
           />
-        )}
-        {step === 'branding' && shareLine && (
-          <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-job-share>
-            {shareLine}{' '}
-            <a href={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</a>
-          </p>
         )}
         {step === 'branding' && (
           <BrandingStep
