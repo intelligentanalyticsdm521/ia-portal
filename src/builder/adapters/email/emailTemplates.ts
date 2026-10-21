@@ -286,7 +286,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
     useCase: "The regular email that keeps you in front of people who already know you: a short note from you, then your recent stories with a picture and a link each. If your website is with us the articles come in at the press of a button.",
     bestFor: "Any business sending something once a month — and anyone who keeps meaning to start.",
     featured: true,
-    subject: "{{business name}} — what's new this month",
+    subject: "{{my business name}} — what's new this month",
     preheader: "A short note, and what we've been up to.",
     askArticles: true,
     build: (business, accent) => {
@@ -345,7 +345,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
     tags: ["invite", "event", "rsvp", "date", "countdown"],
     useCase: "What it is, when and where, and a button to say you are coming — with a countdown so the date does not sink to the bottom of the inbox and get forgotten.",
     bestFor: "An open day, a fundraiser, a demonstration evening, a customer thank-you.",
-    subject: "You're invited — {{business name}}",
+    subject: "You're invited — {{my business name}}",
     preheader: "The date, the place, and how to let us know.",
     build: (business, accent) => {
       const doc = emptyDocument({ style: "newsletter", accent });
@@ -380,7 +380,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
     tags: ["news", "change", "hours", "notice", "closure"],
     useCase: "One thing people need to know — new hours, a new address, a price change, a holiday closure. Short and plain, with a button only if they actually have to do something.",
     bestFor: "Any business with news that is not an offer and should not be dressed up as one.",
-    subject: "A quick note from {{business name}}",
+    subject: "A quick note from {{my business name}}",
     preheader: "Something we want you to know about.",
     build: (business, accent) => {
       const doc = emptyDocument({ style: "newsletter", accent });
@@ -718,7 +718,7 @@ export function emailPreview(
   });
   return {
     // The subject reaches the <title>; it is filled here rather than escaped
-    // raw, so a picture never carries {{business name}} in it either.
+    // raw, so a picture never carries {{my business name}} in it either.
     html: renderEmailDocument(doc, ctx, {
       subject: fill(subject, SAMPLE_MERGE), preheader: fill(preheader, SAMPLE_MERGE),
     }),

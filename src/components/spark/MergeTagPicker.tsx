@@ -24,7 +24,7 @@ export interface MergeTag {
    *  inserted token: "First name" → "{{first name}}". */
   label: string;
   /** Category for grouping in the dropdown. */
-  category: "Contact" | "Business" | "Setup Links" | "Campaign" | "Custom";
+  category: "Contact" | "Your business" | "Setup Links" | "Campaign" | "Custom";
   /** Optional sample value shown next to the label for clarity. */
   example?: string;
   /** Plain-English explanation shown as a tooltip on hover. Helps writers
@@ -56,13 +56,15 @@ export const DEFAULT_MERGE_TAGS: MergeTag[] = [
   { key: "contact.email",      label: "Email",             category: "Contact", example: "jane@example.com",    description: "The recipient's email address." },
   { key: "contact.phone",      label: "Phone",             category: "Contact", example: "(555) 555-1212",      description: "The recipient's phone number." },
   { key: "contact.company",    label: "Company",           category: "Contact", example: "Acme Inc",            description: "The recipient's company name." },
+  // 21 Oct 2026: "Business name" is the RECIPIENT's business (their contact record); the sender's own is "My business name" below.
+  { key: "contact.business_name", label: "Business name",  category: "Contact", example: "the recipient's business", description: "The recipient's business name (from their contact record). Add a fallback for people with no business name: {{business name|your business}}." },
   { key: "contact.city",       label: "City",              category: "Contact", example: "Marshalltown",        description: "The recipient's city." },
   // Business
-  { key: "tenant.business_name", label: "Business name",   category: "Business", example: "Your Business",       description: "YOUR business name (the sender, not the recipient)." },
-  { key: "tenant.website",       label: "Website",         category: "Business", example: "https://example.com", description: "Your business website URL." },
-  { key: "tenant.phone",         label: "Business phone",  category: "Business", example: "(555) 555-1234",      description: "YOUR business phone number — the Contact one above is the recipient's." },
-  { key: "tenant.owner_name",    label: "Owner name",      category: "Business", example: "Brandon Sheriff",     description: "Your name as the business owner. Use in signatures or 'from Brandon' lines." },
-  { key: "tenant.address",       label: "Address",         category: "Business", example: "123 Main St",         description: "Your business mailing address." },
+  { key: "tenant.business_name", label: "My business name", category: "Your business", example: "your own business", description: "Your own business name (the sender, not the recipient)." },
+  { key: "tenant.website",       label: "Website",         category: "Your business", example: "https://example.com", description: "Your business website URL." },
+  { key: "tenant.phone",         label: "Business phone",  category: "Your business", example: "(555) 555-1234",      description: "YOUR business phone number — the Contact one above is the recipient's." },
+  { key: "tenant.owner_name",    label: "Owner name",      category: "Your business", example: "Brandon Sheriff",     description: "Your name as the business owner. Use in signatures or 'from Brandon' lines." },
+  { key: "tenant.address",       label: "Address",         category: "Your business", example: "123 Main St",         description: "Your business mailing address." },
   // Setup Links — server resolves these per-send with the correct URL for the recipient + event.
   { key: "vars.welcome_link",    label: "Welcome link",     category: "Setup Links", example: "First-time account setup",  description: "URL where a NEW user verifies their email + creates their password. Use ONCE per recipient — clicking it activates their account. Auto-expires after 72h. THIS is the link to use in welcome emails." },
   { key: "vars.onboarding_link", label: "Onboarding link",  category: "Setup Links", example: "Open the setup wizard",     description: "Deep-link into the in-app setup wizard. Use when the recipient ALREADY has an account and just needs to finish configuring it (e.g. after they self-checkout and have already done CIAM signup)." },
@@ -136,7 +138,7 @@ export function MergeTagPicker({
     if (!byCategory.has(t.category)) byCategory.set(t.category, []);
     byCategory.get(t.category)!.push(t);
   }
-  const order: MergeTag["category"][] = ["Contact", "Business", "Setup Links", "Campaign", "Custom"];
+  const order: MergeTag["category"][] = ["Contact", "Your business", "Setup Links", "Campaign", "Custom"];
 
   return (
     <div ref={wrapperRef} className="relative inline-block">
@@ -365,6 +367,7 @@ export function renderMergeTagPreview(input: string, sample: Record<string, stri
     "contact.email": "jane@example.com",
     "contact.phone": "(555) 555-1212",
     "contact.company": "Acme Inc",
+    "contact.business_name": "Acme Inc",
     "contact.city": "Marshalltown",
     "tenant.business_name": "Your Business",
     "tenant.website": "https://example.com",

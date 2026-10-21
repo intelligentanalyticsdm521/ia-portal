@@ -523,4 +523,7 @@ export const SAMPLE_MERGE: Record<string, string> = {
   "business.phone": "(555) 0192",
   "first name": "Dana",
   "business name": "Northwind Lawn & Snow",
+  // 21 Oct 2026: the sender's own name is its own tag; "business name" is the recipient's.
+  "my business name": "Northwind Lawn & Snow",
+  "your business name": "Northwind Lawn & Snow",
 };

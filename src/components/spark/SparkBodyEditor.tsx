@@ -394,7 +394,7 @@ function MergeTagPopover({ tags, onPick, onClose }: MergeTagPopoverProps) {
     }
     return m;
   }, [filtered]);
-  const order: MergeTag["category"][] = ["Contact", "Business", "Setup Links", "Campaign", "Custom"];
+  const order: MergeTag["category"][] = ["Contact", "Your business", "Setup Links", "Campaign", "Custom"];
 
   return (
     <div

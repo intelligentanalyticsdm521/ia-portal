@@ -241,7 +241,10 @@ export function EmailBuilder(p: EmailBuilderProps) {
     put("full name", [first, last].filter(Boolean).join(" "));
     put("email", previewContact?.email); put("contact.email", previewContact?.email);
     put("company", previewContact?.company);
-    put("business name", identity.name); put("tenant.business_name", identity.name);
+    // 21 Oct 2026: "business name" is the RECIPIENT's business (their contact
+    // record); the sender's own name is "my business name" (alias "your business name").
+    put("business name", previewContact?.company);
+    put("my business name", identity.name); put("your business name", identity.name); put("tenant.business_name", identity.name);
     put("website", identity.website || ""); put("address", identity.address || "");
     return m;
   }, [previewContact, identity]);

@@ -1090,7 +1090,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                       />
                       {subjectAutoTag.menu}
                     </div>
-                    <MergeTagHint />
+                    <MergeTagHint texts={[subject, subjectB]} />
                     {isBHalf ? (
                       <p className="mt-2 text-[11px] text-slate-600" data-tour="campaign-ab-b-half">
                         This is the B half of an A/B test. Open Campaign A to change both subjects, schedule or send the pair.
@@ -1335,7 +1335,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             setCtaOpen(true);
                           }}
                         />
-                        <MergeTagHint buttonLabel="Merge tag" mentionCta />
+                        <MergeTagHint buttonLabel="Merge tag" mentionCta texts={[contentHtml, contentText]} />
                       </>
                     )}
                   </div>
@@ -1365,7 +1365,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                     <span>{contentSms.length}/480</span>
                     <span>~{Math.ceil(contentSms.length / 160) || 0} segment(s)</span>
                   </div>
-                  <MergeTagHint />
+                  <MergeTagHint texts={[contentSms]} />
                 </div>
               )}
             </div>

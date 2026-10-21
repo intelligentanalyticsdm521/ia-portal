@@ -3206,7 +3206,7 @@ ${businessName}`;
             <Field label="Sender name" value={v.sender_name} onChange={(s) => setV({ ...v, sender_name: s })} placeholder="Who it's from" />
             <Field label="Sender email" value={v.sender_email} onChange={(s) => setV({ ...v, sender_email: s })} placeholder="hello@yourdomain.com" />
           </div>
-          <Field label="Subject line" value={v.subject} onChange={(s) => setV({ ...v, subject: s })} hint="Use {{business_name}} or {{first_name}} to personalize" />
+          <Field label="Subject line" value={v.subject} onChange={(s) => setV({ ...v, subject: s })} hint="Use {{my business name}} (your own business) or {{first name}} to personalize" />
           <Field label="Preview text" value={v.preview_text} onChange={(s) => setV({ ...v, preview_text: s })} hint="Inbox snippet under the subject line." />
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -4000,7 +4000,7 @@ export const MERGE_TAG_CATALOG: Record<string, { tag: string; friendly: string; 
   spark_welcome: [
     { tag: "{{first_name}}", friendly: "Contact First Name", description: "Renders 'there' when blank" },
     { tag: "{{last_name}}", friendly: "Contact Last Name", description: "Renders blank when missing" },
-    { tag: "{{business_name}}", friendly: "Your Business Name", description: "From your tenant profile" },
+    { tag: "{{my business name}}", friendly: "My Business Name", description: "Your own business name (the sender), from your business profile" },
     { tag: "{{sender_name}}", friendly: "Sender Name", description: "The 'From' name on this email" },
     { tag: "{{unsubscribe_link}}", friendly: "Unsubscribe Link", description: "Required by law for marketing emails" },
   ],
@@ -4009,14 +4009,14 @@ export const MERGE_TAG_CATALOG: Record<string, { tag: string; friendly: string; 
     { tag: "{{balance_due}}", friendly: "Balance Due", description: "Formatted as $X.XX", product: "oliver" },
     { tag: "{{days_overdue}}", friendly: "Days Overdue", description: "Integer", product: "oliver" },
     { tag: "{{pay_link}}", friendly: "Pay Link", description: "Stripe-hosted invoice URL", product: "oliver" },
-    { tag: "{{business_name}}", friendly: "Your Business Name", description: "From your tenant profile" },
+    { tag: "{{my business name}}", friendly: "My Business Name", description: "Your own business name (the sender), from your business profile" },
   ],
   oliver_appointment: [
     { tag: "{{customer_name}}", friendly: "Customer Name", description: "First name", product: "oliver" },
     { tag: "{{appointment_date}}", friendly: "Appointment Date", description: "Friendly format (Mon, Jun 24)", product: "oliver" },
     { tag: "{{appointment_time}}", friendly: "Appointment Time", description: "12-hour clock", product: "oliver" },
     { tag: "{{worker_name}}", friendly: "Worker Name", description: "Tech assigned", product: "oliver" },
-    { tag: "{{business_name}}", friendly: "Your Business Name", description: "From your tenant profile" },
+    { tag: "{{my business name}}", friendly: "My Business Name", description: "Your own business name (the sender), from your business profile" },
   ],
 };
 

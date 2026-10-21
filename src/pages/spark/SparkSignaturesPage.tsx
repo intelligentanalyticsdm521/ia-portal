@@ -255,12 +255,12 @@ export function SparkSignaturesPage() {
                 className="w-full text-sm border border-slate-300 rounded p-2 focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33]"
               />
             </Labeled>
-            <Labeled label="Body" hint="Plain prose. Use merge tags like {{first name}} or {{business name}}.">
+            <Labeled label="Body" hint="Plain prose. Use merge tags like {{first name}} or {{my business name}} (your own business).">
               <SparkBodyEditor
                 value={form.body}
                 onChange={(html) => setForm({ ...form, body: html })}
                 minHeight={180}
-                placeholder={"Thanks, the {{business name}} team"}
+                placeholder={"Thanks, the {{my business name}} team"}
               />
             </Labeled>
             <label className="flex items-center gap-2 text-sm text-slate-700">

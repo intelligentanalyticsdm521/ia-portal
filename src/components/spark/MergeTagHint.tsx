@@ -14,6 +14,7 @@
 // slightly different copies of this sentence before, and a hint nobody owns
 // is a hint that drifts.
 import { Sparkles } from "lucide-react";
+import { BUSINESS_NAME_FALLBACK_WARNING, businessNameLacksFallback } from "../../lib/mergeTagWarnings";
 
 const SPARK_ORANGE = "#EF6C33";
 
@@ -22,10 +23,14 @@ interface Props {
   buttonLabel?: string;
   /** The body editor also offers a call-to-action button. */
   mentionCta?: boolean;
+  /** What the writer has typed in this field (and any twin of it); {{business name}} with no fallback earns a warning. */
+  texts?: Array<string | null | undefined>;
 }
 
-export function MergeTagHint({ buttonLabel = "Insert", mentionCta = false }: Props) {
+export function MergeTagHint({ buttonLabel = "Insert", mentionCta = false, texts = [] }: Props) {
+  const warn = businessNameLacksFallback(...texts);
   return (
+    <>
     <p className="mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-slate-600">
       <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" style={{ color: SPARK_ORANGE }} aria-hidden="true" />
       <span>
@@ -50,5 +55,11 @@ export function MergeTagHint({ buttonLabel = "Insert", mentionCta = false }: Pro
         )}
       </span>
     </p>
+    {warn && (
+      <p role="alert" data-testid="business-name-fallback-warning" className="mt-1 text-xs font-semibold text-amber-700">
+        {BUSINESS_NAME_FALLBACK_WARNING}
+      </p>
+    )}
+    </>
   );
 }
