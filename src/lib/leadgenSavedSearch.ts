@@ -12,6 +12,7 @@
 // gone; its address sends people to that tab.
 
 import type { ExpandedKeyword } from "./leadgenCategories";
+import { rolesFromSaved, questionsFromSaved } from "./leadSearchOptions";
 
 export const LEAD_INBOX_PATH = "/app/services/spark_lead_inbox";
 /** The Lead Inbox's Saved Searches tab. */
@@ -59,6 +60,15 @@ export interface SavedSearch {
   industry_id?: number | null;
   /** A search that was run without "Save this search" (the job still needed a row). */
   auto_saved?: boolean;
+  // ── the lead-search options (LUMEN migration 207; 21 Oct 2026) ──
+  /** On unless turned off: national chains and directories are left out. */
+  local_only?: boolean | null;
+  /** One or two yes/no questions the website check must answer yes to. */
+  ideal_questions?: string[] | null;
+  /** Who the client sells to ("facilities manager", "owner", typed ones). */
+  target_roles?: string[] | null;
+  /** The topics the client typed (searched first); the rest of expanded_terms were added. */
+  primary_terms?: string[] | null;
 }
 
 type SearchMode = "strict" | "focused" | "balanced" | "broad";
@@ -76,6 +86,10 @@ export interface PrefilledForm {
   zips: Array<{ zip: string }>;
   includeCold: boolean;
   maxLeads: number;
+  localOnly: boolean;
+  idealQuestions: [string, string];
+  targetRoles: string[];
+  rolesOther: string;
 }
 
 const norm = (s: string) => String(s || "").trim().toLowerCase();
@@ -126,8 +140,16 @@ export function prefillFromSaved(p: SavedSearch, fallbackMaxLeads = 100): Prefil
     seen.add(k);
     terms.push({ id: synthetic--, term: t.trim() });
   };
-  for (const c of categories) if (c.custom) addTerm(c.name);
-  for (const t of p.expanded_terms || []) if (!claimed.has(norm(t))) addTerm(t);
+  // The topics the client typed are stored apart (primary_terms, 21 Oct 2026):
+  // they go back in the Search Topics box exactly. An older row without them
+  // reads them back the old way: custom categories, then unclaimed topics.
+  const typed = (p.primary_terms || []).map((t) => String(t || "").trim()).filter(Boolean);
+  if (typed.length) {
+    for (const t of typed) addTerm(t);
+  } else {
+    for (const c of categories) if (c.custom) addTerm(c.name);
+    for (const t of p.expanded_terms || []) if (!claimed.has(norm(t))) addTerm(t);
+  }
 
   const zips = (p.zip_codes || []).map((z) => ({ zip: String(z) }));
   const mode = MODES.includes(p.search_mode as SearchMode) ? (p.search_mode as SearchMode) : "balanced";
@@ -144,6 +166,10 @@ export function prefillFromSaved(p: SavedSearch, fallbackMaxLeads = 100): Prefil
     zips,
     includeCold: !!p.include_cold_leads,
     maxLeads,
+    localOnly: p.local_only !== false,
+    idealQuestions: questionsFromSaved(p.ideal_questions),
+    targetRoles: rolesFromSaved(p.target_roles).picked,
+    rolesOther: rolesFromSaved(p.target_roles).other,
   };
 }
 

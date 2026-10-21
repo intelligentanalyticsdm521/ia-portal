@@ -58,6 +58,7 @@ import { type SavedSearch, NEW_SEARCH_PATH, editSearchPath } from "../../lib/lea
 // 2 Oct 2026 — the run banner's counts for the website check
 import { fitSkipPhrases, fitSkipCount, notCheckedLine } from "../../lib/leadRunFit";
 import { parsePlace, cityLine } from "../../lib/leadScoreWhy";
+import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE } from "../../lib/leadScoreParts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab plumbing
@@ -87,9 +88,8 @@ const TAB_INFO: Record<TabKey, { title: string; body: React.ReactNode }> = {
           captured from your forms, or imported from ARION + other sources.
         </p>
         <p>
-          Each row scores the lead Hot, Warm, or Cold (a 0-100 composite of contact
-          accessibility, business health, findability, and enrichment depth). Hover
-          the score chip for the breakdown.
+          Each row scores the lead Hot, Warm, or Cold ({SCORE_PARTS_SENTENCE}). Hover
+          the score chip for the breakdown; a lead capped at cold says why first.
         </p>
         <p>
           The <strong>Verified</strong> column tells you whether the lead passed our
@@ -498,6 +498,8 @@ interface Lead {
   score_business_health: number | null;
   score_findability: number | null;
   score_enrichment_depth: number | null;
+  /** The run's reasons (JSON array); a capped lead's first one is "Capped at cold. ...". */
+  score_reasons_json?: string | null;
   status: string | null;
   source: string | null;
   sources_found: string | null;
@@ -1295,12 +1297,8 @@ function LeadInboxTab() {
             {filteredLeads.map((l) => {
               const score = l.composite_score ?? 0;
               const tier = l.hot_warm_cold;
-              const scoreTip =
-                `Score ${score}` +
-                (l.score_contact_accessibility != null ? ` · Contact ${l.score_contact_accessibility}` : "") +
-                (l.score_business_health != null ? ` · Health ${l.score_business_health}` : "") +
-                (l.score_findability != null ? ` · Findability ${l.score_findability}` : "") +
-                (l.score_enrichment_depth != null ? ` · Enrich ${l.score_enrichment_depth}` : "");
+              // 21 Oct 2026 — score v2's parts, the cap first when capped.
+              const scoreTip = scoreTipFor(l);
               return (
                 <tr
                   key={l.id}

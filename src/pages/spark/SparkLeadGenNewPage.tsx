@@ -40,6 +40,12 @@ import {
   type SavedSearch, type SavedCategory, SAVED_SEARCHES_PATH,
   prefillFromSaved, savedCategoriesOf, excludedFromSaved, saveRequestFor,
 } from "../../lib/leadgenSavedSearch";
+// 21 Oct 2026 — Local only, the ideal-customer questions, who the client sells
+// to, and the typed topics shown apart from the ones the system adds.
+import {
+  ROLE_CHOICES, IDEAL_QUESTION_EXAMPLE, LOCAL_ONLY_HELP,
+  idealQuestionsPayload, rolesPayload, splitTopics,
+} from "../../lib/leadSearchOptions";
 import {
   Search, MapPin, Sparkles, Target, Clock, Play, Save,
   X, ChevronDown, Check, Tag, Snowflake, Building2, Info, CalendarClock,
@@ -160,6 +166,11 @@ interface FormState {
   zips: ZipHit[];
   includeCold: boolean;
   maxLeads: number;
+  // 21 Oct 2026 — the lead-search options (LUMEN searchOptionsFromBody).
+  localOnly: boolean;
+  idealQuestions: [string, string];
+  targetRoles: string[];
+  rolesOther: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -173,6 +184,10 @@ const EMPTY_FORM: FormState = {
   zips: [],
   includeCold: false,
   maxLeads: 100,
+  localOnly: true,
+  idealQuestions: ["", ""],
+  targetRoles: [],
+  rolesOther: "",
 };
 
 const SEARCH_MODES: Array<{ value: SearchMode; label: string; help: string }> = [
@@ -372,6 +387,15 @@ export function SparkLeadGenNewPage() {
   const toggleTerm = (term: string) => setExcludedTerms((prev) => { const n = new Set(prev); if (n.has(term)) n.delete(term); else n.add(term); return n; });
   const toggleCity = (id: number) => setExcludedCityIds((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const activeKw = useMemo(() => previewKw.filter((k) => !excludedTerms.has(k.term)), [previewKw, excludedTerms]);
+  // 21 Oct 2026 — the preview's topics, the typed ones apart from the added ones.
+  const topicGroups = useMemo(() => {
+    const { primary, added } = splitTopics(previewKw, form.terms.map((t) => t.term));
+    if (!added.length) return [{ key: "all", title: "Topics", items: primary }];
+    return [
+      { key: "yours", title: "Your topics, searched first", items: primary },
+      { key: "added", title: "Topics we added, searched after yours", items: added },
+    ].filter((g) => g.items.length);
+  }, [previewKw, form.terms]);
   // A category's own topics: the expansion's rows filed under it (first claim
   // wins across categories — the same attribution the job uses).
   const sameName = (a: string | null | undefined, b: string) => (a || "").trim().toLowerCase() === b.trim().toLowerCase();
@@ -631,12 +655,15 @@ export function SparkLeadGenNewPage() {
       // POST /api/v1/leadgen/expand body { keywords: [string], mode, category_id }
       // → { data: { terms: [{id, term, weight, source}], unknown, mode, threshold, stats } }
       type ExpandResp = { data: { terms: ExpandedKeyword[] } };
-      const expandFor = async (cat: { id: number | null; name: string; custom: boolean } | null, first = false) => {
+      const expandFor = async (cat: { id: number | null; name: string; custom: boolean } | null) => {
         // A custom category is seeded from its own NAME; a taxonomy category from
-        // its id. The typed topics are sent with the first call only — sending them
-        // with every category would file the same topic under whichever category
-        // happened to be listed first, which is a guess, and we do not guess.
-        const keywords = cat && cat.custom ? [cat.name] : (first || !cat ? debouncedKw.termTexts : []);
+        // its id alone. The typed topics get their OWN call, filed under no
+        // category (21 Oct 2026, dev click: sent with the first category's call
+        // they replaced that category's topics, so picking "Real Estate Agents and
+        // Brokers" and typing "property management" previewed one keyword instead
+        // of fifteen; and filing a typed topic under whichever category came
+        // first would be a guess, and we do not guess).
+        const keywords = cat && cat.custom ? [cat.name] : (!cat ? debouncedKw.termTexts : []);
         try {
           const r = await post<ExpandResp>("/api/v1/leadgen/expand", {
             keywords,
@@ -652,9 +679,10 @@ export function SparkLeadGenNewPage() {
           return withTypedTopics([], cat && cat.custom ? [cat.name] : [], cat ? cat.name : null);
         }
       };
-      const lists = debouncedKw.cats.length
-        ? await Promise.all(debouncedKw.cats.map((c, i) => expandFor(c, i === 0)))
-        : [await expandFor(null, true)];
+      const lists = await Promise.all([
+        ...debouncedKw.cats.map((c) => expandFor(c)),
+        ...(debouncedKw.termTexts.length || !debouncedKw.cats.length ? [expandFor(null)] : []),
+      ]);
       // Topics the customer typed outside every category are still searched.
       const merged = withTypedTopics(mergeExpansions(lists), debouncedKw.termTexts, null);
       if (!cancelled) { setPreviewKw(merged); setPreviewKwLoading(false); }
@@ -882,6 +910,10 @@ export function SparkLeadGenNewPage() {
     zips: form.zips.map((z) => z.zip),
     include_cold_leads: form.includeCold,
     max_leads: form.maxLeads,
+    // 21 Oct 2026 — saved on the search and used by the run (LUMEN migration 207).
+    local_only: form.localOnly,
+    ideal_questions: idealQuestionsPayload(form.idealQuestions),
+    target_roles: rolesPayload(form.targetRoles, form.rolesOther),
     // 2 Oct 2026 — a run started from an opened saved search says which one, so
     // its leads read Found by "Quick search … · from Home Trades - Des Moines".
     from_saved_search: editing ? editing.name : null,
@@ -1105,6 +1137,80 @@ export function SparkLeadGenNewPage() {
             >
               + Add "{termQuery || "…"}" as custom term
             </button>
+          </Section>
+
+          {/* 21 Oct 2026 — who a good customer is: Local only, who the client
+              sells to, and up to two yes/no questions the website check asks. */}
+          <Section
+            title="Who is a good customer?"
+            hint="Saved with the search and used by every run of it."
+            icon={<Users className="h-3.5 w-3.5" />}
+          >
+            <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 cursor-pointer hover:border-slate-300" data-testid="leadgen-local-only">
+              <input
+                type="checkbox"
+                checked={form.localOnly}
+                onChange={(e) => setForm({ ...form, localOnly: e.target.checked })}
+                className="mt-0.5 accent-[#EF6C33]"
+              />
+              <div>
+                <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#EF6C33]" />
+                  Local only
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">{LOCAL_ONLY_HELP}</p>
+              </div>
+            </label>
+
+            <div className="mt-3" data-testid="leadgen-target-roles">
+              <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide mb-1">Who do you sell to?</div>
+              <div className="flex flex-wrap gap-1.5">
+                {ROLE_CHOICES.map((r) => {
+                  const on = form.targetRoles.includes(r.value);
+                  return (
+                    <label key={r.value} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs cursor-pointer ${on ? "border-[#EF6C33] bg-orange-50 text-orange-900" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"}`}>
+                      <input
+                        type="checkbox"
+                        className="accent-[#EF6C33]"
+                        checked={on}
+                        onChange={(e) => setForm({ ...form, targetRoles: e.target.checked ? [...form.targetRoles, r.value] : form.targetRoles.filter((x) => x !== r.value) })}
+                      />
+                      {r.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <input
+                type="text"
+                value={form.rolesOther}
+                onChange={(e) => setForm({ ...form, rolesOther: e.target.value })}
+                placeholder="Other roles, separated by commas (e.g. school business manager)"
+                aria-label="Other roles you sell to"
+                className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#EF6C33]/30"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">The lead&apos;s main contact is the person in one of these roles, when the search finds one.</p>
+            </div>
+
+            <div className="mt-3" data-testid="leadgen-ideal-questions">
+              <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide mb-1">Ideal customer questions (up to two)</div>
+              {[0, 1].map((i) => (
+                <input
+                  key={i}
+                  type="text"
+                  maxLength={160}
+                  value={form.idealQuestions[i]}
+                  onChange={(e) => {
+                    const next: [string, string] = [form.idealQuestions[0], form.idealQuestions[1]];
+                    next[i] = e.target.value;
+                    setForm({ ...form, idealQuestions: next });
+                  }}
+                  placeholder={i === 0 ? `e.g. ${IDEAL_QUESTION_EXAMPLE}` : "A second question (optional)"}
+                  aria-label={`Ideal customer question ${i + 1}`}
+                  className="mb-1.5 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#EF6C33]/30"
+                />
+              ))}
+              <p className="text-[11px] text-slate-500">A yes/no question about the business. Its website is checked for the answer before a lead is kept; a clear &quot;no&quot; is left out.</p>
+            </div>
           </Section>
 
           {/* Search Mode */}
@@ -1331,7 +1437,9 @@ export function SparkLeadGenNewPage() {
               </div>
             </div>
 
-            {/* Keywords */}
+            {/* Keywords — 21 Oct 2026: the topics the client typed (searched
+                first) shown apart from the ones the system adds (searched once
+                those are spent). With nothing typed, every topic is an equal. */}
             <div className="px-4 py-3 border-b border-slate-100">
               <div className="text-[11px] font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5"><Search className="h-3 w-3" /> Expanded keywords</span>
@@ -1345,8 +1453,13 @@ export function SparkLeadGenNewPage() {
               {previewKw.length > 0 && (
                 <div className="text-[10px] text-slate-400 mb-1">Click a keyword to leave it out of this search.</div>
               )}
+              {topicGroups.map((g) => (
+              <div key={g.key} data-testid={`leadgen-topics-${g.key}`}>
+              {topicGroups.length > 1 && (
+                <div className="mt-1.5 mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{g.title}</div>
+              )}
               <ul className="space-y-0.5 max-h-44 overflow-y-auto">
-                {previewKw.map((k) => {
+                {g.items.map((k) => {
                   const off = excludedTerms.has(k.term);
                   return (
                     <li key={k.term}>
@@ -1367,6 +1480,8 @@ export function SparkLeadGenNewPage() {
                   );
                 })}
               </ul>
+              </div>
+              ))}
               {previewKw.length > 0 && activeKw.length === 0 && (
                 <div className="text-[11px] text-red-600 mt-1">Keep at least one keyword.</div>
               )}

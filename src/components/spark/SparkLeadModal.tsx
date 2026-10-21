@@ -37,6 +37,7 @@ import { rowSourceAndChannel } from "../../lib/leadSource";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 // 2 Oct 2026 — why it scored what it scored, in one line under the score.
 import { scoreWhyLine, localityLine, parseRelevance, relevancePhrases, parsePlace, distanceLine, addressSourceLine } from "../../lib/leadScoreWhy";
+import { SCORE_PARTS, capReasonOf } from "../../lib/leadScoreParts";
 // The ARGUS Responder's panel — one tab, its own component, so this modal
 // stays a modal and the agent surface can grow without it.
 import { LeadResponderPanel } from "./LeadResponderPanel";
@@ -197,12 +198,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
   const name = lead?.business_name || lead?.domain || "Lead";
   const locked = !!lead?.locked;
 
-  const subScores = useMemo(() => ([
-    { label: "Contact", value: lead?.score_contact_accessibility },
-    { label: "Health", value: lead?.score_business_health },
-    { label: "Findability", value: lead?.score_findability },
-    { label: "Enrichment", value: lead?.score_enrichment_depth },
-  ]), [lead]);
+  // 21 Oct 2026 — score v2's four parts (lib/leadScoreParts.ts), each with its hover help.
+  const subScores = useMemo(() => SCORE_PARTS.map((p) => ({ label: p.label, help: p.help, value: lead ? lead[p.key] : null })), [lead]);
+  // A capped lead says why first ("Capped at cold. Not checked: ...").
+  const capReason = useMemo(() => capReasonOf(lead?.score_reasons_json), [lead?.score_reasons_json]);
   // What the website check found (lumen.lead.relevance_json); null for leads
   // that never went through it (intake, older runs).
   const relevance = useMemo(() => parseRelevance(lead?.relevance_json), [lead?.relevance_json]);
@@ -434,13 +433,16 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                         <span className="text-[11px] text-slate-500" data-testid="lead-distance">· {distanceLine(place)}</span>
                       )}
                     </div>
-                    {/* 2 Oct 2026 — why, in one line, from the run's own reasons */}
-                    {scoreWhyLine(lead.score_reasons_json, relevancePhrases(relevance)) && (
-                      <div className="mt-1.5 text-xs text-slate-600" data-testid="lead-score-why">{scoreWhyLine(lead.score_reasons_json, relevancePhrases(relevance))}</div>
+                    {capReason && (
+                      <div className="mt-1.5 rounded border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-900" data-testid="lead-score-cap">{capReason}</div>
+                    )}
+                    {/* 2 Oct 2026 — why, in one line, from the run's own reasons (the cap is above) */}
+                    {scoreWhyLine(lead.score_reasons_json, [...relevancePhrases(relevance), ...(capReason ? [capReason] : [])]) && (
+                      <div className="mt-1.5 text-xs text-slate-600" data-testid="lead-score-why">{scoreWhyLine(lead.score_reasons_json, [...relevancePhrases(relevance), ...(capReason ? [capReason] : [])])}</div>
                     )}
                     <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {subScores.map((s) => (
-                        <div key={s.label} className="rounded bg-slate-50 px-2 py-1.5">
+                        <div key={s.label} className="rounded bg-slate-50 px-2 py-1.5" title={s.help} data-testid="lead-score-part">
                           <div className="text-[9px] uppercase tracking-wide text-slate-500 font-semibold">{s.label}</div>
                           <div className="text-sm font-semibold text-slate-800 tabular-nums">{s.value ?? "—"}</div>
                         </div>

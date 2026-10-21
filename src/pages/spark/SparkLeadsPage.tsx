@@ -24,6 +24,7 @@ import { Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, Shi
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { FilterChip, FilterChipRow } from "../../components/spark/FilterChip";
+import { scoreTip as scoreTipFor } from "../../lib/leadScoreParts";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 
@@ -59,6 +60,7 @@ interface Lead {
   score_business_health: number | null;
   score_findability: number | null;
   score_enrichment_depth: number | null;
+  score_reasons_json?: string | null;
   status: string | null;
   source: string | null;
   sources_found: string | null;
@@ -481,12 +483,8 @@ export function SparkLeadsPage() {
               {filteredLeads.map((l) => {
                 const score = l.composite_score ?? 0;
                 const tier = l.hot_warm_cold;
-                const scoreTip =
-                  `Score ${score}` +
-                  (l.score_contact_accessibility != null ? ` · Contact ${l.score_contact_accessibility}` : "") +
-                  (l.score_business_health != null ? ` · Health ${l.score_business_health}` : "") +
-                  (l.score_findability != null ? ` · Findability ${l.score_findability}` : "") +
-                  (l.score_enrichment_depth != null ? ` · Enrich ${l.score_enrichment_depth}` : "");
+                // 21 Oct 2026 — score v2's parts, the cap first when capped.
+                const scoreTip = scoreTipFor(l);
                 return (
                   <tr
                     key={l.id}

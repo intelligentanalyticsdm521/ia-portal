@@ -50,6 +50,32 @@ import { resolveDevTenantId } from "./devBusinesses";
 
 export const DEV_AUTH = import.meta.env.VITE_DEV_AUTH === '1';
 export const DEV_TENANT = String(import.meta.env.VITE_DEV_TENANT || '').trim();
+/**
+ * 21 Oct 2026 — ask LUMEN's dev founder seam to treat this dev session as the
+ * founder (x-dev-founder: 1), so founder-only cards (the run page's search
+ * breakdown) can be seen on dev. Set only on a private Vite
+ * (VITE_DEV_FOUNDER=1 on its command line), never in a shared .env. Folds at
+ * build time like DEV_AUTH. The header is only an ask: LUMEN honours it only
+ * with DEV_AUTH_FOUNDER=1, not production, not App Service, for an allow-listed
+ * fixture business (LUMEN src/middleware/devAuth.js).
+ */
+export const DEV_FOUNDER = import.meta.env.VITE_DEV_AUTH === '1' && import.meta.env.VITE_DEV_FOUNDER === '1';
+/** Only LUMEN reads the ask; the other backends' CORS would refuse the header. */
+function lumenOrigin(): string | null {
+  try {
+    return new URL(String(import.meta.env.VITE_LUMEN_API_BASE || import.meta.env.VITE_SPARK_API_BASE || '')).origin;
+  } catch {
+    return null;
+  }
+}
+function asksDevFounder(url: string): boolean {
+  if (!DEV_FOUNDER) return false;
+  try {
+    return new URL(url, window.location.origin).origin === lumenOrigin();
+  } catch {
+    return false;
+  }
+}
 
 // The backend dev seam hard-blocks the founder tenant; sending it would 401
 // every call, so the resolver skips it and falls back to the env pin.
@@ -155,6 +181,7 @@ export function installDevAuthFetch(): void {
     // scopes requests to the act-as TARGET, so drop the mode header rather
     // than let every LUMEN/oliver call 401 for the whole 30-minute session.
     headers.delete('x-actas-mode');
+    if (asksDevFounder(url)) headers.set('x-dev-founder', '1');
     // Some clients send `Authorization: Bearer undefined` when MSAL is absent;
     // the backend would try to verify it as a real token and 401 before the
     // dev seam is consulted. Strip it — devAuth runs first only if no Bearer

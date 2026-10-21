@@ -19,6 +19,7 @@ import { Play, Sparkles, Trash2, ChevronRight } from "lucide-react";
 import {
   type SavedSearch, categoriesLine, areaLine, lastRunLine, splitSavedSearches,
 } from "../../lib/leadgenSavedSearch";
+import { optionsLine, primaryTopicsLine } from "../../lib/leadSearchOptions";
 
 export interface SavedSearchesListProps {
   searches: SavedSearch[];
@@ -53,7 +54,11 @@ function Row({ s, runningId, onOpen, onRunAgain, onDelete }: {
         <span className="min-w-0 flex-1">
           <span className="block break-words text-sm font-semibold text-slate-900 group-hover:text-[#B84817]">{s.name}</span>
           <span className="block break-words text-[12px] text-slate-600">{categoriesLine(s)}</span>
+          {primaryTopicsLine(s) && (
+            <span className="block break-words text-[11px] text-slate-600" data-testid="saved-search-primary">{primaryTopicsLine(s)}</span>
+          )}
           <span className="block truncate text-[11px] text-slate-500">{areaLine(s)}</span>
+          <span className="block break-words text-[11px] text-slate-500" data-testid="saved-search-options">{optionsLine(s)}</span>
           <span className="block text-[11px] text-slate-400">{lastRunLine(s)}</span>
         </span>
         <ChevronRight className="h-4 w-4 flex-shrink-0 text-slate-300 group-hover:text-[#EF6C33]" />
