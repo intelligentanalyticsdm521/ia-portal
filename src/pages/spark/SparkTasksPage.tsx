@@ -218,7 +218,7 @@ function EmptyState({ onNew, hasAny }: { onNew: () => void; hasAny: boolean }) {
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
         {hasAny
           ? "Try a different search term, or clear the filter to see all tasks."
-          : "A task is a short set of steps you save once and reuse. Create one, then pick it from a Run a task step in your automations."}
+          : "A task is a short set of steps you save once and reuse. Create one, then pick it in a Call task step in your automations."}
       </p>
       <button
         onClick={onNew}
