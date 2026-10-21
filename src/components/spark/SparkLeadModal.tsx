@@ -42,6 +42,8 @@ import { scoreWhyLine, localityLine, parseRelevance, relevancePhrases, parsePlac
 import { LeadResponderPanel } from "./LeadResponderPanel";
 import { MoveToContactsDialog, asksProspectFirst, setLeadsStage, useLifecycleLadder } from "./LeadStageActions";
 import { leadStageOf, stageLabel } from "../../lib/lifecycleStages";
+import { CallListPanel } from "./CallListPanel";
+import { LeadTagsField } from "./LeadTagsField";
 // Conversations 4 — the website chat behind this lead. One tab, its own
 // component, for the same reason the Responder panel is one.
 import { LeadChatPanel } from "./LeadChatPanel";
@@ -102,6 +104,8 @@ export interface LeadDetail {
   // sentence and the services the website lists, or "not checked" in words.
   relevance_json?: string | null;
   lifecycle_stage: string | null;
+  /** Tags on the lead itself while it is in the Lead Inbox (a JSON list of names). */
+  auto_tags_json?: string | null;
   status: string | null;
   source: string | null;
   sources_found: string | null;
@@ -365,6 +369,8 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               tab, because "why can't I email them" is asked from all of them. */}
           {lead && isMailOnly(lead.contact_policy) && <MailOnlyBadge className="mb-3" />}
           {loading && !lead && <div className="text-sm text-slate-500">Loading…</div>}
+          {/* 21 Oct 2026: the Call list in the lead window, on every tab. */}
+          {lead && <CallListPanel leadId={lead.contact_id ? null : lead.id} contactId={lead.contact_id || null} onChanged={() => { void load(); onChanged?.(); }} />}
 
           {/* ── Overview ─────────────────────────────────────────────── */}
           {tab === "overview" && lead && (
@@ -468,6 +474,10 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                 <Field label="Found">{new Date(lead.created_at).toLocaleDateString()}</Field>
                 <Field label="Run">{lead.search_job_id ? `#${lead.search_job_id}` : "—"}</Field>
               </div>
+
+              {/* 21 Oct 2026: tags on a person still in the Lead Inbox (a lead in
+                  your contacts is tagged on the contact window). */}
+              {!lead.contact_id && <LeadTagsField leadId={lead.id} tags={lead.auto_tags_json} onChanged={() => { void load(); onChanged?.(); }} />}
 
               {/* What the person actually said. Only an Intake / Inbound lead
                   has this (a B2B search lead was never asked a question), so

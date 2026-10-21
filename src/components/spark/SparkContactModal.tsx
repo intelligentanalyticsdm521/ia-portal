@@ -32,6 +32,7 @@ import { PhoneInput } from "../PhoneInput";
 // same sentence as the lead modal; the channel fields below are not editable
 // because the database will not store what they would write (migration 164).
 import { MailOnlyBadge, MAIL_ONLY_SHORT, isMailOnly } from "./MailOnlyBadge";
+import { CallListPanel } from "./CallListPanel";
 
 export interface ContactLite {
   id: number;
@@ -560,6 +561,9 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
               {String((error as Error)?.message || error)}
             </div>
           )}
+
+          {/* 21 Oct 2026: the Call list in the contact window, on every tab. */}
+          {contact && <CallListPanel contactId={contact.id} onChanged={() => { void reload(); void loadActivity(); onChanged?.(); }} />}
 
           {tab === "overview" && contact && (
             <div className="space-y-4">

@@ -1,21 +1,58 @@
 // callList.ts - SPARK -> Sales -> Call list, the decisions kept PURE so test/
 // imports them directly.
 //
-// Contract (process-flow phase 1): a journey's "Create a call task" step puts
-// a row on lumen.contact_task; GET /api/v1/call-tasks?status=open lists them
-// and POST /api/v1/call-tasks/:id/outcome records what happened on the call.
-// The list is hot first: highest score, then the most recent open or click.
+// Contract: a workflow's "Create a call task" step, or "Add to call list" (the
+// Lead Inbox and the contact window), puts a row on lumen.contact_task.
+//   GET  /api/v1/call-tasks?status=open        the list, hottest first
+//   GET  /api/v1/call-tasks/open-for?contact_id=|lead_id=
+//   POST /api/v1/call-tasks { contact_ids?, lead_ids? }   Add to call list
+//   POST /api/v1/call-tasks/:id/outcome { outcome }
+// A row is a contact's or a Lead Inbox lead's (kind). The list is hot first:
+// highest score, then the most recent open or click, then priority, then the
+// earliest due. Sort by and the filters (kept in the address) live here too.
+//
+// Brandon, 21 Oct 2026: "prioritized by who they should call first, meaning
+// the higher the lead scores on top. Then it should be filterable by the
+// Journey/Source, lead scores, etc. ... clickable so it would open their
+// customer/lead modal so you can easily add notes and tags".
+
+import { stageLabel } from "./lifecycleStages";
+
+export type CallBand = "hot" | "warm" | "cold";
+
+export interface CallWhyNow {
+  kind: "opened" | "clicked" | "found" | "asked";
+  at: string;
+  what: string | null;
+}
+
+export interface CallOrigin { key: string; label: string }
 
 export interface CallTask {
   task_id: number;
-  contact_id: number;
+  kind?: "contact" | "lead";
+  contact_id: number | null;
+  lead_id?: number | null;
   name: string | null;
   business: string | null;
+  email?: string | null;
+  phone?: string | null;
+  locked?: boolean;
   score: number | null;
+  band?: CallBand | null;
+  lifecycle_stage?: string | null;
+  tags?: string[];
+  /** When they last opened or clicked (ISO), the old row's one engagement field. */
   last_engagement: string | null;
+  why_now?: CallWhyNow | null;
+  /** The latest note on the person (first 200 characters). */
+  last_note?: { text: string; at: string | null } | null;
   due_at: string | null;
   priority: string | null;
+  title?: string | null;
   flow_name: string | null;
+  workflow?: CallOrigin | null;
+  source?: CallOrigin | null;
   status?: string | null;
 }
 
@@ -27,24 +64,64 @@ export const CALL_OUTCOMES: ReadonlyArray<{ key: CallOutcome; label: string; tit
   { key: "left_message", label: "Left a message", title: "You left a message. The call stays on your list." },
   { key: "call_later", label: "Call later", title: "Try again in two days." },
   { key: "not_interested", label: "Not interested", title: "They said no. The call is done." },
-  { key: "booked", label: "Booked", title: "They booked. Their stage becomes Booked and the call is done." },
+  { key: "booked", label: "Booked", title: "They booked. Their lifecycle status moves forward and the call is done." },
 ]);
 
-/** When the engagement is most recent first; no engagement goes last. */
+/** urgent 4, high 3, normal 2, low 1, none 0 (the server's callList.priorityRank). */
+export function priorityRank(p: string | null | undefined): number {
+  return ({ urgent: 4, high: 3, normal: 2, low: 1 } as Record<string, number>)[String(p || "").toLowerCase()] || 0;
+}
+
 function when(v: string | null | undefined): number {
   const t = v ? Date.parse(v) : NaN;
   return Number.isFinite(t) ? t : -Infinity;
 }
 
-/** Hot first: score high to low (no score last), then the latest open or click first. */
+function engagedAt(r: CallTask): number {
+  if (r.why_now && (r.why_now.kind === "opened" || r.why_now.kind === "clicked")) return when(r.why_now.at);
+  return when(r.last_engagement);
+}
+
+const scoreOf = (r: CallTask) => (r.score == null ? -Infinity : Number(r.score));
+const dueOf = (r: CallTask) => { const t = when(r.due_at); return t === -Infinity ? Infinity : t; };
+
+/** Hot first: score high to low (no score last), the latest open or click, the higher priority, the earliest due. */
 export function sortCallTasks(rows: CallTask[]): CallTask[] {
   return [...rows].sort((a, b) => {
-    const sa = a.score == null ? -Infinity : Number(a.score);
-    const sb = b.score == null ? -Infinity : Number(b.score);
+    const sa = scoreOf(a), sb = scoreOf(b);
     if (sb !== sa) return sb - sa;
-    const ea = when(a.last_engagement), eb = when(b.last_engagement);
+    const ea = engagedAt(a), eb = engagedAt(b);
     if (eb !== ea) return eb - ea;
+    const pa = priorityRank(a.priority), pb = priorityRank(b.priority);
+    if (pb !== pa) return pb - pa;
+    const da = dueOf(a), db = dueOf(b);
+    if (da !== db) return da - db;
     return a.task_id - b.task_id;
+  });
+}
+
+export type CallSort = "score" | "due" | "engagement";
+
+export const CALL_SORTS: ReadonlyArray<{ key: CallSort; label: string }> = Object.freeze([
+  { key: "score", label: "Score" },
+  { key: "due", label: "Due date" },
+  { key: "engagement", label: "Last engagement" },
+]);
+
+/** Sort by: Score (the hot-first order), Due date (soonest first) or Last engagement (latest first); ties keep the hot-first order. */
+export function sortBy(rows: CallTask[], sort: CallSort): CallTask[] {
+  const hot = sortCallTasks(rows);
+  if (sort === "score") return hot;
+  const rank = new Map(hot.map((r, i) => [r.task_id, i]));
+  return [...hot].sort((a, b) => {
+    if (sort === "due") {
+      const da = dueOf(a), db = dueOf(b);
+      if (da !== db) return da - db;
+    } else {
+      const ea = engagedAt(a), eb = engagedAt(b);
+      if (ea !== eb) return eb - ea;
+    }
+    return (rank.get(a.task_id) ?? 0) - (rank.get(b.task_id) ?? 0);
   });
 }
 
@@ -57,10 +134,24 @@ export function heatOf(score: number | null | undefined): { key: "hot" | "warm" 
   return { key: "cold", label: "Cold" };
 }
 
+/** A row's pill: the band the server read (a lead's own, a contact's X / Y / Z), else the ladder. */
+export function bandOfRow(r: CallTask): { key: "hot" | "warm" | "cold" | "none"; label: string } {
+  if (r.band === "hot") return { key: "hot", label: "Hot" };
+  if (r.band === "warm") return { key: "warm", label: "Warm" };
+  if (r.band === "cold") return { key: "cold", label: "Cold" };
+  return heatOf(r.score);
+}
+
 /** After an outcome: completed rows leave the open list; anything else is updated and the list re-sorted. */
 export function applyOutcome(rows: CallTask[], updated: CallTask | null, taskId: number): CallTask[] {
   if (!updated || updated.status === "completed") return rows.filter((r) => r.task_id !== taskId);
   return sortCallTasks(rows.map((r) => (r.task_id === taskId ? { ...r, ...updated } : r)));
+}
+
+/** One row replaced by a fresh read of it (closing the person's window); a row gone from the answer leaves. */
+export function replaceRow(rows: CallTask[], fresh: CallTask | null, taskId: number): CallTask[] {
+  if (!fresh || fresh.status === "completed" || fresh.status === "cancelled") return rows.filter((r) => r.task_id !== taskId);
+  return rows.map((r) => (r.task_id === taskId ? fresh : r));
 }
 
 /** The green line after a button worked. */
@@ -75,19 +166,250 @@ export function outcomeWords(outcome: CallOutcome, name: string | null): string 
   }
 }
 
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", then the date. */
+export function agoWords(iso: string | null | undefined, now: number = Date.now()): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "";
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} minute${m === 1 ? "" : "s"} ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.round(h / 24);
+  if (d === 1) return "yesterday";
+  if (d < 30) return `${d} days ago`;
+  return `on ${new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+}
+
+/** "Why now": the person's latest engagement in one line ("Opened Email 1 2 days ago"). */
+export function whyNowWords(w: CallWhyNow | null | undefined, now: number = Date.now()): string {
+  if (!w) return "No opens or clicks yet";
+  const ago = agoWords(w.at, now);
+  switch (w.kind) {
+    case "opened": return `Opened ${w.what || "an email"} ${ago}`;
+    case "clicked": return `Clicked a link in ${w.what || "an email"} ${ago}`;
+    case "found": return `Found ${ago}${w.what ? ` by ${w.what}` : " by a search"}`;
+    case "asked": return `Asked ${ago}${w.what ? ` through ${w.what}` : ""}`;
+  }
+}
+
+/** "Due today", "Overdue by 2 days", "Due tomorrow", "Due Oct 30", "No due date". */
+export function dueWords(iso: string | null | undefined, now: number = Date.now()): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "No due date";
+  const day = (x: number) => { const d = new Date(x); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const diff = Math.round((day(t) - day(now)) / 86400000);
+  if (diff === 0) return "Due today";
+  if (diff === 1) return "Due tomorrow";
+  if (diff < 0) return `Overdue by ${-diff} day${diff === -1 ? "" : "s"}`;
+  return `Due ${new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+
+export function priorityWords(p: string | null | undefined): string {
+  const k = String(p || "").toLowerCase();
+  return k ? `${k.charAt(0).toUpperCase()}${k.slice(1)} priority` : "";
+}
+
+// ── Filters (kept in the address: ?wf=&src=&band=&min=&stage=&due=&pri=&tag=&sort=) ──
+
+export type DueFilter = "overdue" | "today" | "week";
+
+export interface CallFilters {
+  workflow: string | null;
+  source: string | null;
+  band: CallBand | "none" | null;
+  minScore: number | null;
+  stage: string | null;
+  due: DueFilter | null;
+  priority: string | null;
+  tag: string | null;
+}
+
+export const NO_FILTERS: CallFilters = Object.freeze({
+  workflow: null, source: null, band: null, minScore: null, stage: null, due: null, priority: null, tag: null,
+}) as CallFilters;
+
+const PARAM: Record<keyof CallFilters, string> = {
+  workflow: "wf", source: "src", band: "band", minScore: "min", stage: "stage", due: "due", priority: "pri", tag: "tag",
+};
+
+const BANDS = ["hot", "warm", "cold", "none"];
+const DUES = ["overdue", "today", "week"];
+const PRIORITIES = ["urgent", "high", "normal", "low"];
+
+/** The filters and the sort out of the address. Anything unreadable is no filter. */
+export function readFilters(search: string): { filters: CallFilters; sort: CallSort } {
+  const q = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const text = (k: string) => { const v = (q.get(k) || "").trim(); return v ? v.slice(0, 200) : null; };
+  const pick = <T extends string>(k: string, allowed: string[]) => { const v = text(k); return v && allowed.includes(v) ? (v as T) : null; };
+  const min = Number(q.get("min"));
+  const sort = pick<CallSort>("sort", ["score", "due", "engagement"]) || "score";
+  return {
+    filters: {
+      workflow: text("wf"),
+      source: text("src"),
+      band: pick<CallBand | "none">("band", BANDS),
+      minScore: q.get("min") != null && q.get("min") !== "" && Number.isFinite(min) && min >= 0 && min <= 100 ? Math.round(min) : null,
+      stage: text("stage"),
+      due: pick<DueFilter>("due", DUES),
+      priority: pick<string>("pri", PRIORITIES),
+      tag: text("tag"),
+    },
+    sort,
+  };
+}
+
+/** The filters and the sort into the address (only what is set; Score is the default sort). */
+export function writeFilters(filters: CallFilters, sort: CallSort, keep: string = ""): string {
+  const q = new URLSearchParams(keep.startsWith("?") ? keep.slice(1) : keep);
+  for (const k of Object.keys(PARAM) as Array<keyof CallFilters>) {
+    const v = filters[k];
+    if (v == null || v === "") q.delete(PARAM[k]); else q.set(PARAM[k], String(v));
+  }
+  if (sort && sort !== "score") q.set("sort", sort); else q.delete("sort");
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
+function startOfDay(now: number): number { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); }
+
+/** overdue: due before today; today: due today; week: due from today to the end of Sunday. */
+export function dueBucketMatch(due: DueFilter, iso: string | null | undefined, now: number = Date.now()): boolean {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return false;
+  const today = startOfDay(now);
+  const tomorrow = today + 86400000;
+  if (due === "overdue") return t < today;
+  if (due === "today") return t >= today && t < tomorrow;
+  const dow = new Date(today).getDay(); // 0 Sunday
+  const endOfWeek = today + (dow === 0 ? 1 : 8 - dow) * 86400000;
+  return t >= today && t < endOfWeek;
+}
+
+type Dim = keyof CallFilters;
+
+function matches(r: CallTask, f: CallFilters, skip: Dim | null, now: number): boolean {
+  if (skip !== "workflow" && f.workflow && (r.workflow?.key || "other") !== f.workflow) return false;
+  if (skip !== "source" && f.source && (r.source?.key || "") !== f.source) return false;
+  if (skip !== "band" && f.band && (bandOfRow(r).key) !== f.band) return false;
+  if (skip !== "minScore" && f.minScore != null && !(r.score != null && Number(r.score) >= f.minScore)) return false;
+  if (skip !== "stage" && f.stage && (r.lifecycle_stage || "") !== f.stage) return false;
+  if (skip !== "due" && f.due && !dueBucketMatch(f.due, r.due_at, now)) return false;
+  if (skip !== "priority" && f.priority && String(r.priority || "").toLowerCase() !== f.priority) return false;
+  if (skip !== "tag" && f.tag && !(r.tags || []).some((t) => t.toLowerCase() === f.tag!.toLowerCase())) return false;
+  return true;
+}
+
+/** The rows every filter lets through. */
+export function filterCallTasks(rows: CallTask[], f: CallFilters, now: number = Date.now()): CallTask[] {
+  return rows.filter((r) => matches(r, f, null, now));
+}
+
+export interface FacetOption { value: string; label: string; count: number }
+
+export interface CallFacets {
+  workflow: FacetOption[];
+  source: FacetOption[];
+  band: FacetOption[];
+  stage: FacetOption[];
+  due: FacetOption[];
+  priority: FacetOption[];
+  tag: FacetOption[];
+  /** How many a minimum score lets through, with the other filters. */
+  minScore: number;
+  /** How many each filter would show with every OTHER filter applied (the "All" count). */
+  totals: Record<Exclude<Dim, "minScore">, number>;
+}
+
+function tally(rows: CallTask[], keyOf: (r: CallTask) => Array<{ value: string; label: string }>): FacetOption[] {
+  const m = new Map<string, FacetOption>();
+  for (const r of rows) {
+    for (const { value, label } of keyOf(r)) {
+      const o = m.get(value) || { value, label, count: 0 };
+      o.count++;
+      m.set(value, o);
+    }
+  }
+  return [...m.values()];
+}
+
+/**
+ * The count beside each choice: how many rows it would show with the other
+ * filters as they are (choosing it never shows a different number).
+ */
+export function facetCounts(rows: CallTask[], f: CallFilters, now: number = Date.now()): CallFacets {
+  const except = (d: Dim) => rows.filter((r) => matches(r, f, d, now));
+  const byCount = (a: FacetOption, b: FacetOption) => b.count - a.count || a.label.localeCompare(b.label);
+  const wf = except("workflow"), src = except("source"), band = except("band"), st = except("stage");
+  const due = except("due"), pri = except("priority"), tag = except("tag");
+  const BAND_ORDER = ["hot", "warm", "cold", "none"];
+  return {
+    workflow: tally(wf, (r) => [{ value: r.workflow?.key || "other", label: r.workflow?.label || "Other" }]).sort(byCount),
+    source: tally(src, (r) => (r.source ? [{ value: r.source.key, label: r.source.label }] : [])).sort(byCount),
+    band: tally(band, (r) => { const b = bandOfRow(r); return [{ value: b.key, label: b.label }]; })
+      .sort((a, b) => BAND_ORDER.indexOf(a.value) - BAND_ORDER.indexOf(b.value)),
+    stage: tally(st, (r) => (r.lifecycle_stage ? [{ value: r.lifecycle_stage, label: stageLabel(r.lifecycle_stage) }] : [])).sort(byCount),
+    due: DUES.map((d) => ({ value: d, label: d === "overdue" ? "Overdue" : d === "today" ? "Today" : "This week", count: due.filter((r) => dueBucketMatch(d as DueFilter, r.due_at, now)).length })),
+    priority: tally(pri, (r) => (r.priority ? [{ value: String(r.priority).toLowerCase(), label: priorityWords(r.priority).replace(" priority", "") }] : []))
+      .sort((a, b) => priorityRank(b.value) - priorityRank(a.value)),
+    tag: tally(tag, (r) => (r.tags || []).map((t) => ({ value: t.toLowerCase(), label: t }))).sort(byCount),
+    minScore: except("minScore").filter((r) => f.minScore == null || (r.score != null && Number(r.score) >= f.minScore)).length,
+    totals: { workflow: wf.length, source: src.length, band: band.length, stage: st.length, due: due.length, priority: pri.length, tag: tag.length },
+  };
+}
+
+/** How many filters are set. */
+export function activeFilterCount(f: CallFilters): number {
+  return (Object.keys(f) as Dim[]).filter((k) => f[k] != null && f[k] !== "").length;
+}
+
 /** One answer row, tolerant of numbers sent as strings. */
 export function normalizeCallTask(o: Record<string, unknown>): CallTask {
   const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
+  const str = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
+  const origin = (v: unknown): CallOrigin | null => {
+    if (!v || typeof v !== "object") return null;
+    const x = v as Record<string, unknown>;
+    return x.key ? { key: String(x.key), label: String(x.label || x.key) } : null;
+  };
+  const le = o.last_engagement;
+  const lastAt = le && typeof le === "object" ? str((le as Record<string, unknown>).at) : str(le);
+  const w = o.why_now && typeof o.why_now === "object" ? (o.why_now as Record<string, unknown>) : null;
+  const kind = o.kind === "lead" ? "lead" : o.kind === "contact" ? "contact" : undefined;
+  const band = o.band === "hot" || o.band === "warm" || o.band === "cold" ? o.band : null;
   return {
     task_id: Number(o.task_id ?? o.id),
-    contact_id: Number(o.contact_id),
-    name: o.name ? String(o.name) : null,
-    business: o.business ? String(o.business) : null,
+    kind,
+    contact_id: num(o.contact_id),
+    lead_id: num(o.lead_id),
+    name: str(o.name),
+    business: str(o.business),
+    email: str(o.email),
+    phone: str(o.phone),
+    locked: !!o.locked,
     score: num(o.score),
-    last_engagement: o.last_engagement ? String(o.last_engagement) : null,
-    due_at: o.due_at ? String(o.due_at) : null,
-    priority: o.priority ? String(o.priority) : null,
+    band,
+    lifecycle_stage: str(o.lifecycle_stage),
+    tags: Array.isArray(o.tags) ? o.tags.map((t) => String(t)).filter(Boolean) : [],
+    last_engagement: lastAt,
+    last_note: o.last_note && typeof o.last_note === "object" && (o.last_note as Record<string, unknown>).text
+      ? { text: String((o.last_note as Record<string, unknown>).text), at: str((o.last_note as Record<string, unknown>).at) } : null,
+    why_now: w && w.at ? { kind: (["opened", "clicked", "found", "asked"].includes(String(w.kind)) ? w.kind : "opened") as CallWhyNow["kind"], at: String(w.at), what: str(w.what) } : null,
+    due_at: str(o.due_at),
+    priority: str(o.priority),
+    title: str(o.title),
     flow_name: o.flow_name ? String(o.flow_name) : o.flow ? String(o.flow) : null,
-    status: o.status ? String(o.status) : null,
+    workflow: origin(o.workflow),
+    source: origin(o.source),
+    status: str(o.status),
   };
+}
+
+/** A tel: link a phone can dial ("+1 (515) 555-1038" -> "tel:+15155551038"); null when there are no digits. */
+export function telHref(phone: string | null | undefined): string | null {
+  const raw = String(phone || "").trim();
+  if (!raw) return null;
+  const digits = raw.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }

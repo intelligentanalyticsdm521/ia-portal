@@ -1,28 +1,36 @@
 // SparkCallListPage - SPARK -> Sales -> Call list.
 //
-// Process-flow phase 1 (2026-10-14). A journey's "Create a call task" step
-// puts a call on this list (lumen.contact_task, task_type 'call'). The list is
-// hot first: highest score, then the latest open or click (lib/callList.ts).
-// Each row has five buttons for how the call went; each one writes a tag of
-// the same name on the contact (so a journey's exit tags see it), moves the
-// call along, and Booked sets the contact's stage to booked.
+// Process-flow phase 1 (2026-10-14); the call day build (21 Oct 2026).
+// A workflow's "Create a call task" step, or "Add to call list" (the Lead Inbox
+// and the contact window), puts a call on this list (lumen.contact_task,
+// task_type 'call'). One row per open call: a contact's, or a person still in
+// the Lead Inbox. Hottest first (lib/callList.ts): highest score, then the
+// latest open or click, then priority, then the earliest due; Sort by changes
+// that to Due date or Last engagement. The filters (workflow, source or saved
+// search, score, lifecycle status, due, priority, tag) combine, show a count
+// each, and stay in the address so a refresh keeps them.
+//
+// Clicking a row opens the person's own window (SparkContactModal for a
+// contact, SparkLeadModal for a Lead Inbox lead): notes, tags, lifecycle status
+// and the outcome buttons are there; closing it reads the list again. The five
+// outcome buttons stay on the row too: each writes the tag of the same name,
+// moves the call along, and Booked moves the lifecycle status forward.
 //
 //   GET  /api/v1/call-tasks?status=open
 //   POST /api/v1/call-tasks/:id/outcome { outcome }
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { SparkContactModal } from "../../components/spark/SparkContactModal";
+import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { stageLabel } from "../../lib/lifecycleStages";
 import {
-  CALL_OUTCOMES, applyOutcome, heatOf, normalizeCallTask, outcomeWords, sortCallTasks,
-  type CallOutcome, type CallTask,
+  CALL_OUTCOMES, CALL_SORTS, NO_FILTERS, activeFilterCount, applyOutcome, bandOfRow, dueWords, facetCounts,
+  filterCallTasks, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
+  writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
-
-function when(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
 
 const HEAT_CLASS: Record<string, string> = {
   hot: "bg-rose-100 text-rose-800",
@@ -31,25 +39,63 @@ const HEAT_CLASS: Record<string, string> = {
   none: "bg-slate-100 text-slate-600",
 };
 
+function FilterSelect({ label, value, all, options, onChange, testId }: {
+  label: string; value: string | null; all: number; options: FacetOption[];
+  onChange: (v: string | null) => void; testId: string;
+}) {
+  // A chosen value no row carries any more still shows, with 0.
+  const opts = value && !options.some((o) => o.value === value) ? [...options, { value, label: value, count: 0 }] : options;
+  return (
+    <label className="flex flex-col text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+      {label}
+      <select
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="mt-0.5 max-w-[14rem] rounded border border-slate-300 bg-white px-2 py-1 text-xs font-normal normal-case tracking-normal text-slate-800"
+        data-call-filter={testId}
+      >
+        <option value="">All ({all})</option>
+        {opts.map((o) => <option key={o.value} value={o.value}>{o.label} ({o.count})</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function SparkCallListPage() {
   const { get, post, ready } = useSparkApi();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<CallTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<number, string>>({});
+  const [open, setOpen] = useState<{ kind: "contact" | "lead"; id: number; taskId: number } | null>(null);
 
-  const load = useCallback(async () => {
+  const { filters, sort } = useMemo(() => readFilters(location.search), [location.search]);
+  const setFilters = useCallback((next: Partial<CallFilters>, nextSort: CallSort = sort) => {
+    navigate({ search: writeFilters({ ...filters, ...next }, nextSort, location.search) }, { replace: true });
+  }, [filters, sort, navigate, location.search]);
+
+  const load = useCallback(async (quiet = false) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!quiet) { setLoading(true); setError(null); }
     try {
       const r = await get<{ data: Array<Record<string, unknown>> }>("/api/v1/call-tasks?status=open");
-      setRows(sortCallTasks((r?.data || []).map(normalizeCallTask)));
-    } catch (err) { setError(err); }
-    finally { setLoading(false); }
+      setRows((r?.data || []).map(normalizeCallTask));
+    } catch (err) { if (!quiet) setError(err); }
+    finally { if (!quiet) setLoading(false); }
   }, [get, ready]);
   useEffect(() => { void load(); }, [load]);
+
+  const now = Date.now();
+  const facets = useMemo(() => facetCounts(rows, filters, now), [rows, filters]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Score is the hot-first order; Due date and Last engagement keep it as the tiebreaker.
+  const shown = useMemo(() => {
+    const kept = filterCallTasks(rows, filters, now);
+    return sort === "score" ? sortCallTasks(kept) : sortBy(kept, sort);
+  }, [rows, filters, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function record(t: CallTask, outcome: CallOutcome) {
     setBusy(t.task_id); setNotice(null);
@@ -65,18 +111,70 @@ export function SparkCallListPage() {
     } finally { setBusy(null); }
   }
 
+  function openRow(t: CallTask) {
+    if (t.kind === "lead" && t.lead_id) setOpen({ kind: "lead", id: t.lead_id, taskId: t.task_id });
+    else if (t.contact_id) setOpen({ kind: "contact", id: t.contact_id, taskId: t.task_id });
+  }
+  function closeWindow() {
+    setOpen(null);
+    void load(true);
+  }
+
+  const filtersSet = activeFilterCount(filters);
+  const subtitle = `${rows.length} call${rows.length === 1 ? "" : "s"} to make${filtersSet ? `, ${shown.length} shown` : ""}`;
+
   return (
     <SparkPageShell
       title="Call list"
-      subtitle={`${rows.length} call${rows.length === 1 ? "" : "s"} to make`}
-      help="Your workflows add a call here when someone is worth a phone call. The hottest leads are at the top. After each call, press the button for how it went: it tags the contact, and Booked also sets their lifecycle status to booked."
+      subtitle={subtitle}
+      help="Your workflows add a call here when someone is worth a phone call, and you can add anyone yourself with Add to call list (Lead Inbox, or a contact's window). The highest scores are at the top. Click a row to open the person: add a note, change their tags or lifecycle status. After each call, press the button for how it went: it tags the person, and Booked also moves their lifecycle status forward."
       loading={loading}
       error={error}
+      filters={(
+        <div className="flex flex-wrap items-end gap-3" data-call-filters>
+          <FilterSelect label="Workflow" testId="workflow" value={filters.workflow} all={facets.totals.workflow} options={facets.workflow} onChange={(v) => setFilters({ workflow: v })} />
+          <FilterSelect label="Source or saved search" testId="source" value={filters.source} all={facets.totals.source} options={facets.source} onChange={(v) => setFilters({ source: v })} />
+          <FilterSelect label="Score" testId="band" value={filters.band} all={facets.totals.band} options={facets.band} onChange={(v) => setFilters({ band: v as CallFilters["band"] })} />
+          <label className="flex flex-col text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Score at least
+            <input
+              type="number" min={0} max={100} inputMode="numeric"
+              value={filters.minScore ?? ""}
+              onChange={(e) => { const n = e.target.value === "" ? null : Number(e.target.value); setFilters({ minScore: n != null && Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null }); }}
+              className="mt-0.5 w-20 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-normal text-slate-800"
+              data-call-filter="min"
+              aria-describedby="call-min-count"
+            />
+            <span id="call-min-count" className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-slate-500">{facets.minScore} match</span>
+          </label>
+          <FilterSelect label="Lifecycle status" testId="stage" value={filters.stage} all={facets.totals.stage} options={facets.stage} onChange={(v) => setFilters({ stage: v })} />
+          <FilterSelect label="Due" testId="due" value={filters.due} all={facets.totals.due} options={facets.due} onChange={(v) => setFilters({ due: v as CallFilters["due"] })} />
+          <FilterSelect label="Priority" testId="priority" value={filters.priority} all={facets.totals.priority} options={facets.priority} onChange={(v) => setFilters({ priority: v })} />
+          <FilterSelect label="Tag" testId="tag" value={filters.tag} all={facets.totals.tag} options={facets.tag} onChange={(v) => setFilters({ tag: v })} />
+          <label className="flex flex-col text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Sort by
+            <select value={sort} onChange={(e) => setFilters({}, e.target.value as CallSort)} data-call-sort
+              className="mt-0.5 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-normal normal-case tracking-normal text-slate-800">
+              {CALL_SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+          </label>
+          {filtersSet > 0 && (
+            <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" onClick={() => setFilters({ ...NO_FILTERS })} data-call-clear>
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
     >
       {notice && <div role="status" className="mb-3 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-900 ring-1 ring-emerald-200">{notice}</div>}
       {rows.length === 0 && !loading ? (
         <div className="rounded border border-slate-200 p-12 text-center text-sm text-slate-500">
-          No calls to make. A journey with a "Create a call task" step adds them here.
+          No calls to make. A workflow with a "Create a call task" step adds them here, or press Add to call list in your Lead Inbox.
+        </div>
+      ) : shown.length === 0 && !loading ? (
+        <div className="rounded border border-slate-200 p-12 text-center text-sm text-slate-500">
+          No calls match these filters.{" "}
+          <button type="button" className="text-sky-700 underline" onClick={() => setFilters({ ...NO_FILTERS })}>Clear filters</button>
         </div>
       ) : (
         <div className="overflow-x-auto rounded border border-slate-200 bg-white">
@@ -84,34 +182,65 @@ export function SparkCallListPage() {
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">Who</th>
+                <th className="px-3 py-2">Phone and email</th>
                 <th className="px-3 py-2">Score</th>
-                <th className="px-3 py-2">Last opened or clicked</th>
-                <th className="px-3 py-2">Call by</th>
+                <th className="px-3 py-2">Lifecycle status</th>
+                <th className="px-3 py-2">Why now</th>
+                <th className="px-3 py-2">Call</th>
                 <th className="px-3 py-2">From</th>
                 <th className="px-3 py-2">How did it go?</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => {
-                const heat = heatOf(t.score);
+              {shown.map((t) => {
+                const heat = bandOfRow(t);
+                const tel = telHref(t.phone);
                 return (
-                  <tr key={t.task_id} className="border-b border-slate-100 align-top last:border-b-0" data-call-task={t.task_id}>
+                  <tr key={t.task_id}
+                    className="cursor-pointer border-b border-slate-100 align-top last:border-b-0 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none"
+                    data-call-task={t.task_id} data-call-kind={t.kind || "contact"}
+                    tabIndex={0} role="button" aria-label={`Open ${t.name || "this person"}`}
+                    onClick={() => openRow(t)}
+                    onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRow(t); } }}
+                  >
                     <td className="px-3 py-2">
-                      <div className="font-semibold text-slate-900">{t.name || `Contact ${t.contact_id}`}</div>
+                      <div className="font-semibold text-slate-900">{t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}</div>
                       {t.business && <div className="text-xs text-slate-500">{t.business}</div>}
-                      {t.status === "in_progress" && <div className="text-[11px] text-slate-500">Message left</div>}
+                      {t.kind === "lead" && <div className="mt-0.5 inline-block rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800">In your Lead Inbox</div>}
+                      {t.last_note && (
+                        <div className="mt-1 max-w-[16rem] text-[11px] italic text-slate-600" title={t.last_note.text} data-call-note>
+                          Note: {t.last_note.text.length > 90 ? `${t.last_note.text.slice(0, 90)}...` : t.last_note.text}
+                        </div>
+                      )}
+                      {(t.tags || []).length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1" data-call-tags>
+                          {(t.tags || []).map((g) => <span key={g} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">{g}</span>)}
+                        </div>
+                      )}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="px-3 py-2 text-xs">
+                      {tel ? (
+                        <a href={tel} onClick={(e) => e.stopPropagation()} className="whitespace-nowrap font-medium text-sky-700 hover:underline" data-call-phone>{t.phone}</a>
+                      ) : <span className="text-slate-400">{t.locked ? "Hidden until the run is paid" : "No phone"}</span>}
+                      {t.email && <div className="mt-0.5 break-all text-slate-600">{t.email}</div>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
                       {t.score != null && <span className="ml-1 text-xs text-slate-600">{t.score}</span>}
                     </td>
-                    <td className="px-3 py-2 text-xs text-slate-600">{t.last_engagement ? when(t.last_engagement) : "Not yet"}</td>
+                    <td className="px-3 py-2 text-xs text-slate-700">{t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : ""}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600" data-call-why>{whyNowWords(t.why_now, now)}</td>
                     <td className="px-3 py-2 text-xs text-slate-600">
-                      {when(t.due_at)}
-                      {t.priority && <div className="text-[11px] text-slate-500">{t.priority.charAt(0).toUpperCase() + t.priority.slice(1)} priority</div>}
+                      {t.title && <div className="font-medium text-slate-800">{t.title}</div>}
+                      <div>{dueWords(t.due_at, now)}</div>
+                      {t.priority && <div className="text-[11px] text-slate-500">{priorityWords(t.priority)}</div>}
+                      {t.status === "in_progress" && <div className="text-[11px] text-slate-500">Message left</div>}
                     </td>
-                    <td className="px-3 py-2 text-xs text-slate-600">{t.flow_name || ""}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2 text-xs text-slate-600">
+                      <div>{t.workflow?.label || t.flow_name || ""}</div>
+                      {t.source && <div className="text-[11px] text-slate-500">{t.source.label}</div>}
+                    </td>
+                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                       <div className="flex flex-wrap gap-1">
                         {CALL_OUTCOMES.map((o) => (
                           <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
@@ -130,6 +259,20 @@ export function SparkCallListPage() {
           </table>
         </div>
       )}
+
+      <SparkContactModal
+        contactId={open?.kind === "contact" ? open.id : null}
+        open={open?.kind === "contact"}
+        onClose={closeWindow}
+        onChanged={() => void load(true)}
+      />
+      <SparkLeadModal
+        leadId={open?.kind === "lead" ? open.id : null}
+        open={open?.kind === "lead"}
+        onClose={closeWindow}
+        onChanged={() => void load(true)}
+        onRemoved={() => closeWindow()}
+      />
     </SparkPageShell>
   );
 }

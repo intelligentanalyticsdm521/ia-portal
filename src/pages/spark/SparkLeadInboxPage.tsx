@@ -48,6 +48,7 @@ import { SparkLeadModal } from "../../components/spark/SparkLeadModal";
 // 20 Oct 2026: Move to contacts and Set the stage, on a row, on the picked rows, in the lead's window.
 import { StageChip, MoveToContactsDialog, SetStageDialog, asksProspectFirst, moveLeads, useLifecycleLadder, type StageLead } from "../../components/spark/LeadStageActions";
 import { stageLabel } from "../../lib/lifecycleStages";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { SparkCapacityBanner } from "../../components/spark/SparkCapacityBanner";
 import { FilterChip, FilterChipRow, TAB_STRIP_ROW, TAB_STRIP_ITEM } from "../../components/spark/FilterChip";
 import { rowSourceLabel, rowChannelLabel, sourceFacetLabel } from "../../lib/leadSource";
@@ -861,6 +862,22 @@ function LeadInboxTab() {
   };
   const pickedLeads = leads.filter((l) => picked.has(l.id));
   const togglePick = (id: number) => setPicked((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  // 21 Oct 2026, the Call list: "Add to call list" (one row, or the rows picked)
+  // gives each person a call task ("Call", due today, normal priority, Added by
+  // hand), so the list can be seeded from the highest scores before any
+  // workflow runs. Someone already on the list is not added twice.
+  const addToCallList = async (list: Lead[], fromPicked = false) => {
+    if (!list.length) return;
+    setBusyId(list.length === 1 ? list[0].id : -1);
+    setActionMenuOpen(null);
+    try {
+      const r = await post<{ message?: string }>("/api/v1/call-tasks", { lead_ids: list.map((l) => l.id) });
+      setStageNotice(r?.message || "Added to your call list.");
+      if (fromPicked) setPicked(new Set());
+    } catch (err) {
+      setStageNotice(`Nobody was added to your call list. ${apiErrorMessage(err)}`);
+    } finally { setBusyId(null); }
+  };
 
   const onDismiss = async (lead: Lead) => {
     setBusyId(lead.id);
@@ -1211,6 +1228,9 @@ function LeadInboxTab() {
           <button type="button" onClick={() => startSetStage(pickedLeads)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20" data-bulk-stage>
             Modify lifecycle
           </button>
+          <button type="button" disabled={busyId === -1} onClick={() => void addToCallList(pickedLeads, true)} className="rounded-md bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/30 hover:bg-white/20 disabled:opacity-50" data-bulk-call-list>
+            Add to call list
+          </button>
           <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-xs text-slate-300 hover:text-white">Clear</button>
         </div>
       )}
@@ -1411,6 +1431,14 @@ function LeadInboxTab() {
                             data-row-move
                           >
                             {l.contact_id ? "✓ In your contacts" : l.locked ? "Locked — payment pending" : "Move to contacts"}
+                          </button>
+                          <button
+                            onClick={() => void addToCallList([l])}
+                            title="Puts a call to them on your Call list (SPARK, Sales, Call list), due today. They stay in your Lead Inbox."
+                            className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
+                            data-row-call-list
+                          >
+                            Add to call list
                           </button>
                           <button
                             onClick={() => startSetStage([l])}
