@@ -7,6 +7,7 @@
 // Settings -> AI and agent usage. At 100% it says work waits, never that
 // anything is charged. No polling; it reads again when the tab comes back.
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useOliverApi } from '../hooks/useOliverApi';
 import { IadmModal, CORE_BLUE } from './IadmModal';
@@ -86,7 +87,8 @@ export function ArgusBalanceBadge() {
         <span>{none ? 'AI usage: Pro' : `AI usage ${pct === null ? '—' : `${pct}%`}`}</span>
       </button>
 
-      <IadmModal
+      {/* Rendered on the page body: the header's stacking context put the dialog under the side menu (dev click, 21 Oct 2026). */}
+      {createPortal(<IadmModal
         open={open}
         onClose={() => setOpen(false)}
         product="argus"
@@ -119,7 +121,7 @@ export function ArgusBalanceBadge() {
           {full && <p className="text-xs font-semibold text-rose-800" role="alert">{full}</p>}
           <p className="text-xs text-slate-500">Every agent, the AI in your builders, Ask ARGUS and your insights use one pool. See what each used, and add more, on {USAGE_PLAN_TITLE}.</p>
         </div>
-      </IadmModal>
+      </IadmModal>, document.body)}
     </>
   );
 }

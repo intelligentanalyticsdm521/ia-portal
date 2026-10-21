@@ -189,3 +189,14 @@ test("the page's and the header meter's words: plain, no credits, no model or ve
   }
   assert.equal(/>\s*\{p\.action_type\}\s*</.test(page), false, "a price row's key is never printed");
 });
+
+test("Plan & Pricing links to AI and agent usage and sells SPARK Sales through OLIVER's checkout (Stripe's prices); the header dialog renders on the page body", () => {
+  const plan = read("src/pages/settings/TenantSettings.tsx");
+  const addons = read("src/components/billing/UsageAndSalesAddOns.tsx");
+  assert.match(plan, /\{!data\?\.owner && <UsageAndSalesAddOns canBill=\{canBill\} \/>\}/);
+  assert.match(addons, /<Link to=\{USAGE_PLAN_ROUTE\}/);
+  assert.match(addons, /await credits\.checkout\('sales', key\)/);
+  assert.match(addons, /priceWords\(offer\)/, "the price is Stripe's, from the offers");
+  assert.match(addons, /canBill && offer\?\.on_sale/, "only a business admin buys");
+  assert.match(badge, /\{createPortal\(<IadmModal/, "the dialog is not trapped under the side menu");
+});
