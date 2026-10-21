@@ -33,11 +33,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useBillingViewer } from '../hooks/useBillingViewer';
-import { changePlan, keepProductPlan, openUpdateCard, removeProduct, resubscribe } from '../lib/billingApi';
+import { keepProductPlan, openUpdateCard, removeProduct, resubscribe } from '../lib/billingApi';
+import { CatalogPlanPicker } from './billing/CatalogPlanPicker';
 import { leaveForCheckout } from '../lib/leaveForCheckout';
 import {
   planCardForViewer, planCardLine, planPagePath, removeConfirmSentence, resubscribeFallbackSentence,
-  STELLA_PICK_SENTENCE, STELLA_PLAN_CHOICES, PRODUCT_NAME,
+  STELLA_PICK_SENTENCE, PRODUCT_NAME,
   type GatedProduct, type PlanRow,
 } from '../lib/productAccess';
 
@@ -128,14 +129,6 @@ export function ProductPlanStatus({ product, row, owner = false, addTo, onChange
     }
   };
 
-  const onPick = (plan: string) => run(`pick:${plan}`, async (token, tenantId) => {
-    const r = await changePlan({ token, tenantId, body: { product: 'stella', billing_cycle: 'monthly', plan } });
-    if (r?.url) { leaveForCheckout(r.url); return; }
-    setPicking(false);
-    setMessage(r?.message || 'STELLA is on your plan.');
-    onChanged?.();
-  });
-
   const onRemove = () => run('remove', async (token, tenantId) => {
     const r = await removeProduct({ token, tenantId, product });
     setConfirmingRemove(false);
@@ -181,24 +174,15 @@ export function ProductPlanStatus({ product, row, owner = false, addTo, onChange
         </button>
       ) : null}
 
+      {/* STELLA's plans, priced from OLIVER's catalog, each one click into the checkout (21 Oct 2026). */}
       {picking && product === 'stella' && card.control && (
-        <div className="rounded-md border border-indigo-200 bg-indigo-50 p-2.5" data-plan-pick>
-          <p className="text-xs text-indigo-900">{STELLA_PICK_SENTENCE}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {STELLA_PLAN_CHOICES.map((c) => (
-              <button
-                key={c.plan}
-                type="button"
-                onClick={() => onPick(c.plan)}
-                disabled={!!busy}
-                data-plan-control={`pick-${c.plan}`}
-                className={`${btn} bg-[#4C5BD4] text-white hover:bg-[#3f4cb8]`}
-              >
-                {busy === `pick:${c.plan}` ? 'Opening checkout…' : c.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <CatalogPlanPicker
+          product="stella"
+          label="STELLA"
+          accent="#4C5BD4"
+          sentence={STELLA_PICK_SENTENCE}
+          onDone={(m) => { setPicking(false); setMessage(m); onChanged?.(); }}
+        />
       )}
 
       {card.canRemove && !confirmingRemove && (

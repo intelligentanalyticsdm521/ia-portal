@@ -8,7 +8,7 @@ const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
   "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
 
-export type SignupProductU = "oliver" | "spark" | "stella";
+export type SignupProductU = "oliver" | "spark" | "stella" | "forge_hestia";
 export type BillingCycleU = "monthly" | "annual";
 
 // 2026-06-20 — every catalog row now ships with a `pricing` envelope so

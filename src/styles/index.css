@@ -526,7 +526,22 @@ body {
 .spark-page-header > :last-child {
   flex-wrap: wrap;
   max-width: 100%;
+  /* 21 Oct 2026: the right-hand group keeps its own width (every meter on one
+     line) and the HEADER wraps it under the title when it does not fit beside
+     it; it only wraps inside itself when even a full line is too narrow. */
 }
+.spark-page-header > :last-child:not(.min-w-0) { flex: 0 0 auto; }
+/* The SPARK usage strip: one group, equal gaps, the same height, View plan
+   last. A phone lays the meters out as an even two-column grid. */
+.spark-usage-strip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.spark-usage-strip > .spark-usage-pill { height: 26px; align-items: center; }
+.spark-usage-strip__plan { line-height: 26px; padding: 0 4px; white-space: nowrap; }
 .spark-page-header h1 {
   font-size: 20px;
   font-weight: 600;
@@ -876,6 +891,9 @@ body {
      "Kanban" gets its last letter cut. Below 768px the actions go under the
      title and get the full width. */
   .spark-page-header { flex-direction: column; align-items: stretch; }
+  .spark-usage-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .spark-usage-strip > .spark-usage-pill { justify-content: flex-start; min-width: 0; }
+  .spark-usage-strip__plan { grid-column: 1 / -1; text-align: right; }
   /* In a column the title's 14rem flex-basis would be a HEIGHT; size it by its content. */
   .spark-page-header > .min-w-0 { flex: none; }
 }

@@ -13,12 +13,12 @@ import {
 // showing current / cap. Clicks through to the Plans + Usage page where the
 // full per-metric detail (progress bars + reset date) lives.
 //
-// Lead Inbox and Lead Gen (Brandon, 20 Oct 2026; lib/leadsMeter.ts): two
+// Lead Inbox and Lead Gen (Brandon, 20-21 Oct 2026; lib/leadsMeter.ts): two
 // names so they are never confused. Lead Inbox = people now in the inbox
-// against its capacity (the count alone when a Leads package makes it
-// unlimited). Lead Gen = leads found this month against the month's
-// allowance (the package's monthly leads + this month's one-time leads),
-// refilling on the 1st, shown only with a Leads package or one-time leads.
+// against its capacity (25% of the contact cap + the monthly Leads
+// allowance). Lead Gen = leads used against this month's allowance + the
+// extra (one-time) leads, with a hover line per bucket; shown only with a
+// Leads package or one-time leads.
 // Both come from LUMEN /api/v1/usage; a meter the server could not read is
 // left out, never guessed.
 
@@ -53,7 +53,7 @@ function MetricPill({ label, used, limit, icon: Icon, hover, meter }: MetricProp
   // header bar).
   const color = p >= 90 ? "text-rose-600" : p >= 70 ? "text-amber-600" : "text-slate-700";
   return (
-    <span className="inline-flex items-baseline gap-1 px-2 py-1 rounded-md bg-white border border-slate-200" title={hover} data-usage-meter={meter}>
+    <span className="spark-usage-pill inline-flex items-baseline gap-1 px-2 py-1 rounded-md bg-white border border-slate-200 whitespace-nowrap" title={hover} data-usage-meter={meter}>
       <Icon className="h-3 w-3 text-slate-400 self-center" />
       <span className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">{label}</span>
       <span className={`text-[11px] font-bold tabular-nums ${color}`}>{used.toLocaleString()}</span>
@@ -85,10 +85,14 @@ export function UsageChip() {
   if (!usage) return null;
 
   return (
+    // ONE group (Brandon, 21 Oct 2026): every meter and "View plan" on one
+    // line at desktop width, equal gaps, the same height; on a narrow screen
+    // it wraps into an even grid (styles/index.css .spark-usage-strip).
     <Link
       to="/app/services/spark_usage"
       title="View your plan and full usage detail"
-      className="inline-flex flex-wrap items-center gap-1.5 hover:opacity-90 transition"
+      className="spark-usage-strip hover:opacity-90 transition"
+      data-usage-strip
     >
       <MetricPill label="Emails" used={usage.usage.emails_sent} limit={usage.limits.emails_per_month} icon={Mail} />
       <MetricPill label="SMS" used={usage.usage.sms_sent} limit={usage.limits.sms_per_month} icon={MessageSquare} />
@@ -113,7 +117,7 @@ export function UsageChip() {
           meter="lead_gen"
         />
       )}
-      <span className="text-[10px] text-[#EF6C33] font-semibold ml-1 hover:underline">View plan →</span>
+      <span className="spark-usage-strip__plan text-[10px] text-[#EF6C33] font-semibold hover:underline">View plan →</span>
     </Link>
   );
 }

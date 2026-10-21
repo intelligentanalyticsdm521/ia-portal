@@ -471,9 +471,17 @@ function reset({ role = "admin", founderViewing = false, subs = [] } = {}) {
     if (call.method === "GET" && call.path === "/billing/subscriptions") {
       return { status: 200, body: { data: { subscriptions: subs, hasAnySubscription: subs.length > 0, customerId: "cus_1", owner: false } } };
     }
+    if (call.method === "GET" && call.path === "/signup/catalog") return STELLA_CATALOG;
     return { status: 200, body: { data: {} } };
   };
 }
+// STELLA's plans, priced from OLIVER's catalog (21 Oct 2026): the picker reads them at runtime.
+const STELLA_CATALOG = { status: 200, body: { data: { product: "stella", plans: [
+  { key: "standard", name: "Standard", monthly_usd: 49.99, pricing: { monthly_usd: 49.99 } },
+  { key: "pro", name: "Pro", monthly_usd: 99.99, pricing: { monthly_usd: 99.99 } },
+  { key: "business", name: "Business", monthly_usd: 199.99, pricing: { monthly_usd: 199.99 } },
+] } } };
+const withCatalog = (fn) => async (call) => (call.method === "GET" && call.path === "/signup/catalog" ? STELLA_CATALOG : fn(call));
 const ENDED_SPARK = [{ product: "spark", tier: null, status: "ended", current_period_end: null, monthly_usd: 0, items: [],
   ended: { at: "2026-11-01T18:00:00Z", tier: "standard" } }];
 
@@ -763,15 +771,16 @@ describe("R: Re-subscribe with no checkout says why, and never loops", () => {
     reset();
     const v = ui.mount(ui.ProductPlanStatus, { product: "stella", row: ENDED_STELLA, addTo: null }, { at: "/app/settings/plan-pricing" });
     await settle();
-    world.answer = async () => ({ status: 200, body: { data: { mode: "plan_page", url: null, message: "Choose a STELLA plan to pick up where you left off." } } });
+    world.answer = withCatalog(async () => ({ status: 200, body: { data: { mode: "plan_page", url: null, message: "Choose a STELLA plan to pick up where you left off." } } }));
     await click(button(v.host, "Re-subscribe"));
+    await settle();
     assert.equal(where(v.host), "/app/settings/plan-pricing", "it does not navigate to the page it is on");
     assert.equal(text(v.host.querySelector("[data-plan-message]")), "Choose a STELLA plan to pick up where you left off.");
     assert.equal(text(v.host.querySelector("[data-plan-pick] p")), "Choose a STELLA plan. You'll see the price before you pay.");
     assert.equal(button(v.host, "Re-subscribe"), undefined, "the plans replace the button that could not open a checkout");
     world.calls = [];
-    world.answer = async () => ({ status: 200, body: { data: { mode: "checkout", url: "https://checkout.example/c/stella" } } });
-    await click(button(v.host, "STELLA Pro"));
+    world.answer = withCatalog(async () => ({ status: 200, body: { data: { mode: "checkout", url: "https://checkout.example/c/stella" } } }));
+    await click(button(v.host, "STELLA Pro $99.99/mo"));
     assert.deepEqual(world.calls.map((c) => [c.method, c.path, c.body]), [["POST", "/billing/change", { product: "stella", billing_cycle: "monthly", plan: "pro" }]]);
     assert.deepEqual(world.left, ["https://checkout.example/c/stella"]);
     v.unmount();
@@ -783,7 +792,9 @@ describe("R: Re-subscribe with no checkout says why, and never loops", () => {
     await settle();
     assert.doesNotMatch(text(v.host), /Ask us about/);
     await click(button(v.host, "Add STELLA to your account"));
-    assert.deepEqual(["STELLA Standard", "STELLA Pro", "STELLA Business"].map((l) => !!button(v.host, l)), [true, true, true]);
+    await settle();
+    assert.deepEqual(["STELLA Standard $49.99/mo", "STELLA Pro $99.99/mo", "STELLA Business $199.99/mo"].map((l) => !!button(v.host, l)), [true, true, true],
+      "each plan with its price from OLIVER's catalog");
     v.unmount();
   });
 
@@ -812,7 +823,8 @@ describe("R: Re-subscribe with no checkout says why, and never loops", () => {
     v.unmount();
     const there = ui.mount(ui.ProductPlanStatus, { product: "stella", row: null, addTo: null }, { at: "/app/settings/plan-pricing", state: { planNotice: { product: "stella", text: "x", pick: true } } });
     await settle();
-    assert.ok(button(there.host, "STELLA Standard"), "the plans are already showing");
+    await settle();
+    assert.ok(button(there.host, "STELLA Standard $49.99/mo"), "the plans are already showing");
     there.unmount();
   });
 });

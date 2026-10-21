@@ -8,13 +8,14 @@
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import { billingRefusalSentence } from "./productAccess";
 import type { SubscriptionHistoryRow } from "./subscriptionHistory";
+import type { LeadsOffers } from "./leadgenBilling";
 
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
   "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
 
 export interface BillingChangeBody {
-  product: "arion" | "oliver" | "spark" | "stella";
+  product: "arion" | "oliver" | "spark" | "stella" | "forge_hestia";
   billing_cycle: "monthly" | "annual";
   plan?: string;            // oliver tier · arion base tier
   seo?: string | null;      // arion SEO add-on
@@ -212,4 +213,30 @@ export function removeProduct(params: { token: string; tenantId: string; product
 /** Undo the change scheduled for ONE product: DELETE /billing/pending-change { product }. */
 export function keepProductPlan(params: { token: string; tenantId: string; product: SelfServeProduct }): Promise<{ mode?: string; message?: string }> {
   return billingCall({ ...params, method: "DELETE", path: "/billing/pending-change", body: { product: params.product } });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SPARK Leads: the two ways past the leads cap (Brandon, 21 Oct 2026), both an
+   OLIVER checkout (oliver-api routes/leadsBilling.js). The leads change only
+   when Stripe tells OLIVER the purchase went through, never on this call.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** What the business has, the next package up (null at the top) and the one-time lead price (null = not for sale). */
+export async function getLeadsOffers(params: { token: string; tenantId: string }): Promise<LeadsOffers> {
+  const res = await fetch(`${OLIVER_API_BASE}/billing/leads/offers`, {
+    headers: { Authorization: `Bearer ${params.token}`, "x-tenant-key": params.tenantId, ...emergencyActAsHeaders() },
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(billingRefusalSentence(j, res.status));
+  return (j?.data ?? j) as LeadsOffers;
+}
+
+/** POST /billing/leads/checkout { leads } -> { url } (Stripe Checkout for one-time leads). */
+export function buyOneTimeLeads(params: { token: string; tenantId: string; leads: number }): Promise<{ mode?: string; url?: string; total_cents?: number; message?: string }> {
+  return billingCall({ ...params, method: "POST", path: "/billing/leads/checkout", body: { leads: params.leads } });
+}
+
+/** POST /billing/leads/upgrade { package } -> { mode: 'updated' | 'scheduled', message } or { mode: 'checkout', url }. */
+export function upgradeLeadsPackage(params: { token: string; tenantId: string; pkg: string }): Promise<{ mode?: string; url?: string; message?: string }> {
+  return billingCall({ ...params, method: "POST", path: "/billing/leads/upgrade", body: { package: params.pkg } });
 }

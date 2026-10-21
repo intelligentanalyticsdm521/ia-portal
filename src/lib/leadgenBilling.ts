@@ -1,51 +1,68 @@
-// lib/leadgenBilling.ts — shapes + helpers for the B2B Lead Gen billing model
-// (LUMEN GET /leadgen/credits, GET /leadgen/billing; Release A.2, Brandon 2026-09-04).
+// lib/leadgenBilling.ts — shapes + helpers for B2B Lead Gen leads (LUMEN
+// GET /leadgen/credits, POST /leadgen/estimate, GET /leadgen/billing).
 //
-// Rules the UI renders (server enforces them):
-//   * a SPARK Leads package includes N leads per billing period; extras per run
-//     at the tier rate; no package = pay per delivered lead, minimum 10 per run
-//   * a card on file is required whenever a run has metered (paid) leads
-//   * every paid run produces a Stripe invoice (PDF + receipt); an unpaid
-//     invoice LOCKS the run's leads until it is paid
-// Amounts come from the API (Stripe) — nothing here hardcodes a price.
+// Brandon, 21 Oct 2026: leads are HARD-capped and never charged per run.
+//   * a business has the month's own leads (its Leads package, or an
+//     allowance IA set) plus one-time leads ("extra leads" on screen), each
+//     purchase good for 12 months and used after the month's own;
+//   * a run that asks for more than is left is refused before it starts, and
+//     the refusal offers "Upgrade to <next package> (<N> a month)" and
+//     "Buy one-time leads at $<price> each", both an OLIVER checkout;
+//   * the leads change only after the upgrade or purchase has gone through.
+// Prices come from OLIVER (GET /billing/leads/offers) — nothing here hardcodes one.
 
 export type LeadsPackage = "none" | "essentials" | "growth" | "authority" | "override";
+
+export interface LeadGenGrantSummary {
+  leads: number;
+  remaining: number;
+  reason: string;
+  source?: string;
+  expires_at: string;
+  added_at: string;
+}
 
 export interface LeadGenCredits {
   package: LeadsPackage;
   package_source: "stripe" | "override" | "none";
+  package_unknown?: boolean;
+  /** the meter's total: the month's own + the one-time leads there were this month */
   included: number;
+  remaining: number;
+  /** the month's own leads and what is left of them */
+  base_included?: number;
+  base_remaining?: number;
+  refills_at?: string | null;
+  one_time_leads?: number;
+  one_time_used?: number;
+  one_time_remaining?: number;
+  one_time_grants?: LeadGenGrantSummary[];
   delivered_this_period: number;
   reserved_in_flight: number;
-  remaining: number;
-  rate_cents: number;
-  rate_source: "stripe" | "fallback";
-  one_off_min: number;
-  card_on_file: boolean;
-  card_brand: string | null;
-  card_last4: string | null;
-  stripe_customer: boolean;
   period_start: string | null;
   period_end: string | null;
-  /** One-time leads for this month (LUMEN migration 202), already inside included/remaining. */
-  base_included?: number;
-  one_time_leads?: number;
-  one_time_remaining?: number;
-  one_time_ends_at?: string | null;
-  one_time_grants?: Array<{ leads: number; reason: string; ends_at: string; added_at: string }>;
 }
 
 /** A one-time grant as the consulting side lists it (LUMEN GET /leadgen/one-time-leads). */
 export interface OneTimeLeadsGrant {
   grant_id: string;
   leads: number;
+  used?: number;
+  remaining?: number;
   reason: string;
-  month_start: string;
+  month_start: string | null;
   expires_at: string;
-  source: "admin" | "oliver_invoice";
+  source: "admin" | "oliver_invoice" | "oliver_checkout";
   granted_by_name: string | null;
   created_at: string;
   revoked_at: string | null;
+}
+
+/** The two ways past the cap (OLIVER GET /billing/leads/offers, or a refusal's details.offers). */
+export interface LeadsOffers {
+  current?: { package: string | null; monthly: number; decided: boolean };
+  upgrade: { package: "essentials" | "growth" | "authority"; name: string; monthly_leads: number; monthly_cents?: number | null } | null;
+  one_time: { price_id?: string; price_cents: number; currency?: string; name?: string | null; min?: number; max?: number } | null;
 }
 
 /**
@@ -90,55 +107,96 @@ export interface LeadGenBillingRow {
   leads_locked: boolean;
 }
 
-/** Where a customer adds / changes the card on file (Stripe Billing Portal lives behind it). */
-export const BILLING_SETTINGS_ROUTE = "/app/settings/all?tab=Subscription%20%26%20Billing";
-
 export function hasLeadsPackage(c: LeadGenCredits | null | undefined): boolean {
   return !!c && c.package !== "none";
 }
 
-/** Leads come out of an allowance (a package, or one-time leads this month), not pay-per-lead. */
+/** Leads come out of what the business has (the month's own, or one-time leads). */
 export function hasIncludedLeads(c: LeadGenCredits | null | undefined): boolean {
   return hasLeadsPackage(c) || (Number(c?.one_time_remaining) || 0) > 0;
 }
 
-/** "Mar 31" for the last day a one-time grant can be used (it ends at the first moment of the next month). */
-function lastDayWords(endsAt: string | null | undefined): string | null {
-  if (!endsAt) return null;
-  const d = new Date(endsAt);
-  if (Number.isNaN(d.getTime())) return null;
-  const last = new Date(d.getTime() - 1);
-  return last.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "November 1" / "October 20, 2027" (UTC). PURE. */
+export function dateWords(iso: string | null | undefined, year = false): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${year ? `, ${d.getUTCFullYear()}` : ""}`;
 }
+const n = (v: number) => Math.max(0, Math.round(Number(v) || 0)).toLocaleString("en-US");
 
 /**
- * The sentence under the leads balance when one-time leads are in it, in the
- * owner's words: "Includes 250 one-time leads (One-time lead generation), usable
- * until Oct 31. Your plan gives 50 a month." Null when there are none.
+ * One line per bucket, used / total, in Brandon's words (the same as the
+ * strip's LEAD GEN hover): "300/300 monthly leads · resets November 1",
+ * "0/1,000 extra leads · expires October 1, 2027". PURE.
  */
+export function leadsBucketLines(c: LeadGenCredits | null | undefined): string[] {
+  if (!c) return [];
+  const out: string[] = [];
+  const monthly = Number(c.base_included) || 0;
+  if (hasLeadsPackage(c) && monthly > 0) {
+    const used = Math.max(0, monthly - (Number(c.base_remaining) || 0));
+    const when = dateWords(c.refills_at || c.period_end);
+    out.push(`${n(used)}/${n(monthly)} monthly leads${when ? ` · resets ${when}` : ""}`);
+  }
+  for (const g of c.one_time_grants || []) {
+    const leads = Number(g.leads) || 0;
+    const left = Math.min(leads, Number(g.remaining) || 0);
+    out.push(`${n(leads - left)}/${n(leads)} extra leads · expires ${dateWords(g.expires_at, true)}`);
+  }
+  return out;
+}
+
+/** Kept for the consulting card: the one-time leads in one sentence, or null. PURE. */
 export function oneTimeLeadsLine(c: LeadGenCredits | null | undefined): string | null {
-  const n = Number(c?.one_time_leads) || 0;
-  if (!c || n <= 0) return null;
-  const reasons = (c.one_time_grants || []).map((g) => g.reason).filter(Boolean);
-  const why = reasons.length === 1 ? ` (${reasons[0]})` : "";
-  const until = lastDayWords(c.one_time_ends_at);
-  const base = Number(c.base_included ?? 0) || 0;
-  return `Includes ${n.toLocaleString()} one-time lead${n === 1 ? "" : "s"}${why}${until ? `, usable until ${until}` : " this month"}.`
-    + (base > 0 ? ` Your plan gives ${base.toLocaleString()} a month.` : "");
+  const left = Number(c?.one_time_remaining) || 0;
+  if (!c || left <= 0) return null;
+  const ends = (c.one_time_grants || []).map((g) => g.expires_at).filter(Boolean).sort();
+  const last = ends.length ? dateWords(ends[ends.length - 1], true) : "";
+  return `${n(left)} extra lead${left === 1 ? "" : "s"} left${last ? `, the last ${ends.length > 1 ? "ending" : "good until"} ${last}` : ""}.`;
 }
 
 export function fmtUsd(cents: number | null | undefined): string {
   return `$${((Number(cents) || 0) / 100).toFixed(2)}`;
 }
 
-/** Credits first, then metered extras — the same split the server applies. */
-export function splitRun(c: LeadGenCredits | null, target: number): { fromCredits: number; metered: number; meteredCents: number } {
-  if (!c || !hasIncludedLeads(c)) {
-    return { fromCredits: 0, metered: target, meteredCents: target * (c?.rate_cents ?? 0) };
-  }
-  const fromCredits = Math.max(0, Math.min(c.remaining, target));
-  const metered = Math.max(0, target - fromCredits);
-  return { fromCredits, metered, meteredCents: metered * c.rate_cents };
+/** A run against what is left: the month's own first, then extra leads; `short` past both. PURE. */
+export function splitRun(c: LeadGenCredits | null, target: number): { fromCredits: number; fromMonthly: number; fromOneTime: number; short: number } {
+  const t = Math.max(0, Math.floor(Number(target) || 0));
+  const left = Math.max(0, Number(c?.remaining) || 0);
+  const fromCredits = Math.min(left, t);
+  const fromMonthly = Math.min(fromCredits, Math.max(0, Number(c?.base_remaining) || 0));
+  return { fromCredits, fromMonthly, fromOneTime: fromCredits - fromMonthly, short: t - fromCredits };
+}
+
+/** "Upgrade to SPARK Leads Growth (100 a month)" or null at the top package. PURE. */
+export function upgradeLabel(o: LeadsOffers | null | undefined): string | null {
+  return o?.upgrade ? `Upgrade to ${o.upgrade.name} (${n(o.upgrade.monthly_leads)} a month)` : null;
+}
+
+/** "Buy one-time leads at $1.25 each", or null when OLIVER has no price for them. PURE. */
+export function oneTimeLabel(o: LeadsOffers | null | undefined): string | null {
+  return o?.one_time && Number(o.one_time.price_cents) > 0 ? `Buy one-time leads at ${fmtUsd(o.one_time.price_cents)} each` : null;
+}
+
+/** The over-the-cap sentence before the run is even tried (the server says the same when it refuses). PURE. */
+export function overCapSentence(c: LeadGenCredits | null, target: number, o: LeadsOffers | null | undefined): string | null {
+  const sp = splitRun(c, target);
+  if (!c || sp.short <= 0) return null;
+  const left = Math.max(0, Number(c.remaining) || 0);
+  const head = left > 0 ? `This search asks for ${n(target)} leads and you have ${n(left)} left.` : "You have no leads left.";
+  const ways = [upgradeLabel(o), oneTimeLabel(o)].filter(Boolean).map((w) => (w as string).replace(/^U/, "u").replace(/^B/, "b"));
+  const ask = ways.length ? ` To run it, ${ways.join(", or ")}.` : "";
+  return `${head}${ask}${left > 0 ? ` Or lower the max to ${n(left)}.` : ""}`;
+}
+
+/** The leads to offer in the one-time checkout: what this run is short by, at least the minimum, in steps of 10. PURE. */
+export function suggestedOneTime(short: number, o: LeadsOffers | null | undefined): number {
+  const min = Number(o?.one_time?.min) || 10;
+  const max = Number(o?.one_time?.max) || 5000;
+  const want = Math.ceil(Math.max(min, Number(short) || 0) / 10) * 10;
+  return Math.min(max, want);
 }
 
 export const BILLING_STATUS_LABEL: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "muted" }> = {

@@ -20,9 +20,15 @@ import {
   FALLBACK_MODELS, modelByKey, resolveModel,
 } from "../../lib/b2cSearch";
 import {
-  type LeadGenCredits, type LeadGenForecast,
-  BILLING_SETTINGS_ROUTE, fmtUsd, friendlyApiError, hasLeadsPackage, hasIncludedLeads, oneTimeLeadsLine, splitRun,
+  type LeadGenCredits, type LeadGenForecast, type LeadsOffers,
+  friendlyApiError, hasLeadsPackage, hasIncludedLeads, splitRun, overCapSentence,
 } from "../../lib/leadgenBilling";
+// Leads are hard-capped (Brandon, 21 Oct 2026): what the business has, and the
+// two ways to get more, both an OLIVER checkout.
+import { LeadsBalancePanel } from "../../components/spark/LeadsBalancePanel";
+import { getLeadsOffers } from "../../lib/billingApi";
+import { useAccessToken } from "../../auth/useAccessToken";
+import { useAppState } from "../../app/AppState";
 import {
   type ExpandedKeyword, withTypedTopics, mergeExpansions, categoryPayloadFrom,
 } from "../../lib/leadgenCategories";
@@ -34,8 +40,8 @@ import {
   prefillFromSaved, savedCategoriesOf, excludedFromSaved, saveRequestFor,
 } from "../../lib/leadgenSavedSearch";
 import {
-  Search, MapPin, Sparkles, DollarSign, Clock, Play, Save,
-  X, ChevronDown, Check, Tag, Snowflake, Building2, Info, CreditCard, CalendarClock,
+  Search, MapPin, Sparkles, Target, Clock, Play, Save,
+  X, ChevronDown, Check, Tag, Snowflake, Building2, Info, CalendarClock,
   Mailbox, Users, Lock,
 } from "lucide-react";
 
@@ -183,14 +189,6 @@ const MAX_LEADS_CAP = 100;
 // caps a run at 1000.
 const LEADS_STEP = 5;
 const LEADS_HARD_CAP = 1000;
-
-const PACKAGE_LABEL: Record<string, string> = {
-  essentials: "Essentials 50",
-  growth: "Growth 100",
-  authority: "Authority 150",
-  override: "Sponsored allotment",
-  none: "Pay per lead",
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hooks: debounced value + autocomplete helpers
@@ -457,8 +455,34 @@ export function SparkLeadGenNewPage() {
     })();
   }, [get, ready]);
 
-  // Load the billing facts once on mount. Silent-fail leaves credits=null so
-  // the UI falls back to the legacy fixed cap; the server still enforces.
+  // Load the leads once on mount, and again after an upgrade (creditsKey).
+  // Silent-fail leaves credits=null; the server still enforces the cap.
+  const [creditsKey, setCreditsKey] = useState(0);
+  // The two offers (OLIVER): the next package and the one-time lead price.
+  const { activeTenantId } = useAppState();
+  const { getToken } = useAccessToken();
+  const [offers, setOffers] = useState<LeadsOffers | null>(null);
+  useEffect(() => {
+    if (!activeTenantId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const t = await getToken();
+        const o = await getLeadsOffers({ token: t.accessToken, tenantId: activeTenantId });
+        if (!cancelled) setOffers(o);
+      } catch { if (!cancelled) setOffers(null); }
+    })();
+    return () => { cancelled = true; };
+  }, [activeTenantId, getToken, creditsKey]);
+  // Back from the one-time leads checkout: they are added when the payment has
+  // gone through (a few seconds), so say so and read the balance again.
+  const purchased = Number(searchParams.get("leads_purchased")) || 0;
+  const upgraded = searchParams.get("leads_upgraded");
+  useEffect(() => {
+    if (!purchased && !upgraded) return;
+    const timer = setTimeout(() => setCreditsKey((k) => k + 1), 4000);
+    return () => clearTimeout(timer);
+  }, [purchased, upgraded]);
   useEffect(() => {
     if (!ready) return;
     (async () => {
@@ -471,21 +495,18 @@ export function SparkLeadGenNewPage() {
             ...d,
             included: Number(d.included) || 0,
             remaining: Number(d.remaining) || 0,
+            base_included: Number(d.base_included) || 0,
+            base_remaining: Number(d.base_remaining) || 0,
+            one_time_remaining: Number(d.one_time_remaining) || 0,
             delivered_this_period: Number(d.delivered_this_period) || 0,
             reserved_in_flight: Number(d.reserved_in_flight) || 0,
-            rate_cents: Number(d.rate_cents) || 0,
-            one_off_min: Number(d.one_off_min) || 10,
-            card_on_file: !!d.card_on_file,
           });
-          // A one-off run can't go under the minimum — lift the default if needed.
-          const min = hasLeadsPackage(d) ? LEADS_STEP : Number(d.one_off_min) || 10;
-          setForm((f) => (f.maxLeads < min ? { ...f, maxLeads: min } : f));
         }
       } catch {
-        // Silent — cap stays at legacy fallback, no user-facing error.
+        // Silent — no balance card; the server still enforces the cap.
       }
     })();
-  }, [get, ready]);
+  }, [get, ready, creditsKey]);
 
   // Category autocomplete.
   useEffect(() => {
@@ -686,25 +707,21 @@ export function SparkLeadGenNewPage() {
     return () => { cancelled = true; };
   }, [debouncedLoc, post, ready]);
 
-  // ── derived (billing model, Brandon 2026-09-04) ────────────────────────
-  // The slider may run PAST the included leads: extras are metered per run at
-  // the tier rate ("20 more at $1.15 = $23.00 on your card ending 4242"). A
-  // tenant without a Leads package pays per delivered lead, minimum 10 per run.
-  // Included leads (a package, or one-time leads this month) vs pay per lead.
+  // ── derived (leads are hard-capped, Brandon 21 Oct 2026) ───────────────
+  // A run takes the month's own leads first, then extra (one-time) leads, and
+  // never more than is left: past it, Start Search is off and the panel offers
+  // the upgrade and the one-time leads. Nothing is ever charged per run.
   const subscriber = hasIncludedLeads(credits);
   // Scheduled searches stay a package feature (decision B5).
   const packageHolder = hasLeadsPackage(credits);
-  const oneTimeNote = oneTimeLeadsLine(credits);
-  const minLeads = credits ? (subscriber ? LEADS_STEP : credits.one_off_min) : 10;
+  const minLeads = LEADS_STEP;
   const dynamicMaxCap = credits
     ? Math.min(LEADS_HARD_CAP, Math.max(100, Math.ceil((credits.remaining + 100) / 50) * 50))
     : MAX_LEADS_CAP;
   const split = useMemo(() => splitRun(credits, form.maxLeads), [credits, form.maxLeads]);
-  const needsCard = !!credits && split.metered > 0 && !credits.card_on_file;
-  const pricingUnavailable = !!credits && split.metered > 0 && credits.rate_source !== "stripe";
+  const overCap = !!credits && split.short > 0;
+  const overCapText = overCapSentence(credits, form.maxLeads, offers);
 
-  // Estimated cost = the metered portion at the real per-lead rate (delivered
-  // leads only — fewer delivered means a smaller invoice).
   // A13 — each selected category travels with the terms it actually contributed,
   // taken from the ACTIVE preview so a keyword the customer switched off is not
   // searched under any category. The server round-robins these lists.
@@ -713,7 +730,6 @@ export function SparkLeadGenNewPage() {
     [form.categories, activeKw],
   );
 
-  const estCostUsd = split.meteredCents / 100;
   const estTimeStr = "4–7 min";
 
   // ── X1 pre-run forecast ────────────────────────────────────────────────
@@ -769,8 +785,7 @@ export function SparkLeadGenNewPage() {
     (previewKw.length === 0 || activeKw.length > 0) &&
     (previewLoc.cities.length === 0 || activeCities.length > 0) &&
     form.maxLeads >= minLeads &&
-    !needsCard &&
-    !pricingUnavailable &&
+    !overCap &&
     !submitting;
 
   // ── handlers ───────────────────────────────────────────────────────────
@@ -886,7 +901,7 @@ export function SparkLeadGenNewPage() {
         setError(new Error("Backend returned no job_id. Endpoint may not be live yet."));
       }
     } catch (err) {
-      // 400 under the one-off minimum · 402 no card on file · 503 pricing not set up
+      // 402 more leads than are left (with both offers) · 503 the package could not be read
       setError(friendlyApiError(err));
     } finally {
       setSubmitting(false);
@@ -934,7 +949,7 @@ export function SparkLeadGenNewPage() {
       subtitle={editing
         ? "Change anything, then Save it or Start Search"
         : "Find verified B2B leads — see exactly what you're searching for before you pay"}
-      help="Set your categories, location, and search mode. Pick more than one category and the search asks each of them in turn. The live preview on the right shows expanded keywords, resolved cities/ZIPs, estimated cost and estimated runtime, and tells you when a search looks too strict to fill your order. Nothing runs (and you're not charged) until you click Start Search."
+      help="Set your categories, location, and search mode. Pick more than one category and the search asks each of them in turn. The live preview on the right shows expanded keywords, resolved cities/ZIPs, the leads it will use and estimated runtime, and tells you when a search looks too strict to fill your order. A search uses the leads you have and is never charged."
       actions={
         <span className="inline-flex items-center gap-3">
           {/* Saved searches are a tab of the Lead Inbox (2026-10-01). */}
@@ -1250,9 +1265,7 @@ export function SparkLeadGenNewPage() {
                 <span>Max leads</span>
                 <span className="text-[11px] normal-case text-slate-400">
                   {credits
-                    ? subscriber
-                      ? `${credits.remaining.toLocaleString()} of ${credits.included.toLocaleString()} included left this period`
-                      : `${fmtUsd(credits.rate_cents)} per lead · minimum ${credits.one_off_min}`
+                    ? `${credits.remaining.toLocaleString()} left`
                     : `Tier cap: ${MAX_LEADS_CAP}`}
                 </span>
               </label>
@@ -1268,48 +1281,20 @@ export function SparkLeadGenNewPage() {
                 />
                 <span className="text-sm font-semibold text-slate-900 tabular-nums w-12 text-right">{form.maxLeads}</span>
               </div>
-              {/* Live estimate — the same split the server bills: included first, then metered. */}
+              {/* What this run takes — the same split the server reserves: the month's own first, then extra leads. */}
               {credits && (
                 <p className="text-[11px] mt-1.5 text-slate-700" data-testid="leadgen-estimate-line">
-                  {subscriber ? (
-                    <>
-                      <span className="font-semibold">{split.fromCredits.toLocaleString()}</span> included this period
-                      {split.metered > 0 ? (
-                        <>
-                          {" · "}<span className="font-semibold">{split.metered.toLocaleString()}</span> more at {fmtUsd(credits.rate_cents)} ={" "}
-                          <span className="font-semibold">{fmtUsd(split.meteredCents)}</span>
-                          {credits.card_on_file ? ` on your card ending ${credits.card_last4 ?? "····"}` : ""}
-                        </>
-                      ) : " — no charge for this run"}
-                    </>
-                  ) : (
-                    <>
-                      {fmtUsd(credits.rate_cents)} per lead · minimum {credits.one_off_min} · up to{" "}
-                      <span className="font-semibold">{fmtUsd(split.meteredCents)}</span>
-                      {credits.card_on_file ? ` on your card ending ${credits.card_last4 ?? "····"}` : ""}
-                    </>
-                  )}
+                  {split.fromMonthly > 0 && <><span className="font-semibold">{split.fromMonthly.toLocaleString()}</span> from this month&apos;s leads</>}
+                  {split.fromMonthly > 0 && split.fromOneTime > 0 && " · "}
+                  {split.fromOneTime > 0 && <><span className="font-semibold">{split.fromOneTime.toLocaleString()}</span> extra leads</>}
+                  {split.fromCredits > 0 && !overCap && " — no charge for this run"}
                 </p>
               )}
-              {needsCard && (
-                <p className="text-[11px] text-amber-800 mt-1 font-medium flex items-center gap-1.5">
-                  <CreditCard className="h-3 w-3" />
-                  {subscriber
-                    ? `${split.metered} of these leads are beyond your included ${credits!.included}. `
-                    : "Pay-per-lead searches need a card on file. "}
-                  <Link to={BILLING_SETTINGS_ROUTE} className="underline text-[#B84817] hover:text-[#EF6C33]">Add a card in Billing</Link>
-                  {subscriber ? " or lower the max." : "."}
-                </p>
-              )}
-              {pricingUnavailable && !needsCard && (
-                <p className="text-[11px] text-amber-800 mt-1 font-medium">
-                  Per-lead pricing isn't available right now — runs within your included leads still work.
-                </p>
+              {overCap && overCapText && (
+                <p className="text-[11px] text-amber-800 mt-1 font-medium" data-testid="leadgen-over-cap">{overCapText}</p>
               )}
               <p className="text-[11px] text-slate-500 mt-1">
-                Billed per <strong>delivered</strong> lead only. {subscriber
-                  ? "Leads beyond your included allowance are invoiced when the run finishes."
-                  : "A SPARK Leads package includes leads every month at a lower rate and unlocks scheduled searches."}
+                Searches use the leads you have and are never charged. Need more? Upgrade your Leads package or buy one-time leads (they last 12 months).
               </p>
             </div>
           </Section>
@@ -1319,53 +1304,21 @@ export function SparkLeadGenNewPage() {
         <aside className="lg:sticky lg:top-4 self-start space-y-4">
           {/* Usage / plan pool — visible at the TOP so the customer always
               sees what they have available before they commit to a run. */}
-          {credits && subscriber && (() => {
-            const used = Math.max(0, credits.included - credits.remaining);
-            const pct = credits.included > 0
-              ? Math.min(100, Math.round((used / credits.included) * 100))
-              : 0;
-            const barColor = pct >= 90 ? "bg-rose-500" : pct >= 70 ? "bg-amber-500" : "bg-emerald-500";
-            const periodEnd = credits.period_end ? new Date(credits.period_end).toLocaleDateString() : null;
-            return (
-              <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Included leads</div>
-                  <div className="text-[10px] text-slate-400">{credits.package === "none" ? "One-time leads" : (PACKAGE_LABEL[credits.package] ?? credits.package)}</div>
-                </div>
-                <div className="flex items-baseline gap-1.5 mb-2">
-                  <span className="text-2xl font-bold text-slate-900 tabular-nums">{credits.remaining.toLocaleString()}</span>
-                  <span className="text-xs text-slate-500">/ {credits.included.toLocaleString()} left{periodEnd ? ` · renews ${periodEnd}` : " this period"}</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div className={`h-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{used.toLocaleString()} used</span>
-                  <span>Extra leads {fmtUsd(credits.rate_cents)} each, per run</span>
-                </div>
-                {oneTimeNote && (
-                  <p className="mt-2 text-[11px] text-emerald-700" data-testid="one-time-leads-note">{oneTimeNote}</p>
-                )}
-              </div>
-            );
-          })()}
-          {credits && !subscriber && (
-            <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700">Pay per lead</div>
-                <div className="text-[10px] text-slate-400">no Leads package</div>
-              </div>
-              <div className="flex items-baseline gap-1.5 mb-1">
-                <span className="text-2xl font-bold text-slate-900 tabular-nums">{fmtUsd(credits.rate_cents)}</span>
-                <span className="text-xs text-slate-500">per delivered lead · minimum {credits.one_off_min} per run</span>
-              </div>
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                <CreditCard className="h-3 w-3" />
-                {credits.card_on_file
-                  ? `Card on file ending ${credits.card_last4 ?? "····"}`
-                  : <>No card on file — <Link to={BILLING_SETTINGS_ROUTE} className="underline hover:text-slate-800">add one in Billing</Link></>}
-              </div>
+          {(purchased > 0 || upgraded) && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[12px] text-emerald-900" role="status" data-testid="leads-purchase-landing">
+              {purchased > 0
+                ? `Thank you. Your ${purchased.toLocaleString()} one-time leads are added as soon as the payment has gone through; the receipt is on its way by email.`
+                : "Thank you. Your Leads package changes as soon as the payment has gone through."}
             </div>
+          )}
+          {credits && (
+            <LeadsBalancePanel
+              key={`${creditsKey}-${split.short}`}
+              credits={credits}
+              offers={offers}
+              short={split.short}
+              onChanged={() => setCreditsKey((k) => k + 1)}
+            />
           )}
           <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div className="px-4 py-2.5 border-b border-slate-100 bg-gradient-to-br from-orange-50/60 to-white">
@@ -1459,14 +1412,14 @@ export function SparkLeadGenNewPage() {
             {/* Cost + time */}
             <div className="px-4 py-3 grid grid-cols-2 gap-3">
               <div>
-                <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide flex items-center gap-1"><DollarSign className="h-3 w-3" /> Est. cost</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">${estCostUsd.toFixed(2)}</div>
+                <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide flex items-center gap-1"><Target className="h-3 w-3" /> Leads used</div>
+                <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">{credits ? split.fromCredits.toLocaleString() : "—"}</div>
                 <div className="text-[10px] text-slate-400 leading-tight">
                   {credits
-                    ? split.metered > 0
-                      ? `${split.metered} × ${fmtUsd(credits.rate_cents)} · delivered leads only`
-                      : "Within your included leads"
-                    : "Loading your plan…"}
+                    ? overCap
+                      ? `${split.short.toLocaleString()} past what you have`
+                      : "From the leads you have · no charge"
+                    : "Loading your leads…"}
                 </div>
               </div>
               <div>
@@ -1501,12 +1454,6 @@ export function SparkLeadGenNewPage() {
               >
                 <Play className="h-3.5 w-3.5" /> {submitting ? "Starting…" : "Start Search"}
               </button>
-              {needsCard && (
-                <p className="text-[11px] text-amber-800 text-center flex items-center justify-center gap-1">
-                  <CreditCard className="h-3 w-3" />
-                  <Link to={BILLING_SETTINGS_ROUTE} className="underline font-medium">Add a card in Billing</Link> to start this search.
-                </p>
-              )}
               <LeadGenTermsNotice />
               <button
                 type="button"
@@ -1533,8 +1480,8 @@ export function SparkLeadGenNewPage() {
 
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-500 leading-relaxed">
             <Info className="h-3 w-3 inline-block mr-1 text-slate-400" />
-            Billed per delivered lead. If we find fewer than your max, you&apos;re only charged for what we deliver — the invoice
-            and receipt arrive by email when the run finishes and are listed under Lead Inbox → Billing.
+            A search uses only the leads you have and is never charged. If we find fewer than your max, the leads it did not
+            find go back to you (extra leads first, as this month&apos;s are used first).
           </div>
         </aside>
       </div>

@@ -113,12 +113,12 @@ test("(b) the topics wrap at phone width instead of running off the screen", () 
 });
 
 // ── (c) the right pane ──────────────────────────────────────────────────────
-test("(c) the right pane still shows the Expanded keywords count, the locations and the cost, off the same lists", () => {
+test("(c) the right pane still shows the Expanded keywords count, the locations and the leads it uses, off the same lists", () => {
   assert.match(PAGE, /<Search className="h-3 w-3" \/> Expanded keywords/);
   assert.match(PAGE, /\{previewKwLoading \? "…" : excludedTerms\.size \? `\$\{activeKw\.length\} of \$\{previewKw\.length\}` : previewKw\.length\}/);
   assert.match(PAGE, /const activeKw = useMemo\(\(\) => previewKw\.filter\(\(k\) => !excludedTerms\.has\(k\.term\)\), \[previewKw, excludedTerms\]\);/);
   assert.match(PAGE, /<MapPin className="h-3 w-3" \/> Locations/);
-  assert.match(PAGE, /Est\. cost/);
+  assert.match(PAGE, /Leads used/, "the leads a search will use (searches are never charged, 21 Oct 2026)");
   // one exclusion state for both views — no second copy for the category list
   assert.equal((PAGE.match(/useState<Set<string>>/g) || []).length, 1, "excludedTerms is the only term-exclusion state");
 });

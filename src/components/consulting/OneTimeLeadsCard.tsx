@@ -1,25 +1,28 @@
-// OneTimeLeadsCard — add one-time leads to a client's month, from the
-// consulting side (Consulting > Clients > the client's workspace).
+// OneTimeLeadsCard — add one-time leads to a client, from the consulting side
+// (Consulting > Clients > the client's workspace). Each addition is good for
+// 12 months and is used after the client's monthly leads (21 Oct 2026); it
+// never resets or drops at the monthly reset.
 //
 // Brandon, 20 Oct 2026: "I'm doing a one-time lead generation for them, ~250
 // extra leads ... it should update their monthly leads balance to 300 (their
 // 50 a month plus the one-time 250)."
 //
 // LUMEN: GET/POST /leadgen/one-time-leads and DELETE /leadgen/one-time-leads/:id
-// (IA's own business context, the client named by tenant_id; migration 202).
-// A paid OLIVER invoice line for a "Leads top-up" product adds them by itself;
-// this card is the hand-made way and the list of both.
+// (IA's own business context, the client named by tenant_id; migrations 202, 204).
+// A paid OLIVER invoice line for a "Leads top-up" product, or the client's own
+// one-time leads checkout, adds them by itself; this card is the hand-made way
+// and the list of all three.
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, Sparkles } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { type LeadGenCredits, type OneTimeLeadsGrant, oneTimeLeadsLine } from "../../lib/leadgenBilling";
+import { type LeadGenCredits, type OneTimeLeadsGrant, dateWords, leadsBucketLines } from "../../lib/leadgenBilling";
 
 interface ListResp { data: { grants: OneTimeLeadsGrant[]; credits: LeadGenCredits } }
 
-function monthWords(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-}
+const SOURCE_WORDS: Record<string, string> = {
+  oliver_invoice: "From a paid invoice",
+  oliver_checkout: "Bought by the client",
+};
 
 export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string; businessName: string }) {
   const { get, post, del, ready } = useSparkApi();
@@ -28,7 +31,6 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [leads, setLeads] = useState("250");
   const [reason, setReason] = useState("");
-  const [month, setMonth] = useState<"this" | "next">("this");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
@@ -48,7 +50,7 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
   async function add() {
     setBusy(true); setMsg(null);
     try {
-      await post(`/api/v1/leadgen/one-time-leads`, { tenant_id: tenantId, leads: Number(leads), reason, month });
+      await post(`/api/v1/leadgen/one-time-leads`, { tenant_id: tenantId, leads: Number(leads), reason });
       setMsg({ tone: "ok", text: `Added ${Number(leads).toLocaleString()} one-time leads for ${businessName}.` });
       setReason("");
       await load();
@@ -68,7 +70,7 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
     } finally { setBusy(false); }
   }
 
-  const note = oneTimeLeadsLine(credits);
+  const lines = leadsBucketLines(credits);
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="one-time-leads-card">
       <div className="flex items-center gap-2 mb-1">
@@ -76,20 +78,21 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
         <div className="text-sm font-semibold text-slate-800">One-time leads</div>
       </div>
       <p className="text-xs text-slate-500 mb-3">
-        Adds leads to {businessName}&apos;s month on top of their plan. They end when the month ends or when they are used.
-        A paid invoice line for a &quot;Leads top-up&quot; product adds them by itself.
+        Adds extra leads for {businessName} on top of their plan, good for 12 months. They are used after the monthly leads and
+        never reset at the start of a month. A paid invoice line for a &quot;Leads top-up&quot; product, or their own one-time leads
+        checkout, adds them by itself.
       </p>
 
       {credits && (
         <div className="mb-3 text-sm text-slate-700">
-          This month: <span className="font-semibold tabular-nums">{Number(credits.remaining).toLocaleString()}</span> of{" "}
+          <span className="font-semibold tabular-nums">{Number(credits.remaining).toLocaleString()}</span> of{" "}
           <span className="tabular-nums">{Number(credits.included).toLocaleString()}</span> leads left.
-          {note && <div className="text-xs text-emerald-700 mt-0.5">{note}</div>}
+          {lines.map((l) => <div key={l} className="text-xs text-emerald-700 mt-0.5">{l}</div>)}
         </div>
       )}
       {loadErr && <div className="mb-3 text-xs text-rose-700">{loadErr}</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr_150px] gap-2 mb-2">
+      <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-2 mb-2">
         <label className="text-xs text-slate-600">Leads
           <input type="number" min={1} max={5000} value={leads} onChange={(e) => setLeads(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" aria-label="Number of one-time leads" />
@@ -97,13 +100,6 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
         <label className="text-xs text-slate-600">Why (the client sees this)
           <input type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="One-time lead generation"
             className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" aria-label="Why these leads are added" />
-        </label>
-        <label className="text-xs text-slate-600">For
-          <select value={month} onChange={(e) => setMonth(e.target.value as "this" | "next")}
-            className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" aria-label="Which month">
-            <option value="this">This month</option>
-            <option value="next">Next month</option>
-          </select>
         </label>
       </div>
       <button type="button" onClick={add} disabled={busy || !reason.trim() || !(Number(leads) > 0)}
@@ -117,9 +113,9 @@ export function OneTimeLeadsCard({ tenantId, businessName }: { tenantId: string;
           {grants.map((g) => (
             <li key={g.grant_id} className="py-2 flex items-center justify-between gap-3 text-sm">
               <div className={g.revoked_at ? "text-slate-400 line-through" : "text-slate-700"}>
-                <span className="font-semibold tabular-nums">{g.leads.toLocaleString()}</span> for {monthWords(g.month_start)} — {g.reason}
+                <span className="font-semibold tabular-nums">{Number(g.remaining ?? g.leads).toLocaleString()}</span> of {g.leads.toLocaleString()} left — {g.reason}
                 <div className="text-[11px] text-slate-400">
-                  {g.source === "oliver_invoice" ? "From a paid invoice" : `Added by ${g.granted_by_name || "the IA team"}`}
+                  {SOURCE_WORDS[g.source] || `Added by ${g.granted_by_name || "the IA team"}`} · expires {dateWords(g.expires_at, true)}
                   {g.revoked_at ? " · switched off" : ""}
                 </div>
               </div>

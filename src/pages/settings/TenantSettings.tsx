@@ -11,6 +11,7 @@ import { LogoPicker } from '../../components/oliver/LogoPicker';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
+import { CatalogPlanPicker } from '../../components/billing/CatalogPlanPicker';
 import { SubscriptionHistoryList } from '../../components/SubscriptionHistoryList';
 import { useBillingViewer } from '../../hooks/useBillingViewer';
 import { tierDisplayName } from '../../lib/tierLabels';
@@ -19,7 +20,7 @@ import {
   type SubscriptionsResponse, type ProductSubscription,
 } from '../../lib/billingApi';
 import {
-  isSelfServeBillingProduct, planCardLine, rowForProduct, rowIsLive, SWITCH_TO_OWN_BUSINESS,
+  isSelfServeBillingProduct, planCardLine, rowForProduct, rowIsLive, SWITCH_TO_OWN_BUSINESS, formatLongDate,
   type CardState, type GatedProduct, type PlanRow,
 } from '../../lib/productAccess';
 
@@ -672,6 +673,29 @@ export function SubscriptionBillingTab() {
                 />
               )}
 
+              {/* FORGE: HESTIA is bought here (21 Oct 2026), priced from OLIVER's
+                  catalog; its integrations are not sold yet. Other FORGE builds
+                  are set up by us. */}
+              {p.key === "forge" && !loading && !isOwner && (() => {
+                const hestia = rowForProduct(rows, "forge_hestia");
+                if (hestia && rowIsLive(hestia)) {
+                  const renews = formatLongDate(hestia.current_period_end || null);
+                  return (
+                    <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
+                      HESTIA {hestia.tier ? `${hestia.tier[0].toUpperCase()}${hestia.tier.slice(1)}` : ""} is on your plan{renews ? `. Renews ${renews}` : ""}.
+                      <p className="mt-1 text-[11px] text-gray-500" data-coming-soon>Integrations - Coming soon</p>
+                    </div>
+                  );
+                }
+                return canBill ? (
+                  <div className="mt-2">
+                    <CatalogPlanPicker product="forge_hestia" label="HESTIA" accent={p.accent}
+                      sentence="HESTIA, case management for non-profits. Choose a plan; you'll see the price before you pay."
+                      onDone={() => setReloadKey((k) => k + 1)} />
+                  </div>
+                ) : null;
+              })()}
+
               {/* Actions */}
               <div className="mt-4 flex flex-col gap-1.5">
                 {isActive ? (
@@ -710,7 +734,7 @@ export function SubscriptionBillingTab() {
                   </Link>
                 ) : (
                   <span className="inline-flex items-center justify-center rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-xs text-gray-500">
-                    Ask us about {p.name}
+                    {p.key === "forge" ? "Ask us about a custom FORGE build" : `Ask us about ${p.name}`}
                   </span>
                 )}
               </div>
