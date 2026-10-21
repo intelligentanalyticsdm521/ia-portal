@@ -28,7 +28,7 @@ import {
   ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, ARGUS_AI_KEY, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, ARGUS_AI_INTRO, ARGUS_AI_BUBBLE_LINE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
   routeLocally, actionCall, normalizeAnswer, researchFailure, researchBody, actionDoneWords,
   newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
-  readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, creditsWords, EMPTY_STATE,
+  readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, EMPTY_STATE,
 } from "../src/lib/askArgus.ts";
 import { roleOfUsage, usageByAgent } from "../src/lib/usagePlan.ts";
 import { matchIntent } from "../src/components/argus/argusIntents.ts";
@@ -309,8 +309,6 @@ test("the ledger's agent and role columns place a row before the kind of work do
   assert.equal(roleOfUsage({ action_type: "argus.researcher" }), undefined);
   const sum = usageByAgent([{ action_type: "argus.research", credits_spent: 4 }, { action_type: "x", credits_spent: 2, agent_key: "arion", role_key: "arion.reviews" }]);
   assert.deepEqual(sum.agents.map((a) => [a.agent, a.roles.map((r) => r.key)]), [["arion", ["arion.reviews"]], ["argus", ["argus.research"]]]);
-  assert.equal(creditsWords(1), "1 credit");
-  assert.equal(creditsWords(0), null);
 });
 
 /* ── SOURCE-PINNED: the role card ───────────────────────────────────────── */
@@ -385,7 +383,9 @@ test("the page routes cheapest first, and a yes is the only way an action is sen
   assert.match(chatPage, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);\s*if \(!call\) return;/);
   assert.match(chatPage, /if \(!m\.action \|\| m\.action\.state !== "asking"\) return;/, "only a waiting action can be confirmed");
   assert.match(chatPage, /await spark\.post<unknown>\(RESEARCH_PATH, researchBody\(text, current, proj\)\)/);
-  assert.equal((stripComments(chatPage).match(/spark\.post</g) || []).length, 2, "two calls: Research, and the yes");
+  // 21 Oct 2026 (the usage model): the third is the person's thumbs on a model's answer, sent only to its logged call.
+  assert.equal((stripComments(chatPage).match(/spark\.post</g) || []).length, 3, "three calls: Research, the yes, and the thumbs");
+  assert.match(chatPage, /const path = ratingPath\(m\.callId\);\s*if \(!path\) return;/, "the thumbs go only to a logged call");
   assert.match(chatPage, /else if \(answer\.held\) say\(chatId, \{ text: answer\.held, tone: "warn" \}\);/);
   assert.match(chatPage, /<Link to=\{USAGE_PLAN_ROUTE\}/, "the meter links to the usage plan");
   assert.match(chatPage, /const summary = useMemo\(\(\) => usageByAgent\(usage\), \[usage\]\);/, "credits by agent and role");

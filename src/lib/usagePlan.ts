@@ -25,8 +25,11 @@
 //                       and each tool's share of the month's pool
 //   · what's on sale    oliver-api GET /argus/offers (Stripe's prices by lookup
 //                       key, never a number of ours) and POST /argus/checkout
-//   · what work costs   arion-api GET /argus/pricing (the price list), turned
-//                       into "about N blog posts a month"
+//   · what work costs   arion-api GET /argus/pricing: each kind of work's
+//                       typical_credits, from the real cost of past runs (the
+//                       usage model, 21 Oct 2026: 1 credit = $0.004 of our
+//                       cost, no per-action price), turned into "about N blog
+//                       posts a month"
 import {
   AGENT_COMING_SOON, AGENT_FEATURE_KEY, AGENT_KEYS, AGENT_NAME, AGENT_PRODUCT, ROLES, SWITCH_ON_CONTACT_WORDS,
   agentTrial, trialEndedWords, trialWords,
@@ -200,22 +203,49 @@ export const TYPICAL_WORK: ReadonlyArray<{ action: string; noun: string }> = Obj
 ]);
 
 /**
- * "Standard covers about 100 blog posts, or 171 campaign drafts, or 300
- * inquiry replies a month." From the plan's monthly credits and the price
- * list; a kind of work the list does not price is left out; null when
- * nothing can be said. Pure.
+ * "Standard covers about 1,000 blog posts, or 1,500 campaign drafts, or 3,000
+ * inquiry replies a month." From the plan's monthly usage and what each kind
+ * of work typically uses (typical_credits: the real cost of past runs, the
+ * usage model of 21 Oct 2026); a kind of work with no history yet is left
+ * out; null when nothing can be said. Never a per-action price. Pure.
  */
-export function coversWords(planName: string, creditsMonth: number | null | undefined, prices: Array<{ action_type: string; credits_per_call: number | string | null }>): string | null {
+export function coversWords(planName: string, creditsMonth: number | null | undefined, prices: Array<{ action_type: string; typical_credits?: number | string | null }>): string | null {
   if (!creditsMonth || !Number.isFinite(creditsMonth) || creditsMonth <= 0) return null;
   const parts: string[] = [];
   for (const w of TYPICAL_WORK) {
-    const per = Number(prices.find((p) => p.action_type === w.action)?.credits_per_call);
+    const per = Number(prices.find((p) => p.action_type === w.action)?.typical_credits);
     if (!Number.isFinite(per) || per <= 0) continue;
     parts.push(`${Math.floor(creditsMonth / per).toLocaleString("en-US")} ${w.noun}`);
   }
   if (!parts.length) return null;
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", or ")}, or ${parts[parts.length - 1]}`;
   return `${planName} covers about ${list} a month.`;
+}
+
+// ── before a big job (the usage model, 21 Oct 2026) ─────────────────────────
+
+/** The big jobs that say their share of the month before they start, by the kind of work the server logs. */
+export const BIG_JOBS: Readonly<Record<string, { action: string; name: string }>> = Object.freeze({
+  site_build: { action: "site_initial_build", name: "A full site build" },
+});
+
+/**
+ * "A full site build uses about 12% of your monthly AI usage." From arion-api
+ * GET /argus/expected-share (that kind of job's average REAL cost, as a share
+ * of this business's month). With no history yet it says so instead of a
+ * number; with no pool (below Pro) or nothing read it says nothing. Never a
+ * credit count. Pure.
+ */
+export function jobShareWords(jobName: string, share: { percent?: number | null; basis?: string | null } | null | undefined): string | null {
+  if (!share) return null;
+  const p = share.percent;
+  if (share.basis === "history" && typeof p === "number" && Number.isFinite(p) && p > 0) {
+    return `${jobName} uses about ${Math.round(p)}% of your monthly AI usage.`;
+  }
+  if (share.basis === "no_history") {
+    return `${jobName} uses some of your monthly AI usage. We'll show how much once there are a few to go by.`;
+  }
+  return null;
 }
 
 /** The plan's monthly credits from the catalog terms in the plan answer's features. */

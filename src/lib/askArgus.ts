@@ -166,6 +166,10 @@ export interface ChatMessage {
   /** A plain note beside the answer ("Web search is not switched on yet, so this answer uses your business's own data only."). */
   note?: string | null;
   credits?: number | null;
+  /** The answer's logged AI call (LUMEN argus.ai_call_audit.call_id), so the thumbs land on it. */
+  callId?: string | null;
+  /** The person's thumbs on this answer: up, down, or not said. */
+  rating?: "up" | "down" | null;
   help?: HelpOffer;
   alsoTry?: HelpOffer[];
   cta?: WorkLink;
@@ -1094,6 +1098,17 @@ export interface ResearchAnswer {
   note: string | null;
   /** A work answer: the role's draft and where the product keeps it (null for a plain answer). */
   draft: Draft | null;
+  /** The answer's logged AI call, for the thumbs (null when no model answered). */
+  callId: string | null;
+}
+
+const CALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Where the person's thumbs on an answer go (LUMEN POST /api/v1/argus/calls/:callId/rating,
+ * the model-refinement loop of 21 Oct 2026). null for anything that is not a call id. Pure.
+ */
+export function ratingPath(callId: string | null | undefined): string | null {
+  return callId && CALL_ID.test(callId) ? `/api/v1/argus/calls/${callId}/rating` : null;
 }
 
 function toSource(raw: unknown): Source | null {
@@ -1231,6 +1246,7 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
     held: heldWords,
     note: str(o.note) || str(o.notice) || (o.web && typeof o.web === "object" ? str((o.web as Record<string, unknown>).note) || str((o.web as Record<string, unknown>).message) || str((o.web as Record<string, unknown>).reason) : null),
     draft,
+    callId: ratingPath(str(o.call_id)) ? str(o.call_id) : null,
   };
 }
 
@@ -1327,10 +1343,5 @@ export function actionDoneWords(body: unknown, action: Pick<ProposedAction, "wor
 }
 
 // -- the meter on the page ---------------------------------------------------------------------------
-
-/** "This answer used 3 credits." */
-export function creditsWords(n: number | null | undefined): string | null {
-  if (n === null || n === undefined || !Number.isFinite(n) || n <= 0) return null;
-  const v = Math.round(n * 100) / 100;
-  return `${v.toLocaleString("en-US")} ${v === 1 ? "credit" : "credits"}`;
-}
+// (creditsWords, "This answer used 3 credits.", is gone: customers never see
+// credits, the usage model of 21 Oct 2026.)

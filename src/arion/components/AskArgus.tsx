@@ -88,11 +88,14 @@ export function DiffRows({ rows }: { rows: SectionDiffRow[] }) {
 /* ── the box itself ─────────────────────────────────────────────────────── */
 
 export function AskArgusBox({
-  strings, credits, busy, error, summary, diff, onAsk, onApprove, onDiscard,
+  strings, credits, share = null, busy, error, summary, diff, onAsk, onApprove, onDiscard,
   extra,
 }: {
   strings: AskArgusStrings;
+  /** 0 = included; any other number = uses the AI usage pool; null = not known. Never shown. */
   credits: number | null;
+  /** The share of the month one ask typically takes (whole percent), from the server; null = no history. */
+  share?: number | null;
   busy: boolean;
   error: string | null;
   /** One sentence from ARGUS about what it changed. Null until there is a proposal. */
@@ -171,8 +174,8 @@ export function AskArgusBox({
             >
               {busy ? 'Asking…' : 'Ask ARGUS'}
             </button>
-            {costLine(credits) && (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{costLine(credits)}</span>
+            {costLine(credits, share) && (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{costLine(credits, share)}</span>
             )}
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               You see what it suggests before anything changes.

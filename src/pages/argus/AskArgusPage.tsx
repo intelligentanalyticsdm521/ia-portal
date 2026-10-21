@@ -38,7 +38,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
-  Plus, Send, Trash2, X,
+  Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useArgusChatsApi } from "../../hooks/useTeam";
@@ -61,7 +61,7 @@ import { TONE, productColor } from "../../config/productTheme";
 import {
   ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
-  deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, renameChat, researchBody,
+  deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
@@ -171,9 +171,11 @@ function ProjectEditor({ project, onSave, onDelete, onUnpin, onClose }: {
   );
 }
 
-function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk }: {
+function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk, onRate }: {
   m: ChatMessage;
   onAsk?: (text: string) => void;
+  /** The person's thumbs on a model's answer (only an answer with a logged call has them). */
+  onRate?: (m: ChatMessage, rating: "up" | "down") => void;
   project: Project | null;
   onConfirm: (m: ChatMessage) => void;
   onDecline: (m: ChatMessage) => void;
@@ -244,8 +246,23 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
           </div>
         )}
         <HelpAnswerParts m={m} onAsk={onAsk} onTour={onTour} onTicket={onTicket} />
-        {m.by && (
-          <div className="mt-1.5 text-[10px] text-slate-500">{m.by}</div>
+        {(m.by || (onRate && ratingPath(m.callId))) && (
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+            <span>{m.by || ""}</span>
+            {onRate && ratingPath(m.callId) && (
+              <span className="inline-flex items-center gap-1" data-chat-rating={m.rating || "none"}>
+                <span>{m.rating ? "Thanks for saying." : "Was this helpful?"}</span>
+                <button type="button" aria-label="Helpful" aria-pressed={m.rating === "up"} onClick={() => onRate(m, "up")}
+                  className={`rounded p-1 hover:bg-slate-100 ${m.rating === "up" ? "text-emerald-700" : "text-slate-500"}`}>
+                  <ThumbsUp className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" aria-label="Not helpful" aria-pressed={m.rating === "down"} onClick={() => onRate(m, "down")}
+                  className={`rounded p-1 hover:bg-slate-100 ${m.rating === "down" ? "text-rose-700" : "text-slate-500"}`}>
+                  <ThumbsDown className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -428,7 +445,7 @@ export function AskArgusPage() {
       else if (answer.held) say(chatId, { text: answer.held, tone: "warn" });
       else {
         say(chatId, {
-          text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits, note: answer.note,
+          text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits, note: answer.note, callId: answer.callId,
           action: answer.action ? { ...answer.action, state: answer.action.done ? "done" : "asking" } : undefined,
           draft: answer.draft && answer.action ? answer.draft : undefined,
         });
@@ -438,6 +455,20 @@ export function AskArgusPage() {
       say(chatId, { text: f.words, tone: f.tone });
     } finally {
       setBusy(false);
+    }
+  };
+
+  // The thumbs on a model's answer: saved on its logged call (the model-refinement
+  // loop); shown at once, and taken back if the save does not go through.
+  const rate = async (chatId: string, m: ChatMessage, rating: "up" | "down") => {
+    const path = ratingPath(m.callId);
+    if (!path) return;
+    const next = m.rating === rating ? null : rating;
+    setState((s) => updateMessage(s, chatId, m.id, { rating: next }));
+    try {
+      await spark.post<unknown>(path, { rating: next });
+    } catch {
+      setState((s) => updateMessage(s, chatId, m.id, { rating: m.rating ?? null }));
     }
   };
 
@@ -600,6 +631,7 @@ export function AskArgusPage() {
                 onTour={(id) => { const t = ALL_TOURS.find((x) => x.id === id); if (t) setTour(t); }}
                 onTicket={() => setTicketOpen(true)}
                 onAsk={(q) => void send(q)}
+                onRate={(x, r) => void rate(chat.id, x, r)}
               />
             ))}
             {busy && <p className="text-xs text-slate-500" role="status">ARGUS is working on it...</p>}

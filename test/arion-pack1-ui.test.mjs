@@ -233,7 +233,8 @@ test('the old address still lands somewhere that works', () => {
 test('the builder quotes the SERVER price and computes none', () => {
   const src = readBuilder('WebsiteBuilder.tsx');
   assert.match(src, /getPricing/);
-  assert.match(src, /pricing\?\.actions\?\.page\?\.credits/);
+  // The usage model (21 Oct 2026): the server says free or not and the share of the month; nothing is priced here.
+  assert.match(src, /pricing\?\.actions\?\.page \?\? pricing\?\.actions\?\.section/);
   const live = stripComments(src);
   assert.doesNotMatch(live, /SECTION_COSTS|computeSectionCost|client_estimated_cost/,
     'a price in the Portal is a second opinion about a number we do not own');

@@ -15,11 +15,13 @@
  *   - Header shows "Add another site" instead of plan name
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
 import { ArionApiError, provisionNewSite } from '../../lib/arionApi';
+import { useCredits } from '../../hooks/useCredits';
+import { BIG_JOBS, USAGE_PLAN_ROUTE, jobShareWords } from '../../lib/usagePlan';
 import {
   StepIndicator,
   DomainStep,
@@ -45,6 +47,19 @@ export function AddSiteFlow() {
   const [whois, setWhois] = useState<WhoisContact | null>(null);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>(DEFAULT_ANSWERS);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Before the big job: the share of this month's AI usage a full site build
+  // typically takes (the usage model, 21 Oct 2026). Nothing is said when it
+  // cannot be read; nothing here ever blocks the build.
+  const usage = useCredits();
+  const [shareLine, setShareLine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!usage.ready || step !== 'branding') return;
+    let live = true;
+    usage.expectedShare(BIG_JOBS.site_build.action)
+      .then((s) => { if (live) setShareLine(jobShareWords(BIG_JOBS.site_build.name, s)); })
+      .catch(() => { if (live) setShareLine(null); });
+    return () => { live = false; };
+  }, [usage, step]);
 
   if (!activeTenantId) {
     return <CenteredMessage title="No active tenant" body="Please pick a tenant from the menu before adding a site." />;
@@ -125,6 +140,12 @@ export function AddSiteFlow() {
             onBack={() => setStep('questionnaire')}
             onContinue={() => setStep('branding')}
           />
+        )}
+        {step === 'branding' && shareLine && (
+          <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-job-share>
+            {shareLine}{' '}
+            <a href={USAGE_PLAN_ROUTE} className="font-semibold underline">AI and agent usage</a>
+          </p>
         )}
         {step === 'branding' && (
           <BrandingStep

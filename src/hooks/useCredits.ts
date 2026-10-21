@@ -17,7 +17,7 @@ import { useCallback, useMemo } from 'react';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { useOliverApi } from './useOliverApi';
-import { getArgusPricing, getArgusUsage } from '../lib/arionApi';
+import { getArgusExpectedShare, getArgusPricing, getArgusUsage } from '../lib/arionApi';
 import { CHECKOUT_PATH, OFFERS_PATH, checkoutBody, type CreditBalance, type OfferKind, type Offers } from '../lib/usagePlan';
 
 const ARION_API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string) || '';
@@ -37,6 +37,8 @@ export function useCredits() {
   const usage = useCallback(async (days: number) => (await getArgusUsage({ ...(await arionParams()), days })).data?.by_action || [], [arionParams]);
   const pricing = useCallback(async () => (await getArgusPricing(await arionParams())).data || [], [arionParams]);
   const offers = useCallback(async () => oliver.get<Offers>(OFFERS_PATH), [oliver]);
+  // Before a big job: the share of this month's AI usage one job of the kind typically takes.
+  const expectedShare = useCallback(async (action: string) => (await getArgusExpectedShare({ ...(await arionParams()), action })).data || null, [arionParams]);
   const checkout = useCallback(async (kind: OfferKind, key: string) => {
     const body = checkoutBody(kind, key);
     if (!body) throw new Error("That isn't something this page can buy.");
@@ -45,8 +47,8 @@ export function useCredits() {
 
   const ready = !!activeTenantId;
   return useMemo(
-    () => ({ ready, balance, usage, pricing, offers, checkout }),
-    [ready, balance, usage, pricing, offers, checkout],
+    () => ({ ready, balance, usage, pricing, offers, checkout, expectedShare }),
+    [ready, balance, usage, pricing, offers, checkout, expectedShare],
   );
 }
 

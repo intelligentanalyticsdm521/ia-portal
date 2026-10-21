@@ -111,16 +111,17 @@ test("each kind of metered work sits on the agent and role that does it, and is 
   assert.doesNotMatch(stripComments(page), /credits['"]?\s*\}|\{[^}]*\.credits\.toLocaleString/, "no credit number is printed");
 });
 
-test("what a plan covers, from the price list: about N blog posts, or N campaign drafts, or N inquiry replies a month", () => {
+test("what a plan covers, from what each kind of work typically uses (its real cost), never a per-action price", () => {
   const prices = [
-    { action_type: "arion.content_draft", credits_per_call: 12 },
-    { action_type: "spark.campaign_agent_draft", credits_per_call: 7 },
-    { action_type: "spark.responder_draft", credits_per_call: 4 },
+    { action_type: "arion.content_draft", credits_per_call: 12, typical_credits: 3 },
+    { action_type: "spark.campaign_agent_draft", credits_per_call: 7, typical_credits: 2 },
+    { action_type: "spark.responder_draft", credits_per_call: 4, typical_credits: 1 },
   ];
-  assert.equal(coversWords("Standard", 1200, prices), "Standard covers about 100 blog posts, or 171 campaign drafts, or 300 inquiry replies a month.");
-  assert.equal(coversWords("Free", 400, prices.slice(0, 1)), "Free covers about 33 blog posts a month.");
+  assert.equal(coversWords("Standard", 3000, prices), "Standard covers about 1,000 blog posts, or 1,500 campaign drafts, or 3,000 inquiry replies a month.");
+  assert.equal(coversWords("Free", 1000, prices.slice(0, 1)), "Free covers about 333 blog posts a month.");
   assert.equal(coversWords("Max", null, prices), null, "no monthly figure: nothing said");
-  assert.equal(planCredits({ usage_plan_standard: { allowed: true, terms: { credits_month: 1200 } } }, "standard"), 1200);
+  assert.equal(coversWords("Free", 1000, [{ action_type: "arion.content_draft", credits_per_call: 12, typical_credits: null }]), null, "no history: nothing guessed, and the old price is never read");
+  assert.equal(planCredits({ usage_plan_standard: { allowed: true, terms: { credits_month: 3000 } } }, "standard"), 3000);
   assert.match(page, /coversWords\(p\.name, planCredits\(features, p\.key\), pricing\)/);
 });
 

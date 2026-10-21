@@ -145,6 +145,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
   const [plan, setPlan] = useState<SitePlan>(EMPTY_PLAN);
   const [aiLocked, setAiLocked] = useState<string | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
+  const [share, setShare] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -236,7 +237,12 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
       // table in the Portal and the server charged something else; the price is
       // read here and never computed (feedback_no_fabricated_catalog).
       const pricing = price?.data || null;
-      setCredits(pricing?.actions?.page?.credits ?? pricing?.actions?.section?.credits ?? null);
+      // The usage model (21 Oct 2026): no per-action price. The server says
+      // whether the page edit may run (0 = included) and the share of the
+      // month one typically takes, from past runs' real cost.
+      const pageAct = pricing?.actions?.page ?? pricing?.actions?.section ?? null;
+      setCredits(pageAct ? (pageAct.credits === 0 ? 0 : pageAct.available ? 1 : null) : null);
+      setShare(typeof pageAct?.share_percent === "number" ? pageAct.share_percent : null);
       // D-23. The reading is pure and lives with the shaping (siteCatalogue.ts),
       // including the rule that the cadence is carried verbatim (D-09).
       setCatalogue(priceList?.data ? readSiteCatalogue(priceList.data) : EMPTY_SITE_CATALOGUE);
@@ -1039,6 +1045,7 @@ export function WebsiteBuilder({ pageId, api, onClose, onSaved }: WebsiteBuilder
                 lockedReason: aiLocked,
               }}
               credits={credits}
+              share={share}
               busy={busy === "ask"}
               error={askErr}
               summary={proposal?.summary || null}

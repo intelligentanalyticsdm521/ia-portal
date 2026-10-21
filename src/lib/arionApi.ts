@@ -370,11 +370,27 @@ export async function getArgusUsage(params: { baseUrl: string; bearerToken: stri
 
 export interface ArgusPricingRow {
   action_type: string;
+  /** The founder's margin page only: nothing charges it (the usage model, 21 Oct 2026). */
   credits_per_call: number;
   description: string | null;
   outlier_cap_usd: number;
   is_active: boolean;
   updated_at: string;
+  /** What one run typically uses, from the real cost of past runs; null with no history. Internal: never shown as a number. */
+  typical_credits?: number | null;
+  typical_calls?: number;
+}
+
+/** arion-api GET /argus/expected-share: the share of this month's AI usage one job of a kind typically takes. */
+export interface ArgusExpectedShare {
+  action_type: string;
+  percent: number | null;
+  basis: 'history' | 'no_history' | 'no_pool';
+  calls: number;
+}
+
+export async function getArgusExpectedShare(params: { baseUrl: string; bearerToken: string; tenantId: string; action: string }) {
+  return requestJson<{ data: ArgusExpectedShare }>({ ...params, path: `/argus/expected-share?action=${encodeURIComponent(params.action)}` });
 }
 
 export async function getArgusPricing(params: { baseUrl: string; bearerToken: string; tenantId: string }) {

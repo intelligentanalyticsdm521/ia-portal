@@ -221,11 +221,12 @@ test('the panel says who is answering, in the words we use everywhere else', () 
   assert.match(src, /Your website only changes when you Save/);
 });
 
-test('the credit price is read from the server, never written into the UI', () => {
+test('what an ask uses is read from the server (free or not, and its share of the month), never written into the UI', () => {
   const src = SRC(WB) + SRC('src/arion/pages/website/WebsitePages.tsx');
   assert.match(src, /getSiteAiPricing/);
-  assert.match(src, /pricing\?\.actions\?\.section\?\.credits/);
-  assert.match(src, /pricing\?\.actions\?\.page\?\.credits/);
+  // The usage model (21 Oct 2026): no per-action price; the server says free (0) or not, and the share.
+  assert.match(src, /const pageAct = pricing\?\.actions\?\.page \?\? pricing\?\.actions\?\.section \?\? null;/);
+  assert.match(src, /pageAct\.share_percent/);
   // The defect this replaces: a hardcoded table in the old AI Builder page.
   assert.equal(/const\s+(SECTION_COSTS|CREDIT_COSTS|AI_COSTS)\b/.test(src), false);
 });

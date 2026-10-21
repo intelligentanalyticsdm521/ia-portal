@@ -1172,7 +1172,7 @@ export const RUN_FAILED_WORDS = "It couldn't finish this time, so nothing new is
 export const RUN_PAUSED_WORDS = "Nothing ran: your agents' writing is paused for everyone just now. Try again later.";
 export const RUN_NOT_OWNED_WORDS = "Nothing ran: your plan doesn't include this job.";
 export const RUN_PART_FAILED_WORDS = "Part of it didn't work this time (it couldn't read or answer some of your reviews). Try again in a minute.";
-export const RUN_NO_CREDITS_WORDS = "It ran out of credits before it finished.";
+export const RUN_NO_CREDITS_WORDS = "It stopped before it finished because this month's AI and agent usage ran out.";
 export const RUN_SERVER_FAULT_WORDS = "Something went wrong on our side, so it didn't run. Try again in a minute.";
 export const RUN_NO_ANSWER_WORDS = "We didn't hear back, so we can't say whether it ran. Anything it wrote will be in Needs you; look there before trying again.";
 
