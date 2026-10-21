@@ -3,6 +3,7 @@ import { useAppState } from "../app/AppState";
 import { CommandDashboard } from "./command/CommandDashboard";
 import { CommandCalendar } from "./command/CommandCalendar";
 import { CommandAlerts } from "./command/CommandAlerts";
+import { greetingFor } from "../lib/greeting";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
@@ -19,7 +20,7 @@ export function OverviewPage() {
           <div>
             <h1 className="text-2xl font-semibold">Command Center</h1>
             <p className="mt-1 text-sm text-gray-600">
-              Good morning. Here's what's happening at{" "}
+              {greetingFor(new Date().getHours())}. Here's what's happening at{" "}
               <span className="font-medium">{active?.tenant?.tenantFullName || active?.tenant?.tenantName || "your business"}</span>.
             </p>
           </div>
