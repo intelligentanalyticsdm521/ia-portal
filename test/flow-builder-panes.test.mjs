@@ -204,7 +204,7 @@ test("pick mode hides trigger tiles once the flow has a trigger; with none, no +
   assert.match(code, /const hasTrigger = !!startStep;/);
   assert.match(code, /hideTriggers=\{picker && hasTrigger\}/, "pick mode with a trigger: Conditions, Actions, Waits, End only");
   assert.match(code, /\(\(s\.kind === "start" && !hideTriggers\) \|\| isAddable\(s\)\)/, "hideTriggers drops the trigger tiles");
-  assert.match(code, /\{\(hasTrigger \|\| firstNode\) && \(\s*<PlusButton/, "a new journey with no trigger draws no + after the Trigger card");
+  assert.match(code, /\{hasTrigger && \(\s*<PlusButton/, "a new journey with no trigger draws no + after the Trigger card (21 Oct 2026: the End is always there)");
   assert.match(code, /\{startStep \? triggerWords\(startStep, def\.start\.config\) : "Pick a trigger on the left"\}/, "the empty Trigger card says where to go");
 });
 

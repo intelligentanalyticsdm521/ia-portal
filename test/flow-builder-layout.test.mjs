@@ -89,12 +89,12 @@ test("two outcomes to the same step draw two edges and place the step once", () 
   assert.ok(l.orphans.some((o) => o.id === "n5"), "nothing reaches n5 any more: it is Not connected");
 });
 
-test("an outcome left empty draws no edge (the builder puts a + there instead)", () => {
+test("21 Oct 2026: an outcome left empty draws its line into the one End; with no End stored it draws none", () => {
   const def = parseDefinition({ ...DEF, nodes: DEF.nodes.map((n) => (n.id === "n3" ? { ...n, outcomes: { opened: "n4", clicked: null, not_opened: "n6" } } : n)) });
   const g = toGraph(def, INDEX).find((x) => x.id === "n3");
-  assert.deepEqual(g.edges.map((e) => [e.label, e.slot]), [["opened", 0], ["not_opened", 2]], "slots keep their place in the outcome order");
-  const l = layoutGraph(toGraph(def, INDEX), "TB", { entryId: def.entry });
-  assert.deepEqual(pick(l).n6, [3, 1], "the next free lane, not a gap");
+  assert.deepEqual(g.edges.map((e) => [e.label, e.slot, e.to]), [["opened", 0, "n4"], ["clicked", 1, "n7"], ["not_opened", 2, "n6"]], "slots keep their place in the outcome order");
+  const noEnd = { ...def, nodes: def.nodes.filter((n) => n.id !== "n7") };
+  assert.deepEqual(toGraph(noEnd, INDEX).find((x) => x.id === "n3").edges.map((e) => e.label), ["opened", "not_opened"]);
 });
 
 test("rankOffset reserves the start card; LR swaps the axes", () => {

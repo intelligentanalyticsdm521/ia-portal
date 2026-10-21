@@ -18,7 +18,7 @@
 // (insert, delete, re-point) as a new definition.
 
 import { parseOutputs, parseSample, conditionSummary, switchSummary, switchExits, exitWords, refWords, isRef, CONDITION_STEP, SWITCH_STEP, type StepOutput } from "./flowConditions";
-import { isContainer, CONTAINERS, EACH_STEP, UNTIL_STEP, eachLimitWords, untilLimitWords } from "./flowLoops";
+import { isContainer, CONTAINERS, EACH_STEP, UNTIL_STEP, eachLimitWords, untilLimitWords, innermostContainer, bodyExitOf } from "./flowLoops";
 
 // -- wire shapes -------------------------------------------------------------
 
@@ -119,9 +119,12 @@ export interface FlowDefinition {
   goal: { field: string; equals: string } | null;
 }
 
+/** A one-button fix Check offers with a warning (21 Oct 2026: read The last email sent instead of a send not on every path). */
+export interface CheckFix { kind: "use_last_send"; node: string }
+
 export interface ValidateResult {
   errors: Array<{ node_id: string | null; message: string }>;
-  warnings: Array<{ node_id: string | null; message: string } | string>;
+  warnings: Array<{ node_id: string | null; message: string; fix?: CheckFix } | string>;
 }
 
 // -- the words ---------------------------------------------------------------
@@ -272,9 +275,13 @@ function addableOf(s: Record<string, unknown>): boolean {
   return availability !== "coming_soon" && availability !== "hidden";
 }
 
-/** May the library offer this row now? false only when the catalog says it cannot be added (inactive, coming soon). */
-export function catalogOffers(step: Pick<CatalogStep, "addable">): boolean {
-  return step.addable !== false;
+/**
+ * May the library offer this row now? false when the catalog says it cannot be
+ * added (inactive, coming soon), and for the End: every workflow has its one
+ * End on the canvas already (21 Oct 2026).
+ */
+export function catalogOffers(step: Pick<CatalogStep, "addable"> & { step_key?: string }): boolean {
+  return step.addable !== false && step.step_key !== END_STEP_KEY;
 }
 
 function normalizeStep(s: Record<string, unknown>, connectorKey: string): CatalogStep | null {
@@ -1005,16 +1012,69 @@ export function newFlowDefinition(startKey = "spark.start_manual"): FlowDefiniti
   return { ...emptyDefinition(startKey), nodes: [{ id: "n1", step_key: END_STEP_KEY, config: {} }], entry: "n1" };
 }
 
-/** The "Go to" value that means "make a new End here". */
-export const NEW_END_VALUE = "__new_end__";
+/*
+ * ONE START, ONE END (Brandon, 21 Oct 2026): "there is always a start and an
+ * end, then you add steps between them and when a step branches and then has
+ * multiple outcomes everything still leads to the end step ... just default it
+ * to go to the end step unless we've added a step in the path." A next or an
+ * outcome left blank MEANS the End: the canvas draws it into the one End card
+ * (toGraph), the Go to list says "End", and the engine runs the End there.
+ * Inside Apply to each, Do until or a Group a blank path still goes back to
+ * the container. platform-api lib/flows/definition.js holds the same rule.
+ */
 
-/** Point an exit at a brand-new End card (what was there is left as it was, under Not connected if nothing else points at it). */
-export function addEndAt(def: FlowDefinition, at: InsertAt): { def: FlowDefinition; id: string } {
+/** The End's id when a flow has none stored (the engine's End, and the one ensureOneEnd adds). */
+export const END_ID = "end";
+
+/** The flow's one End node's id (the first, if a flow saved before 21 Oct has several), or null. */
+export function endIdOf(def: FlowDefinition): string | null {
+  return def.nodes.find((n) => n.step_key === END_STEP_KEY)?.id ?? null;
+}
+
+/** Does a blank `exit` of this node go to the End? Not inside a container (it goes back there), and never a container's own way inside. */
+export function blankGoesToEnd(def: FlowDefinition, node: FlowNodeDef, exit: string, inner: Map<string, string> = innermostContainer(def)): boolean {
+  if (node.step_key === END_STEP_KEY) return false;
+  if (isContainer(node.step_key) && exit === bodyExitOf(node.step_key)) return false;
+  return !inner.has(node.id);
+}
+
+/**
+ * A definition with exactly one End, the same rule as migration 083 and
+ * platform-api mergeEnds: several Ends -> the first kept, every next, outcome
+ * and the entry that named another points at it, its "why they leave" text
+ * its own or the first other End's; none -> one added ("end", or the next
+ * free "end_<n>"), and a flow with no first step starts at it. A stored
+ * retry policy (config.retry, phase 3) is dropped: retry is standard now.
+ * Returns the same object when nothing changes.
+ */
+export function ensureOneEnd(def: FlowDefinition): FlowDefinition {
+  const hasRetry = def.nodes.some((n) => n.config && Object.prototype.hasOwnProperty.call(n.config, "retry"));
+  const ends = def.nodes.filter((n) => n.step_key === END_STEP_KEY);
+  if (ends.length === 1 && !hasRetry) return def;
   const out = clone(def);
-  const id = nextNodeId(out);
-  out.nodes.push({ id, step_key: END_STEP_KEY, config: {} });
-  pointAt(out, at, id);
-  return { def: out, id };
+  if (hasRetry) for (const n of out.nodes) if (n.config && "retry" in n.config) { const { retry: _r, ...rest } = n.config; n.config = rest; }
+  if (!ends.length) {
+    const ids = new Set(out.nodes.map((n) => n.id));
+    let id = END_ID;
+    for (let i = 1; ids.has(id); i++) id = `${END_ID}_${i}`;
+    out.nodes.push({ id, step_key: END_STEP_KEY, config: {} });
+    if (!out.entry) out.entry = id;
+    return out;
+  }
+  if (ends.length === 1) return out;
+  const keep = ends[0].id;
+  const extra = new Set(ends.slice(1).map((n) => n.id));
+  const why = (n: FlowNodeDef | undefined) => String(n?.config?.reason ?? "").trim();
+  const firstOther = ends.slice(1).map(why).find(Boolean);
+  const to = (v: string | null | undefined) => (v && extra.has(v) ? keep : v);
+  out.nodes = out.nodes.filter((n) => !(n.step_key === END_STEP_KEY && extra.has(n.id)));
+  for (const n of out.nodes) {
+    if (n.next !== undefined) n.next = to(n.next) ?? null;
+    if (n.outcomes) n.outcomes = Object.fromEntries(Object.entries(n.outcomes).map(([k, v]) => [k, to(v) ?? null]));
+    if (n.id === keep && !why(n) && firstOther) n.config = { ...(n.config || {}), reason: firstOther };
+  }
+  out.entry = to(out.entry) ?? null;
+  return out;
 }
 
 /** Whatever the server stored (a string or an object) -> a complete definition. */
@@ -1065,13 +1125,19 @@ export function nodeExits(node: FlowNodeDef, step: CatalogStep | undefined): Arr
   return [{ label: "next", to: node.next ?? null }];
 }
 
-/** The graph layout.ts lays out: one node per step, one edge per wired exit. */
+/**
+ * The graph layout.ts lays out: one node per step, one edge per wired exit,
+ * and (21 Oct 2026) one edge into the End for every exit left blank outside
+ * the containers, so every path is drawn into the one End card.
+ */
 export function toGraph(def: FlowDefinition, index: Map<string, CatalogStep>) {
+  const endId = endIdOf(def);
+  const inner = innermostContainer(def);
   return def.nodes.map((n) => ({
     id: n.id,
     data: n,
     edges: nodeExits(n, index.get(n.step_key))
-      .map((e, slot) => ({ to: e.to as string, label: e.label, slot }))
+      .map((e, slot) => ({ to: (e.to || (endId && blankGoesToEnd(def, n, e.label, inner) ? endId : "")) as string, label: e.label, slot }))
       .filter((e) => e.to != null && e.to !== ""),
   }));
 }
@@ -1207,11 +1273,11 @@ export function setStart(def: FlowDefinition, stepKey: string, config: Record<st
  * and the set of node ids to ring.
  */
 export function checkLines(result: ValidateResult | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): {
-  lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string }>;
+  lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string; fix?: CheckFix }>;
   errorIds: Set<string>;
   warningIds: Set<string>;
 } {
-  const lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string }> = [];
+  const lines: Array<{ level: "error" | "warning"; nodeId: string | null; text: string; fix?: CheckFix }> = [];
   const errorIds = new Set<string>();
   const warningIds = new Set<string>();
   const where = (nodeId: string | null): string => {
@@ -1235,29 +1301,35 @@ export function checkLines(result: ValidateResult | null | undefined, def: FlowD
   for (const w of result?.warnings || []) {
     const id = typeof w === "string" ? null : (w.node_id ? String(w.node_id) : null);
     const msg = typeof w === "string" ? w : w.message;
+    const fix = typeof w === "string" ? undefined : w.fix;
     const unreachable = !!id && known.has(id) && !reachable.has(id);
     if (unreachable) {
       errorIds.add(id as string);
       lines.push({ level: "error", nodeId: id, text: `${where(id)}${msg}` });
     } else {
       if (id) warningIds.add(id);
-      warnLines.push({ level: "warning", nodeId: id, text: `${where(id)}${msg}` });
+      warnLines.push({ level: "warning", nodeId: id, text: `${where(id)}${msg}`, ...(fix && fix.kind === "use_last_send" ? { fix } : {}) });
     }
   }
   return { lines: [...lines, ...warnLines], errorIds, warningIds };
 }
 
-/** The node ids a person can reach from the first step. */
+/** The node ids a person can reach from the first step (a blank path reaches the End). */
 export function reachableIds(def: FlowDefinition, index: Map<string, CatalogStep>): Set<string> {
   const seen = new Set<string>();
   const byId = new Map(def.nodes.map((n) => [n.id, n]));
+  const endId = endIdOf(def);
+  const inner = innermostContainer(def);
   const stack = def.entry ? [def.entry] : [];
   while (stack.length) {
     const id = stack.pop() as string;
     if (seen.has(id) || !byId.has(id)) continue;
     seen.add(id);
     const n = byId.get(id) as FlowNodeDef;
-    for (const x of nodeExits(n, index.get(n.step_key))) if (x.to) stack.push(x.to);
+    for (const x of nodeExits(n, index.get(n.step_key))) {
+      if (x.to) stack.push(x.to);
+      else if (endId && blankGoesToEnd(def, n, x.label, inner)) stack.push(endId);
+    }
   }
   return seen;
 }

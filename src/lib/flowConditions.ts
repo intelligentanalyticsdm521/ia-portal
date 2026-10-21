@@ -304,6 +304,129 @@ export function dynamicGroups(def: FlowDefinition, nodeId: string | null, index:
   return out;
 }
 
+/* -- the step above (21 Oct 2026) ------------------------------------------------ */
+//
+// Brandon: "I thought that it checked the step before it and then provided a
+// yes/no path." A new Condition (or Switch) reads the step directly above it:
+// under Send a campaign, "Opened is yes OR Clicked is yes"; under Create a call
+// task, "Call outcome is ...". When more than one send (or a send and something
+// else) leads into it, it reads The last email sent: whichever email this
+// person got. Its value picker lists the step above first, then The last email
+// sent whenever a send is above it.
+
+export const SEND_STEP_KEYS = ["spark.send_campaign", "spark.send_email"];
+const isSend = (def: FlowDefinition, id: string) => SEND_STEP_KEYS.includes(def.nodes.find((n) => n.id === id)?.step_key || "");
+
+/** Who leads straight into `id`: the steps whose next or outcome names it (TRIGGER when it is the first step). */
+export function stepsDirectlyAbove(def: FlowDefinition, id: string): string[] {
+  const out: string[] = [];
+  if (def.entry === id) out.push(TRIGGER);
+  for (const n of def.nodes) if (n.id !== id && targets(n).includes(id)) out.push(n.id);
+  return out;
+}
+
+/**
+ * What a new check under `id` reads: the nearest step above that produces
+ * something (a Wait in between produces nothing, so it looks past it), on
+ * every path in; LAST_SEND when the paths in bring different steps and one is
+ * a send; null when nothing above produces a value. PURE.
+ */
+export function readableAbove(def: FlowDefinition, id: string, index: Map<string, CatalogStep>): string | null {
+  const found = new Set<string>();
+  const seen = new Set<string>([id]);
+  const stack = stepsDirectlyAbove(def, id);
+  while (stack.length && found.size < 10) {
+    const x = stack.pop() as string;
+    if (seen.has(x)) continue;
+    seen.add(x);
+    if (x === TRIGGER) { found.add(TRIGGER); continue; }
+    const n = def.nodes.find((m) => m.id === x);
+    if (!n) continue;
+    if (nodeOutputsIn(def, index, n).length) { found.add(x); continue; }
+    stack.push(...stepsDirectlyAbove(def, x));
+  }
+  const list = [...found];
+  if (list.length === 1) return list[0] === TRIGGER ? null : list[0];
+  if (list.some((x) => x !== TRIGGER && isSend(def, x))) return LAST_SEND;
+  return null;
+}
+
+/** The outputs a check reads from `node` (LAST_SEND: a send's). */
+function outputsAt(def: FlowDefinition, index: Map<string, CatalogStep>, node: string): StepOutput[] {
+  if (node === LAST_SEND) return (index.get("spark.send_campaign") || index.get("spark.send_email"))?.outputs || [];
+  const n = def.nodes.find((m) => m.id === node);
+  return n ? nodeOutputsIn(def, index, n) : [];
+}
+
+/** A step's main output: the one still to come (a call's outcome), else its first yes-or-no, else its first. */
+function mainOutput(outputs: StepOutput[]): StepOutput | null {
+  return outputs.find((o) => o.pending) || outputs.find((o) => o.type === "boolean") || outputs[0] || null;
+}
+
+/** A new Condition's rules, read from the step above (null: nothing above produces a value). PURE. */
+export function defaultConditionConfig(def: FlowDefinition, id: string, index: Map<string, CatalogStep>): ConditionConfig | null {
+  const node = readableAbove(def, id, index);
+  if (!node) return null;
+  const outputs = outputsAt(def, index, node);
+  // An email: opened or clicked, after 2 days when the send is straight above (an open takes time).
+  if (node === LAST_SEND || isSend(def, node)) {
+    const has = (k: string) => outputs.some((o) => o.key === k);
+    const rules = ["opened", "clicked"].filter((k) => has(k) || node === LAST_SEND).map((k) => ({ left: { node, output: k }, op: "is", right: true }));
+    if (rules.length) {
+      const straight = stepsDirectlyAbove(def, id).some((x) => x !== TRIGGER && (x === node || (node === LAST_SEND && isSend(def, x))));
+      return { match: "any", rules, decide_after: straight ? { days: 2, hours: 0 } : null };
+    }
+  }
+  const o = mainOutput(outputs);
+  if (!o) return null;
+  const op = o.type === "boolean" || o.type === "choice" ? "is" : operatorsFor(o.type)[0];
+  return { match: "all", rules: [{ left: { node, output: o.key }, op, right: o.type === "boolean" ? true : "" }], decide_after: null };
+}
+
+/** A new Switch's value, read from the step above: a send's Opened or clicked, else its first choice (with its cases). PURE. */
+export function defaultSwitchConfig(def: FlowDefinition, id: string, index: Map<string, CatalogStep>): SwitchConfig | null {
+  const node = readableAbove(def, id, index);
+  if (!node) return null;
+  const outputs = outputsAt(def, index, node);
+  const o = outputs.find((x) => x.key === "engagement") || outputs.find((x) => x.type === "choice") || null;
+  if (!o) return null;
+  const cases = (o.choices || []).filter((c) => c.value !== "default").map((c) => ({ value: c.value, label: c.label }));
+  return { left: { node, output: o.key }, cases: o.key === "engagement" ? cases.filter((c) => c.value !== "not_opened" && c.value !== "none") : cases, decide_after: null };
+}
+
+/**
+ * The value picker of a Condition or a Switch: the step above first ("The
+ * step above: ..."), then The last email sent when a send is above it, then
+ * the Trigger and the other steps above. PURE.
+ */
+export function conditionGroups(def: FlowDefinition, nodeId: string, index: Map<string, CatalogStep>): DynamicGroup[] {
+  const groups = dynamicGroups(def, nodeId, index);
+  const aboveId = readableAbove(def, nodeId, index);
+  const out: DynamicGroup[] = [];
+  const above = aboveId && aboveId !== LAST_SEND ? groups.find((g) => g.node === aboveId) : undefined;
+  if (above) out.push({ ...above, label: `The step above: ${above.label}` });
+  const sendAbove = groups.some((g) => g.node !== TRIGGER && isSend(def, g.node));
+  const sendOutputs = outputsAt(def, index, LAST_SEND);
+  if (sendAbove && sendOutputs.length) out.push({ node: LAST_SEND, label: "The last email sent (whichever email this person got)", outputs: sendOutputs });
+  for (const g of groups) if (g !== above) out.push(g);
+  return out;
+}
+
+/** Check's "Use The last email sent": the check's rules (or its Switch value) that read `readNode` read The last email sent instead. PURE. */
+export function readLastSendInstead(def: FlowDefinition, nodeId: string, readNode: string): FlowDefinition {
+  const swap = (r: unknown) => (isRef(r) && r.node === readNode ? { node: LAST_SEND, output: r.output } : r);
+  return {
+    ...def,
+    nodes: def.nodes.map((n) => {
+      if (n.id !== nodeId) return n;
+      const cfg = { ...(n.config || {}) } as Record<string, unknown>;
+      if (Array.isArray(cfg.rules)) cfg.rules = (cfg.rules as ConditionRule[]).map((r) => ({ ...r, left: swap(r.left) as OutputRef | null, ...(r.right !== undefined ? { right: swap(r.right) } : {}) }));
+      if (cfg.left) cfg.left = swap(cfg.left);
+      return { ...n, config: cfg };
+    }),
+  };
+}
+
 /** The output a reference names (the trigger's, a step's, or the last email sent's), or null. */
 export function outputOf(ref: OutputRef | null | undefined, def: FlowDefinition, index: Map<string, CatalogStep>): StepOutput | null {
   if (!isRef(ref)) return null;

@@ -59,7 +59,7 @@ import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
 } from "lucide-react";
-import { sameDefinition, insertAfter, insertWords, lineEnd, addEndAt, NEW_END_VALUE, END_STEP_KEY, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick, catalogOffers } from "../../lib/flowDefinition";
+import { sameDefinition, insertAfter, insertWords, lineEnd, ensureOneEnd, endIdOf, blankGoesToEnd, END_STEP_KEY, libraryGroupOf, LIBRARY_GROUPS, triggerWords, isBackgroundClick, catalogOffers } from "../../lib/flowDefinition";
 import {
   CHANNEL_OPTIONS, channelList, fieldChoices, flowChoices, playbookChoices, fieldMin, fieldProblems, definitionFieldProblems,
 } from "../../lib/flowDefinition";
@@ -88,14 +88,13 @@ import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import { nodeSummary } from "../../lib/flowDefinition";
 import {
   CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
-  sampleOutputs, outputOptionWords,
+  sampleOutputs, outputOptionWords, defaultConditionConfig, defaultSwitchConfig, readLastSendInstead,
   type DynamicGroup,
 } from "../../lib/flowConditions";
 import { ConditionEditor, SwitchEditor, DynamicContent, ValuePicker } from "./FlowConditionEditors";
 import { untilGroups } from "../../lib/flowConditions";
 import {
-  UNTIL_STEP, bodyExitOf, backWords, groupBoxes, innermostContainer, iterationWords, isContainer, retryOf, withRetry, retryWords, retryProblems,
-  RETRY_CHOICES, MAX_RETRY_COUNT, MAX_RETRY_MINUTES, listRefOf, listRefText, type RetryPolicy,
+  UNTIL_STEP, bodyExitOf, backWords, groupBoxes, innermostContainer, iterationWords, isContainer, STANDARD_RETRY_WORDS, listRefOf, listRefText,
 } from "../../lib/flowLoops";
 import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
@@ -278,7 +277,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       ]);
       if (cancelled) return;
       if (f.status === "fulfilled") {
-        setFlow(f.value); setDef(f.value.definition); setName(f.value.name); setTags(f.value.tags);
+        // 21 Oct 2026: one End on the canvas, always (a flow saved before has none, or several).
+        setFlow(f.value); setDef(ensureOneEnd(f.value.definition)); setName(f.value.name); setTags(f.value.tags);
         setApprovalRequired(f.value.approval_required); setReentry(f.value.reentry);
       } else {
         setBanner({ kind: "error", text: `This workflow could not be loaded. ${apiErrorMessage(f.reason)}` });
@@ -350,7 +350,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
   const isActive = flow?.status === "active";
   // An active journey keeps running its published version; a saved draft that differs is not live until it is applied.
-  const draftDiffers = Boolean(isActive && def && flow?.published_definition && !sameDefinition(def, flow.published_definition));
+  const draftDiffers = Boolean(isActive && def && flow?.published_definition && !sameDefinition(def, ensureOneEnd(flow.published_definition)));
   const startStep = def ? index.get(def.start.step_key) : undefined;
   const campaignName = useCallback((id: unknown) => lookups.campaigns.find((c) => String(c.id) === String(id))?.name ?? null, [lookups.campaigns]);
   // Names for the card lines: "Adds them to Spring list", "Puts them into "Win back"", "Runs the chat playbook "Book a visit"".
@@ -398,7 +398,7 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
       setFlow({ ...saved, definition: def });
       setDirty(false);
       onChanged?.(saved);
-      const stillOld = saved.status === "active" && saved.published_definition && !sameDefinition(def, saved.published_definition);
+      const stillOld = saved.status === "active" && saved.published_definition && !sameDefinition(def, ensureOneEnd(saved.published_definition));
       setBanner({ kind: "info", text: stillOld ? `Saved as a draft. The ${noun} keeps running version ${saved.published_version ?? 1} until you apply the changes.` : "Saved." });
     });
   }
@@ -486,7 +486,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
     if (!def || !target) return;
     if (stepLock(step).locked) return;
     const r = insertNode(def, target, step);
-    change(r.def);
+    // 21 Oct 2026: a new Condition or Switch checks the step directly above it.
+    const pre = step.step_key === CONDITION_STEP ? defaultConditionConfig(r.def, r.id, index)
+      : step.step_key === SWITCH_STEP ? defaultSwitchConfig(r.def, r.id, index) : null;
+    change(pre ? setNodeConfig(r.def, r.id, { ...r.def.nodes.find((n) => n.id === r.id)?.config, ...pre }) : r.def);
     setPanel({ kind: "step", id: r.id });
     setInsertAt(null);
     setPicker(false);
@@ -522,7 +525,6 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 
   function wire(at: InsertAt, to: string | null) {
     if (!def) return;
-    if (to === NEW_END_VALUE) { const e = addEndAt(def, at); change(e.def); return; }
     const r = setExit(def, at, to);
     if (!r.ok) { setBanner({ kind: "error", text: r.error }); return; }
     change(r.def);
@@ -567,10 +569,14 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
   const openExits: Array<{ fromId: string; exit: string; p: Pt; label: string | null }> = [];
   if (def && layout) {
     const ids = new Set(def.nodes.map((n) => n.id));
+    const hasEnd = !!endIdOf(def);
+    const inner = innermostContainer(def);
     for (const n of layout.nodes) {
       const exits = nodeExits(n.data, index.get(n.data.step_key));
       exits.forEach((x, slot) => {
         if (x.to && ids.has(x.to)) return;
+        // 21 Oct 2026: drawn as a line into the one End (its own + is on that line).
+        if (!x.to && hasEnd && blankGoesToEnd(def, n.data, x.label, inner)) return;
         // Phase 3: a "+" with nothing after it inside a loop or a group says the workflow goes back there.
         const back = x.label === "next" || !(isContainer(n.data.step_key) && x.label === bodyExitOf(n.data.step_key)) ? backWords(def, n.id) : null;
         openExits.push({ fromId: n.id, exit: x.label, p: openExitPoint(at(n), direction, along(slot, exits.length)), label: x.label === "next" ? back : `${exitWords(n.data, x.label) || valueWords(x.label)}${back && x.label !== "next" ? ` (${back.toLowerCase()})` : ""}` });
@@ -725,6 +731,12 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                     {l.level === "error" ? <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" /> : <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />}
                     {l.text}
                   </button>
+                  {l.fix?.kind === "use_last_send" && l.nodeId && def && (
+                    <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm ml-2" data-flow-fix="use_last_send"
+                      onClick={() => { change(readLastSendInstead(def, l.nodeId as string, (l.fix as { node: string }).node)); setBanner({ kind: "info", text: "It reads The last email sent now: whichever email this person got. Save to keep the change." }); }}>
+                      Use The last email sent
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -782,7 +794,8 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                   </button>
 
                   {/* No trigger yet (a new journey): no + after the empty Trigger card; the Triggers group on the left is the way in. */}
-                  {(hasTrigger || firstNode) && (
+                  {/* 21 Oct 2026: the End is always there, so the line from the Trigger gets its + once a trigger is picked. */}
+                  {hasTrigger && (
                     <PlusButton p={firstNode ? edgeShape(startCard, at(firstNode), direction, false, 0.5, 0).mid : openExitPoint(startCard, direction, 0.5)}
                       size={firstNode ? "sm" : "md"} active={!!insertAt && insertAt.fromId === null}
                       title={firstNode ? "Insert a step on this line" : "Add the first step"} disabled={busy || !catalog.length}
@@ -796,7 +809,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
                           style={{ left: shape.label.x, top: shape.label.y }}>{exitWords(placed.get(e.from)?.data, e.label) || valueWords(e.label)}</span>
                       )}
                       {/* Smaller than the plus under a card, so the two are never taken for each other (dev click 14 Oct 21:50Z). */}
-                      <PlusButton p={shape.mid} size="sm" disabled={busy || !catalog.length} title="Insert a step on this line"
+                      {/* 21 Oct 2026: a line into the one End is where a path's next step goes, so its + is the full-size one. */}
+                      <PlusButton p={shape.mid} size={e.to === endIdOf(def) ? "md" : "sm"} disabled={busy || !catalog.length}
+                        title={e.to === endIdOf(def) ? (e.label === "next" ? "Add a step before the End" : `Add a step for "${exitWords(placed.get(e.from)?.data, e.label) || valueWords(e.label)}"`) : "Insert a step on this line"}
+                        from={e.from} exit={e.label}
                         active={!!insertAt && insertAt.fromId === e.from && insertAt.exit === e.label}
                         onClick={() => openPicker({ fromId: e.from, exit: e.label })} />
                     </div>
@@ -835,9 +851,10 @@ export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "
 export const PLUS_SIZES = { md: "h-6 min-w-6 px-1", sm: "h-4 min-w-4 px-0" } as const;
 
 /** A "+" marks where the next tile from the library lands; the one clicked last is filled in. */
-function PlusButton({ p, onClick, title, disabled, label, size = "md", active = false }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string; size?: keyof typeof PLUS_SIZES; active?: boolean }) {
+function PlusButton({ p, onClick, title, disabled, label, size = "md", active = false, from, exit }: { p: Pt; onClick: () => void; title: string; disabled?: boolean; label?: string; size?: keyof typeof PLUS_SIZES; active?: boolean; from?: string; exit?: string }) {
   return (
     <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} data-flow-plus={size} data-flow-plus-active={active ? "1" : undefined} aria-pressed={active}
+      data-flow-plus-from={from} data-flow-plus-exit={exit}
       className={`absolute z-10 inline-flex ${PLUS_SIZES[size]} -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border shadow-sm transition disabled:opacity-50 ${active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-500 hover:text-slate-900"}`}
       style={{ left: p.x, top: p.y }}>
       <Plus className={size === "sm" ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} />
@@ -1336,41 +1353,6 @@ function ListRefInput({ field, value, label, groups, onChange }: { field: FormFi
   );
 }
 
-/** A step's retry policy, the Power Automate way: none, the same gap, or twice as long each time. */
-function RetryEditor({ config, onConfig }: { config: Record<string, unknown>; onConfig: (cfg: Record<string, unknown>) => void }) {
-  const r = retryOf(config);
-  const set = (next: RetryPolicy | null) => onConfig(withRetry(config, next));
-  const problems = retryProblems(r);
-  return (
-    <div className="space-y-2 border-t border-slate-200 pt-3" data-flow-retry>
-      <label className="block">
-        <span className="spark-field-label">If it does not work</span>
-        <select className="spark-field-select w-full" value={r?.policy || ""} data-flow-retry-policy
-          onChange={(e) => {
-            const v = e.target.value;
-            set(v === "" ? null : v === "none" ? { policy: "none" } : { policy: v as "fixed" | "exponential", count: r && r.policy !== "none" ? r.count : 3, minutes: r && r.policy !== "none" ? r.minutes : 5 });
-          }}>
-          {RETRY_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </select>
-      </label>
-      {r && r.policy !== "none" && (
-        <div className="flex gap-2">
-          <label className="block flex-1"><span className="spark-field-label">More tries</span>
-            <input type="number" min={1} max={MAX_RETRY_COUNT} className="spark-field-input w-full" value={r.count} data-flow-retry-count
-              onChange={(e) => set({ ...r, count: Number(e.target.value) || 0 })} />
-          </label>
-          <label className="block flex-1"><span className="spark-field-label">{r.policy === "fixed" ? "Minutes apart" : "First wait (minutes)"}</span>
-            <input type="number" min={1} max={MAX_RETRY_MINUTES} className="spark-field-input w-full" value={r.minutes} data-flow-retry-minutes
-              onChange={(e) => set({ ...r, minutes: Number(e.target.value) || 0 })} />
-          </label>
-        </div>
-      )}
-      {retryWords(r) && <p className="text-[11px] text-slate-500">{retryWords(r)} Only a problem worth another try is tried again (the other side was busy or down); a refusal is not. History shows each try.</p>}
-      {problems.map((m) => <p key={m} className={`text-[11px] ${TONE.warn.text}`}>{m}</p>)}
-    </div>
-  );
-}
-
 /** "Notify me": email, text and push, ticked. */
 function ChannelsInput({ field, value, label, onChange }: { field: FormField; value: string; label: ReactNode; onChange: (v: string) => void }) {
   const options = field.options && field.options.length ? field.options : CHANNEL_OPTIONS;
@@ -1432,8 +1414,10 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
   const [confirm, setConfirm] = useState(false);
   const step = index.get(node.step_key);
   const others = def.nodes.filter((n) => n.id !== node.id);
-  const ends = others.filter((n) => n.step_key === END_STEP_KEY);
+  // 21 Oct 2026: one End. A blank way means the End (outside the containers), so "End" is the blank choice.
+  const endId = endIdOf(def);
   const steps = others.filter((n) => n.step_key !== END_STEP_KEY);
+  const isEnd = node.step_key === END_STEP_KEY;
   const exits = nodeExits(node, step);
   const Icon = stepIcon(node.step_key, step?.kind);
   const lock = step ? stepLock(step) : null;
@@ -1472,19 +1456,27 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
           {exits.map((x) => (
             <label key={x.label} className="block">
               <span className="spark-field-label">{x.label === "next" ? "Then go to" : exitWords(node, x.label) ? `${exitWords(node, x.label)}, go to` : `If "${valueWords(x.label)}", go to`}</span>
-              <select className="spark-field-select w-full" value={x.to || ""} onChange={(e) => onWire(x.label, e.target.value || null)}>
-                <option value="">{isContainer(node.step_key) && x.label === bodyExitOf(node.step_key) ? "Nothing yet (add a step inside it)" : insideName ? `Nothing (back to ${insideName})` : "Nothing yet (Check wants an End)"}</option>
-                {ends.map((n, i) => <option key={n.id} value={n.id}>{ends.length > 1 ? `End ${i + 1}` : "End"}</option>)}
-                <option value={NEW_END_VALUE}>A new End</option>
-                {steps.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
-              </select>
+              {(() => {
+                const body = isContainer(node.step_key) && x.label === bodyExitOf(node.step_key);
+                const toEnd = !body && !insideName;
+                // Outside the containers the End is the blank choice: a way pointing at it reads "End" too.
+                const value = toEnd && x.to && x.to === endId ? "" : x.to || "";
+                return (
+                  <select className="spark-field-select w-full" value={value} data-flow-goto={x.label} onChange={(e) => onWire(x.label, e.target.value || null)}>
+                    <option value="">{body ? "Nothing yet (add a step inside it)" : insideName ? `Nothing (back to ${insideName})` : "End"}</option>
+                    {!toEnd && !body && endId && <option value={endId}>End (the workflow ends here)</option>}
+                    {steps.map((n) => <option key={n.id} value={n.id}>{optionLabel(n)}</option>)}
+                  </select>
+                );
+              })()}
             </label>
           ))}
         </div>
       )}
-      {step?.kind === "action" && <RetryEditor config={node.config} onConfig={onConfig} />}
+      {step?.kind === "action" && <p className="border-t border-slate-200 pt-3 text-[11px] text-slate-500" data-flow-retry-words>{STANDARD_RETRY_WORDS}</p>}
+      {isEnd && <p className="text-[11px] text-slate-500" data-flow-one-end>Every workflow has one End. Every path that has nothing more added comes here.</p>}
       {insideName && <p className="text-[11px] text-slate-500" data-flow-inside={inside}>This step is inside {insideName}. A path here that stops goes back to {insideName}.</p>}
-      <div className="border-t border-slate-200 pt-3">
+      {!isEnd && <div className="border-t border-slate-200 pt-3">
         {!confirm ? (
           <button type="button" onClick={() => setConfirm(true)} className={`inline-flex items-center gap-1 rounded border bg-white px-3 py-1.5 text-xs font-semibold ${TONE.bad.strongBorder} ${TONE.bad.text} ${TONE.bad.hover}`}>
             <Trash2 className="h-3.5 w-3.5" /> Delete step
@@ -1498,7 +1490,7 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
             </div>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// flowLoops - Apply to each, Do until, the Group (scope) and retry policies in
+// flowLoops - Apply to each, Do until and the Group (scope) in
 // the one builder (ARGUS Process Flow rescope, phase 3, 20 Oct 2026;
 // platform-api lib/flows/loops.js is the engine's side and holds the same rules).
 //
@@ -12,8 +12,9 @@
 //   global.do_until       "Each time round" (inside) and "After the last one"
 //   global.scope          "Inside the group", "If it succeeds", "If it fails"
 //
-// A step's retry policy (config.retry): { policy: "none" } / { policy:
-// "fixed" | "exponential", count, minutes }; no policy = the usual tries.
+// 21 Oct 2026: no retry options per step any more (Brandon: "a standard time
+// frame and then we try up to 3 times and if it fails then a notification is
+// sent"); STANDARD_RETRY_WORDS says what the engine does.
 // PURE: no React, no DOM, no imports of values (types only).
 import type { FlowDefinition, FlowNodeDef, CatalogStep } from "./flowDefinition";
 
@@ -56,6 +57,8 @@ export function containerBody(def: FlowDefinition, containerId: string): Set<str
   while (stack.length) {
     const id = stack.pop() as string;
     if (body.has(id) || !byId.has(id)) continue;
+    // The one End is the workflow's, never a step inside (21 Oct 2026).
+    if ((byId.get(id) as FlowNodeDef).step_key === "global.end") continue;
     body.add(id);
     stack.push(...targets(byId.get(id) as FlowNodeDef));
   }
@@ -134,51 +137,8 @@ export function untilLimitWords(config: Record<string, unknown>): string {
   return `at most ${times} time${times === 1 ? "" : "s"} round or ${days} day${days === 1 ? "" : "s"}`;
 }
 
-/* -- retry policies --------------------------------------------------------------- */
-
-export type RetryPolicy = { policy: "none" } | { policy: "fixed" | "exponential"; count: number; minutes: number };
-export const RETRY_CHOICES: Array<{ value: string; label: string }> = [
-  { value: "", label: "Try again the usual way (after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours)" },
-  { value: "none", label: "Do not try again" },
-  { value: "fixed", label: "Try again, the same gap each time" },
-  { value: "exponential", label: "Try again, waiting twice as long each time" },
-];
-export const MAX_RETRY_COUNT = 10;
-export const MAX_RETRY_MINUTES = 1440;
-
-/** The step's retry policy as the form shows it (null = the usual way). */
-export function retryOf(config: Record<string, unknown> | undefined): RetryPolicy | null {
-  const r = config?.retry as Record<string, unknown> | undefined;
-  if (!r || typeof r !== "object") return null;
-  if (r.policy === "none") return { policy: "none" };
-  if (r.policy === "fixed" || r.policy === "exponential") return { policy: r.policy, count: Number(r.count) || 3, minutes: Number(r.minutes) || 5 };
-  return null;
-}
-
-/** The config with this retry policy (null takes it out: the usual way). */
-export function withRetry(config: Record<string, unknown>, retry: RetryPolicy | null): Record<string, unknown> {
-  const { retry: _old, ...rest } = config || {};
-  return retry ? { ...rest, retry } : rest;
-}
-
-/** "Tries 3 more times, 5 minutes apart"; null for the usual way. */
-export function retryWords(retry: RetryPolicy | null): string | null {
-  if (!retry) return null;
-  if (retry.policy === "none") return "If it does not work, it does not try again.";
-  const t = `${retry.count} more time${retry.count === 1 ? "" : "s"}`;
-  return retry.policy === "fixed"
-    ? `If it does not work, it tries ${t}, ${retry.minutes} minute${retry.minutes === 1 ? "" : "s"} apart.`
-    : `If it does not work, it tries ${t}, first after ${retry.minutes} minute${retry.minutes === 1 ? "" : "s"}, then twice as long each time (never more than a day).`;
-}
-
-/** What is wrong with the numbers (the server's Check says the same). */
-export function retryProblems(retry: RetryPolicy | null): string[] {
-  if (!retry || retry.policy === "none") return [];
-  const out: string[] = [];
-  if (!Number.isInteger(retry.count) || retry.count < 1 || retry.count > MAX_RETRY_COUNT) out.push(`Say how many more tries, from 1 to ${MAX_RETRY_COUNT}.`);
-  if (!Number.isInteger(retry.minutes) || retry.minutes < 1 || retry.minutes > MAX_RETRY_MINUTES) out.push(`Say how many minutes to wait, from 1 to ${MAX_RETRY_MINUTES}.`);
-  return out;
-}
+/** What happens when a step does not work (the engine's standard retry, platform-api engine.js RETRY_LADDER_MS). */
+export const STANDARD_RETRY_WORDS = "If it does not work, it is tried again after 5 minutes and again after 30 minutes. After the third try you get a notification, and the workflow stops (inside a Group, it goes the If it fails way).";
 
 /* -- Apply to each's list, as the form holds it ------------------------------------- */
 

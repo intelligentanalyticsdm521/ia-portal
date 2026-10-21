@@ -16,7 +16,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Plus, X, Braces } from "lucide-react";
 import {
-  dynamicGroups, operatorsFor, OPERATOR_WORDS, needsRight, isRef, outputOf, refWords, tokenChips, insertToken, tokenFor, outputOptionWords,
+  conditionGroups, operatorsFor, OPERATOR_WORDS, needsRight, isRef, outputOf, refWords, tokenChips, insertToken, tokenFor, outputOptionWords,
   switchExits, choiceValue, TRIGGER,
   type ConditionConfig, type ConditionRule, type DynamicGroup, type OutputRef, type StepOutput, type SwitchConfig,
 } from "../../lib/flowConditions";
@@ -168,7 +168,7 @@ export function ConditionEditor({ node, def, index, onConfig, groups: given, unt
 }) {
   const cfg = (node.config || {}) as ConditionConfig;
   const rules: ConditionRule[] = Array.isArray(cfg.rules) ? cfg.rules : [];
-  const groups = given || dynamicGroups(def, node.id, index);
+  const groups = given || conditionGroups(def, node.id, index);
   const write = (patch: Partial<ConditionConfig>) => onConfig({ ...cfg, match: cfg.match === "all" ? "all" : "any", decide_after: cfg.decide_after ?? null, ...patch, rules: patch.rules ?? rules });
   const setRule = (i: number, r: ConditionRule) => write({ rules: rules.map((x, j) => (j === i ? r : x)) });
   const pendingNamed = rules.some((r) => outputOf(r.left, def, index)?.pending);
@@ -225,7 +225,7 @@ export function SwitchEditor({ node, def, index, onConfig }: {
 }) {
   const cfg = (node.config || {}) as SwitchConfig;
   const cases = Array.isArray(cfg.cases) ? cfg.cases : [];
-  const groups = dynamicGroups(def, node.id, index);
+  const groups = conditionGroups(def, node.id, index);
   const out = outputOf(cfg.left, def, index);
   const [adding, setAdding] = useState("");
   const write = (patch: Partial<SwitchConfig>) => onConfig({ ...cfg, ...patch });

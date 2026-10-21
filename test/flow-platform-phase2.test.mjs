@@ -133,7 +133,8 @@ test("Check's summary says Nothing to fix when only warnings are left", () => {
 
 test("the plus on a line is smaller than the plus under a card and says Insert a step on this line", () => {
   const b = tick(read("src/components/flows/FlowBuilderModal.tsx"));
-  assert.match(b, /<PlusButton p=\{shape\.mid\} size="sm" disabled=\{busy \|\| !catalog\.length\} title="Insert a step on this line"/);
+  // 21 Oct 2026: a line into the one End is where a path's next step goes, so its + is the full-size one with the path's words.
+  assert.match(b, /<PlusButton p=\{shape\.mid\} size=\{e\.to === endIdOf\(def\) \? "md" : "sm"\} disabled=\{busy \|\| !catalog\.length\}\s*title=\{e\.to === endIdOf\(def\) \? \(e\.label === "next" \? "Add a step before the End" : `Add a step for "\$\{[^}]+\}"`\) : "Insert a step on this line"\}/);
   assert.match(b, /export const PLUS_SIZES = \{ md: "h-6 min-w-6 px-1", sm: "h-4 min-w-4 px-0" \}/);
   assert.match(b, /title=\{o\.label \? `Add a step for "\$\{o\.label\}"` : "Add the next step"\}/, "the plus under a card keeps its title and size");
   assert.equal(/"Add a step here"/.test(b), false);

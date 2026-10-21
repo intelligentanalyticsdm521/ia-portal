@@ -182,7 +182,7 @@ test("the select offers the browser's zones and keeps a saved one this browser d
 
 test("an active journey keeps running its published version: a differing saved draft is named and can be applied", () => {
   // The engine joins core.flow_version on published_version; Save alone never changes what runs.
-  assert.match(builder, /sameDefinition\(def, flow\.published_definition\)/);
+  assert.match(builder, /sameDefinition\(def, ensureOneEnd\(flow\.published_definition\)\)/);
   assert.match(builder, /Saved as a draft\. The \$\{noun\} keeps running version/);
   assert.match(builder, /Apply changes/);
   assert.match(builder, /data-flow-apply="true"/);
