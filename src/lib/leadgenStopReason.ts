@@ -60,6 +60,15 @@ const WORDS: Record<string, StopReasonWords> = {
     title: "the website check is not working on our side",
     body: `The check we run on each business's website could not run at all — a setup problem on our side, not yours. We stopped before spending anything on this run. ${NOTHING_MORE} We have been told; try again once it is fixed.`,
   },
+  // 21 Oct 2026 — the batched search: the run's search budget, and no website check on our side.
+  search_budget: {
+    title: "the search budget for this run",
+    body: "We sent as many web searches as this run's budget allows and stopped there, so nothing more was spent on searching. The leads we found are in your inbox. Widen the area or add topics and run it again for more.",
+  },
+  website_check_not_set_up: {
+    title: "the website check is not set up on our side",
+    body: `Every lead is checked against its own website before it reaches you, and that check is not set up on our side, so we did not search or spend anything. ${NOTHING_MORE} We have been told; try again once it is fixed.`,
+  },
   verification_unavailable: {
     title: "the final checks were not answering",
     body: `The last checks we run on each lead before it is saved stopped answering, so we stopped. ${NOTHING_MORE} Try again later.`,

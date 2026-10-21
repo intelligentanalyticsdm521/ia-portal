@@ -8,6 +8,7 @@
 // On submit: POSTs to /leadgen/jobs and navigates to the progress page.
 //
 // Reference: C:\dev\claude code\overnight-report\30_LEADGEN_V1_SPEC.md
+import { LeadQualityTrend } from "../../components/spark/LeadQualityTrend";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -965,6 +966,8 @@ export function SparkLeadGenNewPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 p-1">
         {/* ─── LEFT: form ──────────────────────────────────────────────── */}
         <div className="space-y-6">
+          {/* 21 Oct 2026 — how cold this business's recent runs were, against 5-10%. */}
+          <LeadQualityTrend />
           {/* B18 — what kind of thing are we looking for? First question on the
               form, because it changes every answer under it. Only B2B runs
               today; the B2C card is the explainer, not a form. */}

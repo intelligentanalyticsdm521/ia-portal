@@ -22,6 +22,11 @@ import { LeadAttributionCard } from "../../components/spark/LeadAttributionCard"
 import { stashRunComplete } from "../../components/spark/NewLeadsBanner";
 import { SAVED_SEARCHES_PATH } from "../../lib/leadgenSavedSearch";
 import { stopReasonWords } from "../../lib/leadgenStopReason";
+// 21 Oct 2026 — the batched search: the founder's funnel, and the cold share over time.
+import { LeadSearchFunnelCard } from "../../components/spark/LeadSearchFunnelCard";
+import { LeadQualityTrend } from "../../components/spark/LeadQualityTrend";
+import { type SearchFunnel } from "../../lib/leadgenFunnel";
+import { runNotes } from "../../lib/leadgenRunNotes";
 import {
   CheckCircle2, Circle, Loader2, AlertTriangle, ExternalLink, Mail, Phone,
   ArrowLeft, ThumbsUp, ThumbsDown, Sparkles, RefreshCw, Receipt, Lock,
@@ -67,6 +72,9 @@ interface JobStatusResponse {
   // cannot drift apart.
   pool_strain?: "none" | "tight" | "exhausted" | null;
   pool_strain_message?: string | null;
+  /** Plain sentences the run left for the customer (cold included, not checked, search budget). */
+  notes?: string[];
+  search_funnel?: SearchFunnel | null;
 }
 
 // Raw row shape from GET /api/v1/leadgen/jobs/:id — what lumen.search_job
@@ -94,6 +102,10 @@ interface RawJobRow {
   // in the database for the monthly review.
   pool_strain?: "none" | "tight" | "exhausted" | null;
   pool_strain_message?: string | null;
+  // The run's summary as the server lets a customer see it (no internal counts).
+  summary_json?: string | null;
+  // The founder only: how the searches were spent (LUMEN searchFunnel.js).
+  search_funnel?: SearchFunnel | null;
 }
 
 
@@ -122,6 +134,8 @@ function adaptRow(row: RawJobRow): JobStatusResponse {
     budget_stop_reason: row.budget_stop_reason,
     pool_strain: row.pool_strain ?? null,
     pool_strain_message: row.pool_strain_message ?? null,
+    notes: runNotes(row.summary_json),
+    search_funnel: row.search_funnel ?? null,
   };
 }
 
@@ -221,11 +235,11 @@ export function SparkLeadGenJobPage() {
     // in the inbox already told what happened.
     stashRunComplete(String(jobId ?? ""), status.delivered_count ?? 0);
     // Someone who followed a ?lead= link is READING this page — do not yank
-    // them to the inbox mid-sentence.
-    if (focusedLeadId) return;
+    // them to the inbox mid-sentence. Nor the founder reading the funnel.
+    if (focusedLeadId || status.search_funnel) return;
     const t = setTimeout(() => navigate("/app/services/spark_leads"), 1500);
     return () => clearTimeout(t);
-  }, [status?.status, status?.delivered_count, jobId, focusedLeadId, navigate]);
+  }, [status?.status, status?.delivered_count, status?.search_funnel, jobId, focusedLeadId, navigate]);
 
   // Leads now live in the Lead Inbox (/app/services/spark_leads). The page
   // auto-redirects there 1.5s after completion (see the F-LG.14 effect
@@ -495,6 +509,19 @@ export function SparkLeadGenJobPage() {
             </div>
           </div>
         )}
+
+        {/* 21 Oct 2026 — what the run says in words: cold leads included last,
+            leads that could not be checked, the search budget. */}
+        {isComplete && (status?.notes || []).length > 0 && (
+          <div className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 space-y-1" data-testid="run-notes">
+            {(status?.notes || []).map((n) => <p key={n} className="text-[12px] text-slate-700">{n}</p>)}
+          </div>
+        )}
+
+        {/* The founder only: how the searches were spent, engine by engine. */}
+        {isComplete && status?.search_funnel && <LeadSearchFunnelCard funnel={status.search_funnel} />}
+
+        {isComplete && <LeadQualityTrend />}
 
         {/* P4 item 6 — one lead's journey, when the inbox linked here with
             ?lead=<id>. Self-fetching; renders nothing for a lead with no

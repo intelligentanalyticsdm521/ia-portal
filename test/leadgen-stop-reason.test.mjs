@@ -26,7 +26,9 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Every budget_stop_reason LUMEN's searchOrchestrator / enrichBatch can write.
 const LUMEN_REASONS = ["hunter_cap", "hunter_balance", "hunter_rate_limited", "hunter_verifier_balance", "verifier_unavailable", "save_failed",
   "email_lookup_unavailable", "verifier_cannot_confirm", "verification_unavailable", "website_check_misconfigured",
-  "cse_cap", "brave_cap", "you_cap", "mojeek_cap", "exa_cap"];
+  "cse_cap", "brave_cap", "you_cap", "mojeek_cap", "exa_cap",
+  // 21 Oct 2026, the batched search:
+  "search_budget", "website_check_not_set_up"];
 
 test("every stop reason says what really happened, in plain words", () => {
   for (const r of LUMEN_REASONS) {
