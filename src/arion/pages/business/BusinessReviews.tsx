@@ -137,7 +137,7 @@ export function BusinessReviews() {
       setReply(r.reviewId, { text: res.draft || '', drafting: false });
     } catch (e: any) {
       const insufficient = e?.status === 402 || /insufficient/i.test(e?.message || '');
-      setReply(r.reviewId, { drafting: false, draftErr: insufficient ? 'Not enough credits — top up on Settings → Usage plan.' : (e?.message || 'Draft failed') });
+      setReply(r.reviewId, { drafting: false, draftErr: insufficient ? (e?.message && !/insufficient/i.test(e.message) ? e.message : "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.") : (e?.message || 'Draft failed') });
     }
   };
 
@@ -216,7 +216,7 @@ export function BusinessReviews() {
                         <button className="abtn abtn-sky" disabled={rep.saving || !rep.text.trim()} onClick={() => submitReply(r.reviewId)}>
                           {rep.saving ? 'Posting...' : 'Submit reply'}
                         </button>
-                        <button className="abtn" disabled={rep.drafting} onClick={() => draftWithAi(r)} title="Draft a reply in your brand voice — 1 AI credit">
+                        <button className="abtn" disabled={rep.drafting} onClick={() => draftWithAi(r)} title="Draft a reply in your brand voice — uses your AI and agent usage">
                           {rep.drafting ? 'Drafting…' : '✨ Draft with AI · 1cr'}
                         </button>
                         <button className="abtn" onClick={() => setReplyState(prev => { const { [r.reviewId]: _x, ...rest } = prev; return rest; })}>Cancel</button>

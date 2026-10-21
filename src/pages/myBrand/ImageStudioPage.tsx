@@ -126,9 +126,11 @@ function persistRecentPrompts(prompts: string[]) {
   }
 }
 
+// Customers never see credits (21 Oct 2026, SCOPE_USAGE_POOL_AGENTS_SALES_ADDON
+// section 2): a run is "counted in your AI and agent usage", never a number.
 function fmtCredits(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  return `${n} credit${n === 1 ? "" : "s"}`;
+  return "Counted in your usage";
 }
 
 // Map error → user-facing message + tone. The OpenAI errors we care about
@@ -403,12 +405,12 @@ export function ImageStudioPage() {
     <SparkPageShell
       title="Image Studio"
       subtitle="Generate on-brand variations, edit them, send them to social."
-      help="Describe an image, choose how many variations (each costs 8 AI credits), then edit or push them to your social composer. Every variation is saved to your Asset Library."
+      help="Describe an image, choose how many variations (each uses your AI and agent usage), then edit or push them to your social composer. Every variation is saved to your Asset Library."
       actions={<ArgusBalanceBadge />}
       stats={
         variations.length > 0 ? (
           <SparkStatStrip stats={[
-            { label: "Credits this run", value: fmtCredits(lastJobCredits) },
+            { label: "Last run", value: fmtCredits(lastJobCredits) },
             { label: "Saved", value: savedAssetIds.size, accent: savedAssetIds.size > 0 ? "emerald" : "default", icon: Save },
           ]} />
         ) : undefined
@@ -619,8 +621,8 @@ function PromptPanel({
       {/* Generate CTA + credit preview */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-center justify-between text-[11px] text-slate-600">
-          <span>{count} image{count === 1 ? "" : "s"} × {CREDITS_PER_IMAGE} credits</span>
-          <span className="font-semibold text-slate-900">{totalCreditsPreview} credits</span>
+          <span>{count} image{count === 1 ? "" : "s"}</span>
+          <span className="font-semibold text-slate-900" data-spend={totalCreditsPreview}>Uses your AI and agent usage</span>
         </div>
         <button
           type="button"
@@ -642,7 +644,7 @@ function PromptPanel({
           ) : (
             <>
               <Sparkles className="h-4 w-4" />
-              Generate {count} image{count === 1 ? "" : "s"} · {totalCreditsPreview} credits
+              Generate {count} image{count === 1 ? "" : "s"}
             </>
           )}
         </button>
@@ -940,7 +942,7 @@ function EmptyState({ recentPrompts, onCta }: { recentPrompts: string[]; onCta: 
         {recentPrompts.length === 0 ? "Generate your first image" : "Ready for the next batch"}
       </h3>
       <p className="mt-1 mx-auto max-w-md text-sm text-slate-500">
-        Type a description on the left, pick a style, aspect ratio, and how many images (8 credits each), then hit
+        Type a description on the left, pick a style, aspect ratio, and how many images, then hit
         Generate. Every image lands in your Asset Library so you can come back later.
       </p>
       <button

@@ -115,7 +115,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // (argus_team_web / _marketer / _office, deleted; their links redirect).
   // ARGUS → Ask ARGUS (agents phase B, scope §2.6-2.7): the one chat.
   { key: 'argus_chat', displayName: 'Ask ARGUS', section: 'ARGUS', route: '/app/services/argus_chat', description: 'One chat for your whole business: answers from your own data and the web, with sources, and work handed to the agent that does it. Nothing is posted or sent until you say yes.' },
-  { key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and the credits it used.' },
+  { key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '/app/services/argus_agents', description: 'Every agent, switched on or not: its roles, what it did this week, and how much of your usage it used.' },
   { key: 'argus_agent_arion', displayName: 'ARION', section: 'ARGUS', route: '/app/services/argus_agent_arion', description: 'Your digital presence: SEO, social posts, blog posts and review replies.' },
   { key: 'argus_agent_spark', displayName: 'SPARK', section: 'ARGUS', route: '/app/services/argus_agent_spark', description: 'Your marketing: email and text campaigns, boosted posts, ads and promotions.' },
   { key: 'argus_agent_oliver', displayName: 'OLIVER', section: 'ARGUS', route: '/app/services/argus_agent_oliver', description: 'Your office: new inquiries, follow-ups on quotes and invoices, reviews after a job, and who takes each job.' },

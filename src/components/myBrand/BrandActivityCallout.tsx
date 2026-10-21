@@ -14,7 +14,7 @@
 // refetch, per convention_data_fetching; every call fails soft):
 //   GET /api/v1/my-brand/social/posts?from=today&to=+7d   (LUMEN)
 //   GET /api/v1/my-brand/assets?sort=newest&limit=6       (LUMEN)
-//   GET /tenants/me/argus-credits                         (oliver-api)
+//   GET /argus/credits/balance                            (oliver-api; used_percent, never credits)
 //
 // Cards are never fully clickable — inline "Open →" links only (locked
 // hero-card convention).
@@ -24,10 +24,10 @@ import { ArrowUpRight, Calendar, FolderOpen, Palette, Share2, Zap } from "lucide
 import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { usageChipLabel, type UsageShare } from "../../lib/usageChip";
 
 // My Brand carries the SPARK product accent — see PRODUCT_ACCENT in IadmModal.tsx.
 const ACCENT = "#EF6C33";
-const LOW_CREDIT_THRESHOLD = 100; // keep in lockstep with ArgusBalanceBadge
 
 interface PostTarget {
   platform: string;
@@ -53,9 +53,8 @@ interface BrandAsset {
 interface AssetListResponse {
   data: { rows: BrandAsset[] };
 }
-interface ArgusCreditsResponse {
-  balance_credits: number;
-}
+// oliver-api GET /argus/credits/balance: the share used, never a credit count on screen (21 Oct 2026).
+type ArgusCreditsResponse = UsageShare;
 
 function ymd(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -87,7 +86,7 @@ export function BrandActivityCallout({ variant, className }: { variant: "today" 
       get<SocialPost[] | { data: SocialPost[] }>(`/api/v1/my-brand/social/posts?${postsQs}`).catch(() => null),
       get<AssetListResponse>("/api/v1/my-brand/assets?sort=newest&limit=6&offset=0").catch(() => null),
       oliverApi.ready
-        ? oliverApi.get<ArgusCreditsResponse>("/tenants/me/argus-credits").catch(() => null)
+        ? oliverApi.get<ArgusCreditsResponse>("/argus/credits/balance").catch(() => null)
         : Promise.resolve(null),
     ]);
 
@@ -119,7 +118,8 @@ export function BrandActivityCallout({ variant, className }: { variant: "today" 
     return { dueToday, publishedToday, scheduledWeek, newAssets };
   }, [posts, assets, today]);
 
-  const lowCredits = credits != null && credits.balance_credits < LOW_CREDIT_THRESHOLD;
+  const usageChip = usageChipLabel(credits);
+  const lowCredits = usageChip !== null;
 
   // Self-hide: not loaded yet, no ARION, both My Brand calls failed (feature
   // dark or API down), or nothing to say.
@@ -144,7 +144,7 @@ export function BrandActivityCallout({ variant, className }: { variant: "today" 
   if (derived.newAssets.length > 0) {
     chips.push({ icon: FolderOpen, label: `${derived.newAssets.length}${derived.newAssets.length === 6 ? "+" : ""} new asset${derived.newAssets.length === 1 ? "" : "s"} (7d)` });
   }
-  if (lowCredits) chips.push({ icon: Zap, label: `Low AI credits: ${credits!.balance_credits.toLocaleString()}`, amber: true });
+  if (usageChip) chips.push({ icon: Zap, label: usageChip, amber: true });
 
   return (
     <div

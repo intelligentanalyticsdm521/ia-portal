@@ -138,7 +138,8 @@ export function SparkAiWriterPage() {
     const e = err as { status?: number; body?: Record<string, unknown>; message?: string };
     const code = String(e?.body?.error || "");
     if (code === "insufficient_credits") {
-      return "You are out of credits for this month. Settings → Data plan shows what you have and how to add more.";
+      const m = String(e?.body?.message || "");
+      return m && !/credit/i.test(m) ? m : "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
     }
     if (code === "ai_writer_not_configured") {
       return "Writing is not switched on for this environment yet, so nothing was sent.";
@@ -194,7 +195,7 @@ export function SparkAiWriterPage() {
     : !pricing.charging
       ? "No charge for this yet."
       : cost && cost.priced
-        ? `${cost.credits} credit${cost.credits === 1 ? "" : "s"}`
+        ? "Uses your AI and agent usage."
         : "No charge for this yet.";
 
   return (
@@ -203,12 +204,11 @@ export function SparkAiWriterPage() {
       subtitle={pricing ? `Powered by ${pricing.engine}` : "Marketing copy, written for you"}
       help="Describe what you want to say and get copy you can edit and paste into a campaign. Everything it writes is a draft — read it before you send it."
       stats={
+        // Customers never see credits (21 Oct 2026): the meter is on Settings -> AI and agent usage.
         pricing?.balance ? (
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Coins className="h-3.5 w-3.5 text-emerald-600" />
-            <span><strong className="text-slate-900">{pricing.balance.balance}</strong> credits left this month</span>
-            <span className="text-slate-400">·</span>
-            <span>{pricing.balance.used} used</span>
+            <a href="/app/settings/usage-plan" className="underline-offset-2 hover:underline">AI and agent usage</a>
           </div>
         ) : undefined
       }
@@ -254,8 +254,8 @@ export function SparkAiWriterPage() {
                 </div>
                 {/* Straight from the price list. Never a number typed in here. */}
                 {pricing?.charging && c?.priced && (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                    <Coins className="h-2.5 w-2.5" />{c.credits}
+                  <span title="Uses your AI and agent usage" className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                    <Coins className="h-2.5 w-2.5" />AI
                   </span>
                 )}
               </div>
@@ -346,7 +346,7 @@ export function SparkAiWriterPage() {
             </span>
             {result.credits != null && (
               <span className="text-[11px] text-slate-500">
-                {result.credits} credit{result.credits === 1 ? "" : "s"} used
+                Counted in your AI and agent usage
               </span>
             )}
           </div>

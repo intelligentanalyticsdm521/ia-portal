@@ -75,7 +75,7 @@ test("the old argus_coming route still works: it redirects to Settings → ARGUS
 });
 
 test("the page links to Agents, Workflows and the usage plan, one plain sentence each", () => {
-  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Agents", "Workflows", "Usage plan"]);
+  assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Agents", "Workflows", "AI and agent usage"]);
   const byLabel = Object.fromEntries(ARGUS_SETTINGS_LINKS.map((l) => [l.label, l]));
   assert.equal(byLabel["Agents"].to, "/app/services/argus_agents");
   assert.deepEqual(byLabel["Agents"].more.map((m) => m.to),
@@ -86,7 +86,7 @@ test("the page links to Agents, Workflows and the usage plan, one plain sentence
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.label), ["All", "Needs you", "History"]);
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.to),
     ["/app/services/argus_workflows", "/app/services/argus_workflows?tab=needs-you", "/app/services/argus_workflows?tab=history"]);
-  assert.equal(byLabel["Usage plan"].to, USAGE_PLAN_ROUTE);
+  assert.equal(byLabel["AI and agent usage"].to, USAGE_PLAN_ROUTE);
   assert.equal(USAGE_PLAN_ROUTE, "/app/settings/usage-plan");
   // Every destination is a route that exists today.
   const catalogRoutes = new Set(SERVICE_CATALOG.map((s) => s.route));
@@ -119,7 +119,8 @@ test("the words checklist: no coming soon, no AI, no tenant, no vendor, no old e
   ];
   assert.ok(words.includes("Agents"), "the checklist sees the page's words");
   const BANNED = /coming soon|planned|not available yet|\bAI\b|tenant|guardrails?|anthropic|claude|openai|gpt-|sonnet|haiku|opus|web person|marketer|office administrator|data plan/i;
-  assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
+  // "AI and agent usage" is the usage page's own name (SCOPE_USAGE_POOL_AGENTS_SALES_ADDON_2026-10-21 section 4).
+  assert.deepEqual(words.filter((w) => BANNED.test(String(w).replace(/AI and agent usage/g, "usage"))), []);
   assert.equal(ARGUS_PAGES.argus_coming, undefined, "the placeholder's guide copy is gone");
   // The page file carries no screen words of its own beyond the back link.
   const jsxText = [...stripComments(page).matchAll(/>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((m) => m[1].trim()).filter(Boolean);

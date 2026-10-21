@@ -9,8 +9,10 @@
 import type { ArionSitePage } from '../../lib/arionApi';
 
 /**
- * "This uses 1 credit" / "This uses 6 credits", shown BEFORE the client sends
- * an instruction.
+ * "This uses your AI and agent usage" / "This one is included.", shown BEFORE
+ * the client sends an instruction. Customers never see credits (21 Oct 2026,
+ * SCOPE_USAGE_POOL_AGENTS_SALES_ADDON section 2): the price still comes from
+ * the server (0 = included), but no number is shown.
  *
  * A price we could not read from the server is a price we do not quote. The
  * defect this exists to avoid is the old AI Builder page, which hardcodes a
@@ -20,6 +22,6 @@ import type { ArionSitePage } from '../../lib/arionApi';
 export function costLine(credits: number | null | undefined): string | null {
   if (credits == null || typeof credits !== 'number' || !Number.isFinite(credits)) return null;
   if (credits === 0) return 'This one is included.';
-  return `This uses ${credits} ${credits === 1 ? 'credit' : 'credits'}.`;
+  return 'This uses your AI and agent usage.';
 }
 

@@ -170,9 +170,9 @@ test('an approved suggestion changes what the row says in the list', () => {
  * The words on the screen
  * ======================================================================== */
 
-test('the cost is stated in credits, singular and plural, before anything is sent', () => {
-  assert.equal(costLine(1), 'This uses 1 credit.');
-  assert.equal(costLine(6), 'This uses 6 credits.');
+test('the cost is said before anything is sent, never as a number of credits (21 Oct 2026)', () => {
+  assert.equal(costLine(1), 'This uses your AI and agent usage.');
+  assert.equal(costLine(6), 'This uses your AI and agent usage.');
   assert.equal(costLine(0), 'This one is included.');
   // A price we could not read is a price we do not quote — never a guess.
   assert.equal(costLine(null), null);

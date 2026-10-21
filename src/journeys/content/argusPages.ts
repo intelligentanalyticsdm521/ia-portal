@@ -34,14 +34,14 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_chat: {
     title: "Ask ARGUS — one chat for the whole business",
     body:
-      "Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. Ask for work and ARGUS hands it to the agent that does it: the post lands in Social Content, the campaign in Campaigns, and nothing is posted or sent until you say yes. Make a project when chats belong together; its instructions go with every question in it. Every answer uses credits from your usage plan.",
+      "Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. Ask for work and ARGUS hands it to the agent that does it: the post lands in Social Content, the campaign in Campaigns, and nothing is posted or sent until you say yes. Make a project when chats belong together; its instructions go with every question in it. Every answer counts in your AI and agent usage.",
   },
 
   // ARGUS → Agents (2026-10-15). The Overview, and the same page for each agent.
   argus_agents: {
     title: "Agents — who works for you, and what they did",
     body:
-      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and the credits it used. Open an agent to switch a role on, and to choose Ask me first or Automatic.",
+      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and how much of your usage it used. Open an agent to switch a role on, and to choose Ask me first or Automatic.",
   },
 
   argus_agent_arion: {
@@ -76,8 +76,8 @@ export const ARGUS_PAGES: PageContentMap = {
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.
   argus_settings: {
-    title: "ARGUS settings — your agents, your workflows, your credits",
+    title: "ARGUS settings — your agents, your workflows, your usage",
     body:
-      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; the usage plan says how many credits you have, what each agent used, and how to top up.",
+      "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; AI and agent usage says how much of this month you have used, what each agent used, and how to add a boost or a bigger plan.",
   },
 };

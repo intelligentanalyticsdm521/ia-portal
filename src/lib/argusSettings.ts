@@ -20,7 +20,7 @@ export const ARGUS_SETTINGS_ROUTE = `/app/services/${ARGUS_SETTINGS_KEY}`;
 export const ARGUS_SETTINGS_OLD_KEY = "argus_coming";
 
 export const ARGUS_SETTINGS_TITLE = "ARGUS settings";
-export const ARGUS_SETTINGS_INTRO = "Where you set up your agents, the work they run, and the credits they use.";
+export const ARGUS_SETTINGS_INTRO = "Where you set up your agents, the work they run, and the usage they draw on.";
 
 export interface ArgusSettingsLink {
   label: string;
@@ -48,8 +48,8 @@ export const ARGUS_SETTINGS_LINKS: ReadonlyArray<ArgusSettingsLink> = Object.fre
     ],
   },
   {
-    label: "Usage plan",
+    label: "AI and agent usage",
     to: USAGE_PLAN_ROUTE,
-    sentence: "How many credits you have this month, what each agent used, top-ups, and switching agents on.",
+    sentence: "How much of this month you have used, what each agent used, boosts and bigger plans, and switching agents on.",
   },
 ]);

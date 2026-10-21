@@ -1571,12 +1571,12 @@ export function StudioBuilder(p: StudioBuilderProps) {
             />
             <div className="mt-2 flex flex-wrap gap-2">
               <IadmButton variant="ghost" disabled={!aiPrompt.trim() || !!aiBusy}
-                title="Write three options for the words — costs 1 credit"
+                title="Write three options for the words — uses your AI and agent usage"
                 onClick={() => void aiWrite()}>
                 {aiBusy === "write" ? "Writing…" : "Write copy · 1cr"}
               </IadmButton>
               <IadmButton variant="accent" product="spark" disabled={!aiPrompt.trim() || !!aiBusy}
-                title="Make a picture from your description — costs 8 credits"
+                title="Make a picture from your description — uses your AI and agent usage"
                 onClick={() => void aiGenerate()}>
                 {aiBusy === "image" ? "Making…" : "Make image · 8cr"}
               </IadmButton>

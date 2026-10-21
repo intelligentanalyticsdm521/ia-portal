@@ -1473,7 +1473,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
             {revision ? (
             <>
               <button type="button" onClick={() => setAskOpen(true)} style={goldBtn}
-                title="Ask ARGUS to write, rewrite or build a section. Uses AI credits.">
+                title="Ask ARGUS to write, rewrite or build a section. Uses your AI and agent usage.">
                 <Sparkles size={13} /> Ask ARGUS
               </button>
               <SaveOptions busy={busy}>
@@ -2757,7 +2757,7 @@ function AskArgusModal({ api, context, onClose, onAccept }: {
             ? <button type="button" style={orangeBtn} title="Add these sections to the end of the document"
               onClick={() => onAccept(result.sections)}>Add {result.sections.length} section{result.sections.length === 1 ? "" : "s"}</button>
             : <button type="button" style={orangeBtn} disabled={busy || !instruction.trim()} onClick={ask}
-              title="Send this to ARGUS. Uses AI credits.">{busy ? "Thinking…" : "Ask ARGUS"}</button>}
+              title="Send this to ARGUS. Uses your AI and agent usage.">{busy ? "Thinking…" : "Ask ARGUS"}</button>}
         </>
       }>
       <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
