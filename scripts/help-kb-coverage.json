@@ -1,0 +1,737 @@
+{
+ "$comment": "What the knowledge base says is shipped (the client-facing guides WHAT_THE_SOFTWARE_DOES_SPARK_ARION, WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA, SPARK_WORKFLOWS_GUIDE, SPARK_EMAIL_CAMPAIGNS_PLAYBOOK, AGENTS_GUIDE and the kb/ product maps), each matched to its help entry. Read at build time only; nothing here ships. status: covered (entry is the help index id), gap (shipped, no entry yet: listed by the build), not_shipped (planned or off; ignored). test/ask-argus-help-index.test.mjs fails when a covered row names an entry that does not exist.",
+ "rows": [
+  {
+   "feature": "SPARK dashboard: the week's numbers",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_overview"
+  },
+  {
+   "feature": "Contacts, a person's window, import by spreadsheet",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_contacts"
+  },
+  {
+   "feature": "Contact import",
+   "source": "KB_spark_messaging",
+   "status": "covered",
+   "entry": "spark_contact_import"
+  },
+  {
+   "feature": "Companies",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_accounts"
+  },
+  {
+   "feature": "Lists",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_lists"
+  },
+  {
+   "feature": "Segments (a rule read when the campaign sends)",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_segments"
+  },
+  {
+   "feature": "Tags",
+   "source": "KB_spark_messaging",
+   "status": "covered",
+   "entry": "spark_contacts#tags"
+  },
+  {
+   "feature": "Contact 360 and Health Score",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_contact_360"
+  },
+  {
+   "feature": "Email and text campaigns",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_campaigns"
+  },
+  {
+   "feature": "A/B subject test in the composer, results by the A/B badge",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_campaigns#a-b-test-the-subject-line"
+  },
+  {
+   "feature": "Schedule or send now; unschedule until it starts",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_campaigns#schedule"
+  },
+  {
+   "feature": "Senders, reply-to",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_senders"
+  },
+  {
+   "feature": "Signatures",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_signatures"
+  },
+  {
+   "feature": "Sender domain verification",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "settings_sender_domain"
+  },
+  {
+   "feature": "Deliverability, suppression list",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_deliverability"
+  },
+  {
+   "feature": "Newsletter Studio",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_newsletter"
+  },
+  {
+   "feature": "Text campaigns (consent and a verified number)",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_sms"
+  },
+  {
+   "feature": "Forms with the send-to-SPARK switch",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_forms"
+  },
+  {
+   "feature": "Landing Pages",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_landing_pages"
+  },
+  {
+   "feature": "QR Codes",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_qr_codes"
+  },
+  {
+   "feature": "Tasks",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_tasks"
+  },
+  {
+   "feature": "Workflows (the SPARK menu's Journeys): the three-pane builder",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder"
+  },
+  {
+   "feature": "Trigger card and the triggers",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#trigger"
+  },
+  {
+   "feature": "Condition with If yes / If no, The last email sent, Decide after",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#condition"
+  },
+  {
+   "feature": "Switch (one way per answer)",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#switch"
+  },
+  {
+   "feature": "Wait and Wait until",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#wait"
+  },
+  {
+   "feature": "One End card, exit tags",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#end"
+  },
+  {
+   "feature": "Create a call task step",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#create-a-call-task"
+  },
+  {
+   "feature": "Ask me first: one approval per send day",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#ask-me-first-approvals"
+  },
+  {
+   "feature": "Check, Switch on, Apply changes, Pause",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#check-and-switch-on"
+  },
+  {
+   "feature": "History with Retry",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#history"
+  },
+  {
+   "feature": "Start from a template",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_journey_builder#start-from-a-template"
+  },
+  {
+   "feature": "Dynamic content and merge words with a fallback",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_campaigns#merge-words"
+  },
+  {
+   "feature": "Apply to each, Do until, Group",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_journey_builder#apply-to-each-do-until-group"
+  },
+  {
+   "feature": "Approvals queue",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_approvals"
+  },
+  {
+   "feature": "Templates",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_templates"
+  },
+  {
+   "feature": "Webhooks with a delivery log",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_webhooks"
+  },
+  {
+   "feature": "Audience Sync",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_audience_sync"
+  },
+  {
+   "feature": "Lead Inbox, hot / warm / cold with why",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_lead_inbox"
+  },
+  {
+   "feature": "Move to contacts",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_lead_inbox#move-to-contacts"
+  },
+  {
+   "feature": "Saved searches",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_saved_searches"
+  },
+  {
+   "feature": "New B2B Lead Run, hard-capped leads, one-time leads",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_leadgen_new"
+  },
+  {
+   "feature": "A lead run's page",
+   "source": "KB_spark_growth",
+   "status": "covered",
+   "entry": "spark_leadgen_run"
+  },
+  {
+   "feature": "Call list, hottest first, five outcome buttons",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_call_list"
+  },
+  {
+   "feature": "Call list outcome buttons tag the person",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_call_list#outcome-buttons"
+  },
+  {
+   "feature": "Add to call list (Lead Inbox, contact and lead windows)",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_lead_inbox#add-to-call-list"
+  },
+  {
+   "feature": "Customer lifecycle: Basic / Moderate / Advanced, the rules",
+   "source": "SPARK_WORKFLOWS_GUIDE",
+   "status": "covered",
+   "entry": "spark_customer_lifecycle"
+  },
+  {
+   "feature": "Conversations",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_conversations"
+  },
+  {
+   "feature": "Lead sources, the website chat card",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_lead_sources"
+  },
+  {
+   "feature": "Pipelines and Deals",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_deals"
+  },
+  {
+   "feature": "NPS and NPS Schedules",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_nps"
+  },
+  {
+   "feature": "Reputation Hub",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_reviews"
+  },
+  {
+   "feature": "Referrals",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_referrals"
+  },
+  {
+   "feature": "AI Writer",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_ai_writer"
+  },
+  {
+   "feature": "Activity Stream",
+   "source": "SPARK_EMAIL_CAMPAIGNS_PLAYBOOK",
+   "status": "covered",
+   "entry": "spark_activity_stream"
+  },
+  {
+   "feature": "IA Insights and Alerts",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "spark_anomaly_alerts"
+  },
+  {
+   "feature": "Ask ARGUS",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_chat"
+  },
+  {
+   "feature": "Agents overview, roles On/Off, Ask me first / Automatic",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_agents"
+  },
+  {
+   "feature": "Website agent: blog, social, review replies",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_agent_arion"
+  },
+  {
+   "feature": "Marketing agent: campaign from a brief, win-back",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_agent_spark"
+  },
+  {
+   "feature": "Office agent: inquiries, quote and invoice follow-ups",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_agent_oliver"
+  },
+  {
+   "feature": "Needs you: every draft and held send",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_workflows#needs-you"
+  },
+  {
+   "feature": "What I changed with Undo and Lock",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_agents#what-i-changed"
+  },
+  {
+   "feature": "Workflows: all of the business's workflows",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "argus_workflows"
+  },
+  {
+   "feature": "Automations: every automatic setting",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "argus_automations"
+  },
+  {
+   "feature": "Your business: the brief every agent reads, the time zone",
+   "source": "AGENTS_GUIDE",
+   "status": "covered",
+   "entry": "settings_your_business"
+  },
+  {
+   "feature": "AI and agent usage meter, boosts, usage plans",
+   "source": "KB_settings_account_billing",
+   "status": "covered",
+   "entry": "settings_usage_plan"
+  },
+  {
+   "feature": "Plan & Pricing",
+   "source": "KB_settings_account_billing",
+   "status": "covered",
+   "entry": "settings_plan_pricing"
+  },
+  {
+   "feature": "Team Members invite",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "settings_team_members"
+  },
+  {
+   "feature": "Team Access: the Accountant role",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_team_access"
+  },
+  {
+   "feature": "Connected accounts",
+   "source": "KB_settings_account_billing",
+   "status": "covered",
+   "entry": "settings_integrations"
+  },
+  {
+   "feature": "Phone & texting",
+   "source": "KB_settings_account_billing",
+   "status": "covered",
+   "entry": "settings_phone_texting"
+  },
+  {
+   "feature": "Tutorials page",
+   "source": "KB_onboarding",
+   "status": "covered",
+   "entry": "settings_tutorials"
+  },
+  {
+   "feature": "OLIVER dashboard",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_dashboard"
+  },
+  {
+   "feature": "Service Requests: confirm turns a request into a job",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_service_requests"
+  },
+  {
+   "feature": "Booking pages",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_booking"
+  },
+  {
+   "feature": "Job Board, Schedule, Dispatch, Reschedule Queue, Archive",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_job_board"
+  },
+  {
+   "feature": "Products & Services, Categories, Coupons",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_catalog"
+  },
+  {
+   "feature": "Quotes & Proposals",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_quotes"
+  },
+  {
+   "feature": "Invoices: send, payments, refunds, overdue",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_invoices"
+  },
+  {
+   "feature": "Subscriptions (recurring billing)",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_recurring"
+  },
+  {
+   "feature": "Payments",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_payments"
+  },
+  {
+   "feature": "Workers and Performance",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_workers"
+  },
+  {
+   "feature": "OLIVER Workflows, Add-ons, Customer & Crew Portals",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "oliver_portals_hub"
+  },
+  {
+   "feature": "Customer portal (book, pay, reschedule)",
+   "source": "KB_oliver_booking_portals",
+   "status": "covered",
+   "entry": "oliver_customer_portal_access"
+  },
+  {
+   "feature": "Crew app",
+   "source": "KB_oliver_booking_portals",
+   "status": "covered",
+   "entry": "oliver_crew_portal_access"
+  },
+  {
+   "feature": "STELLA dashboard and Finish setting up",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_dashboard"
+  },
+  {
+   "feature": "Inbox: categorize, Personal, Import a statement",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_inbox"
+  },
+  {
+   "feature": "Match a bank line (reimbursement, deposit)",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_inbox#match-a-bank-line"
+  },
+  {
+   "feature": "Transactions with a date range",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_transactions"
+  },
+  {
+   "feature": "Receipts",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_receipts"
+  },
+  {
+   "feature": "Vendors & Customers",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_vendors"
+  },
+  {
+   "feature": "Accounting: journal, bank reconciliation",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_accounting"
+  },
+  {
+   "feature": "Chart of Accounts",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_coa"
+  },
+  {
+   "feature": "Mileage & Materials",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_mileage_materials"
+  },
+  {
+   "feature": "Financial reports",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_reports"
+  },
+  {
+   "feature": "Bills, Budgets, Assets",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_bills"
+  },
+  {
+   "feature": "Unit Economics",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ue_margins"
+  },
+  {
+   "feature": "Database Manager",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_db_registry"
+  },
+  {
+   "feature": "Custom Reporting",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_report_builder"
+  },
+  {
+   "feature": "Bank and card accounts",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_settings_bank"
+  },
+  {
+   "feature": "Period Close",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_settings_period_close"
+  },
+  {
+   "feature": "Sales tax",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_settings_sales_tax"
+  },
+  {
+   "feature": "Catching up a year of books (the order of operations)",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_dashboard#catch-up-a-year-of-books"
+  },
+  {
+   "feature": "ARION dashboard",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_dashboard"
+  },
+  {
+   "feature": "Website overview and inquiries",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_overview"
+  },
+  {
+   "feature": "Pages, Posts, Menus, Brand & layout",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_pages"
+  },
+  {
+   "feature": "Content SEO",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_content_seo_overview"
+  },
+  {
+   "feature": "Hosting, Domain & DNS, Backups",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_hosting_overview"
+  },
+  {
+   "feature": "Security and performance",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_security_overview"
+  },
+  {
+   "feature": "Website analytics",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_analytics_overview"
+  },
+  {
+   "feature": "SEO: keywords, rankings, site audit, competitors, AI search, reports",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_seo_overview"
+  },
+  {
+   "feature": "Search Console and Bing",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_search_performance"
+  },
+  {
+   "feature": "Google Business Profile",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_business_overview"
+  },
+  {
+   "feature": "Image Studio",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "my_brand_image_studio"
+  },
+  {
+   "feature": "Design Studio, Media Library",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "my_brand_templates"
+  },
+  {
+   "feature": "Social Hub and Social Content",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "my_brand_calendar"
+  },
+  {
+   "feature": "Consulting: projects, deliverables, requests",
+   "source": "KB_consulting",
+   "status": "covered",
+   "entry": "consulting_client_projects"
+  },
+  {
+   "feature": "Website agent's SEO role",
+   "source": "AGENTS_GUIDE",
+   "status": "not_shipped",
+   "note": "planned"
+  },
+  {
+   "feature": "Google profile posts by the agent",
+   "source": "AGENTS_GUIDE",
+   "status": "not_shipped",
+   "note": "planned"
+  },
+  {
+   "feature": "Bookkeeping agent",
+   "source": "AGENTS_GUIDE",
+   "status": "not_shipped",
+   "note": "coming soon"
+  },
+  {
+   "feature": "Web search in Ask ARGUS",
+   "source": "AGENTS_GUIDE",
+   "status": "not_shipped",
+   "note": "off until switched on"
+  }
+ ]
+}

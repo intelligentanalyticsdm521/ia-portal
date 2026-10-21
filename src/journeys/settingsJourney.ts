@@ -17,12 +17,17 @@ import { ARION_PAGES } from "./content/arionPages";
 import { OLIVER_PAGES } from "./content/oliverPages";
 import { SPARK_PAGES } from "./content/sparkPages";
 import { STELLA_PAGES } from "./content/stellaPages";
+// 21 Oct 2026: ARGUS settings is in this menu too, so its words are read here (the Ask ARGUS help index found it had no tour).
+import { ARGUS_PAGES } from "./content/argusPages";
+// 21 Oct 2026: the account menu and Settings hub pages have no product menu row, so their tour stops are hand-built.
+import { ACCOUNT_STEPS } from "./content/accountPages";
 
 const SETTINGS_PAGES = {
   ...ARION_PAGES,
   ...OLIVER_PAGES,
   ...SPARK_PAGES,
   ...STELLA_PAGES,
+  ...ARGUS_PAGES,
 };
 
 export const SETTINGS_JOURNEY: Journey = {
@@ -34,5 +39,5 @@ export const SETTINGS_JOURNEY: Journey = {
   tourTitle: "Settings — guided by your consultant",
   interactiveTitle: "Settings — do it with me",
   oneLiner: "The setup pages, explained in plain English",
-  steps: buildPageSteps("settings", SETTINGS_PAGES),
+  steps: [...buildPageSteps("settings", SETTINGS_PAGES), ...ACCOUNT_STEPS],
 };

@@ -54,6 +54,9 @@
 
 /** The catalog key and the page's address (ARGUS -> Ask ARGUS). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
+// 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
+import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
+import { dataIntentOf, HELP_NOTE, type DataIntent } from "./askArgusData";
 
 export const ASK_ARGUS_KEY = "argus_chat";
 export const ASK_ARGUS_ROUTE = "/app/services/argus_chat";
@@ -152,6 +155,12 @@ export interface ChatMessage {
   cta?: WorkLink;
   tourId?: string;
   ticket?: boolean;
+  /** A help answer's pages (lib/helpAnswer.ts): the path, Open, Show me, and the plan line. */
+  pages?: HelpCard[];
+  /** Questions to ask next, as buttons (the workflow picker). */
+  suggestions?: string[];
+  /** No page matched: offer the walkthroughs. */
+  walkthroughs?: boolean;
 }
 
 export interface Chat {
@@ -881,6 +890,13 @@ export interface StepHitLike {
 export interface LocalDeps {
   matchIntent: (text: string) => IntentLike;
   searchSteps: (text: string, limit: number) => StepHitLike[];
+  /**
+   * The help index (src/help/helpIndex.json), the business's feature answer
+   * (to say which plan has a page) and its workflow names (so "what does
+   * <workflow> do" is read as that workflow). With it, a how-do-I / where-is
+   * question is ALWAYS answered here and never reaches Research.
+   */
+  help?: { index: HelpIndex; features?: Record<string, FeatureAnswerLike> | null; flowNames?: string[] };
 }
 
 export type LocalRoute =
@@ -888,6 +904,8 @@ export type LocalRoute =
   | { kind: "decline" }
   | { kind: "ticket" }
   | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from"> }
+  /** A question about the business's own setup, answered from its data (lib/askArgusData.ts answerData). */
+  | { kind: "data"; intent: DataIntent; flowName?: string }
   | { kind: "research" };
 
 /** The exact words that say yes to a pending "Post it?" (and no). */
@@ -895,6 +913,16 @@ const YES = /^(yes|yep|yeah|ok|okay|sure|do it|go ahead|post it|send it|publish 
 const NO = /^(no|nope|don'?t|do not|cancel|stop|not now|no thanks)[.! ]*$/i;
 /** A how-to question about the platform itself (not a request to do the work). */
 const HOW_TO = /^(how (do|can|should) i|how to|where (do|can|is|are)|what (is|are|does)|what's|can i|show me how|teach me|walk me through|take me to|i need help|help with|help me find|take a tour|tour)\b/i;
+/**
+ * A question about finding or using the platform. These never reach Research
+ * (Brandon, 21 Oct 2026: no model for "how do I"): a good match answers with
+ * the page, anything else says so plainly and offers the walkthroughs and the
+ * team. "What is / what does" is left out: "what are my best customers" is a
+ * question about the business, so it is local only when the index matches well.
+ */
+const NAVIGATE = /^(how (do|can|should|would) i|how to|how does|how do|where('?s| (do|can|is|are|did|would|should)\b)|show me|teach me|walk me through|take me to|i need help|help (me )?(with|find)|help me|i can'?t find|i cannot find|is there (a|an) (page|way|place)|which page|find (the|my)|go to|open (the|my)|navigate)\b/i;
+/** Words a misspelled question is read against, beside the index's own words. */
+const QUESTION_WORDS = ["where", "what", "which", "how", "does", "call", "calls", "list", "journey", "workflow", "workflows", "automation", "leads", "left", "many", "approval", "approve", "waiting", "campaign", "campaigns", "scheduled", "plan", "usage", "lifecycle", "change", "find", "show", "work", "works", "today"];
 const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
 
 const offer = (h: StepHitLike): HelpOffer => ({
@@ -916,6 +944,10 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
   const words = t.split(/\s+/).length;
   const m = deps.matchIntent(t);
   if (m.smalltalk && words <= 4) return { kind: "answer", message: { text: m.smalltalk.reply } };
+  if (deps.help) {
+    const h = helpRoute(t, deps, m);
+    if (h) return h;
+  }
   if (!HOW_TO.test(t)) return { kind: "research" };
   const hits = deps.searchSteps(t, 3);
   if (hits.length && hits[0].score >= 12) {
@@ -930,6 +962,29 @@ export function routeLocally(text: string, pendingAction: boolean, deps: LocalDe
     return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour } };
   }
   return { kind: "research" };
+}
+
+/**
+ * Step 1 with the help index: the business's own setup from its data, then
+ * the platform's help. null = not a help question (Research may answer it).
+ */
+function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | null {
+  const help = deps.help!;
+  const t = correctWords(text, prepareIndex(help.index).words, QUESTION_WORDS);
+  const data = dataIntentOf(t, help.flowNames || []);
+  if (data) return { kind: "data", intent: data.intent, ...(data.flowName ? { flowName: data.flowName } : {}) };
+  // "Take a tour" keeps the old tour answer (the platform tour, not a page).
+  if (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10) return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, note: HELP_NOTE } };
+  const navigate = NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t));
+  // "Tell me about my revenue", "what is my open rate": about the business's own numbers, not where a page is.
+  if (!navigate && /\bmy\b/i.test(t) && !/^(change|add|set|update|edit|delete|remove|connect|invite|turn|cancel|upgrade|import|reset|find|open)\b/i.test(t)) return null;
+  const result = answerHelp(t, help.index, help.features ?? null, { strict: !navigate });
+  const short = t.split(/\s+/).length <= 5;
+  if (result.kind !== "none" && (navigate || short || /^(what (is|are|does)|what'?s|can i)\b/i.test(t))) {
+    return { kind: "answer", message: { text: helpWords(result, asksHowItWorks(t)), pages: result.cards, note: HELP_NOTE } };
+  }
+  if (navigate) return { kind: "answer", message: { text: helpWords({ kind: "none" }), walkthroughs: true, ticket: true, note: HELP_NOTE } };
+  return null;
 }
 
 /**

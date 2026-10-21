@@ -1,0 +1,38 @@
+// accountPages.ts - the tour stops for the pages under the account menu (top
+// right) and the Settings hub, which no product menu lists, so buildPageSteps
+// (it walks the menus) never made a step for them. Added 21 Oct 2026 when the
+// Ask ARGUS help index listed them as pages without a tour; they ride on the
+// Settings journey (settingsJourney.ts), so "Show me" and the Tutorials page
+// reach them the same way.
+//
+// Each id is "settings.<help index id>" (src/help/helpTerms.ts EXTRA_PAGES
+// names the same id as its tourStep). Plain words, American spelling.
+import type { JourneyStep } from "../types";
+
+const step = (id: string, label: string, route: string, title: string, body: string, sectionLabel = "Your account"): JourneyStep => ({
+  id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
+  explain: { title, body, placement: "center" },
+});
+
+export const ACCOUNT_STEPS: JourneyStep[] = [
+  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. The left rail opens each product; the account menu at the top right holds your settings."),
+  step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
+  step("settings_your_business", "Your business", "/app/settings/your-business", "Your business — what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
+  step("settings_responder", "The Responder", "/app/settings/responder", "The Responder — your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
+  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile — name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
+  step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity — your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
+  step("settings_plan_pricing", "Plan & Pricing", "/app/settings/plan-pricing", "Plan & Pricing — what you have", "Your products and plans, your invoices from us, and changing or adding a plan. A page your plan doesn't include says which plan has it."),
+  step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage — this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
+  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in. Give your accountant the Accountant role under Team Access."),
+  step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts — Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
+  step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain — send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
+  step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting — your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
+  step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
+  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials — every tour, any time", "Replay any guided tour or walkthrough, switch the built-in help on or off, or run setup again. Ask ARGUS answers where things are, too."),
+  step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, and how to change your password."),
+  step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
+  step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
+  step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
+  step("consulting_client_deliverables", "Your deliverables", "/app/consulting/deliverables", "Your deliverables", "Everything we delivered: logos, copy, designs and documents, to review and download.", "Consulting"),
+  step("consulting_client_requests", "Your requests", "/app/consulting/requests", "Your requests", "Ask us for work and follow each request.", "Consulting"),
+];

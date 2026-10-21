@@ -1,0 +1,468 @@
+// helpTerms.ts - the hand-kept words of the help index (scripts/gen-help-index.mjs
+// reads this; the app never imports it, only the generated helpIndex.json).
+//
+// Everything structural is GENERATED (which pages exist, their menu, their
+// address, their tour, the plan they need). What a person can't generate is
+// here: how a business owner actually asks for a page, the short answer in
+// their words, the 3-5 steps for "how does it work", the synonyms, the main
+// controls, and where a page with no menu row of its own opens from.
+//
+// RULES for every word in this file (test/ask-argus-help-safety.test.mjs scans
+// the generated index): plain words a business owner uses; American spelling;
+// never "tenant"; "lifecycle status", never "stage"; inside the builder it is a
+// workflow; no client or person names, no email addresses, no dollar figures,
+// no internal addresses, no vendor or AI model names beyond what the owner
+// connects (Google, Bing, Apple, Facebook, Instagram, LinkedIn, Stripe).
+
+export interface PageTerm {
+  /** The name to answer with when the menu label is not what people call it. */
+  name?: string;
+  /** One or two sentences, in the owner's words. */
+  answer?: string;
+  /** Three to six ways an owner would ask. */
+  asks?: string[];
+  /** For "how does it work": three to five plain steps. */
+  steps?: string[];
+  synonyms?: string[];
+  /** For a page with no menu row: the button on its parent page that opens it. */
+  via?: string;
+}
+
+const T = (answer: string, asks: string[], more: Omit<PageTerm, "answer" | "asks"> = {}): PageTerm => ({ answer, asks, ...more });
+
+export const PAGE_TERMS: Record<string, PageTerm> = {
+  // ── SPARK: CRM & Marketing ─────────────────────────────────────────────
+  spark_overview: T("Your marketing week at a glance: new contacts, campaigns sent, opens and clicks, new leads and inquiries.", ["how is my marketing doing", "spark dashboard", "where are my marketing numbers", "how many emails did I send this month"], { synonyms: ["marketing dashboard", "crm home"] }),
+  spark_contacts: T("Everyone you know, one row per person. Open a person to see their notes, tags, emails, jobs and lifecycle status; Import brings a spreadsheet in.", ["where are my contacts", "where is my customer list", "how do I add a contact", "how do I import my customers", "where do I find a customer"], {
+    synonyms: ["customer list", "address book", "people", "import contacts", "upload a spreadsheet"],
+    steps: ["Open CRM & Marketing > CRM > Contacts.", "Press New contact to add one person, or Import to bring in a spreadsheet (.csv or Excel).", "Click a person to open their window: notes, tags, emails, jobs and lifecycle status.", "Duplicates merge into the person you already have instead of making a twin."],
+  }),
+  spark_contact_import: T("Brings a spreadsheet of people into your contacts. It matches your column names, shows what it found, and merges duplicates.", ["how do I import contacts", "upload a spreadsheet of customers", "import a csv", "bring my list in"], { via: "Import", synonyms: ["csv import", "excel import"] }),
+  spark_contact_360: T("A person's whole history in one place: emails, texts, jobs and website activity. It is the Activity tab in the person's window.", ["see everything about a customer", "customer history", "contact timeline"], { via: "a person > Activity" }),
+  spark_health_score: T("How engaged each customer is, from 0 to 100. It shows in the person's window.", ["customer health score", "who is at risk of leaving", "engagement score"], { via: "a person > Health" }),
+  spark_accounts: T("The businesses your contacts work for. A company groups its people, so four people at one firm are one row here.", ["where are my companies", "how do I add a company", "business accounts", "group contacts by company"], { synonyms: ["accounts", "organizations", "firms"] }),
+  spark_lists: T("Hand-picked groups of people for a campaign: a list you import, people you add, or people a workflow adds.", ["where are my email lists", "how do I make a list", "add people to a list", "mailing list"], { synonyms: ["email list", "mailing list", "audience"] }),
+  spark_segments: T("Groups that fill themselves from a rule, like everyone with no job in 45 days or a score of at least 55. A campaign to a segment reads the rule when it sends.", ["how do I target customers who haven't booked", "make a smart list", "filter my contacts for a campaign", "dynamic list"], { synonyms: ["smart list", "dynamic list", "filter", "audience rule"] }),
+  spark_campaigns: T("Email and text campaigns: one message to a list or a segment. Write it (or have it written), pick who gets it, send a test, then schedule it or send it. A/B test the subject line from the composer.", ["how do I send an email to my customers", "where are my campaigns", "schedule an email", "how do I A/B test a subject line", "how do I send a newsletter email"], {
+    synonyms: ["email campaign", "send an email", "email marketing", "text campaign"],
+    steps: ["Open CRM & Marketing > Outreach > Campaigns and press New campaign.", "Pick Email or Text, name it, and write the subject and the message (or press Write it for me).", "Pick who gets it: one list or one segment. To test two subject lines, switch on A/B test the subject line and type Subject B.", "Send a test to yourself, then Schedule a day and time, or Send now.", "Opens and clicks show on the campaign over the next days; an A/B test shows both subjects and the winner."],
+  }),
+  spark_newsletter: T("Your recurring newsletter, issue by issue, with its numbers. An issue can also go up on your website as a post.", ["how do I write a newsletter", "where is the newsletter", "monthly newsletter"], { synonyms: ["newsletter"] }),
+  spark_deliverability: T("Whether your email lands in inboxes: bounces, complaints and the people who must never be emailed again. It opens from Senders.", ["why are my emails going to spam", "bounce rate", "who unsubscribed", "suppression list"], { via: "Deliverability", synonyms: ["spam", "bounces", "unsubscribes"] }),
+  spark_forms: T("Your website forms. A filled-in form drops the person into your Lead Inbox, tagged and dated; each form has a switch to send it to your SPARK inbox.", ["where are my website forms", "how do I make a contact form", "why aren't form leads showing up", "form submissions"], { synonyms: ["contact form", "web form", "sign up form"] }),
+  spark_form_builder: T("Where a form's fields are set up. It opens from Forms.", ["edit a form's fields", "add a field to my form"], { via: "a form" }),
+  spark_landing_pages: T("Simple pages for one offer with one form, so every visitor has one thing to do.", ["make a landing page", "page for an offer", "promo page"], { synonyms: ["landing page", "promo page"] }),
+  spark_qr_codes: T("QR codes for your truck, flyers and cards, with every scan counted so you can tell whether the print paid off.", ["make a qr code", "track flyer scans", "qr code for my business card"], { synonyms: ["qr code"] }),
+  spark_tasks: T("Follow-ups with a person and a due date, so 'someone should call them back' becomes someone's job.", ["where are my tasks", "follow up reminders", "to do list"], { synonyms: ["to do", "reminders", "follow-ups"] }),
+  spark_journey_builder: T("Your workflows: steps that run for each person on their own, like an email on Tuesday, a wait, a check whether they opened it, then a call on your Call list. Start from a template or a blank workflow, then Switch on.", ["how does my journey work", "where are my journeys", "how do I build an automation", "how do I make a workflow", "how do I set up a drip campaign", "how do I automate follow-ups"], {
+    name: "Journeys (workflows)",
+    synonyms: ["journey builder", "workflow builder", "automations", "drip", "sequence", "nurture", "follow-up sequence"],
+    steps: ["Open CRM & Marketing > Journeys & Automations > Journeys and press New workflow, or Start from a template.", "Click the Trigger card and pick what starts it: a schedule, something that happens, or people you add.", "Add steps from the left: Send a campaign, Wait, a Condition (If yes / If no, for example on The last email sent), Create a call task, Add a tag.", "Every path ends at the one End card. Press Check to see anything missing.", "Press Switch on. History shows each person step by step; Pause stops it."],
+  }),
+  spark_approvals: T("What waits for your OK before it goes out: a workflow's day of emails when you chose Ask me first, and campaigns or posts that need a second look.", ["what's waiting for my approval", "where do I approve emails", "approve a send", "what needs my ok"], { synonyms: ["needs you", "approval queue", "review before sending"] }),
+  spark_templates: T("Saved email and text layouts, so the next one starts mostly done. It opens from Campaigns.", ["where are my email templates", "save an email as a template", "reuse an email"], { via: "Templates", synonyms: ["email template", "text template"] }),
+  spark_webhooks: T("Tells another system when something happens here, like a new contact or a booked call, with a log of every message sent.", ["send my leads to another app", "connect to zapier", "notify another system", "webhook"], { synonyms: ["integration", "zapier", "connect another app"] }),
+  spark_webhook_deliveries: T("The log of every message your webhooks sent, with Retry. It opens from Webhooks.", ["did my webhook fire", "webhook log"], { via: "Deliveries" }),
+  spark_audience_sync: T("Sends a group of your contacts to your Google or Facebook ads, so you advertise to the right people.", ["advertise to my customer list", "google ads audience", "facebook custom audience"], { synonyms: ["ads audience", "custom audience"] }),
+  spark_lead_inbox: T("Every new lead in one queue before it becomes a contact: website forms, chats, texts, calls and the businesses a lead search found, each scored hot, warm or cold with the reason. Move to contacts, Add to call list, or set the lifecycle status from a row.", ["where are my leads", "how many leads do I have", "where do new inquiries go", "where are my website leads", "lead inbox"], {
+    synonyms: ["leads", "new leads", "inquiries", "prospects", "lead list"],
+    steps: ["Open CRM & Marketing > Sales > Lead Inbox.", "Each row is one lead with its score (hot, warm or cold) and why.", "Open a row for the lead's window: notes, tags, chat and Add to call list.", "Tick rows to Move to contacts, Modify lifecycle or Add to call list for all of them.", "New B2B Lead Run finds new businesses; Saved Searches runs one you saved."],
+  }),
+  spark_call_list: T("The people to call, hottest first: calls your workflows asked for and people you added by hand. Each row has the phone number, why now, and five buttons for how the call went: Called, Left a message, Call later, Not interested, Booked.", ["where is my call list", "who should I call today", "who do I need to call", "my calls for today", "how does the call list work", "where are my call tasks"], {
+    synonyms: ["calls to make", "phone list", "who to call", "call sheet", "call tasks"],
+    steps: ["Open CRM & Marketing > Sales > Call list. The hottest person is on top.", "Click the phone number to call; the row shows why now (they opened or clicked) and the latest note.", "Press how it went: Called, Left a message, Call later (tries again in two days), Not interested, or Booked (moves their lifecycle status forward).", "The button tags the person, so the workflow that asked for the call knows what happened.", "Filter by workflow, saved search, score, lifecycle status, due day, priority or tag; Sort by Score, Due date or Last engagement."],
+  }),
+  spark_conversations: T("Every text, call, voicemail and website chat in one place, including the ones that haven't become a lead yet.", ["where are my text messages", "website chat messages", "where do I see chats", "missed calls", "voicemails"], { synonyms: ["messages", "chats", "texts", "inbox"] }),
+  spark_lead_sources: T("Where your leads come from: connect your website chat, Google lead forms and other sources so their leads land in your Lead Inbox.", ["connect google ads leads", "where do my leads come from", "add a lead source", "website chat settings"], { synonyms: ["lead source", "chat bubble", "google lead forms"] }),
+  spark_pipelines: T("Your deal board: each deal moves across the steps of your sales process.", ["sales pipeline", "where is my deal board", "track my sales"], { synonyms: ["pipeline", "sales board", "kanban"] }),
+  spark_deals: T("Each sale you are working on, with its value, close date, chance of winning and owner, and the forecast.", ["where are my deals", "sales forecast", "add a deal", "track an opportunity"], { synonyms: ["opportunities", "sales"] }),
+  spark_nps: T("Customer surveys that ask how likely they are to recommend you, with your score and who your fans and critics are.", ["customer satisfaction survey", "nps score", "send a survey"], { synonyms: ["survey", "net promoter"] }),
+  spark_nps_schedules: T("Sends your survey on a schedule: once, weekly, monthly or quarterly.", ["schedule a survey", "send surveys automatically"], { synonyms: ["survey schedule"] }),
+  spark_reviews: T("Your reviews in one place, with replies we post on Google for you.", ["where are my reviews", "reply to a google review", "reputation", "bad review"], { synonyms: ["reviews", "reputation hub", "ratings"] }),
+  spark_referrals: T("Your referral program: who sent you customers and their rewards.", ["referral program", "track referrals", "reward customers for referrals"], { synonyms: ["referral"] }),
+  spark_ai_writer: T("Writes an email, five subject lines, or a better version of what you already have, in your business's voice.", ["write an email for me", "help me write a subject line", "improve my email copy", "ai writer"], { synonyms: ["write it for me", "copywriting"] }),
+  spark_intelligence: T("How each contact is scored, from their opens, clicks, replies and jobs. It opens from IA Insights.", ["how are contacts scored", "lead scoring"], { via: "Contact scoring" }),
+  spark_activity_stream: T("Every open, click, bounce, reply and tag across your contacts, newest first. It opens from IA Insights > Health.", ["who opened my email", "activity feed", "recent activity"], { via: "Activity stream" }),
+  spark_ia_insights_health: T("Your marketing health score and what is pulling it up or down.", ["marketing health", "how healthy is my marketing"]),
+  spark_ia_insights_trends: T("How your contacts, leads and campaigns are trending month to month.", ["marketing trends", "are my leads going up"]),
+  spark_ia_insights_intelligence: T("Forward-looking reports: who might stop buying, the best time to send, and which campaigns paid off.", ["best time to send email", "campaign roi", "who might leave"]),
+  spark_ia_insights_reports: T("Every marketing report in one place, including your activity and usage.", ["marketing reports", "campaign report"]),
+  spark_anomaly_alerts: T("Warnings when something looks wrong: bounces jumping, sign-ups dropping, a webhook failing.", ["alert me when bounces spike", "marketing alerts"], { synonyms: ["alerts", "warnings"] }),
+  spark_customer_lifecycle: T("Where you choose the lifecycle statuses people move through (Basic: Lead, Prospect, Customer, Past customer, Re-engaged customer; Moderate and Advanced add more) and switch on or off the rules that move people by themselves.", ["where do I change my lifecycle", "how do I change a customer's lifecycle status", "lead to customer", "customer status settings", "how does the lifecycle work"], {
+    synonyms: ["lifecycle status", "lifecycle settings", "customer status", "lead status", "funnel"],
+    steps: ["Open Settings (the gear) > SPARK > Customer lifecycle.", "Pick Basic, Moderate or Advanced.", "Under each lifecycle status, see the rule that moves people there by itself, and switch any rule off.", "Press Save. It applies from now on; nobody already placed is moved.", "To change one person, open them and use Modify lifecycle (on the Lead Inbox, tick rows and press Modify lifecycle)."],
+  }),
+  spark_senders: T("The addresses your email comes from, like hello@ your business. Adding one walks you through proving the address is yours; set a reply-to a person reads.", ["change the from address", "send email from my domain", "set up my sender", "reply-to address", "why can't I send email"], { synonyms: ["from address", "sender domain", "email domain"] }),
+  spark_signatures: T("The block at the bottom of your emails: name, phone, links. Set it once and pick it in the composer.", ["email signature", "change my signature"], { synonyms: ["signature"] }),
+  spark_custom_fields: T("Extra fields you track on contacts, deals and companies, like a renewal date or a gate code. Usable in segments and as merge words in emails.", ["add a custom field", "track extra information on a contact", "new field"], { synonyms: ["custom field", "extra field"] }),
+
+  // ── ARGUS: Agents & Automations ─────────────────────────────────────────
+  argus_chat: T("This chat: ask where something is or how it works, ask about your own numbers, or ask an agent to draft a post, a campaign or a reply. Nothing is posted or sent until you say yes.", ["what can ask argus do", "where is the chat", "ask a question about my business"], { synonyms: ["chat", "assistant", "ask argus"] }),
+  argus_agents: T("Every agent at a glance: switched on or not, its roles, what it did this week and what needs you.", ["what are my agents doing", "which agents are on", "ai agents"], { synonyms: ["agents overview", "ai employees"] }),
+  argus_agent_arion: T("The website agent: blog posts, social posts and replies to Google reviews. Each role is on or off, and Ask me first or Automatic.", ["write my blog posts automatically", "who writes my social posts", "reply to reviews automatically"], { synonyms: ["website agent", "blog agent", "social agent"] }),
+  argus_agent_spark: T("The marketing agent: drafts campaigns from a one-line brief and win-back emails for quiet customers. Drafts wait in Needs you.", ["write a campaign for me", "win back old customers", "marketing agent"], { synonyms: ["marketing agent", "bulk marketing"] }),
+  argus_agent_oliver: T("The office agent: replies to new inquiries, follow-ups on quotes and overdue invoices, review requests after a job, and who takes each job.", ["follow up on unpaid invoices automatically", "chase quotes", "office assistant"], { synonyms: ["office agent", "customer outreach", "virtual assistant"] }),
+  argus_agent_stella: T("Coming soon: the bookkeeping agent.", ["bookkeeping agent"]),
+  argus_agent_argus: T("Research: answers from your own data and the web, with sources. It is this chat.", ["research agent"]),
+  argus_workflows: T("Every workflow your business runs, in one list: what starts it, whether it is on, how many people are in it. Needs you holds what waits for you; History shows every run.", ["where are all my workflows", "what automations are running", "list of my journeys", "what's switched on"], {
+    synonyms: ["all workflows", "automations list", "process list"],
+    steps: ["Open Agents & Automations > Workflows > Workflows.", "Each row is a workflow: what starts it, on or paused, and how many people are in it.", "Open one to see it in the builder; Needs you holds every held send and agent draft; History lists every run.", "New workflow or Start from a template adds one."],
+  }),
+  argus_automations: T("Every setting that makes something happen by itself, one per feature and grouped by product, with a link to where it is set.", ["what runs automatically", "automatic settings", "turn off an automation"], { synonyms: ["automatic", "auto rules"] }),
+  argus_health: T("Your business's overall score across every product.", ["overall business score", "business health"]),
+  argus_trends: T("How your workflows and events are trending.", ["workflow performance", "automation trends"]),
+  argus_cross_platform: T("Reports that join your products: which marketing brought paying jobs, how reviews affect bookings, and more.", ["which marketing brings in jobs", "cross product report", "marketing to revenue"]),
+  argus_settings: T("Where you set up your agents, the workflows that run for your business, and your usage plan.", ["agent settings", "argus settings"]),
+
+  // ── OLIVER: Invoicing & Administration ─────────────────────────────────
+  oliver_dashboard: T("Today's jobs, money in and owed, open requests, and a short story of the day.", ["office dashboard", "what's happening today", "money owed to me"]),
+  oliver_contacts: T("Your customers with their jobs, invoices and notes. The same people as your CRM contacts.", ["customer list", "find a customer's invoices"], { synonyms: ["customers"] }),
+  oliver_service_requests: T("Booking requests from your website and customer portal. Confirm one and it becomes a job; the customer gets the confirmation.", ["booking requests", "where do website booking requests go", "confirm a booking"], { synonyms: ["requests", "booking requests"] }),
+  oliver_booking: T("Your public booking page: what can be booked, when, how long, and how many at once.", ["set up online booking", "booking page", "let customers book online", "change my availability"], { synonyms: ["online booking", "availability", "scheduler"] }),
+  oliver_job_board: T("Every job by status, from inquiry to paid, with who is on it. Create a job here or from a quote.", ["where are my jobs", "create a job", "job status"], { synonyms: ["jobs", "work orders"] }),
+  oliver_schedule: T("Your calendar of jobs by week and month.", ["job calendar", "who is working when", "schedule"], { synonyms: ["calendar"] }),
+  oliver_dispatch: T("Offer a job to a worker; they accept or decline in the crew app.", ["assign a job to a worker", "dispatch", "send a job to my crew"], { synonyms: ["assign"] }),
+  oliver_reschedule_requests: T("Customers' requests to move a visit. Approve or decline and the customer is emailed.", ["reschedule requests", "customer wants to move appointment"]),
+  oliver_jobs_archive: T("Finished jobs, paid and cancelled, by date.", ["old jobs", "past jobs", "job history"]),
+  oliver_catalog: T("What you sell and the prices. Quotes and invoices pick their lines from here.", ["add a service", "change my prices", "price list", "products and services"], { synonyms: ["price list", "services", "products"] }),
+  oliver_categories: T("Groups for your products and services.", ["service categories", "organize my services"]),
+  oliver_coupons: T("Discount codes for quotes and invoices.", ["make a coupon", "discount code"], { synonyms: ["discount", "promo code"] }),
+  oliver_quotes: T("Quotes and proposals: build one, send it, and the customer accepts online. An accepted quote becomes an invoice or a job.", ["how do I send a quote", "make an estimate", "where are my proposals", "quote follow up"], { synonyms: ["estimates", "proposals", "bids"] }),
+  oliver_invoices: T("Create and send invoices with a pay-online link, record payments, refund, and see what is overdue.", ["how do I send an invoice", "who owes me money", "overdue invoices", "mark an invoice paid", "invoice a customer"], { synonyms: ["bills to customers", "billing", "accounts receivable"] }),
+  oliver_recurring: T("Recurring services billed on a schedule.", ["recurring billing", "service plan", "monthly billing"], { synonyms: ["recurring", "subscriptions", "service plans"] }),
+  oliver_payments: T("Every payment that came in.", ["payments received", "who paid", "payment history"]),
+  oliver_workers: T("Your team and contractors, and what each may do.", ["add a worker", "add an employee", "my crew"], { synonyms: ["crew", "employees", "team", "staff"] }),
+  oliver_crew_performance: T("Jobs finished and assigned per team member.", ["crew performance", "who finishes the most jobs"]),
+  oliver_automations: T("Your office workflows: what happens when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as every workflow.", ["office automations", "send a reminder automatically", "booking confirmed workflow"], { synonyms: ["office workflows"] }),
+  oliver_addons: T("Extra services you can add, like more texts for job notifications.", ["add ons", "buy more texts"]),
+  oliver_portals_hub: T("Your customer portal and crew app: how the customer portal looks, its sign-up form and address.", ["customer portal", "crew app", "let customers pay online", "portal settings"], { synonyms: ["customer portal", "crew portal"] }),
+  oliver_settings: T("Your office setup: business details, payment connection and the defaults for jobs and invoices.", ["business setup", "connect stripe", "get paid online"]),
+  oliver_templates: T("How your invoices, quotes and proposals look.", ["change invoice design", "invoice template", "add my logo to invoices"], { synonyms: ["invoice look", "document design"] }),
+  oliver_workflow_settings: T("Your reschedule policy and what happens after a booking: send the confirmation, make the invoice, assign a worker.", ["reschedule policy", "after booking settings", "auto invoice"]),
+  oliver_service_categories: T("The kinds of work you do, and which workers cover each.", ["which workers do which jobs", "service types"]),
+  oliver_team_access: T("Who in your team can do what in the office side, including the Accountant role for your bookkeeper.", ["give my accountant access", "team permissions", "user roles"], { synonyms: ["roles", "permissions", "accountant access"] }),
+  oliver_locations: T("Your business locations, so jobs, team, invoices and reports can be split by location.", ["add a location", "second location"], { synonyms: ["branches", "locations"] }),
+
+  // ── STELLA: Ledger & Data Management ───────────────────────────────────
+  stella_dashboard: T("Your books at a glance: what is left to set up, what needs you, and a way into each part.", ["bookkeeping dashboard", "my books", "finish setting up my books"]),
+  stella_ledger_overview: T("The month's money in, money out and net, your bank balances, and what needs review.", ["how much did I make this month", "money in and out", "cash flow"]),
+  stella_ledger_inbox: T("Bank and card lines waiting to be sorted. Pick a category or mark a line Personal; Import a statement brings a bank file in.", ["categorize my transactions", "where are my bank transactions", "import a bank statement", "mark a charge personal"], { synonyms: ["bank lines", "uncategorized", "transactions to review"] }),
+  stella_ledger_transactions: T("Everything booked, over any date range, with money in and money out totals.", ["all transactions", "find a transaction", "spending this year"]),
+  stella_ledger_vendors: T("Who you pay and who pays you, with 1099 tracking.", ["vendors", "1099", "add a vendor"]),
+  stella_ledger_coa: T("The categories your money is sorted into. Rename, add or hide any.", ["chart of accounts", "expense categories", "add a category"], { synonyms: ["categories"] }),
+  stella_ledger_receipts: T("Snap or upload a receipt, then book it against the line.", ["upload a receipt", "where do receipts go", "scan a receipt"]),
+  stella_ledger_mileage_materials: T("Business miles and job materials, so each job's margin is right.", ["track mileage", "log materials"]),
+  stella_ledger_accounting: T("Journal entries and bank reconciliation, with a record of who changed what.", ["journal entry", "reconcile my bank", "manual entry"]),
+  stella_bills: T("What you owe your suppliers: record a bill, pay it, see what is overdue.", ["bills to pay", "what do I owe", "add a bill"], { synonyms: ["accounts payable", "bills to pay"] }),
+  stella_assets: T("Vehicles, machines and tools you own, and how much of their cost belongs to each month.", ["add a truck", "depreciation", "equipment"]),
+  stella_budgets: T("What you planned to earn and spend, beside what actually happened.", ["set a budget", "budget vs actual"]),
+  stella_ue_margins: T("Profit per job, per customer, per worker and per service.", ["which jobs make money", "profit per customer", "margins"]),
+  stella_ledger_reports: T("Your financial statements: profit and loss, balance sheet, cash flow, aging and sales tax.", ["profit and loss", "p&l", "balance sheet", "tax report"], { synonyms: ["financial reports", "statements"] }),
+  stella_settings_bank: T("Connect the bank and card accounts your business runs on, and choose which are in your books.", ["connect my bank", "link a credit card", "bank feed"], { synonyms: ["bank connection"] }),
+  stella_settings_period_close: T("Close a month once its lines are in; a closed month refuses changes.", ["close the month", "month end", "lock last month"]),
+  stella_settings_sales_tax: T("The sales-tax rate you charge and which services are taxable.", ["sales tax rate", "set up sales tax"]),
+
+  // ── ARION: Digital Presence ────────────────────────────────────────────
+  arion_dashboard: T("Your website, hosting, search and Google profile at a glance.", ["website dashboard", "how is my website doing"]),
+  arion_website_overview: T("Your website's health, its inquiries and its forms in one place.", ["website inquiries", "is my website up", "website forms"]),
+  arion_website_pages: T("Every page on your website. Open one to edit it on a canvas, then Publish.", ["edit my website", "change a page on my website", "add a page", "update my homepage"], { synonyms: ["edit website", "web pages", "site builder"] }),
+  arion_website_posts: T("Your blog posts. Add New Post opens the editor; an approved agent post lands here.", ["write a blog post", "where are my blog posts", "publish a post"], { synonyms: ["blog", "articles"] }),
+  arion_website_menus: T("The links people click to get around your website. Add a page, reorder, choose where it shows.", ["change my website menu", "add a page to the menu", "navigation"]),
+  arion_website_design: T("Your website's colors and fonts, and what sits at the top and bottom of every page.", ["change website colors", "website fonts", "header and footer"]),
+  arion_website_content: T("Every page and post with when it last changed and whether it is published.", ["list of my pages", "content inventory"]),
+  arion_website_content_seo_overview: T("Each page's keyword, title and description for search engines.", ["page titles for google", "meta description", "seo for each page"]),
+  arion_website_staging: T("A copy of your website to try changes before they go live.", ["test changes before going live", "staging site"]),
+  arion_website_settings: T("Your website's technical settings.", ["website settings"]),
+  arion_hosting_overview: T("Your hosting: whether the site is up and how hard the server is working.", ["is my site down", "hosting"]),
+  arion_hosting_domain_dns: T("Your domain name, its records and the security certificate.", ["my domain", "dns records", "ssl certificate"]),
+  arion_hosting_backups: T("Your website's backups and restore points.", ["restore my website", "backups"]),
+  arion_website_security_overview: T("Your website's security scan and threat level.", ["is my website secure", "security scan"]),
+  arion_website_security_vulnerabilities: T("Known weak spots in your website's plugins and theme, and whether they are fixed.", ["website vulnerabilities"]),
+  arion_website_performance_cache: T("How fast your pages load, from Google's speed data.", ["website speed", "page speed", "core web vitals"]),
+  arion_website_performance_images: T("How heavy your images are, and making them lighter.", ["optimize images", "image size"]),
+  arion_website_updates: T("Updates waiting for your website's plugins and theme.", ["update plugins", "plugin updates"]),
+  arion_analytics_overview: T("Your website visitors: how many, where from, and the top pages.", ["how many people visit my website", "website traffic", "google analytics"], { synonyms: ["analytics", "visitors"] }),
+  arion_analytics_traffic: T("Where your visitors come from.", ["traffic sources", "where do my visitors come from"]),
+  arion_analytics_audience: T("Who your visitors are: new or returning, and when they visit.", ["website audience"]),
+  arion_analytics_content: T("Your most-read pages.", ["top pages", "most visited pages"]),
+  arion_analytics_conversions: T("Form fills and other actions visitors took.", ["website conversions", "form submissions from website"]),
+  arion_seo_overview: T("Your search visibility, tracked keywords and trends.", ["seo overview", "how do I show up on google"], { synonyms: ["seo", "search ranking"] }),
+  arion_seo_keywords: T("The searches you want to show up for: add keywords, see their volume, and check a page against one.", ["add a keyword", "keyword research", "what should I rank for"]),
+  arion_seo_rankings: T("Where you show up on Google for each keyword, week by week.", ["my google rankings", "where do I rank"]),
+  arion_seo_site_audit: T("A check of your whole website for broken links and search problems.", ["site audit", "broken links", "seo problems"]),
+  arion_seo_competitors: T("How you compare to competitors in search.", ["competitors", "who outranks me"]),
+  arion_seo_ai_search: T("Whether AI answers in search mention your business.", ["do ai search engines mention me", "ai search"]),
+  arion_seo_ai_prompts: T("The questions we check in AI search for your business.", ["ai prompts"]),
+  arion_seo_market_monitor: T("New and lost links to your site, competitors' page changes and big ranking moves.", ["backlinks", "market monitor"]),
+  arion_seo_reports: T("Your search report for the last 30 days, with a schedule and past reports.", ["seo report", "monthly seo report"]),
+  arion_search_performance: T("Clicks and appearances on Google search from Search Console.", ["search console", "google clicks"]),
+  arion_search_indexing: T("Whether Google has your pages, and why not.", ["is my page on google", "indexing"]),
+  arion_search_bing_copilot: T("How your business shows up in Bing and its AI answers.", ["bing", "copilot"]),
+  arion_business_overview: T("Your Google Business Profile: listing status, hours and categories.", ["google business profile", "google listing", "change my hours on google"], { synonyms: ["google profile", "gbp", "google maps listing"] }),
+  arion_business_locations: T("Your Google profile locations and which is primary.", ["google locations"]),
+  arion_business_reviews: T("Reviews from Google, Bing and Apple; reply drafts wait for you.", ["reply to google reviews", "my google reviews"]),
+  arion_business_insights: T("How people find your Google profile: searches, views, directions and calls.", ["google profile views", "how many calls from google"]),
+  arion_business_posts: T("Posts on your Google profile: updates, offers and events.", ["post on google", "google business post"]),
+  arion_business_services: T("The services listed on your Google profile.", ["google services list"]),
+  arion_business_bing_overview: T("Your Bing Places listing.", ["bing places"]),
+  arion_business_apple_overview: T("Your Apple Maps listing.", ["apple maps"]),
+  my_brand_image_studio: T("Makes on-brand images from a sentence, in your colors.", ["make an image", "create a picture for a post", "ai image"], { synonyms: ["image generator", "pictures"] }),
+  my_brand_templates: T("Designs for social posts, ads and email banners from templates in your brand.", ["design a social post", "make a flyer", "design studio"]),
+  my_brand_assets: T("Every logo, photo and design you have, in one library.", ["where are my images", "upload a logo", "media library"], { synonyms: ["photos", "images", "files"] }),
+  my_brand_calendar: T("Your social calendar: write, schedule and move posts for every connected account.", ["schedule a social post", "social media calendar", "post to facebook"], { synonyms: ["social calendar", "social scheduler"] }),
+  my_brand_social_content: T("Every published and scheduled social post with its numbers.", ["my social posts", "how did my posts do"]),
+  arion_flows: T("Website workflows: steps that run when something happens on your website, like a form or a new review.", ["website automations", "when someone fills a form"]),
+  arion_service_area: T("Where you work: cities, regions and zip codes.", ["service area", "where do I work", "zip codes"]),
+  arion_plugin_provisioning: T("Connects your WordPress website to the platform.", ["connect my wordpress site", "install the plugin"]),
+  flow_custom_steps: T("Web addresses in or out, made once and used in any workflow: another system starts a workflow, or a workflow calls another system.", ["webhook connection", "connect another system to a workflow"]),
+  forge_integrations: T("Your connected software and whether each is in sync.", ["integrations"]),
+};
+
+/** A page with no menu row of its own, and the page it opens from. */
+export const MERGED_INTO: Record<string, string> = {
+  spark_contact_import: "spark_contacts",
+  spark_contact_360: "spark_contacts",
+  spark_health_score: "spark_contacts",
+  spark_deliverability: "spark_senders",
+  spark_form_builder: "spark_forms",
+  spark_templates: "spark_campaigns",
+  spark_webhook_deliveries: "spark_webhooks",
+  spark_intelligence: "spark_ia_insights_reports",
+  spark_activity_stream: "spark_ia_insights_health",
+  spark_ab_tests: "spark_campaigns",
+  spark_saved_searches: "spark_lead_inbox",
+  spark_leadgen_new: "spark_lead_inbox",
+  spark_lead_suppression: "spark_lead_inbox",
+  spark_lead_territories: "spark_lead_inbox",
+  spark_leads: "spark_lead_inbox",
+  spark_email_templates: "spark_campaigns",
+  spark_sms_campaigns: "spark_campaigns",
+  spark_sms_templates: "spark_campaigns",
+  spark_contact_scoring: "spark_ia_insights_reports",
+  oliver_proposals: "oliver_quotes",
+  oliver_quote_options: "oliver_quotes",
+  oliver_territories: "oliver_settings",
+  oliver_sla_policies: "oliver_settings",
+  oliver_portal_domains: "oliver_portals_hub",
+  oliver_client_experience: "oliver_portals_hub",
+};
+
+/** Business words for the non-page pages above (when PAGE_TERMS has none). */
+Object.assign(PAGE_TERMS, {
+  spark_ab_tests: T("The results of an A/B subject test: both subjects, their opens or clicks, and the winner. The test itself is switched on inside the campaign.", ["a/b test results", "which subject line won", "how do I a/b test"], { via: "the campaign's A/B badge > Results" }),
+  spark_saved_searches: T("Your saved lead searches: the cities, distance and kinds of business to find. Click one to run it again.", ["where are my saved searches", "run a saved search", "my lead searches", "rerun a lead search"], { via: "Saved Searches tab", synonyms: ["saved lead search"] }),
+  spark_leadgen_new: T("Finds new businesses to contact: pick the kinds of business, the cities and how far out, see what it will do, then start. Leads come out of your monthly allowance, never charged automatically.", ["how do I find new leads", "start a lead search", "find businesses to contact", "how many leads do I have left", "new lead run"], {
+    via: "New B2B Lead Run", name: "New B2B Lead Run",
+    steps: ["Open CRM & Marketing > Sales > Lead Inbox and press New B2B Lead Run.", "Pick the kinds of business, the cities and the distance; the right side shows what the search will do.", "Choose how many leads; a run that asks for more than you have left is stopped before it starts.", "Start it. The run page shows its progress; the leads land in your Lead Inbox, scored hot, warm or cold.", "Save the search to run it again from Saved Searches."],
+  }),
+  spark_lead_suppression: T("Domains you never want as leads.", ["block a company from my leads", "suppressed domains"], { via: "Suppressed Domains tab" }),
+  spark_lead_territories: T("The areas leads are assigned by.", ["lead territories"], { via: "Territories tab" }),
+  spark_leads: T("The Lead Inbox's list of leads.", ["leads list"], { via: "Lead Inbox" }),
+  spark_email_templates: T("Saved email layouts.", ["email templates"], { via: "Templates" }),
+  spark_sms_campaigns: T("Text campaigns: one short message to people who agreed to texts.", ["send a text campaign", "mass text"], { via: "New campaign > Text" }),
+  spark_sms_templates: T("Saved text messages.", ["text templates"], { via: "Templates" }),
+  spark_contact_scoring: T("How each contact's score is worked out.", ["how is my score calculated"], { via: "Contact scoring" }),
+  oliver_proposals: T("Proposals: a document with sections the customer accepts or declines by link.", ["make a proposal", "proposal builder"], { via: "New proposal" }),
+  oliver_quote_options: T("Options on a quote the customer can choose between.", ["good better best quote", "quote options"], { via: "a quote > Options" }),
+  oliver_territories: T("The zones you serve.", ["service zones", "territories"], { via: "Territories" }),
+  oliver_sla_policies: T("How fast you promise to respond.", ["response time promise", "sla"], { via: "SLA policies" }),
+  oliver_portal_domains: T("Your customer portal's web address.", ["customer portal address", "portal domain"], { via: "Domain" }),
+  oliver_client_experience: T("How your customer portal looks and what it shows.", ["customize customer portal"], { via: "Customer portal look" }),
+});
+
+/** Catalog pages that are not a page a person is sent to (a placeholder, an old address, a page only the platform's own team uses). */
+export const NOT_PAGES: Record<string, string> = {
+  forge_coming: "an empty row with nothing on it yet",
+  stella_coming: "an empty row with nothing on it yet",
+  stella_expenses_coming: "an empty row with nothing on it yet",
+};
+
+/**
+ * Pages outside the product menus: the account menu (top right), the
+ * Settings hub, and the pages a button opens. `routes` lists every address
+ * the entry answers for (the coverage test reads it).
+ */
+export const EXTRA_PAGES: Array<{ id: string; name: string; path: string[]; route: string; routes?: string[]; answer: string; asks: string[]; steps?: string[]; synonyms?: string[]; product?: string; feature?: string; tourStep?: string; parent?: string; kind?: "page" | "setting" }> = [
+  { id: "portal_overview", tourStep: "settings.portal_overview", name: "Home", path: ["Home"], route: "/app/overview", answer: "Your starting page: every product you have and what needs you today.", asks: ["where is the home page", "go back to the start", "main dashboard"] },
+  { id: "settings_hub", tourStep: "settings.settings_hub", name: "All settings", kind: "setting", path: ["Account menu (top right)", "All settings"], route: "/app/settings", routes: ["/app/settings", "/app/settings/all", "/app/settings/edit"], answer: "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting.", asks: ["where are my settings", "all settings", "account settings", "business settings"] },
+  { id: "settings_your_business", tourStep: "settings.settings_your_business", name: "Your business", kind: "setting", path: ["Account menu (top right)", "Business settings", "Your business"], route: "/app/settings/your-business", answer: "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Every agent reads it.", asks: ["where do I describe my business", "set my business hours", "change my time zone", "tell the agents about my business", "business brief"], synonyms: ["brief", "business brief", "business hours", "time zone"] },
+  { id: "settings_responder", tourStep: "settings.settings_responder", name: "The Responder", kind: "setting", path: ["Account menu (top right)", "All settings", "The Responder"], route: "/app/settings/responder", answer: "Your receptionist: who it answers, what it drafts, and what it may send on its own.", asks: ["auto reply to inquiries", "who answers my website messages", "responder settings"] },
+  { id: "settings_business_profile", tourStep: "settings.settings_business_profile", name: "Business Profile", kind: "setting", path: ["Account menu (top right)", "Business settings", "Business Profile"], route: "/app/settings/business-profile", answer: "Your business name, address, phone, email and logo.", asks: ["change my business address", "update my phone number", "change my logo", "business name"] },
+  { id: "settings_brand_identity", tourStep: "settings.settings_brand_identity", name: "Brand Identity", kind: "setting", path: ["Account menu (top right)", "Business settings", "Brand Identity"], route: "/app/settings/brand-identity", answer: "Your logo, colors, fonts, voice and tagline, used everywhere.", asks: ["change my brand colors", "set my fonts", "brand voice"] },
+  { id: "settings_plan_pricing", tourStep: "settings.settings_plan_pricing", name: "Plan & Pricing", kind: "setting", path: ["Account menu (top right)", "Business settings", "Plan & Pricing"], route: "/app/settings/plan-pricing", answer: "Your products and plans, your invoices from us, and changing or adding a plan.", asks: ["what plan am I on", "upgrade my plan", "change my subscription", "see my bill from you", "cancel my plan"], synonyms: ["subscription", "billing", "upgrade"], feature: "settings_plan_pricing" },
+  { id: "settings_usage_plan", tourStep: "settings.settings_usage_plan", name: "AI and agent usage", kind: "setting", path: ["Account menu (top right)", "Business settings", "AI and agent usage"], route: "/app/settings/usage-plan", routes: ["/app/settings/usage-plan"], answer: "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger usage plans, and switching agents on.", asks: ["how much ai have I used", "my usage meter", "am I out of usage", "add more usage", "switch an agent on"], synonyms: ["usage", "meter", "boost"] },
+  { id: "settings_team_members", tourStep: "settings.settings_team_members", name: "Team Members", kind: "setting", path: ["Account menu (top right)", "Business settings", "Team Members"], route: "/app/settings/team-members", answer: "Invite people to your business; each gets their own sign-in.", asks: ["invite my team", "add a user", "give someone a login", "invite my accountant"], synonyms: ["users", "invite"] },
+  { id: "settings_integrations", tourStep: "settings.settings_integrations", name: "Connected Accounts", kind: "setting", path: ["Account menu (top right)", "Business settings", "Connected Accounts"], route: "/app/settings/integrations", answer: "Connect Google, Bing, Stripe and your lead sources.", asks: ["connect google", "connect my google analytics", "connected accounts", "link stripe"], synonyms: ["integrations", "connections"] },
+  { id: "settings_sender_domain", tourStep: "settings.settings_sender_domain", name: "Email Sender Domain", kind: "setting", path: ["Account menu (top right)", "Business settings", "Email Sender Domain"], route: "/app/settings/sender-domain", answer: "Send email from your own domain: the records to add and the check that they are right.", asks: ["send email from my own domain", "verify my domain", "dns for email"] },
+  { id: "settings_phone_texting", tourStep: "settings.settings_phone_texting", name: "Phone & texting", kind: "setting", path: ["Account menu (top right)", "All settings", "Phone & texting"], route: "/app/settings/phone-texting", routes: ["/app/settings/phone-texting", "/app/settings/phone-texting/registration"], answer: "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them.", asks: ["get a business phone number", "texting number", "how many texts have I used", "register for texting"], synonyms: ["phone number", "texting"] },
+  { id: "settings_data_privacy", tourStep: "settings.settings_data_privacy", name: "Data & Privacy", kind: "setting", path: ["Account menu (top right)", "All settings", "Data & Privacy"], route: "/app/settings/data-privacy", answer: "Ask for a copy of your data, and how long we keep it.", asks: ["download my data", "data privacy", "delete my data"] },
+  { id: "settings_tutorials", tourStep: "settings.settings_tutorials", name: "Tutorials", kind: "setting", path: ["Account menu (top right)", "Tutorials"], route: "/app/settings/tutorials", answer: "Every guided tour and walkthrough: replay any of them, switch the built-in help on or off, or run setup again.", asks: ["show me the tutorials", "replay a tour", "where are the walkthroughs", "training videos", "how do I learn the platform"], synonyms: ["tours", "walkthroughs", "training", "help"] },
+  { id: "settings_account", tourStep: "settings.settings_account", name: "Your account & sign-in", kind: "setting", path: ["Account menu (top right)", "Your account & sign-in"], route: "/app/account", routes: ["/app/account", "/app/profile", "/app/profile/edit"], answer: "Your name, the address you sign in with, and how to change your password.", asks: ["change my password", "change my email address", "my profile", "sign in settings"], synonyms: ["password", "profile", "login"] },
+  { id: "spark_leadgen_run", name: "Lead search run", parent: "spark_lead_inbox", path: ["CRM & Marketing", "Sales", "Lead Inbox", "a lead run"], route: "/app/spark/leadgen/jobs/:id", answer: "One lead search's progress and results: how many businesses were found, checked and delivered, and the leads to accept.", asks: ["how did my lead search do", "lead run results", "is my lead search done"], product: "spark", feature: "spark_leadgen_new" },
+  { id: "spark_leadgen_terms", name: "Lead use terms", parent: "spark_lead_inbox", path: ["CRM & Marketing", "Sales", "Lead Inbox", "Lead use terms"], route: "/app/spark/leadgen/terms", answer: "How leads we find may be used: for your own outreach, never resold.", asks: ["can I sell the leads", "lead terms"], product: "spark" },
+  { id: "spark_customer_flow", name: "Customer flow", parent: "spark_overview", path: ["CRM & Marketing", "Dashboard", "Set up SPARK", "Customer flow"], route: "/app/spark/customer-flow", answer: "Pick the path customers take with you, rename and reorder its steps, and save it as your own.", asks: ["customer journey template", "pick my customer flow"], product: "spark" },
+  { id: "spark_sync_issues", name: "Sync issues", parent: "spark_overview", path: ["CRM & Marketing", "Dashboard", "Sync issues"], route: "/app/spark/sync-issues", answer: "Contacts whose payment-account details didn't copy over, and why.", asks: ["contacts not syncing", "sync problems"], product: "spark" },
+  { id: "team_access", tourStep: "settings.team_access", name: "Team access", kind: "setting", path: ["Account menu (top right)", "All settings", "Team access"], route: "/app/team-access", answer: "Who on your team can open which product.", asks: ["who can see what", "give a team member access to a product"] },
+  { id: "sites_new", tourStep: "settings.sites_new", name: "Add a website", path: ["Digital Presence", "Dashboard", "Add a website"], route: "/app/sites/new", routes: ["/app/sites/new", "/app/sites/:siteId/provisioning"], answer: "Adds another website to your account and shows its setup progress.", asks: ["add another website", "connect a second site"], product: "arion" },
+  { id: "consulting_client_projects", tourStep: "settings.consulting_client_projects", name: "Your projects", path: ["Consulting", "Projects"], route: "/app/consulting/projects", routes: ["/app/consulting", "/app/consulting/projects", "/app/consulting/intake/:submissionId"], answer: "The projects we are doing for you, their milestones and what is next.", asks: ["where is my project", "project status", "what are you working on for me"], product: "consulting" },
+  { id: "consulting_client_deliverables", tourStep: "settings.consulting_client_deliverables", name: "Your deliverables", path: ["Consulting", "Deliverables"], route: "/app/consulting/deliverables", answer: "Everything we delivered: logos, copy, designs and documents, to review and download.", asks: ["where are my deliverables", "download my logo files", "review a deliverable"], product: "consulting" },
+  { id: "consulting_client_requests", tourStep: "settings.consulting_client_requests", name: "Your requests", path: ["Consulting", "Requests"], route: "/app/consulting/requests", answer: "Ask us for work and follow each request.", asks: ["ask for help with a project", "request work", "submit a request"], product: "consulting" },
+];
+
+/**
+ * The main controls on a page: a button, a tab, a filter. `where` is the
+ * click after the page ("Add to call list" on a row's menu). Each becomes its
+ * own index entry, so "how do I add someone to the call list" lands on the
+ * button, not just the page.
+ */
+export const CONTROLS: Record<string, Array<{ name: string; where?: string; answer: string; asks: string[]; synonyms?: string[]; selector?: string; route?: string; feature?: string; steps?: string[] }>> = {
+  spark_call_list: [
+    { name: "Outcome buttons", where: "a row > Called / Left a message / Call later / Not interested / Booked", answer: "Press how the call went. Called and Not interested finish the call; Left a message keeps it; Call later tries again in two days; Booked moves their lifecycle status forward. Each button tags the person so their workflow knows.", asks: ["how do I mark a call done", "log a call outcome", "what do the call buttons do", "they booked, what do I press"], synonyms: ["called", "left a message", "call later", "not interested", "booked"], selector: "[data-call-outcome]" },
+    { name: "Filters and Sort by", where: "Filters (Workflow, Source or saved search, Score, Lifecycle status, Due, Priority, Tag) and Sort by", answer: "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. The filters stay in the address, so a saved link opens the same view.", asks: ["filter my call list", "only show hot leads to call", "sort calls by due date", "calls due today"], selector: "[data-call-filters]" },
+  ],
+  spark_lead_inbox: [
+    { name: "Add to call list", where: "a row's menu (or tick rows) > Add to call list", answer: "Puts the lead on your Call list as a call due today. Tick several rows and press Add to call list to add them all; a contact's or lead's own window has the same button.", asks: ["how do I add someone to the call list", "add a lead to my call list", "put this person on my calls", "add contacts to call list"], synonyms: ["add to calls"], selector: "[data-row-call-list]", feature: "spark_call_list", steps: ["Open CRM & Marketing > Sales > Lead Inbox (or open a contact).", "On a lead's row, open the row menu and press Add to call list; or tick several rows and press Add to call list in the bar.", "In a person's window, press Add to call list under Call list.", "They show on CRM & Marketing > Sales > Call list, due today."] },
+    { name: "Move to contacts", where: "a row (or tick rows) > Move to contacts", answer: "Turns the lead into a contact, so campaigns and workflows can reach them. You pick their lifecycle status as they move.", asks: ["turn a lead into a contact", "move leads to contacts", "promote a lead"], selector: "[data-bulk-move]" },
+    { name: "Modify lifecycle", where: "tick rows > Modify lifecycle", answer: "Sets the lifecycle status of the leads you ticked, for example Prospect.", asks: ["change a lead's lifecycle status", "mark leads as prospects"], selector: "[data-bulk-stage]" },
+    { name: "Saved Searches tab", where: "Saved Searches", answer: "Your saved lead searches. Click one to open it filled in and run it again.", asks: ["where are my saved searches", "run my saved search again"], route: "/app/services/spark_lead_inbox?tab=saved" },
+    { name: "New B2B Lead Run", answer: "Starts a search for new businesses to contact.", asks: ["start a new lead search", "find new leads"], route: "/app/spark/leadgen/b2b_new" },
+  ],
+  spark_contacts: [
+    { name: "Tags", where: "a person > Tags", answer: "Short labels on a person, like replied, booked or vip. Add or remove them in the person's window; workflows add them too, and segments and workflow exits read them.", asks: ["how do I tag a contact", "add a tag", "where are my tags", "remove a tag"], synonyms: ["label"] },
+    { name: "Import", answer: "Brings a spreadsheet (.csv or Excel) of people in, matching your columns and merging duplicates.", asks: ["import my contacts", "upload a spreadsheet"], selector: "button[data-tour=\"contact-import\"]" },
+    { name: "New contact", answer: "Adds one person.", asks: ["add a contact", "add a new customer"], selector: "button[data-tour=\"new-contact\"]" },
+    { name: "Add to call list (contact window)", where: "a person > Call list > Add to call list", answer: "In a person's window, Add to call list puts them on your Call list, due today; if they are already on it you see the call and the outcome buttons.", asks: ["add this contact to my call list", "call this customer later"], feature: "spark_call_list" },
+    { name: "Modify lifecycle (contact window)", where: "a person > Lifecycle status", answer: "Changes one person's lifecycle status from their window.", asks: ["change a customer's lifecycle status", "mark a contact as customer"] },
+  ],
+  spark_campaigns: [
+    { name: "Merge words", where: "the composer > type {{", answer: "Words in double braces fill in per person, like {{first name|there}}: the first name, or there when it is blank. {{company}} is the person's company; {{business name}} is your own business. Always give a fallback after the bar.", asks: ["how do I put their first name in an email", "personalize an email", "merge tags", "what is business name in an email"], synonyms: ["merge tag", "personalize", "first name"] },
+    { name: "A/B test the subject line", where: "New campaign > A/B test the subject line", answer: "Switch it on in the composer, type Subject B, pick the winner by opens or clicks, and send half and half or to a test group with the winner going to the rest. The list shows an A/B badge with Results.", asks: ["how do I A/B test", "test two subject lines", "split test an email"], selector: "[data-tour=\"campaign-ab-badge\"]", steps: ["Open a campaign (or press New campaign) and switch on A/B test the subject line.", "Type Subject B; the body and sender stay the same.", "Pick the winner by opens or by clicks.", "Choose Everyone, half and half, or a test group (40% to start) with the winner sent to the rest.", "After it sends, the A/B badge's Results shows both subjects and the winner."] },
+    { name: "New campaign", answer: "Starts a campaign: pick Email or Text, write it, pick who gets it.", asks: ["create a campaign", "new email"], selector: "button[data-tour=\"new-campaign\"]" },
+    { name: "Templates", answer: "Your saved email and text layouts.", asks: ["email templates"], selector: "[data-tour=\"campaign-templates\"]" },
+    { name: "Schedule", where: "a campaign > Schedule", answer: "Pick a day and time to send; a scheduled campaign can be unscheduled until it starts.", asks: ["schedule an email for later", "send on tuesday morning", "campaigns scheduled"] },
+  ],
+  spark_journey_builder: [
+    { name: "Switch", where: "open a workflow > + > Switch", answer: "Sends people a different way for each answer, for example one way per call outcome, plus Anything else.", asks: ["one path per call outcome", "different path for each answer", "switch step"] },
+    { name: "Apply to each, Do until, Group", where: "open a workflow > + > Timing and control", answer: "Apply to each goes through a list one item at a time; Do until repeats steps until something is true; Group keeps steps together with an If it fails way out.", asks: ["loop in a workflow", "repeat until", "go through a list in a workflow"] },
+    { name: "Trigger", where: "open a workflow > the Trigger card", answer: "What starts the workflow: On a schedule (a day and time, who enters, how many each run), something that happens (a tag, a form, a booking), or people you add. Click the Trigger card, then pick a trigger under Triggers on the left.", asks: ["how do I start a workflow on a schedule", "what starts my journey", "change the trigger", "run every tuesday"], steps: ["Open the workflow and click the Trigger card.", "Under Triggers on the left, click what should start it.", "Fill in its options on the right (a day and time, who enters, how many people each run).", "Save; Switch on starts it."] },
+    { name: "Condition", where: "open a workflow > + > Condition", answer: "Asks a question and sends people If yes or If no. It can read any step above it, like The last email sent: Opened or clicked, and wait a few days for the answer.", asks: ["how do I check if they opened the email", "if they opened then", "branch a journey", "add a yes no step", "the last email sent"], synonyms: ["if yes if no", "opened or clicked", "the last email sent"], steps: ["Press + where the question goes and pick Condition.", "Pick what it reads, for example The last email sent, then Opened or clicked.", "Set Decide after, for example 2 days, so people have time to open.", "Add steps under If yes and If no; a blank way goes to the End."] },
+    { name: "Wait", where: "open a workflow > + > Wait", answer: "Holds each person for days, hours or minutes, or until a weekday and time, before the next step.", asks: ["add a delay", "wait two days", "wait until tuesday"] },
+    { name: "End", where: "open a workflow > the End card", answer: "Every workflow has one End card; every path finishes there. Exit tags (replied, booked) take a person straight out.", asks: ["how do I end a workflow", "stop people in a journey", "exit tags"] },
+    { name: "Create a call task", where: "open a workflow > + > Create a call task", answer: "Puts the person on your Call list with a title, due day and priority. The call's outcome comes back to the workflow.", asks: ["make my journey add people to the call list", "create call tasks automatically", "call hot leads from a workflow"], feature: "spark_call_list" },
+    { name: "Ask me first (approvals)", where: "open a workflow > Settings > Ask me before each day's emails go out", answer: "Holds each day's emails until you approve them. They wait in Journeys & Automations > Approvals and in the workflow's History.", asks: ["approve emails before they send", "hold sends for my approval", "ask me first"], synonyms: ["approval", "approve before sending"] },
+    { name: "Check and Switch on", where: "open a workflow > Check / Switch on / Apply changes", answer: "Check lists anything missing. Switch on saves, checks and starts. Changing a switched-on workflow keeps a draft until Apply changes; Pause stops it.", asks: ["turn on my journey", "start my workflow", "why won't my workflow switch on", "pause a workflow"] },
+    { name: "History", where: "open a workflow > History", answer: "Each person who went through, step by step, with what each step did and Retry on a failed one.", asks: ["who is in my journey", "did my workflow send", "workflow history"] },
+    { name: "Start from a template", where: "Start from a template", answer: "Ready-made workflows: welcome new contacts, re-engage quiet contacts, win back past customers, happy birthday, and more. Each starts paused.", asks: ["journey templates", "workflow templates", "welcome email series"] },
+  ],
+  spark_customer_lifecycle: [
+    { name: "Basic, Moderate or Advanced", answer: "Pick how many lifecycle statuses you use; Basic is Lead, Prospect, Customer, Past customer, Re-engaged customer.", asks: ["add more lifecycle statuses", "change lifecycle options"], selector: "[data-lifecycle-presets]" },
+    { name: "Lifecycle rules", answer: "The rules that move people by themselves, like a booking making someone a Customer. Switch any off.", asks: ["stop moving people automatically", "lifecycle automation rules"], selector: "[data-lifecycle-rules]" },
+  ],
+  spark_approvals: [
+    { name: "Approve or decline", answer: "Open a waiting item to see what would go out, then Approve or Decline.", asks: ["approve a send", "decline a campaign"] },
+  ],
+  argus_agents: [
+    { name: "What I changed", where: "an agent > a role's card > What I changed", answer: "A role may change one of its own settings from its results (the win-back days, the follow-up days, posts a week). Each change is listed with Undo, and a setting you Lock is never changed again.", asks: ["what did my agent change", "undo an agent change", "stop the agent changing settings"] },
+  ],
+  stella_ledger_inbox: [
+    { name: "Match a bank line", where: "a bank line > Match", answer: "Money out to you can be matched to the expenses you paid personally (marked paid back); a deposit can be matched to customer payments already in your books, so income is counted once. Undo match puts it back.", asks: ["match a deposit to payments", "reimburse myself", "paid a business expense personally", "match a bank transaction"] },
+  ],
+  stella_dashboard: [
+    { name: "Catch up a year of books", where: "Finish setting up", answer: "Bring old months in from statements, give every line a category, then close each month in order, oldest first.", asks: ["catch up my books", "enter last year's transactions", "how do I get my books up to date"], steps: ["Import each old statement: Ledger > Accounting > Bank Reconciliation > Import a bank statement (a connected bank only sends about three months).", "Ledger > Inbox: give every line a category, or mark it Personal.", "Settings > Period Close: close each month in order once its lines are booked.", "Work oldest month first; the Dashboard's Month-end close tile names the next month to close."] },
+  ],
+  argus_workflows: [
+    { name: "Needs you", where: "Needs you tab", answer: "Every held send and agent draft waiting for you, across all workflows.", asks: ["what needs me", "drafts waiting for approval", "what's waiting for my approval"], route: "/app/services/argus_workflows?tab=needs-you" },
+    { name: "History tab", where: "History tab", answer: "Every workflow run, newest first.", asks: ["workflow runs", "what ran today"], route: "/app/services/argus_workflows?tab=history" },
+  ],
+};
+
+/** Related pages to offer beside an answer (the section's neighbors are added after these). */
+export const RELATED: Record<string, string[]> = {
+  spark_call_list: ["spark_lead_inbox", "spark_journey_builder", "spark_customer_lifecycle"],
+  spark_lead_inbox: ["spark_call_list", "spark_saved_searches", "spark_leadgen_new", "spark_contacts"],
+  spark_journey_builder: ["argus_workflows", "spark_approvals", "spark_call_list", "spark_campaigns"],
+  spark_campaigns: ["spark_ab_tests", "spark_lists", "spark_segments", "spark_senders"],
+  spark_customer_lifecycle: ["spark_contacts", "spark_lead_inbox"],
+  spark_approvals: ["argus_workflows", "spark_journey_builder"],
+  argus_workflows: ["spark_journey_builder", "spark_approvals", "argus_agents"],
+  settings_usage_plan: ["settings_plan_pricing", "argus_agents"],
+  settings_plan_pricing: ["settings_usage_plan"],
+};
+
+/**
+ * Where a feature that is not a page lives (core.features kind action / job /
+ * send / limit / addon). The key first, then its catalog group.
+ */
+export const FEATURE_HOME: { byKey: Record<string, string>; byGroup: Record<string, string> } = {
+  byKey: {
+    spark_sms: "spark_campaigns",
+    spark_campaign_suggest: "spark_campaigns",
+    spark_attribution: "spark_ia_insights_intelligence",
+    spark_journey_schedule_trigger: "spark_journey_builder",
+    spark_journey_rescore_weekly: "spark_journey_builder",
+    spark_journey_rescore_on_demand: "spark_journey_builder",
+    flows_active_limit: "spark_journey_builder",
+    flow_custom_steps: "flow_custom_steps",
+    flows_platform_steps: "spark_journey_builder",
+    arion_flows: "arion_flows",
+    stella_flows: "stella_flows",
+    ai_features: "settings_usage_plan",
+    agent_arion: "argus_agent_arion", arion_social: "argus_agent_arion", arion_blog: "argus_agent_arion", arion_reviews: "argus_agent_arion",
+    agent_spark: "argus_agent_spark", spark_bulk: "argus_agent_spark",
+    agent_oliver: "argus_agent_oliver", oliver_outreach: "argus_agent_oliver", oliver_assistant: "argus_agent_oliver", oliver_scheduling: "argus_agent_oliver",
+    agent_argus: "argus_agent_argus",
+    spark_sales_essentials: "settings_plan_pricing", spark_sales_growth: "settings_plan_pricing", spark_sales_authority: "settings_plan_pricing",
+    spark_sales_pipeline_limit: "spark_pipelines", spark_sales_proposals: "spark_deals", spark_sales_deal_steps: "spark_journey_builder",
+    my_brand_studio: "my_brand_templates", my_brand_bg_remove: "my_brand_image_studio", my_brand_voice_monitor: "my_brand_templates",
+    oliver_quote_pricebook: "oliver_quotes", oliver_quote_to_job: "oliver_quotes", oliver_digital_signatures: "oliver_quotes", oliver_public_estimate_viewer: "oliver_quotes",
+    oliver_job_templates_checklists: "oliver_job_board", oliver_proof_of_work: "oliver_job_board", oliver_completion_verification: "oliver_job_board", oliver_active_job_limit: "oliver_job_board",
+    oliver_recurring_jobs: "oliver_recurring", oliver_recurring_auto_schedule: "oliver_recurring", oliver_recurring_billing: "oliver_recurring",
+    oliver_scheduling_calendar: "oliver_schedule", oliver_basic_job_assignment: "oliver_dispatch", oliver_dispatch_board: "oliver_dispatch",
+    oliver_document_templates: "oliver_templates", oliver_partial_payments: "oliver_invoices", oliver_contractor_payouts: "oliver_payments",
+    oliver_basic_reporting_30d: "oliver_ia_insights_reports", oliver_full_reporting_history: "oliver_ia_insights_reports", oliver_revenue_dashboards: "oliver_dashboard", oliver_job_costing_reporting: "oliver_ia_insights_reports",
+    oliver_included_users: "oliver_workers", oliver_additional_seats: "oliver_workers", oliver_roles_permissions: "oliver_team_access", oliver_approval_workflows: "oliver_team_access", oliver_audit_logs: "oliver_ia_insights_reports",
+    oliver_sso_saml: "settings_account", oliver_multi_location: "oliver_locations", oliver_custom_exports_api: "oliver_ia_insights_reports",
+    oliver_spark_contact_sync: "oliver_contacts", oliver_arion_form_to_job: "oliver_service_requests", oliver_arion_booking_to_job: "oliver_service_requests", oliver_stella_reporting_feed: "oliver_ia_insights_reports", oliver_argus_event_bus: "oliver_automations",
+    spark_workflows_automations: "spark_journey_builder", spark_automations: "spark_journey_builder", spark_workflow_triggers: "spark_journey_builder",
+    spark_sales_quote_tracking: "spark_deals", spark_sales_forecast: "spark_deals", spark_sales_forecast_by_rep: "spark_deals",
+    forge_catalog: "forge_integrations",
+    oliver_automations_engine: "oliver_automations", oliver_automations_custom_rules: "oliver_automations", oliver_auto_assign_worker: "oliver_workflow_settings", oliver_auto_invoice_on_complete: "oliver_workflow_settings", oliver_fcfs_contractor_broadcast: "oliver_dispatch",
+  },
+  byGroup: {
+    "Customer Portal": "oliver_portals_hub",
+    "Employee / Contractor Portal": "oliver_portals_hub",
+    "My Brand": "my_brand_calendar",
+    "Usage plan": "settings_usage_plan",
+    Agents: "argus_agents",
+  },
+};
+
+/** Business words for features that are not pages (else the catalog name is used, cleaned). */
+export const FEATURE_TERMS: Record<string, PageTerm> = {
+  spark_sms: T("Text messages: text campaigns, texts from workflows and two-way texting. Needs texting consent and a registered number.", ["can I send texts", "text my customers", "sms"]),
+  flows_active_limit: T("How many workflows can be switched on at once on your plan.", ["how many journeys can I have", "workflow limit"]),
+  ai_features: T("AI writing, images and answers across the platform; they use your monthly AI and agent usage.", ["ai features", "can I use ai"]),
+  spark_journey_schedule_trigger: T("Starts a workflow on a schedule, like every Tuesday at 9:00.", ["run a journey on a schedule"]),
+  spark_journey_rescore_weekly: T("Scores everyone again each week inside a workflow.", ["rescore weekly"]),
+  spark_journey_rescore_on_demand: T("A Re-score step that scores the person again right then.", ["rescore a contact"]),
+  flows_platform_steps: T("Workflow steps any product can use: inside business hours, has the plan, start another workflow, notify me.", ["notify me step", "business hours in a workflow"]),
+  oliver_partial_payments: T("Take a deposit or part of an invoice.", ["take a deposit", "partial payment"]),
+  oliver_digital_signatures: T("Customers sign quotes and invoices online.", ["e-signature", "customer signs the quote"]),
+  oliver_recurring_jobs: T("Jobs that repeat on a schedule, like a monthly service visit.", ["recurring jobs", "repeat a job every month"]),
+  oliver_customer_portal_access: T("A website your customers sign in to: see jobs, accept quotes, pay invoices, book and reschedule.", ["customer portal", "let customers pay online"]),
+  spark_workflows_automations: T("Automations are workflows now: Journeys > Start from a template has the ready-made ones (welcome, re-engage, win back, birthday).", ["where are my automations", "spark automations", "automation rules"]),
+  spark_automations: T("The ready-made automations are workflow templates now: Journeys > Start from a template.", ["automation switches", "turn on welcome emails"]),
+  spark_workflow_triggers: T("What starts a workflow is its Trigger card; calling another system is the Call a webhook step.", ["workflow triggers", "start a workflow when something happens"]),
+  spark_sales_quote_tracking: T("Follow the quotes and proposals on each deal (SPARK Sales).", ["track quotes on a deal", "proposal tracking"]),
+  spark_sales_forecast: T("The revenue forecast from your open deals, by close date and chance of winning (SPARK Sales).", ["sales forecast", "how much will I close this month"]),
+  spark_sales_forecast_by_rep: T("The revenue forecast split by who owns each deal (SPARK Sales).", ["forecast by salesperson", "forecast by rep"]),
+  forge_catalog: T("Custom software we can build for your business.", ["custom software", "build an app for my business"]),
+  oliver_crew_portal_access: T("The crew app: schedule, job offers, status, proof of work and time clock.", ["crew app", "app for my workers"]),
+};
+
+/** Router cases that render a page with no catalog row and no menu row, and where they open from. */
+export const ROUTER_PAGES: Record<string, { name: string; parent: string; via?: string; answer: string; asks: string[]; synonyms?: string[]; product?: string }> = {
+  oliver_customer_import: { name: "Import customers", parent: "oliver_contacts", via: "Import", answer: "Brings a spreadsheet of customers into your office contacts.", asks: ["import my customers", "upload a customer spreadsheet"], product: "oliver" },
+  oliver_workflow_templates: { name: "Office workflow templates", parent: "oliver_automations", via: "Start from a template", answer: "Ready-made office workflows, like making a person a prospect when their booking is confirmed.", asks: ["office workflow templates", "booking confirmed template"], product: "oliver" },
+  spark_sender_domains: { name: "Sender domain setup", parent: "spark_senders", via: "Add sender", answer: "Proves your email domain is yours so email can go out from it: the records to add, and Check.", asks: ["verify my email domain", "sender domain records"], product: "spark" },
+};

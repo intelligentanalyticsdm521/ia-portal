@@ -371,7 +371,8 @@ test("Ask ARGUS is a page under ARGUS: menu row, catalog row, route, help copy, 
 });
 
 test("the page routes cheapest first, and a yes is the only way an action is sent", () => {
-  assert.match(chatPage, /const route = routeLocally\(text, !!pending, LOCAL\);/);
+  // 21 Oct 2026: the help index and the business's workflow names ride in the local deps (lib/askArgus.ts helpRoute).
+  assert.match(chatPage, /const route = routeLocally\(text, !!pending, localDeps\);/);
   assert.match(chatPage, /const call = actionCall\(m\.action, true, \{ question, projectId \}\);\s*if \(!call\) return;/);
   assert.match(chatPage, /if \(!m\.action \|\| m\.action\.state !== "asking"\) return;/, "only a waiting action can be confirmed");
   assert.match(chatPage, /await spark\.post<unknown>\(RESEARCH_PATH, researchBody\(text, current, proj\)\)/);

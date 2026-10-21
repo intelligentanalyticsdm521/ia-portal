@@ -23,6 +23,16 @@ import { FlowBuilderModal } from "./FlowBuilderModal";
 const TAG_NAMES: Record<string, string> = { spark: "SPARK", oliver: "OLIVER", arion: "ARION", stella: "STELLA", argus: "ARGUS", global: "Global", custom: "Custom" };
 export function tagName(tag: string): string { return TAG_NAMES[tag] || valueWords(tag); }
 
+/** Closing the builder takes ?flow= off the address, so a reload does not open it again. */
+function dropFlowParam() {
+  try {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("flow")) return;
+    u.searchParams.delete("flow");
+    window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+  } catch { /* the address stays as it is */ }
+}
+
 export function FlowsList({ tag, newTags, newLabel = "New workflow", noun = "workflow", eyebrow, emptyWords, title, product, templates = false, namePlaceholder }: {
   /** Only flows with this tag; omit for every flow. */
   tag?: string;
@@ -44,7 +54,11 @@ export function FlowsList({ tag, newTags, newLabel = "New workflow", noun = "wor
   const [rows, setRows] = useState<FlowSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?flow=<id> opens that workflow in the builder (21 Oct 2026: Ask ARGUS's
+  // "Open <workflow>" button after it explains a workflow).
+  const [openId, setOpenId] = useState<string | null>(() => {
+    try { return new URLSearchParams(window.location.search).get("flow"); } catch { return null; }
+  });
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
@@ -198,7 +212,7 @@ export function FlowsList({ tag, newTags, newLabel = "New workflow", noun = "wor
           ))}
         </div>
       )}
-      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow={eyebrow} product={accentProduct} noun={noun} onClose={() => { setOpenId(null); void load(); }}
+      <FlowBuilderModal open={!!openId} flowId={openId} eyebrow={eyebrow} product={accentProduct} noun={noun} onClose={() => { setOpenId(null); dropFlowParam(); void load(); }}
         onChanged={(f) => setRows((list) => list.map((x) => (x.flow_id === f.flow_id ? { ...x, name: f.name, status: f.status, tags: f.tags, published_version: f.published_version } : x)))} />
     </section>
   );

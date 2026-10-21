@@ -1,0 +1,444 @@
+// askArgusData.ts - Ask ARGUS answers questions about the business's OWN setup
+// from the business's own data, never a model (Brandon, 21 Oct 2026: "where is
+// my call list or how does my journey work and then it should use our internal
+// IL to determine that").
+//
+//   "how does my journey work" / "what does <workflow> do"
+//        platform-api /me/flows: the workflow in plain steps from its own
+//        definition (the builder's stepSummary / nodeSummary, never a model):
+//        the trigger, each step, each Condition's ways, the waits, the End;
+//        plus on or paused, when it next runs, how many people are in it, and
+//        how many send days wait for approval.
+//   "where is my call list" / "who should I call today"
+//        LUMEN /api/v1/call-tasks?status=open: the count, the hottest names.
+//   "how many leads do I have left"
+//        LUMEN /api/v1/leadgen/credits and /api/v1/leads?status=new: the
+//        month's leads left and the Lead Inbox count.
+//   "what campaigns are scheduled"   LUMEN /api/v1/campaigns
+//   "what's waiting for my approval" LUMEN /api/v1/approvals?status=pending
+//        and each switched-on workflow's send days (/me/flows/:id/approvals)
+//   "what plan am I on" / "how much usage is left"
+//        the plan answer (/me/entitlements) and the usage meter (a percentage).
+//
+// Each answer carries the page's card from the help index (its path, a
+// button that opens it, Show me). A page the plan doesn't include is
+// answered with the plan that has it, and nothing is read.
+//
+// PURE: no React, no fetch, no import.meta. The page hands in the readers;
+// test/ask-argus-help-answer.test.mjs hands in fakes and records every path.
+
+import { nodeSummary, stepSummary, catalogIndex, endIdOf, nodeExits, WEEKDAYS, timeWords, type CatalogConnector, type FlowDefinition, type FlowNodeDef, type CatalogStep } from "./flowDefinition";
+import { normalizeCallTask, sortCallTasks, bandOfRow, whyNowWords, dueBucketMatch, type CallTask } from "./callList";
+import { leadsBucketLines, hasLeadsPackage, type LeadGenCredits } from "./leadgenBilling";
+import { usedWords, usageFullWords, type CreditBalance } from "./usagePlan";
+import { toCard, type HelpCard, type HelpEntry, type HelpIndex, type FeatureAnswerLike, editDistance } from "./helpAnswer";
+
+export type DataIntent = "flow" | "call_list" | "leads" | "campaigns" | "approvals" | "plan";
+
+// -- which question is about the business's own data ------------------------------------
+
+const WF = "(?:journeys?|workflows?|automations?|flows?|sequences?|drips?)";
+const INTENTS: ReadonlyArray<[DataIntent, RegExp]> = [
+  ["approvals", /\b(waiting|wait|pending|needs?|need)\b.{0,30}\b(approv\w*|my ok|my okay|sign.?off)|\bwhat('?s| is| are)? (waiting|pending) (for|on) me\b|\bapprovals? (waiting|pending)\b|\banything (for me )?to approve\b|\bwhat (do|should|must) i (need to )?approve\b|\bwhat needs me\b/i],
+  ["call_list", /\bmy call ?list\b|\bwho (should|do|must|can) i (call|phone|ring)\b|\bwho (i )?(should|need to) call\b|\bhow many calls\b|\bcalls? (for |to make )?(today|this week)\b|\bmy calls\b|\bwho to call\b|\bmy call tasks\b/i],
+  ["leads", /\bhow many (new )?(leads|inquiries)\b|\bleads? (do i have )?(left|remaining)\b|\b(lead|leads) (allowance|balance|left)\b|\bleads? (have i|did i) used?\b|\bmy lead inbox\b|\bnew leads (today|this week)\b/i],
+  ["campaigns", /\b(campaigns?|emails?|newsletters?) (are |is )?(scheduled|going out|queued|planned|lined up)\b|\bscheduled (campaigns?|emails?|sends?)\b|\bwhat('?s| is| am i) (going out|sending)\b|\b(next|upcoming) (campaigns?|emails?|sends?)\b|\bmy campaigns\b/i],
+  ["plan", /\b(what|which) plan\b|\bmy (plan|subscription)\b|\b(my|ai|agent) usage\b|\busage (left|meter|is)\b|\bam i (out of|running out of|near)\b|\bhow much (usage|ai)\b|\bhow much (have|did) i use\b/i],
+  ["flow", new RegExp(`\\bhow (does|do|is|are) my ${WF}\\b|\\bwhat (does|do) my ${WF}\\b|\\b(explain|describe|walk me through) my ${WF}\\b|\\bmy ${WF}\\b.{0,30}\\b(work|working|doing|running|on|off|set up)\\b|\\bis my ${WF} (on|running|working|live)\\b|\\bwhat ${WF} (do i have|are (on|running|switched on))\\b|\\bwhich ${WF} (are|is) (on|running)\\b`, "i")],
+];
+
+/**
+ * The data question in a text, or null. `flowNames`: the business's workflow
+ * names, so "what does New leads - weekly outreach do" is read as that workflow.
+ * A how-do-I question ("how do I add someone to the call list") is never a data
+ * question: it asks where, not how many.
+ */
+export function dataIntentOf(text: string, flowNames: string[] = []): { intent: DataIntent; flowName?: string } | null {
+  const t = String(text || "").trim();
+  if (!t) return null;
+  if (/^\s*(how (do|can|should) i|how to|where (do|can) i|can i|show me how|teach me)\b/i.test(t)) return null;
+  const named = flowNameIn(t, flowNames);
+  if (named && /\b(what|how|explain|describe|tell me|walk me)\b/i.test(t)) return { intent: "flow", flowName: named };
+  for (const [intent, re] of INTENTS) if (re.test(t)) return { intent };
+  return null;
+}
+
+/** The workflow named in a question: the longest name it contains (case and punctuation aside). */
+export function flowNameIn(text: string, names: string[]): string | null {
+  const norm = (s: string) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const t = ` ${norm(text)} `;
+  let best: string | null = null;
+  for (const n of names) {
+    const k = norm(n);
+    if (k.length < 4) continue;
+    if (t.includes(` ${k} `) && (!best || k.length > norm(best).length)) best = n;
+  }
+  return best;
+}
+
+/** The workflow a question means: named, else the closest name by words, else null. */
+export function pickFlow<T extends { name: string; status: string }>(flows: T[], question: string, named?: string | null): T | null {
+  if (named) return flows.find((f) => f.name === named) || null;
+  const q = String(question || "").toLowerCase();
+  let best: T | null = null, bestScore = 0;
+  for (const f of flows) {
+    const words = f.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+    const score = words.filter((w) => q.split(/[^a-z0-9]+/).some((x) => x === w || (x.length > 4 && editDistance(x, w, 1) <= 1))).length;
+    if (score > bestScore) { best = f; bestScore = score; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+
+// -- what an answer looks like -----------------------------------------------------
+
+export interface LocalAnswer {
+  text: string;
+  /** The page(s) this answer is about: path, open, Show me. */
+  pages?: HelpCard[];
+  /** Questions to ask next, as buttons. */
+  suggestions?: string[];
+  tone?: "warn" | "bad";
+  /** Said under the answer: where it came from, and that it used no AI usage. */
+  note?: string;
+}
+
+/** The note under every local answer: nothing was spent. */
+export const FREE_NOTE = "From your own data and the platform's help. No AI usage was used.";
+export const HELP_NOTE = "From the platform's help. No AI usage was used.";
+
+/** The readers the page hands in. Each one is a GET on our own APIs; none reaches a model. */
+export interface DataSources {
+  lumenGet: <T = unknown>(path: string) => Promise<T>;
+  flows: {
+    list: () => Promise<Array<{ flow_id: string; name: string; status: string; runs_active: number; runs_done: number; tags: string[] }>>;
+    get: (id: string) => Promise<{ flow_id: string; name: string; status: string; definition: FlowDefinition; published_definition: FlowDefinition | null; approval_required: boolean; runs_active: number; runs_done: number }>;
+    catalog: () => Promise<CatalogConnector[]>;
+    approvals: (id: string) => Promise<Array<{ status: string; send_day: string; held_runs: number }>>;
+    /** A flow's runs held at a step that waits for the owner (an agent's draft, Ask me first). */
+    held?: (id: string) => Promise<unknown[]>;
+  } | null;
+  /** The items waiting in Needs you outside the flows (the chat's and the agents' drafts), or null when unread. */
+  needsYou?: () => Promise<number | null>;
+  usage: { balance: () => Promise<CreditBalance> } | null;
+  /** /me/entitlements features (lib/entitlements featuresOf) and the plan answer. */
+  features: Record<string, FeatureAnswerLike> | null;
+  products?: Record<string, { owned?: boolean; tier?: string | null }> | null;
+  usagePlan?: { tier?: string | null; used_percent?: number | null; at_limit?: boolean | null } | null;
+  now?: number;
+}
+
+/** The feature each data question reads; a plan without it is answered with the plan that has it. */
+export const DATA_GATE: Readonly<Record<DataIntent, string | null>> = Object.freeze({
+  flow: null,
+  call_list: "spark_call_list",
+  leads: "spark_lead_inbox",
+  campaigns: "spark_campaigns",
+  approvals: null,
+  plan: null,
+});
+
+/** The help page each data answer links to. */
+export const DATA_PAGE: Readonly<Record<DataIntent, string>> = Object.freeze({
+  flow: "spark_journey_builder",
+  call_list: "spark_call_list",
+  leads: "spark_lead_inbox",
+  campaigns: "spark_campaigns",
+  approvals: "spark_approvals",
+  plan: "settings_plan_pricing",
+});
+
+const card = (index: HelpIndex, id: string, features: DataSources["features"]): HelpCard | null => {
+  const byId = new Map(index.entries.map((e) => [e.id, e] as [string, HelpEntry]));
+  const e = byId.get(id);
+  return e && e.path && e.route ? toCard(e, features, byId) : null;
+};
+
+const n = (v: number) => v.toLocaleString("en-US");
+const plural = (k: number, one: string, many = `${one}s`) => `${n(k)} ${k === 1 ? one : many}`;
+
+// -- the workflow, in words ------------------------------------------------------------
+
+/**
+ * The workflow's steps in reading order, one line each, with a Condition's
+ * ways indented under it. A step reached twice says where it went the first
+ * time ("goes to step 3"); every path ends at "End".
+ */
+export function describeDefinition(def: FlowDefinition, catalog: CatalogConnector[], names: Parameters<typeof stepSummary>[2] = {}): string[] {
+  const index = catalogIndex(catalog);
+  const lines: string[] = [];
+  const startStep = index.get(def.start?.step_key);
+  lines.push(`Starts: ${startStep ? `${startStep.display_name}. ${stepSummary(startStep, def.start.config || {}, names)}` : "Pick what starts it"}`);
+  const byId = new Map(def.nodes.map((nd) => [nd.id, nd] as [string, FlowNodeDef]));
+  const endId = endIdOf(def);
+  const numberOf = new Map<string, number>();
+  let counter = 0;
+  const label = (nd: FlowNodeDef, step: CatalogStep | undefined) => {
+    const what = nodeSummary(nd, def, index, names);
+    const title = step?.display_name || "A step";
+    return what && what !== title ? `${title}: ${what}` : title;
+  };
+  const walk = (id: string | null | undefined, depth: number, guard: number) => {
+    const pad = "   ".repeat(depth);
+    if (guard > 200) return;
+    if (!id || id === endId) { lines.push(`${pad}End`); return; }
+    const nd = byId.get(id);
+    if (!nd) { lines.push(`${pad}End`); return; }
+    if (numberOf.has(id)) { lines.push(`${pad}Goes to step ${numberOf.get(id)}`); return; }
+    const step = index.get(nd.step_key);
+    if (step?.kind === "end") { lines.push(`${pad}End${nodeSummary(nd, def, index, names) && !/leaves the flow|flow is done/i.test(nodeSummary(nd, def, index, names)) ? ` (${nodeSummary(nd, def, index, names)})` : ""}`); return; }
+    numberOf.set(id, ++counter);
+    lines.push(`${pad}${counter}. ${label(nd, step)}`);
+    const exits = nodeExits(nd, step);
+    if (exits.length === 1 && exits[0].label === "next") { walk(exits[0].to, depth, guard + 1); return; }
+    for (const x of exits) {
+      lines.push(`${pad}   ${exitLabel(x.label)}:`);
+      walk(x.to, depth + 2, guard + 1);
+    }
+  };
+  walk(def.entry ?? def.nodes[0]?.id ?? null, 0, 0);
+  return lines;
+}
+
+function exitLabel(l: string): string {
+  const k = String(l || "").toLowerCase();
+  if (k === "yes" || k === "true") return "If yes";
+  if (k === "no" || k === "false") return "If no";
+  return `If ${l.replace(/_/g, " ")}`;
+}
+
+/** When a scheduled workflow runs next: "Tuesday, October 27 at 9:00 AM". null: it is not on a schedule. */
+export function nextRunWords(def: FlowDefinition, now: number = Date.now()): string | null {
+  const k = String(def.start?.step_key || "");
+  const c = def.start?.config || {};
+  if (k.endsWith("start_schedule")) {
+    const day = Number(c.weekday);
+    const [hh, mm] = String(c.time || "09:00").split(":").map((x) => Number(x) || 0);
+    if (!Number.isFinite(day) || day < 0 || day > 6) return null;
+    const d = new Date(now);
+    const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0);
+    let add = (day - next.getDay() + 7) % 7;
+    if (add === 0 && next.getTime() <= now) add = 7;
+    next.setDate(next.getDate() + add);
+    const month = next.toLocaleString("en-US", { month: "long" });
+    return `${WEEKDAYS[day]}, ${month} ${next.getDate()} at ${timeWords(c.time || "09:00")}`;
+  }
+  if (/start_daily|every_day/.test(k)) return `every day at ${timeWords(c.time || "09:00")}`;
+  return null;
+}
+
+async function flowAnswer(q: string, flowName: string | undefined, src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.flow, src.features);
+  const pages = page ? [page] : [];
+  if (!src.flows) return { text: "I can't read your workflows just now.", pages, tone: "warn" };
+  const flows = await src.flows.list();
+  if (!flows.length) {
+    return { text: "You don't have any workflows yet. Open Journeys and press New workflow, or Start from a template.", pages, note: FREE_NOTE };
+  }
+  const active = flows.filter((f) => f.status === "active");
+  const chosen = pickFlow(flows, q, flowName) || (flows.length === 1 ? flows[0] : active.length === 1 ? active[0] : null);
+  if (!chosen) {
+    // The ones people are moving through first: that is the workflow a "my journey" usually means.
+    const byPeople = (x: { runs_active: number }, y: { runs_active: number }) => (y.runs_active || 0) - (x.runs_active || 0);
+    const list = [...[...active].sort(byPeople), ...flows.filter((f) => f.status !== "active").sort(byPeople)].slice(0, 8);
+    const lines = list.map((f) => `- ${f.name}: ${f.status === "active" ? "on" : "paused"}, ${plural(f.runs_active, "person", "people")} in it`);
+    return {
+      text: `You have ${plural(flows.length, "workflow")} (${n(active.length)} switched on). Which one?\n${lines.join("\n")}${flows.length > list.length ? `\n...and ${n(flows.length - list.length)} more under Workflows.` : ""}`,
+      pages, suggestions: list.slice(0, 4).map((f) => `How does ${f.name} work?`), note: FREE_NOTE,
+    };
+  }
+  const [detail, catalog] = await Promise.all([src.flows.get(chosen.flow_id), src.flows.catalog()]);
+  const def = detail.status === "active" && detail.published_definition ? detail.published_definition : detail.definition;
+  const campaigns = await src.lumenGet<{ data?: Array<{ id: number | string; name: string }> }>("/api/v1/campaigns").then((r) => r?.data || []).catch(() => [] as Array<{ id: number | string; name: string }>);
+  const campaignName = (id: unknown) => campaigns.find((c) => String(c.id) === String(id))?.name || null;
+  const steps = describeDefinition(def, catalog, { campaign: campaignName, flow: (id) => flows.find((f) => f.flow_id === String(id))?.name || null });
+  const facts: string[] = [];
+  facts.push(detail.status === "active" ? "It is switched on." : "It is paused, so nobody moves through it until you Switch on.");
+  const next = nextRunWords(def, src.now);
+  if (next && detail.status === "active") facts.push(`It next runs ${next} (your business's time zone).`);
+  // The counts come from the list (GET /me/flows): a single flow's read does not carry them.
+  facts.push(`${plural(chosen.runs_active, "person is", "people are")} in it now; ${plural(chosen.runs_done, "person has", "people have")} finished it.`);
+  if (detail.approval_required) {
+    const appr = await src.flows.approvals(chosen.flow_id).catch(() => null);
+    const waiting = (appr || []).filter((a) => a.status === "pending");
+    facts.push(appr === null ? "It asks you before each day's emails go out." : waiting.length
+      ? `It asks you first: ${plural(waiting.length, "send day waits", "send days wait")} for your approval (${plural(waiting.reduce((s, a) => s + (Number(a.held_runs) || 0), 0), "person", "people")}).`
+      : "It asks you before each day's emails go out; nothing is waiting now.");
+  }
+  return {
+    text: `${chosen.name}\n\n${steps.join("\n")}\n\n${facts.join(" ")}`,
+    // One card: the workflow itself, opened in the builder from Workflows; its tour is the builder's.
+    pages: [{
+      id: `flow:${chosen.flow_id}`, name: `Open ${chosen.name}`, answer: "",
+      path: `${card(index, "argus_workflows", src.features)?.path || "Agents & Automations > Workflows > Workflows"} > ${chosen.name}`,
+      route: `/app/services/argus_workflows?flow=${encodeURIComponent(chosen.flow_id)}`, stepId: page?.stepId || null, needs: null,
+    }],
+    note: FREE_NOTE,
+  };
+}
+
+// -- the Call list ------------------------------------------------------------------------
+
+async function callListAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.call_list, src.features);
+  const body = await src.lumenGet<{ data?: Array<Record<string, unknown>> }>("/api/v1/call-tasks?status=open");
+  const rows: CallTask[] = sortCallTasks((body?.data || []).map(normalizeCallTask));
+  const now = src.now ?? Date.now();
+  if (!rows.length) return { text: "Your Call list is empty: nobody to call right now. Calls land there when a workflow's Create a call task step runs, or when you press Add to call list on a lead or a contact.", pages: page ? [page] : [], note: FREE_NOTE };
+  const today = rows.filter((r) => dueBucketMatch("today", r.due_at, now)).length;
+  const overdue = rows.filter((r) => dueBucketMatch("overdue", r.due_at, now)).length;
+  const top = rows.slice(0, 3).map((r) => {
+    const why = whyNowWords(r.why_now, now);
+    return `- ${r.name || r.business || "Someone"}${r.business && r.name ? ` (${r.business})` : ""}: ${bandOfRow(r).label.toLowerCase()}${why ? `, ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ""}`;
+  });
+  const due = [today ? `${n(today)} due today` : null, overdue ? `${n(overdue)} overdue` : null].filter(Boolean).join(", ");
+  return {
+    text: `Your Call list has ${plural(rows.length, "call")}${due ? ` (${due})` : ""}. Hottest first:\n${top.join("\n")}`,
+    pages: page ? [page] : [], note: FREE_NOTE,
+  };
+}
+
+// -- leads ----------------------------------------------------------------------------------
+
+const totalOf = (b: unknown): number | null => {
+  const o = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
+  const meta = (o.meta && typeof o.meta === "object" ? o.meta : {}) as Record<string, unknown>;
+  const pag = (o.pagination && typeof o.pagination === "object" ? o.pagination : {}) as Record<string, unknown>;
+  for (const v of [o.total, meta.total, pag.total]) if (typeof v === "number" && Number.isFinite(v)) return v;
+  return Array.isArray(o.data) ? o.data.length : null;
+};
+
+async function leadsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.leads, src.features);
+  const run = card(index, "spark_leadgen_new", src.features);
+  const [inbox, credits] = await Promise.all([
+    src.lumenGet<unknown>("/api/v1/leads?status=new&limit=1").then(totalOf).catch(() => null),
+    src.lumenGet<{ data?: LeadGenCredits }>("/api/v1/leadgen/credits").then((r) => r?.data || null).catch(() => null),
+  ]);
+  const lines: string[] = [];
+  lines.push(inbox === null ? "I couldn't count your Lead Inbox just now." : `Your Lead Inbox has ${plural(inbox, "new lead")} waiting.`);
+  if (credits && (hasLeadsPackage(credits) || (Number(credits.one_time_remaining) || 0) > 0)) {
+    lines.push(`Lead searches: ${plural(Math.max(0, Number(credits.remaining) || 0), "lead")} left this month.`);
+    for (const l of leadsBucketLines(credits)) lines.push(`- ${l}`);
+  } else if (credits) {
+    lines.push("Lead searches aren't part of your plan, so there's no monthly allowance. Your own leads (forms, chats, texts, calls) still land in the Lead Inbox.");
+  }
+  return { text: lines.join("\n"), pages: [page, run].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+}
+
+// -- campaigns ------------------------------------------------------------------------------
+
+async function campaignsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.campaigns, src.features);
+  const body = await src.lumenGet<{ data?: Array<{ id: number | string; name: string; status: string; scheduled_at?: string | null; type?: string }> }>("/api/v1/campaigns");
+  const rows = body?.data || [];
+  const sched = rows.filter((c) => String(c.status).toLowerCase() === "scheduled")
+    .sort((a, b) => Date.parse(a.scheduled_at || "") - Date.parse(b.scheduled_at || ""));
+  const drafts = rows.filter((c) => String(c.status).toLowerCase() === "draft").length;
+  const when = (iso?: string | null) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    if (!Number.isFinite(t)) return "time not set";
+    const d = new Date(t);
+    return `${d.toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric" })} at ${d.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  };
+  const text = sched.length
+    ? `${plural(sched.length, "campaign is", "campaigns are")} scheduled:\n${sched.slice(0, 5).map((c) => `- ${c.name}${c.type === "sms" ? " (text)" : ""}: ${when(c.scheduled_at)}`).join("\n")}${drafts ? `\nYou also have ${plural(drafts, "draft")}.` : ""}`
+    : `No campaigns are scheduled.${drafts ? ` You have ${plural(drafts, "draft")} ready to finish.` : ""} Workflows send their own emails on their schedule; ask "how does my workflow work" to see one.`;
+  return { text, pages: page ? [page] : [], note: FREE_NOTE };
+}
+
+// -- approvals ------------------------------------------------------------------------------
+
+async function approvalsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const page = card(index, DATA_PAGE.approvals, src.features);
+  const needs = card(index, "argus_workflows#needs-you", src.features);
+  const lines: string[] = [];
+  const sparkOpen = src.features?.spark_approvals?.allowed !== false;
+  const queue = sparkOpen
+    ? await src.lumenGet<{ items?: unknown[]; total?: number }>("/api/v1/approvals?status=pending").then((r) => (typeof r?.total === "number" ? r.total : (r?.items || []).length)).catch(() => null)
+    : null;
+  let flowWaiting: Array<{ name: string; days: number; people: number }> | null = null;
+  let held = 0;
+  if (src.flows) {
+    const flows = await src.flows.list().catch(() => null);
+    if (flows) {
+      const active = flows.filter((f) => f.status === "active");
+      const reads = await Promise.allSettled(active.map((f) => src.flows!.approvals(f.flow_id).then((a) => ({ f, a }))));
+      if (src.flows.held) {
+        const h = await Promise.allSettled(active.map((f) => src.flows!.held!(f.flow_id)));
+        for (const r of h) if (r.status === "fulfilled") held += r.value.length;
+      }
+      flowWaiting = [];
+      for (const r of reads) {
+        if (r.status !== "fulfilled") continue;
+        const pend = r.value.a.filter((x) => x.status === "pending");
+        if (pend.length) flowWaiting.push({ name: r.value.f.name, days: pend.length, people: pend.reduce((s, x) => s + (Number(x.held_runs) || 0), 0) });
+      }
+    }
+  }
+  if (queue !== null) lines.push(queue ? `${plural(queue, "item waits", "items wait")} in Approvals.` : "Nothing waits in Approvals.");
+  if (flowWaiting) {
+    if (flowWaiting.length) {
+      lines.push(`Workflows waiting for your OK:`);
+      for (const w of flowWaiting.slice(0, 6)) lines.push(`- ${w.name}: ${plural(w.days, "send day")}, ${plural(w.people, "person", "people")}`);
+    } else lines.push("No workflow is holding a send day for you.");
+  }
+  const other = src.needsYou ? await src.needsYou().catch(() => null) : null;
+  if (!lines.length) lines.push("I couldn't read what's waiting just now.");
+  const inNeeds = held + (other || 0);
+  lines.push(other === null && !held ? "Agent drafts wait in Needs you under Workflows." : inNeeds
+    ? `${plural(inNeeds, "draft or held send", "drafts and held sends")} from your workflows, this chat and the marketing agent wait for you in Needs you under Workflows (the website and office agents' drafts are counted there too).`
+    : "Nothing from your workflows, this chat or the marketing agent waits in Needs you (the website and office agents' drafts are counted there).");
+  return { text: lines.join("\n"), pages: [page, needs].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+}
+
+// -- the plan and the usage meter -------------------------------------------------------------
+
+const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Data Management (STELLA)", argus: "Agents & Automations (ARGUS)" };
+const TIER_WORDS: Record<string, string> = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
+
+async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+  const plan = card(index, "settings_plan_pricing", src.features);
+  const usage = card(index, "settings_usage_plan", src.features);
+  const lines: string[] = [];
+  const owned = Object.entries(src.products || {}).filter(([k, v]) => v?.owned && PRODUCT_WORDS[k]);
+  if (owned.length) {
+    lines.push("Your plan:");
+    for (const [k, v] of owned) lines.push(`- ${PRODUCT_WORDS[k]}${v.tier ? `: ${TIER_WORDS[String(v.tier).toLowerCase()] || v.tier}` : ""}`);
+  } else lines.push("I couldn't read your plan just now.");
+  const bal = src.usage ? await src.usage.balance().catch(() => null) : null;
+  const used = usedWords(bal, src.usagePlan || null);
+  lines.push(`AI and agent usage: ${used}.`.replace(/\.\.$/, "."));
+  const full = usageFullWords(bal, src.usagePlan || null);
+  if (full) lines.push(full);
+  return { text: lines.join("\n"), pages: [plan, usage].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+}
+
+// -- the one door ------------------------------------------------------------------------------
+
+/**
+ * Answer a data question from the business's own data. A page the plan
+ * doesn't include is answered with the plan that has it, and nothing is read.
+ * A read that fails says so plainly (warn); it never falls through to a model.
+ */
+export async function answerData(intent: DataIntent, question: string, src: DataSources, index: HelpIndex, flowName?: string): Promise<LocalAnswer> {
+  const gate = DATA_GATE[intent];
+  const g = gate ? src.features?.[gate] : null;
+  if (g && g.allowed === false) {
+    const c = card(index, DATA_PAGE[intent], src.features);
+    return { text: `Your plan doesn't include ${c?.name || "that page"} yet. It comes with ${g.needs || c?.needs || "a bigger plan"}; change it under Plan & Pricing.`, pages: [c, card(index, "settings_plan_pricing", null)].filter(Boolean) as HelpCard[], note: FREE_NOTE };
+  }
+  try {
+    switch (intent) {
+      case "flow": return await flowAnswer(question, flowName, src, index);
+      case "call_list": return await callListAnswer(src, index);
+      case "leads": return await leadsAnswer(src, index);
+      case "campaigns": return await campaignsAnswer(src, index);
+      case "approvals": return await approvalsAnswer(src, index);
+      case "plan": return await planAnswer(src, index);
+    }
+  } catch {
+    const c = card(index, DATA_PAGE[intent], src.features);
+    return { text: `I couldn't read that from your account just now. ${c ? `It's on ${c.name}: ${c.path}.` : ""}`.trim(), pages: c ? [c] : [], tone: "warn", note: FREE_NOTE };
+  }
+  return { text: "", note: FREE_NOTE };
+}

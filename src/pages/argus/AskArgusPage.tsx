@@ -41,14 +41,21 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useArgusChatsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
-import { AGENT_FEATURE_KEY } from "../../lib/team";
+import { AGENT_FEATURE_KEY, WAITING_PATHS, isWaitingItem } from "../../lib/team";
 import { useCredits } from "../../hooks/useCredits";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { TicketForm } from "../../components/argus/TicketForm";
 import { DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
 import { matchIntent } from "../../components/argus/argusIntents";
-import { searchJourneySteps } from "../../journeys";
+import { searchJourneySteps, ALL_JOURNEYS } from "../../journeys";
+// 21 Oct 2026 (Brandon: "I don't want it to call Claude or ChatGPT because that costs us money"):
+// "how do I / where is" from our own help index, the business's own setup from its own data.
+import HELP_INDEX_JSON from "../../help/helpIndex.json";
+import type { HelpIndex } from "../../lib/helpAnswer";
+import { answerData, type DataSources } from "../../lib/askArgusData";
+import { useFlowsApi } from "../../hooks/useFlows";
+import { CHAT_WF } from "../../lib/chatWorkflows";
 import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
@@ -61,7 +68,12 @@ import {
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
+const HELP_INDEX = HELP_INDEX_JSON as unknown as HelpIndex;
 const LOCAL: LocalDeps = { matchIntent, searchSteps: searchJourneySteps };
+
+/** The walkthroughs offered when no page matched: each product's tour from its first page, and every tutorial. */
+const WALKTHROUGHS = ALL_JOURNEYS.filter((j) => j.steps.length > 0 && ["spark", "argus", "oliver", "arion", "stella"].includes(j.product))
+  .map((j) => ({ stepId: j.steps[0].id, label: `${j.productLabel} tour` }));
 
 /** This browser's storage, or none (a private window may refuse it). */
 function browserStorage(): StorageLike | null {
@@ -166,8 +178,9 @@ function ProjectEditor({ project, onSave, onDelete, onUnpin, onClose }: {
   );
 }
 
-function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
+function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk }: {
   m: ChatMessage;
+  onAsk?: (text: string) => void;
   project: Project | null;
   onConfirm: (m: ChatMessage) => void;
   onDecline: (m: ChatMessage) => void;
@@ -255,9 +268,43 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket }: {
             ))}
           </div>
         )}
+        {m.pages && m.pages.length > 0 && (
+          <div className="mt-2 space-y-1.5" data-help-pages>
+            {m.pages.map((pg) => (
+              <div key={`${pg.id}-${pg.route}`} className="rounded-md border border-slate-200 bg-slate-50 p-2 text-xs" data-help-page={pg.id}>
+                {pg.path && !m.text.includes(pg.path) && <div className="text-[11px] text-slate-600" data-help-path>{pg.path}</div>}
+                {pg.needs && <div className={`mt-0.5 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <Link to={pg.route} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {pg.name.startsWith("Open ") ? pg.name : `Open ${pg.name}`}</Link>
+                  {pg.stepId && (
+                    <button type="button" onClick={() => launchJourneyStep(pg.stepId!, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700" data-help-show-me><Play className="h-3 w-3" /> Show me</button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {m.suggestions && m.suggestions.length > 0 && onAsk && (
+          <div className="mt-2 flex flex-wrap gap-1.5" data-help-suggestions>
+            {m.suggestions.map((q) => (
+              <button key={q} type="button" onClick={() => onAsk(q)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{q}</button>
+            ))}
+          </div>
+        )}
+        {m.walkthroughs && (
+          <div className="mt-2 border-t border-slate-100 pt-1.5 text-[11px]" data-help-walkthroughs>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Walkthroughs</div>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {WALKTHROUGHS.map((w) => (
+                <button key={w.stepId} type="button" onClick={() => launchJourneyStep(w.stepId, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700"><Play className="h-3 w-3" />{w.label}</button>
+              ))}
+              <Link to="/app/settings/tutorials" className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">All tutorials</Link>
+            </div>
+          </div>
+        )}
         {m.cta && <div className="mt-2"><Link to={m.cta.to} className="inline-flex items-center gap-1 text-xs font-semibold underline"><ExternalLink className="h-3 w-3" />{m.cta.label}</Link></div>}
         {m.tourId && <div className="mt-2"><button type="button" onClick={() => onTour(m.tourId!)} className="inline-flex items-center gap-1 text-xs font-semibold underline"><Play className="h-3 w-3" />Start the tour</button></div>}
-        {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline">Open the ticket form</button></div>}
+        {m.ticket && <div className="mt-2"><button type="button" onClick={onTicket} className="text-xs font-semibold underline" data-help-ask-team>{m.walkthroughs ? "Ask the team" : "Open the ticket form"}</button></div>}
         {m.note && <p className="mt-1.5 text-[11px] text-slate-500" data-chat-note>{m.note}</p>}
         {m.by && (
           <div className="mt-1.5 text-[10px] text-slate-500">{m.by}</div>
@@ -275,6 +322,8 @@ export function AskArgusPage() {
   const argusOff = argusIsOff(payload?.agents?.argus || featuresOf(payload)?.[AGENT_FEATURE_KEY.argus] || null);
   const navigate = useNavigate();
   const spark = useSparkApi();
+  const flowsApi = useFlowsApi();
+  const usageApi = useCredits();
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   const chatStore = useArgusChatsApi(businessId);
@@ -292,6 +341,16 @@ export function AskArgusPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
+  // The business's workflow names, so "what does <workflow> do" is read as that workflow (one read per visit).
+  const [flowNames, setFlowNames] = useState<string[]>([]);
+  useEffect(() => {
+    if (!flowsApi.ready) return;
+    let gone = false;
+    flowsApi.list().then((rows) => { if (!gone) setFlowNames(rows.map((r) => r.name)); }).catch(() => { /* a name the chat doesn't know is asked as "which one?" */ });
+    return () => { gone = true; };
+  }, [flowsApi]);
+  const features = useMemo(() => featuresOf(payload), [payload]);
+  const localDeps = useMemo<LocalDeps>(() => ({ ...LOCAL, help: { index: HELP_INDEX, features, flowNames } }), [features, flowNames]);
   const [tour, setTour] = useState<TourDef | null>(null);
   const [editing, setEditing] = useState<Project | "new" | null>(null);
   const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
@@ -411,7 +470,7 @@ export function AskArgusPage() {
     const userMsg: ChatMessage = { id: newId("m"), at: nowIso(), from: "you", text };
     setState((s) => addMessage(s, chatId, userMsg));
     const pending = [...(current?.messages || [])].reverse().find((x) => x.action?.state === "asking") || null;
-    const route = routeLocally(text, !!pending, LOCAL);
+    const route = routeLocally(text, !!pending, localDeps);
     const proj = current?.project_id ? state.projects.find((p) => p.id === current.project_id) || null : null;
     const lastQuestion = [...(current?.messages || [])].reverse().find((x) => x.from === "you")?.text || null;
     if (route.kind === "confirm" && pending) { await confirm(chatId, pending, lastQuestion, proj?.id || null); return; }
@@ -422,6 +481,33 @@ export function AskArgusPage() {
       return;
     }
     if (route.kind === "answer") { say(chatId, route.message); return; }
+    if (route.kind === "data") {
+      // The business's own setup, from its own data: GETs on our APIs, never Research, never a model.
+      setBusy(true);
+      try {
+        const sources: DataSources = {
+          lumenGet: (path) => spark.get(path),
+          flows: flowsApi.ready ? { list: flowsApi.list, get: flowsApi.get, catalog: flowsApi.catalog, approvals: flowsApi.approvals, held: (id) => flowsApi.runs(id, { status: "held" }) } : null,
+          // Needs you outside the flows: the chat's items and the SPARK agent's drafts (both on LUMEN).
+          needsYou: async () => {
+            const [chatItems, agentItems] = await Promise.all([
+              spark.get<{ data?: unknown[] }>(CHAT_WF.needsYou).then((r) => (r?.data || []).length).catch(() => 0),
+              spark.get<{ data?: { rows?: Parameters<typeof isWaitingItem>[0][] } }>(WAITING_PATHS.spark).then((r) => (r?.data?.rows || []).filter(isWaitingItem).length).catch(() => 0),
+            ]);
+            return chatItems + agentItems;
+          },
+          usage: usageApi.ready ? { balance: usageApi.balance } : null,
+          features,
+          products: (payload?.products as DataSources["products"]) || null,
+          usagePlan: payload?.usage_plan || null,
+        };
+        const a = await answerData(route.intent, text, sources, HELP_INDEX, route.flowName);
+        say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     setBusy(true);
     try {
       const answer = normalizeAnswer(await spark.post<unknown>(RESEARCH_PATH, researchBody(text, current, proj)));
@@ -599,6 +685,7 @@ export function AskArgusPage() {
                 onPin={pin}
                 onTour={(id) => { const t = ALL_TOURS.find((x) => x.id === id); if (t) setTour(t); }}
                 onTicket={() => setTicketOpen(true)}
+                onAsk={(q) => void send(q)}
               />
             ))}
             {busy && <p className="text-xs text-slate-500" role="status">ARGUS is working on it...</p>}

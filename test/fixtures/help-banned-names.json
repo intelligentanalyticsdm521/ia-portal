@@ -1,0 +1,5 @@
+{
+  "$comment": "Business names that may never appear in the shipped help index (test/ask-argus-help-safety.test.mjs). dev: core.tenants names on the dev database (read 21 Oct 2026, scratch read-only query); clients: the businesses on the platform, beside test/client-names.mjs. Refresh dev when fixtures are added.",
+  "dev": ["Bluebird Dental", "Clean Walk Co", "Harbor Point Coffee", "Intelligent Analytics", "Isolation Test B", "Multi Cart Walk Co", "Redbird Insurance", "Release B Walk Co", "Scenario A Co", "Scenario B Co", "Summit Lawn & Landscape", "The Software Company"],
+  "clients": ["Rolling In It", "RII", "Briarwood", "Midwest Ag", "MWAG", "MS Moments"]
+}

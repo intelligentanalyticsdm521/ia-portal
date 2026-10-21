@@ -420,4 +420,35 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Steps that run on their own when something happens in your books: an expense is booked, a month is closed, a report is due. It is the same builder as every other workflow, so a job finished in OLIVER can add an expense line here.",
   },
+  // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
+  stella_ledger_receipts: {
+    title: "Receipts — the paper trail for every expense",
+    body:
+      "Snap or upload the receipt first, type the vendor, date, amount and tax, then Book it against the bank line. The file stays attached to the expense, which is what you want when your accountant asks.",
+  },
+  stella_ledger_accounting: {
+    title: "Accounting — journal entries and reconciling",
+    body:
+      "Manual journal entries for the things a bank line can't explain, and bank reconciliation: import a statement and match it to your books. Every change records who made it.",
+  },
+  stella_bills: {
+    title: "Bills — what you owe your suppliers",
+    body:
+      "Record a bill when it arrives, pay it when it's due, and see what is overdue at a glance. Paying a bill books the money out, so your books and your bank agree.",
+  },
+  stella_assets: {
+    title: "Assets — the truck, the mower, the laptop",
+    body:
+      "Vehicles, machines and tools the business owns. Adding one asks how it was paid for, and each month gets its share of the cost, so a big purchase doesn't make one month look terrible.",
+  },
+  stella_budgets: {
+    title: "Budgets — the plan beside what happened",
+    body:
+      "Set what you plan to earn and spend for a period, and see it beside what your books say actually happened. The gap is where the conversation with your accountant starts.",
+  },
+  stella_settings_sales_tax: {
+    title: "Sales tax — your rate and what is taxable",
+    body:
+      "The sales-tax rate you charge and which of your services are taxable. You keep the rate current; the reports total what you collected for your filing.",
+  },
 };

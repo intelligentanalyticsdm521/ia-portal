@@ -38,6 +38,11 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
+      {
+        title: "A person's window: calls and lifecycle status",
+        body:
+          "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
+      },
     ],
     doIt: [
       {
@@ -149,6 +154,13 @@ export const SPARK_PAGES: PageContentMap = {
         body: "The share who actually opened it. For most small businesses 20–30% is healthy; under 15% usually means the subject line didn't earn the click, or you're landing in spam. Watch the trend across campaigns — one bad subject is noise, three in a row is a pattern.",
         targetSelector: '[data-tour="campaign-open-rate"]',
         placement: "left",
+      },
+      {
+        title: "A/B test the subject line",
+        body:
+          "In the composer, switch on A/B test the subject line, type Subject B, and pick the winner by opens or clicks. Send it half and half, or to a test group with the winner going to the rest. The list shows an A/B badge; its Results shows both subjects and the winner.",
+        targetSelector: '[data-tour="campaign-ab-badge"], [data-tour="new-campaign"]',
+        placement: "bottom",
       },
     ],
     doIt: [
@@ -263,16 +275,46 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_journey_builder: {
     body:
-      "Steps that run for each person on their own, branching on what they do: opened but didn't click, clicked but didn't book. Start from a template (welcome new contacts, nudge quiet contacts, win back past customers, birthday greeting) or with a two-step journey; elaborate journeys built on day one rarely survive contact with reality. " +
-      "In the builder the steps on the left are grouped by what they do: Triggers can start a journey a few days before or after a job, booking or invoice date, Conditions can ask about a field, your business hours, a plan or a review's stars, Messages can send a text or notify you, People and records can add a note, a list, a deal or a service request, Agents can ask SPARK, OLIVER or ARION to draft a campaign, a reply or posts, and Timing and control can wait for a date on the record or start another workflow.",
+      "Your workflows: steps that run for each person on their own, branching on what they do: opened but didn't click, clicked but didn't book. Start from a template (welcome new contacts, nudge quiet contacts, win back past customers, birthday greeting) or with a two-step workflow; big workflows built on day one rarely survive contact with real customers. " +
+      "In the builder the steps on the left are grouped by what they do: Triggers can start a workflow a few days before or after a job, booking or invoice date, Conditions can ask about a field, your business hours, a plan or a review's stars, Messages can send a text or notify you, People and records can add a note, a list, a deal or a service request, Agents can ask SPARK, OLIVER or ARION to draft a campaign, a reply or posts, and Timing and control can wait for a date on the record or start another workflow.",
+    onPage: [
+      {
+        title: "New workflow, or Start from a template",
+        body:
+          "New workflow opens the builder on a Trigger card and an End card. Start from a template gives you a working one, paused, to change before you switch it on.",
+        targetSelector: "[data-flows-new], [data-flows-templates]",
+        placement: "bottom",
+      },
+      {
+        title: "Trigger: what starts it",
+        body:
+          "Click the Trigger card and pick a trigger under Triggers on the left: On a schedule (a day and time, who enters, how many people each run), something that happens (a tag is added, a form comes in, a booking is confirmed), or people you add yourself.",
+      },
+      {
+        title: "Condition: If yes, If no",
+        body:
+          "A Condition asks a question and sends people one way or the other. After an email, read The last email sent: Opened or clicked, and set Decide after 2 days so people have time to open it. A blank way goes to the End.",
+      },
+      {
+        title: "Wait, and the one End",
+        body:
+          "Wait holds each person for days, hours or minutes, or until a weekday and time. Every path finishes at the one End card; exit tags such as replied or booked take a person straight out.",
+      },
+      {
+        title: "Ask me first, Check and Switch on",
+        body:
+          "In the workflow's settings, Ask me before each day's emails go out holds each day's sends until you approve them under Approvals. Check lists anything missing; Switch on saves, checks and starts; History shows each person step by step.",
+      },
+    ],
   },
   spark_ab_tests: {
     body:
       "Send two subject lines to slices of your list and let the winner go to the rest. Test one thing at a time or you learn nothing from the result.",
   },
   spark_approvals: {
+    title: "Approvals — what waits for your OK",
     body:
-      "A review step before anything goes out. Worth switching on the moment more than one person can send — one wrong send to your whole list is a bad afternoon.",
+      "Anything that waits for a person before it goes out lands here: a workflow's day of emails when that workflow is set to ask you first, and campaigns or posts that need a second look. Open one to see exactly what would go out, then Approve or Decline.",
   },
   spark_anomaly_alerts: {
     body:
@@ -289,12 +331,56 @@ export const SPARK_PAGES: PageContentMap = {
 
   // ── Sales ───────────────────────────────────────────────────────────────
   spark_lead_inbox: {
+    title: "Lead Inbox — every new lead, before it becomes a contact",
     body:
-      "New enquiries in one queue, before they become contacts or deals. Work it daily — speed of first reply is the strongest predictor of whether you win the job.",
+      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
+    onPage: [
+      {
+        title: "Act on a row, or on many",
+        body:
+          "Open a row for the lead's own window: notes, tags, the chat, and Add to call list. Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them at once.",
+        targetSelector: "[data-lead-bulk-bar], .spark-page",
+        placement: "bottom",
+      },
+      {
+        title: "New B2B Lead Run finds new businesses",
+        body:
+          "Pick the kinds of business, the cities and how far out, and the run finds businesses with the people and emails at each one. Leads come out of your monthly allowance; a run that asks for more than you have left is stopped before it starts, and nothing is ever charged automatically.",
+        targetSelector: "a[href='/app/spark/leadgen/b2b_new']",
+        placement: "bottom",
+      },
+      {
+        title: "Saved Searches run again with one click",
+        body:
+          "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it. Each run has its own page showing how many businesses it found, checked and delivered.",
+      },
+    ],
   },
   spark_call_list: {
+    title: "Call list — who to call, hottest first",
     body:
-      "The people your journeys asked you to call, hottest first. Each row has five buttons for how the call went, and each one tags the contact so the journey knows what happened.",
+      "The people to call today: calls your workflows asked for and people you added by hand, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and five buttons for how the call went.",
+    onPage: [
+      {
+        title: "The five outcome buttons",
+        body:
+          "Called and Not interested finish the call. Left a message keeps it on your list. Call later tries again in two days. Booked finishes it and moves their lifecycle status forward. Every button adds a tag of the same name, so the workflow that asked for the call knows what happened.",
+        targetSelector: "[data-call-outcome], [data-call-list]",
+        placement: "left",
+      },
+      {
+        title: "Filters and Sort by",
+        body:
+          "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. The filters stay in the page address, so a bookmark opens the same view.",
+        targetSelector: "[data-call-filters]",
+        placement: "bottom",
+      },
+      {
+        title: "Click a person to open their window",
+        body:
+          "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
+      },
+    ],
   },
   spark_lead_sources: {
     body:
@@ -502,7 +588,22 @@ export const SPARK_PAGES: PageContentMap = {
   spark_customer_lifecycle: {
     title: "Customer lifecycle — Lead, Prospect, Customer",
     body:
-      "Pick the stages your contacts move through: Basic (Lead, Prospect, Customer, Past customer, Re-engaged customer), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every stage). Under each stage you see what puts someone there by itself, and you can switch any of those rules off. Saving applies from now on; nobody already on a stage is moved.",
+      "Pick the lifecycle statuses your people move through: Basic (Lead, Prospect, Customer, Past customer, Re-engaged customer), Moderate (adds Qualified prospect and Proposal sent) or Advanced (every one). Under each lifecycle status you see what puts someone there by itself, and you can switch any of those rules off. Saving applies from now on; nobody already placed is moved.",
+    onPage: [
+      {
+        title: "Basic, Moderate or Advanced",
+        body: "Start with Basic. Add more only when you actually treat those people differently.",
+        targetSelector: "[data-lifecycle-presets]",
+        placement: "bottom",
+      },
+      {
+        title: "The rules that move people for you",
+        body:
+          "A booking makes someone a Customer, a reply makes them a Prospect, and so on. Switch off any rule you'd rather do by hand; to change one person, open them and use Modify lifecycle.",
+        targetSelector: "[data-lifecycle-rules]",
+        placement: "top",
+      },
+    ],
   },
   spark_quiet_hours: {
     title: "Quiet Hours — don't text people at 3am",
@@ -543,5 +644,16 @@ export const SPARK_PAGES: PageContentMap = {
     title: "Configuration Backup — a copy of how you've set things up",
     body:
       "Exports your SPARK configuration — dashboards, reports, custom fields, rules and templates — as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganisation, so 'undo' is a real option.",
+  },
+  // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
+  spark_webhooks: {
+    title: "Webhooks — tell another system when something happens",
+    body:
+      "When a contact is added, a lead comes in or a call is booked, a webhook sends the details to another system you use. Every message is signed, retried if the other side is down, and logged with Retry under Deliveries.",
+  },
+  spark_ai_writer: {
+    title: "AI Writer — a first draft in your voice",
+    body:
+      "Write an email, five subject lines, or a better version of copy you already have. It writes in your business's voice from Your business, and it never puts a price in the copy. Read it, change what isn't you, then use it in a campaign.",
   },
 };

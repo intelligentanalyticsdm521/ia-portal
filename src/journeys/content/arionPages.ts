@@ -298,4 +298,29 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "Steps that run on their own when something happens on your website: a form is sent, a review comes in, a page is published. It is the same builder as SPARK Journeys and OLIVER Workflows; a workflow made there with a website step can show here too. A step your plan does not include shows the plan it needs.",
   },
+  // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
+  arion_website_posts: {
+    title: "Posts — your blog",
+    body:
+      "Every post on your website, newest first, the way WordPress lists them. Add New Post opens the editor on a headline and a paragraph; an approved blog post from your website agent lands here, ready to publish.",
+  },
+  arion_website_menus: {
+    title: "Menus — how people get around your website",
+    body:
+      "The links at the top and bottom of your website. Add a page you just built, drag it into order, and choose where the menu shows. A page nobody can reach from a menu is a page nobody finds.",
+  },
+  arion_website_design: {
+    title: "Brand & layout — your colors, fonts, header and footer",
+    body:
+      "Set your website's colors and fonts once and every page follows. The header and footer here sit on every page, so your phone number and your Book button are always one glance away.",
+  },
+  arion_website_settings: {
+    body:
+      "Your website's technical settings. Most businesses never need to change anything here; if a page asks for a setting, this is where it lives.",
+  },
+  arion_seo_reports: {
+    title: "SEO Reports — your search report, on a schedule",
+    body:
+      "This website's search report for the last 30 days from our own checks. Keep this report saves it; a weekly or monthly schedule sends it to whoever you choose, and past reports each have a PDF.",
+  },
 };

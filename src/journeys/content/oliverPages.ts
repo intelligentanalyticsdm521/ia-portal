@@ -217,4 +217,15 @@ export const OLIVER_PAGES: PageContentMap = {
     body:
       "For businesses running from more than one place. Locations let scheduling, reporting and pricing differ per site instead of averaging everything into one blur.",
   },
+  // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
+  oliver_dispatch: {
+    title: "Dispatch — who takes each job",
+    body:
+      "Offer a job to a worker; they accept or decline in the crew app, and the job shows who has it. Use it when jobs come in faster than you can phone around.",
+  },
+  oliver_reschedule_requests: {
+    title: "Reschedule Queue — customers asking to move a visit",
+    body:
+      "When a customer asks to move a visit from their portal, the request waits here. Approve or Decline and the customer is emailed either way, so nobody is left wondering.",
+  },
 };

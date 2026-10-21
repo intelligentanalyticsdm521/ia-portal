@@ -80,4 +80,10 @@ export const ARGUS_PAGES: PageContentMap = {
     body:
       "Three places to set ARGUS up. Agents has one page for each agent and its roles; Workflows lists everything that runs for your business; AI and agent usage says how much of this month you have used, what each agent used, and how to add a boost or a bigger plan.",
   },
+  // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
+  argus_automations: {
+    title: "Automations — everything that happens by itself",
+    body:
+      "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
+  },
 };
