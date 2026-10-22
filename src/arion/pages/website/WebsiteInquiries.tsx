@@ -148,6 +148,8 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
       setTotal((t) => Math.max(0, t - 1));
       setSpamTotal((n) => Math.max(0, n + (spam ? 1 : -1)));
       setMarkNote(markedSentence(r?.data));
+      // The spam line above (SpamStoppedLine) counts again.
+      window.dispatchEvent(new CustomEvent('ia:spam-marked', { detail: { siteId } }));
     } catch (e) {
       setRowError({ id, text: errorText(e) });
     } finally {

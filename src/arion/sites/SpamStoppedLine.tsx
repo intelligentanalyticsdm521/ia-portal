@@ -13,8 +13,12 @@ export function SpamStoppedLine({ siteId }: { siteId: string }) {
   useEffect(() => {
     let live = true;
     setS(null);
-    ops.spamSummary(siteId).then((v) => { if (live) setS(v); }).catch(() => { /* the inquiries card stands without the line */ });
-    return () => { live = false; };
+    const read = () => ops.spamSummary(siteId).then((v) => { if (live) setS(v); }).catch(() => { /* the inquiries card stands without the line */ });
+    read();
+    // A message marked spam (or not) on the inquiries card below: count again.
+    const onMarked = (e: Event) => { if ((e as CustomEvent).detail?.siteId === siteId) read(); };
+    window.addEventListener('ia:spam-marked', onMarked);
+    return () => { live = false; window.removeEventListener('ia:spam-marked', onMarked); };
   }, [ops, siteId]);
   if (!s) return null;
   const m = s.month;

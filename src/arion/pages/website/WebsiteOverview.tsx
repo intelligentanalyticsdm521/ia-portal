@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { ReportButton } from '../../../components/insights/ReportButton';
@@ -59,6 +59,15 @@ function WordPressSiteOverview() {
 
   const { data: overview, loading: ovL } = useArionData(() => fetchIfId(arionApi.getOverview), [siteId]);
   const { data: hosting, loading: hL } = useArionData(() => fetchIfId(arionApi.getHosting), [siteId]);
+  // Our own hosting checks (uptime, certificate), the same read as Hosting > Overview.
+  const siteOps = useSiteOps();
+  const [checks, setChecks] = useState<HostingHealth | null>(null);
+  useEffect(() => {
+    let live = true;
+    setChecks(null);
+    if (siteId) siteOps.hostingHealth(siteId).then((v) => { if (live) setChecks(v); }).catch(() => { /* the cards say -- */ });
+    return () => { live = false; };
+  }, [siteOps, siteId]);
   const { data: pluginStatusEnv, loading: psL } = useArionData(() => fetchIfId(arionApi.getPluginStatus), [siteId]);
   const { data: updatesEnv, loading: upL } = useArionData(() => fetchIfId(arionApi.getPluginUpdates), [siteId]);
   const { data: secEnv, loading: secL } = useArionData(() => fetchIfId(arionApi.getPluginSecurity), [siteId]);
@@ -150,8 +159,9 @@ function WordPressSiteOverview() {
       return 30;
     })();
     scores.push({ weight: 15, value: contentScore, label: 'content' });
-    // Updates — inverse of pending updates count
-    const updateScore = totalUpdates === 0 ? 100 : totalUpdates <= 2 ? 80 : totalUpdates <= 5 ? 55 : 30;
+    // Updates — inverse of pending updates count; only when the site reported
+    // its updates (a site with no update data, a static one, is not "100").
+    const updateScore = !updates ? null : totalUpdates === 0 ? 100 : totalUpdates <= 2 ? 80 : totalUpdates <= 5 ? 55 : 30;
     scores.push({ weight: 15, value: updateScore, label: 'updates' });
 
     const usable = scores.filter((s) => s.value != null);
@@ -159,7 +169,7 @@ function WordPressSiteOverview() {
     const totalWeight = usable.reduce((s, i) => s + i.weight, 0);
     const weighted = usable.reduce((s, i) => s + (i.value as number) * i.weight, 0);
     return { score: Math.round(weighted / totalWeight), breakdown: scores };
-  }, [wfFull, firewallScore, scanScore, mobilePerf, seoData, paceData, totalUpdates]);
+  }, [wfFull, firewallScore, scanScore, mobilePerf, seoData, paceData, totalUpdates, updates]);
 
   if (loading || ovL || hL) return <Loading />;
   // No website yet: say so and offer Add a website (22 Oct 2026; it had no way in).
@@ -279,7 +289,7 @@ function WordPressSiteOverview() {
 
       {/* Top stats row — big numbers */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 14, marginBottom: 14 }}>
-        <StatTile label="Pending updates" value={upL ? '…' : totalUpdates} tone={totalUpdates > 0 ? 'warn' : 'ok'} href="/app/services/arion_website_security_overview?tab=plugins" linkLabel="Review updates →" />
+        <StatTile label="Pending updates" value={upL ? '…' : updates ? totalUpdates : '—'} tone={totalUpdates > 0 ? 'warn' : 'ok'} href="/app/services/arion_website_security_overview?tab=plugins" linkLabel="Review updates →" />
         <StatTile label="Critical health issues" value={secL ? '…' : (core?.critical_count ?? '—')} tone={core?.critical_count > 0 ? 'err' : 'ok'} href="/app/services/arion_website_security_overview" linkLabel="Open security →" />
         <StatTile label="Blocked attacks (24h)" value={secL ? '…' : (wf?.installed ? (wf.blocked_attacks_24h ?? 0).toLocaleString() : '—')} tone={wf?.blocked_attacks_24h > 100 ? 'warn' : 'ok'} href="/app/services/arion_website_security_overview" linkLabel="Security events →" />
         <StatTile label="Published content" value={String(content.posts ?? 0)} tone="ok" sub={`${content.pages ?? 0} pages`} href="/app/services/arion_website_content" linkLabel="Content →" />
@@ -486,8 +496,17 @@ function WordPressSiteOverview() {
           <SidebarCard label="Plugin version" value={pluginData?.plugin_version ? `v${pluginData.plugin_version}` : '—'} />
           <SidebarCard label="Pages" value={String(content.pages ?? '—')} />
           <SidebarCard label="Posts" value={String(content.posts ?? '—')} />
-          <SidebarCard label="Daily backup" value="Enabled" valueClass="success" />
-          <SidebarCard label="SSL" value={health.sslStatus || 'Active'} valueClass="success" />
+          {/* Our own checks, never a fixed word (22 Oct 2026). */}
+          <SidebarCard
+            label="Uptime this month"
+            value={checks?.uptimeMonth.percent != null ? `${checks.uptimeMonth.percent}%` : '--'}
+            valueClass={checks?.uptimeMonth.percent != null ? (checks.uptimeMonth.percent >= 99 ? 'success' : 'warning') : undefined}
+          />
+          <SidebarCard
+            label="Certificate"
+            value={checks?.certificate.daysLeft != null ? (checks.certificate.daysLeft > 0 ? `${checks.certificate.daysLeft} days left` : 'Expired') : (health.sslStatus || '--')}
+            valueClass={checks?.certificate.daysLeft != null ? (checks.certificate.daysLeft > 14 ? 'success' : 'warning') : undefined}
+          />
         </div>
       </div>
 
