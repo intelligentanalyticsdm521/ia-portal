@@ -126,5 +126,5 @@ test('the words that replaced them are actually there (absence alone passes on a
   assert.match(read('components/iainsights/arionSearchRules.ts'), /SEO tracking is not set up\./);
   assert.match(read('arion/pages/seo/SeoMarketMonitor.tsx'), /once each watched page has been checked on at least 2 days/);
   assert.match(read('arion/pages/seo/SeoReports.tsx'), /Keep this report/);
-  assert.match(read('config/serviceCatalog.ts'), /SEO summary — What to do next (3 to 5 actions from your own data), our visibility score/);
+  assert.match(read('config/serviceCatalog.ts'), /SEO summary — What to do next \(3 to 5 actions from your own data\), our visibility score/);
 });
