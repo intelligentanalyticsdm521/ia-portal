@@ -77,6 +77,7 @@ import {
   PER_EVENT_SENTENCE, pricingBasisOf, type ClauseRow,
 } from "../templates";
 import { NameBlockDialog } from "../NameBlockDialog";
+import { ProposalPreview } from "../../design/documents/ProposalPreview";
 import { RecipientPickerDialog } from "../../components/consulting/RecipientPickerDialog";
 import { sentMessage, sentToLine, type RecipientInput, type SentToRow } from "../../lib/projectPeople";
 import { TemplateLibrary } from "../TemplateLibrary";
@@ -1705,10 +1706,11 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
       {previewing && (
         <IadmModal open onClose={() => setPreviewing(false)} product="oliver" eyebrow=""
           title={title.trim() || "Preview"} size="builder" z={70}>
-          <div data-proposal-preview style={{ overflowY: "auto", height: "100%", background: "#E6ECF1", padding: "24px 0" }}>
-            <style>{DOCUMENT_CSS}</style>
-            <div style={{ width: "min(860px, 92%)", margin: "0 auto", background: "#fff", padding: 32, boxShadow: "0 8px 24px rgba(0,0,0,0.08)" }}
-              dangerouslySetInnerHTML={{ __html: renderDocument(doc, { ...ctx, mode: "view" }) }} />
+          {/* Design Builder phase 2: the preview is drawn by the engine (Documents
+              mode); what is saved and sent is the same document as before. */}
+          <div data-proposal-preview style={{ height: "100%" }}>
+            <ProposalPreview doc={doc} ctx={ctx} title={title.trim()} kit={kit}
+              onApply={(next) => { setDoc(next); setPreviewing(false); }} />
           </div>
         </IadmModal>
       )}

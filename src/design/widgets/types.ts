@@ -38,7 +38,7 @@ export interface ScriptPart {
   code: string;
 }
 
-export type WidgetGroup = "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social";
+export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social";
 
 export interface RenderCtx {
   doc: DesignDoc;
@@ -61,6 +61,10 @@ export interface RenderCtx {
   pagePath: string;
   /** Data the Documents mode fills ({{client.name}} …). */
   data?: Record<string, unknown>;
+  /** What a mode's caller hands its own widgets (the proposal's render context, the currency, the money projection). */
+  extras?: Record<string, unknown>;
+  /** A Box draws its children through the compiler (same rules, one level down). */
+  renderChildren: (children: WidgetNode[] | undefined, share?: number) => string;
   /** Record a fact the weight/brand readouts show. */
   note: (kind: string, detail: string) => void;
 }

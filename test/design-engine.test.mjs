@@ -39,7 +39,7 @@ describe("the model", () => {
 
   test("normalize makes ids class-safe and unique", () => {
     const d = normalizeDoc({ sections: [{ id: "A B", columns: [{ id: "x", widgets: [{ id: "x", type: "heading", content: {} }] }] }] });
-    assert.equal(d.sections[0].id, "a-b");
+    assert.equal(d.sections[0].id, "A-B");
     assert.notEqual(d.sections[0].columns[0].id, d.sections[0].columns[0].widgets[0].id);
   });
 
@@ -63,15 +63,14 @@ describe("the registry and modes", () => {
     assert.throws(() => registerWidgets("dup", [{ ...WIDGETS.heading }]), /Two widget files define "heading"/);
   });
 
-  test("Website is built; Documents, Design Hub, Logo and Social are declared with their sets", () => {
+  test("Website is built; Design Hub, Logo and Social are declared with their sets", () => {
     assert.equal(MODES.website.status, "built");
-    for (const m of ["document", "designhub", "logo", "social"]) {
+    for (const m of ["designhub", "logo", "social"]) {
       assert.equal(MODES[m].status, "declared");
       assert.ok(MODES[m].widgets.length > 3);
     }
     assert.equal(plannedForMode("website").length, 0, "every Website widget is built");
     assert.ok(widgetsForMode("website").length >= 30);
-    assert.ok(plannedForMode("document").includes("signature"));
     assert.ok(plannedForMode("designhub").includes("qr-code"));
   });
 
@@ -330,5 +329,29 @@ describe("edit operations", () => {
     const s = ops.addSection(site, 0, 3, "hero", 3);
     assert.equal(s.site.pages[0].sections[1].columns.length, 3);
     assert.equal(normalizeSite(JSON.parse(JSON.stringify(s.site))).pages[0].sections[1].perRow, 3);
+  });
+
+  test("boxes nest: add into a box, edit, move and remove at depth", () => {
+    let site = blankSite("Summit Lawn");
+    const box = ops.addWidget(site, 0, "group", "text-1");
+    site = box.site;
+    const a = ops.addWidget(site, 0, "heading", box.id); site = a.site;
+    const b = ops.addWidget(site, 0, "button", box.id); site = b.site;
+    let hit = ops.findInSite(site, 0, b.id);
+    assert.equal(hit.box.id, box.id);
+    assert.equal(hit.widgetIndex, 1);
+    site = ops.setSlot(site, 0, a.id, "text", "Inside a box");
+    site = ops.moveNode(site, 0, b.id, -1);
+    hit = ops.findInSite(site, 0, b.id);
+    assert.equal(hit.widgetIndex, 0);
+    const html = compilePage(site.pages[0], { site }).html;
+    assert.match(html, /<div class="ds-box">.*Inside a box/);
+    const dup = ops.duplicateNode(site, 0, box.id);
+    const copy = ops.findInSite(dup.site, 0, dup.id).widget;
+    assert.equal(copy.children.length, 2);
+    assert.ok(copy.children.every((c) => !ops.findInSite(site, 0, c.id)), "the copy's children have fresh ids");
+    site = ops.removeNode(dup.site, 0, a.id);
+    assert.equal(ops.findInSite(site, 0, a.id), null);
+    assert.deepEqual(validateDoc(JSON.parse(JSON.stringify(site.pages[0])), knownTypes()), []);
   });
 });

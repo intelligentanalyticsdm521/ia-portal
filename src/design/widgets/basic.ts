@@ -220,4 +220,45 @@ export const MAP: WidgetDef = {
   },
 };
 
-export const BASIC_WIDGETS: WidgetDef[] = [HEADING, TEXT, BUTTON, BUTTONS, IMAGE, HTML, SPACER, DIVIDER, ICON, ANCHOR, VIDEO, MAP];
+/**
+ * BOX — a container that holds widgets and lays them out: under each other,
+ * side by side, or in a grid. Elementor's Container; the proposal builder's
+ * `container`. Boxes nest (MAX_BOX_DEPTH).
+ */
+export const GROUP: WidgetDef = {
+  type: "group", label: "Box", group: "Layout", modes: ["website", "document", "designhub", "social", "logo"], elementor: ["container", "section", "column", "inner-section", "container:grid"],
+  hint: "Holds widgets: under each other, side by side or in a grid.",
+  slots: {},
+  options: {
+    direction: { label: "Lay out", type: "select", default: "column", choices: [{ value: "column", label: "Under each other" }, { value: "row", label: "Side by side" }, { value: "grid", label: "Grid" }] },
+    columns: { label: "Grid columns", type: "number", default: 2, min: 1, max: 6 },
+    gap: { label: "Space between (px)", type: "number", default: 16, min: 0, max: 120 },
+    align: { label: "Line up", type: "select", default: "stretch", choices: [{ value: "stretch", label: "Fill" }, { value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" }] },
+    justify: { label: "Spread", type: "select", default: "start", choices: [{ value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" }, { value: "between", label: "Space between" }] },
+  },
+  css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box.ds-row{flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box.ds-grid{display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box.ds-grid{grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
+  render(w, ctx) {
+    const dir = String(opt(w, GROUP, "direction"));
+    const cols = Math.max(1, Math.min(6, Number(opt(w, GROUP, "columns")) || 2));
+    const gap = Math.max(0, Math.min(120, Number(opt(w, GROUP, "gap"))));
+    const align = String(opt(w, GROUP, "align"));
+    const justify = String(opt(w, GROUP, "justify"));
+    const rules: string[] = [];
+    if (gap !== 16 && Number.isFinite(gap)) rules.push(`--ds-box-gap:${gap}px`);
+    if (dir === "grid" && cols !== 2) rules.push(`--ds-box-cols:${cols}`);
+    const flexAlign: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end" };
+    if (align !== "stretch" && flexAlign[align]) rules.push(`align-items:${flexAlign[align]}`);
+    if (justify !== "start") rules.push(`justify-content:${justify === "between" ? "space-between" : flexAlign[justify] ?? "flex-start"}`);
+    if (rules.length) ctx.rule(rules.join(";"));
+    const share = dir === "row" ? 1 / Math.max(1, (w.children ?? []).length) : dir === "grid" ? 1 / cols : 1;
+    const cls = `ds-box${dir === "row" ? " ds-row" : dir === "grid" ? " ds-grid" : ""}`;
+    const root = ctx.root(cls);
+    // The money rule, said on the page (builder/totals.ts rule 1): a set of
+    // options in a document is a choice, never a sum.
+    const offers = (w.children ?? []).filter((c) => c.type === "price-table" || (c.type === "proposal-block" && ["card", "catalog_card"].includes(String(c.content.kind)))).length;
+    const note = ctx.mode === "document" && offers >= 2 ? `<p class="ds-note">Comparison only — the plan you choose becomes the priced line. These figures are not added to any total.</p>` : "";
+    return `<div${root}>${ctx.renderChildren(w.children, share)}${note}</div>`;
+  },
+};
+
+export const BASIC_WIDGETS: WidgetDef[] = [GROUP, HEADING, TEXT, BUTTON, BUTTONS, IMAGE, HTML, SPACER, DIVIDER, ICON, ANCHOR, VIDEO, MAP];

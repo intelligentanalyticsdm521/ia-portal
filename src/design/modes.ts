@@ -32,7 +32,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
   website: {
     id: "website", label: "Website", page: "web", status: "built", phase: 1,
     widgets: [
-      "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor",
+      "group", "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor",
       "icon-list", "icon-box", "image-box", "testimonial", "counter", "rating", "price-table", "accordion", "tabs", "flip-box", "social-icons",
       "gallery", "carousel", "video", "map",
       "site-logo", "site-title", "nav-menu", "breadcrumbs",
@@ -41,8 +41,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
     exports: ["html", "folder"],
   },
   document: {
-    id: "document", label: "Documents", page: "print", status: "declared", phase: 2,
-    widgets: ["heading", "text", "image", "spacer", "divider", "icon-list", "price-table", "line-items", "totals", "data-field", "signature", "page-break", "site-logo", "testimonial"],
+    id: "document", label: "Documents", page: "print", status: "built", phase: 2,
+    widgets: ["group", "heading", "text", "data-field", "line-items", "totals", "price-table", "signature", "page-break", "image", "icon-list", "spacer", "divider", "site-logo", "testimonial", "button", "proposal-block"],
     exports: ["pdf", "html"],
     sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
   },

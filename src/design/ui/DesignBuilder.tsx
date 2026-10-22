@@ -46,6 +46,15 @@ export interface DesignBuilderProps {
   media?: DesignMediaApi | null;
   /** The dev publish target's address (dev only). */
   publishUrl?: string | null;
+  /** Open THIS work (a proposal converted for Documents mode) instead of anything saved. */
+  initial?: DesignSite | null;
+  /** Documents: hand the work back to the screen that opened it ("Use in the proposal"). */
+  onApply?: (site: DesignSite) => void;
+  applyLabel?: string;
+  /** Merge values for documents ({{customer.name}}). */
+  data?: Record<string, string>;
+  /** Passed to the mode's own widgets (the proposal's render context). */
+  extras?: Record<string, unknown>;
   onClose: () => void;
 }
 
@@ -89,7 +98,8 @@ function naturalSize(src: string): Promise<{ width?: number; height?: number }> 
 
 export function DesignBuilder(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
-  const [site, setSiteRaw] = useState<DesignSite | null>(() => readSaved(props.storageKey));
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? readSaved(props.storageKey));
+  const isPage = MODES[mode].page === "print";
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
   const [page, setPage] = useState(0);
@@ -133,7 +143,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
-  const compiled = useMemo(() => (doc && site ? compilePage({ ...doc, theme: site.theme }, { site, kit: props.kit, annotate: true, pagePath }) : null), [doc, site, props.kit, pagePath]);
+  const compiled = useMemo(() => (doc && site ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, props.data, props.extras]);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => (doc && site ? brandChecks(doc, props.kit, site) : []), [doc, site, props.kit]);
@@ -186,10 +196,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
     return (
       <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }}>Start a website</h2>
-          <p>Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand.</p>
+          <h2 style={{ marginTop: 0 }}>{isPage ? "Start a document" : "Start a website"}</h2>
+          <p>{isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>Start from the sample home page</button>
+            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isPage ? "Start from a sample quote" : "Start from the sample home page"}</button>
             <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
           </div>
         </div>
@@ -200,7 +210,20 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const hit = selected ? findInSite(site, page, selected) : null;
   const panel = widgetsForMode(mode);
   const groups = [...new Set(panel.map((d) => d.group))];
-  const deviceWidth = DEVICES.find((d) => d.key === device)?.width ?? null;
+  const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
+  const deviceWidth = isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
+
+  /* Documents: HTML → PDF through the browser's own print, from the published bytes. */
+  const printPdf = () => {
+    if (!doc) return;
+    const out = compilePage({ ...doc, theme: site.theme }, { kit: props.kit, data: props.data, extras: props.extras });
+    const f = document.createElement("iframe");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(f);
+    const d = f.contentDocument!;
+    d.open(); d.write(previewHtml(out)); d.close();
+    setTimeout(() => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 1000); }, 300);
+  };
 
   const save = () => {
     try {
@@ -238,9 +261,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>
-        <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
+        {!isPage && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
-        </div>
+        </div>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>
@@ -254,7 +277,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
         </span>
         <span style={{ flex: 1 }} />
         <button type="button" style={ghost} onClick={save}>Save</button>
-        {props.publishUrl && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
+        {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
+        {props.onApply && <button type="button" style={gold} onClick={() => props.onApply!(site)}>{props.applyLabel ?? "Use these changes"}</button>}
+        {props.publishUrl && !isPage && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
       </>
     }>
       {themeOpen && (
@@ -358,7 +383,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>Move down</button>
                 {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
                 {hit.kind !== "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Section</button>}
-                {hit.kind === "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.column!.id)}>Its column</button>}
+                {hit.kind === "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its box" : "Its column"}</button>}
                 <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
               </div>
 

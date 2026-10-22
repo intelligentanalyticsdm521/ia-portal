@@ -148,7 +148,18 @@ export interface WidgetNode {
   content: Record<string, SlotValue>;
   options?: Record<string, string | number | boolean>;
   style?: StyleSet;
+  /**
+   * Data a mode carries through untouched (Documents keeps the proposal
+   * widget it came from, so a proposal opened here saves back byte for byte).
+   * Never rendered, never styled.
+   */
+  ext?: Record<string, unknown>;
+  /** A Box (`group`) holds widgets, laid out by its options. Every other type has none. */
+  children?: WidgetNode[];
 }
+
+/** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */
+export const MAX_BOX_DEPTH = 6;
 
 export interface Column {
   id: string;
@@ -158,6 +169,7 @@ export interface Column {
   layout?: "stack" | "row";
   style?: StyleSet;
   widgets: WidgetNode[];
+  ext?: Record<string, unknown>;
 }
 
 export interface Section {
@@ -176,8 +188,15 @@ export interface Section {
   invert?: boolean;
   /** Anchor id a menu can link to (#services). */
   anchor?: string;
+  /** Documents: number this section ("01 · Scope") with its label as the eyebrow. */
+  numbered?: boolean;
+  /** "internal" sections are notes for the team: drawn for the author, never published or printed. */
+  audience?: "customer" | "internal";
+  /** Documents: start a new printed page before this section. */
+  pageBreakBefore?: boolean;
   style?: StyleSet;
   columns: Column[];
+  ext?: Record<string, unknown>;
 }
 
 export interface ThemeRef {
@@ -224,6 +243,7 @@ export interface DesignDoc {
   size?: PageSize;
   theme: ThemeRef;
   sections: Section[];
+  ext?: Record<string, unknown>;
 }
 
 /** A website: shared header and footer, a theme, and its pages. */
@@ -247,11 +267,12 @@ export interface DesignSite {
 
 export const DEFAULT_THEME: ThemeRef = { skin: "signal", scheme: "light", preset: "simple", useBrandColors: true };
 
-const ID_OK = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** Letters, digits, dashes and underscores: class-safe, and wide enough for the proposal builder's own ids. */
+const ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 /** An id safe in a class name and an anchor. */
 export function cleanId(raw: unknown, fallback: string): string {
-  const s = String(raw ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  const s = String(raw ?? "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^[-_]+|-+$/g, "").slice(0, 64);
   return ID_OK.test(s) ? s : fallback;
 }
 
@@ -269,12 +290,16 @@ export function normalizeTheme(t: unknown): ThemeRef {
   };
 }
 
-function normalizeWidget(w: unknown, fallbackId: string, seen: Set<string>): WidgetNode | null {
+function normalizeWidget(w: unknown, fallbackId: string, seen: Set<string>, depth = 0): WidgetNode | null {
   if (!isObj(w) || typeof w.type !== "string" || !w.type) return null;
   const id = uniqueId(cleanId(w.id, fallbackId), seen);
   const out: WidgetNode = { id, type: w.type, content: isObj(w.content) ? (w.content as Record<string, SlotValue>) : {} };
   if (isObj(w.options)) out.options = w.options as WidgetNode["options"];
   if (isObj(w.style)) out.style = w.style as StyleSet;
+  if (isObj(w.ext)) out.ext = w.ext;
+  if (Array.isArray(w.children) && depth < MAX_BOX_DEPTH) {
+    out.children = w.children.map((c, i) => normalizeWidget(c, `${id}-${i + 1}`, seen, depth + 1)).filter((c): c is WidgetNode => !!c);
+  }
   return out;
 }
 
@@ -328,6 +353,7 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
   if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
+  if (isObj(o.ext)) doc.ext = o.ext;
   return doc;
 }
 
@@ -378,8 +404,7 @@ export function validateDoc(raw: unknown, knownTypes?: ReadonlySet<string>): Sch
       const cp = `${sp}.columns[${ci}]`;
       if (!isObj(c)) { out.push({ path: cp, message: "a column is an object." }); return; }
       checkId(c.id, cp, ids, out);
-      (Array.isArray(c.widgets) ? c.widgets : []).forEach((w: unknown, wi: number) => {
-        const wp = `${cp}.widgets[${wi}]`;
+      const checkWidget = (w: unknown, wp: string, depth: number) => {
         if (!isObj(w)) { out.push({ path: wp, message: "a widget is an object." }); return; }
         checkId(w.id, wp, ids, out);
         if (typeof w.type !== "string") out.push({ path: `${wp}.type`, message: "a widget has a type." });
@@ -392,21 +417,28 @@ export function validateDoc(raw: unknown, knownTypes?: ReadonlySet<string>): Sch
             }
           }
         }
-      });
+        if (w.children !== undefined) {
+          if (w.type !== "group") out.push({ path: `${wp}.children`, message: "only a Box holds widgets." });
+          if (depth >= MAX_BOX_DEPTH) out.push({ path: `${wp}.children`, message: `boxes nest at most ${MAX_BOX_DEPTH} deep.` });
+          (Array.isArray(w.children) ? w.children : []).forEach((x: unknown, i: number) => checkWidget(x, `${wp}.children[${i}]`, depth + 1));
+        }
+      };
+      (Array.isArray(c.widgets) ? c.widgets : []).forEach((w: unknown, wi: number) => checkWidget(w, `${cp}.widgets[${wi}]`, 0));
     });
   });
   return out;
 }
 
 function checkId(id: unknown, p: string, ids: Set<string>, out: SchemaProblem[]) {
-  if (typeof id !== "string" || !ID_OK.test(id)) { out.push({ path: `${p}.id`, message: "id must be lower-case letters, digits and dashes." }); return; }
+  if (typeof id !== "string" || !ID_OK.test(id)) { out.push({ path: `${p}.id`, message: "id must be letters, digits, dashes or underscores." }); return; }
   if (ids.has(id)) out.push({ path: `${p}.id`, message: `id "${id}" is used twice.` });
   ids.add(id);
 }
 
 /** Every widget in document order, with where it sits. */
 export function eachWidget(sections: Section[], fn: (w: WidgetNode, s: Section, c: Column, si: number) => void) {
-  sections.forEach((s, si) => s.columns.forEach((c) => c.widgets.forEach((w) => fn(w, s, c, si))));
+  const visit = (list: WidgetNode[], s: Section, c: Column, si: number) => list.forEach((w) => { fn(w, s, c, si); if (w.children) visit(w.children, s, c, si); });
+  sections.forEach((s, si) => s.columns.forEach((c) => visit(c.widgets, s, c, si)));
 }
 
 /** The JSON Schema (draft 2020-12) for external tools and the server. */

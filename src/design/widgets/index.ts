@@ -8,11 +8,13 @@ import type { WidgetDef } from "./types";
 import { BASIC_WIDGETS } from "./basic";
 import { GENERAL_WIDGETS } from "./general";
 import { SITE_WIDGETS } from "./site";
+import { DOCUMENT_WIDGETS } from "../documents/widgets";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
   ["general", GENERAL_WIDGETS],
   ["site", SITE_WIDGETS],
+  ["documents", DOCUMENT_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

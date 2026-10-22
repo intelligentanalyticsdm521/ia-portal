@@ -4,8 +4,13 @@
  *
  * Content edits (`setSlot`) never touch style; style edits (`setStyle`) and
  * theme switches (`setTheme`) never touch content. The tests pin both.
+ *
+ * Widgets live in a column or inside a Box (`group`), which nests; every
+ * operation finds a node by id at any depth. The list a widget sits in is
+ * its OWNER's list: the column's `widgets` or the Box's `children`.
  */
 import type { Column, DesignDoc, DesignSite, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
 
@@ -20,14 +25,23 @@ export interface Hit {
   columnIndex?: number;
   widget?: WidgetNode;
   widgetIndex?: number;
+  /** The column or Box whose list holds this widget. */
+  ownerId?: string;
+  /** The Box holding it, when it is inside one. */
+  box?: WidgetNode;
+  depth?: number;
+}
+
+function eachNode(list: WidgetNode[], fn: (w: WidgetNode) => void) {
+  for (const w of list) { fn(w); if (w.children) eachNode(w.children, fn); }
 }
 
 /** The next free id with this prefix, across the whole site. */
-export function freshId(site: DesignSite, prefix: string): string {
-  const used = new Set<string>();
-  const add = (ss: Section[]) => ss.forEach((s) => { used.add(s.id); s.columns.forEach((c) => { used.add(c.id); c.widgets.forEach((w) => used.add(w.id)); }); });
+export function freshId(site: DesignSite, prefix: string, also: Set<string> = new Set()): string {
+  const used = new Set<string>(also);
+  const add = (ss: Section[]) => ss.forEach((s) => { used.add(s.id); s.columns.forEach((c) => { used.add(c.id); eachNode(c.widgets, (w) => used.add(w.id)); }); });
   add(site.header); add(site.footer); site.pages.forEach((p) => add(p.sections));
-  const base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, "") || "x";
+  const base = prefix.replace(/[^A-Za-z0-9-]+/g, "") || "x";
   let n = 1;
   while (used.has(`${base}-${n}`)) n++;
   return `${base}-${n}`;
@@ -35,6 +49,18 @@ export function freshId(site: DesignSite, prefix: string): string {
 
 function regionSections(site: DesignSite, page: number, region: Region): Section[] {
   return region === "header" ? site.header : region === "footer" ? site.footer : site.pages[page]?.sections ?? [];
+}
+
+function findInList(list: WidgetNode[], id: string, ownerId: string, box: WidgetNode | undefined, depth: number): { widget: WidgetNode; index: number; ownerId: string; box?: WidgetNode; depth: number } | null {
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i];
+    if (w.id === id) return { widget: w, index: i, ownerId, box, depth };
+    if (w.children) {
+      const deep = findInList(w.children, id, w.id, w, depth + 1);
+      if (deep) return deep;
+    }
+  }
+  return null;
 }
 
 export function findInSite(site: DesignSite, page: number, id: string): Hit | null {
@@ -46,15 +72,14 @@ export function findInSite(site: DesignSite, page: number, id: string): Hit | nu
       for (let ci = 0; ci < s.columns.length; ci++) {
         const c = s.columns[ci];
         if (c.id === id) return { kind: "column", region, section: s, sectionIndex: si, column: c, columnIndex: ci };
-        const wi = c.widgets.findIndex((w) => w.id === id);
-        if (wi >= 0) return { kind: "widget", region, section: s, sectionIndex: si, column: c, columnIndex: ci, widget: c.widgets[wi], widgetIndex: wi };
+        const f = findInList(c.widgets, id, c.id, undefined, 0);
+        if (f) return { kind: "widget", region, section: s, sectionIndex: si, column: c, columnIndex: ci, widget: f.widget, widgetIndex: f.index, ownerId: f.ownerId, box: f.box, depth: f.depth };
       }
     }
   }
   return null;
 }
 
-/** Rebuild the region holding `sectionId` with `fn` applied to its section list. */
 function mapRegion(site: DesignSite, page: number, region: Region, fn: (list: Section[]) => Section[]): DesignSite {
   if (region === "header") return { ...site, header: fn(site.header) };
   if (region === "footer") return { ...site, footer: fn(site.footer) };
@@ -67,12 +92,25 @@ function mapSection(site: DesignSite, page: number, id: string, fn: (s: Section)
   return mapRegion(site, page, hit.region, (list) => list.map((s) => (s.id === hit.section.id ? fn(s) : s)));
 }
 
+function deepMapWidget(list: WidgetNode[], id: string, fn: (w: WidgetNode) => WidgetNode): WidgetNode[] {
+  return list.map((w) => (w.id === id ? fn(w) : w.children ? { ...w, children: deepMapWidget(w.children, id, fn) } : w));
+}
+
+function deepMapOwner(list: WidgetNode[], ownerId: string, fn: (l: WidgetNode[]) => WidgetNode[]): WidgetNode[] {
+  return list.map((w) => (w.id === ownerId ? { ...w, children: fn(w.children ?? []) } : w.children ? { ...w, children: deepMapOwner(w.children, ownerId, fn) } : w));
+}
+
 function mapWidget(site: DesignSite, page: number, id: string, fn: (w: WidgetNode) => WidgetNode): DesignSite {
   const hit = findInSite(site, page, id);
   if (!hit || hit.kind !== "widget") return site;
-  return mapSection(site, page, hit.section.id, (s) => ({
+  return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.map((c) => (c.id === hit.column!.id ? { ...c, widgets: deepMapWidget(c.widgets, id, fn) } : c)) }));
+}
+
+/** Change the list a column or a Box holds. */
+function mapOwner(site: DesignSite, page: number, sectionId: string, ownerId: string, fn: (l: WidgetNode[]) => WidgetNode[]): DesignSite {
+  return mapSection(site, page, sectionId, (s) => ({
     ...s,
-    columns: s.columns.map((c) => (c.id === hit.column!.id ? { ...c, widgets: c.widgets.map((w) => (w.id === id ? fn(w) : w)) } : c)),
+    columns: s.columns.map((c) => (c.id === ownerId ? { ...c, widgets: fn(c.widgets) } : { ...c, widgets: deepMapOwner(c.widgets, ownerId, fn) })),
   }));
 }
 
@@ -100,6 +138,12 @@ function patchStyle(style: StyleSet | undefined, device: "base" | "tablet" | "ph
   return Object.keys(next).length ? next : undefined;
 }
 
+function withStyle<T extends { style?: StyleSet }>(o: T, style: StyleSet | undefined): T {
+  const next = { ...o };
+  if (style) next.style = style; else delete next.style;
+  return next;
+}
+
 /** Set look on a section, column or widget. Content is never read or written. */
 export function setStyle(site: DesignSite, page: number, id: string, device: "base" | "tablet" | "phone", patch: Partial<StyleProps>): DesignSite {
   const hit = findInSite(site, page, id);
@@ -123,12 +167,6 @@ export function setAnimation(site: DesignSite, page: number, id: string, anim: S
   return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? apply(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? apply(c) : c)) }));
 }
 
-function withStyle<T extends { style?: StyleSet }>(o: T, style: StyleSet | undefined): T {
-  const next = { ...o };
-  if (style) next.style = style; else delete next.style;
-  return next;
-}
-
 /** A theme switch: one field on the site and on every page; no slot is touched. */
 export function setTheme(site: DesignSite, theme: ThemeRef): DesignSite {
   return { ...site, theme, pages: site.pages.map((p) => ({ ...p, theme })) };
@@ -140,32 +178,31 @@ export function patchSection(site: DesignSite, page: number, id: string, patch: 
 
 /* ── Structure ───────────────────────────────────────────────────────────── */
 
-/** Add a widget of `type` after the selected widget, or at the end of the selected column/section. */
+/**
+ * Add a widget of `type`: into a selected Box, after a selected widget, at the
+ * end of a selected column/section, or in a new section at the end.
+ */
 export function addWidget(site: DesignSite, page: number, type: string, at: string | null): { site: DesignSite; id: string } {
   const def = WIDGETS[type];
   if (!def) return { site, id: "" };
   const id = freshId(site, type);
   const w = blankWidget(def, id);
+  if (type === "group") w.children = [];
   const hit = at ? findInSite(site, page, at) : null;
   if (!hit) {
-    const sid = freshId(site, "section");
+    const sid = freshId(site, "section", new Set([id]));
     const s: Section = { id: sid, columns: [{ id: `${sid}-c1`, widgets: [w] }] };
     return { site: mapRegion(site, page, "page", (list) => [...list, s]), id };
   }
+  if (hit.kind === "widget" && hit.widget!.type === "group" && (hit.depth ?? 0) < MAX_BOX_DEPTH - 1) {
+    return { id, site: mapOwner(site, page, hit.section.id, hit.widget!.id, (l) => [...l, w]) };
+  }
+  if (hit.kind === "widget") {
+    const idx = hit.widgetIndex! + 1;
+    return { id, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), w, ...l.slice(idx)]) };
+  }
   const colId = hit.column?.id ?? hit.section.columns[hit.section.columns.length - 1].id;
-  const after = hit.kind === "widget" ? hit.widgetIndex! + 1 : null;
-  return {
-    id,
-    site: mapSection(site, page, hit.section.id, (s) => ({
-      ...s,
-      columns: s.columns.map((c) => {
-        if (c.id !== colId) return c;
-        const ws = [...c.widgets];
-        ws.splice(after ?? ws.length, 0, w);
-        return { ...c, widgets: ws };
-      }),
-    })),
-  };
+  return { id, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, w]) };
 }
 
 /** A new section with `cols` empty columns, after the given section (or at the end). */
@@ -199,22 +236,33 @@ export function removeNode(site: DesignSite, page: number, id: string): DesignSi
     if (hit.section.columns.length <= 1) return site;
     return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.filter((c) => c.id !== id) }));
   }
-  return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.filter((w) => w.id !== id) })) }));
+  return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => l.filter((w) => w.id !== id));
+}
+
+function swap<T>(arr: T[], i: number, delta: number): T[] {
+  const j = i + delta;
+  if (j < 0 || j >= arr.length) return arr;
+  const out = [...arr];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
 }
 
 export function moveNode(site: DesignSite, page: number, id: string, delta: -1 | 1): DesignSite {
   const hit = findInSite(site, page, id);
   if (!hit) return site;
-  const swap = <T>(arr: T[], i: number): T[] => {
-    const j = i + delta;
-    if (j < 0 || j >= arr.length) return arr;
-    const out = [...arr];
-    [out[i], out[j]] = [out[j], out[i]];
-    return out;
-  };
-  if (hit.kind === "section") return mapRegion(site, page, hit.region, (list) => swap(list, hit.sectionIndex));
-  if (hit.kind === "column") return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: swap(s.columns, hit.columnIndex!) }));
-  return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.map((c) => (c.id === hit.column!.id ? { ...c, widgets: swap(c.widgets, hit.widgetIndex!) } : c)) }));
+  if (hit.kind === "section") return mapRegion(site, page, hit.region, (list) => swap(list, hit.sectionIndex, delta));
+  if (hit.kind === "column") return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: swap(s.columns, hit.columnIndex!, delta) }));
+  return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => swap(l, hit.widgetIndex!, delta));
+}
+
+/** A deep copy of a widget with fresh ids for it and everything inside it. */
+function copyWithIds(site: DesignSite, w: WidgetNode, taken: Set<string>): WidgetNode {
+  const id = freshId(site, w.type.replace(/[^a-z]/g, "") || "w", taken);
+  taken.add(id);
+  const copy: WidgetNode = { ...JSON.parse(JSON.stringify(w)), id };
+  delete copy.ext;
+  if (w.children) copy.children = w.children.map((c) => copyWithIds(site, c, taken));
+  return copy;
 }
 
 /** Copy a widget or section with fresh ids, placed right after it. */
@@ -222,35 +270,35 @@ export function duplicateNode(site: DesignSite, page: number, id: string): { sit
   const hit = findInSite(site, page, id);
   if (!hit || hit.kind === "column") return { site, id };
   if (hit.kind === "widget") {
-    const nid = freshId(site, hit.widget!.type);
-    const copy: WidgetNode = { ...JSON.parse(JSON.stringify(hit.widget)), id: nid };
-    return {
-      id: nid,
-      site: mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: s.columns.map((c) => (c.id === hit.column!.id ? { ...c, widgets: [...c.widgets.slice(0, hit.widgetIndex! + 1), copy, ...c.widgets.slice(hit.widgetIndex! + 1)] } : c)) })),
-    };
+    const copy = copyWithIds(site, hit.widget!, new Set());
+    const idx = hit.widgetIndex! + 1;
+    return { id: copy.id, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), copy, ...l.slice(idx)]) };
   }
-  let next = site;
-  const sid = freshId(next, "section");
-  const copy: Section = JSON.parse(JSON.stringify(hit.section));
-  copy.id = sid;
-  copy.columns = copy.columns.map((c, ci) => ({ ...c, id: `${sid}-c${ci + 1}`, widgets: c.widgets.map((w, wi) => ({ ...w, id: `${sid}-c${ci + 1}-${w.type.replace(/[^a-z]/g, "")}${wi + 1}` })) }));
-  next = mapRegion(next, page, hit.region, (list) => [...list.slice(0, hit.sectionIndex + 1), copy, ...list.slice(hit.sectionIndex + 1)]);
+  const taken = new Set<string>();
+  const sid = freshId(site, "section");
+  taken.add(sid);
+  const src: Section = JSON.parse(JSON.stringify(hit.section));
+  delete src.ext;
+  const copy: Section = { ...src, id: sid, columns: src.columns.map((c, ci) => ({ ...c, id: `${sid}-c${ci + 1}`, widgets: c.widgets.map((w) => copyWithIds(site, w, taken)) })) };
+  copy.columns.forEach((c) => delete c.ext);
+  const next = mapRegion(site, page, hit.region, (list) => [...list.slice(0, hit.sectionIndex + 1), copy, ...list.slice(hit.sectionIndex + 1)]);
   return { site: next, id: sid };
 }
 
-export function addPage(site: DesignSite, title: string): { site: DesignSite; index: number } {
+export function addPage(site: DesignSite, title: string, mode: DesignDoc["mode"] = "website"): { site: DesignSite; index: number } {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
   let id = slug;
   let n = 2;
   while (site.pages.some((p) => p.id === id)) id = `${slug}-${n++}`;
-  const page: DesignDoc = { schema: "ia-design", version: 1, mode: "website", id, title, meta: { slug: id }, theme: site.theme, sections: [] };
+  const page: DesignDoc = { schema: "ia-design", version: 1, mode, id, title, meta: { slug: id }, theme: site.theme, sections: [] };
+  if (mode === "document") page.size = { name: "letter", width: 8.5, height: 11, unit: "in", margin: 0.75 };
   return { site: { ...site, pages: [...site.pages, page] }, index: site.pages.length };
 }
 
 /** Every slot value in the site, in order: the content fingerprint the theme test compares. */
 export function contentOf(site: DesignSite): string {
   const out: unknown[] = [];
-  const add = (ss: Section[]) => ss.forEach((s) => s.columns.forEach((c) => c.widgets.forEach((w) => out.push([w.id, w.type, w.content]))));
+  const add = (ss: Section[]) => ss.forEach((s) => s.columns.forEach((c) => eachNode(c.widgets, (w) => out.push([w.id, w.type, w.content]))));
   add(site.header); site.pages.forEach((p) => add(p.sections)); add(site.footer);
   return JSON.stringify(out);
 }

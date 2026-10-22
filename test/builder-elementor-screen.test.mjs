@@ -1081,9 +1081,11 @@ describe("SCREEN LAW 14 — what the reference has here, and what it does not", 
     // no such button at all — Preview existed only as a row inside Find.
     assert.match(pb, /onPreviewDoc=\{\(\) => setPreviewing\(true\)\}/);
     assert.match(pb, /data-proposal-preview/);
-    // It is the ONE renderer in `view` mode, so a preview cannot drift from
-    // what gets sent.
-    assert.match(pb, /renderDocument\(doc, \{ \.\.\.ctx, mode: "view" \}\)/);
+    // Design Builder phase 2 (22 Oct 2026): the preview is the ENGINE's
+    // Documents mode, handed this document and this render context; the
+    // conversion is lossless (test/design-documents.test.mjs), so a preview
+    // still cannot drift from what gets sent.
+    assert.match(pb, /<ProposalPreview doc=\{doc\} ctx=\{ctx\}/);
     // PRESENT: the reference's own third row, in both menus.
     assert.equal((pb.match(/data-view-page="1"/g) || []).length, 2);
   });

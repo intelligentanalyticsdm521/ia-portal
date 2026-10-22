@@ -20,9 +20,10 @@
 import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
-import type { Column, DesignDoc, DesignSite, Section, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
 import { animationCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
+import { fill } from "../builder/merge";
 import type { RenderCtx } from "./widgets/types";
 
 export interface CompileOptions {
@@ -35,8 +36,10 @@ export interface CompileOptions {
   formAction?: string;
   /** How many of the page's own sections count as the first screen (default 1). */
   foldSections?: number;
-  /** Documents mode data ({{client.name}}). */
+  /** Merge values ({{customer.name}} → "Hope Ministries"); filled into every content string. */
   data?: Record<string, unknown>;
+  /** Handed to the mode's own widgets (see RenderCtx.extras). */
+  extras?: Record<string, unknown>;
 }
 
 export interface CompileNote {
@@ -68,6 +71,30 @@ export interface CompiledPage {
   unknown: string[];
   notes: CompileNote[];
   weight: PageWeight;
+}
+
+/**
+ * A printed document: the page size and margins for print, a sheet of paper
+ * on screen, tighter section spacing, and page breaks where the author asked.
+ */
+export function documentCss(doc: DesignDoc): string {
+  const size = doc.size ?? { width: 8.5, height: 11, unit: "in" as const, margin: 0.75 };
+  const u = size.unit;
+  const m = size.margin ?? (u === "in" ? 0.75 : u === "mm" ? 19 : 72);
+  const toPx = (v: number) => (u === "in" ? v * 96 : u === "mm" ? (v * 96) / 25.4 : v);
+  return minCss(`
+@page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}}
+body{font-size:13.5px}
+.ds-s{padding:18px 0}
+main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
+.ds-in{max-width:none;gap:1.25rem}
+.ds-pbb{break-before:page}
+main .ds-h{color:var(--ds-action)}
+.ds-eyebrow{grid-column:1/-1;margin:0;font-size:.72rem;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:var(--ds-action)}
+.ds-internal{outline:2px dashed #f59e0b;outline-offset:-2px}
+@media screen{html{background:#e5e7eb}body{max-width:${Math.round(toPx(size.width))}px;margin:24px auto;padding:${Math.round(toPx(m))}px;box-shadow:0 4px 24px rgba(0,0,0,.12)}}
+@media print{body{margin:0;padding:0;box-shadow:none}.ds-skip{display:none}}
+`);
 }
 
 export const BASE_CSS = minCss(`
@@ -148,10 +175,14 @@ export class PageCompiler {
   private foldTypes = new Set<string>();
   private unknown = new Set<string>();
   private lcpTaken = false;
+  /** Section id → "01": numbered sections the customer sees, in order. */
+  private numbers: Record<string, string> = {};
   private images = 0;
 
   constructor(private doc: DesignDoc, private o: CompileOptions) {
     this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
+    let n = 0;
+    for (const s of doc.sections) if (s.numbered && s.audience !== "internal") this.numbers[s.id] = String(++n).padStart(2, "0");
   }
 
   private note = (kind: string, detail: string) => {
@@ -172,7 +203,7 @@ export class PageCompiler {
     if (c.base || c.tablet || c.phone || c.anim) this.collected.push(c);
   }
 
-  private widget(w: WidgetNode, fold: boolean, colShare: number): string {
+  private widget(w: WidgetNode, fold: boolean, colShare: number, depth = 0): string {
     const def = WIDGETS[w.type];
     if (!def) {
       this.unknown.add(w.type);
@@ -200,7 +231,9 @@ export class PageCompiler {
       formAction: this.o.formAction ?? this.o.site?.formAction ?? "/__forms",
       pagePath: this.o.pagePath ?? "/",
       data: this.o.data,
+      extras: this.o.extras,
       note: this.note,
+      renderChildren: (children, share = 1) => (depth >= MAX_BOX_DEPTH ? "" : (children ?? []).map((c) => this.widget(c, fold, colShare * share, depth + 1)).join("")),
       rule: (d: string) => {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
         ownRule += (ownRule ? ";" : "") + d;
@@ -241,6 +274,8 @@ export class PageCompiler {
   }
 
   section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
+    // A note for the team is drawn for the author and never published or printed.
+    if (s.audience === "internal" && !this.o.annotate) return "";
     const tag = region === "header" ? "header" : region === "footer" ? "footer" : (s.tag && s.tag !== "header" && s.tag !== "footer" ? s.tag : "section");
     const sel = `.d-${s.id}`;
     const g = gridTemplate(s);
@@ -259,7 +294,7 @@ export class PageCompiler {
     const needId = hasLook(s.style) || !!(extra.base || extra.tablet || extra.phone);
     if (needId) this.collect(sel, styleNoGap, fold, extra);
     const width = s.width === "full" ? "ds-full" : s.width === "narrow" ? "ds-narrow" : "";
-    const cls = ["ds-s", width, s.invert ? "ds-invert" : "", needId ? `d-${s.id}` : "", cleanClasses(s.style?.className)].filter(Boolean).join(" ");
+    const cls = ["ds-s", width, s.invert ? "ds-invert" : "", s.audience === "internal" ? "ds-internal" : "", s.pageBreakBefore ? "ds-pbb" : "", needId ? `d-${s.id}` : "", cleanClasses(s.style?.className)].filter(Boolean).join(" ");
     // Background picture: an <img>, so it is sized, lazy below the fold and has srcset.
     let bg = "";
     const bgImg = s.style?.base?.backgroundImage;
@@ -269,10 +304,12 @@ export class PageCompiler {
     } else if (s.style?.base?.overlay) {
       bg = `<div class="ds-bg" aria-hidden="true">${this.overlay(s)}</div>`;
     }
+    const number = this.numbers[s.id];
+    const eyebrow = s.numbered && (number || s.label) ? `<p class="ds-eyebrow">${esc([number, s.label].filter(Boolean).join(" · "))}</p>` : "";
     const share = s.perRow ? 1 / s.perRow : 1 / Math.max(1, s.columns.length);
     const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
     const cols = s.columns.map((c) => this.column(c, s, fold, s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
-    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${cols}</div></${tag}>`;
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
   }
 
   private overlay(s: Section): string {
@@ -285,7 +322,7 @@ export class PageCompiler {
       doc: this.doc, site: this.o.site, kit: this.kit, mode: this.doc.mode, aboveFold: fold,
       claimLcp: () => { if (this.lcpTaken) return false; this.lcpTaken = true; return true; },
       colShare: 1, contentWidth: 1920, formAction: "", pagePath: this.o.pagePath ?? "/", note: this.note,
-      rule: () => {}, root: () => "",
+      rule: () => {}, root: () => "", renderChildren: () => "",
     };
   }
 
@@ -298,7 +335,7 @@ export class PageCompiler {
 
     // ── CSS ──────────────────────────────────────────────────────────────
     const theme: ThemeRef = this.doc.theme ?? site?.theme;
-    const tokens = tokenCss(theme, this.kit) + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "");
+    const tokens = tokenCss(theme, this.kit) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "");
     const order = Object.keys(WIDGETS);
     const typeCss = (set: Set<string>) => order.filter((t) => set.has(t)).map((t) => WIDGETS[t].css).filter(Boolean).join("");
     const restTypes = new Set([...this.typesUsed].filter((t) => !this.foldTypes.has(t)));
@@ -367,7 +404,27 @@ export class PageCompiler {
 }
 
 export function compilePage(doc: DesignDoc, o: CompileOptions = {}): CompiledPage {
-  return new PageCompiler(doc, o).compile();
+  // A document never shows a raw {{token}}: with no value it prints a blank line.
+  const filled = o.data || doc.mode === "document" ? mergeDoc(doc, o.data ?? {}) : doc;
+  return new PageCompiler(filled, o).compile();
+}
+
+/**
+ * Merge fields: every {{token}} in a content string becomes its value. An
+ * unfilled token prints as a blank line, never as a token (builder/merge.ts's
+ * rule, which this calls). Look and structure are not touched.
+ */
+export function mergeDoc(doc: DesignDoc, data: Record<string, unknown>): DesignDoc {
+  const ctx: Record<string, string> = {};
+  for (const [k, v] of Object.entries(data)) if (v !== null && v !== undefined && typeof v !== "object") ctx[k] = String(v);
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "string") return v.includes("{{") ? fill(v, ctx, "view") : v;
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, k === "link" || k === "image" ? x : walk(x)]));
+    return v;
+  };
+  const mergeW = (w: WidgetNode): WidgetNode => ({ ...w, content: walk(w.content) as WidgetNode["content"], ...(w.children ? { children: w.children.map(mergeW) } : {}) });
+  return { ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(mergeW) })) })) };
 }
 
 /**
