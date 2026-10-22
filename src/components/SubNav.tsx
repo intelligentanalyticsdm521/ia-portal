@@ -942,6 +942,8 @@ const SETTINGS_NAV: SubNavConfig = {
         // redirects there.
         { key: "arion_service_area", label: "Service Area", route: "/app/services/arion_service_area" },
         { key: "arion_plugin_provisioning", label: "Plugin Provisioning", route: "/app/services/arion_plugin_provisioning" },
+        // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Static or WordPress, and Tracking & scripts.
+        { key: "arion_publishing", label: "Publishing", route: "/app/services/arion_publishing" },
       ],
     },
     {
@@ -1187,7 +1189,7 @@ function getDefaultSection(path: string): string | null {
   // Coupons, Categories, Booking, etc.) are intentionally excluded —
   // they expand their main-nav group instead.
   if (path.includes("/oliver_settings") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
-  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning")) return "settings_arion";
+  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing")) return "settings_arion";
   // My Brand is a FEATURE section in the ARION main nav (IA re-cut 2026-07-21)
   // — the hub (arion_brand) and every my_brand_* child expand it.
   if (path.includes("/arion_brand") || path.includes("/my_brand_")) return "arion_my_brand";

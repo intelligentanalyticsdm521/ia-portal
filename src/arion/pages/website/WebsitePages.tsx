@@ -12,6 +12,7 @@ import {
 } from '../../utils/pagesTable';
 import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
+import { SitePublishBar } from '../../sites/SitePublishBar';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 
@@ -659,6 +660,7 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
       {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? String((selectedSite as any).id ?? (selectedSite as any).siteId ?? '') : null} />}
+      {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} />}
       <PagesList onOpen={open} kind={kind} />
       {pageId != null && api && (
         <WebsiteBuilder

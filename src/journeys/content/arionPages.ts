@@ -245,6 +245,13 @@ export const ARION_PAGES: PageContentMap = {
       "Installs and configures the IA plugin on your site, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
   },
 
+  // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Settings > ARION > Publishing.
+  arion_publishing: {
+    title: "Publishing — how your website goes live",
+    body:
+      "Static sends plain, fast files to your host; WordPress keeps the website on WordPress and puts your pages in without a page builder. Below that are the tracking codes (Google Analytics, the Meta pixel, your own scripts) that go on every page the next time you publish.",
+  },
+
   // Process-flow phase 3 (2026-10-15): the one flow list, filtered to ARION.
   arion_flows: {
     title: "Workflows",

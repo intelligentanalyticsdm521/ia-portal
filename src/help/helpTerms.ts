@@ -220,6 +220,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_flows: T("Website workflows: steps that run when something happens on your website, like a form or a new review.", ["website automations", "when someone fills a form"]),
   arion_service_area: T("Where you work: cities, regions and zip codes.", ["service area", "where do I work", "zip codes"]),
   arion_plugin_provisioning: T("Connects your WordPress website to the platform.", ["connect my wordpress site", "install the plugin"]),
+  arion_publishing: T("How your website goes live: static files or WordPress, and the tracking codes on every page.", ["publish my website", "static or wordpress", "google analytics code", "facebook pixel", "tracking code", "add a script"]),
   flow_custom_steps: T("Web addresses in or out, made once and used in any workflow: another system starts a workflow, or a workflow calls another system.", ["webhook connection", "connect another system to a workflow"]),
   forge_integrations: T("Your connected software and whether each is in sync.", ["integrations"]),
 };

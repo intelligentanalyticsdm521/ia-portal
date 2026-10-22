@@ -40,6 +40,7 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_seo_ai_search: { section: 'SEO', page: 'AI Search' },
   arion_business_listings: { section: 'Business Profile', page: 'Listings' },
   arion_seo_reports: { section: 'IA Insights', page: 'SEO report' },
+  arion_publishing: { section: 'Settings', page: 'Publishing' },
 };
 
 function deriveNames(pathname: string): { section: string; page: string } {

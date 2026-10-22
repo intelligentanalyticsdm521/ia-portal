@@ -62,6 +62,32 @@ export function longDate(iso: string | null | undefined): string {
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
+
+/* ── Publishing (piece 2) ──────────────────────────────────────────────── */
+
+export type PublishEnv = 'production' | 'staging';
+
+export interface Tracking { ga4: string | null; metaPixel: string | null; headHtml: string; bodyHtml: string }
+
+export interface PublishingState {
+  mode: 'static' | 'wordpress';
+  modeChosen: 'static' | 'wordpress' | null;
+  tracking: Tracking;
+  targets: { env: PublishEnv; kind: 'sftp' | 'wordpress' | 'folder'; host: string | null; publicUrl: string | null; switchMode: string; credential: string }[];
+  live: Record<PublishEnv, { releaseId: string; version: number; at: string; files: number } | null>;
+}
+
+export interface PublishResult {
+  releaseId: string; version: number; env: PublishEnv; kind: string; status: string;
+  files: number; bytes: number; uploaded: number; removed: number; unchanged: number; url: string | null;
+}
+
+export interface ReleaseRow {
+  releaseId: string; env: PublishEnv; kind: string; version: number; status: 'publishing' | 'live' | 'failed' | 'replaced';
+  files: number; bytes: number; uploaded: number | null; removed: number | null; note: string | null; error: string | null;
+  restoredFrom: string | null; by: string | null; startedAt: string; finishedAt: string | null;
+}
+
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -111,6 +137,13 @@ export function useSiteOps() {
       hostingHealth: async (siteId: string) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/health`)).data,
       hostingCheckNow: async (siteId: string) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/check`, { method: 'POST', timeoutMs: 90_000 })).data,
       setDomainAutoRenew: async (siteId: string, autoRenew: boolean) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/domain-renewal`, { method: 'PUT', body: { autoRenew } })).data,
+      publishing: async (siteId: string) => (await request<{ data: PublishingState }>(`${site(siteId)}/publishing`)).data,
+      setPublishMode: async (siteId: string, mode: 'static' | 'wordpress') => (await request<{ data: { mode: string } }>(`${site(siteId)}/publishing/mode`, { method: 'PUT', body: { mode } })).data,
+      setTracking: async (siteId: string, tracking: Tracking) => (await request<{ data: { tracking: Tracking; note: string } }>(`${site(siteId)}/publishing/tracking`, { method: 'PUT', body: tracking })).data,
+      publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string) =>
+        (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
+      history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
+      restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };
   }, [request]);
 }

@@ -122,6 +122,7 @@ const ArionIAInsightsTrendsPage = lazyNamed(() => import('../arion/pages/iainsig
 const ArionIAInsightsReportsPage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsReportsPage'), 'ArionIAInsightsReportsPage');
 const ArionIAInsightsIntelligencePage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsIntelligencePage'), 'ArionIAInsightsIntelligencePage');
 const ArionServiceAreaPage = lazyNamed(() => import('../arion/pages/iainsights/ArionServiceAreaPage'), 'ArionServiceAreaPage');
+const PublishingSettings = lazyNamed(() => import('../arion/pages/settings/PublishingSettings'), 'PublishingSettings');
 const ArgusIAInsightsPage = lazyNamed(() => import('./argus/ArgusIAInsightsPage'), 'ArgusIAInsightsPage');
 const ArgusHealthPage = lazyNamed(() => import('./argus/ArgusHealthPage'), 'ArgusHealthPage');
 const ArgusTrendsPage = lazyNamed(() => import('./argus/ArgusTrendsPage'), 'ArgusTrendsPage');
@@ -646,6 +647,8 @@ function ServiceRouterInner() {
       case 'arion_ia_insights_reports': arionPage = <ArionIAInsightsReportsPage />; break;
       case 'arion_ia_insights_intelligence': arionPage = <ArionIAInsightsIntelligencePage />; break;
       case 'arion_service_area': arionPage = <ArionServiceAreaPage />; break;
+      // Settings > ARION > Publishing (SCOPE_ARION_REDESIGN step 5): Static or WordPress, Tracking & scripts.
+      case 'arion_publishing': arionPage = <PublishingSettings />; break;
       case 'arion_usage': arionPage = <ArionUsagePage service={service} status={status} />; break;
       case 'arion_plugin_provisioning': arionPage = <ArionPluginProvisioningPage service={service} status={status} />; break;
       default: break;
