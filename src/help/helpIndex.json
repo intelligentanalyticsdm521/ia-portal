@@ -4,7 +4,7 @@
   "pages": 332,
   "pages_answerable": 234,
   "controls": 36,
-  "features": 121,
+  "features": 125,
   "pages_with_tour": 234
  },
  "excluded": {
@@ -5285,14 +5285,7 @@
     "open view registry"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_registry",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_entry",
     "stella_db_upload",
@@ -5323,14 +5316,7 @@
     "open manual entry"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_entry",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_upload",
@@ -5364,14 +5350,7 @@
     "CSV / XLSX Upload",
     "Uploads"
    ],
-   "feature": {
-    "key": "stella_db_upload",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_entry",
@@ -5440,14 +5419,7 @@
     "open custom fields"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_custom_fields",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_entry",
@@ -5478,14 +5450,7 @@
     "open documents"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_documents",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_entry",
@@ -5516,14 +5481,7 @@
     "open compliance reminders"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_compliance",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_entry",
@@ -5554,14 +5512,7 @@
     "open data engineer warnings"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_warnings",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [
     "stella_db_registry",
     "stella_db_entry",
@@ -5744,14 +5695,7 @@
     "open sql editor"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_report_sql",
-    "product": "stella",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Pro"
-   },
+   "feature": null,
    "related": [
     "stella_report_library",
     "stella_report_builder",
@@ -8975,7 +8919,7 @@
    "id": "stella_db_import_history",
    "kind": "page",
    "name": "Import History",
-   "product": "stella",
+   "product": null,
    "area": null,
    "section": null,
    "path": null,
@@ -8987,14 +8931,7 @@
     "open import history"
    ],
    "synonyms": [],
-   "feature": {
-    "key": "stella_db_import_history",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
+   "feature": null,
    "related": [],
    "tourStep": null,
    "inMenu": false,
@@ -13917,6 +13854,122 @@
    "tourStep": "spark.spark_deals",
    "inMenu": false,
    "parent": "spark_deals"
+  },
+  {
+   "id": "spark_sales_property_measure",
+   "kind": "feature",
+   "name": "Measure the property",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Measure the property.",
+   "asks": [
+    "can I use measure the property",
+    "where is measure the property",
+    "do I have measure the property"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_property_measure",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_smart_pricing",
+   "kind": "feature",
+   "name": "Smart pricing from your own history",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Smart pricing from your own history.",
+   "asks": [
+    "can I use smart pricing from your own history",
+    "where is smart pricing from your own history",
+    "do I have smart pricing from your own history"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_smart_pricing",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "stella_ledger_documents",
+   "kind": "feature",
+   "name": "Document Library",
+   "product": "stella",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Document Library.",
+   "asks": [
+    "can I use document library",
+    "where is document library",
+    "do I have document library"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_ledger_documents",
+    "product": "stella",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "STELLA Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "stella_ledger_compliance",
+   "kind": "feature",
+   "name": "Compliance Reminders",
+   "product": "stella",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Compliance Reminders.",
+   "asks": [
+    "can I use compliance reminders",
+    "where is compliance reminders",
+    "do I have compliance reminders"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "stella_ledger_compliance",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "ai_features",
