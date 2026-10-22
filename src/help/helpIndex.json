@@ -7670,12 +7670,7 @@
    ],
    "synonyms": [],
    "feature": null,
-   "related": [
-    "arion_website_overview",
-    "arion_website_pages",
-    "arion_website_posts",
-    "arion_website_performance_images"
-   ],
+   "related": [],
    "tourStep": "settings.sites_new",
    "inMenu": false,
    "parent": null,
