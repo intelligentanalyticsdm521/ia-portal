@@ -89,8 +89,8 @@ export const SPARK_CREATE_FIRST_CAMPAIGN: InteractiveFlow = {
       targetSelector: 'button[data-tour="campaign-channel-email"]',
       advance: "click",
       waitForMs: 1500,
-      title: "Pick the Email channel",
-      body: "Email campaigns support HTML, merge tags, open/click tracking, and CTA buttons. SMS is short and fast; today we'll send an email.",
+      title: "Pick Email Basic",
+      body: "Email Basic is the quick text email with merge tags, open/click tracking and buttons. Email Studio designs a branded email; SMS is short and fast. Today we'll write an Email Basic.",
       placement: "right",
     },
     {

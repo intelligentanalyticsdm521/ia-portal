@@ -637,7 +637,7 @@ function ServiceRouterInner() {
       case 'arion_business_insights': arionPage = <BusinessInsights />; break;
       case 'arion_business_services': arionPage = <BusinessServices />; break;
       // Listings (22 Oct 2026): All / Google / Bing / Apple. Bing Places, Apple
-      // Maps and the profile posts (now on Social Hub) redirect above, as does
+      // Maps and the profile posts (now on Social Studio) redirect above, as does
       // arion_brand (the Creative Studio Brand kit).
       case 'arion_business_listings': arionPage = <BusinessListings />; break;
       // v5.x IA Insights architecture
@@ -674,7 +674,7 @@ function ServiceRouterInner() {
       case 'my_brand_compose': page = <MyBrandSocialComposerPage />; break;
       case 'my_brand_calendar': page = <MyBrandSocialCalendarPage />; break;
       // Re-cut item 5 (2026-07-22): Social Content's full-report page. Social
-      // Content itself is the post list on Social Hub (22 Oct 2026; redirect above).
+      // Content itself is the post list on Social Studio (22 Oct 2026; redirect above).
       case 'my_brand_social_report': page = <MyBrandSocialReportPage />; break;
       // IA re-cut 2026-07-21: analytics is a REPORT → ARION IA Insights;
       // approvals is the IA↔client project workflow → removed from My Brand.

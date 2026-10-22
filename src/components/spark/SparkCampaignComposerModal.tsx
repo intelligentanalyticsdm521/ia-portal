@@ -1,12 +1,16 @@
 // SparkCampaignComposerModal — F-90.
 //
 // Replaces the dead "Create Campaign" button on SparkCampaignsPage. Two-step
-// modal: pick channel (Email / SMS), then compose. Saves as draft via
+// modal: pick channel (Email Basic / Email Studio / SMS, 22 Oct 2026), then
+// compose. Email Basic is the quick text editor on every plan; Email Studio is
+// the designed email (the Design Builder's email mode), Pro and up by the
+// catalog's spark_email_studio; a plan without it sees what it is and where to
+// get it, never an error. Saves as draft via
 // POST /api/v1/campaigns so the user can refine + send later from the
 // campaigns list. Matches the modal-driven creation pattern: one entry
 // point, no navigation between pages to start a new campaign.
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle } from "lucide-react";
+import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
@@ -23,6 +27,11 @@ import { CTAEditorBlock, ctaToBlock, autoContrastColor, type CTAValue } from "./
 import { EmailBuilder } from "../../builder/adapters/email/EmailBuilder";
 import type { EmailWire } from "../../builder/adapters/email/emailDoc";
 import { LayoutTemplate } from "lucide-react";
+// Email Studio (22 Oct 2026): the designed email, from the one Design Builder.
+import { EmailStudio } from "../../design/ui/EmailStudio";
+import { readStudioDesign } from "../../design/email/finish";
+// The designed body previewed light, with sample values in its merge tags (as the builder shows it).
+import { inboxPreview } from "../../design/email/inboxPreview";
 // THE brand kit — one fetch for the whole shell, shared with every other
 // builder on screen and live the moment Brand Identity saves. This surface
 // used to fetch brandColor/Secondary/Accent from oliver /settings for itself
@@ -114,6 +123,8 @@ interface Signature {
 }
 
 type Channel = "email" | "sms";
+/** Which email: the quick text editor or the designed one. Both are channel "email" on the campaign row. */
+type EmailMode = "basic" | "studio";
 type Step = "channel" | "compose";
 // Inner tab inside the "compose" step. "Compose" is the existing form;
 // "suggestions" is the F-CS.2 IL panel.
@@ -174,6 +185,15 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   // yet the tab stays hidden, so it never flashes for a plan without it.
   const featureGate = useFeatureGate();
   const suggestionsAllowed = featureGate.ready && featureGate.allows("spark_campaign_suggest");
+  // Email Studio is spark_email_studio (Pro and up). Locked only on a DECIDED no.
+  const studioLocked = featureGate.ready && featureGate.locked("spark_email_studio");
+  const studioNeeds = featureGate.needs("spark_email_studio");
+  const [emailMode, setEmailMode] = useState<EmailMode>("basic");
+  const [studioOpen, setStudioOpen] = useState(false);
+  /** The checks' summary from the last "Use this email". */
+  const [studioNote, setStudioNote] = useState<string | null>(null);
+  /** The plan does not have Email Studio: what it is and where to get it. */
+  const [studioUpsell, setStudioUpsell] = useState(false);
 
   const [step, setStep] = useState<Step>("channel");
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -309,6 +329,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     // Reset baseline. Edit-mode load below will overwrite as needed.
     setStep("channel");
     setChannel(null);
+    setEmailMode("basic"); setStudioOpen(false); setStudioNote(null); setStudioUpsell(false); setDocumentJson(null);
     setComposeTab("compose");
     setHasSuggestions(false);
     setCreatedId(null); setJustSaved(false);
@@ -392,6 +413,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           // designed version rather than dropping it into a rich-text box that
           // would flatten it on the first keystroke.
           setDocumentJson((c as { document_json?: unknown }).document_json || null);
+          // A campaign designed in Email Studio opens in Email Studio's compose view.
+          if (t === "email" && readStudioDesign((c as { document_json?: unknown }).document_json)) setEmailMode("studio");
           setListId(c.recipient_list_id ?? "");
           setSenderId(c.sender_address_id ?? "");
           setSignatureId(c.signature_id ?? "");
@@ -794,12 +817,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
         step === "channel"
           ? "Pick a channel"
           : isEditMode
-            ? `${name || "Untitled"} · ${channel?.toUpperCase()}`
-            : `Compose · ${channel?.toUpperCase()}`
+            ? `${name || "Untitled"} · ${channel === "email" && emailMode === "studio" ? "EMAIL STUDIO" : channel === "email" ? "EMAIL BASIC" : channel?.toUpperCase()}`
+            : `Compose · ${channel === "email" && emailMode === "studio" ? "EMAIL STUDIO" : channel === "email" ? "EMAIL BASIC" : channel?.toUpperCase()}`
       }
       subtitle={
         step === "channel"
-          ? "Email or SMS — saved as a draft you can refine"
+          ? "Email Basic, Email Studio or SMS — saved as a draft you can refine"
           : isEditMode && editStatus && editStatus !== "draft"
             ? `Read-only — campaigns can only be edited while in draft. Current status: ${editStatus}.`
             : undefined
@@ -978,20 +1001,35 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</div>
           )}
 
-          {step === "channel" && (
-            <div className="grid grid-cols-2 gap-3">
+          {step === "channel" && !studioUpsell && (
+            <div className="grid grid-cols-3 gap-3">
               {([
-                { key: "email", label: "Email", icon: Mail, blurb: "Open + click tracking, attachments, HTML." },
-                { key: "sms",   label: "SMS",   icon: MessageSquare, blurb: "Short, fast, ~160 char per part." },
-              ] as Array<{ key: Channel; label: string; icon: typeof Mail; blurb: string }>).map((c) => {
+                // Brandon's words, 22 Oct 2026.
+                { key: "email",  channel: "email", mode: "basic",  label: "Email Basic",  icon: Mail,          blurb: "Write quick text-based emails to reach your contacts." },
+                { key: "studio", channel: "email", mode: "studio", label: "Email Studio", icon: Palette,       blurb: "Design custom, branded emails — beautifully and simply — with Email Studio." },
+                { key: "sms",    channel: "sms",   mode: "basic",  label: "SMS",          icon: MessageSquare, blurb: "Short, fast, ~160 char per part." },
+              ] as Array<{ key: string; channel: Channel; mode: EmailMode; label: string; icon: typeof Mail; blurb: string }>).map((c) => {
                 const Icon = c.icon;
+                const locked = c.key === "studio" && studioLocked;
                 return (
                   <button
                     key={c.key}
                     data-tour={`campaign-channel-${c.key}`}
-                    onClick={() => { setChannel(c.key); setStep("compose"); }}
-                    className="group flex flex-col items-start gap-2 rounded-lg border-2 border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
+                    onClick={() => {
+                      if (locked) { setStudioUpsell(true); return; }
+                      setChannel(c.channel);
+                      setEmailMode(c.mode);
+                      setStep("compose");
+                      // Fewer clicks: Email Studio opens straight away; the audience and sender come after.
+                      if (c.key === "studio") setStudioOpen(true);
+                    }}
+                    className="group relative flex flex-col items-start gap-2 rounded-lg border-2 border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
                   >
+                    {locked && (
+                      <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        <Lock className="h-3 w-3" /> {studioNeeds}
+                      </span>
+                    )}
                     <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EF6C33]/10 text-[#EF6C33] group-hover:bg-[#EF6C33] group-hover:text-white transition-colors">
                       <Icon className="h-5 w-5" />
                     </div>
@@ -1000,6 +1038,18 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   </button>
                 );
               })}
+            </div>
+          )}
+          {step === "channel" && studioUpsell && (
+            <div className="rounded-lg border-2 border-slate-200 bg-white p-5" data-testid="email-studio-upsell">
+              <div className="flex items-center gap-2 font-semibold text-slate-900"><Lock className="h-4 w-4 text-[#EF6C33]" /> Email Studio is in {studioNeeds}</div>
+              <p className="mt-2 text-sm text-slate-600">Design custom, branded emails — beautifully and simply — with Email Studio: a layout every inbox can show, your brand on it, a newsletter that goes to your website, and checks that keep it out of spam.</p>
+              <p className="mt-1 text-sm text-slate-600">Your plan has Email Basic: quick text-based emails to your contacts.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a href="/app/settings/plan-pricing" className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">See plans</a>
+                <button type="button" onClick={() => { setStudioUpsell(false); setChannel("email"); setEmailMode("basic"); setStep("compose"); }} className="rounded border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700">Write it in Email Basic</button>
+                <button type="button" onClick={() => setStudioUpsell(false)} className="rounded px-3 py-1.5 text-sm text-slate-500">Back</button>
+              </div>
             </div>
           )}
 
@@ -1265,18 +1315,29 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   <div>
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <label className="block text-[10px] uppercase font-semibold text-slate-500">Body</label>
-                      {/* §7's ONE button. It opens the newsletter's canvas on
-                          this campaign, pre-filled with what is already typed. */}
-                      <button
-                        type="button"
-                        onClick={() => setBuilderOpen(true)}
-                        title="Open the same page builder the Newsletter Studio uses, pre-filled with what you have written. Pictures, buttons, columns, articles and products — and it comes back here as the campaign body."
-                        data-tour="campaign-design-in-builder"
-                        className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
-                      >
-                        <LayoutTemplate className="h-3 w-3" />
-                        {documentJson ? "Edit in the builder" : "Design this in the builder"}
-                      </button>
+                      {emailMode === "studio" ? (
+                        <button
+                          type="button"
+                          onClick={() => setStudioOpen(true)}
+                          data-tour="campaign-open-studio"
+                          className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
+                        >
+                          <Palette className="h-3 w-3" />
+                          {contentHtml ? "Edit in Email Studio" : "Open Email Studio"}
+                        </button>
+                      ) : documentJson ? (
+                        /* A body built in the older email builder (before Email Studio)
+                           keeps its way back in, so nothing already made is stranded. */
+                        <button
+                          type="button"
+                          onClick={() => setBuilderOpen(true)}
+                          data-tour="campaign-design-in-builder"
+                          className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]"
+                        >
+                          <LayoutTemplate className="h-3 w-3" />
+                          Edit in the builder
+                        </button>
+                      ) : null}
                     </div>
 
                     {/* ── A BODY BUILT IN THE BUILDER IS NOT EDITED HERE ─────
@@ -1287,7 +1348,37 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                         and every button, with nothing on screen to say so.
                         So it becomes a read-only preview with one way back in,
                         and one way out. Found on the 2026-09-16 walk. */}
-                    {documentJson ? (
+                    {emailMode === "studio" ? (
+                      <div className="rounded border border-slate-300 bg-white" data-testid="campaign-studio-body">
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
+                          <span className="text-[11px] font-semibold text-slate-600">
+                            {contentHtml ? "Designed in Email Studio — this is what will be sent" : "Nothing designed yet"}
+                            {studioNote ? ` · ${studioNote}` : ""}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-slate-500 underline hover:text-rose-600"
+                            onClick={() => {
+                              if (contentHtml && !window.confirm("Write this in Email Basic instead? The design is not kept.")) return;
+                              setEmailMode("basic");
+                              setDocumentJson(null);
+                              setContentHtml("");
+                              setContentText("");
+                              setStudioNote(null);
+                            }}
+                          >
+                            Use Email Basic instead
+                          </button>
+                        </div>
+                        {contentHtml ? (
+                          <iframe title="What this campaign will look like" srcDoc={inboxPreview(contentHtml, "apple").html} sandbox="" className="h-[320px] w-full rounded-b bg-white" />
+                        ) : (
+                          <div className="p-6 text-center text-sm text-slate-500">
+                            <button type="button" onClick={() => setStudioOpen(true)} className="rounded bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white">Open Email Studio</button>
+                          </div>
+                        )}
+                      </div>
+                    ) : documentJson ? (
                       <div className="rounded border border-slate-300 bg-white">
                         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-2.5 py-1.5">
                           <span className="text-[11px] font-semibold text-slate-600">
@@ -1371,8 +1462,32 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
             </div>
           )}
       </div>
-      {/* THE email builder. Same canvas, same widget set, same renderer as the
-          Newsletter Studio — opened ON this campaign. What it hands back is the
+      {/* Email Studio over the composer: "Use this email" hands back the HTML
+          (pictures at their lasting address), the plain text, the subject and
+          the design; the audience, sender and schedule stay here. */}
+      {studioOpen && (
+        <EmailStudio
+          kind="email"
+          initial={readStudioDesign(documentJson)}
+          subject={subject}
+          draftKey={`campaign-${editCampaignId ?? createdId ?? "new"}`}
+          applyLabel="Use this email"
+          onClose={() => setStudioOpen(false)}
+          onUse={(f) => {
+            setDocumentJson(f.document_json);
+            setContentHtml(f.html);
+            setContentText(f.text);
+            if (f.subject.trim()) setSubject(f.subject.trim());
+            if (!name.trim() && f.subject.trim()) setName(f.subject.trim());
+            const warn = f.guards.filter((g) => g.level === "warn").length;
+            setStudioNote(warn ? `${warn} thing${warn === 1 ? "" : "s"} to check in Email Studio` : "every check passed");
+            setStudioOpen(false);
+          }}
+        />
+      )}
+      {/* THE older email builder, kept for campaigns designed in it before
+          Email Studio. Same canvas, same widget set, same renderer as the
+          Newsletter Studio used — opened ON this campaign. What it hands back is the
           campaign's body, so the preview and the send are the same string. */}
       <EmailBuilder
         open={builderOpen}

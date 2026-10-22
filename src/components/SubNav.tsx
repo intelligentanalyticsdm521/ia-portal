@@ -369,7 +369,7 @@ const ARION_NAV: SubNavConfig = {
         // Matrix 1: Google Business Profile, Bing Places and Apple = Pro
         // (requireArionTier /gbp, /business, /my-business, /sites/:id/apple -> pro).
         // 22 Oct 2026: Bing Places + Apple Maps are Listings (All / Google /
-        // Bing / Apple); profile posts moved to Social Hub as the Google channel.
+        // Bing / Apple); profile posts moved to Social Studio as the Google channel.
         { key: "arion_business_overview", label: "Overview", route: "/app/services/arion_business_overview" },
         { key: "arion_business_locations", label: "Locations", route: "/app/services/arion_business_locations" },
         { key: "arion_business_reviews", label: "Reviews", route: "/app/services/arion_business_reviews" },
@@ -382,7 +382,8 @@ const ARION_NAV: SubNavConfig = {
       // Creative Studio (was My Brand, 22 Oct 2026). FEATURES only, as the
       // 2026-07-21 re-cut said. Brand kit is the business's one brand (Settings
       // > Brand Identity, every business) with its voice and brand checks;
-      // Design Hub is the old Design Studio; Social Hub is the calendar with
+      // Design Studio (named Design Hub for a day, 22 Oct 2026); Social Studio
+      // (was Social Hub, renamed the same day) is the calendar with
       // every post below it (Social Content merged in). Image Studio and Media
       // Library left the menu: Image Studio is a tool the image picker opens,
       // and both addresses still open.
@@ -393,8 +394,8 @@ const ARION_NAV: SubNavConfig = {
         // Pro and Business add depth INSIDE the pages, which LUMEN tierCheck
         // gates per action. Judged against platform-api's derived My Brand tier.
         { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
-        { key: "my_brand_templates", label: "Design Hub", route: "/app/services/my_brand_templates" },
-        { key: "my_brand_calendar", label: "Social Hub", route: "/app/services/my_brand_calendar" },
+        { key: "my_brand_templates", label: "Design Studio", route: "/app/services/my_brand_templates" },
+        { key: "my_brand_calendar", label: "Social Studio", route: "/app/services/my_brand_calendar" },
       ],
     },
     // REMOVED 2026-07-21 (Brandon, My Brand verification pass):

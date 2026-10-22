@@ -575,13 +575,13 @@ export const SPARK_QUICK_TOUR: TourDef = {
     // ── Outreach ────────────────────────────────────────────────────────────
     {
       title: "Outreach — Campaigns",
-      body: "One-off broadcasts — email or SMS. Pick a list, pick a template, schedule the send.",
+      body: "One-off broadcasts: Email Basic (quick text emails), Email Studio (designed, branded emails, Pro) or SMS. Pick a list, write or design it, schedule the send.",
       targetSelector: "a[href='/app/services/spark_campaigns']",
       placement: "right",
     },
     {
       title: "Outreach — Newsletter Studio",
-      body: "Long-form recurring newsletter builder with editorial calendar and per-issue analytics.",
+      body: "Your recurring newsletter, designed in Newsletter Studio (Email Studio for newsletters). An issue goes to your website as a post, and a website post becomes an issue, each through a re-format step you check.",
       targetSelector: "a[href='/app/services/spark_newsletter']",
       placement: "right",
     },
@@ -840,13 +840,13 @@ export const ARION_QUICK_TOUR: TourDef = {
       placement: "right",
     },
     {
-      title: "Creative Studio — Design Hub",
+      title: "Creative Studio — Design Studio",
       body: "Design social posts, flyers and banners from templates already in your brand.",
       targetSelector: "a[href='/app/services/my_brand_templates']",
       placement: "right",
     },
     {
-      title: "Creative Studio — Social Hub",
+      title: "Creative Studio — Social Studio",
       body: "The calendar of what's scheduled, and below it every post across your channels, Google Business posts included.",
       targetSelector: "a[href='/app/services/my_brand_calendar']",
       placement: "right",

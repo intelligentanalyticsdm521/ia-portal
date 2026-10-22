@@ -178,8 +178,8 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="campaign-channel-email"]',
         advance: "click",
         waitForMs: 2500,
-        title: "Email or text message?",
-        body: "Pick Email. The choice changes what you write next — email gets a subject line and a full layout, SMS is one short message. You can't switch a campaign's channel later, so this is the one decision to make deliberately.",
+        title: "Email Basic, Email Studio or text message?",
+        body: "Pick Email Basic. The choice changes what you write next: Email Basic is a quick text email with a subject line, Email Studio (Pro) designs a branded email, SMS is one short message. You can't switch between email and text later, so this is the one decision to make deliberately.",
         placement: "bottom",
       },
       {
@@ -236,7 +236,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_newsletter: {
     body:
-      "A long-form recurring newsletter with its own calendar and per-issue numbers. Different rhythm from campaigns: a newsletter is a habit your audience expects, which is what makes it the most durable channel you own.",
+      "A long-form recurring newsletter, issue by issue, designed in Newsletter Studio: Email Studio with the newsletter layout. View as shows it in Gmail, Outlook, Apple Mail and on a phone, and Send me a test mails it to you. Publish to site re-formats it as a web post you check first; From a website post turns a post into an issue the same way. Different rhythm from campaigns: a newsletter is a habit your audience expects, which is what makes it the most durable channel you own.",
   },
   spark_conversations: {
     title: "Conversations — the ones that never became a lead",

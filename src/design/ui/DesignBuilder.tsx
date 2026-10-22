@@ -33,6 +33,11 @@ import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditor
 import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
+import { compileEmail } from "../email/compileEmail";
+import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/guards";
+import { INBOX_VIEWS, inboxPreview, type InboxView } from "../email/inboxPreview";
+import { fillPreview } from "../email/mergeTags";
+import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -69,6 +74,12 @@ export interface DesignBuilderProps {
   data?: Record<string, string>;
   /** Passed to the mode's own widgets (the proposal's render context). */
   extras?: Record<string, unknown>;
+  /** Email Studio: send the design to the signed-in person's own inbox through the real send path; answers what to say. */
+  onSendTest?: (site: DesignSite) => Promise<string>;
+  /** Email Studio: a marketing email must carry the unsubscribe footer (default true). */
+  emailMarketing?: boolean;
+  /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
+  studioName?: string;
   onClose: () => void;
 }
 
@@ -115,6 +126,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? readSaved(props.storageKey));
   const isPage = MODES[mode].page === "print";
   const isCanvas = MODES[mode].page === "canvas";
+  // Email Studio: the email compiler, inbox previews and the deliverability checks.
+  const isEmail = MODES[mode].page === "email";
+  const [inbox, setInbox] = useState<InboxView>("gmail");
+  const [darkPreview, setDarkPreview] = useState(false);
+  const [plainView, setPlainView] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
   const [page, setPage] = useState(0);
@@ -177,7 +194,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
-  const compiled = useMemo(() => (doc && site && !isCanvas ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, props.data, props.extras]);
+  const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras]);
+  const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
+  const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
+  const meter = email ? sizeMeter(email) : null;
   const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
@@ -190,7 +210,14 @@ export function DesignBuilder(props: DesignBuilderProps) {
     return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
   }, [doc, site, props.kit, mode, props.plan]);
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
-  const srcDoc = useMemo(() => (compiled ? previewHtml(compiled) : ""), [compiled]);
+  const srcDoc = useMemo(() => {
+    if (email) {
+      if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${fillPreview(email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+      return inboxPreview(email.html, inbox, { dark: darkPreview }).html;
+    }
+    return compiled ? previewHtml(compiled) : "";
+  }, [compiled, email, inbox, darkPreview, plainView]);
+  const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview }).notes : [];
 
   /* The canvas: clicks select, the selection is outlined. Neither is in the published bytes. */
   const paintSelection = useCallback(() => {
@@ -231,12 +258,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   if (!site) {
     return (
-      <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`}>
+      <Shell onClose={props.onClose} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }}>{isPage ? "Start a document" : isCanvas ? "Start a design" : "Start a website"}</h2>
-          <p>{isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
+          <h2 style={{ marginTop: 0 }}>{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start a website"}</h2>
+          <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isPage ? "Start from a sample quote" : isCanvas ? "Start from a sample" : "Start from the sample home page"}</button>
+            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : isCanvas ? "Start from a sample" : "Start from the sample home page"}</button>
             <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
           </div>
         </div>
@@ -248,7 +275,21 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
   const groups = [...new Set(panel.map((d) => d.group))];
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
-  const deviceWidth = isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
+  const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
+  const stops = blockingGuards(guards);
+  const apply = () => {
+    if (!props.onApply) return;
+    if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
+    props.onApply(site);
+  };
+  const sendTest = async () => {
+    if (!props.onSendTest) return;
+    if (stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
+    setTesting(true);
+    setMessage("Sending a test to your inbox…");
+    try { setMessage(await props.onSendTest(site)); } catch (e) { setMessage((e as Error).message || "The test did not send."); } finally { setTesting(false); }
+  };
+  const setEmailMeta = (patch: Partial<NonNullable<DesignDoc["email"]>>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, email: { ...p.email, ...patch } } : p)) });
 
   /* Documents: HTML → PDF through the browser's own print, from the published bytes. */
   const printPdf = () => {
@@ -292,19 +333,42 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
 
   return (
-    <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`} toolbar={
+    <Shell onClose={props.onClose} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
       <>
-        <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
-        </select>
+        </select>}
+        {isEmail && (
+          <>
+            <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
+              <select aria-label="View as" data-testid="email-view-as" style={{ ...field, width: 170, padding: "5px 8px" }} value={plainView ? "plain" : inbox} onChange={(e) => { if (e.target.value === "plain") setPlainView(true); else { setPlainView(false); setInbox(e.target.value as InboxView); } }}>
+                {INBOX_VIEWS.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
+                <option value="plain">Plain-text version</option>
+              </select>
+            </label>
+            {!plainView && <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}><input type="checkbox" checked={darkPreview} onChange={(e) => setDarkPreview(e.target.checked)} />Dark mode</label>}
+            {meter && (
+              <span data-testid="email-size" title="Gmail clips an email past about 102 KB" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: meter.level === "ok" ? "#14532D" : meter.level === "warn" ? "#713F12" : "#7F1D1D", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {meter.kb} KB
+                <span aria-hidden="true" style={{ width: 60, height: 6, borderRadius: 3, background: "rgba(255,255,255,.25)", overflow: "hidden", display: "inline-block" }}>
+                  <span style={{ display: "block", height: "100%", width: `${Math.min(100, Math.round(meter.share * 100))}%`, background: meter.level === "ok" ? "#86EFAC" : meter.level === "warn" ? "#FCD34D" : "#FCA5A5" }} />
+                </span>
+                of 102
+              </span>
+            )}
+            <span data-testid="email-checks" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: stops.length ? "#7F1D1D" : guards.some((g) => g.level === "warn") ? "#713F12" : "#14532D" }}>
+              {stops.length ? `${stops.length} to fix` : guards.filter((g) => g.level === "warn").length ? `${guards.filter((g) => g.level === "warn").length} to check` : "Ready to send"}
+            </span>
+          </>
+        )}
         {(isPage || isCanvas) && MODES[mode].sizes && doc && (
           <select aria-label="Size" style={{ ...field, width: 190, padding: "5px 8px" }} value={doc.size?.name ?? ""} onChange={(e) => { const sz = MODES[mode].sizes!.find((x) => x.name === e.target.value); if (sz) commit(setSize(site, page, sz)); }}>
             {!MODES[mode].sizes!.some((x) => x.name === doc.size?.name) && <option value="">Custom size</option>}
             {MODES[mode].sizes!.map((sz) => <option key={sz.name} value={sz.name}>{sz.name!.replace(/-/g, " ")} · {sz.width}×{sz.height}{sz.unit === "px" ? "" : sz.unit}{sz.bleed ? " + bleed" : ""}</option>)}
           </select>
         )}
-        {!isPage && !isCanvas && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
+        {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
@@ -321,7 +385,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <span style={{ flex: 1 }} />
         <button type="button" style={ghost} onClick={save}>Save</button>
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
-        {props.onApply && <button type="button" style={gold} onClick={() => props.onApply!(site)}>{props.applyLabel ?? "Use these changes"}</button>}
+        {isEmail && props.onSendTest && <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button>}
+        {props.onApply && <button type="button" style={gold} onClick={apply}>{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -363,8 +428,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets">
           {!isCanvas && <h4 style={h4}>Add a section</h4>}
           {!isCanvas && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]].map(([c, per, l]) => (
-              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? null, Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
+            {(isEmail ? [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"]] : [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]]).map(([c, per, l]) => (
+              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? (isEmail ? aboveFooter(doc) : null), Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
             ))}
           </div>}
           {groups.map((g) => (
@@ -376,7 +441,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
                     style={{ ...smallBtn, padding: "9px 6px", textAlign: "left" }}
                     onClick={() => {
                       const f = isCanvas ? newFrame(doc, d.type) : undefined;
-                      const r = addWidget(site, page, d.type, isCanvas ? null : selected, f);
+                      // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
+                      const r = addWidget(site, page, d.type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(doc) : null), f);
                       const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
                       commit(placed); if (r.id) setSelected(r.id);
                     }}>
@@ -440,7 +506,35 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it.</p>
             </>
           )}
-          {!hit && !isCanvas && (
+          {!hit && isEmail && doc && (
+            <>
+              <h4 style={h4}>{doc.email?.kind === "newsletter" ? "This issue" : "This email"}</h4>
+              <label style={label}>Subject
+                <input data-testid="email-subject" style={field} value={doc.email?.subject ?? ""} placeholder="What it is about, point first" onChange={(e) => setEmailMeta({ subject: e.target.value })} />
+              </label>
+              <label style={{ ...label, marginTop: 8 }}>Preview line (shown after the subject)
+                <input data-testid="email-preheader" style={field} value={doc.email?.preheader ?? ""} placeholder="One line that makes them open it" onChange={(e) => setEmailMeta({ preheader: e.target.value })} />
+              </label>
+              <p style={{ fontSize: 11, color: "#64748B", margin: "6px 0 0" }}>Merge tags work anywhere: {"{{first name|there}}"} prints "there" for a contact with no first name; {"{{my business name}}"} is yours, {"{{business name}}"} is theirs.</p>
+              <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+                <input type="checkbox" checked={!!doc.email?.webFonts} onChange={(e) => setEmailMeta({ webFonts: e.target.checked || undefined })} />Use my Brand kit fonts (web fonts; Outlook and some apps show a standard font instead)
+              </label>
+              <h4 style={h4}>Before you send</h4>
+              <div data-testid="email-guards">
+                {guards.map((g, i) => (
+                  <button key={i} type="button" onClick={() => g.widgetId && setSelected(g.widgetId)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: g.widgetId ? "pointer" : "default", fontSize: 12, color: "#0F1F2A" }}>
+                    <strong style={{ color: g.level === "stop" ? "#B91C1C" : g.level === "warn" ? "#B45309" : "#166534" }}>{g.level === "stop" ? "Fix: " : g.level === "warn" ? "Check: " : "OK: "}{g.title}</strong><br /><span style={{ color: "#475569" }}>{g.detail}</span>
+                  </button>
+                ))}
+              </div>
+              <h4 style={h4}>Brand checks</h4>
+              {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
+              <h4 style={h4}>About the previews</h4>
+              <p style={{ fontSize: 12, color: "#475569", margin: 0 }}>{inboxNotes.length ? `${inboxNotes.join(" ")} ` : "The plain-text version is sent alongside the designed one. "}Previews are drawn by our own rules for each inbox, so they are close, not exact. "Send me a test" shows the real thing.</p>
+              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything in the email to change it.</p>
+            </>
+          )}
+          {!hit && !isCanvas && !isEmail && (
             <>
               <h4 style={h4}>This page</h4>
               <label style={label}>Page title
@@ -511,7 +605,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                   <div style={{ display: "grid", gap: 10 }}>
                     <label style={label}>Name (only you see it)<input style={field} value={hit.section.label ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { label: e.target.value }))} /></label>
                     <label style={label}>Width<select style={field} value={hit.section.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, hit.section.id, { width: e.target.value as "contained" | "full" | "narrow" }))}><option value="contained">Contained</option><option value="narrow">Narrow (reading)</option><option value="full">Edge to edge</option></select></label>
-                    <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={hit.section.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, hit.section.id, { perRow: Number(e.target.value) || undefined }))} /></label>
+                    {!isEmail && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={hit.section.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, hit.section.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
                     <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!hit.section.invert} onChange={(e) => commit(patchSection(site, page, hit.section.id, { invert: e.target.checked || undefined }))} />Use the theme's other scheme (a dark band on a light page)</label>
                     <label style={label}>Anchor name (for menu links)<input style={field} value={hit.section.anchor ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { anchor: e.target.value || undefined }))} /></label>
                     <button type="button" style={smallBtn} onClick={() => commit(addColumn(site, page, hit.section.id))}>+ Add a column</button>
@@ -531,7 +625,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
               {/* ── Look: per device ── */}
               <h4 style={h4}>Look</h4>
-              <div role="group" aria-label="Device for the look" style={{ display: isCanvas ? "none" : "flex", gap: 4, marginBottom: 8 }}>
+              <div role="group" aria-label="Device for the look" style={{ display: isCanvas || isEmail ? "none" : "flex", gap: 4, marginBottom: 8 }}>
                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
               </div>
               <div style={{ display: "grid", gap: 10 }}>
@@ -545,12 +639,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
                   <label style={label}>Space below<input type="number" style={field} value={styleNow().padding?.bottom ?? ""} onChange={(e) => setStyleProp({ padding: { ...styleNow().padding, bottom: e.target.value === "" ? undefined : Number(e.target.value) } })} /></label>
                 </div>
                 <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!styleNow().hidden} onChange={(e) => setStyleProp({ hidden: e.target.checked || undefined })} />Hide on {styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets" : "phones"}</label>
-                <label style={label}>Effect
+                {!isEmail && <label style={label}>Effect
                   <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
                     <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
                   </select>
-                </label>
-                {anim && (
+                </label>}
+                {anim && !isEmail && (
                   <label style={label}>When
                     <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
                       <option value="scroll">As it scrolls into view (no load cost)</option><option value="load">When the page loads</option>
@@ -657,7 +751,7 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
-  // A portal to <body>: a door inside a page header (Social Hub, Design Hub)
+  // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
@@ -690,6 +784,13 @@ function moveIntoCanvas(site: DesignSite, page: number, id: string): DesignSite 
   if (!strays.some((w) => w.id === id)) return site;
   const merged = { ...first, columns: [{ ...first.columns[0], widgets: [...first.columns[0].widgets, ...strays] }, ...first.columns.slice(1)] };
   return { ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, sections: [merged] } : p)) };
+}
+
+/** Email: the section just above the one holding the footer (null when there is no footer, or it is first). */
+function aboveFooter(doc: DesignDoc | null): string | null {
+  if (!doc) return null;
+  const i = doc.sections.findIndex((s) => s.columns.some((c) => c.widgets.some((w) => w.type === "email-footer")));
+  return i > 0 ? doc.sections[i - 1].id : null;
 }
 
 /** Every picture already on a design, for "Choose existing". */

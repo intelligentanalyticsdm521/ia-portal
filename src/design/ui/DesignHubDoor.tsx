@@ -1,6 +1,6 @@
 /**
  * design/ui/DesignHubDoor.tsx — the way in to the Design Builder's canvas
- * modes from Creative Studio → Design Hub (phase 3): a flyer (print, bleed,
+ * modes from Creative Studio → Design Studio (phase 3): a flyer (print, bleed,
  * print PDF), a social post, and the logo editor.
  *
  * "Set as business logo" uploads the SVG through the same door Brand

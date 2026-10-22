@@ -14,7 +14,7 @@ import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type WidgetDef } from "./types";
 
 export const SITE_LOGO: WidgetDef = {
-  type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social"], elementor: ["theme-site-logo", "site-logo"],
+  type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],
   hint: "Shows the logo from your Brand kit unless you pick another picture.",
   slots: { image: { type: "image", label: "Logo (empty = Brand kit logo)" }, link: { type: "link", label: "Link", default: { href: "/" } } },
   options: { height: { label: "Height (px)", type: "number", default: 48, min: 16, max: 200 } },

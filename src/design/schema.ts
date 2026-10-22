@@ -2,7 +2,8 @@
  * design/schema.ts — THE Design Builder's own document format (ARION redesign
  * scope 2026-10-22, work step 4, phase 1).
  *
- * One engine for every mode (Website, Documents, Design Hub, Logo, Social).
+ * One engine for every mode (Website, Documents, Design Studio, Logo, Social,
+ * Email Studio).
  * A document is OUR JSON, never Elementor's:
  *
  *     doc ── sections[] ── columns[] ── widgets[]
@@ -30,7 +31,10 @@ export const DESIGN_SITE_SCHEMA = "ia-design-site" as const;
 /** Bump on any change a reader must know about; `normalizeDoc` upgrades. */
 export const DESIGN_SCHEMA_VERSION = 1 as const;
 
-export type ModeId = "website" | "document" | "designhub" | "logo" | "social";
+export type ModeId = "website" | "document" | "designhub" | "logo" | "social" | "email";
+
+/** Every mode id, in one list (normalizeDoc and the JSON schema read it). */
+export const MODE_IDS: readonly ModeId[] = ["website", "document", "designhub", "logo", "social", "email"];
 
 /* ── Content slot values ─────────────────────────────────────────────────── */
 
@@ -162,7 +166,7 @@ export interface WidgetNode {
   ext?: Record<string, unknown>;
   /** A Box (`group`) holds widgets, laid out by its options. Every other type has none. */
   children?: WidgetNode[];
-  /** Canvas modes (Design Hub, Logo, Social): where the widget sits on the canvas, in px. */
+  /** Canvas modes (Design Studio, Logo, Social): where the widget sits on the canvas, in px. */
   frame?: Frame;
 }
 
@@ -250,6 +254,22 @@ export interface PageSize {
   margin?: number;
 }
 
+/**
+ * Email Studio: what an email is beyond its body. Kept on the document so a
+ * campaign, a newsletter issue and a workflow email reopen with their subject.
+ */
+export interface EmailMeta {
+  /** "email" (a campaign or a workflow email) or "newsletter" (Newsletter Studio). */
+  kind?: "email" | "newsletter";
+  subject?: string;
+  /** The line inboxes show after the subject. */
+  preheader?: string;
+  /** Load the Brand kit's fonts from Google Fonts (off by default: safe font stacks). */
+  webFonts?: boolean;
+  /** Newsletter: the issue number shown in the masthead. */
+  issue?: number;
+}
+
 export interface DesignDoc {
   schema: typeof DESIGN_SCHEMA;
   version: number;
@@ -262,6 +282,8 @@ export interface DesignDoc {
   size?: PageSize;
   theme: ThemeRef;
   sections: Section[];
+  /** Email Studio only. */
+  email?: EmailMeta;
   ext?: Record<string, unknown>;
 }
 
@@ -359,7 +381,7 @@ export function normalizeSections(list: unknown, prefix: string, seen: Set<strin
 export function normalizeDoc(raw: unknown): DesignDoc {
   const o = isObj(raw) ? raw : {};
   const seen = new Set<string>();
-  const mode = (["website", "document", "designhub", "logo", "social"] as const).includes(o.mode as ModeId)
+  const mode = MODE_IDS.includes(o.mode as ModeId)
     ? (o.mode as ModeId) : "website";
   const doc: DesignDoc = {
     schema: DESIGN_SCHEMA,
@@ -373,6 +395,7 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
   if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
+  if (isObj(o.email)) doc.email = o.email as EmailMeta;
   if (isObj(o.ext)) doc.ext = o.ext;
   return doc;
 }
@@ -471,7 +494,7 @@ export const DESIGN_JSON_SCHEMA = {
   properties: {
     schema: { const: DESIGN_SCHEMA },
     version: { type: "integer", minimum: 1, maximum: DESIGN_SCHEMA_VERSION },
-    mode: { enum: ["website", "document", "designhub", "logo", "social"] },
+    mode: { enum: [...MODE_IDS] },
     id: { type: "string", pattern: ID_OK.source },
     title: { type: "string" },
     theme: {

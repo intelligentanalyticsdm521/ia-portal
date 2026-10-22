@@ -166,7 +166,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_business_overview: {
     title: "Google Business Profile — for a local business this outranks your website",
     body:
-      "When someone searches for what you do near where they are, Google shows map listings first. That listing — hours, photos, services, reviews — does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Hub.",
+      "When someone searches for what you do near where they are, Google shows map listings first. That listing — hours, photos, services, reviews — does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Studio.",
   },
   arion_business_locations: {
     body:
@@ -198,12 +198,12 @@ export const ARION_PAGES: PageContentMap = {
       "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. The Voice tab checks your copy against how you said you sound.",
   },
   my_brand_templates: {
-    title: "Design Hub — designs already in your brand",
+    title: "Design Studio — designs already in your brand",
     body:
       "Reusable designs in your brand colors and fonts. Build a layout once and every future post starts at eighty percent done, which is the difference between posting regularly and posting once.",
   },
   my_brand_calendar: {
-    title: "Social Hub — the calendar, then every post",
+    title: "Social Studio — the calendar, then every post",
     body:
       "What's scheduled and what's already gone out, across your connected channels. Below the calendar is every post with how it did, and the Google Business posts. The calendar is what turns \"we should post more\" into an actual plan.",
   },

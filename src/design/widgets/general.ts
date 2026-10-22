@@ -15,7 +15,7 @@ import { linkAttrs, linkOf } from "./basic";
 import { list, opt, slot, str, type WidgetDef } from "./types";
 
 const WEB: WidgetDef["modes"] = ["website"];
-const PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social"];
+const PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
 
 export const ICON_LIST: WidgetDef = {
   type: "icon-list", label: "Icon list", group: "General", modes: ["website", "document", "designhub"], elementor: ["icon-list", "post-info"],
@@ -77,7 +77,7 @@ export const IMAGE_BOX: WidgetDef = {
 const NETWORKS = ["facebook", "instagram", "linkedin", "x-social", "youtube", "tiktok", "google", "website"];
 
 export const SOCIAL: WidgetDef = {
-  type: "social-icons", label: "Social icons", group: "General", modes: ["website", "document", "social"], elementor: ["social-icons", "ia_social_links", "share-buttons"],
+  type: "social-icons", label: "Social icons", group: "General", modes: ["website", "document", "social", "email"], elementor: ["social-icons", "ia_social_links", "share-buttons"],
   slots: {
     links: {
       type: "list", label: "Accounts",

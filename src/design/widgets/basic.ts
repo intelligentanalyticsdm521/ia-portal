@@ -9,7 +9,7 @@ import { svgIcon, ICON_NAMES } from "../icons";
 import type { LinkValue } from "../schema";
 import { opt, slot, str, type WidgetDef } from "./types";
 
-const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social"];
+const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
 
 export function linkOf(v: unknown): LinkValue | null {
   if (typeof v === "string" && v) return { href: v };
@@ -54,7 +54,7 @@ export const TEXT: WidgetDef = {
 };
 
 export const BUTTON: WidgetDef = {
-  type: "button", label: "Button", group: "Basic", modes: ["website", "document", "designhub", "social"], elementor: ["button", "read-more"],
+  type: "button", label: "Button", group: "Basic", modes: ["website", "document", "designhub", "social", "email"], elementor: ["button", "read-more"],
   slots: { label: { type: "text", label: "Words", default: "Get started" }, link: { type: "link", label: "Link", default: { href: "#" } }, icon: { type: "icon", label: "Icon" } },
   options: {
     variant: { label: "Look", type: "select", default: "primary", choices: [{ value: "primary", label: "Filled" }, { value: "outline", label: "Outline" }, { value: "ghost", label: "Text only" }] },
@@ -75,7 +75,7 @@ export const BUTTON: WidgetDef = {
 };
 
 export const BUTTONS: WidgetDef = {
-  type: "buttons", label: "Button group", group: "Basic", modes: ["website", "document", "designhub", "social"], elementor: [],
+  type: "buttons", label: "Button group", group: "Basic", modes: ["website", "document", "designhub", "social", "email"], elementor: [],
   hint: "Two or more buttons side by side.",
   slots: {
     items: {
@@ -189,7 +189,7 @@ export function youTubeId(url: string): string {
 }
 
 export const VIDEO: WidgetDef = {
-  type: "video", label: "Video", group: "Media", modes: ["website"], elementor: ["video", "video-playlist"],
+  type: "video", label: "Video", group: "Media", modes: ["website", "email"], elementor: ["video", "video-playlist"],
   slots: { url: { type: "text", label: "YouTube or Vimeo address", default: "" }, title: { type: "text", label: "Title (for screen readers)", default: "Video" } },
   css: ".ds-video{position:relative;aspect-ratio:16/9;border-radius:var(--ds-radius);overflow:hidden;background:#000}.ds-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
   render(w, ctx) {

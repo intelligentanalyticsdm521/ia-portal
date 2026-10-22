@@ -31,7 +31,7 @@ interface SparkPageShellProps {
   loading?: boolean;
   /** Shown inside another page (a tab, a section under a calendar): no sticky
    *  header and no lead banners, the title as a section heading. ARION
-   *  navigation, 22 Oct 2026 (Brand kit, Social Hub). */
+   *  navigation, 22 Oct 2026 (Brand kit, Social Studio). */
   embedded?: boolean;
 }
 
@@ -182,7 +182,9 @@ function SparkPageHeader({ title, subtitle, help, leading, actions }: SparkPageH
       {/* Wraps (never clips): five meters do not fit one line on a narrow window. */}
       <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
         <UsageChip />
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+        {/* The buttons wrap too: two of them (Newsletter Studio's New issue and From a website post,
+            Social Studio's New post and Design a post) ran off the card at 1024px (22 Oct 2026). */}
+        {actions && <div className="flex flex-wrap items-center gap-2 min-w-0">{actions}</div>}
       </div>
     </div>
   );

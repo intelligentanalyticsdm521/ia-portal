@@ -55,6 +55,7 @@
 // Website chat card, and there is no History, Enroll or Switch on here (the
 // chat runs on its own real-time runner).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SendEmailStudio } from "./SendEmailStudio";
 import {
   Plus, ArrowDown, ArrowRight, ShieldCheck, Save, Play, Pause, Trash2, X, History, UserPlus,
   CircleAlert, TriangleAlert, RotateCcw, Lock, Check,
@@ -1442,7 +1443,10 @@ function StepPanel({ node, def, index, lookups, zoneWords, noun, onClose, onConf
       {isUntil && <ConditionEditor node={node} def={def} index={index} onConfig={onConfig} groups={untilGroups(def, node.id, index)} until />}
       {step && !isCondition && !isSwitch && step.form.some((f) => !(isUntil && f.type === "condition")) && (
         <div className="border-t border-slate-200 pt-3">
-          <StepForm form={isUntil ? step.form.filter((f) => f.type !== "condition") : step.form} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} dynamic={dynamic} />
+          <StepForm form={(isUntil ? step.form.filter((f) => f.type !== "condition") : step.form).filter((f) => !(node.config?.studio_doc && f.key === "body_html"))} config={node.config} lookups={lookups} connectorKey={step.connector_key} onChange={onConfig} dynamic={dynamic} />
+          {/* Email Studio on the step that sends an email it writes (its catalog form has the message, body_html):
+              Pro and up, 22 Oct 2026. A designed email hides the raw Message box. */}
+          {step.form.some((f) => f.key === "body_html") && <div className="mt-3"><SendEmailStudio config={node.config} nodeId={node.id} onConfig={onConfig} /></div>}
           {step.form.some((f) => f.type === "weekday" || f.type === "time") && <p className="mt-2 text-[11px] text-slate-500">{zoneWords}</p>}
         </div>
       )}

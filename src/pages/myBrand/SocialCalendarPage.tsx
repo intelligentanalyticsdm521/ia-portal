@@ -365,11 +365,11 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 
   // ── Render ──────────────────────────────────────────────────────────────
   const today = ymd(new Date());
-  // ARION navigation (22 Oct 2026): this page is Creative Studio > Social Hub.
+  // ARION navigation (22 Oct 2026): this page is Creative Studio > Social Studio.
   // The calendar is on top; below it, every post across your channels (the old
   // Social Content page) and the Google Business posts (the old Business
   // Profile > Posts page, gated on its own key as before).
-  const pageTitle = "Social Hub";
+  const pageTitle = "Social Studio";
   const pageSubtitle = "This week's calendar, then every post across your channels";
 
   // Tier gate — rendered through the shell so the sticky header survives,
@@ -521,7 +521,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 }
 
 /**
- * Under the Social Hub calendar: every post (Social Content, embedded) and the
+ * Under the Social Studio calendar: every post (Social Content, embedded) and the
  * Google Business posts. ?posts=google opens the second, which is where the old
  * Business Profile > Posts address lands.
  */

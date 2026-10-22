@@ -1,5 +1,5 @@
 /**
- * design/canvas.ts — the engine's CANVAS output (phase 3): Design Hub, Logo
+ * design/canvas.ts — the engine's CANVAS output (phase 3): Design Studio, Logo
  * and Social documents compile to one SVG.
  *
  * A canvas document is a fixed size (px, or inches/mm for print, plus bleed);

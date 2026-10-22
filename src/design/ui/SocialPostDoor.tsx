@@ -1,5 +1,5 @@
 /**
- * design/ui/SocialPostDoor.tsx — Social mode's way in (phase 4): Social Hub →
+ * design/ui/SocialPostDoor.tsx — Social mode's way in (phase 4): Social Studio →
  * "Design a post". The Design Builder opens in Social mode at the platform's
  * size; "Use in a new post" draws the PNG, puts it in the business's asset
  * library and opens the composer with it attached, so the caption, channels

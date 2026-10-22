@@ -131,8 +131,8 @@ export function BusinessOverview() {
       ]} />
       {/* ARION navigation (22 Oct 2026): Business Profile > Posts left this menu. */}
       <div data-tour="gbp-posts-moved" style={{ fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 4px' }}>
-        Google posts now live in Social Hub.{' '}
-        <Link to="/app/services/my_brand_calendar?posts=google">Open Google posts in Social Hub →</Link>
+        Google posts now live in Social Studio.{' '}
+        <Link to="/app/services/my_brand_calendar?posts=google">Open Google posts in Social Studio →</Link>
       </div>
       <div className="stat-row" style={{ marginTop: 8 }}>
         <StatCard label="Impressions (30d)" value={fmtNum(metrics.impressions)} />

@@ -10,6 +10,7 @@ import { GENERAL_WIDGETS } from "./general";
 import { SITE_WIDGETS } from "./site";
 import { DOCUMENT_WIDGETS } from "../documents/widgets";
 import { DESIGN_WIDGETS } from "./design";
+import { EMAIL_WIDGETS } from "../email/widgets";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -17,6 +18,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["site", SITE_WIDGETS],
   ["documents", DOCUMENT_WIDGETS],
   ["design", DESIGN_WIDGETS],
+  // Email Studio's own: the footer with the unsubscribe link (22 Oct 2026).
+  ["email", EMAIL_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

@@ -29,7 +29,10 @@ export const NOT_SET = "—";
 export function editionLabel(value: string | null | undefined): string {
   const raw = String(value || "").trim();
   if (!raw) return NOT_SET;
-  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  // A SQL DATE reaches us as "YYYY-MM-DD" or, through the driver, as that day's UTC midnight
+  // ("2026-10-22T00:00:00.000Z"); both are the day itself, never an instant to convert (found
+  // 22 Oct 2026: a new issue read "Oct 21" west of Greenwich).
+  const plain = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.000)?Z)?$/.exec(raw);
   const d = plain
     ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3]))
     : new Date(raw);

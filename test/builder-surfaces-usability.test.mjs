@@ -267,6 +267,12 @@ describe("D-32 · nothing raw reaches a screen", () => {
     assert.doesNotMatch(shown, /\b15\b/, "parsed as UTC, this prints the 15th west of Greenwich");
   });
 
+  test("a SQL DATE through the driver (that day's UTC midnight) stays on its own day (22 Oct 2026)", () => {
+    const shown = editionLabel("2026-10-22T00:00:00.000Z");
+    assert.match(shown, /22/);
+    assert.doesNotMatch(shown, /\b21\b/, "read as an instant, this prints the 21st west of Greenwich");
+  });
+
   test("a full timestamp is still a date", () => {
     assert.doesNotMatch(editionLabel("2026-09-16T14:30:00.000Z"), /T14:30|Z$/);
   });

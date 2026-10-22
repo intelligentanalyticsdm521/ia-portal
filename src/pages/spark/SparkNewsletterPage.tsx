@@ -1,6 +1,18 @@
 /**
  * SparkNewsletterPage — the Newsletter Studio.
  *
+ * ── 22 OCT 2026: NEWSLETTER STUDIO IS EMAIL STUDIO WITH THE NEWSLETTER TYPE ──
+ * "New issue" opens the Design Builder's email mode (design/ui/EmailStudio)
+ * on the newsletter starter, laid out like the IA Posts newsletter page in its
+ * Archive skin. An issue already built in the older builder opens there, so
+ * nothing made before is stranded. The website both ways is a RE-FORMAT step,
+ * never a silent copy (design/ui/NewsletterReformat):
+ *   · Publish to site   the issue as a web post (blocks the author can leave
+ *                       out, title, excerpt, what changed, a preview), then
+ *                       LUMEN publishes THAT version;
+ *   · From a website post  a post re-formatted for email, opened in Newsletter
+ *                       Studio to check before it is saved as an issue.
+ *
  * BUILDER_PLATFORM_SCOPE_2026-09-15 §7: "Newsletter Studio — full widget
  * drag-and-drop for a beautiful newsletter … the email widget subset …
  * pre-made newsletter templates first."
@@ -35,6 +47,11 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 // D-32: ONE formatter for every date a person reads. See lib/plainValue.ts.
 import { editionLabel } from "../../lib/plainValue";
+import { EmailStudio } from "../../design/ui/EmailStudio";
+import { PullFromWebsiteModal, ReformatForWebModal } from "../../design/ui/NewsletterReformat";
+import { readStudioDesign, type FinishedEmail } from "../../design/email/finish";
+import type { DesignSite } from "../../design/schema";
+import { useAppState } from "../../app/AppState";
 
 interface NewsletterIssue {
   id: number; issue_number: number; edition_date: string; title: string; summary: string | null;
@@ -89,6 +106,21 @@ export function SparkNewsletterPage() {
 
   /** The issue open in the builder. `"new"` means one that does not exist yet. */
   const [editing, setEditing] = useState<NewsletterIssue | "new" | null>(null);
+  /** The issue open in Newsletter Studio (Email Studio, newsletter type). */
+  const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; notice: string | null; post: { id: number; url: string | null } | null } | null>(null);
+  /** The issue in the re-format-for-the-web step. */
+  const [toWeb, setToWeb] = useState<NewsletterIssue | null>(null);
+  const [pulling, setPulling] = useState(false);
+  const { active } = useAppState();
+  const businessName = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
+    ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "Your Business";
+  /** Opens an issue where it was built: Newsletter Studio, or the older builder for one made there. */
+  const openIssue = (n: NewsletterIssue | "new") => {
+    if (n === "new") { setStudio({ issue: null, initial: null, notice: null, post: null }); return; }
+    const design = readStudioDesign(n.document_json);
+    if (design) setStudio({ issue: n, initial: design, notice: null, post: null });
+    else setEditing(n);
+  };
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -166,13 +198,42 @@ export function SparkNewsletterPage() {
     return (r as any)?.data?.message || `Sent to ${to}. It went out exactly as a real send would.`;
   }, [post, saveIssue]);
 
-  async function publish(id: number, again = false) {
+  /**
+   * Publish (or update) the issue on the website, as the web version the
+   * author checked in the re-format step. A refusal stays in the step, in
+   * plain words, so it can be tried again.
+   */
+  async function publish(id: number, again: boolean, body: { content_html: string; title: string; excerpt: string }) {
     setPublishing(id); setFlash(null); setActionError(null);
     try {
-      await post(`/api/v1/newsletters/${id}/publish`, {}); await load();
+      await post(`/api/v1/newsletters/${id}/publish`, body); await load();
       setFlash(again ? "Updated on your website." : "Published to your website.");
+      setToWeb(null);
     }
-    catch (err) { setActionError(`Could not ${again ? "update" : "publish"} it: ${plainError(err)}`); } finally { setPublishing(null); }
+    catch (err) { throw new Error(`Could not ${again ? "update" : "publish"} it: ${plainError(err)}`); } finally { setPublishing(null); }
+  }
+
+  /** Save what Newsletter Studio made: the email, its text, the design, and the post it came from. */
+  async function saveStudio(f: FinishedEmail) {
+    if (!studio) return;
+    const doc = f.document_json.pages[0];
+    const payload: Record<string, unknown> = {
+      title: (f.subject || doc?.title || "Newsletter").trim(),
+      summary: f.preheader || null,
+      content_html: f.html,
+      content_text: f.text,
+      document_json: f.document_json,
+      content_source: "studio",
+    };
+    if (studio.issue) {
+      await put(`/api/v1/newsletters/${studio.issue.id}`, payload);
+    } else {
+      if (studio.post) { payload.wp_post_id = studio.post.id; payload.wp_post_url = studio.post.url; }
+      await post("/api/v1/newsletters", payload);
+    }
+    await load();
+    setStudio(null);
+    setFlash(studio.issue ? `Saved issue #${studio.issue.issue_number}.` : "Saved the new issue. Publish it to your website or create a send when you are ready.");
   }
 
   /**
@@ -230,21 +291,27 @@ export function SparkNewsletterPage() {
       help={
         <>
           <strong className="block mb-1">How this works:</strong>
-          Press <em>New issue</em>, pick a shape (monthly update, promotion, event, announcement) and the page opens with
-          your logo at the top and your unsubscribe footer at the bottom. Type straight onto it — what you see is what
-          lands in the inbox.
+          Press <em>New issue</em> and Newsletter Studio opens on an issue in your brand: your logo and the issue number at
+          the top, the stories, and your unsubscribe footer at the bottom. Click anything to change it. <em>View as</em> shows
+          it the way Gmail, Outlook, Apple Mail and a phone draw it, and <em>Send me a test</em> mails it to you.
           <br /><br />
-          <strong>From your website:</strong> select the Articles block and press <em>Show my posts</em> to bring stories
-          across from your own site into the issue you are writing.
+          <strong>From a website post</strong> turns a post on your site into an issue: it is re-formatted for email and
+          opens for you to check before it is saved.
           <br /><br />
-          <strong>Publish to site</strong> puts the issue on your website as a post. <strong>Create send</strong> builds
-          the email campaign — they are separate on purpose, so an issue can go to one, the other, or both.
+          <strong>Publish to site</strong> re-formats the issue as a web page first: you see what goes up, leave out what
+          belongs only in the email, then publish. <strong>Create send</strong> builds the email campaign. They are separate
+          on purpose, so an issue can go to one, the other, or both.
         </>
       }
       actions={
-        <button onClick={() => setEditing("new")} className="spark-btn spark-btn-accent" title="Build a new issue">
-          <Plus className="h-3.5 w-3.5" /> New issue
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setPulling(true)} className="spark-btn spark-btn-secondary" title="Make an issue from a post on your website" data-tour="newsletter-from-post">
+            <FileText className="h-3.5 w-3.5" /> From a website post
+          </button>
+          <button onClick={() => openIssue("new")} className="spark-btn spark-btn-accent" title="Design a new issue in Newsletter Studio" data-tour="newsletter-new-issue">
+            <Plus className="h-3.5 w-3.5" /> New issue
+          </button>
+        </div>
       }
       stats={
         <SparkStatStrip stats={[
@@ -287,9 +354,11 @@ export function SparkNewsletterPage() {
             cell: n => <span className="font-medium">{n.title}</span>,
           },
           { key: "built", header: "Built in", width: "compact",
-            cell: n => n.document_json
-              ? <span className="text-xs text-slate-600">The builder</span>
-              : <span className="text-xs text-amber-700" title="Written in the old editor. Open it and it will be read back into the builder.">The old editor</span>,
+            cell: n => readStudioDesign(n.document_json)
+              ? <span className="text-xs text-slate-600">Newsletter Studio</span>
+              : n.document_json
+                ? <span className="text-xs text-slate-600" title="Built before Newsletter Studio. It opens in the builder it was made in.">The older builder</span>
+                : <span className="text-xs text-amber-700" title="Written in the old editor. Open it and it will be read back into the builder.">The old editor</span>,
           },
           { key: "status", header: "Status", width: "compact",
             cell: n => n.published_at
@@ -304,12 +373,12 @@ export function SparkNewsletterPage() {
               : <span className="text-xs text-slate-400">—</span>,
           },
         ]}
-        onRowClick={n => setEditing(n)}
+        onRowClick={n => openIssue(n)}
         rowActions={n => (
           <div className="flex items-center gap-1.5">
             {!n.published_at ? (
-              <button onClick={(e) => { e.stopPropagation(); publish(n.id); }} disabled={publishing === n.id}
-                      title="Put this issue on your website as a post"
+              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id}
+                      title="Re-format this issue as a website post, check it, then publish"
                       className="spark-btn spark-btn-sm spark-btn-secondary">
                 <ExternalLink className="h-3 w-3" /> {publishing === n.id ? "Publishing…" : "Publish to site"}
               </button>
@@ -318,8 +387,8 @@ export function SparkNewsletterPage() {
                  an issue edited after it went to the website had no way back
                  there. Same route; LUMEN sends the post id, so the post on the
                  site is rewritten, never duplicated. */
-              <button onClick={(e) => { e.stopPropagation(); publish(n.id, true); }} disabled={publishing === n.id}
-                      title="Write this issue's latest text over the post already on your website"
+              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id}
+                      title="Re-format this issue's latest version for the web and write it over the post already on your website"
                       className="spark-btn spark-btn-sm spark-btn-secondary">
                 <ExternalLink className="h-3 w-3" /> {publishing === n.id ? "Updating…" : "Update on website"}
               </button>
@@ -381,6 +450,34 @@ export function SparkNewsletterPage() {
           ) : null
         }
       />
+
+      {studio && (
+        <EmailStudio
+          kind="newsletter"
+          initial={studio.initial}
+          issue={studio.issue?.issue_number ?? (list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1)}
+          draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id}` : "newsletter-new"}
+          applyLabel="Save issue"
+          notice={studio.notice}
+          onClose={() => setStudio(null)}
+          onUse={saveStudio}
+        />
+      )}
+      {toWeb && (
+        <ReformatForWebModal issue={toWeb} onClose={() => setToWeb(null)} onPublish={(body) => publish(toWeb.id, !!toWeb.published_at, body)} />
+      )}
+      {pulling && (
+        <PullFromWebsiteModal
+          api={spark}
+          businessName={businessName}
+          nextIssue={list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1}
+          onClose={() => setPulling(false)}
+          onPulled={({ site, changes, post: from }) => {
+            setPulling(false);
+            setStudio({ issue: null, initial: site, notice: `Re-formatted for email from your website post. ${changes.join(" ")} Check it, then Save issue.`, post: from });
+          }}
+        />
+      )}
 
       <ConfirmDialog ask={confirmAsk} product="spark" z={70} onClose={() => setConfirmAsk(null)} />
     </SparkPageShell>

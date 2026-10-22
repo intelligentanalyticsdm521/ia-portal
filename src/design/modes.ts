@@ -12,12 +12,12 @@ import type { WidgetDef } from "./widgets/types";
 export interface ModeConfig {
   id: ModeId;
   label: string;
-  /** What one document is. */
-  page: "web" | "print" | "canvas";
+  /** What one document is. "email" is a 600px table layout for inboxes (Email Studio). */
+  page: "web" | "print" | "canvas" | "email";
   /** Widget types the panel offers, in panel order. Types not yet built are listed in `planned`. */
   widgets: string[];
   /** Exports the mode offers. */
-  exports: ("html" | "folder" | "pdf" | "png" | "jpg" | "svg")[];
+  exports: ("html" | "folder" | "pdf" | "png" | "jpg" | "svg" | "email")[];
   /** Named sizes (page-sized modes). */
   sizes?: PageSize[];
   /** Built now, or declared for a later phase. */
@@ -47,7 +47,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
     sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
   },
   designhub: {
-    id: "designhub", label: "Design Hub", page: "canvas", status: "built", phase: 3,
+    id: "designhub", label: "Design Studio", page: "canvas", status: "built", phase: 3,
     widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
@@ -63,6 +63,17 @@ export const MODES: Record<ModeId, ModeConfig> = {
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
     sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],
+  },
+  // Email Studio (22 Oct 2026): the email-safe set. No forms, no effects, no
+  // menus, no maps; a video is its picture linking to the video. Compiled by
+  // email/compileEmail.ts to a 600px table layout, never by compile.ts.
+  email: {
+    id: "email", label: "Email Studio", page: "email", status: "built", phase: 5,
+    widgets: [
+      "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",
+      "image-box", "testimonial", "social-icons", "video", "email-footer",
+    ],
+    exports: ["email"],
   },
 };
 

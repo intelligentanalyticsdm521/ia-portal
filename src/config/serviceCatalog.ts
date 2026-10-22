@@ -517,12 +517,12 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'my_brand_voice', displayName: 'Brand kit', section: 'MY_BRAND', route: '/app/services/my_brand_voice', description: 'Your logo, colors, text styles and brand voice in one place, with brand checks on your copy. Every builder reads it.' },
   // Renames 2026-07-22 (Brandon's re-cut, MY_BRAND_RECUT doc): Template
   // Studio → Design Studio, Asset Library → Media Library, Calendar+Composer
-  // → Social Hub. Keys stay stable — routes and deep links are unchanged.
-  { key: 'my_brand_templates', displayName: 'Design Hub', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
+  // → Social Studio. Keys stay stable — routes and deep links are unchanged.
+  { key: 'my_brand_templates', displayName: 'Design Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
   { key: 'my_brand_assets', displayName: 'Media Library', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Central library for logos, photos, generated images, and finished designs.' },
   { key: 'my_brand_social_channels', displayName: 'Social Channels', section: 'MY_BRAND', route: '/app/services/my_brand_social_channels', description: 'Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.' },
   { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.' },
-  { key: 'my_brand_calendar', displayName: 'Social Hub', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },
+  { key: 'my_brand_calendar', displayName: 'Social Studio', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },
   { key: 'my_brand_social_content', displayName: 'Social Content', section: 'MY_BRAND', route: '/app/services/my_brand_social_content', description: 'Every published and scheduled post with its numbers. Fills up once channels can connect.' },
   { key: 'my_brand_social_report', displayName: 'Social Report', section: 'MY_BRAND', route: '/app/services/my_brand_social_report', description: 'Totals and daily trends across connected platforms. Fills up once channels can connect.' },
   // IA re-cut 2026-07-21 (Brandon): my_brand_analytics REMOVED — social

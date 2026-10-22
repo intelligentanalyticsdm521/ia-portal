@@ -97,8 +97,9 @@ describe("1. the rail is the scope's ARION navigation", () => {
   test("Business Profile: Overview, Locations, Reviews, Listings, Performance, Services", () => {
     assert.deepEqual(labels("Business Profile"), ["Overview", "Locations", "Reviews", "Listings", "Performance", "Services"]);
   });
-  test("Creative Studio: Brand kit, Design Hub, Social Hub", () => {
-    assert.deepEqual(labels("Creative Studio"), ["Brand kit", "Design Hub", "Social Hub"]);
+  // 22 Oct 2026 (Brandon): Design Hub is Design Studio and Social Hub is Social Studio; the group keeps its name.
+  test("Creative Studio: Brand kit, Design Studio, Social Studio", () => {
+    assert.deepEqual(labels("Creative Studio"), ["Brand kit", "Design Studio", "Social Studio"]);
     assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_voice");
   });
   test("removed sections and rows stay removed", () => {
