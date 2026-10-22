@@ -11,6 +11,7 @@ import {
   ROW_ACTION_LABEL, bulkActions, type PagesView, type RowAction,
 } from '../../utils/pagesTable';
 import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
+import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 
@@ -657,6 +658,7 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   return (
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
+      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? String((selectedSite as any).id ?? (selectedSite as any).siteId ?? '') : null} />}
       <PagesList onOpen={open} kind={kind} />
       {pageId != null && api && (
         <WebsiteBuilder

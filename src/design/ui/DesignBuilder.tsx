@@ -1,0 +1,556 @@
+/**
+ * design/ui/DesignBuilder.tsx — THE Design Builder, opened in a mode.
+ *
+ * Phase 1 wires Website mode. The canvas is an iframe whose document IS the
+ * compiler's output (compile.ts, the same module the publish uses), so what
+ * the author sees is what publishes; the only difference is the data-ds-id
+ * attributes that let a click find a widget (stripAnnotations removes them,
+ * and the determinism test proves the rest is byte-identical).
+ *
+ * The iframe is sandboxed WITHOUT scripts: a raw HTML widget's code cannot
+ * run inside the Portal. The builder reads clicks from the parent.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { BrandKit } from "../../lib/brandKit";
+import { MediaPicker, type PickedImage } from "../../arion/components/MediaPicker";
+import { compilePage, pagePathOf, previewHtml } from "../compile";
+import { brandChecks } from "../brandChecks";
+import { effectCosts, weightReadout } from "../effects";
+import {
+  addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
+  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme,
+} from "../editOps";
+import { MODES, widgetsForMode, plannedForMode } from "../modes";
+import { normalizeSite, type DesignSite, type ImageValue, type ModeId, type SlotValue, type StyleProps } from "../schema";
+import { SKIN_IDS, SKIN_LABELS } from "../themes";
+import { BP_PHONE, BP_TABLET } from "../tokens";
+import { WIDGETS } from "../widgets";
+import { openBuilder } from "../../builder/builderOpen";
+import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditors";
+
+export interface DesignMediaApi {
+  list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
+  upload: (file: File) => Promise<{ url: string; attachmentId: number | null }>;
+  describe: (attachmentId: number, alt: string) => Promise<void>;
+}
+
+export interface DesignBuilderProps {
+  mode?: ModeId;
+  kit: BrandKit;
+  /** Where the work is kept in this browser (phase 1; the server store is phase 5). */
+  storageKey: string;
+  /** A site to start from when nothing is saved yet. */
+  starter: () => DesignSite;
+  /** A blank site. */
+  blank: () => DesignSite;
+  media?: DesignMediaApi | null;
+  /** The dev publish target's address (dev only). */
+  publishUrl?: string | null;
+  onClose: () => void;
+}
+
+const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
+  { key: "desktop", label: "Desktop (1280px)", width: 1280 },
+  { key: "tablet", label: `Tablet (up to ${BP_TABLET}px)`, width: BP_TABLET },
+  { key: "phone", label: `Phone (up to ${BP_PHONE}px)`, width: 390 },
+];
+
+const COLOR_TOKENS: { value: string; label: string }[] = [
+  { value: "", label: "As the theme" },
+  { value: "@action", label: "Button color" }, { value: "@primary", label: "Brand primary" }, { value: "@secondary", label: "Brand secondary" },
+  { value: "@brand-accent", label: "Brand accent" }, { value: "@accent", label: "Theme accent" }, { value: "@text", label: "Text" },
+  { value: "@muted", label: "Quiet text" }, { value: "@bg", label: "Page background" }, { value: "@surface", label: "Card background" },
+  { value: "@border", label: "Line" }, { value: "@white", label: "White" },
+];
+
+const bar: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#0F1F2A", color: "#fff", flexWrap: "wrap" };
+const ghost: React.CSSProperties = { border: "1px solid rgba(255,255,255,.35)", background: "transparent", color: "#fff", borderRadius: 6, padding: "6px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
+const gold: React.CSSProperties = { ...ghost, background: "#FEC82C", color: "#1A1A1A", border: "none" };
+const pane: React.CSSProperties = { width: 300, flex: "none", overflowY: "auto", background: "#fff", borderColor: "#E2E8F0", borderStyle: "solid", borderWidth: 0 };
+const h4: React.CSSProperties = { margin: "14px 0 6px", fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "#64748B" };
+
+function readSaved(key: string): DesignSite | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? normalizeSite(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function naturalSize(src: string): Promise<{ width?: number; height?: number }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth || undefined, height: img.naturalHeight || undefined });
+    img.onerror = () => resolve({});
+    img.src = src;
+  });
+}
+
+export function DesignBuilder(props: DesignBuilderProps) {
+  const mode = props.mode ?? "website";
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => readSaved(props.storageKey));
+  const [past, setPast] = useState<DesignSite[]>([]);
+  const [future, setFuture] = useState<DesignSite[]>([]);
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [device, setDevice] = useState<"desktop" | "tablet" | "phone">("desktop");
+  const [styleDevice, setStyleDevice] = useState<"base" | "tablet" | "phone">("base");
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const canvas = useRef<HTMLElement | null>(null);
+  const [canvasBox, setCanvasBox] = useState({ w: 1000, h: 700 });
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setCanvasBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  const scrollY = useRef(0);
+
+  const commit = useCallback((next: DesignSite) => {
+    setSiteRaw((cur) => {
+      if (cur) setPast((p) => [...p.slice(-49), cur]);
+      setFuture([]);
+      return next;
+    });
+  }, []);
+  const undo = () => { if (!past.length || !site) return; setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
+  const redo = () => { if (!future.length || !site) return; setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
+
+  // Work is kept as it is made: a reload (or a dev server restart) never loses it.
+  useEffect(() => {
+    if (!site) return;
+    const t = setTimeout(() => {
+      try { localStorage.setItem(props.storageKey, JSON.stringify(site)); } catch { /* private window: Save says so */ }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [site, props.storageKey]);
+
+  const doc = site?.pages[page] ?? null;
+  const pagePath = doc && site ? pagePathOf(doc, page) : "/";
+
+  const compiled = useMemo(() => (doc && site ? compilePage({ ...doc, theme: site.theme }, { site, kit: props.kit, annotate: true, pagePath }) : null), [doc, site, props.kit, pagePath]);
+  const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
+  const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
+  const findings = useMemo(() => (doc && site ? brandChecks(doc, props.kit, site) : []), [doc, site, props.kit]);
+  const srcDoc = useMemo(() => (compiled ? previewHtml(compiled) : ""), [compiled]);
+
+  /* The canvas: clicks select, the selection is outlined. Neither is in the published bytes. */
+  const paintSelection = useCallback(() => {
+    const d = frame.current?.contentDocument;
+    if (!d) return;
+    let st = d.getElementById("ds-builder-chrome");
+    if (!st) {
+      st = d.createElement("style");
+      st.id = "ds-builder-chrome";
+      d.head.appendChild(st);
+    }
+    st.textContent = `[data-ds-id]{cursor:pointer}[data-ds-id]:hover{outline:1px dashed rgba(56,189,248,.8);outline-offset:2px}`
+      + (selected ? `[data-ds-id="${selected}"]{outline:2px solid #38BDF8!important;outline-offset:2px}` : "");
+  }, [selected]);
+
+  const onFrameLoad = useCallback(() => {
+    const win = frame.current?.contentWindow;
+    const d = frame.current?.contentDocument;
+    if (!d || !win) return;
+    win.scrollTo(0, scrollY.current);
+    win.addEventListener("scroll", () => { scrollY.current = win.scrollY; });
+    d.addEventListener("click", (e) => {
+      e.preventDefault();
+      const t = (e.target as Element | null)?.closest?.("[data-ds-id]");
+      if (t) setSelected(t.getAttribute("data-ds-id"));
+    }, true);
+    d.addEventListener("submit", (e) => e.preventDefault(), true);
+    // The canvas runs no scripts (sandbox); show the menu and tabs the way
+    // their script leaves them on the published page.
+    d.querySelectorAll(".ds-nav,.ds-tabs").forEach((el) => el.classList.add("ds-js"));
+    paintSelection();
+  }, [paintSelection]);
+  useEffect(() => { paintSelection(); }, [paintSelection]);
+
+  const pickImage: PickImage | undefined = props.media
+    ? (current) => new Promise((resolve) => setPicking({ current, resolve }))
+    : undefined;
+
+  const onPicked = async (p: PickedImage) => {
+    const size = await naturalSize(p.url);
+    picking?.resolve({ src: p.url, alt: p.alt, ...size, origin: "library" });
+    setPicking(null);
+  };
+
+  if (!site) {
+    return (
+      <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`}>
+        <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
+          <h2 style={{ marginTop: 0 }}>Start a website</h2>
+          <p>Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand.</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>Start from the sample home page</button>
+            <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  const hit = selected ? findInSite(site, page, selected) : null;
+  const panel = widgetsForMode(mode);
+  const groups = [...new Set(panel.map((d) => d.group))];
+  const deviceWidth = DEVICES.find((d) => d.key === device)?.width ?? null;
+
+  const save = () => {
+    try {
+      localStorage.setItem(props.storageKey, JSON.stringify(site));
+      setMessage("Saved in this browser.");
+    } catch {
+      setMessage("This browser would not keep it (private window?).");
+    }
+  };
+
+  const publish = async () => {
+    if (!props.publishUrl) return;
+    setMessage("Publishing to the dev folder…");
+    try {
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);
+    } catch (e) {
+      setMessage(`The dev publish target did not answer (${(e as Error).message}). Start it with: npm run design:publish`);
+    }
+  };
+
+  const setStyleProp = (patch: Partial<StyleProps>) => selected && commit(setStyle(site, page, selected, styleDevice, patch));
+  const styleNow = (): StyleProps => {
+    const s = hit?.kind === "widget" ? hit.widget!.style : hit?.kind === "column" ? hit.column!.style : hit?.section.style;
+    return (s?.[styleDevice] ?? {}) as StyleProps;
+  };
+  const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
+
+  return (
+    <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`} toolbar={
+      <>
+        <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
+          {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
+          <option value="new">+ New page…</option>
+        </select>
+        <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
+          {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
+        </div>
+        <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
+        <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
+        <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>
+        {weight && (
+          <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
+            {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
+          </span>
+        )}
+        <span data-testid="ds-brand" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: findings.length ? "#7C2D12" : "#14532D" }}>
+          {findings.length ? `${findings.length} brand check${findings.length > 1 ? "s" : ""}` : "On brand"}
+        </span>
+        <span style={{ flex: 1 }} />
+        <button type="button" style={ghost} onClick={save}>Save</button>
+        {props.publishUrl && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
+      </>
+    }>
+      {themeOpen && (
+        <div style={{ position: "absolute", top: 8, right: 312, zIndex: 5, background: "#fff", color: "#0F1F2A", borderRadius: 10, boxShadow: "0 12px 40px rgba(0,0,0,.25)", padding: 16, width: 320, display: "grid", gap: 10 }}>
+          <strong>Theme</strong>
+          <span style={{ fontSize: 12, color: "#475569" }}>Changes the look of every page. Your words and pictures stay as they are.</span>
+          <label style={label}>Look
+            <select style={field} value={site.theme.skin} onChange={(e) => commit(setTheme(site, { ...site.theme, skin: e.target.value }))}>
+              {SKIN_IDS.map((s) => <option key={s} value={s}>{SKIN_LABELS[s]}</option>)}
+            </select>
+          </label>
+          <label style={label}>Light or dark
+            <select style={field} value={site.theme.scheme} onChange={(e) => commit(setTheme(site, { ...site.theme, scheme: e.target.value as "light" | "dark" }))}>
+              <option value="light">Light</option><option value="dark">Dark</option>
+            </select>
+          </label>
+          <label style={label}>Style
+            <select style={field} value={site.theme.preset} onChange={(e) => commit(setTheme(site, { ...site.theme, preset: e.target.value as "simple" | "classic" | "bold" }))}>
+              <option value="simple">Simple</option><option value="classic">Classic</option><option value="bold">Bold</option>
+            </select>
+          </label>
+          <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}>
+            <input type="checkbox" checked={site.theme.useBrandColors !== false} onChange={(e) => commit(setTheme(site, { ...site.theme, useBrandColors: e.target.checked }))} />Buttons in my brand color
+          </label>
+          <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
+        </div>
+      )}
+      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+        {/* ── Widgets ── */}
+        <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets">
+          <h4 style={h4}>Add a section</h4>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {[[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]].map(([c, per, l]) => (
+              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? null, Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
+            ))}
+          </div>
+          {groups.map((g) => (
+            <div key={g}>
+              <h4 style={h4}>{g}</h4>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                {panel.filter((d) => d.group === g).map((d) => (
+                  <button key={d.type} type="button" title={d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
+                    style={{ ...smallBtn, padding: "9px 6px", textAlign: "left" }}
+                    onClick={() => { const r = addWidget(site, page, d.type, selected); commit(r.site); if (r.id) setSelected(r.id); }}>
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {plannedForMode(mode).length > 0 && <p style={{ fontSize: 11, color: "#64748B" }}>Coming in a later phase: {plannedForMode(mode).join(", ")}.</p>}
+        </aside>
+
+        {/* ── Canvas ── */}
+        <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
+          {(() => {
+            // The page is drawn at the device's real width and scaled to fit,
+            // so the desktop layout is the desktop layout even on a small screen.
+            const dw = deviceWidth ?? 1280;
+            const scale = Math.min(1, Math.max(0.2, (canvasBox.w - 24) / dw));
+            const h = Math.max(300, (canvasBox.h - 24) / scale);
+            return (
+              <div style={{ position: "absolute", top: 12, left: Math.max(12, (canvasBox.w - dw * scale) / 2), width: dw * scale, height: h * scale }}>
+                <iframe
+                  ref={frame}
+                  title="Page preview"
+                  sandbox="allow-same-origin"
+                  srcDoc={srcDoc}
+                  onLoad={onFrameLoad}
+                  data-scale={scale.toFixed(3)}
+                  style={{ border: 0, background: "#fff", width: dw, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", boxShadow: "0 4px 24px rgba(0,0,0,.15)" }}
+                />
+              </div>
+            );
+          })()}
+        </main>
+
+        {/* ── Inspector ── */}
+        <aside style={{ ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }} aria-label="Settings">
+          {!hit && (
+            <>
+              <h4 style={h4}>This page</h4>
+              <label style={label}>Page title
+                <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+              </label>
+              <label style={{ ...label, marginTop: 8 }}>Search description
+                <textarea style={{ ...field, minHeight: 60 }} value={doc!.meta?.description ?? ""} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, meta: { ...p.meta, description: e.target.value } } : p)) })} />
+              </label>
+              <Readouts weight={weight} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
+              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it.</p>
+            </>
+          )}
+          {hit && (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                <strong style={{ flex: 1 }}>{hit.kind === "widget" ? WIDGETS[hit.widget!.type]?.label ?? hit.widget!.type : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
+                <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
+              </div>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
+                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, -1))}>Move up</button>
+                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>Move down</button>
+                {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
+                {hit.kind !== "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Section</button>}
+                {hit.kind === "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.column!.id)}>Its column</button>}
+                <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
+              </div>
+
+              {hit.kind === "widget" && (() => {
+                const w = hit.widget!;
+                const def = WIDGETS[w.type];
+                if (!def) return <p>This widget type is not known to the builder.</p>;
+                return (
+                  <>
+                    <h4 style={h4}>Content</h4>
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {Object.entries(def.slots).map(([k, spec]) => (
+                        <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage}
+                          onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))} />
+                      ))}
+                    </div>
+                    {def.options && (
+                      <>
+                        <h4 style={h4}>Layout</h4>
+                        <div style={{ display: "grid", gap: 10 }}>
+                          {Object.entries(def.options).map(([k, o]) => {
+                            const v = w.options?.[k] ?? o.default;
+                            if (o.type === "select") return <label key={k} style={label}>{o.label}<select style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                            if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.checked))} />{o.label}</label>;
+                            if (o.type === "number") return <label key={k} style={label}>{o.label}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => commit(setOption(site, page, w.id, k, Number(e.target.value)))} /></label>;
+                            return <label key={k} style={label}>{o.label}<input style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))} /></label>;
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+
+              {hit.kind === "section" && (
+                <>
+                  <h4 style={h4}>Section</h4>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <label style={label}>Name (only you see it)<input style={field} value={hit.section.label ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { label: e.target.value }))} /></label>
+                    <label style={label}>Width<select style={field} value={hit.section.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, hit.section.id, { width: e.target.value as "contained" | "full" | "narrow" }))}><option value="contained">Contained</option><option value="narrow">Narrow (reading)</option><option value="full">Edge to edge</option></select></label>
+                    <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={hit.section.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, hit.section.id, { perRow: Number(e.target.value) || undefined }))} /></label>
+                    <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!hit.section.invert} onChange={(e) => commit(patchSection(site, page, hit.section.id, { invert: e.target.checked || undefined }))} />Use the theme's other scheme (a dark band on a light page)</label>
+                    <label style={label}>Anchor name (for menu links)<input style={field} value={hit.section.anchor ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { anchor: e.target.value || undefined }))} /></label>
+                    <button type="button" style={smallBtn} onClick={() => commit(addColumn(site, page, hit.section.id))}>+ Add a column</button>
+                  </div>
+                </>
+              )}
+
+              {hit.kind === "column" && (
+                <>
+                  <h4 style={h4}>Column</h4>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    <label style={label}>Share of the row (1–12)<input type="number" min={1} max={12} style={field} value={hit.column!.span ?? 1} onChange={(e) => commit(patchColumn(site, page, hit.section.id, hit.column!.id, { span: Number(e.target.value) || undefined }))} /></label>
+                    <label style={label}>Widgets<select style={field} value={hit.column!.layout ?? "stack"} onChange={(e) => commit(patchColumn(site, page, hit.section.id, hit.column!.id, { layout: e.target.value === "row" ? "row" : undefined }))}><option value="stack">Under each other</option><option value="row">Side by side</option></select></label>
+                  </div>
+                </>
+              )}
+
+              {/* ── Look: per device ── */}
+              <h4 style={h4}>Look</h4>
+              <div role="group" aria-label="Device for the look" style={{ display: "flex", gap: 4, marginBottom: 8 }}>
+                {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
+              </div>
+              <div style={{ display: "grid", gap: 10 }}>
+                <ColorPick label="Text color" value={styleNow().color} onChange={(v) => setStyleProp({ color: v })} />
+                <ColorPick label="Background" value={styleNow().background} onChange={(v) => setStyleProp({ background: v })} />
+                <label style={label}>Line up<select style={field} value={styleNow().align ?? ""} onChange={(e) => setStyleProp({ align: (e.target.value || undefined) as StyleProps["align"] })}><option value="">As the theme</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+                {hit.kind === "widget" && <label style={label}>Text size (px)<input type="number" style={field} value={styleNow().fontSize ?? ""} onChange={(e) => setStyleProp({ fontSize: e.target.value ? Number(e.target.value) : undefined })} /></label>}
+                {hit.kind === "widget" && <label style={label}>Font<select style={field} value={styleNow().fontFamily ?? ""} onChange={(e) => setStyleProp({ fontFamily: e.target.value || undefined })}><option value="">As the theme</option><option value="heading">Brand heading font ({props.kit.fonts.heading})</option><option value="body">Brand body font ({props.kit.fonts.body})</option></select></label>}
+                <div style={{ display: "flex", gap: 6 }}>
+                  <label style={label}>Space above<input type="number" style={field} value={styleNow().padding?.top ?? ""} onChange={(e) => setStyleProp({ padding: { ...styleNow().padding, top: e.target.value === "" ? undefined : Number(e.target.value) } })} /></label>
+                  <label style={label}>Space below<input type="number" style={field} value={styleNow().padding?.bottom ?? ""} onChange={(e) => setStyleProp({ padding: { ...styleNow().padding, bottom: e.target.value === "" ? undefined : Number(e.target.value) } })} /></label>
+                </div>
+                <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!styleNow().hidden} onChange={(e) => setStyleProp({ hidden: e.target.checked || undefined })} />Hide on {styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets" : "phones"}</label>
+                <label style={label}>Effect
+                  <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
+                    <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
+                  </select>
+                </label>
+                {anim && (
+                  <label style={label}>When
+                    <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
+                      <option value="scroll">As it scrolls into view (no load cost)</option><option value="load">When the page loads</option>
+                    </select>
+                  </label>
+                )}
+                {anim && costs.filter((c) => c.id === selected).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: c.lcpMs ? "#B45309" : "#166534" }}>{c.advice}</p>)}
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
+      {message && (
+        <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
+          <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
+          {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+        </div>
+      )}
+      {picking && props.media && (
+        <MediaPicker title="Choose a picture" currentUrl={picking.current?.src ?? ""} currentAlt={picking.current?.alt ?? ""} needsAlt altLabel="Describe the picture"
+          api={props.media} onChoose={onPicked} onClose={() => { picking.resolve(null); setPicking(null); }} />
+      )}
+    </Shell>
+  );
+}
+
+function patchColumn(site: DesignSite, page: number, sectionId: string, columnId: string, patch: { span?: number; layout?: "row" }): DesignSite {
+  const s = findInSite(site, page, sectionId)?.section;
+  if (!s) return site;
+  const columns = s.columns.map((c) => {
+    if (c.id !== columnId) return c;
+    const next = { ...c, ...patch };
+    if (patch.span === undefined && "span" in patch) delete next.span;
+    if ("layout" in patch && !patch.layout) delete next.layout;
+    return next;
+  });
+  return patchSectionColumns(site, page, sectionId, columns);
+}
+
+function patchSectionColumns(site: DesignSite, page: number, sectionId: string, columns: DesignSite["header"][number]["columns"]): DesignSite {
+  const fix = (list: DesignSite["header"]) => list.map((s) => (s.id === sectionId ? { ...s, columns } : s));
+  return { ...site, header: fix(site.header), footer: fix(site.footer), pages: site.pages.map((p, i) => (i === page ? { ...p, sections: fix(p.sections) } : p)) };
+}
+
+function ColorPick({ label: l, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
+  const isToken = !value || value.startsWith("@");
+  return (
+    <label style={label}>{l}
+      <div style={{ display: "flex", gap: 6 }}>
+        <select style={field} value={isToken ? value ?? "" : "custom"} onChange={(e) => onChange(e.target.value === "custom" ? "#000000" : e.target.value || undefined)}>
+          {COLOR_TOKENS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          <option value="custom">Other color…</option>
+        </select>
+        {!isToken && <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${l}: other color`} style={{ width: 40, height: 32, padding: 0, border: "1px solid #CBD5E1", borderRadius: 6 }} />}
+      </div>
+    </label>
+  );
+}
+
+function Readouts({ weight, costs, findings, unknown, onPick }: {
+  weight: ReturnType<typeof weightReadout> | null;
+  costs: ReturnType<typeof effectCosts>;
+  findings: ReturnType<typeof brandChecks>;
+  unknown: string[];
+  onPick: (id: string) => void;
+}) {
+  if (!weight) return null;
+  return (
+    <>
+      <h4 style={h4}>Page weight (as published)</h4>
+      <table style={{ fontSize: 12, width: "100%", borderCollapse: "collapse" }}>
+        <tbody>
+          {[["Page (HTML)", `${weight.htmlKb} KB`], ["CSS", `${weight.cssKb} KB (${weight.criticalKb} KB inline for the first screen)`], ["Script", weight.jsKb ? `${weight.jsKb} KB` : "none"], ["Total before pictures", `${weight.totalKb} KB`], ["Requests before pictures", String(weight.requests)], ["Pictures", String(weight.images)], ["Loaded later by embeds", weight.laterKb ? `${weight.laterKb} KB` : "none"]].map(([k, v]) => (
+            <tr key={k}><td style={{ padding: "3px 0", color: "#475569" }}>{k}</td><td style={{ padding: "3px 0", textAlign: "right", fontWeight: 600 }}>{v}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <h4 style={h4}>Effects and their speed cost</h4>
+      {costs.length === 0 && <p style={{ fontSize: 12, margin: 0 }}>No effects on this page.</p>}
+      {costs.map((c, i) => (
+        <button key={i} type="button" onClick={() => onPick(c.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}>
+          <strong>{c.what}</strong>{c.lcpMs ? <span style={{ color: "#B45309" }}> · +{c.lcpMs} ms</span> : null}{c.shift ? <span style={{ color: "#B45309" }}> · may shift the page</span> : null}<br /><span style={{ color: "#475569" }}>{c.advice}</span>
+        </button>
+      ))}
+      <h4 style={h4}>Brand checks</h4>
+      {findings.length === 0 && <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p>}
+      {findings.map((f, i) => (
+        <button key={i} type="button" onClick={() => onPick(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}>
+          <strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span>
+        </button>
+      ))}
+      {unknown.length > 0 && <p style={{ fontSize: 12, color: "#B91C1C" }}>Widgets this builder does not know yet: {unknown.join(", ")}.</p>}
+    </>
+  );
+}
+
+function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
+  // The Ask ARGUS bubble steps aside while a builder owns the screen.
+  useEffect(() => openBuilder(), []);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+      <div style={bar}>
+        <button type="button" style={ghost} onClick={onClose} aria-label="Back to Pages">← Back</button>
+        <strong style={{ fontSize: 14, marginRight: 8 }}>{title}</strong>
+        {toolbar}
+      </div>
+      <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>{children}</div>
+    </div>
+  );
+}

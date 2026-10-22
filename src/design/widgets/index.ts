@@ -1,0 +1,47 @@
+/**
+ * design/widgets/index.ts — THE widget registry. One type, one definition.
+ *
+ * Same rule as oliver-api's lib/pdfFamilies/index.js: two files claiming one
+ * type is an error at load, never a silent winner.
+ */
+import type { WidgetDef } from "./types";
+import { BASIC_WIDGETS } from "./basic";
+import { GENERAL_WIDGETS } from "./general";
+import { SITE_WIDGETS } from "./site";
+
+const GROUPS: [string, WidgetDef[]][] = [
+  ["basic", BASIC_WIDGETS],
+  ["general", GENERAL_WIDGETS],
+  ["site", SITE_WIDGETS],
+];
+
+export const WIDGETS: Record<string, WidgetDef> = {};
+export const FILE_OF_TYPE: Record<string, string> = {};
+
+/** Later phases (documents, design, logo, social) add their files here. */
+export function registerWidgets(file: string, defs: WidgetDef[]) {
+  for (const d of defs) {
+    if (FILE_OF_TYPE[d.type]) {
+      throw new Error(`Two widget files define "${d.type}": ${FILE_OF_TYPE[d.type]} and ${file}.`);
+    }
+    FILE_OF_TYPE[d.type] = file;
+    WIDGETS[d.type] = d;
+  }
+}
+
+for (const [file, defs] of GROUPS) registerWidgets(file, defs);
+
+export function widgetDef(type: string): WidgetDef | undefined {
+  return WIDGETS[type];
+}
+
+export function knownTypes(): Set<string> {
+  return new Set(Object.keys(WIDGETS));
+}
+
+/** Elementor slug → our widget type, for migration and the coverage list. */
+export function elementorMap(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of Object.values(WIDGETS)) for (const slug of d.elementor) if (!out[slug]) out[slug] = d.type;
+  return out;
+}

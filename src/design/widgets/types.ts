@@ -1,0 +1,116 @@
+/**
+ * design/widgets/types.ts — what a widget IS to the engine.
+ *
+ * A widget definition names its CONTENT SLOTS (what the author types or
+ * picks), its OPTIONS (structure), the CSS its type needs ONCE per page (all
+ * colors as theme/brand variables, so a theme restyles it), an optional tiny
+ * script (only interactive widgets) and a render function that returns clean
+ * semantic HTML with the root attributes the compiler hands it.
+ */
+import type { BrandKit } from "../../lib/brandKit";
+import type { DesignDoc, DesignSite, ModeId, SlotValue, WidgetNode } from "../schema";
+
+export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data";
+
+export interface SlotSpec {
+  type: SlotType;
+  label: string;
+  default?: SlotValue;
+  /** A list's item slots. */
+  item?: Record<string, SlotSpec>;
+  placeholder?: string;
+  /** Long text gets a text area. */
+  multiline?: boolean;
+}
+
+export interface OptionSpec {
+  label: string;
+  type: "select" | "number" | "bool" | "text";
+  choices?: { value: string; label: string }[];
+  default: string | number | boolean;
+  min?: number;
+  max?: number;
+}
+
+export interface ScriptPart {
+  /** One copy per page however many widgets need it. */
+  id: string;
+  code: string;
+}
+
+export type WidgetGroup = "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social";
+
+export interface RenderCtx {
+  doc: DesignDoc;
+  site?: DesignSite;
+  kit: BrandKit;
+  mode: ModeId;
+  /** The root attributes for this widget: class list, and data-ds-id in the preview. */
+  root: (baseClass: string, extra?: string) => string;
+  /** Declarations for THIS widget's own rule (.d-<id>). Call before root(). */
+  rule: (declarations: string) => void;
+  /** Inside the first screen (header + first section): pictures load eagerly. */
+  aboveFold: boolean;
+  /** The first eager picture takes fetchpriority=high; later ones do not. */
+  claimLcp: () => boolean;
+  /** Share of the content width this widget's column has (0–1). */
+  colShare: number;
+  contentWidth: number;
+  formAction: string;
+  /** This page's path ("/", "/about/"), for menus to mark the current page. */
+  pagePath: string;
+  /** Data the Documents mode fills ({{client.name}} …). */
+  data?: Record<string, unknown>;
+  /** Record a fact the weight/brand readouts show. */
+  note: (kind: string, detail: string) => void;
+}
+
+export interface WidgetDef {
+  type: string;
+  label: string;
+  group: WidgetGroup;
+  /** The modes whose panel offers it. */
+  modes: ModeId[];
+  /** Elementor (and Elementor Pro) widget slugs this one covers on migration. */
+  elementor: string[];
+  slots: Record<string, SlotSpec>;
+  options?: Record<string, OptionSpec>;
+  /** CSS emitted once per page when the type is used. Variables only, no brand literals. */
+  css: string;
+  /** Only interactive widgets ship one. */
+  js?: ScriptPart;
+  render: (w: WidgetNode, ctx: RenderCtx) => string;
+  /** Short help shown under the panel tile. */
+  hint?: string;
+}
+
+/* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */
+
+export const str = (v: unknown): string => (v === null || v === undefined ? "" : typeof v === "object" ? "" : String(v));
+
+export function slot(w: WidgetNode, def: WidgetDef, key: string): SlotValue {
+  const v = w.content?.[key];
+  if (v !== undefined && v !== null && v !== "") return v;
+  return def.slots[key]?.default ?? null;
+}
+
+export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {
+  const v = w.options?.[key];
+  if (v !== undefined) return v;
+  return def.options?.[key]?.default ?? "";
+}
+
+export function list(v: SlotValue): Record<string, SlotValue | undefined>[] {
+  return Array.isArray(v) ? (v as Record<string, SlotValue | undefined>[]) : [];
+}
+
+/** A fresh widget of a type with its slot defaults filled. */
+export function blankWidget(def: WidgetDef, id: string): WidgetNode {
+  const content: Record<string, SlotValue> = {};
+  for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
+  const options: Record<string, string | number | boolean> = {};
+  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.default;
+  const w: WidgetNode = { id, type: def.type, content };
+  if (Object.keys(options).length) w.options = options;
+  return w;
+}

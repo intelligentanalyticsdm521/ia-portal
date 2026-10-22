@@ -1,0 +1,223 @@
+/**
+ * design/widgets/basic.ts — the words-and-pictures widgets every mode uses:
+ * Heading, Text, Button, Image, Raw HTML, Spacer, Divider, Icon, Menu anchor,
+ * Video and Map. Elementor equivalents named on each.
+ */
+import { attrs, esc, safeHref, sanitizeRich } from "../html";
+import { asImage, pictureHtml } from "../images";
+import { svgIcon, ICON_NAMES } from "../icons";
+import type { LinkValue } from "../schema";
+import { opt, slot, str, type WidgetDef } from "./types";
+
+const ALL_PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social"];
+
+export function linkOf(v: unknown): LinkValue | null {
+  if (typeof v === "string" && v) return { href: v };
+  if (v && typeof v === "object" && typeof (v as LinkValue).href === "string" && (v as LinkValue).href) return v as LinkValue;
+  return null;
+}
+
+export function linkAttrs(l: LinkValue): string {
+  return attrs([["href", safeHref(l.href)], ["target", l.newTab ? "_blank" : undefined], ["rel", l.newTab ? "noopener" : undefined]]);
+}
+
+const ICON_CHOICES = ICON_NAMES.map((n) => ({ value: n, label: n.replace(/-/g, " ") }));
+
+export const HEADING: WidgetDef = {
+  type: "heading", label: "Heading", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["heading", "theme-page-title", "theme-post-title", "theme-archive-title", "animated-headline"],
+  slots: { text: { type: "text", label: "Words", default: "Your heading" }, link: { type: "link", label: "Link" } },
+  options: {
+    level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
+    size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
+  },
+  css: ".ds-h{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);line-height:1.15;margin:0 0 .5em;color:inherit;text-wrap:balance}"
+    + "h1.ds-h,.ds-h.ds-xl{font-size:clamp(2.1rem,4.5vw,3.4rem)}h2.ds-h,.ds-h.ds-l{font-size:clamp(1.7rem,3vw,2.4rem)}h3.ds-h,.ds-h.ds-m{font-size:1.4rem}h4.ds-h,h5.ds-h,h6.ds-h,.ds-h.ds-s{font-size:1.1rem}"
+    + ".ds-h a{color:inherit;text-decoration:none}",
+  render(w, ctx) {
+    const level = String(opt(w, HEADING, "level"));
+    const tag = /^(h[1-6]|p)$/.test(level) ? level : "h2";
+    const size = String(opt(w, HEADING, "size"));
+    const text = esc(str(slot(w, HEADING, "text")));
+    const link = linkOf(w.content.link);
+    const inner = link ? `<a${linkAttrs(link)}>${text}</a>` : text;
+    return `<${tag}${ctx.root(`ds-h${size !== "auto" ? ` ds-${size}` : ""}`)}>${inner}</${tag}>`;
+  },
+};
+
+export const TEXT: WidgetDef = {
+  type: "text", label: "Text", group: "Basic", modes: ALL_PAGES, elementor: ["text-editor", "theme-post-content", "theme-post-excerpt", "post-excerpt"],
+  slots: { body: { type: "richtext", label: "Text", default: "<p>Write something your customers want to read.</p>", multiline: true } },
+  css: ".ds-t{line-height:1.65}.ds-t>:first-child{margin-top:0}.ds-t>:last-child{margin-bottom:0}.ds-t a{color:var(--ds-action)}",
+  render(w, ctx) {
+    return `<div${ctx.root("ds-t")}>${sanitizeRich(str(slot(w, TEXT, "body")))}</div>`;
+  },
+};
+
+export const BUTTON: WidgetDef = {
+  type: "button", label: "Button", group: "Basic", modes: ["website", "document", "designhub", "social"], elementor: ["button", "read-more"],
+  slots: { label: { type: "text", label: "Words", default: "Get started" }, link: { type: "link", label: "Link", default: { href: "#" } }, icon: { type: "icon", label: "Icon" } },
+  options: {
+    variant: { label: "Look", type: "select", default: "primary", choices: [{ value: "primary", label: "Filled" }, { value: "outline", label: "Outline" }, { value: "ghost", label: "Text only" }] },
+    size: { label: "Size", type: "select", default: "m", choices: [{ value: "s", label: "Small" }, { value: "m", label: "Medium" }, { value: "l", label: "Large" }] },
+  },
+  css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
+    + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"
+    + ".ds-btn.ds-outline{background:transparent;color:var(--ds-action)}.ds-btn.ds-ghost{background:transparent;border-color:transparent;color:var(--ds-action);padding-left:0;padding-right:0}"
+    + ".ds-btn.ds-s{font-size:.875rem;padding:.55em 1em}.ds-btn.ds-l{font-size:1.125rem;padding:1em 1.8em}",
+  render(w, ctx) {
+    const variant = String(opt(w, BUTTON, "variant"));
+    const size = String(opt(w, BUTTON, "size"));
+    const link = linkOf(slot(w, BUTTON, "link")) ?? { href: "#" };
+    const icon = str(w.content.icon);
+    const cls = `ds-btn${variant !== "primary" ? ` ds-${variant}` : ""}${size !== "m" ? ` ds-${size}` : ""}`;
+    return `<a${ctx.root(cls)}${linkAttrs(link)}>${esc(str(slot(w, BUTTON, "label")))}${icon ? svgIcon(icon, 18) : ""}</a>`;
+  },
+};
+
+export const BUTTONS: WidgetDef = {
+  type: "buttons", label: "Button group", group: "Basic", modes: ["website", "document", "designhub", "social"], elementor: [],
+  hint: "Two or more buttons side by side.",
+  slots: {
+    items: {
+      type: "list", label: "Buttons",
+      item: { label: { type: "text", label: "Words" }, link: { type: "link", label: "Link" }, variant: { type: "text", label: "Look (primary, outline, ghost)" } },
+      default: [{ label: "Get started", link: { href: "#" }, variant: "primary" }, { label: "Learn more", link: { href: "#" }, variant: "outline" }],
+    },
+  },
+  options: { size: BUTTON.options!.size },
+  css: ".ds-btns{display:flex;flex-wrap:wrap;gap:.75em;align-items:center}",
+  render(w, ctx) {
+    const size = String(opt(w, BUTTONS, "size"));
+    const items = (Array.isArray(slot(w, BUTTONS, "items")) ? slot(w, BUTTONS, "items") as Record<string, unknown>[] : []).map((r) => {
+      const v = ["outline", "ghost"].includes(str(r.variant)) ? ` ds-${str(r.variant)}` : "";
+      const link = linkOf(r.link) ?? { href: "#" };
+      return `<a class="ds-btn${v}${size !== "m" ? ` ds-${size}` : ""}"${linkAttrs(link)}>${esc(str(r.label))}</a>`;
+    }).join("");
+    return `<div${ctx.root("ds-btns")}>${items}</div>`;
+  },
+};
+
+export const IMAGE: WidgetDef = {
+  type: "image", label: "Image", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["image", "theme-post-featured-image", "theme-site-logo"],
+  slots: { image: { type: "image", label: "Picture" }, caption: { type: "text", label: "Caption" }, link: { type: "link", label: "Link" } },
+  options: { fit: { label: "Fit", type: "select", default: "natural", choices: [{ value: "natural", label: "As it is" }, { value: "cover", label: "Fill the box" }] } },
+  css: ".ds-img{margin:0}.ds-img img{display:block;max-width:100%;height:auto;border-radius:var(--ds-radius)}.ds-img.ds-cover img{width:100%;aspect-ratio:16/10;object-fit:cover}.ds-img figcaption{font-size:.875rem;color:var(--ds-muted);margin-top:.5em}",
+  render(w, ctx) {
+    const img = asImage(w.content.image);
+    if (!img) return `<div${ctx.root("ds-img ds-empty")}></div>`;
+    const pic = pictureHtml(img, ctx);
+    const link = linkOf(w.content.link);
+    const inner = link ? `<a${linkAttrs(link)}>${pic}</a>` : pic;
+    const cap = str(w.content.caption);
+    const fit = String(opt(w, IMAGE, "fit"));
+    return `<figure${ctx.root(`ds-img${fit === "cover" ? " ds-cover" : ""}`)}>${inner}${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`;
+  },
+};
+
+export const HTML: WidgetDef = {
+  type: "html", label: "Raw HTML", group: "Basic", modes: ["website"], elementor: ["html", "shortcode"],
+  hint: "Your own code, published as written. Its weight is not checked.",
+  slots: { code: { type: "html", label: "HTML", default: "<!-- your code -->", multiline: true } },
+  css: "",
+  render(w, ctx) {
+    const code = str(slot(w, HTML, "code"));
+    ctx.note("raw-html", `${w.id}: ${code.length} characters`);
+    if (/\[[a-z_][\w-]*[^\]]*\]/i.test(code) && !/<\w/.test(code)) ctx.note("shortcode", `${w.id}: a WordPress shortcode does nothing on a static site`);
+    return `<div${ctx.root("ds-raw")}>${code}</div>`;
+  },
+};
+
+export const SPACER: WidgetDef = {
+  type: "spacer", label: "Spacer", group: "Basic", modes: ALL_PAGES, elementor: ["spacer"],
+  slots: {},
+  options: { height: { label: "Height (px)", type: "number", default: 40, min: 0, max: 400 } },
+  css: ".ds-sp{display:block}",
+  render(w, ctx) {
+    const h = Math.max(0, Math.min(400, Number(opt(w, SPACER, "height")) || 0));
+    ctx.rule(`height:${h}px`);
+    return `<div${ctx.root("ds-sp")} aria-hidden="true"></div>`;
+  },
+};
+
+export const DIVIDER: WidgetDef = {
+  type: "divider", label: "Divider", group: "Basic", modes: ALL_PAGES, elementor: ["divider"],
+  slots: {},
+  options: { weight: { label: "Thickness", type: "number", default: 1, min: 1, max: 12 } },
+  css: ".ds-hr{border:0;border-top:1px solid var(--ds-border);margin:1.5em 0}",
+  render(w, ctx) {
+    const t = Math.max(1, Math.min(12, Number(opt(w, DIVIDER, "weight")) || 1));
+    if (t !== 1) ctx.rule(`border-top-width:${t}px`);
+    return `<hr${ctx.root("ds-hr")}>`;
+  },
+};
+
+export const ICON: WidgetDef = {
+  type: "icon", label: "Icon", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["icon"],
+  slots: { icon: { type: "icon", label: "Icon", default: "star" }, label: { type: "text", label: "What it means (for screen readers)" }, link: { type: "link", label: "Link" } },
+  options: { size: { label: "Size (px)", type: "number", default: 40, min: 12, max: 200 }, framed: { label: "In a circle", type: "bool", default: false } },
+  css: ".ds-icon{display:inline-flex;color:var(--ds-action)}.ds-icon.ds-framed{padding:.5em;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}",
+  render(w, ctx) {
+    const size = Math.max(12, Math.min(200, Number(opt(w, ICON, "size")) || 40));
+    const svg = svgIcon(slot(w, ICON, "icon"), size, str(w.content.label));
+    const link = linkOf(w.content.link);
+    const framed = opt(w, ICON, "framed") === true;
+    const body = link ? `<a${linkAttrs(link)} style="color:inherit">${svg}</a>` : svg;
+    return `<span${ctx.root(`ds-icon${framed ? " ds-framed" : ""}`)}>${body}</span>`;
+  },
+};
+export const ICON_OPTIONS = ICON_CHOICES;
+
+export const ANCHOR: WidgetDef = {
+  type: "anchor", label: "Menu anchor", group: "Basic", modes: ["website"], elementor: ["menu-anchor"],
+  hint: "A place on the page a menu link can jump to (#name).",
+  slots: { name: { type: "text", label: "Anchor name", default: "section" } },
+  css: "",
+  render(w) {
+    const name = String(str(w.content.name) || "section").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+    return `<span id="${esc(name)}"></span>`;
+  },
+};
+
+/**
+ * Video as a FACADE: a picture and a play link, loaded as an iframe only
+ * when it reaches the screen (loading=lazy + srcdoc). No player script on the
+ * page until somebody presses play.
+ */
+export function youTubeId(url: string): string {
+  const m = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/.exec(url);
+  return m ? m[1] : "";
+}
+
+export const VIDEO: WidgetDef = {
+  type: "video", label: "Video", group: "Media", modes: ["website"], elementor: ["video", "video-playlist"],
+  slots: { url: { type: "text", label: "YouTube or Vimeo address", default: "" }, title: { type: "text", label: "Title (for screen readers)", default: "Video" } },
+  css: ".ds-video{position:relative;aspect-ratio:16/9;border-radius:var(--ds-radius);overflow:hidden;background:#000}.ds-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+  render(w, ctx) {
+    const url = str(w.content.url);
+    const title = str(slot(w, VIDEO, "title"));
+    const yt = youTubeId(url);
+    const vimeo = /vimeo\.com\/(\d+)/.exec(url)?.[1] ?? "";
+    if (!yt && !vimeo) return `<div${ctx.root("ds-video ds-empty")}></div>`;
+    const embed = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1` : `https://player.vimeo.com/video/${vimeo}?autoplay=1`;
+    const thumb = yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : "";
+    const facade = `<style>*{margin:0}a{position:absolute;inset:0;display:grid;place-items:center;background:#000 center/cover no-repeat${thumb ? ` url(${thumb})` : ""}}span{width:68px;height:48px;border-radius:12px;background:rgba(0,0,0,.75);display:grid;place-items:center}span::after{content:'';border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent}</style><a href="${embed}" aria-label="Play ${esc(title)}"><span></span></a>`;
+    ctx.note("embed", `${w.id}: video loads only when played`);
+    return `<div${ctx.root("ds-video")}><iframe src="${esc(embed)}" srcdoc="${esc(facade)}" title="${esc(title)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  },
+};
+
+export const MAP: WidgetDef = {
+  type: "map", label: "Map", group: "Media", modes: ["website"], elementor: ["google_maps"],
+  slots: { address: { type: "text", label: "Address", default: "" }, title: { type: "text", label: "Title", default: "Map" } },
+  options: { height: { label: "Height (px)", type: "number", default: 320, min: 160, max: 800 } },
+  css: ".ds-map{width:100%;border:0;border-radius:var(--ds-radius);display:block}",
+  render(w, ctx) {
+    const address = str(w.content.address);
+    if (!address) return `<div${ctx.root("ds-map ds-empty")}></div>`;
+    const h = Number(opt(w, MAP, "height")) || 320;
+    ctx.note("embed", `${w.id}: map loads when it reaches the screen`);
+    return `<iframe${ctx.root("ds-map")} src="https://maps.google.com/maps?q=${encodeURIComponent(address)}&amp;output=embed" title="${esc(str(slot(w, MAP, "title")))}" height="${h}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  },
+};
+
+export const BASIC_WIDGETS: WidgetDef[] = [HEADING, TEXT, BUTTON, BUTTONS, IMAGE, HTML, SPACER, DIVIDER, ICON, ANCHOR, VIDEO, MAP];

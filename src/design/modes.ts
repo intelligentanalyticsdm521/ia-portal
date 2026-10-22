@@ -1,0 +1,77 @@
+/**
+ * design/modes.ts — the one Design Builder opened in a MODE.
+ *
+ * A mode is configuration, not a second engine: which widgets the panel
+ * offers, what a page is (a scrolling web page, a printed sheet, a fixed
+ * canvas), what it exports, and which checks run.
+ */
+import type { ModeId, PageSize } from "./schema";
+import { WIDGETS } from "./widgets";
+import type { WidgetDef } from "./widgets/types";
+
+export interface ModeConfig {
+  id: ModeId;
+  label: string;
+  /** What one document is. */
+  page: "web" | "print" | "canvas";
+  /** Widget types the panel offers, in panel order. Types not yet built are listed in `planned`. */
+  widgets: string[];
+  /** Exports the mode offers. */
+  exports: ("html" | "folder" | "pdf" | "png" | "jpg" | "svg")[];
+  /** Named sizes (page-sized modes). */
+  sizes?: PageSize[];
+  /** Built now, or declared for a later phase. */
+  status: "built" | "declared";
+  phase: number;
+}
+
+const IN = (w: number, h: number, name: string, bleed = 0): PageSize => ({ name, width: w, height: h, unit: "in", bleed, margin: 0.75 });
+const PX = (w: number, h: number, name: string): PageSize => ({ name, width: w, height: h, unit: "px" });
+
+export const MODES: Record<ModeId, ModeConfig> = {
+  website: {
+    id: "website", label: "Website", page: "web", status: "built", phase: 1,
+    widgets: [
+      "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor",
+      "icon-list", "icon-box", "image-box", "testimonial", "counter", "rating", "price-table", "accordion", "tabs", "flip-box", "social-icons",
+      "gallery", "carousel", "video", "map",
+      "site-logo", "site-title", "nav-menu", "breadcrumbs",
+      "form", "posts",
+    ],
+    exports: ["html", "folder"],
+  },
+  document: {
+    id: "document", label: "Documents", page: "print", status: "declared", phase: 2,
+    widgets: ["heading", "text", "image", "spacer", "divider", "icon-list", "price-table", "line-items", "totals", "data-field", "signature", "page-break", "site-logo", "testimonial"],
+    exports: ["pdf", "html"],
+    sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
+  },
+  designhub: {
+    id: "designhub", label: "Design Hub", page: "canvas", status: "declared", phase: 3,
+    widgets: ["heading", "text", "image", "icon", "shape", "qr-code", "button", "icon-list", "divider"],
+    exports: ["png", "jpg", "pdf"],
+    sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
+  },
+  logo: {
+    id: "logo", label: "Logo and icon", page: "canvas", status: "declared", phase: 3,
+    widgets: ["text-mark", "shape", "icon", "image"],
+    exports: ["svg", "png"],
+    sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
+  },
+  social: {
+    id: "social", label: "Social", page: "canvas", status: "declared", phase: 4,
+    widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
+    exports: ["png", "jpg"],
+    sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],
+  },
+};
+
+/** The definitions a mode's panel offers right now (built ones only). */
+export function widgetsForMode(mode: ModeId): WidgetDef[] {
+  return MODES[mode].widgets.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(mode));
+}
+
+/** Types a mode declares that no file defines yet: the later phases' work list. */
+export function plannedForMode(mode: ModeId): string[] {
+  return MODES[mode].widgets.filter((t) => !WIDGETS[t]);
+}

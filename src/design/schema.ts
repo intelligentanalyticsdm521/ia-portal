@@ -1,0 +1,461 @@
+/**
+ * design/schema.ts — THE Design Builder's own document format (ARION redesign
+ * scope 2026-10-22, work step 4, phase 1).
+ *
+ * One engine for every mode (Website, Documents, Design Hub, Logo, Social).
+ * A document is OUR JSON, never Elementor's:
+ *
+ *     doc ── sections[] ── columns[] ── widgets[]
+ *
+ * Every widget keeps CONTENT and LOOK apart:
+ *
+ *   content  named slots (a heading's `text`, a button's `label` and `link`,
+ *            an image's `image`). Words, pictures, links, lists. A theme
+ *            never touches them.
+ *   options  structural choices that are not words and not looks (a heading's
+ *            level, a gallery's column count, a button's variant).
+ *   style    the look, per device (base → tablet → phone), colors as theme or
+ *            brand TOKENS ("@primary") or literals the brand check can flag.
+ *
+ * A theme is a reference on the document (`theme`), applied by the compiler as
+ * CSS variables. Switching it rewrites one field and no slot.
+ *
+ * PURE: no React, no DOM, no Date, no random. The Portal preview and the
+ * server publish import the same module (node runs it through the Portal's TS
+ * loader; Vite bundles it).
+ */
+
+export const DESIGN_SCHEMA = "ia-design" as const;
+export const DESIGN_SITE_SCHEMA = "ia-design-site" as const;
+/** Bump on any change a reader must know about; `normalizeDoc` upgrades. */
+export const DESIGN_SCHEMA_VERSION = 1 as const;
+
+export type ModeId = "website" | "document" | "designhub" | "logo" | "social";
+
+/* ── Content slot values ─────────────────────────────────────────────────── */
+
+export interface ImageVariant {
+  /** A modern-format source, e.g. "image/avif" or "image/webp". */
+  type: string;
+  /** A srcset string: "a.avif 480w, b.avif 960w". */
+  srcset: string;
+}
+
+export interface ImageValue {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  /** Width-described fallbacks in the original format: [{w, src}]. */
+  sizes?: { w: number; src: string }[];
+  /** Modern formats, emitted as <source> inside <picture>. */
+  variants?: ImageVariant[];
+  /** Where the picture came from: "upload" | "ai" | "library" | "url". */
+  origin?: string;
+}
+
+export interface LinkValue {
+  href: string;
+  /** Open in a new tab. */
+  newTab?: boolean;
+}
+
+/** A slot holds one of these. Lists hold records of the same. */
+export type SlotValue =
+  | string
+  | number
+  | boolean
+  | ImageValue
+  | LinkValue
+  | SlotRecord[]
+  | null;
+
+export interface SlotRecord {
+  [slot: string]: SlotValue | undefined;
+}
+
+/* ── Style ───────────────────────────────────────────────────────────────── */
+
+/**
+ * A color is a TOKEN ("@primary", "@accent", "@text", "@muted", "@bg",
+ * "@surface", "@border", "@secondary", "@brand-accent", "@on-primary") or a CSS
+ * literal ("#1a2b3c", "rgb(…)"). Tokens follow the brand kit and the theme;
+ * literals do not, which is what the brand check flags.
+ */
+export type ColorValue = string;
+
+export interface Sides {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+export interface StyleProps {
+  color?: ColorValue;
+  background?: ColorValue;
+  /** A background picture behind the box (sections and columns). */
+  backgroundImage?: ImageValue;
+  /** A color laid over the background picture, with its opacity 0–1. */
+  overlay?: { color: ColorValue; opacity: number };
+  /** "heading" | "body" (the brand kit's fonts) or a literal family. */
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  lineHeight?: number;
+  letterSpacing?: number;
+  textTransform?: "none" | "uppercase" | "capitalize";
+  align?: "left" | "center" | "right";
+  padding?: Sides;
+  margin?: Sides;
+  radius?: number;
+  border?: { width: number; color: ColorValue; style?: "solid" | "dashed" | "dotted" };
+  shadow?: "none" | "sm" | "md" | "lg";
+  maxWidth?: number;
+  minHeight?: number;
+  gap?: number;
+  /** Columns: how children sit vertically. */
+  alignItems?: "start" | "center" | "end" | "stretch";
+  hidden?: boolean;
+}
+
+export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right";
+
+export interface AnimationSpec {
+  name: AnimationName;
+  /** ms */
+  duration?: number;
+  /** ms */
+  delay?: number;
+  /** "load" plays on page load; "scroll" plays as it enters the screen (CSS only). */
+  trigger?: "load" | "scroll";
+}
+
+export interface StyleSet {
+  base?: StyleProps;
+  tablet?: StyleProps;
+  phone?: StyleProps;
+  animation?: AnimationSpec;
+  /** Extra class names for the author's own CSS (sanitized). */
+  className?: string;
+}
+
+/* ── The tree ────────────────────────────────────────────────────────────── */
+
+export interface WidgetNode {
+  id: string;
+  type: string;
+  content: Record<string, SlotValue>;
+  options?: Record<string, string | number | boolean>;
+  style?: StyleSet;
+}
+
+export interface Column {
+  id: string;
+  /** Share of the row, 1–12. Absent = equal shares. */
+  span?: number;
+  /** "stack" (default) puts widgets under each other; "row" side by side, wrapping. */
+  layout?: "stack" | "row";
+  style?: StyleSet;
+  widgets: WidgetNode[];
+}
+
+export interface Section {
+  id: string;
+  /** The landmark it compiles to. Website header/footer regions use their own. */
+  tag?: "section" | "header" | "footer" | "nav" | "aside";
+  /** A name the author sees in the navigator (never published). */
+  label?: string;
+  /** "contained" = content max width; "full" = edge to edge; "narrow" = reading width. */
+  width?: "contained" | "full" | "narrow";
+  /** How many columns sit in one row before wrapping (a grid). Absent = all in one row. */
+  perRow?: number;
+  /** On a phone, how many per row (default 1). */
+  perRowPhone?: number;
+  /** "scheme" flips this band to the theme's other scheme (a dark band on a light page). */
+  invert?: boolean;
+  /** Anchor id a menu can link to (#services). */
+  anchor?: string;
+  style?: StyleSet;
+  columns: Column[];
+}
+
+export interface ThemeRef {
+  /** An IA Posts skin id (signal, spotlight, …). */
+  skin: string;
+  scheme: "light" | "dark";
+  preset: "simple" | "classic" | "bold";
+  /** Buttons and links follow the brand kit's primary color (default true). */
+  useBrandColors?: boolean;
+}
+
+export interface PageMeta {
+  description?: string;
+  slug?: string;
+  lang?: string;
+  canonical?: string;
+  noindex?: boolean;
+  /** Social share picture. */
+  image?: string;
+}
+
+/** Page-sized modes (documents, print, social) carry a size. */
+export interface PageSize {
+  /** A named size from the mode ("letter", "a4", "instagram-square", …). */
+  name?: string;
+  width: number;
+  height: number;
+  unit: "px" | "in" | "mm";
+  /** Print bleed, in the same unit. */
+  bleed?: number;
+  /** Page margins, in the same unit. */
+  margin?: number;
+}
+
+export interface DesignDoc {
+  schema: typeof DESIGN_SCHEMA;
+  version: number;
+  mode: ModeId;
+  id: string;
+  title: string;
+  meta?: PageMeta;
+  /** Content max width (website) in px. Default 1200. */
+  contentWidth?: number;
+  size?: PageSize;
+  theme: ThemeRef;
+  sections: Section[];
+}
+
+/** A website: shared header and footer, a theme, and its pages. */
+export interface DesignSite {
+  schema: typeof DESIGN_SITE_SCHEMA;
+  version: number;
+  id: string;
+  name: string;
+  lang?: string;
+  /** Absolute origin when published ("https://example.com"). */
+  origin?: string;
+  theme: ThemeRef;
+  header: Section[];
+  footer: Section[];
+  pages: DesignDoc[];
+  /** Where forms post. Dev publish target serves "/__forms". */
+  formAction?: string;
+}
+
+/* ── Defaults and normalisation ──────────────────────────────────────────── */
+
+export const DEFAULT_THEME: ThemeRef = { skin: "signal", scheme: "light", preset: "simple", useBrandColors: true };
+
+const ID_OK = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/** An id safe in a class name and an anchor. */
+export function cleanId(raw: unknown, fallback: string): string {
+  const s = String(raw ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  return ID_OK.test(s) ? s : fallback;
+}
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+export function normalizeTheme(t: unknown): ThemeRef {
+  const o = isObj(t) ? t : {};
+  return {
+    skin: typeof o.skin === "string" && o.skin ? o.skin : DEFAULT_THEME.skin,
+    scheme: o.scheme === "dark" ? "dark" : "light",
+    preset: o.preset === "classic" || o.preset === "bold" ? o.preset : "simple",
+    useBrandColors: o.useBrandColors === false ? false : true,
+  };
+}
+
+function normalizeWidget(w: unknown, fallbackId: string, seen: Set<string>): WidgetNode | null {
+  if (!isObj(w) || typeof w.type !== "string" || !w.type) return null;
+  const id = uniqueId(cleanId(w.id, fallbackId), seen);
+  const out: WidgetNode = { id, type: w.type, content: isObj(w.content) ? (w.content as Record<string, SlotValue>) : {} };
+  if (isObj(w.options)) out.options = w.options as WidgetNode["options"];
+  if (isObj(w.style)) out.style = w.style as StyleSet;
+  return out;
+}
+
+function uniqueId(id: string, seen: Set<string>): string {
+  let out = id;
+  let n = 2;
+  while (seen.has(out)) out = `${id}-${n++}`;
+  seen.add(out);
+  return out;
+}
+
+export function normalizeSections(list: unknown, prefix: string, seen: Set<string>): Section[] {
+  if (!Array.isArray(list)) return [];
+  return list.filter(isObj).map((s, si) => {
+    const sid = uniqueId(cleanId(s.id, `${prefix}${si + 1}`), seen);
+    const cols = Array.isArray(s.columns) ? s.columns.filter(isObj) : [];
+    const section: Section = {
+      ...(s as unknown as Section),
+      id: sid,
+      columns: (cols.length ? cols : [{ id: `${sid}-c1`, widgets: [] }]).map((c, ci) => ({
+        ...(c as unknown as Column),
+        id: uniqueId(cleanId((c as Record<string, unknown>).id, `${sid}-c${ci + 1}`), seen),
+        widgets: (Array.isArray((c as Record<string, unknown>).widgets) ? ((c as Record<string, unknown>).widgets as unknown[]) : [])
+          .map((w, wi) => normalizeWidget(w, `${sid}-c${ci + 1}-w${wi + 1}`, seen))
+          .filter((w): w is WidgetNode => !!w),
+      })),
+    };
+    return section;
+  });
+}
+
+/**
+ * Read anything that claims to be a design document into a valid one.
+ * Unknown widget types survive (the compiler draws a placeholder and the
+ * builder lists them); ids are made unique and class-safe.
+ */
+export function normalizeDoc(raw: unknown): DesignDoc {
+  const o = isObj(raw) ? raw : {};
+  const seen = new Set<string>();
+  const mode = (["website", "document", "designhub", "logo", "social"] as const).includes(o.mode as ModeId)
+    ? (o.mode as ModeId) : "website";
+  const doc: DesignDoc = {
+    schema: DESIGN_SCHEMA,
+    version: DESIGN_SCHEMA_VERSION,
+    mode,
+    id: cleanId(o.id, "page"),
+    title: typeof o.title === "string" ? o.title : "Untitled",
+    theme: normalizeTheme(o.theme),
+    sections: normalizeSections(o.sections, "s", seen),
+  };
+  if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
+  if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
+  if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
+  return doc;
+}
+
+export function normalizeSite(raw: unknown): DesignSite {
+  const o = isObj(raw) ? raw : {};
+  const seen = new Set<string>();
+  return {
+    schema: DESIGN_SITE_SCHEMA,
+    version: DESIGN_SCHEMA_VERSION,
+    id: cleanId(o.id, "site"),
+    name: typeof o.name === "string" ? o.name : "Website",
+    lang: typeof o.lang === "string" ? o.lang : "en",
+    origin: typeof o.origin === "string" ? o.origin : undefined,
+    theme: normalizeTheme(o.theme),
+    header: normalizeSections(o.header, "hd", seen),
+    footer: normalizeSections(o.footer, "ft", seen),
+    pages: (Array.isArray(o.pages) ? o.pages : []).map((p) => normalizeDoc(p)),
+    formAction: typeof o.formAction === "string" ? o.formAction : undefined,
+  };
+}
+
+/* ── Validation (what the JSON schema says, as code) ─────────────────────── */
+
+export interface SchemaProblem {
+  path: string;
+  message: string;
+}
+
+/**
+ * Check a stored document against the schema without changing it. The
+ * builder refuses to save a document with problems; `normalizeDoc` repairs.
+ */
+export function validateDoc(raw: unknown, knownTypes?: ReadonlySet<string>): SchemaProblem[] {
+  const out: SchemaProblem[] = [];
+  if (!isObj(raw)) return [{ path: "", message: "A design document is an object." }];
+  if (raw.schema !== DESIGN_SCHEMA) out.push({ path: "schema", message: `schema must be "${DESIGN_SCHEMA}".` });
+  if (typeof raw.version !== "number" || raw.version < 1 || raw.version > DESIGN_SCHEMA_VERSION) {
+    out.push({ path: "version", message: `version must be 1..${DESIGN_SCHEMA_VERSION}.` });
+  }
+  if (!Array.isArray(raw.sections)) out.push({ path: "sections", message: "sections must be a list." });
+  const ids = new Set<string>();
+  (Array.isArray(raw.sections) ? raw.sections : []).forEach((s: unknown, si: number) => {
+    const sp = `sections[${si}]`;
+    if (!isObj(s)) { out.push({ path: sp, message: "a section is an object." }); return; }
+    checkId(s.id, sp, ids, out);
+    if (!Array.isArray(s.columns) || !s.columns.length) out.push({ path: `${sp}.columns`, message: "a section holds at least one column." });
+    (Array.isArray(s.columns) ? s.columns : []).forEach((c: unknown, ci: number) => {
+      const cp = `${sp}.columns[${ci}]`;
+      if (!isObj(c)) { out.push({ path: cp, message: "a column is an object." }); return; }
+      checkId(c.id, cp, ids, out);
+      (Array.isArray(c.widgets) ? c.widgets : []).forEach((w: unknown, wi: number) => {
+        const wp = `${cp}.widgets[${wi}]`;
+        if (!isObj(w)) { out.push({ path: wp, message: "a widget is an object." }); return; }
+        checkId(w.id, wp, ids, out);
+        if (typeof w.type !== "string") out.push({ path: `${wp}.type`, message: "a widget has a type." });
+        else if (knownTypes && !knownTypes.has(w.type)) out.push({ path: `${wp}.type`, message: `unknown widget type "${w.type}".` });
+        if (!isObj(w.content)) out.push({ path: `${wp}.content`, message: "content is an object of named slots." });
+        if (isObj(w.content)) {
+          for (const k of Object.keys(w.content)) {
+            if (k === "style" || k === "color" || k === "background") {
+              out.push({ path: `${wp}.content.${k}`, message: "a look is not content: move it to style." });
+            }
+          }
+        }
+      });
+    });
+  });
+  return out;
+}
+
+function checkId(id: unknown, p: string, ids: Set<string>, out: SchemaProblem[]) {
+  if (typeof id !== "string" || !ID_OK.test(id)) { out.push({ path: `${p}.id`, message: "id must be lower-case letters, digits and dashes." }); return; }
+  if (ids.has(id)) out.push({ path: `${p}.id`, message: `id "${id}" is used twice.` });
+  ids.add(id);
+}
+
+/** Every widget in document order, with where it sits. */
+export function eachWidget(sections: Section[], fn: (w: WidgetNode, s: Section, c: Column, si: number) => void) {
+  sections.forEach((s, si) => s.columns.forEach((c) => c.widgets.forEach((w) => fn(w, s, c, si))));
+}
+
+/** The JSON Schema (draft 2020-12) for external tools and the server. */
+export const DESIGN_JSON_SCHEMA = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://intelligentanalyticsdm.com/schemas/ia-design-1.json",
+  title: "IA Design Builder document",
+  type: "object",
+  required: ["schema", "version", "mode", "id", "title", "theme", "sections"],
+  properties: {
+    schema: { const: DESIGN_SCHEMA },
+    version: { type: "integer", minimum: 1, maximum: DESIGN_SCHEMA_VERSION },
+    mode: { enum: ["website", "document", "designhub", "logo", "social"] },
+    id: { type: "string", pattern: ID_OK.source },
+    title: { type: "string" },
+    theme: {
+      type: "object", required: ["skin", "scheme", "preset"],
+      properties: { skin: { type: "string" }, scheme: { enum: ["light", "dark"] }, preset: { enum: ["simple", "classic", "bold"] }, useBrandColors: { type: "boolean" } },
+    },
+    sections: {
+      type: "array",
+      items: {
+        type: "object", required: ["id", "columns"],
+        properties: {
+          id: { type: "string", pattern: ID_OK.source },
+          columns: {
+            type: "array", minItems: 1,
+            items: {
+              type: "object", required: ["id", "widgets"],
+              properties: {
+                id: { type: "string", pattern: ID_OK.source },
+                widgets: {
+                  type: "array",
+                  items: {
+                    type: "object", required: ["id", "type", "content"],
+                    properties: {
+                      id: { type: "string", pattern: ID_OK.source },
+                      type: { type: "string" },
+                      content: { type: "object", not: { anyOf: [{ required: ["style"] }, { required: ["color"] }, { required: ["background"] }] } },
+                      options: { type: "object" },
+                      style: { type: "object" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;

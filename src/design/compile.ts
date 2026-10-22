@@ -1,0 +1,426 @@
+/**
+ * design/compile.ts — THE compiler: our document → clean semantic HTML, one
+ * small CSS file, near-zero JS.
+ *
+ *   · HTML: landmarks (header, main, footer, nav), one element per widget
+ *     wherever the widget allows, no builder wrappers.
+ *   · CSS: base + brand/theme variables + the CSS of the widget types THIS
+ *     page uses + one rule per styled element. The part the first screen needs
+ *     is inlined in <head>; the rest is one hashed file linked at the end of
+ *     <body>, so it never blocks the first paint.
+ *   · JS: only interactive widgets (menu, form, tabs) contribute, once each,
+ *     as one hashed deferred file. A page without them ships none.
+ *   · Deterministic: same input → same bytes. No clock, no random; asset
+ *     names are content hashes.
+ *
+ * The builder preview runs this with `annotate: true`, which only adds
+ * data-ds-id attributes so a click on the canvas can find the widget. Strip
+ * them and the preview IS the published page (the determinism test checks).
+ */
+import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
+import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
+import { pictureHtml } from "./images";
+import type { Column, DesignDoc, DesignSite, Section, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import { animationCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { WIDGETS } from "./widgets";
+import type { RenderCtx } from "./widgets/types";
+
+export interface CompileOptions {
+  kit?: BrandKit;
+  site?: DesignSite;
+  /** Preview only: data-ds-id on every section, column and widget. */
+  annotate?: boolean;
+  /** This page's address on the site ("/", "/about/"). */
+  pagePath?: string;
+  formAction?: string;
+  /** How many of the page's own sections count as the first screen (default 1). */
+  foldSections?: number;
+  /** Documents mode data ({{client.name}}). */
+  data?: Record<string, unknown>;
+}
+
+export interface CompileNote {
+  kind: string;
+  detail: string;
+}
+
+export interface PageWeight {
+  htmlBytes: number;
+  criticalCssBytes: number;
+  cssFileBytes: number;
+  jsBytes: number;
+  /** HTML + inline CSS + CSS file + JS. Pictures are counted separately. */
+  totalBytes: number;
+  /** Requests before pictures: the page, the CSS file, the JS file. */
+  requests: number;
+  images: number;
+}
+
+export interface CompiledPage {
+  path: string;
+  html: string;
+  criticalCss: string;
+  css: string;
+  cssFile: string | null;
+  js: string;
+  jsFile: string | null;
+  types: string[];
+  unknown: string[];
+  notes: CompileNote[];
+  weight: PageWeight;
+}
+
+export const BASE_CSS = minCss(`
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:var(--ds-font-body);color:var(--ds-text);background:var(--ds-bg);line-height:1.55;-webkit-font-smoothing:antialiased}
+img,svg,video,iframe{max-width:100%}
+a{color:var(--ds-action)}
+p{margin:0 0 1em}
+.ds-skip{position:absolute;left:-9999px;top:0}
+.ds-skip:focus{left:1rem;top:1rem;z-index:99;background:var(--ds-bg);color:var(--ds-text);padding:.5rem 1rem}
+.ds-s{position:relative;padding:clamp(2.5rem,6vw,5rem) 1.25rem}
+header.ds-s,footer.ds-s,nav.ds-s{padding-top:1rem;padding-bottom:1rem}
+header.ds-s{z-index:20}
+.ds-in{position:relative;z-index:1;display:grid;gap:2rem;max-width:var(--ds-content,1200px);margin:0 auto;align-items:start}
+.ds-full>.ds-in{max-width:none}
+.ds-narrow>.ds-in{max-width:760px}
+.ds-col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.ds-col.ds-row{flex-direction:row;flex-wrap:wrap;align-items:center}
+.ds-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
+.ds-bg img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.ds-ov{position:absolute;inset:0}
+.ds-ic{flex:none;vertical-align:middle}
+`);
+
+const JUSTIFY: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
+const ALIGN_X: Record<string, string> = { left: "flex-start", center: "center", right: "flex-end" };
+
+interface Collected {
+  fold: boolean;
+  base: string;
+  tablet: string;
+  phone: string;
+  anim: string;
+  keyframe: string;
+}
+
+function annotateAttr(on: boolean | undefined, id: string): string {
+  return on ? ` data-ds-id="${esc(id)}"` : "";
+}
+
+function hasLook(s: StyleSet | undefined): boolean {
+  if (!s) return false;
+  return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
+    || !!(s.phone && Object.keys(s.phone).length) || !!s.animation;
+}
+
+function cleanClasses(c: string | undefined): string {
+  return String(c ?? "").split(/\s+/).filter((x) => /^[A-Za-z_][\w-]{0,40}$/.test(x)).join(" ");
+}
+
+/** Column templates for a section's grid, or "" for the one-column default. */
+function gridTemplate(s: Section): { desk: string; tablet: string; phone: string } {
+  const n = s.columns.length;
+  if (s.perRow && s.perRow > 0) {
+    const per = Math.min(12, Math.round(s.perRow));
+    const tab = Math.min(per, 2);
+    const ph = Math.max(1, Math.min(4, Math.round(s.perRowPhone ?? 1)));
+    return {
+      desk: per > 1 ? `repeat(${per},minmax(0,1fr))` : "",
+      tablet: per > 2 ? `repeat(${tab},minmax(0,1fr))` : "",
+      phone: per > 1 ? (ph > 1 ? `repeat(${ph},minmax(0,1fr))` : "1fr") : "",
+    };
+  }
+  if (n <= 1) return { desk: "", tablet: "", phone: "" };
+  const spans = s.columns.map((c) => (typeof c.span === "number" && c.span > 0 ? Math.min(12, c.span) : 1));
+  const allSame = spans.every((x) => x === spans[0]);
+  const desk = allSame ? `repeat(${n},minmax(0,1fr))` : spans.map((x) => `minmax(0,${x}fr)`).join(" ");
+  const ph = Math.max(1, Math.min(4, Math.round(s.perRowPhone ?? 1)));
+  return { desk, tablet: "", phone: ph > 1 ? `repeat(${ph},minmax(0,1fr))` : "1fr" };
+}
+
+export class PageCompiler {
+  private kit: BrandKit;
+  private notes: CompileNote[] = [];
+  private collected: Collected[] = [];
+  private typesUsed = new Set<string>();
+  private foldTypes = new Set<string>();
+  private unknown = new Set<string>();
+  private lcpTaken = false;
+  private images = 0;
+
+  constructor(private doc: DesignDoc, private o: CompileOptions) {
+    this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
+  }
+
+  private note = (kind: string, detail: string) => {
+    this.notes.push({ kind, detail });
+  };
+
+  private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>) {
+    const r = rulesFor(selector, style);
+    const anim = style?.animation;
+    const c: Collected = {
+      fold,
+      base: r.base + (extra?.base ?? ""),
+      tablet: r.tablet + (extra?.tablet ?? ""),
+      phone: r.phone + (extra?.phone ?? ""),
+      anim: anim ? animationCss(selector, anim) : "",
+      keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
+    };
+    if (c.base || c.tablet || c.phone || c.anim) this.collected.push(c);
+  }
+
+  private widget(w: WidgetNode, fold: boolean, colShare: number): string {
+    const def = WIDGETS[w.type];
+    if (!def) {
+      this.unknown.add(w.type);
+      this.note("unknown-widget", `${w.id}: "${w.type}" is not a widget this builder knows`);
+      return this.o.annotate ? `<div class="ds-unknown"${annotateAttr(true, w.id)}>${esc(w.type)}</div>` : "";
+    }
+    this.typesUsed.add(def.type);
+    if (fold) this.foldTypes.add(def.type);
+    let ownRule = "";
+    let rootCalled = false;
+    const sel = `.d-${w.id}`;
+    const ctx: RenderCtx = {
+      doc: this.doc,
+      site: this.o.site,
+      kit: this.kit,
+      mode: this.doc.mode,
+      aboveFold: fold,
+      claimLcp: () => {
+        if (this.lcpTaken) return false;
+        this.lcpTaken = true;
+        return true;
+      },
+      colShare,
+      contentWidth: this.doc.contentWidth ?? 1200,
+      formAction: this.o.formAction ?? this.o.site?.formAction ?? "/__forms",
+      pagePath: this.o.pagePath ?? "/",
+      data: this.o.data,
+      note: this.note,
+      rule: (d: string) => {
+        if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
+        ownRule += (ownRule ? ";" : "") + d;
+      },
+      root: (base: string, extra?: string) => {
+        rootCalled = true;
+        const needId = hasLook(w.style) || !!ownRule;
+        const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
+        return `${attrs([["class", cls]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
+      },
+    };
+    const html = def.render(w, ctx);
+    if (!rootCalled && this.o.annotate) {
+      // A widget whose markup has no root of ours (Menu anchor): still selectable.
+      return `<span${annotateAttr(true, w.id)} data-ds-rootless></span>${html}`;
+    }
+    this.collect(sel, w.style, fold, ownRule ? { base: `${sel}{${ownRule}}` } : undefined);
+    return html;
+  }
+
+  private column(c: Column, s: Section, fold: boolean, share: number): string {
+    const base = c.style?.base;
+    const extra: Partial<Collected> = {};
+    const own: string[] = [];
+    if (base?.alignItems) own.push(`justify-content:${JUSTIFY[base.alignItems] ?? "flex-start"}`);
+    if (base?.align && c.layout !== "row") own.push(`align-items:${ALIGN_X[base.align]}`);
+    if (base?.align && c.layout === "row") own.push(`justify-content:${ALIGN_X[base.align]}`);
+    const sel = `.d-${c.id}`;
+    if (own.length) extra.base = `${sel}{${own.join(";")}}`;
+    const phoneAlign = c.style?.phone?.align;
+    if (phoneAlign) extra.phone = `${sel}{${c.layout === "row" ? "justify-content" : "align-items"}:${ALIGN_X[phoneAlign]}}`;
+    const needId = hasLook(c.style) || own.length > 0 || !!phoneAlign;
+    if (needId) this.collect(sel, c.style, fold, extra);
+    const cls = ["ds-col", c.layout === "row" ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
+    const inner = c.widgets.map((w) => this.widget(w, fold, share)).join("");
+    void s;
+    return `<div${attrs([["class", cls]])}${annotateAttr(this.o.annotate, c.id)}>${inner}</div>`;
+  }
+
+  section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
+    const tag = region === "header" ? "header" : region === "footer" ? "footer" : (s.tag && s.tag !== "header" && s.tag !== "footer" ? s.tag : "section");
+    const sel = `.d-${s.id}`;
+    const g = gridTemplate(s);
+    const extra: Partial<Collected> = {};
+    const base: string[] = [];
+    if (g.desk) base.push(`${sel}>.ds-in{grid-template-columns:${g.desk}}`);
+    if (s.style?.base?.alignItems) base.push(`${sel}>.ds-in{align-items:${s.style.base.alignItems}}`);
+    if (typeof s.style?.base?.gap === "number") base.push(`${sel}>.ds-in{gap:${s.style.base.gap}px}`);
+    const ov = s.style?.base?.overlay;
+    const ovColor = ov ? cssColor(ov.color) : "";
+    if (ov && ovColor) base.push(`${sel} .ds-ov{background:${ovColor};opacity:${Math.max(0, Math.min(1, Number(ov.opacity) || 0))}}`);
+    if (base.length) extra.base = base.join("");
+    if (g.tablet) extra.tablet = `${sel}>.ds-in{grid-template-columns:${g.tablet}}`;
+    if (g.phone) extra.phone = `${sel}>.ds-in{grid-template-columns:${g.phone}}`;
+    const styleNoGap: StyleSet | undefined = s.style ? { ...s.style, base: s.style.base ? { ...s.style.base, gap: undefined, alignItems: undefined } : undefined } : undefined;
+    const needId = hasLook(s.style) || !!(extra.base || extra.tablet || extra.phone);
+    if (needId) this.collect(sel, styleNoGap, fold, extra);
+    const width = s.width === "full" ? "ds-full" : s.width === "narrow" ? "ds-narrow" : "";
+    const cls = ["ds-s", width, s.invert ? "ds-invert" : "", needId ? `d-${s.id}` : "", cleanClasses(s.style?.className)].filter(Boolean).join(" ");
+    // Background picture: an <img>, so it is sized, lazy below the fold and has srcset.
+    let bg = "";
+    const bgImg = s.style?.base?.backgroundImage;
+    if (bgImg?.src) {
+      const ctxLike = this.pictureCtx(fold);
+      bg = `<div class="ds-bg" aria-hidden="true">${pictureHtml({ ...bgImg, alt: "" }, ctxLike)}${this.overlay(s)}</div>`;
+    } else if (s.style?.base?.overlay) {
+      bg = `<div class="ds-bg" aria-hidden="true">${this.overlay(s)}</div>`;
+    }
+    const share = s.perRow ? 1 / s.perRow : 1 / Math.max(1, s.columns.length);
+    const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
+    const cols = s.columns.map((c) => this.column(c, s, fold, s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${cols}</div></${tag}>`;
+  }
+
+  private overlay(s: Section): string {
+    const ov = s.style?.base?.overlay;
+    return ov && cssColor(ov.color) ? `<div class="ds-ov"></div>` : "";
+  }
+
+  private pictureCtx(fold: boolean): RenderCtx {
+    return {
+      doc: this.doc, site: this.o.site, kit: this.kit, mode: this.doc.mode, aboveFold: fold,
+      claimLcp: () => { if (this.lcpTaken) return false; this.lcpTaken = true; return true; },
+      colShare: 1, contentWidth: 1920, formAction: "", pagePath: this.o.pagePath ?? "/", note: this.note,
+      rule: () => {}, root: () => "",
+    };
+  }
+
+  compile(): CompiledPage {
+    const site = this.o.site;
+    const fold = Math.max(0, this.o.foldSections ?? 1);
+    const header = (site?.header ?? []).map((s) => this.section(s, true, "header")).join("");
+    const main = this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join("");
+    const footer = (site?.footer ?? []).map((s) => this.section(s, false, "footer")).join("");
+
+    // ── CSS ──────────────────────────────────────────────────────────────
+    const theme: ThemeRef = this.doc.theme ?? site?.theme;
+    const tokens = tokenCss(theme, this.kit) + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "");
+    const order = Object.keys(WIDGETS);
+    const typeCss = (set: Set<string>) => order.filter((t) => set.has(t)).map((t) => WIDGETS[t].css).filter(Boolean).join("");
+    const restTypes = new Set([...this.typesUsed].filter((t) => !this.foldTypes.has(t)));
+    const part = (fold: boolean) => {
+      const items = this.collected.filter((c) => c.fold === fold);
+      const kf = [...new Set(items.map((c) => c.keyframe).filter(Boolean))].sort().map((k) => KEYFRAMES[k]).join("");
+      const base = items.map((c) => c.base).join("");
+      const tab = items.map((c) => c.tablet).join("");
+      const ph = items.map((c) => c.phone).join("");
+      const anim = items.map((c) => c.anim).join("");
+      return kf + base + (tab ? `${MQ_TABLET}{${tab}}` : "") + (ph ? `${MQ_PHONE}{${ph}}` : "") + anim;
+    };
+    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + part(true));
+    const restCss = minCss(typeCss(restTypes) + part(false));
+    const cssFile = restCss ? `assets/p-${hash8(restCss)}.css` : null;
+
+    // ── JS ───────────────────────────────────────────────────────────────
+    const scripts = new Map<string, string>();
+    for (const t of order) if (this.typesUsed.has(t) && WIDGETS[t].js) scripts.set(WIDGETS[t].js!.id, WIDGETS[t].js!.code);
+    const js = scripts.size ? minJs(`(function(){${[...scripts.keys()].sort().map((k) => scripts.get(k)).join("\n")}})();`) : "";
+    const jsFile = js ? `assets/p-${hash8(js)}.js` : null;
+
+    // ── HTML ─────────────────────────────────────────────────────────────
+    const path = this.o.pagePath ?? "/";
+    const depth = path.split("/").filter(Boolean).length;
+    const up = depth ? "../".repeat(depth) : "";
+    const meta = this.doc.meta ?? {};
+    const lang = meta.lang ?? site?.lang ?? "en";
+    const title = site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title;
+    const origin = site?.origin?.replace(/\/+$/, "");
+    const canonical = meta.canonical ?? (origin ? origin + path : "");
+    const head = [
+      `<meta charset="utf-8">`,
+      `<meta name="viewport" content="width=device-width,initial-scale=1">`,
+      `<title>${esc(title)}</title>`,
+      meta.description ? `<meta name="description" content="${esc(meta.description)}">` : "",
+      canonical ? `<link rel="canonical" href="${esc(canonical)}">` : "",
+      meta.noindex ? `<meta name="robots" content="noindex">` : "",
+      `<meta property="og:title" content="${esc(this.doc.title)}">`,
+      meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
+      meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
+      `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
+      `<style>${criticalCss}</style>`,
+    ].filter(Boolean).join("");
+    const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
+    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${main}</main>${footer}${tail}</body></html>`;
+
+    this.images = (html.match(/<img\b/g) || []).length;
+    const weight: PageWeight = {
+      htmlBytes: byteLength(html),
+      criticalCssBytes: byteLength(criticalCss),
+      cssFileBytes: byteLength(restCss),
+      jsBytes: byteLength(js),
+      totalBytes: byteLength(html) + byteLength(restCss) + byteLength(js),
+      requests: 1 + (cssFile ? 1 : 0) + (jsFile ? 1 : 0),
+      images: this.images,
+    };
+    return {
+      path, html, criticalCss, css: restCss, cssFile, js, jsFile,
+      types: order.filter((t) => this.typesUsed.has(t)),
+      unknown: [...this.unknown].sort(),
+      notes: this.notes,
+      weight,
+    };
+  }
+}
+
+export function compilePage(doc: DesignDoc, o: CompileOptions = {}): CompiledPage {
+  return new PageCompiler(doc, o).compile();
+}
+
+/**
+ * The preview the canvas shows: the published page with its CSS file and its
+ * script inlined (an iframe srcdoc has no server). Same bytes otherwise.
+ * Scripts stay out of the canvas; the iframe is sandboxed without them.
+ */
+export function previewHtml(p: CompiledPage): string {
+  let html = p.html;
+  if (p.cssFile) html = html.replace(/<link rel="stylesheet" href="[^"]*">/, `<style data-ds-file>${p.css}</style>`);
+  if (p.jsFile) html = html.replace(/<script src="[^"]*" defer><\/script>/, "");
+  return html;
+}
+
+/** What the published page is, with the preview's annotations taken out. */
+export function stripAnnotations(html: string): string {
+  return html.replace(/<span data-ds-id="[^"]*" data-ds-rootless><\/span>/g, "").replace(/ data-ds-id="[^"]*"/g, "");
+}
+
+/* ── A whole site ────────────────────────────────────────────────────────── */
+
+export interface CompiledSite {
+  /** Relative path → file contents. */
+  files: Record<string, string>;
+  pages: CompiledPage[];
+}
+
+export function pagePathOf(doc: DesignDoc, index: number): string {
+  const slug = String(doc.meta?.slug ?? (index === 0 ? "" : doc.id)).toLowerCase().replace(/[^a-z0-9-/]+/g, "-").replace(/^\/+|\/+$/g, "");
+  return slug ? `/${slug}/` : "/";
+}
+
+export function compileSite(site: DesignSite, o: Omit<CompileOptions, "site" | "pagePath"> = {}): CompiledSite {
+  const files: Record<string, string> = {};
+  const pages: CompiledPage[] = [];
+  site.pages.forEach((doc, i) => {
+    const path = pagePathOf(doc, i);
+    const page = compilePage({ ...doc, theme: doc.theme ?? site.theme }, { ...o, site, pagePath: path });
+    pages.push(page);
+    files[path === "/" ? "index.html" : `${path.slice(1)}index.html`] = page.html;
+    if (page.cssFile) files[page.cssFile] = page.css;
+    if (page.jsFile) files[page.jsFile] = page.js;
+  });
+  const origin = site.origin?.replace(/\/+$/, "");
+  if (origin) {
+    const urls = pages.filter((p, i) => !site.pages[i].meta?.noindex).map((p) => `<url><loc>${esc(origin + p.path)}</loc></url>`).join("");
+    files["sitemap.xml"] = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+    files["robots.txt"] = `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`;
+  } else {
+    files["robots.txt"] = "User-agent: *\nAllow: /\n";
+  }
+  // Sorted keys: the file list is part of the deterministic output.
+  const sorted: Record<string, string> = {};
+  for (const k of Object.keys(files).sort()) sorted[k] = files[k];
+  return { files: sorted, pages };
+}
