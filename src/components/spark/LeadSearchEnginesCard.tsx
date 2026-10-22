@@ -36,7 +36,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
     const off = !e.switched_off;
     setSaying(null);
     try {
-      await post(`/leadgen/engines/${encodeURIComponent(e.key)}/switch`, { off });
+      await post(`/api/v1/leadgen/engines/${encodeURIComponent(e.key)}/switch`, { off });
       setRows((list) => list.map((r) => (r.key === e.key ? { ...r, switched_off: off } : r)));
       setSaying(off ? `${e.label} is switched off for normal runs. The quarterly calibration run still tries it.` : `${e.label} is back on for normal runs.`);
     } catch (err) {
@@ -46,7 +46,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
   const setStyle = async (e: EngineRow, style: string) => {
     setSaying(null);
     try {
-      await post(`/leadgen/engines/${encodeURIComponent(e.key)}/style`, { style });
+      await post(`/api/v1/leadgen/engines/${encodeURIComponent(e.key)}/style`, { style });
       setRows((list) => list.map((r) => (r.key === e.key ? { ...r, query_style: style } : r)));
       setSaying(`${e.label} will search with "${STYLE_WORDS[style] || style}" from the next run; its numbers until now are kept to compare against.`);
     } catch (err) {

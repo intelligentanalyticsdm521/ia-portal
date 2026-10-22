@@ -77,6 +77,7 @@ test("the founder only: the engine card renders from search_funnel (sent to the 
       assert.doesNotMatch(s, /\bCpL\b|\bLpS\b|\bSpL\b/, `an abbreviation on screen: ${s}`);
     }
   }
-  assert.match(card, /\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/switch/);
-  assert.match(card, /\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/style/);
+  // The SPARK client takes the full path (found clicking on dev, 22 Oct 2026: without /api/v1 both switches answered 404).
+  assert.match(card, /post\(`\/api\/v1\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/switch`/);
+  assert.match(card, /post\(`\/api\/v1\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/style`/);
 });
