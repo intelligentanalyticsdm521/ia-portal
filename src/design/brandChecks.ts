@@ -19,7 +19,7 @@ import type { DesignDoc, DesignSite, Section, StyleProps, StyleSet, WidgetNode }
 import { isLiteralColor } from "./tokens";
 
 export interface BrandFinding {
-  rule: "off-kit-color" | "off-kit-font" | "old-logo" | "voice";
+  rule: "off-kit-color" | "off-kit-font" | "old-logo" | "voice" | "plan-topic" | "plan-late" | "feed-length" | "safe-zone";
   id: string;
   message: string;
   /** What to do, in one line. */

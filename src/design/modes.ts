@@ -59,7 +59,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },
   social: {
-    id: "social", label: "Social", page: "canvas", status: "declared", phase: 4,
+    id: "social", label: "Social", page: "canvas", status: "built", phase: 4,
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
     sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],

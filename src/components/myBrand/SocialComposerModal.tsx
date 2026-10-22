@@ -375,8 +375,10 @@ export function SocialComposerModal({
           await spark.get("/api/v1/my-brand/assets?limit=200&offset=0"),
         );
         const rows = out?.rows || [];
-        const byId = new Map(rows.map((r) => [r.asset_id, r]));
-        const matched = wantedIds.map((id) => byId.get(id)).filter((a): a is BrandAsset => !!a);
+        // SQL hands ids back UPPER-CASED and an upload answers lower-case: match
+        // regardless of case, or a freshly made picture never attaches.
+        const byId = new Map(rows.map((r) => [String(r.asset_id).toLowerCase(), r]));
+        const matched = wantedIds.map((id) => byId.get(id.toLowerCase())).filter((a): a is BrandAsset => !!a);
         if (matched.length) {
           setAttachedAssets((prev) => {
             const seen = new Set(prev.map((a) => a.asset_id));

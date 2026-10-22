@@ -11,10 +11,12 @@
  * run inside the Portal. The builder reads clicks from the parent.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { BrandKit } from "../../lib/brandKit";
 import { MediaPicker, type PickedImage } from "../../arion/components/MediaPicker";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
 import { brandChecks } from "../brandChecks";
+import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
@@ -56,6 +58,10 @@ export interface DesignBuilderProps {
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
   onSaveIcon?: (svg: string) => Promise<void>;
+  /** A message from the screen that opened the builder (an upload that failed). */
+  notice?: string | null;
+  /** Social: the content plan item this post is for. */
+  plan?: PlanItem | null;
   applyLabel?: string;
   /** Merge values for documents ({{customer.name}}). */
   data?: Record<string, string>;
@@ -154,7 +160,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
-  const findings = useMemo(() => (doc && site ? brandChecks(doc, props.kit, site) : []), [doc, site, props.kit]);
+  const findings = useMemo(() => {
+    if (!doc || !site) return [];
+    const brand = brandChecks(doc, props.kit, site);
+    if (mode !== "social") return brand;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return [...brand, ...socialChecks(doc, { plan: props.plan, today })];
+  }, [doc, site, props.kit, mode, props.plan]);
+  useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
   const srcDoc = useMemo(() => (compiled ? previewHtml(compiled) : ""), [compiled]);
 
   /* The canvas: clicks select, the selection is outlined. Neither is in the published bytes. */
@@ -397,6 +411,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
               </label>
               <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {mode === "social" && (
+                <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
+              )}
               {mode === "logo" && (
                 <>
                   <h4 style={h4}>Versions</h4>
@@ -623,7 +640,9 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
-  return (
+  // A portal to <body>: a door inside a page header (Social Hub, Design Hub)
+  // sits in a stacking context the side menu would otherwise cover.
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={bar}>
         <button type="button" style={ghost} onClick={onClose} aria-label="Back">← Back</button>
@@ -631,7 +650,8 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
         {toolbar}
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>{children}</div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

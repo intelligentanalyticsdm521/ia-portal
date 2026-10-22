@@ -184,3 +184,32 @@ describe("modes and editing", () => {
     assert.deepEqual(validateDoc(JSON.parse(JSON.stringify(site.pages[0])), knownTypes()), []);
   });
 });
+
+import { socialChecks } from "../src/design/social.ts";
+
+describe("Social mode (phase 4)", () => {
+  test("built, platform sizes, the smallest widget set, all drawn by the canvas", () => {
+    assert.equal(MODES.social.status, "built");
+    assert.deepEqual(plannedForMode("social"), []);
+    const types = widgetsForMode("social").map((d) => d.type);
+    assert.ok(types.length <= 6, `social offers ${types.length}`);
+    for (const t of types) assert.ok(CANVAS_TYPES.has(t), t);
+    for (const n of ["instagram-square", "instagram-portrait", "story", "facebook-link", "linkedin", "x", "google-business"]) assert.ok(MODES.social.sizes.some((s) => s.name === n), n);
+  });
+
+  test("checked against the content plan: topic and date", () => {
+    const doc = socialSample("Bluebird", "social").pages[0];
+    const off = socialChecks(doc, { plan: { topic: "teeth whitening special", due: "2026-10-20" }, today: "2026-10-22" });
+    assert.deepEqual(off.map((f) => f.rule).sort(), ["plan-late", "plan-topic"]);
+    const on = socialChecks(doc, { plan: { topic: "free first visit", due: "2026-10-30" }, today: "2026-10-22" });
+    assert.deepEqual(on, []);
+  });
+
+  test("feed length and the story safe zone", () => {
+    const long = { ...socialSample("x", "social").pages[0] };
+    long.sections = [{ id: "canvas", columns: [{ id: "c", widgets: [{ id: "h", type: "heading", content: { text: "x".repeat(90) }, frame: { x: 0, y: 500, w: 900, h: 200 } }] }] }];
+    assert.equal(socialChecks(long, { today: "2026-10-22" })[0].rule, "feed-length");
+    const story = { ...long, size: { name: "story", width: 1080, height: 1920, unit: "px" }, sections: [{ id: "canvas", columns: [{ id: "c", widgets: [{ id: "h", type: "heading", content: { text: "Hi" }, frame: { x: 0, y: 40, w: 900, h: 200 } }] }] }] };
+    assert.equal(socialChecks(story, { today: "2026-10-22" })[0].rule, "safe-zone");
+  });
+});

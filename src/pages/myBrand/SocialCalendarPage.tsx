@@ -51,6 +51,7 @@ import {
   type ComposerPrefillPost,
   type Platform,
 } from "../../components/myBrand/SocialComposerModal";
+import { SocialPostDoor } from "../../design/ui/SocialPostDoor";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -404,6 +405,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           >
             <Plus className="h-3.5 w-3.5" /> New post
           </button>
+          <SocialPostDoor onPost={(assetId) => setComposer({ assetIds: [assetId] })} />
         </>
       }
       filters={
