@@ -59,7 +59,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
   const { kit } = useBrandKit();
   const business = useBuilderBusinessId();
   const [env, setEnv] = useSiteEnv(siteId);
-  const { status, refresh, planHasStaging } = useStaging(siteId);
+  const { status, error: statusError, refresh, planHasStaging } = useStaging(siteId);
   const [modal, setModal] = useState<null | 'switch' | 'push'>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -132,6 +132,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
     <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       {env === 'staging'
         ? <button type="button" data-testid="switch-to-production" style={btn('#0F6CBD')} disabled={!!busy} onClick={switchToProduction}>{busy === 'switch' ? 'Switching…' : 'Switch to production'}</button>
+        : status == null && statusError == null ? null // not known yet: never offer 'Set up staging' to a site that has it
         : <button type="button" data-testid="switch-to-staging" style={btn('#EA7A1A')} disabled={!!busy} onClick={switchToStaging}>{busy === 'switch' ? 'Switching…' : status?.exists ? 'Switch to staging' : 'Set up staging'}</button>}
       {env === 'staging' && status?.exists && (
         <button type="button" data-testid="push-to-production" style={btn('#15803D')} disabled={!!busy} onClick={push}>{busy === 'push' ? 'Pushing…' : 'Push to production'}</button>
