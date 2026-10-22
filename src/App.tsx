@@ -136,6 +136,8 @@ const SiteRequestsPageAdmin = lazy(() => import('./pages/admin/SiteRequestsPage'
 // IL-1 — the founder's Intelligence Layer card: can we trust the model yet,
 // and what is it costing us. Read-only; LUMEN 403s non-founders on its own.
 const IlLearningPageAdmin = lazy(() => import('./pages/admin/IlLearningPage'));
+// 22 Oct 2026 — the website spam monitor (is the ALTCHA robot check enough?), founder only.
+const SpamMonitorPageAdmin = lazy(() => import('./pages/admin/SpamMonitorPage'));
 // Agents across businesses — the founder's rollup, and the ONLY surface that
 // shows what agent work costs us. LUMEN's /il/admin routes 403 non-founders
 // on their own, so the route gate here is belt, not braces.
@@ -337,6 +339,16 @@ export function App() {
             {/* IL-1 — the Intelligence Layer instrument panel. LUMEN's
                 /api/v1/il/admin routes 403 non-founders independently, so a
                 direct API call can't bypass this either. */}
+            <Route path="admin/spam-monitor" element={<RequireFounderRoute />}>
+              <Route
+                index
+                element={
+                  <Suspense fallback={<AdminRouteLoading />}>
+                    <SpamMonitorPageAdmin />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path="admin/il-learning" element={<RequireFounderRoute />}>
               <Route
                 index

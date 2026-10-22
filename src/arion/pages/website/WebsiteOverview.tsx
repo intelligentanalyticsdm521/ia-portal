@@ -3,6 +3,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { ReportButton } from '../../../components/insights/ReportButton';
 import { WebsiteInquiries } from './WebsiteInquiries';
+import { SpamStoppedLine } from '../../sites/SpamStoppedLine';
 import { NoWebsitePanel } from '../../components/AddWebsiteLink';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -473,6 +474,8 @@ export function WebsiteOverview() {
           shows an ARION-only business what its website took. */}
       {siteId && (
         <div style={{ marginTop: 14, marginBottom: 14 }}>
+          {/* Is the robot check enough? This month's received / stopped / got through (22 Oct 2026). */}
+          <SpamStoppedLine siteId={siteId} />
           <WebsiteInquiries siteId={siteId} arionApi={arionApi} />
         </div>
       )}

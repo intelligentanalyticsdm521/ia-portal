@@ -103,6 +103,17 @@ export interface StagingStatus {
   design?: unknown;
 }
 
+
+/* ── Is the robot check enough? (piece 4) ──────────────────────────────── */
+
+export interface SpamCounts {
+  received: number; stopped: number; passed: number; leaked: number; leakRate: number | null;
+  byReason: { robot: number; trap: number; tooFast: number; rate: number; content: number };
+}
+export interface SpamSummary { week: SpamCounts; month: SpamCounts; flagged: boolean; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number } }
+export interface SpamMonitorSite { siteId: string; tenantId: string; domain: string | null; businessName: string | null; week: SpamCounts; month: SpamCounts; flagged: boolean }
+export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCounts }; sites: SpamMonitorSite[]; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number }; flagWords: string }
+
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -164,6 +175,8 @@ export function useSiteOps() {
       stagingCreate: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/create`, { method: 'POST' })).data,
       stagingSync: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/sync`, { method: 'POST' })).data,
       stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
+      spamSummary: async (siteId: string) => (await request<{ data: SpamSummary }>(`${site(siteId)}/spam-summary`)).data,
+      spamMonitor: async () => (await request<{ data: SpamMonitorReport }>('/admin/spam-monitor')).data,
       restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };
   }, [request]);
