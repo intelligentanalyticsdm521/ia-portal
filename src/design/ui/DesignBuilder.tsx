@@ -32,6 +32,7 @@ import { openBuilder } from "../../builder/builderOpen";
 import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditors";
 import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
+import { getShopContext } from "../shopContext";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
 import { compileEmail } from "../email/compileEmail";
 import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/guards";
@@ -316,7 +317,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     if (!props.publishUrl) return;
     setMessage("Publishing to the dev folder…");
     try {
-      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit }) });
+      const r = await fetch(`${props.publishUrl}/__publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, kit: props.kit, shop: getShopContext() }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.statusText);
       setMessage(`Published ${j.files.length} files to ${j.dir}.|${j.url}`);

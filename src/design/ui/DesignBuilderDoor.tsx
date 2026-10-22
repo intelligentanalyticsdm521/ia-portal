@@ -9,6 +9,7 @@ import { useAppState } from "../../app/AppState";
 import { DesignBuilder, type DesignMediaApi } from "./DesignBuilder";
 import { iaSampleSite } from "../samples/iaHome";
 import { blankSite } from "../samples/blank";
+import { useShopContextLoader } from "../../lib/useShopContextLoader";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
@@ -18,6 +19,8 @@ export function DesignBuilderDoor({ media, siteKey }: { media?: DesignMediaApi |
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const open = params.get("design") === "website";
+  // The Shop widgets sell from this business's OLIVER shop (SCOPE_ARION_REDESIGN step 6).
+  const shopKnown = useShopContextLoader();
   const business = active?.tenant?.tenantId ?? "business";
   const name = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
     ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "My website";
@@ -39,6 +42,7 @@ export function DesignBuilderDoor({ media, siteKey }: { media?: DesignMediaApi |
       </div>
       {open && (
         <DesignBuilder
+          key={shopKnown ? "shop" : "no-shop"}
           mode="website"
           kit={kit}
           storageKey={`ia.design.site.v1:${business}:${siteKey ?? "site"}`}

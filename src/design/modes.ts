@@ -37,6 +37,8 @@ export const MODES: Record<ModeId, ModeConfig> = {
       "gallery", "carousel", "video", "map",
       "site-logo", "site-title", "nav-menu", "breadcrumbs",
       "form", "posts",
+      // The Shop (step 6): shop and category page, product page, cart, donate. Sold through OLIVER.
+      "shop-grid", "shop-product", "shop-cart", "donate",
     ],
     exports: ["html", "folder"],
   },

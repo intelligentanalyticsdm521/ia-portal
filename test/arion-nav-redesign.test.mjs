@@ -227,7 +227,8 @@ describe("4. a merge never changes what a plan can see", () => {
     assert.equal(gate("arion_seo_links_mentions"), gate("arion_seo_market_monitor"), "Links & Mentions is Authority, as Market Monitor was");
     assert.equal(gate("arion_business_listings"), gate("arion_business_bing_overview"), "Listings is Pro, as Bing Places and Apple Maps were");
     assert.equal(gate("arion_business_listings"), gate("arion_business_apple_overview"));
-    assert.equal(by.arion_website_shop.availability, "coming_soon");
+    // 22 Oct 2026 (step 6): the Shop page is live; it shows "coming soon" itself to a business without OLIVER (platform migration 088).
+    assert.equal(by.arion_website_shop.availability, "live");
   });
   test("the menu and the page wall read the tabbed answer", () => {
     assert.match(read("src/components/SubNav.tsx"), /!pageEntitled\(it\.key, visCtx\)/);

@@ -38,7 +38,7 @@ export interface ScriptPart {
   code: string;
 }
 
-export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social";
+export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop";
 
 export interface RenderCtx {
   doc: DesignDoc;

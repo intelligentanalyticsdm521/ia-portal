@@ -280,8 +280,8 @@ export const ARION_PAGES: PageContentMap = {
       "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Header & footer is what sits on every page, with your Book now button and the chat bubble.",
   },
   arion_website_shop: {
-    title: "Shop — coming soon",
+    title: "Shop — sell and take donations on your website",
     body:
-      "Selling products and taking donations from your website, paid through OLIVER Payments. It isn't ready yet: press Notify me and we'll tell you the day it is.",
+      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and the Design Builder's Shop widgets put it all on your site.",
   },
 };

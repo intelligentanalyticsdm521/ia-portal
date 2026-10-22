@@ -728,7 +728,7 @@ export const ARION_QUICK_TOUR: TourDef = {
     },
     {
       title: "Website — Shop",
-      body: "Selling from your website is coming soon. Press Notify me and we'll tell you the day it's ready.",
+      body: "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design.",
       targetSelector: "a[href='/app/services/arion_website_shop']",
       placement: "right",
     },

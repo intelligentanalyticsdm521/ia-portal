@@ -11,6 +11,7 @@ import { SITE_WIDGETS } from "./site";
 import { DOCUMENT_WIDGETS } from "../documents/widgets";
 import { DESIGN_WIDGETS } from "./design";
 import { EMAIL_WIDGETS } from "../email/widgets";
+import { SHOP_WIDGETS } from "./shop";
 
 const GROUPS: [string, WidgetDef[]][] = [
   ["basic", BASIC_WIDGETS],
@@ -20,6 +21,8 @@ const GROUPS: [string, WidgetDef[]][] = [
   ["design", DESIGN_WIDGETS],
   // Email Studio's own: the footer with the unsubscribe link (22 Oct 2026).
   ["email", EMAIL_WIDGETS],
+  // The Shop and the donate button on OLIVER Payments (SCOPE_ARION_REDESIGN step 6).
+  ["shop", SHOP_WIDGETS],
 ];
 
 export const WIDGETS: Record<string, WidgetDef> = {};

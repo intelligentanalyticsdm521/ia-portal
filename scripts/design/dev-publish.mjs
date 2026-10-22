@@ -22,6 +22,7 @@ import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { compileSite } from "../../src/design/compile.ts";
+import { setShopContext } from "../../src/design/shopContext.ts";
 import { normalizeSite } from "../../src/design/schema.ts";
 import { iaSampleSite, IA_SAMPLE_KIT } from "../../src/design/samples/iaHome.ts";
 
@@ -117,6 +118,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204, "", "text/plain", h);
     if (req.method === "POST" && url.pathname === "/__publish") {
       const body = JSON.parse(await readBody(req));
+      // The Shop widgets sell from the shop the builder knows (SCOPE_ARION_REDESIGN step 6).
+      if (body.shop && typeof body.shop === "object") setShopContext(body.shop);
       return send(res, 200, publish(body.site, body.kit || IA_SAMPLE_KIT), "application/json", h);
     }
     if (req.method === "GET" && url.pathname === "/__sites") {
