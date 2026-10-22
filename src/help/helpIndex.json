@@ -4,8 +4,6 @@
   "pages": 325,
   "pages_answerable": 228,
   "controls": 36,
-  "features": 125,
-  "pages_with_tour": 234
   "features": 123,
   "pages_with_tour": 228
  },
@@ -5268,102 +5266,6 @@
    "parent": null
   },
   {
-   "id": "stella_db_registry",
-   "kind": "page",
-   "name": "View Registry",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "View Registry"
-   ],
-   "route": "/app/services/stella_db_registry",
-   "answer": "Data catalog of every reportable view, filterable by product and access role.",
-   "asks": [
-    "where is view registry",
-    "how do I use view registry",
-    "open view registry"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_entry",
-    "stella_db_upload",
-    "stella_db_tags",
-    "stella_db_custom_fields"
-   ],
-   "tourStep": "stella.stella_db_registry",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_entry",
-   "kind": "page",
-   "name": "Manual Entry",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Manual Entry"
-   ],
-   "route": "/app/services/stella_db_entry",
-   "answer": "Structured manual data entry from view metadata.",
-   "asks": [
-    "where is manual entry",
-    "how do I use manual entry",
-    "open manual entry"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_upload",
-    "stella_db_tags",
-    "stella_db_custom_fields"
-   ],
-   "tourStep": "stella.stella_db_entry",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_upload",
-   "kind": "page",
-   "name": "Uploads & Import History",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Uploads & Import History"
-   ],
-   "route": "/app/services/stella_db_upload",
-   "answer": "Bulk import via CSV/XLSX with validation, commit, and rollback.",
-   "asks": [
-    "where is uploads & import history",
-    "how do I use uploads & import history",
-    "open uploads & import history"
-   ],
-   "synonyms": [
-    "CSV / XLSX Upload",
-    "Uploads"
-   ],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_entry",
-    "stella_db_tags",
-    "stella_db_custom_fields"
-   ],
-   "tourStep": "stella.stella_db_upload",
-   "inMenu": true,
-   "parent": null
-  },
-  {
    "id": "stella_db_tags",
    "kind": "page",
    "name": "Tags",
@@ -5393,130 +5295,6 @@
    },
    "related": [],
    "tourStep": "stella.stella_db_tags",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_custom_fields",
-   "kind": "page",
-   "name": "Custom Fields",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Custom Fields"
-   ],
-   "route": "/app/services/stella_db_custom_fields",
-   "answer": "Per-entity custom-field definitions.",
-   "asks": [
-    "where is custom fields",
-    "how do I use custom fields",
-    "open custom fields"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_entry",
-    "stella_db_upload",
-    "stella_db_tags"
-   ],
-   "tourStep": "stella.stella_db_custom_fields",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_documents",
-   "kind": "page",
-   "name": "Documents",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Documents"
-   ],
-   "route": "/app/services/stella_db_documents",
-   "answer": "Document library — folders, upload, tag, and link-to-entity.",
-   "asks": [
-    "where is documents",
-    "how do I use documents",
-    "open documents"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_entry",
-    "stella_db_upload",
-    "stella_db_tags"
-   ],
-   "tourStep": "stella.stella_db_documents",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_compliance",
-   "kind": "page",
-   "name": "Compliance Reminders",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Compliance Reminders"
-   ],
-   "route": "/app/services/stella_db_compliance",
-   "answer": "Compliance and renewal reminders on a calendar + list.",
-   "asks": [
-    "where is compliance reminders",
-    "how do I use compliance reminders",
-    "open compliance reminders"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_entry",
-    "stella_db_upload",
-    "stella_db_tags"
-   ],
-   "tourStep": "stella.stella_db_compliance",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_db_warnings",
-   "kind": "page",
-   "name": "Data Engineer Warnings",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Database Manager",
-   "path": [
-    "Ledger & Data Management",
-    "Database Manager",
-    "Data Engineer Warnings"
-   ],
-   "route": "/app/services/stella_db_warnings",
-   "answer": "Review queue for trust-flag warnings raised during ingestion.",
-   "asks": [
-    "where is data engineer warnings",
-    "how do I use data engineer warnings",
-    "open data engineer warnings"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_db_registry",
-    "stella_db_entry",
-    "stella_db_upload",
-    "stella_db_tags"
-   ],
-   "tourStep": "stella.stella_db_warnings",
    "inMenu": true,
    "parent": null
   },
@@ -5682,37 +5460,6 @@
     "stella_report_exports"
    ],
    "tourStep": "stella.stella_report_scheduled",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "stella_report_sql",
-   "kind": "page",
-   "name": "SQL Editor",
-   "product": "stella",
-   "area": "Ledger & Data Management",
-   "section": "Custom Reporting",
-   "path": [
-    "Ledger & Data Management",
-    "Custom Reporting",
-    "SQL Editor"
-   ],
-   "route": "/app/services/stella_report_sql",
-   "answer": "Sandboxed SQL editor with a daily counter and syntax help.",
-   "asks": [
-    "where is sql editor",
-    "how do I use sql editor",
-    "open sql editor"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [
-    "stella_report_library",
-    "stella_report_builder",
-    "stella_report_dashboards",
-    "stella_report_scheduled"
-   ],
-   "tourStep": "stella.stella_report_sql",
    "inMenu": true,
    "parent": null
   },
@@ -8928,22 +8675,6 @@
   {
    "id": "stella_ledger_documents",
    "kind": "page",
-   "name": "Import History",
-   "product": null,
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": "/app/services/stella_db_import_history",
-   "answer": "Import batch history with status, row counts, and rollback.",
-   "asks": [
-    "where is import history",
-    "how do I use import history",
-    "open import history"
-   ],
-   "synonyms": [],
-   "feature": null,
-   "related": [],
-   "tourStep": null,
    "name": "Document Library",
    "product": "stella",
    "area": "Ledger & Data Management",
@@ -8953,16 +8684,20 @@
     "Ledger",
     "Accounting",
     "Document Library"
+   ],
    "route": "/app/services/stella_ledger_accounting?tab=documents",
    "answer": "Receipts, contracts, W-9s and insurance papers kept with your books; an expiry date shows when a renewal is near. Comes with STELLA Pro and up.",
+   "asks": [
     "where do I keep my documents",
     "upload a contract",
     "store a W-9",
     "document library"
+   ],
    "synonyms": [
     "documents",
     "files",
     "paperwork"
+   ],
    "feature": {
     "key": "stella_ledger_documents",
     "product": "stella",
@@ -8976,6 +8711,7 @@
     "stella_ledger_inbox",
     "stella_ledger_transactions",
     "stella_ledger_vendors"
+   ],
    "tourStep": "stella.stella_ledger_accounting",
    "inMenu": false,
    "parent": "stella_ledger_accounting"
@@ -8992,15 +8728,19 @@
     "Ledger",
     "Accounting",
     "Compliance Reminders"
+   ],
    "route": "/app/services/stella_ledger_accounting?tab=compliance",
    "answer": "The dates you can't miss: filings, renewals and licenses, with the days left on each. It keeps the list; it does not email you.",
+   "asks": [
     "compliance reminders",
     "license renewal",
     "when is my annual report due",
     "remind me to renew"
+   ],
    "synonyms": [
     "renewals",
     "filing deadlines"
+   ],
    "feature": {
     "key": "stella_ledger_compliance",
     "product": "stella",
@@ -9014,6 +8754,7 @@
     "stella_ledger_inbox",
     "stella_ledger_transactions",
     "stella_ledger_vendors"
+   ],
    "tourStep": "stella.stella_ledger_accounting",
    "inMenu": false,
    "parent": "stella_ledger_accounting"
@@ -13988,64 +13729,6 @@
     "addon": "spark_sales",
     "availability": "live",
     "plan": "the spark sales add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "stella_ledger_documents",
-   "kind": "feature",
-   "name": "Document Library",
-   "product": "stella",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Document Library.",
-   "asks": [
-    "can I use document library",
-    "where is document library",
-    "do I have document library"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_ledger_documents",
-    "product": "stella",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "STELLA Pro"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "stella_ledger_compliance",
-   "kind": "feature",
-   "name": "Compliance Reminders",
-   "product": "stella",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Compliance Reminders.",
-   "asks": [
-    "can I use compliance reminders",
-    "where is compliance reminders",
-    "do I have compliance reminders"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "stella_ledger_compliance",
-    "product": "stella",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
    },
    "related": [],
    "tourStep": null,
