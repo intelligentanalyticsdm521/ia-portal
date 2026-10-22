@@ -55,6 +55,8 @@ import { LeadTextsCallsPanel } from "./LeadTextsCallsPanel";
 // IL-2 — the owner's two-button correction. Its own component so this modal
 // stays a modal (see the file header there).
 import { LeadCorrectionButtons } from "./LeadCorrectionButtons";
+import { useWebsiteSpamMark } from "../../hooks/useWebsiteSpamMark";
+import { LEAD_SPAM_BODY, LEAD_SPAM_TITLE, websiteSpamTarget } from "../../lib/websiteInquiries";
 import { LeadRuleChip } from "./LeadRuleChip";
 // B18 — one badge component, three mounts. A household bought from a licensed
 // direct-mail list may only be posted to; the badge says so where the empty
@@ -109,6 +111,8 @@ export interface LeadDetail {
   auto_tags_json?: string | null;
   status: string | null;
   source: string | null;
+  /** The website row's own id for a website lead (arion-api's submission id). */
+  external_ref?: string | null;
   sources_found: string | null;
   // G-1 (migration 146): what the client named the source and where the person
   // came from, written by the Intake framework. `domain` is now nullable — a
@@ -158,6 +162,7 @@ interface Props {
 
 export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, initialTab }: Props) {
   const { get, post, put, ready } = useSparkApi();
+  const websiteSpam = useWebsiteSpamMark();
   const [tab, setTab] = useState<Tab>("overview");
   const [lead, setLead] = useState<LeadDetail | null>(null);
   const [showIntel, setShowIntel] = useState(true);
@@ -277,6 +282,21 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
   const dismiss = () => {
     if (!lead) return;
     void run("dismiss", async () => {
+      await post(`/api/v1/leads/${leadId}/dismiss`, {});
+      onRemoved?.(lead.id);
+      onClose();
+    });
+  };
+
+  // 22 Oct 2026, the spam lockdown: a lead from the business's own website
+  // form can be marked as spam. The inquiry is marked in ARION (it teaches the
+  // website's checks) and then this lead is dismissed, in that order, so a
+  // failed mark leaves the lead where it was.
+  const spamSubmissionId = websiteSpamTarget(lead);
+  const markSpam = () => {
+    if (!lead || !spamSubmissionId) return;
+    void run("spam", async () => {
+      await websiteSpam.mark(spamSubmissionId, true);
       await post(`/api/v1/leads/${leadId}/dismiss`, {});
       onRemoved?.(lead.id);
       onClose();
@@ -764,6 +784,20 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                   {busy === "suppress" ? "Suppressing…" : "Suppress domain"}
                 </button>
               </ActionRow>
+
+              {spamSubmissionId && websiteSpam.ready && (
+                <ActionRow title={LEAD_SPAM_TITLE} body={LEAD_SPAM_BODY}>
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={markSpam}
+                    data-lead-mark-spam
+                    className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50"
+                  >
+                    {busy === "spam" ? "Marking…" : LEAD_SPAM_TITLE}
+                  </button>
+                </ActionRow>
+              )}
 
               <ActionRow
                 title="Dismiss"

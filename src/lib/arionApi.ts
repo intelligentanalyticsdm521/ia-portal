@@ -1771,8 +1771,9 @@ export async function getEditorLink(params: { baseUrl: string; bearerToken: stri
 }
 
 /** The website's inquiries (arion.site_form_submission), newest first, paged. */
-export async function getForms(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; page?: number; perPage?: number }) {
+export async function getForms(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; page?: number; perPage?: number; view?: 'inbox' | 'spam' | 'all' }) {
   const qp = new URLSearchParams();
+  if (params.view) qp.set('view', params.view);
   if (params.page != null) qp.set('page', String(params.page));
   if (params.perPage != null) qp.set('per_page', String(params.perPage));
   const qs = qp.toString() ? `?${qp.toString()}` : '';
@@ -1787,6 +1788,20 @@ export async function getFormConfigs(params: { baseUrl: string; bearerToken: str
 /** Save one form's settings. A MERGE that overwrites every column: send the whole row. */
 export async function saveFormConfig(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string; body: Record<string, unknown> }) {
   return requestJson<any>({ ...params, method: 'POST', path: `/arion/sites/${encodeURIComponent(params.siteId)}/forms/config`, body: params.body });
+}
+
+/**
+ * "Mark as spam" / "Not spam" on one website inquiry (22 Oct 2026, the spam
+ * lockdown). With a site id it is the Website inquiries list's call; without
+ * one, SPARK's lead window marks the inquiry a website lead came from (the
+ * lead's external_ref is the submission id). Answers { verdict, delivered }:
+ * delivered = a held inquiry was sent on to SPARK and the business's flows.
+ */
+export async function markFormSubmissionSpam(params: { baseUrl: string; bearerToken: string; tenantId: string; siteId?: string | null; submissionId: string; spam: boolean }) {
+  const path = params.siteId
+    ? `/arion/sites/${encodeURIComponent(params.siteId)}/forms/submissions/${encodeURIComponent(params.submissionId)}/spam`
+    : `/arion/forms/submissions/${encodeURIComponent(params.submissionId)}/spam`;
+  return requestJson<any>({ ...params, method: 'POST', path, body: { spam: params.spam } });
 }
 
 /** Delete one inquiry (spam cleanup). Hard delete. */

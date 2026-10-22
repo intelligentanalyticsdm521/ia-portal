@@ -6,6 +6,7 @@ import { useBillingViewer } from '../../../hooks/useBillingViewer';
 import { offNotice, planPagePath } from '../../../lib/productAccess';
 import {
   FORMS_TITLE, NOT_IN_PLAN_SENTENCE, SECTION_TITLE, SWITCH_LABEL, UNKNOWN_PLAN_SENTENCE,
+  INBOX_TAB, SPAM_TAB, MARK_SPAM_LABEL, NOT_SPAM_LABEL, SPAM_EXPLAINER, NO_SPAM_SENTENCE, markedSentence,
   captureSwitchState, configWithSwitch, configsOf, formsSeen, inquiryRows, receivedLabel,
   submissionsOf, unidentifiedCount,
   type FormConfigRow, type SeenForm, type SubmissionRow,
@@ -18,12 +19,17 @@ import { AskArgusButton } from '../../../components/argus/AskArgusButton';
  * per form, the "Send this form to my SPARK inbox" switch, shown only when
  * platform-api has decided SPARK is in the plan. All the rules live in
  * lib/websiteInquiries.ts; this file only draws them.
+ *
+ * 22 Oct 2026, the spam lockdown: two tabs, the inquiries and the spam (kept,
+ * marked, sent nowhere), with "Mark as spam" / "Not spam" on each row. A mark
+ * teaches the checks; "Not spam" on a held inquiry sends it on.
  */
 
 const PAGE_SIZE = 50;
 
 type ArionApiLike = {
-  getForms: (siteId: string, page?: number, perPage?: number) => Promise<any>;
+  getForms: (siteId: string, page?: number, perPage?: number, view?: 'inbox' | 'spam' | 'all') => Promise<any>;
+  markFormSubmissionSpam: (siteId: string, submissionId: string, spam: boolean) => Promise<any>;
   getFormConfigs: (siteId: string) => Promise<any>;
   saveFormConfig: (siteId: string, body: Record<string, unknown>) => Promise<any>;
   deleteFormSubmission: (siteId: string, submissionId: string) => Promise<any>;
@@ -46,8 +52,12 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
   const { payload, ready: planReady } = useProductAccess(siteId);
   const switchState = captureSwitchState(payload);
 
+  const [view, setView] = useState<'inbox' | 'spam'>('inbox');
   const [subs, setSubs] = useState<SubmissionRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [spamTotal, setSpamTotal] = useState(0);
+  const [marking, setMarking] = useState<string | null>(null);
+  const [markNote, setMarkNote] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [configs, setConfigs] = useState<FormConfigRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,13 +78,14 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
     setLoading(true); setLoadError(null); setSubs([]); setConfigs([]); setPage(1); setTotal(0);
     (async () => {
       const [s, c] = await Promise.allSettled([
-        arionApi.getForms(siteId, 1, PAGE_SIZE),
+        arionApi.getForms(siteId, 1, PAGE_SIZE, view),
         arionApi.getFormConfigs(siteId),
       ]);
       if (!alive) return;
       if (s.status === 'fulfilled') {
         setSubs(submissionsOf(s.value));
         setTotal(Number(s.value?.meta?.total ?? submissionsOf(s.value).length) || 0);
+        setSpamTotal(Number(s.value?.meta?.spam_total) || 0);
       } else {
         setLoadError(errorText(s.reason));
       }
@@ -84,13 +95,13 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
       setLoading(false);
     })();
     return () => { alive = false; };
-  }, [siteId, arionApi]);
+  }, [siteId, arionApi, view]);
 
   const loadMore = useCallback(async () => {
     setMoreBusy(true);
     try {
       const next = page + 1;
-      const r = await arionApi.getForms(siteId, next, PAGE_SIZE);
+      const r = await arionApi.getForms(siteId, next, PAGE_SIZE, view);
       const more = submissionsOf(r);
       setSubs((prev) => {
         const have = new Set(prev.map((x) => x.submission_id));
@@ -102,7 +113,7 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
     } finally {
       setMoreBusy(false);
     }
-  }, [arionApi, page, siteId]);
+  }, [arionApi, page, siteId, view]);
 
   const rows = useMemo(() => inquiryRows(subs, configs), [subs, configs]);
   const forms = useMemo(() => formsSeen(subs, configs), [subs, configs]);
@@ -119,6 +130,22 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
       setRowError({ id, text: errorText(e) });
     } finally {
       setDeleting(null);
+    }
+  }
+
+  async function onMark(id: string, spam: boolean) {
+    setMarking(id); setRowError(null); setMarkNote(null);
+    try {
+      const r = await arionApi.markFormSubmissionSpam(siteId, id, spam);
+      // It leaves this tab for the other one.
+      setSubs((prev) => prev.filter((x) => x.submission_id !== id));
+      setTotal((t) => Math.max(0, t - 1));
+      setSpamTotal((n) => Math.max(0, n + (spam ? 1 : -1)));
+      setMarkNote(markedSentence(r?.data));
+    } catch (e) {
+      setRowError({ id, text: errorText(e) });
+    } finally {
+      setMarking(null);
     }
   }
 
@@ -146,7 +173,28 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
 
   return (
     <div data-website-inquiries>
-      <Card title={SECTION_TITLE} subtitle={loading ? undefined : `${total} received`}>
+      <Card title={SECTION_TITLE} subtitle={loading ? undefined : view === 'spam' ? `${total} in spam` : `${total} received`}>
+        <div role="tablist" aria-label="Inquiries or spam" style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+          {([['inbox', INBOX_TAB], ['spam', spamTotal ? `${SPAM_TAB} (${spamTotal})` : SPAM_TAB]] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={view === key}
+              data-inquiries-tab={key}
+              onClick={() => { if (view !== key) { setView(key); setMarkNote(null); setConfirmId(null); } }}
+              style={{ ...btn, background: view === key ? ink : '#fff', color: view === key ? '#fff' : ink, border: view === key ? 'none' : btn.border }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'spam' && !loading && (
+          <div data-spam-explainer style={{ padding: '6px 10px', marginBottom: 8, fontSize: 11, color: muted, background: '#F8FAFC', borderRadius: 4 }}>{SPAM_EXPLAINER}</div>
+        )}
+        {markNote && (
+          <div role="status" data-spam-note style={{ padding: '6px 10px', marginBottom: 8, fontSize: 12, color: '#065F46', background: '#ECFDF5', borderRadius: 4 }}>{markNote}</div>
+        )}
         {loading ? (
           <div style={{ padding: 10, color: muted, fontSize: 12 }}>Loading…</div>
         ) : loadError && rows.length === 0 ? (
@@ -155,13 +203,13 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
           </div>
         ) : rows.length === 0 ? (
           <div style={{ padding: 10, color: muted, fontSize: 12, background: '#F8FAFC', borderRadius: 4 }}>
-            No inquiries yet. When someone fills in a form on your website, it shows up here.
+            {view === 'spam' ? NO_SPAM_SENTENCE : 'No inquiries yet. When someone fills in a form on your website, it shows up here.'}
           </div>
         ) : (
           <div>
             <div
               style={{
-                display: 'grid', gridTemplateColumns: '1.1fr 1.4fr 1fr 1.1fr 1.1fr 92px', gap: 8,
+                display: 'grid', gridTemplateColumns: '1.1fr 1.4fr 1fr 1.1fr 1.1fr 170px', gap: 8,
                 fontSize: 10, color: muted, textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600,
                 padding: '0 0 6px', borderBottom: '1px solid #E5E7EB',
               }}
@@ -173,13 +221,22 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
               const open = openMsg.has(r.id);
               return (
                 <div key={r.id} data-inquiry-row={r.id} style={{ padding: '8px 0', borderBottom: '1px solid #f5f5f5', fontSize: 12, color: ink }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.4fr 1fr 1.1fr 1.1fr 92px', gap: 8, alignItems: 'center' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1.4fr 1fr 1.1fr 1.1fr 170px', gap: 8, alignItems: 'center' }}>
                     <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name || '—'}</span>
                     <span style={{ overflowWrap: 'anywhere' }}>{r.email ? <a href={`mailto:${r.email}`} style={{ color: 'var(--arion-sky)' }}>{r.email}</a> : '—'}</span>
                     <span>{r.phone ? <a href={`tel:${r.phone}`} style={{ color: 'var(--arion-sky)' }}>{r.phone}</a> : '—'}</span>
                     <span style={{ color: muted, overflowWrap: 'anywhere' }}>{r.form}</span>
                     <span style={{ color: muted }}>{receivedLabel(r.receivedAt) || '—'}</span>
-                    <span style={{ textAlign: 'right' }}>
+                    <span style={{ textAlign: 'right', display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        style={{ ...btn, opacity: marking === r.id ? 0.5 : 1 }}
+                        disabled={marking === r.id}
+                        data-mark-spam={view === 'spam' ? 'not-spam' : 'spam'}
+                        onClick={() => onMark(r.id, view !== 'spam')}
+                      >
+                        {marking === r.id ? 'Saving…' : view === 'spam' ? NOT_SPAM_LABEL : MARK_SPAM_LABEL}
+                      </button>
                       {confirmId === r.id ? null : (
                         <button type="button" style={btn} onClick={() => { setConfirmId(r.id); setRowError(null); }}>
                           Delete
@@ -199,6 +256,11 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
                           {open ? 'Show less' : 'Show all'}
                         </button>
                       )}
+                    </div>
+                  )}
+                  {view === 'spam' && r.spamReasons.length > 0 && (
+                    <div data-spam-reasons style={{ marginTop: 4, fontSize: 11, color: '#92400E' }}>
+                      Why it is in spam: {r.spamReasons.join(' · ')}
                     </div>
                   )}
                   {/* "Draft a reply": a new Ask ARGUS chat about this inquiry; nothing is sent until the owner says yes. */}

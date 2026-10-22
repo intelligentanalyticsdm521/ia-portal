@@ -171,3 +171,52 @@ describe("the page", () => {
     assert.doesNotMatch(section, /window\.(confirm|alert|prompt)/);
   });
 });
+
+// ── 22 Oct 2026, the spam lockdown ─────────────────────────────────────────
+import {
+  spamReasonsOf, markedSentence, websiteSpamTarget, MARK_SPAM_LABEL, NOT_SPAM_LABEL, SPAM_EXPLAINER,
+} from "../src/lib/websiteInquiries.ts";
+
+describe("spam on the Website inquiries list", () => {
+  test("a spam row says why, in the checks' own words; an owner's mark says so", () => {
+    const reasons = JSON.stringify([{ code: "links", points: 5, text: "3 links in the message" }, { code: "phrase", points: 3, text: 'Known spam phrase "backlinks"' }]);
+    assert.deepEqual(spamReasonsOf({ spam_reasons: reasons, spam_by: "auto" }), ["3 links in the message", 'Known spam phrase "backlinks"']);
+    assert.deepEqual(spamReasonsOf({ spam_reasons: reasons, spam_by: "owner" }), ["You marked this as spam."]);
+    assert.deepEqual(spamReasonsOf({ spam_reasons: "not json", spam_by: "auto" }), []);
+    const rows = inquiryRows([
+      { submission_id: "a", email: "a@x.com", spam_verdict: "spam", spam_by: "auto", spam_reasons: reasons, submitted_at: "2026-10-22T10:00:00Z" },
+      { submission_id: "b", email: "b@x.com", spam_verdict: "clean", spam_reasons: "[]", submitted_at: "2026-10-22T09:00:00Z" },
+    ]);
+    assert.deepEqual(rows.find((r) => r.id === "a").spamReasons.length, 2);
+    assert.deepEqual(rows.find((r) => r.id === "b").spamReasons, []);
+  });
+
+  test("after a mark the owner reads what happened, including a held inquiry sent on", () => {
+    assert.match(markedSentence({ verdict: "spam" }), /Moved to spam/);
+    assert.match(markedSentence({ verdict: "clean", delivered: true }), /sent on/);
+    assert.match(markedSentence({ verdict: "clean", delivered: false }), /stay out of spam/);
+  });
+
+  test("only a website-form lead with the inquiry's id can be marked from SPARK", () => {
+    const id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    assert.equal(websiteSpamTarget({ source: "website_form", external_ref: id }), id);
+    assert.equal(websiteSpamTarget({ source: "website_booking", external_ref: id }), null);
+    assert.equal(websiteSpamTarget({ source: "website_form", external_ref: "123" }), null);
+    assert.equal(websiteSpamTarget({ source: "leadgen", external_ref: id }), null);
+    assert.equal(websiteSpamTarget(null), null);
+  });
+
+  test("the list draws the two tabs, the mark buttons and the reasons; the lead window offers the mark", () => {
+    const list = readFileSync(path.join(ROOT, "src/arion/pages/website/WebsiteInquiries.tsx"), "utf8");
+    assert.match(list, /data-inquiries-tab=\{key\}/);
+    assert.match(list, /markFormSubmissionSpam\(siteId, id, spam\)/);
+    assert.match(list, /NOT_SPAM_LABEL : MARK_SPAM_LABEL/);
+    assert.match(list, /data-spam-reasons/);
+    assert.match(list, /getForms\(siteId, 1, PAGE_SIZE, view\)/);
+    const modal = readFileSync(path.join(ROOT, "src/components/spark/SparkLeadModal.tsx"), "utf8");
+    assert.match(modal, /websiteSpam\.mark\(spamSubmissionId, true\)[\s\S]{0,120}\/dismiss/);
+    assert.equal(MARK_SPAM_LABEL, "Mark as spam");
+    assert.equal(NOT_SPAM_LABEL, "Not spam");
+    assert.doesNotMatch(SPAM_EXPLAINER, /tenant|credit/i);
+  });
+});

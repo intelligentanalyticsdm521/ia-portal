@@ -27,6 +27,7 @@ import {
   getFormConfigs as portalGetFormConfigs,
   saveFormConfig as portalSaveFormConfig,
   deleteFormSubmission as portalDeleteFormSubmission,
+  markFormSubmissionSpam as portalMarkFormSubmissionSpam,
   getBookings as portalGetBookings,
   getGbpProfile as portalGetGbpProfile,
   getGbpInsights as portalGetGbpInsights,
@@ -623,9 +624,14 @@ export function useArionContext() {
         return listArionRequests({ ...b, siteId });
       },
 
-      async getForms(siteId: string, page?: number, perPage?: number) {
+      async getForms(siteId: string, page?: number, perPage?: number, view?: 'inbox' | 'spam' | 'all') {
         const b = await base();
-        return portalGetForms({ ...b, siteId, page, perPage });
+        return portalGetForms({ ...b, siteId, page, perPage, view });
+      },
+
+      async markFormSubmissionSpam(siteId: string, submissionId: string, spam: boolean) {
+        const b = await base();
+        return portalMarkFormSubmissionSpam({ ...b, siteId, submissionId, spam });
       },
 
       async getFormConfigs(siteId: string) {

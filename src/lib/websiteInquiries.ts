@@ -30,6 +30,47 @@ export const UNKNOWN_PLAN_SENTENCE =
 export const SECTION_TITLE = 'Website inquiries';
 export const FORMS_TITLE = 'Forms';
 
+// ── Spam (22 Oct 2026, the spam lockdown) ──────────────────────────────────
+// arion-api judges every inquiry (lib/formSpamGuard.js) and keeps spam,
+// marked, sent nowhere. The list shows the inbox and the spam on two tabs;
+// "Mark as spam" / "Not spam" teach the checks (simple counted patterns).
+export const INBOX_TAB = 'Inquiries';
+export const SPAM_TAB = 'Spam';
+export const MARK_SPAM_LABEL = 'Mark as spam';
+export const NOT_SPAM_LABEL = 'Not spam';
+export const SPAM_EXPLAINER =
+  'Messages our checks or you marked as spam. They are kept here and sent nowhere: not to SPARK, not to your workflows, and no notification. "Not spam" sends one on.';
+export const NO_SPAM_SENTENCE = 'No spam. Messages that look like spam are kept here instead of in your inquiries.';
+
+/**
+ * Does this SPARK lead come from a form on the business's own website, with
+ * the inquiry's id to mark? (lumen.lead.source 'website_form', external_ref =
+ * arion-api's submission id, written by LUMEN /internal/intake/website.)
+ */
+export function websiteSpamTarget(lead: { source?: string | null; external_ref?: string | null } | null | undefined): string | null {
+  if (!lead || lead.source !== 'website_form') return null;
+  const ref = str(lead.external_ref);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref) ? ref : null;
+}
+
+export const LEAD_SPAM_TITLE = 'Mark as spam';
+export const LEAD_SPAM_BODY =
+  'Takes it out of your inbox and teaches your website\'s spam checks: messages like this one go to spam from now on. Kept under Website, Overview, Spam.';
+
+/** What to tell the owner after a mark. */
+export function markedSentence(result: { verdict?: string; delivered?: boolean } | null | undefined): string {
+  if (result?.verdict === 'spam') return 'Moved to spam. Messages like this one go to spam from now on.';
+  if (result?.delivered) return 'Moved back to your inquiries and sent on, as if it had never been held.';
+  return 'Moved back to your inquiries. Messages like this one stay out of spam from now on.';
+}
+
+/** The plain reasons a stored verdict carries (newest checks' own words). */
+export function spamReasonsOf(row: Pick<SubmissionRow, 'spam_reasons' | 'spam_by'>): string[] {
+  if (row.spam_by === 'owner') return ['You marked this as spam.'];
+  const list = parseJson<Array<{ text?: string }>>(row.spam_reasons);
+  return Array.isArray(list) ? list.map((r) => str(r?.text)).filter(Boolean) : [];
+}
+
 /** One row of GET /arion/sites/:siteId/forms (arion.site_form_submission). */
 export interface SubmissionRow {
   submission_id: string;
@@ -44,6 +85,9 @@ export interface SubmissionRow {
   raw_fields?: string | Record<string, unknown> | null;
   submitted_at?: string | null;
   created_at?: string | null;
+  spam_verdict?: 'clean' | 'spam' | null;
+  spam_reasons?: string | Array<{ code?: string; points?: number; text?: string }> | null;
+  spam_by?: 'auto' | 'owner' | null;
 }
 
 /** One row of GET /arion/sites/:siteId/forms/config (arion.site_form_config). */
@@ -67,6 +111,8 @@ export interface InquiryRow {
   form: string;
   receivedAt: string | null;
   message: string;
+  /** Why it is in spam, in the checks' own words (empty in the inbox). */
+  spamReasons: string[];
 }
 
 function parseJson<T>(v: unknown): T | null {
@@ -134,6 +180,7 @@ export function inquiryRows(submissions: SubmissionRow[], configs: FormConfigRow
         form: formLabel(names.get(str(r.form_id)), r.form_type, r.form_id),
         receivedAt: r.submitted_at || r.created_at || null,
         message: str(r.message) || rawField(raw, ['message', 'your-message', 'comments']),
+        spamReasons: r.spam_verdict === 'spam' ? spamReasonsOf(r) : [],
       };
     });
 }
