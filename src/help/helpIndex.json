@@ -4,7 +4,7 @@
   "pages": 332,
   "pages_answerable": 234,
   "controls": 36,
-  "features": 120,
+  "features": 121,
   "pages_with_tour": 234
  },
  "excluded": {
@@ -382,10 +382,10 @@
    "feature": {
     "key": "arion_website_shop",
     "product": "arion",
-    "min_tier": null,
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Pro"
    },
    "related": [
     "arion_website_overview",
@@ -1055,19 +1055,15 @@
     "Links & Mentions"
    ],
    "route": "/app/services/arion_seo_links_mentions",
-   "answer": "The mention finder (pages that name you without a link, with the wrong link or phone, lists of your competitors without you, and AI sources that skip you, each with an email asking for the link), then the websites that link to yours.",
+   "answer": "The websites that link to yours: new and lost links and the domains behind them.",
    "asks": [
     "who links to my website",
     "backlinks",
-    "lost links",
-    "who mentions my business",
-    "ask for a link"
+    "lost links"
    ],
    "synonyms": [
     "backlinks",
-    "referring domains",
-    "mentions",
-    "unlinked mentions"
+    "referring domains"
    ],
    "feature": {
     "key": "arion_seo_links_mentions",
@@ -1075,7 +1071,7 @@
     "min_tier": null,
     "addon": "seo",
     "availability": "live",
-    "plan": "the seo add-on (authority)"
+    "plan": "the seo add-on (growth)"
    },
    "related": [
     "arion_seo_overview",
@@ -1460,7 +1456,7 @@
   {
    "id": "my_brand_calendar",
    "kind": "page",
-   "name": "Social Studio",
+   "name": "Social Hub",
    "product": "arion",
    "area": "Digital Presence",
    "section": "Creative Studio",
@@ -1482,7 +1478,7 @@
     "social calendar",
     "social scheduler",
     "social content",
-    "social hub"
+    "Social Studio"
    ],
    "feature": {
     "key": "my_brand_calendar",
@@ -11929,7 +11925,7 @@
     "Every post"
    ],
    "route": "/app/services/my_brand_social_content",
-   "answer": "Every published and scheduled social post with its numbers, below the Social Studio calendar.",
+   "answer": "Every published and scheduled social post with its numbers, below the Social Hub calendar.",
    "asks": [
     "my social posts",
     "how did my posts do",
@@ -13522,6 +13518,35 @@
    "inMenu": true,
    "parent": "spark_customer_lifecycle",
    "selector": "[data-lifecycle-rules]"
+  },
+  {
+   "id": "arion_seo_mention_finder",
+   "kind": "feature",
+   "name": "Mention finder",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Mention finder.",
+   "asks": [
+    "can I use mention finder",
+    "where is mention finder",
+    "do I have mention finder"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_seo_mention_finder",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "seo",
+    "availability": "live",
+    "plan": "the seo add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "spark_workflows_automations",
@@ -15577,7 +15602,7 @@
    "id": "oliver_shop",
    "kind": "feature",
    "name": "Shop",
-   "product": "oliver",
+   "product": "arion",
    "area": null,
    "section": null,
    "path": null,
@@ -15591,11 +15616,11 @@
    "synonyms": [],
    "feature": {
     "key": "oliver_shop",
-    "product": "oliver",
-    "min_tier": null,
+    "product": "arion",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Pro"
    },
    "related": [],
    "tourStep": null,
@@ -15606,7 +15631,7 @@
    "id": "oliver_donations",
    "kind": "feature",
    "name": "Donations",
-   "product": "oliver",
+   "product": "arion",
    "area": null,
    "section": null,
    "path": null,
@@ -15620,11 +15645,11 @@
    "synonyms": [],
    "feature": {
     "key": "oliver_donations",
-    "product": "oliver",
-    "min_tier": null,
+    "product": "arion",
+    "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": null
+    "plan": "ARION Pro"
    },
    "related": [],
    "tourStep": null,
@@ -16327,7 +16352,7 @@
     "Connect Facebook"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Facebook, on Social Studio.",
+   "answer": "Connect Facebook, on Social Hub.",
    "asks": [
     "can I use connect facebook",
     "where is connect facebook",
@@ -16365,7 +16390,7 @@
     "Connect Instagram"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Instagram, on Social Studio.",
+   "answer": "Connect Instagram, on Social Hub.",
    "asks": [
     "can I use connect instagram",
     "where is connect instagram",
@@ -16403,7 +16428,7 @@
     "Connect X"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect X, on Social Studio.",
+   "answer": "Connect X, on Social Hub.",
    "asks": [
     "can I use connect x",
     "where is connect x",
@@ -16442,7 +16467,7 @@
     "Connect LinkedIn"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect LinkedIn, on Social Studio.",
+   "answer": "Connect LinkedIn, on Social Hub.",
    "asks": [
     "can I use connect linkedin",
     "where is connect linkedin",
@@ -16480,7 +16505,7 @@
     "Connect several accounts per network"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect several accounts per network, on Social Studio.",
+   "answer": "Connect several accounts per network, on Social Hub.",
    "asks": [
     "can I use connect several accounts per network",
     "where is connect several accounts per network",
@@ -16518,7 +16543,7 @@
     "Schedule posts up to 30 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 30 days ahead, on Social Studio.",
+   "answer": "Schedule posts up to 30 days ahead, on Social Hub.",
    "asks": [
     "can I use schedule posts up to 30 days ahead",
     "where is schedule posts up to 30 days ahead",
@@ -16556,7 +16581,7 @@
     "Schedule posts up to 90 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 90 days ahead, on Social Studio.",
+   "answer": "Schedule posts up to 90 days ahead, on Social Hub.",
    "asks": [
     "can I use schedule posts up to 90 days ahead",
     "where is schedule posts up to 90 days ahead",
@@ -16594,7 +16619,7 @@
     "Schedule posts with no limit"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts with no limit, on Social Studio.",
+   "answer": "Schedule posts with no limit, on Social Hub.",
    "asks": [
     "can I use schedule posts with no limit",
     "where is schedule posts with no limit",
@@ -16632,7 +16657,7 @@
     "Bulk import posts"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Bulk import posts, on Social Studio.",
+   "answer": "Bulk import posts, on Social Hub.",
    "asks": [
     "can I use bulk import posts",
     "where is bulk import posts",
@@ -16670,7 +16695,7 @@
     "Social calendar: list view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: list view, on Social Studio.",
+   "answer": "Social calendar: list view, on Social Hub.",
    "asks": [
     "can I use social calendar: list view",
     "where is social calendar: list view",
@@ -16708,7 +16733,7 @@
     "Social calendar: grid view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: grid view, on Social Studio.",
+   "answer": "Social calendar: grid view, on Social Hub.",
    "asks": [
     "can I use social calendar: grid view",
     "where is social calendar: grid view",
@@ -16746,7 +16771,7 @@
     "Several social calendars"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Several social calendars, on Social Studio.",
+   "answer": "Several social calendars, on Social Hub.",
    "asks": [
     "can I use several social calendars",
     "where is several social calendars",
@@ -16784,7 +16809,7 @@
     "Social analytics: last 30 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 30 days, on Social Studio.",
+   "answer": "Social analytics: last 30 days, on Social Hub.",
    "asks": [
     "can I use social analytics: last 30 days",
     "where is social analytics: last 30 days",
@@ -16822,7 +16847,7 @@
     "Social analytics: last 90 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 90 days, on Social Studio.",
+   "answer": "Social analytics: last 90 days, on Social Hub.",
    "asks": [
     "can I use social analytics: last 90 days",
     "where is social analytics: last 90 days",
@@ -16860,7 +16885,7 @@
     "Social analytics: CSV export"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: CSV export, on Social Studio.",
+   "answer": "Social analytics: CSV export, on Social Hub.",
    "asks": [
     "can I use social analytics: csv export",
     "where is social analytics: csv export",
@@ -16898,7 +16923,7 @@
     "Post approval workflow"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Post approval workflow, on Social Studio.",
+   "answer": "Post approval workflow, on Social Hub.",
    "asks": [
     "can I use post approval workflow",
     "where is post approval workflow",
