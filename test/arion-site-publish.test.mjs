@@ -69,3 +69,16 @@ test("media/ is left to the server, and an app's own page (HTML) is never publis
   assert.equal(out["design-sample/missing.png"], undefined, "an HTML answer is not a picture");
   assert.equal(out["media/0123456789abcdef.png"], undefined);
 });
+
+test("take your website with you: the two downloads on Settings > ARION > Publishing, saved under arion-api's own name", () => {
+  const page = fs.readFileSync(new URL("../src/arion/pages/settings/PublishingSettings.tsx", import.meta.url), "utf8");
+  assert.match(page, /title="Take your website with you"/);
+  assert.match(page, /ops\.downloadSite\(activeSiteId\)/);
+  assert.match(page, /ops\.exportWordPress\(activeSiteId\)/);
+  assert.match(page, /'Download your site'/);
+  assert.match(page, /'Export posts to WordPress'/);
+  const api = fs.readFileSync(new URL("../src/arion/sites/siteOpsApi.ts", import.meta.url), "utf8");
+  assert.match(api, /downloadSite: \(siteId: string, env: PublishEnv = 'production'\) => download\(`\$\{site\(siteId\)\}\/export\/site\.zip\?env=\$\{env\}`\)/);
+  assert.match(api, /exportWordPress: \(siteId: string\) => download\(`\$\{site\(siteId\)\}\/export\/wordpress\.xml`\)/);
+  assert.match(api, /const name = \/filename="\(\[\^"\]\+\)"\/\.exec\(res\.headers\.get\('content-disposition'\)/);
+});

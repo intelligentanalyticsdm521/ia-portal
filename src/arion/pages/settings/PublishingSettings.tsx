@@ -38,6 +38,8 @@ export function PublishingSettings() {
   const [state, setState] = useState<PublishingState | null>(null);
   const [tracking, setTracking] = useState<Tracking>({ ga4: '', metaPixel: '', headHtml: '', bodyHtml: '' });
   const [busy, setBusy] = useState<string | null>(null);
+  const [takenNote, setTakenNote] = useState<string | null>(null);
+  const [takenError, setTakenError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -64,6 +66,16 @@ export function PublishingSettings() {
       setNote(mode === 'static' ? 'Saved: the next publish sends static files.' : 'Saved: the next publish puts the pages into WordPress.');
       await load();
     } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  };
+
+  // Take your website with you (piece 7): the files saved by the browser, under arion-api's name for them.
+  const takeAway = async (what: 'download' | 'export') => {
+    if (!activeSiteId) return;
+    setBusy(what); setTakenNote(null); setTakenError(null);
+    try {
+      const name = what === 'download' ? await ops.downloadSite(activeSiteId) : await ops.exportWordPress(activeSiteId);
+      setTakenNote(`Saved as ${name}.`);
+    } catch (e) { setTakenError((e as Error).message); } finally { setBusy(null); }
   };
 
   const saveTracking = async () => {
@@ -117,6 +129,22 @@ export function PublishingSettings() {
         <textarea id="trk-body" data-testid="tracking-body" style={{ ...field, minHeight: 70, fontFamily: 'ui-monospace, monospace' }} value={tracking.bodyHtml} onChange={(e) => setTracking({ ...tracking, bodyHtml: e.target.value })} />
         <div style={{ marginTop: 12 }}>
           <button type="button" className="abtn abtn-sky" data-testid="tracking-save" disabled={busy === 'tracking'} onClick={saveTracking}>{busy === 'tracking' ? 'Saving…' : 'Save tracking & scripts'}</button>
+        </div>
+      </Card>
+
+      {/* Piece 7 (scope: leaving clients get "Download your site" and "Export to WordPress"). */}
+      <Card title="Take your website with you" subtitle="Your website is yours: a copy of every file, and your posts in WordPress's own format">
+        <div data-testid="take-it-with-you" style={{ display: 'grid', gap: 14 }}>
+          <div>
+            <button type="button" className="abtn abtn-sky" data-testid="download-site" disabled={busy === 'download'} onClick={() => void takeAway('download')}>{busy === 'download' ? 'Getting it ready…' : 'Download your site'}</button>
+            <div style={help}>A .zip of the version live now: every page as HTML, the styles and the pictures. Any web host can serve it as it is.</div>
+          </div>
+          <div>
+            <button type="button" className="abtn" data-testid="export-wordpress" disabled={busy === 'export'} onClick={() => void takeAway('export')} style={{ border: '1px solid var(--border, #CBD5E1)' }}>{busy === 'export' ? 'Getting it ready…' : 'Export posts to WordPress'}</button>
+            <div style={help}>WordPress's import file of your posts, with their categories, tags, dates and pictures. In WordPress: Tools, Import, WordPress, and tick "Download and import file attachments". Your pages are in the download above, as HTML.</div>
+          </div>
+          {takenNote && <div role="status" style={{ fontSize: 13, color: '#166534' }}>{takenNote}</div>}
+          {takenError && <div role="alert" style={{ fontSize: 13, color: '#B91C1C' }}>{takenError}</div>}
         </div>
       </Card>
     </div>

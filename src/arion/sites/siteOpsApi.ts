@@ -177,6 +177,34 @@ export function useSiteOps() {
     return body as T;
   }, [activeTenantId, baseUrl, getToken]);
 
+  /** A file from arion-api (piece 7: Download your site, Export to WordPress), saved under the name it gives. */
+  const download = useCallback(async (path: string): Promise<string> => {
+    const token = await getToken();
+    const viewAs = getCurrentTenantOverride();
+    const tenant = viewAs && viewAs.trim() ? viewAs.trim() : (activeTenantId || '');
+    let res: Response;
+    try {
+      res = await fetch(`${baseUrl}${path}`, { headers: { Authorization: `Bearer ${token.accessToken}`, 'x-tenant-key': tenant, ...emergencyActAsHeaders() } });
+    } catch {
+      throw new SiteOpsError('ARION could not be reached. Try again.', 0, 'network', null);
+    }
+    if (!res.ok) {
+      let body: any = null;
+      try { body = await res.json(); } catch { body = null; }
+      throw new SiteOpsError(body?.error?.message || `The download did not work (${res.status}).`, res.status, body?.error?.code || null, body);
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'download';
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    return name;
+  }, [activeTenantId, baseUrl, getToken]);
+
   return useMemo(() => {
     const site = (siteId: string) => `/arion/sites/${encodeURIComponent(siteId)}`;
     const posts = (siteId: string) => `${site(siteId)}/site-posts`;
@@ -211,10 +239,12 @@ export function useSiteOps() {
       updateTerm: async (siteId: string, termId: string, t: { kind: 'category' | 'tag'; name: string; description?: string | null }) => (await request<{ data: SiteTerm }>(`${posts(siteId)}/terms/${encodeURIComponent(termId)}`, { method: 'PUT', body: t })).data,
       deleteTerm: async (siteId: string, termId: string) => (await request<{ data: unknown }>(`${posts(siteId)}/terms/${encodeURIComponent(termId)}`, { method: 'DELETE' })).data,
       importWordPress: async (siteId: string, landingId: string, address?: string) => (await request<{ data: ImportResult }>(`${posts(siteId)}/import-wordpress`, { method: 'POST', body: { landingId, address: address || undefined }, timeoutMs: 180_000 })).data,
+      downloadSite: (siteId: string, env: PublishEnv = 'production') => download(`${site(siteId)}/export/site.zip?env=${env}`),
+      exportWordPress: (siteId: string) => download(`${site(siteId)}/export/wordpress.xml`),
       postsForPublish: async (siteId: string) => (await request<{ data: PostsForPublish }>(`${posts(siteId)}/publish`)).data,
       restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };
-  }, [request]);
+  }, [request, download]);
 }
 
 export type SiteOps = ReturnType<typeof useSiteOps>;
