@@ -19,8 +19,11 @@ test("the two Search pages nobody could reach are gone; their keys still go to t
   assert.equal(exists("src/arion/pages/search/SearchCoreWebVitals.tsx"), false);
   assert.equal(exists("src/arion/pages/search/SearchSitemaps.tsx"), false);
   const router = read("src/pages/ServiceRouter.tsx");
-  assert.match(router, /case 'arion_search_core_web_vitals': return <Navigate to="\/app\/services\/arion_website_performance_cache" replace \/>/);
-  assert.match(router, /case 'arion_search_sitemaps': return <Navigate to="\/app\/services\/arion_search_indexing" replace \/>/);
+  // 22 Oct 2026 (ARION navigation): the redirects live in arionNavMap; Indexing is a Site Audit tab.
+  assert.match(router, /movedArionTarget\(serviceKey, search\)/);
+  const map = read("src/arion/arionNavMap.ts");
+  assert.match(map, /arion_search_core_web_vitals: "arion_website_performance_cache"/);
+  assert.match(map, /arion_search_sitemaps: "arion_seo_site_audit\?tab=indexing"/);
   assert.match(read("src/arion/pages/search/SearchIndexing.tsx"), /getSearchSitemaps\('google', activeSiteId\)/, "Indexing reads the sitemaps route");
 });
 

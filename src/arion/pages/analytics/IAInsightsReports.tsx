@@ -114,8 +114,6 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
     const days = (now.getTime() - t.getTime()) / (1000 * 60 * 60 * 24);
     return days <= 30;
   }).length;
-  const gbpQuestionsArr: any[] = gbpQanda?.questions || [];
-  const gbpUnansweredQ = gbpQuestionsArr.filter((q: any) => q.needsReply).length;
 
   // GSC for cross-source observations
   const gscImpressions = searchData?.summary?.impressions || 0;
@@ -1336,7 +1334,6 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   const gbp = gbpCtx?.gbp || null;
   const reviews = gbpCtx?.reviews || null;
   const posts = gbpCtx?.posts || null;
-  const qanda = gbpCtx?.qanda || null;
 
   // If no live GBP connection, show the same locked state as Phase 0
   const connected = gbp && gbp.connected === true && !gbp.error;
@@ -1380,8 +1377,6 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
   }).length;
 
   const postsArr: any[] = posts?.posts || [];
-  const questionsArr: any[] = qanda?.questions || [];
-  const unansweredQuestions = questionsArr.filter(q => q.needsReply).length;
 
   const dist = [5, 4, 3, 2, 1].map(s => ({ name: s + '★', value: reviewsArr.filter(r => r.starRating === s).length }));
   const distColors = ['#1D9E75', '#2D9CDB', '#EF6C33', '#D85A30', '#B71C1C'];
@@ -1487,16 +1482,6 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         </>
       )}
 
-      {/* Section 5: Q&A monitoring */}
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Q&amp;A monitoring</div>
-      <div style={{ fontSize: 12, color: '#5A7A8A', marginBottom: 8 }}>
-        <strong>{questionsArr.length}</strong> total questions · <strong style={{ color: unansweredQuestions > 0 ? '#D85A30' : '#1D9E75' }}>{unansweredQuestions}</strong> unanswered
-      </div>
-      {unansweredQuestions > 0 && (
-        <div style={{ background: '#FFF8E1', borderLeft: '3px solid #D4A800', borderRadius: 4, padding: '10px 14px', fontSize: 11, color: '#5A7A8A', marginBottom: 16 }}>
-          Unanswered questions are visible to potential customers on your Google listing.
-        </div>
-      )}
     </div>
   );
 }

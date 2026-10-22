@@ -168,7 +168,9 @@ test('the menus screen says nothing has been saved, and offers Undo', () => {
 test('the brand screen says nothing has been saved before it is', () => {
   const body = stripComments(read('pages/website/WebsiteDesign.tsx'));
   assert.match(body, /Nothing has been saved yet/i);
-  assert.match(body, /Save colours and fonts/);
+  // 22 Oct 2026: Brand & Layout's Colors and Text tabs each have their own Save.
+  assert.match(body, /Save colors/);
+  assert.match(body, /Save text styles/);
   assert.match(body, /Save the header and footer/);
 });
 
@@ -183,7 +185,7 @@ test('an unsupported setting is shown WITH its reason, never dropped', () => {
 test('a brand colour we do not have is never invented on the screen', () => {
   const body = stripComments(read('pages/website/WebsiteDesign.tsx'));
   assert.match(body, /hasBrandColour/);
-  assert.match(body, /no brand colour on file/i);
+  assert.match(body, /no brand color on file/i);
 });
 
 /* ═══════════════════ 4. no vendor's name, no "tenant" ══════════════════ */
@@ -192,7 +194,6 @@ test('no vendor name and no "tenant" on any of the pack 2 screens', () => {
   for (const file of [
     'pages/website/WebsiteMenus.tsx',
     'pages/website/WebsiteDesign.tsx',
-    'pages/website/WebsiteSettings.tsx',
     'utils/menuListState.ts',
   ]) {
     const body = stripComments(read(file));
@@ -205,16 +206,17 @@ test('no vendor name and no "tenant" on any of the pack 2 screens', () => {
 /* ═══════════════════ 5. the WP Admin users lie is gone ═════════════════ */
 
 test('the card that told clients to manage users in WP Admin is GONE (D-ARION-D)', () => {
-  const src = read('pages/website/WebsiteSettings.tsx');
-  const body = stripComments(src);
-  assert.equal(/WP Admin/.test(body), false, 'the WP Admin instruction is still on the screen');
+  // 22 Oct 2026 (ARION navigation): Website > Settings is split into Brand &
+  // Layout and the page is deleted; its address opens Brand & Layout.
+  assert.equal(fs.existsSync(path.resolve('src/arion/pages/website/WebsiteSettings.tsx')), false, 'Website Settings is split, not kept');
+  const body = stripComments(read('pages/website/WebsiteDesign.tsx'));
+  assert.equal(/WP Admin/.test(body), false, 'the WP Admin instruction is on the screen');
   assert.equal(/WordPress Users/.test(body), false);
-  // And it was replaced with the truth, not simply deleted.
-  assert.match(stripComments(src), /Whoever you invite to this account/);
 });
 
 test('the two switches that lived only in WordPress have a home', () => {
-  const body = stripComments(read('pages/website/WebsiteSettings.tsx'));
+  // Brand & Layout > Header & footer since 22 Oct 2026.
+  const body = stripComments(read('pages/website/WebsiteDesign.tsx'));
   assert.match(body, /The chat bubble/);
   assert.match(body, /chatEnabled/);
   assert.match(body, /bookingInHeader/);
@@ -323,7 +325,6 @@ test('no ARION screen tells a client to go into WordPress', () => {
     'pages/website/PerformanceCache.tsx',
     'pages/website/WebsiteUpdates.tsx',
     'pages/search/SearchBingIndexNow.tsx',
-    'pages/website/WebsiteSettings.tsx',
     'pages/website/WebsiteMenus.tsx',
     'pages/website/WebsiteDesign.tsx',
     'pages/website/WebsitePages.tsx',
@@ -369,5 +370,5 @@ test('the guided tour no longer points a client at the WP Admin button', () => {
     'the tour still walks a client to a button only IA staff can see');
   // And it was replaced with where the work actually happens, not deleted.
   assert.match(body, /arion_website_pages/);
-  assert.match(body, /Brand & layout/);
+  assert.match(body, /Brand & Layout/);
 });

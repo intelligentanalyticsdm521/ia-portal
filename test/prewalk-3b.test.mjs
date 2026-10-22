@@ -114,17 +114,15 @@ test('nothing StellaShell imports imports a value back out of StellaShell', () =
 
 /* ── 2. The Settings page has a way in ──────────────────────────────────── */
 
-test('ARION → Website → Settings is in the sub-nav', () => {
+test('ARION → Website → Settings is split into Brand & Layout, and its address still opens it', () => {
+  // SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22: "Website > Settings is split
+  // (identity -> Brand & Layout ...)". The chat bubble and the Book now button moved with it.
   const nav = stripLineComments(read('components/SubNav.tsx'));
-  assert.match(nav, /key:\s*"arion_website_settings"/,
-    'the page pack 2 put the chat bubble and the Book now button on has no menu entry');
-  // It has to sit in the Website group — the rows read "Website → Settings".
-  const website = nav.slice(nav.indexOf('sectionId: "website"'));
-  const groupEnd = website.indexOf('sectionId: "hosting"');
-  assert.ok(
-    website.slice(0, groupEnd > 0 ? groupEnd : undefined).includes('arion_website_settings'),
-    'Settings must be in the Website group, not somewhere else in the menu',
-  );
+  assert.doesNotMatch(nav, /key:\s*"arion_website_settings"/, 'Website > Settings is back in the menu');
+  assert.match(read('arion/arionNavMap.ts'), /arion_website_settings: "arion_website_design"/);
+  const design = read('arion/pages/website/WebsiteDesign.tsx');
+  assert.match(design, /chatEnabled/);
+  assert.match(design, /bookingInHeader/);
 });
 
 test('every ARION sub-nav route has a page behind it', () => {
@@ -149,7 +147,6 @@ test('no vendor brand names in the pack 2 screens a client reads', () => {
   const files = [
     'arion/pages/website/WebsiteMenus.tsx',
     'arion/pages/website/WebsiteDesign.tsx',
-    'arion/pages/website/WebsiteSettings.tsx',
   ];
   // The rendered strings only: comments explain WHY the vendor is not named and
   // must be allowed to say the name.

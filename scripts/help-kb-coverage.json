@@ -645,13 +645,13 @@
    "entry": "arion_website_overview"
   },
   {
-   "feature": "Pages, Posts, Menus, Brand & layout",
+   "feature": "Pages, Posts, Media, Menus, Brand & Layout (site identity, Colors, Text, Header & footer)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_website_pages"
   },
   {
-   "feature": "Content SEO",
+   "feature": "Content SEO (left the menu; becomes an Insights report)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_website_content_seo_overview"
@@ -663,25 +663,25 @@
    "entry": "arion_hosting_overview"
   },
   {
-   "feature": "Security and performance",
+   "feature": "Hosting > Security (Vulnerabilities and Plugins tabs on WordPress)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_website_security_overview"
   },
   {
-   "feature": "Website analytics",
+   "feature": "Website Analytics (was Search Engine Analytics), Site speed",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_analytics_overview"
   },
   {
-   "feature": "SEO: keywords, rankings, site audit, competitors, AI search, reports",
+   "feature": "SEO: overview, Keywords & Rankings, Search Performance, Site Audit, Links & Mentions, AI Search",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_seo_overview"
   },
   {
-   "feature": "Search Console and Bing",
+   "feature": "Search Performance (All / Google / Bing)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "arion_search_performance"
@@ -693,22 +693,70 @@
    "entry": "arion_business_overview"
   },
   {
-   "feature": "Image Studio",
+   "feature": "Image Studio (left the menu; its address still opens)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "my_brand_image_studio"
   },
   {
-   "feature": "Design Studio, Media Library",
+   "feature": "Design Hub (was Design Studio)",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "my_brand_templates"
   },
   {
-   "feature": "Social Hub and Social Content",
+   "feature": "Social Hub: the calendar, every post, Google Business posts",
    "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
    "status": "covered",
    "entry": "my_brand_calendar"
+  },
+  {
+   "feature": "Keywords & Rankings: Research keywords, Add keyword and Competitors pop-ups, Competitor moves tab",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_seo_rankings"
+  },
+  {
+   "feature": "Site Audit with the Indexing tab",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_seo_site_audit"
+  },
+  {
+   "feature": "Links & Mentions (backlinks)",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_seo_links_mentions"
+  },
+  {
+   "feature": "AI Search with Bing Copilot and the prompts pop-up",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_seo_ai_search"
+  },
+  {
+   "feature": "Business Profile > Listings (All / Google / Bing / Apple)",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_business_listings"
+  },
+  {
+   "feature": "Shop (coming soon, notify me)",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_shop"
+  },
+  {
+   "feature": "Creative Studio > Brand kit (logo, colors, text styles, voice)",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "my_brand_voice"
+  },
+  {
+   "feature": "Site speed (Core Web Vitals)",
+   "source": "WHAT_THE_SOFTWARE_DOES_SPARK_ARION",
+   "status": "covered",
+   "entry": "arion_website_performance_cache"
   },
   {
    "feature": "Consulting: projects, deliverables, requests",

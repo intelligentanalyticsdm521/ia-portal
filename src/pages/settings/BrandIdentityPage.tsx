@@ -122,11 +122,15 @@ function SettingsLayout({
   title,
   description,
   children,
+  embedded = false,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
+  /** Inside Creative Studio > Brand kit: no "All settings" link and no title card (the kit has its own). */
+  embedded?: boolean;
 }) {
+  if (embedded) return <div className="space-y-6">{children}</div>;
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div>
@@ -211,7 +215,8 @@ function mergeEnvelope(prev: ToneEnvelope | null, patch: Partial<ToneEnvelope>):
 
 // ── Page ──────────────────────────────────────────────────────────────────
 
-export function BrandIdentityPage() {
+/** embedded: the Brand kit's first tab (ARION > Creative Studio, 22 Oct 2026). The same page, the same one writer. */
+export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } = {}) {
   // THE kit: what this page reads for colours/fonts/logo and the ONLY thing it
   // writes them to. save() updates the shared context, so every builder already
   // on screen repaints in the same commit — no reload, which is the walk row.
@@ -479,6 +484,7 @@ export function BrandIdentityPage() {
   if (loading) {
     return (
       <SettingsLayout
+        embedded={embedded}
         title="Brand Identity"
         description="Your brand appears across emails, customer portals, and AI-generated content. Update once, applies everywhere."
       >
@@ -491,6 +497,7 @@ export function BrandIdentityPage() {
 
   return (
     <SettingsLayout
+      embedded={embedded}
       title="Brand Identity"
       description="Your brand appears across emails, customer portals, and AI-generated content. Update once, applies everywhere."
     >

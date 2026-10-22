@@ -155,7 +155,7 @@ export function BrandActivityCallout({ variant, className }: { variant: "today" 
         <div className="flex items-center gap-2">
           <Palette className="h-4 w-4" style={{ color: ACCENT }} />
           <span className="font-semibold text-slate-900 text-sm">
-            {variant === "today" ? "Today's brand activity" : "My Brand this week"}
+            {variant === "today" ? "Today's brand activity" : "Creative Studio this week"}
           </span>
         </div>
         <div className="flex items-center gap-3">

@@ -71,7 +71,7 @@ export function SocialReportPage() {
       error={error}
       actions={
         <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm"
-          onClick={() => navigate("/app/services/my_brand_social_content")}>
+          onClick={() => navigate("/app/services/my_brand_calendar")}>
           <ArrowLeft size={14} className="mr-1.5" /> Back to Social Content
         </button>
       }

@@ -425,7 +425,7 @@ export function SeoOverview() {
       <WidgetContainer
         title="Competitors"
         subtitle={competitors.length > 0 ? `${competitors.length} tracked` : 'No competitors configured'}
-        onSeeFull={() => navigate('/app/services/arion_seo_competitors')}
+        onSeeFull={() => navigate('/app/services/arion_seo_rankings?open=competitors')}
         seeFullLabel="See Full Competitors Summary"
       >
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 16 }}>
@@ -473,12 +473,12 @@ export function SeoOverview() {
         )}
       </WidgetContainer>
 
-      {/* Market Monitor widget */}
+      {/* Links and competitor moves (Market Monitor's feed; ARION navigation 22 Oct 2026) */}
       <WidgetContainer
-        title="Market Monitor"
+        title="Links & competitor moves"
         subtitle={mm?.authorityGated ? 'Authority tier required' : 'Last 30 days'}
-        onSeeFull={() => navigate('/app/services/arion_seo_market_monitor')}
-        seeFullLabel="See Full Market Monitor Summary"
+        onSeeFull={() => navigate('/app/services/arion_seo_rankings?tab=competitor-moves')}
+        seeFullLabel="See competitor moves"
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
           <SeoStatCard label="New Backlinks" value={mmNewBacklinks} sub="past 30 days" accent="#1D9E75" termKey="backlinks_new" />
@@ -940,13 +940,13 @@ function ProjectSettingsCard({
             Manage your project
           </div>
           <button
-            onClick={() => onNavigate('/app/services/arion_seo_keywords')}
+            onClick={() => onNavigate('/app/services/arion_seo_rankings?open=research')}
             style={btnStyle}
           >
             <span>Keywords</span><span>→</span>
           </button>
           <button
-            onClick={() => aiPromptsAvailable && onNavigate('/app/services/arion_seo_ai_prompts')}
+            onClick={() => aiPromptsAvailable && onNavigate('/app/services/arion_seo_ai_search?open=prompts')}
             disabled={!aiPromptsAvailable}
             style={aiPromptsAvailable ? btnStyle : btnDisabledStyle}
             title={!aiPromptsAvailable ? 'Upgrade to Growth tier to manage AI prompts' : undefined}
@@ -955,7 +955,7 @@ function ProjectSettingsCard({
             <span>{aiPromptsAvailable ? '→' : '🔒'}</span>
           </button>
           <button
-            onClick={() => onNavigate('/app/services/arion_seo_competitors')}
+            onClick={() => onNavigate('/app/services/arion_seo_rankings?open=competitors')}
             style={btnStyle}
           >
             <span>Competitors</span><span>→</span>

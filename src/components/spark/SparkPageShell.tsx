@@ -29,6 +29,10 @@ interface SparkPageShellProps {
   children: ReactNode;
   error?: unknown;
   loading?: boolean;
+  /** Shown inside another page (a tab, a section under a calendar): no sticky
+   *  header and no lead banners, the title as a section heading. ARION
+   *  navigation, 22 Oct 2026 (Brand kit, Social Hub). */
+  embedded?: boolean;
 }
 
 /**
@@ -45,8 +49,32 @@ interface SparkPageShellProps {
  * Use this instead of OliverPageWrapper on all interactive SPARK pages.
  */
 export function SparkPageShell({
-  title, subtitle, help, leading, actions, stats, filters, children, error, loading,
+  title, subtitle, help, leading, actions, stats, filters, children, error, loading, embedded,
 }: SparkPageShellProps) {
+  if (embedded) {
+    return (
+      <section className="mt-4">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+        {stats && <div className="spark-stat-strip-wrap">{stats}</div>}
+        {filters && <div className="spark-filter-row">{filters}</div>}
+        {loading && <LoadingWithTimeout />}
+        {error && !loading ? (
+          <div className="spark-error">
+            <div className="font-medium">Something went wrong loading this part of the page.</div>
+            <div className="text-xs mt-1 text-rose-700">{error instanceof Error ? error.message : String(error)}</div>
+          </div>
+        ) : null}
+        {!loading && !error ? children : null}
+      </section>
+    );
+  }
+
   if (isTierGateError(error)) {
     return (
       <div className="spark-page">

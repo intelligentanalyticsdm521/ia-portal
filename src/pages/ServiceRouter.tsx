@@ -34,6 +34,7 @@ import { SERVICE_CATALOG, resolveServiceStatus, type PortalService, type Service
 // ARION page below. Lazy-loading it would just add a network round-trip
 // without saving bytes.
 import { ArionPageWrapper } from '../arion/ArionPageWrapper';
+import { movedArionTarget } from '../arion/arionNavMap';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { ComingSoonBanner } from '../components/ComingSoonBanner';
 
@@ -74,14 +75,18 @@ const ContentSeoOverview = lazyNamed(() => import('../arion/pages/website/Conten
 // ContentSeoPages / ContentSeoPosts / ContentSeoSchema removed 2026-04-21 —
 // consolidated into the single Content SEO Overview storytelling page with
 // an internal "See Full Details" modal (tabs for Pages, Posts, Issues).
-const SecurityOverview = lazyNamed(() => import('../arion/pages/website/SecurityOverview'), 'SecurityOverview');
-const SecurityVulnerabilities = lazyNamed(() => import('../arion/pages/website/SecurityVulnerabilities'), 'SecurityVulnerabilities');
+// ARION navigation (22 Oct 2026): the pages that hold several old pages, behind tabs and pop-ups.
+const HostingSecurity = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'HostingSecurity');
+const SeoKeywordsRankings = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoKeywordsRankings');
+const SeoSiteAuditTabs = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoSiteAuditTabs');
+const SeoLinksMentions = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoLinksMentions');
+const SeoAiSearchTabs = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoAiSearchTabs');
+const BusinessListings = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'BusinessListings');
+const WebsiteShop = lazyNamed(() => import('../arion/pages/website/WebsiteShop'), 'WebsiteShop');
 const PerformanceCache = lazyNamed(() => import('../arion/pages/website/PerformanceCache'), 'PerformanceCache');
 const PerformanceImages = lazyNamed(() => import('../arion/pages/website/PerformanceImages'), 'PerformanceImages');
-const WebsiteUpdates = lazyNamed(() => import('../arion/pages/website/WebsiteUpdates'), 'WebsiteUpdates');
 const WebsiteStaging = lazyNamed(() => import('../arion/pages/website/WebsiteStaging'), 'WebsiteStaging');
 const WebsiteSupport = lazyNamed(() => import('../arion/pages/website/WebsiteSupport'), 'WebsiteSupport');
-const WebsiteSettings = lazyNamed(() => import('../arion/pages/website/WebsiteSettings'), 'WebsiteSettings');
 // Hosting
 const HostingOverview = lazyNamed(() => import('../arion/pages/hosting/HostingOverview'), 'HostingOverview');
 const HostingDomainDns = lazyNamed(() => import('../arion/pages/hosting/HostingDomainDns'), 'HostingDomainDns');
@@ -99,28 +104,16 @@ const IAInsightsCrossPlatform = lazyNamed(() => import('../arion/pages/analytics
 const IAInsightsReports = lazyNamed(() => import('../arion/pages/analytics/IAInsightsReports'), 'IAInsightsReports');
 // SEO
 const SeoOverview = lazyNamed(() => import('../arion/pages/seo/SeoOverview'), 'SeoOverview');
-const SeoRankings = lazyNamed(() => import('../arion/pages/seo/SeoRankings'), 'SeoRankings');
-const SeoSiteAudit = lazyNamed(() => import('../arion/pages/seo/SeoSiteAudit'), 'SeoSiteAudit');
-const SeoCompetitors = lazyNamed(() => import('../arion/pages/seo/SeoCompetitors'), 'SeoCompetitors');
-const SeoAiSearch = lazyNamed(() => import('../arion/pages/seo/SeoAiSearch'), 'SeoAiSearch');
-const SeoMarketMonitor = lazyNamed(() => import('../arion/pages/seo/SeoMarketMonitor'), 'SeoMarketMonitor');
 const SeoReports = lazyNamed(() => import('../arion/pages/seo/SeoReports'), 'SeoReports');
-const SeoKeywords = lazyNamed(() => import('../arion/pages/seo/SeoKeywords'), 'SeoKeywords');
-const SeoAIPrompts = lazyNamed(() => import('../arion/pages/seo/SeoAIPrompts'), 'SeoAIPrompts');
 // Search
 const SearchPerformance = lazyNamed(() => import('../arion/pages/search/SearchPerformance'), 'SearchPerformance');
-const SearchIndexing = lazyNamed(() => import('../arion/pages/search/SearchIndexing'), 'SearchIndexing');
-const SearchBingCopilot = lazyNamed(() => import('../arion/pages/search/SearchBingCopilot'), 'SearchBingCopilot');
 const SearchBingIndexNow = lazyNamed(() => import('../arion/pages/search/SearchBingIndexNow'), 'SearchBingIndexNow');
 // Business
 const BusinessOverview = lazyNamed(() => import('../arion/pages/business/BusinessOverview'), 'BusinessOverview');
 const BusinessLocations = lazyNamed(() => import('../arion/pages/business/BusinessLocations'), 'BusinessLocations');
 const BusinessReviews = lazyNamed(() => import('../arion/pages/business/BusinessReviews'), 'BusinessReviews');
 const BusinessInsights = lazyNamed(() => import('../arion/pages/business/BusinessInsights'), 'BusinessInsights');
-const BusinessPosts = lazyNamed(() => import('../arion/pages/business/BusinessPosts'), 'BusinessPosts');
 const BusinessServices = lazyNamed(() => import('../arion/pages/business/BusinessServices'), 'BusinessServices');
-const BusinessBingOverview = lazyNamed(() => import('../arion/pages/business/BusinessBingOverview'), 'BusinessBingOverview');
-const BusinessAppleOverview = lazyNamed(() => import('../arion/pages/business/BusinessAppleOverview'), 'BusinessAppleOverview');
 // Brand — the old BrandPage "Coming soon" stub is retired; arion_brand now
 // redirects to Image Studio (no overview page — Brandon 2026-07-21).
 // v5.x IA Insights architecture — Health, Trends, Intelligence, Cross-Platform (ARGUS)
@@ -160,13 +153,13 @@ const OliverIAInsightsIntelligencePage = lazyNamed(() => import('./oliver/Oliver
 // re-registered here + in serviceCatalog + the MY_BRAND dispatch block below.
 // (No My Brand overview page — arion_brand redirects to Image Studio. 2026-07-21.)
 const MyBrandImageStudioPage = lazyNamed(() => import('./myBrand/ImageStudioPage'), 'ImageStudioPage');
-const MyBrandVoicePage = lazyNamed(() => import('./myBrand/VoicePage'), 'VoicePage');
+// Creative Studio > Brand kit (22 Oct 2026): Brand Identity + the brand voice, as tabs.
+const MyBrandBrandKitPage = lazyNamed(() => import('./myBrand/BrandKitPage'), 'BrandKitPage');
 const MyBrandTemplateStudioPage = lazyNamed(() => import('./myBrand/TemplateStudioPage'), 'TemplateStudioPage');
 const MyBrandAssetLibraryPage = lazyNamed(() => import('./myBrand/AssetLibraryPage'), 'AssetLibraryPage');
 const MyBrandSocialChannelsPage = lazyNamed(() => import('./myBrand/SocialChannelsPage'), 'SocialChannelsPage');
 const MyBrandSocialComposerPage = lazyNamed(() => import('./myBrand/SocialComposerPage'), 'SocialComposerPage');
 const MyBrandSocialCalendarPage = lazyNamed(() => import('./myBrand/SocialCalendarPage'), 'SocialCalendarPage');
-const MyBrandSocialContentPage = lazyNamed(() => import('./myBrand/SocialContentPage'), 'SocialContentPage');
 const MyBrandSocialReportPage = lazyNamed(() => import('./myBrand/SocialReportPage'), 'SocialReportPage');
 // SocialAnalyticsPage + SocialApprovalsPage intentionally NOT routed (IA
 // re-cut 2026-07-21): analytics → ARION IA Insights; approvals → Consulting.
@@ -543,6 +536,14 @@ function ServiceRouterInner() {
     if (!leadgenAccess.allowed) return <Navigate to="/app/overview" replace />;
   }
 
+  // ARION navigation (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22):
+  // an address whose page moved, merged or became a tab or pop-up lands on its
+  // new home (arion/arionNavMap MOVED_ARION_KEYS), keeping its own query, so a
+  // saved link, a tour step and an Ask ARGUS answer that name the old page
+  // still work.
+  const movedTo = movedArionTarget(serviceKey, search);
+  if (movedTo) return <Navigate to={movedTo} replace />;
+
   if (!service) {
     return (
       <div className="p-6">
@@ -580,6 +581,7 @@ function ServiceRouterInner() {
       case 'arion_website_posts': arionPage = <WebsitePages kind="post" />; break;
       case 'arion_website_menus': arionPage = <WebsiteMenus />; break;
       case 'arion_website_design': arionPage = <WebsiteDesign />; break;
+      case 'arion_website_shop': arionPage = <WebsiteShop />; break;
       // The AI Builder is GONE (2026-09-16): its configure → generate →
       // accept → assemble wizard is the thing the one builder replaces, and
       // Ask ARGUS lives inside the builder now. The route stays as a redirect
@@ -591,15 +593,13 @@ function ServiceRouterInner() {
       case 'arion_website_content_seo_posts':
       case 'arion_website_content_seo_schema':
         return <Navigate to="/app/services/arion_website_content_seo_overview" replace />;
-      case 'arion_website_security_overview': arionPage = <SecurityOverview />; break;
-      case 'arion_website_security_vulnerabilities': arionPage = <SecurityVulnerabilities />; break;
-      case 'arion_website_security_firewall': return <Navigate to="/app/services/arion_website_security_overview" replace />;
+      // Hosting > Security: Overview, and the WordPress-only Vulnerabilities and
+      // Plugins tabs. Their old addresses and the Firewall's redirect above.
+      case 'arion_website_security_overview': arionPage = <HostingSecurity />; break;
       case 'arion_website_performance_cache': arionPage = <PerformanceCache />; break;
       case 'arion_website_performance_images': arionPage = <PerformanceImages />; break;
-      case 'arion_website_updates': arionPage = <WebsiteUpdates />; break;
       case 'arion_website_staging': arionPage = <WebsiteStaging />; break;
       case 'arion_website_support': arionPage = <WebsiteSupport />; break;
-      case 'arion_website_settings': arionPage = <WebsiteSettings />; break;
       case 'arion_hosting_overview': arionPage = <HostingOverview />; break;
       case 'arion_hosting_domain_dns': arionPage = <HostingDomainDns />; break;
       case 'arion_hosting_backups': arionPage = <HostingBackups />; break;
@@ -616,37 +616,30 @@ function ServiceRouterInner() {
         arionPage = <IAInsightsCrossPlatform />; break;
       case 'arion_analytics_ia_reports': arionPage = <IAInsightsReports />; break;
       case 'arion_seo_overview': arionPage = <SeoOverview />; break;
-      case 'arion_seo_rankings': arionPage = <SeoRankings />; break;
-      case 'arion_seo_site_audit': arionPage = <SeoSiteAudit />; break;
-      case 'arion_seo_competitors': arionPage = <SeoCompetitors />; break;
-      case 'arion_seo_ai_search': arionPage = <SeoAiSearch />; break;
-      case 'arion_seo_keywords': arionPage = <SeoKeywords />; break;
-      case 'arion_seo_ai_prompts': arionPage = <SeoAIPrompts />; break;
-      case 'arion_seo_market_monitor': arionPage = <SeoMarketMonitor />; break;
+      // SEO (22 Oct 2026): Keywords & Rankings holds Keywords and Competitors as
+      // pop-ups and Market Monitor's competitor moves as a tab; Site Audit holds
+      // Indexing; AI Search holds Bing Copilot and the prompts pop-up; Links &
+      // Mentions holds Market Monitor's backlinks. The old addresses redirect above.
+      case 'arion_seo_rankings': arionPage = <SeoKeywordsRankings />; break;
+      case 'arion_seo_site_audit': arionPage = <SeoSiteAuditTabs />; break;
+      case 'arion_seo_ai_search': arionPage = <SeoAiSearchTabs />; break;
+      case 'arion_seo_links_mentions': arionPage = <SeoLinksMentions />; break;
       // Opportunities was folded into IA Insights Search Intelligence modal
       // (whitespace + SERP-feature gap sections). Old links redirect to the
       // IA Insights page rather than 404.
       case 'arion_seo_opportunities': return <Navigate to="/app/services/arion_analytics_ia_reports" replace />;
       case 'arion_seo_reports': arionPage = <SeoReports />; break;
       case 'arion_search_performance': arionPage = <SearchPerformance />; break;
-      case 'arion_search_indexing': arionPage = <SearchIndexing />; break;
-      case 'arion_search_sitemaps': return <Navigate to="/app/services/arion_search_indexing" replace />;
-      case 'arion_search_core_web_vitals': return <Navigate to="/app/services/arion_website_performance_cache" replace />;
-      case 'arion_search_bing_copilot': arionPage = <SearchBingCopilot />; break;
       case 'arion_search_bing_indexnow': arionPage = <SearchBingIndexNow />; break;
       case 'arion_business_overview': arionPage = <BusinessOverview />; break;
       case 'arion_business_locations': arionPage = <BusinessLocations />; break;
       case 'arion_business_reviews': arionPage = <BusinessReviews />; break;
       case 'arion_business_insights': arionPage = <BusinessInsights />; break;
-      case 'arion_business_posts': arionPage = <BusinessPosts />; break;
       case 'arion_business_services': arionPage = <BusinessServices />; break;
-      case 'arion_business_bing_overview': arionPage = <BusinessBingOverview />; break;
-      case 'arion_business_apple_overview': arionPage = <BusinessAppleOverview />; break;
-      // My Brand has NO overview page (Brandon 2026-07-21) — the section
-      // lands on Image Studio. arion_brand kept as a redirect so old links,
-      // the catalog row, and Settings-era bookmarks keep working.
-      case 'arion_brand':
-        return <Navigate to="/app/services/my_brand_image_studio" replace />;
+      // Listings (22 Oct 2026): All / Google / Bing / Apple. Bing Places, Apple
+      // Maps and the profile posts (now on Social Hub) redirect above, as does
+      // arion_brand (the Creative Studio Brand kit).
+      case 'arion_business_listings': arionPage = <BusinessListings />; break;
       // v5.x IA Insights architecture
       case 'arion_ia_insights_health': arionPage = <ArionIAInsightsHealthPage />; break;
       case 'arion_ia_insights_trends': arionPage = <ArionIAInsightsTrendsPage />; break;
@@ -674,14 +667,14 @@ function ServiceRouterInner() {
     let page: React.ReactNode = null;
     switch (service.key) {
       case 'my_brand_image_studio': page = <MyBrandImageStudioPage />; break;
-      case 'my_brand_voice': page = <MyBrandVoicePage />; break;
+      case 'my_brand_voice': page = <MyBrandBrandKitPage />; break;
       case 'my_brand_templates': page = <MyBrandTemplateStudioPage />; break;
       case 'my_brand_assets': page = <MyBrandAssetLibraryPage />; break;
       case 'my_brand_social_channels': page = <MyBrandSocialChannelsPage />; break;
       case 'my_brand_compose': page = <MyBrandSocialComposerPage />; break;
       case 'my_brand_calendar': page = <MyBrandSocialCalendarPage />; break;
-      // Re-cut item 5 (2026-07-22): Social Content view + its full-report page.
-      case 'my_brand_social_content': page = <MyBrandSocialContentPage />; break;
+      // Re-cut item 5 (2026-07-22): Social Content's full-report page. Social
+      // Content itself is the post list on Social Hub (22 Oct 2026; redirect above).
       case 'my_brand_social_report': page = <MyBrandSocialReportPage />; break;
       // IA re-cut 2026-07-21: analytics is a REPORT → ARION IA Insights;
       // approvals is the IA↔client project workflow → removed from My Brand.

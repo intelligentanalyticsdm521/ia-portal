@@ -162,11 +162,11 @@ export function TemplateStudioPage() {
   if (gate.locked("my_brand_templates")) {
     return (
       <SparkPageShell
-        title="Design Studio"
+        title="Design Hub"
         subtitle="Create social posts, flyers, infographics, logos, and icons — already in your brand"
       >
         <MyBrandUpgradeGate
-          featureName="Design Studio"
+          featureName="Design Hub"
           needs={gate.needs("my_brand_templates")}
         />
       </SparkPageShell>
@@ -175,9 +175,9 @@ export function TemplateStudioPage() {
 
   return (
     <SparkPageShell
-      title="Design Studio"
+      title="Design Hub"
       subtitle="Create social posts, flyers, infographics, logos, and icons — already in your brand"
-      help="Click + New design and pick what you are making — the studio opens with that template already in your colours, your fonts and your logo. Change the words, then download it or send it straight to a post."
+      help="Click + New design and pick what you are making — the studio opens with that template already in your colors, your fonts and your logo. Change the words, then download it or send it straight to a post."
       actions={
         <button
           type="button"

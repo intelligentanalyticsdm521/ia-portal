@@ -179,7 +179,7 @@ export function ArionOverviewPage({ service, status }: Props) {
               icon: AppleIcon,
               title: "Claim your Apple Maps listing",
               body: "About 1 in 6 Americans uses Apple Maps as their primary maps app — and Siri, Spotlight, and Mac Maps all read from the same listing. Apple has no API, so we record the claim manually once you finish their signup.",
-              cta: { label: "Set up Apple Business", to: "/app/services/arion_business_apple_overview" },
+              cta: { label: "Set up Apple Business", to: "/app/services/arion_business_listings?tab=apple" },
               show: data ? !data.integrations.appleBusinessConnect : false,
               accent: "#0B1C24",
             },

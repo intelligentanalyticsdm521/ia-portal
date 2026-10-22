@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { ArionPageHeader } from './components/ArionPageHeader';
 
 const SECTION_MAP: Record<string, string> = {
-  website: 'Website', hosting: 'Hosting', analytics: 'Analytics',
+  website: 'Website', hosting: 'Hosting', analytics: 'Website Analytics',
   seo: 'SEO', search: 'Search', business: 'Business Profile',
   brand: 'Brand', dashboard: 'Dashboard',
 };
@@ -25,9 +25,27 @@ const PAGE_MAP: Record<string, string> = {
   apple_overview: 'Apple Maps', settings: 'Settings', support: 'Support',
 };
 
+// The ARION navigation of 22 Oct 2026 moved pages between sections without
+// changing their addresses (so links and plan gates stay put). Their header
+// says where they live in the menu now.
+const MOVED_TITLES: Record<string, { section: string; page: string }> = {
+  arion_website_security_overview: { section: 'Hosting', page: 'Security' },
+  arion_website_performance_cache: { section: 'Website Analytics', page: 'Site speed' },
+  arion_website_performance_images: { section: 'Website', page: 'Media' },
+  arion_website_design: { section: 'Website', page: 'Brand & Layout' },
+  arion_website_shop: { section: 'Website', page: 'Shop' },
+  arion_search_performance: { section: 'SEO', page: 'Search Performance' },
+  arion_seo_rankings: { section: 'SEO', page: 'Keywords & Rankings' },
+  arion_seo_links_mentions: { section: 'SEO', page: 'Links & Mentions' },
+  arion_seo_ai_search: { section: 'SEO', page: 'AI Search' },
+  arion_business_listings: { section: 'Business Profile', page: 'Listings' },
+  arion_seo_reports: { section: 'IA Insights', page: 'SEO report' },
+};
+
 function deriveNames(pathname: string): { section: string; page: string } {
   // /app/services/arion_website_content → section=Website, page=Content
   const key = pathname.split('/').pop() || '';
+  if (MOVED_TITLES[key]) return MOVED_TITLES[key];
   const parts = key.replace('arion_', '').split('_');
 
   if (parts[0] === 'dashboard') return { section: 'Dashboard', page: 'Overview' };

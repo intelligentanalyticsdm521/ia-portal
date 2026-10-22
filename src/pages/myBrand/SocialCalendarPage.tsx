@@ -26,7 +26,10 @@
 // keys server-side; we toggle the default view (calendar when the plan
 // includes the grid, else list) and disable the grid toggle when it does not.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { SocialContentPage } from "./SocialContentPage";
+import { BusinessPosts } from "../../arion/pages/business/BusinessPosts";
+import { PlanWall } from "../../components/PlanWall";
 import {
   AlertTriangle,
   Calendar as CalendarIcon,
@@ -361,8 +364,12 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
 
   // ── Render ──────────────────────────────────────────────────────────────
   const today = ymd(new Date());
-  const pageTitle = "Social Calendar";
-  const pageSubtitle = "Every scheduled and published post across your channels";
+  // ARION navigation (22 Oct 2026): this page is Creative Studio > Social Hub.
+  // The calendar is on top; below it, every post across your channels (the old
+  // Social Content page) and the Google Business posts (the old Business
+  // Profile > Posts page, gated on its own key as before).
+  const pageTitle = "Social Hub";
+  const pageSubtitle = "This week's calendar, then every post across your channels";
 
   // Tier gate — rendered through the shell so the sticky header survives,
   // mirroring the shell's own OliverUpgradeGate short-circuit shape.
@@ -495,6 +502,8 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
         />
       )}
 
+      <SocialHubPosts />
+
       {composer && (
         <SocialComposerModal
           open
@@ -506,6 +515,51 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
         />
       )}
     </SparkPageShell>
+  );
+}
+
+/**
+ * Under the Social Hub calendar: every post (Social Content, embedded) and the
+ * Google Business posts. ?posts=google opens the second, which is where the old
+ * Business Profile > Posts address lands.
+ */
+function SocialHubPosts() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("posts") === "google" ? "google" : "all";
+  const choose = (v: "all" | "google") => {
+    const next = new URLSearchParams(params);
+    if (v === "all") next.delete("posts"); else next.set("posts", v);
+    setParams(next);
+  };
+  return (
+    <div id="every-post" className="mt-6 border-t border-slate-200 pt-4">
+      <div role="tablist" aria-label="Posts" className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+        {([["all", "Every post"], ["google", "Google Business posts"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={view === k}
+            data-tour={`posts-${k}`}
+            onClick={() => choose(k)}
+            className={`min-h-[40px] rounded-md px-3 text-sm font-medium ${view === k ? "bg-[#EF6C33] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === "all" ? (
+        <SocialContentPage embedded />
+      ) : (
+        <div className="mt-4">
+          <PlanWall serviceKey="arion_business_posts">
+            <div className="arion-page">
+              <BusinessPosts />
+            </div>
+          </PlanWall>
+        </div>
+      )}
+    </div>
   );
 }
 

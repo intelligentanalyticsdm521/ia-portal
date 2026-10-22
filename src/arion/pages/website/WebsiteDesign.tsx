@@ -1,18 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card, Loading, EmptyPanel, ErrorBanner } from '../../components/Ui';
 import { useArionContext } from '../../useArionContext';
+import { useArionData } from '../../useArionData';
 import { smallButton } from '../../components/SectionFieldInputs';
 import { MediaPicker } from '../../components/MediaPicker';
 import type { SiteKit, SiteChrome, SiteChromeField, SiteOptions } from '../../../lib/arionApi';
 
 /**
- * ARION → Website → Brand and layout
+ * ARION → Website → Brand & Layout
  * ---------------------------------------------------------------------------
+ * ARION navigation (22 Oct 2026): a site identity strip on top (name, tagline,
+ * address: from the old Website > Settings, which is gone), then the tabs
+ * Colors, Text and Header & footer. The chat bubble switch and the Book now
+ * button's words came here from Website > Settings too; the old address
+ * (arion_website_settings) opens this page. A Theme tab comes with the Design
+ * Builder's themes.
+ *
  * The three things that are the same on every page and could only be changed
  * by signing into WordPress:
  *
- *   Your colours and fonts — until ARION pack 2 these were written ONCE, by a
+ *   Your colors and fonts — until ARION pack 2 these were written ONCE, by a
  *   command run over SSH while the site was being built, so a client could
  *   never change their own brand and a site we did not host could not be
  *   branded at all. They now go through the plugin, so they work everywhere.
@@ -22,16 +30,15 @@ import type { SiteKit, SiteChrome, SiteChromeField, SiteOptions } from '../../..
  *   does not offer says so, in words, instead of being changed silently and
  *   not appearing.
  *
- *   The Book now button — which is a website setting, and lives with the
- *   others under Website settings; it is shown here too because this is where
- *   somebody looks for it, and both places write the same one setting.
+ *   The Book now button and the chat bubble — website settings that show on
+ *   every page, so they live with the header and footer.
  */
 
 const TAP = 44;
 const KIT_COLOUR_LABELS: Record<string, string> = {
-  primary: 'Main colour',
-  secondary: 'Second colour',
-  accent: 'Highlight colour',
+  primary: 'Main color',
+  secondary: 'Second color',
+  accent: 'Highlight color',
   text: 'Words',
 };
 const KIT_FONT_LABELS: Record<string, string> = {
@@ -40,6 +47,9 @@ const KIT_FONT_LABELS: Record<string, string> = {
   text: 'Body text',
   accent: 'Highlights',
 };
+
+type DesignTab = 'colors' | 'text' | 'header-footer';
+const DESIGN_TAB_IDS: DesignTab[] = ['colors', 'text', 'header-footer'];
 
 function messageFrom(err: any, fallback: string): string {
   const m = err?.body?.error?.message || err?.error?.message || err?.message;
@@ -78,6 +88,23 @@ const inputStyle: React.CSSProperties = {
 
 export function WebsiteDesign() {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
+
+  // The open tab is ?tab=, so a link (or the old Settings address) can open one.
+  const [params, setParams] = useSearchParams();
+  const askedTab = params.get('tab') as DesignTab | null;
+  const tab: DesignTab = askedTab && DESIGN_TAB_IDS.includes(askedTab) ? askedTab : 'colors';
+  const chooseTab = (id: DesignTab) => {
+    const next = new URLSearchParams(params);
+    if (id === 'colors') next.delete('tab'); else next.set('tab', id);
+    setParams(next);
+  };
+
+  // The site identity strip reads the same hosting answer Website > Settings did.
+  const { data: hosting } = useArionData(
+    () => activeSiteId ? arionApi.getHosting(activeSiteId) : Promise.resolve(null),
+    [activeSiteId]
+  );
+  const [bookingLabel, setBookingLabel] = useState('');
 
   const [kit, setKit] = useState<SiteKit | null>(null);
   const [kitError, setKitError] = useState<string | null>(null);
@@ -138,6 +165,7 @@ export function WebsiteDesign() {
       ]);
       setChrome((chromeRes as any)?.data || null);
       setOptions((optionsRes as any)?.data || null);
+      setBookingLabel((optionsRes as any)?.data?.booking?.label || '');
     } catch (e: any) {
       setLoadError(messageFrom(e, 'We could not read your website’s design just now.'));
     }
@@ -150,7 +178,7 @@ export function WebsiteDesign() {
       setColours(Object.fromEntries(payload.colors.map((c) => [c.id, c.color])));
       setFonts(Object.fromEntries(payload.typography.map((t) => [t.id, t.fontFamily])));
     } catch (e: any) {
-      setKitError(messageFrom(e, 'We could not read your colours and fonts.'));
+      setKitError(messageFrom(e, 'We could not read your colors and fonts.'));
     }
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,9 +221,9 @@ export function WebsiteDesign() {
       setKit((prev) => (prev ? { ...payload, suggested: prev.suggested } : payload));
       setColours(Object.fromEntries(payload.colors.map((c) => [c.id, c.color])));
       setFonts(Object.fromEntries(payload.typography.map((t) => [t.id, t.fontFamily])));
-      setOk('Saved. Your colours and fonts are live on every page.');
+      setOk('Saved. Your colors and fonts are live on every page.');
     } catch (e: any) {
-      setError(messageFrom(e, 'We could not save your colours and fonts.'));
+      setError(messageFrom(e, 'We could not save your colors and fonts.'));
     } finally {
       setBusy(null);
     }
@@ -224,13 +252,14 @@ export function WebsiteDesign() {
     }
   };
 
-  const saveBooking = async (params: { bookingInHeader?: boolean; bookingLabel?: string }) => {
+  const saveBooking = async (changes: { bookingInHeader?: boolean; bookingLabel?: string; chatEnabled?: boolean }) => {
     if (!activeSiteId) return;
     setBusy('booking'); setError(null); setOk(null);
     try {
-      const res: any = await arionApi.saveSiteOptions(activeSiteId, params);
+      const res: any = await arionApi.saveSiteOptions(activeSiteId, changes);
       setOptions((res as any)?.data || null);
-      setOk('Saved.');
+      if ((res as any)?.data?.booking?.label) setBookingLabel((res as any).data.booking.label);
+      setOk('Saved. It is live on your website now.');
     } catch (e: any) {
       setError(messageFrom(e, 'We could not save that.'));
     } finally {
@@ -243,7 +272,7 @@ export function WebsiteDesign() {
   if (!ready) return <Loading message="Reading your website’s design…" />;
   if (loadError) {
     return (
-      <Card title="Brand and layout">
+      <Card title="Brand & Layout">
         <ErrorBanner message={loadError} />
         <button type="button" style={smallButton} onClick={() => void load()}>Try again</button>
       </Card>
@@ -317,100 +346,151 @@ export function WebsiteDesign() {
     );
   };
 
+  // The site identity strip (from the old Website > Settings, 22 Oct 2026).
+  const h = (hosting as Record<string, any>) ?? {};
+  const health = h.health ?? {};
+  const wordpress = h.wordpress ?? {};
+  const domain = health.domain ?? selectedSite.primaryDomain ?? '';
+  // The hosting answer first, else the header's own Business name / One-line description fields.
+  const chromeText = (key: string) => {
+    const v = chrome?.fields.find((f) => f.key === key)?.value;
+    return typeof v === 'string' && v.trim() ? v : null;
+  };
+  const siteName = health.siteName ?? wordpress.name ?? chromeText('business_name') ?? '--';
+  const siteTagline = health.siteDescription ?? wordpress.description ?? chromeText('tagline') ?? '--';
+  const siteUrl = wordpress.url ?? (domain ? 'https://' + domain : '--');
+
+  const DESIGN_TABS: Array<{ id: DesignTab; label: string }> = [
+    { id: 'colors', label: 'Colors' },
+    { id: 'text', label: 'Text' },
+    { id: 'header-footer', label: 'Header & footer' },
+  ];
+
+  const kitSaveBar = (label: string) => (
+    <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <button type="button" className="abtn abtn-sky" style={{ minHeight: TAP }}
+        disabled={!kitDirty || busy !== null} onClick={saveKit}>
+        {busy === 'kit' ? 'Saving…' : label}
+      </button>
+      {kitDirty && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing has been saved yet.</span>}
+    </div>
+  );
+
+  const useMyBrandButton = kit?.suggested && (kit.suggested.hasBrandColour || kit.suggested.typography.length > 0) ? (
+    <button type="button" style={{ ...smallButton, minHeight: TAP }} onClick={useMyBrand}>
+      Use my brand
+    </button>
+  ) : undefined;
+
   return (
     <div>
       {error && <Banner tone="bad" onClose={() => setError(null)}>{error}</Banner>}
       {ok && <Banner tone="good" onClose={() => setOk(null)}>{ok}</Banner>}
 
-      {/* ── Colours and fonts ─────────────────────────────────────────── */}
-      <Card
-        title="Your colours and fonts"
-        subtitle="These are used everywhere on your website at once."
-        action={
-          kit?.suggested && (kit.suggested.hasBrandColour || kit.suggested.typography.length > 0) ? (
-            <button type="button" style={{ ...smallButton, minHeight: TAP }} onClick={useMyBrand}>
-              Use my brand
-            </button>
-          ) : undefined
-        }
-      >
-        {kitError ? (
-          <ErrorBanner message={kitError} />
-        ) : !kit ? (
-          <EmptyPanel message="We could not read your colours and fonts." />
-        ) : (
-          <>
-            {kit.suggested && !kit.suggested.hasBrandColour && (
-              <Banner tone="warn">
-                We have no brand colour on file for your business, so there is nothing to copy in — pick your
-                colours below, or tell us your brand colour and we will remember it.
-              </Banner>
-            )}
-            {['primary', 'secondary', 'accent', 'text'].map((id) => {
-              const current = colours[id] ?? kit.colors.find((c) => c.id === id)?.color ?? '';
-              return (
-                <div key={id} style={{
-                  borderTop: '1px solid var(--border)', padding: '12px 0',
-                  display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap',
-                }}>
-                  <label htmlFor={`colour-${id}`} style={{ fontSize: 13, fontWeight: 600, flex: '0 0 130px' }}>
-                    {KIT_COLOUR_LABELS[id] || id}
-                  </label>
-                  <input
-                    id={`colour-${id}`} type="color" value={/^#[0-9a-fA-F]{6}$/.test(current) ? current : '#000000'}
-                    onChange={(e) => setColours({ ...colours, [id]: e.target.value })}
-                    style={{ width: 56, height: TAP, border: '1px solid var(--border)', borderRadius: 8, background: 'none', cursor: 'pointer' }}
-                  />
-                  <input
-                    value={current} onChange={(e) => setColours({ ...colours, [id]: e.target.value })}
-                    placeholder="#1A3A4A" aria-label={`${KIT_COLOUR_LABELS[id] || id} as a code`}
-                    style={{ ...inputStyle, width: 140, flex: '0 0 140px' }}
-                  />
-                </div>
-              );
-            })}
+      {/* ── Site identity strip ───────────────────────────────────────── */}
+      <div data-tour="site-identity" style={{
+        display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'baseline',
+        border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, background: '#fff',
+      }}>
+        <div><span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 6 }}>Site name</span><strong style={{ fontSize: 13 }}>{siteName}</strong></div>
+        <div><span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 6 }}>Tagline</span><span style={{ fontSize: 13 }}>{siteTagline}</span></div>
+        <div style={{ wordBreak: 'break-all' }}><span style={{ fontSize: 11, color: 'var(--text-muted)', marginRight: 6 }}>Address</span><span style={{ fontSize: 13 }}>{siteUrl}</span></div>
+      </div>
 
-            {['primary', 'secondary'].map((id) => {
-              const current = fonts[id] ?? kit.typography.find((t) => t.id === id)?.fontFamily ?? '';
-              return (
-                <div key={`font-${id}`} style={{
-                  borderTop: '1px solid var(--border)', padding: '12px 0',
-                  display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap',
-                }}>
-                  <label htmlFor={`font-${id}`} style={{ fontSize: 13, fontWeight: 600, flex: '0 0 130px' }}>
-                    {KIT_FONT_LABELS[id] || id}
-                  </label>
-                  <input
-                    id={`font-${id}`} value={current}
-                    onChange={(e) => setFonts({ ...fonts, [id]: e.target.value })}
-                    placeholder="Inter"
-                    style={{ ...inputStyle, maxWidth: 260 }}
-                  />
-                </div>
-              );
-            })}
+      <div className="ptabs" role="tablist" aria-label="Brand & Layout" style={{ marginBottom: 12 }}>
+        {DESIGN_TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-tour={`tab-${t.id}`}
+            className={`ptab${tab === t.id ? ' active' : ''}`} onClick={() => chooseTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-            <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button type="button" className="abtn abtn-sky" style={{ minHeight: TAP }}
-                disabled={!kitDirty || busy !== null} onClick={saveKit}>
-                {busy === 'kit' ? 'Saving…' : 'Save colours and fonts'}
-              </button>
-              {kitDirty && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing has been saved yet.</span>}
-            </div>
-          </>
-        )}
-      </Card>
+      {/* ── Colors ────────────────────────────────────────────────────── */}
+      {tab === 'colors' && (
+        <Card title="Your colors" subtitle="Used everywhere on your website at once." action={useMyBrandButton}>
+          {kitError ? (
+            <ErrorBanner message={kitError} />
+          ) : !kit ? (
+            <EmptyPanel message="We could not read your colors and fonts." />
+          ) : (
+            <>
+              {kit.suggested && !kit.suggested.hasBrandColour && (
+                <Banner tone="warn">
+                  We have no brand color on file for your business, so there is nothing to copy in. Pick your
+                  colors below, or set your brand color in Creative Studio &gt; Brand kit and we will remember it.
+                </Banner>
+              )}
+              {['primary', 'secondary', 'accent', 'text'].map((id) => {
+                const current = colours[id] ?? kit.colors.find((c) => c.id === id)?.color ?? '';
+                return (
+                  <div key={id} style={{
+                    borderTop: '1px solid var(--border)', padding: '12px 0',
+                    display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap',
+                  }}>
+                    <label htmlFor={`color-${id}`} style={{ fontSize: 13, fontWeight: 600, flex: '0 0 130px' }}>
+                      {KIT_COLOUR_LABELS[id] || id}
+                    </label>
+                    <input
+                      id={`color-${id}`} type="color" value={/^#[0-9a-fA-F]{6}$/.test(current) ? current : '#000000'}
+                      onChange={(e) => setColours({ ...colours, [id]: e.target.value })}
+                      style={{ width: 56, height: TAP, border: '1px solid var(--border)', borderRadius: 8, background: 'none', cursor: 'pointer' }}
+                    />
+                    <input
+                      value={current} onChange={(e) => setColours({ ...colours, [id]: e.target.value })}
+                      placeholder="#1A3A4A" aria-label={`${KIT_COLOUR_LABELS[id] || id} as a code`}
+                      style={{ ...inputStyle, width: 140, flex: '0 0 140px' }}
+                    />
+                  </div>
+                );
+              })}
+              {kitSaveBar('Save colors')}
+            </>
+          )}
+        </Card>
+      )}
 
+      {/* ── Text ──────────────────────────────────────────────────────── */}
+      {tab === 'text' && (
+        <Card title="Your text styles" subtitle="The fonts every page uses for headings and body text." action={useMyBrandButton}>
+          {kitError ? (
+            <ErrorBanner message={kitError} />
+          ) : !kit ? (
+            <EmptyPanel message="We could not read your colors and fonts." />
+          ) : (
+            <>
+              {['primary', 'secondary'].map((id) => {
+                const current = fonts[id] ?? kit.typography.find((t) => t.id === id)?.fontFamily ?? '';
+                return (
+                  <div key={`font-${id}`} style={{
+                    borderTop: '1px solid var(--border)', padding: '12px 0',
+                    display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap',
+                  }}>
+                    <label htmlFor={`font-${id}`} style={{ fontSize: 13, fontWeight: 600, flex: '0 0 130px' }}>
+                      {KIT_FONT_LABELS[id] || id}
+                    </label>
+                    <input
+                      id={`font-${id}`} value={current}
+                      onChange={(e) => setFonts({ ...fonts, [id]: e.target.value })}
+                      placeholder="Inter"
+                      style={{ ...inputStyle, maxWidth: 260 }}
+                    />
+                  </div>
+                );
+              })}
+              {kitSaveBar('Save text styles')}
+            </>
+          )}
+        </Card>
+      )}
+
+      {tab === 'header-footer' && (<>
       {/* ── Header ────────────────────────────────────────────────────── */}
       <Card
         title="The top of every page"
         // No vendor's name on a client's screen (walk rows A2-14, A2-54, and
-        // feedback_no_third_party_product_surface): this said
-        // "…(Hello Elementor)" and printed the theme vendor's brand on the one
-        // page the pack exists to make vendor-free. `chrome.theme` is still on
-        // the payload for our own diagnostics; it is not for a client to read.
+        // feedback_no_third_party_product_surface).
         subtitle={chrome ? 'Set through your website’s design.' : undefined}
-        style={{ marginTop: 12 }}
       >
         {headerFields.map(renderField)}
 
@@ -442,17 +522,34 @@ export function WebsiteDesign() {
                 Your plan does not include the booking button in your header.
               </div>
             ) : (
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: TAP, cursor: 'pointer' }}>
+              <>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: TAP, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox" checked={options.booking.inHeader} disabled={busy !== null}
+                      onChange={(e) => void saveBooking({ bookingInHeader: e.target.checked })}
+                      style={{ width: 18, height: 18 }}
+                    />
+                    <span style={{ fontSize: 13 }}>Show it in my header</span>
+                  </label>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)', wordBreak: 'break-all' }}>{options.booking.url}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+                  <label htmlFor="booking-label" style={{ fontSize: 12, fontWeight: 600 }}>What it says</label>
                   <input
-                    type="checkbox" checked={options.booking.inHeader} disabled={busy !== null}
-                    onChange={(e) => void saveBooking({ bookingInHeader: e.target.checked })}
-                    style={{ width: 18, height: 18 }}
+                    id="booking-label" value={bookingLabel} maxLength={40}
+                    onChange={(e) => setBookingLabel(e.target.value)}
+                    style={{ ...inputStyle, width: 200 }}
                   />
-                  <span style={{ fontSize: 13 }}>Show it in my header</span>
-                </label>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', wordBreak: 'break-all' }}>{options.booking.url}</span>
-              </div>
+                  <button
+                    type="button" style={smallButton}
+                    disabled={busy !== null || !bookingLabel.trim() || bookingLabel === options.booking.label}
+                    onClick={() => void saveBooking({ bookingLabel: bookingLabel.trim() })}
+                  >
+                    {busy === 'booking' ? 'Saving…' : 'Save'}
+                  </button>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -476,6 +573,21 @@ export function WebsiteDesign() {
         )}
       </Card>
 
+      {/* ── The chat bubble (from the old Website > Settings) ─────────── */}
+      {options && (
+        <Card title="The chat bubble" subtitle="Shows in the corner of every page." style={{ marginTop: 12 }}>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: TAP, cursor: 'pointer' }}>
+            <input
+              type="checkbox" checked={options.chat.enabled} disabled={busy !== null}
+              onChange={(e) => void saveBooking({ chatEnabled: e.target.checked })}
+              style={{ width: 18, height: 18 }}
+            />
+            <span style={{ fontSize: 13 }}>Show the “chat to us” button on my website</span>
+          </label>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Messages come to your inbox.</div>
+        </Card>
+      )}
+
       {chromeDirty && (
         <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="abtn abtn-sky" style={{ minHeight: TAP }} disabled={busy !== null} onClick={saveChrome}>
@@ -485,6 +597,7 @@ export function WebsiteDesign() {
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing has been saved yet.</span>
         </div>
       )}
+      </>)}
 
       {pickingLogo && activeSiteId && (
         <MediaPicker

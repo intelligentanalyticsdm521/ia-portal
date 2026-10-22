@@ -28,7 +28,7 @@ export const LAYER_LABELS: Record<PortalService['section'], string> = {
   STELLA: 'STELLA — Expenses & Data',
   OLIVER: 'OLIVER — Operations',
   LUMEN: 'SPARK — CRM',
-  MY_BRAND: 'My Brand — Creative Studio',
+  MY_BRAND: 'Creative Studio',
   FORGE: 'FORGE — Integrations & Software',
   ARGUS: 'ARGUS — AI & Agents',
   CONSULTING: 'CONSULTING — Projects'
@@ -59,15 +59,16 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Site builder pack 2 (2026-09-09) — the two jobs that are the same on every
   // page and could only be done by signing into WordPress. Every ARION tier.
   { key: 'arion_website_menus', displayName: 'Menus', section: 'ARION', route: '/app/services/arion_website_menus', description: 'What people click to get around your website. Add a page you just built, reorder it, and choose where it shows.' },
-  { key: 'arion_website_design', displayName: 'Brand & layout', section: 'ARION', route: '/app/services/arion_website_design', description: 'Your colours and fonts, and what sits at the top and bottom of every page.' },
+  { key: 'arion_website_design', displayName: 'Brand & Layout', section: 'ARION', route: '/app/services/arion_website_design', description: 'Your site identity, colors, text styles, and what sits at the top and bottom of every page.' },
   { key: 'arion_website_content_seo_overview', displayName: 'Content SEO', section: 'ARION', route: '/app/services/arion_website_content_seo_overview', description: 'Rank Math SEO coverage — per-page and per-post scores, focus keywords, schema, and top optimization opportunities.' },
-  { key: 'arion_website_security_overview', displayName: 'Security Overview', section: 'ARION', route: '/app/services/arion_website_security_overview', description: 'Shield Security scan results, threat level, and overall security posture.' },
+  { key: 'arion_website_security_overview', displayName: 'Security', section: 'ARION', route: '/app/services/arion_website_security_overview', description: 'Hosting security: the certificate, scans and sign-in protection. On a WordPress site, Vulnerabilities and Plugins are tabs here.' },
   { key: 'arion_website_security_vulnerabilities', displayName: 'Security Vulnerabilities', section: 'ARION', route: '/app/services/arion_website_security_vulnerabilities', description: 'Known plugin and theme vulnerabilities with severity and patch status.' },
   { key: 'arion_website_security_firewall', displayName: 'Security Firewall', section: 'ARION', route: '/app/services/arion_website_security_firewall', description: 'Shield Security firewall rules, blocked IPs, and brute-force protection status.' },
-  { key: 'arion_website_performance_cache', displayName: 'Performance — Cache', section: 'ARION', route: '/app/services/arion_website_performance_cache', description: 'Cache configuration, hit rates, and purge controls.' },
-  { key: 'arion_website_performance_images', displayName: 'Performance — Images', section: 'ARION', route: '/app/services/arion_website_performance_images', description: 'Image optimization status, WebP conversion, and lazy-load settings.' },
+  { key: 'arion_website_performance_cache', displayName: 'Site speed', section: 'ARION', route: '/app/services/arion_website_performance_cache', description: 'How fast your website feels to a real visitor (Core Web Vitals), with the cache and its purge controls.' },
+  { key: 'arion_website_performance_images', displayName: 'Media', section: 'ARION', route: '/app/services/arion_website_performance_images', description: 'The pictures on your website, their sizes, and how much smaller they can be made.' },
   { key: 'arion_website_updates', displayName: 'Website Updates', section: 'ARION', route: '/app/services/arion_website_updates', description: 'Pending WordPress core, plugin, and theme updates with compatibility notes.' },
   { key: 'arion_website_staging', displayName: 'Website Staging', section: 'ARION', route: '/app/services/arion_website_staging', description: 'Staging environment status, sync actions, and deploy history.' },
+  { key: 'arion_website_shop', displayName: 'Shop', section: 'ARION', route: '/app/services/arion_website_shop', description: 'Sell from your website. Coming soon: ask to be told when it is ready.' },
   { key: 'arion_website_support', displayName: 'Website Support', section: 'ARION', route: '/app/services/arion_website_support', description: 'Support ticket history and quick-request submission for website issues.' },
   { key: 'arion_website_settings', displayName: 'Website Settings', section: 'ARION', route: '/app/services/arion_website_settings', description: 'Site-level configuration — PHP version, WP settings, and environment variables.' },
   { key: 'arion_hosting_overview', displayName: 'Hosting Overview', section: 'ARION', route: '/app/services/arion_hosting_overview', description: 'Hosting plan summary — server health, resource usage, and uptime.' },
@@ -126,12 +127,13 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'argus_cross_channel', displayName: 'IA Insights — Intelligence', section: 'ARGUS', route: '/app/services/argus_cross_channel', description: 'Legacy alias — see argus_cross_platform.' },
   { key: 'arion_seo_overview', displayName: 'SEO Overview', section: 'ARION', route: '/app/services/arion_seo_overview', description: 'SEO summary — our visibility score, tracked keywords, and trends.' },
   { key: 'arion_seo_keywords', displayName: 'SEO Keywords', section: 'ARION', route: '/app/services/arion_seo_keywords', description: 'Keyword research wizard plus tracked-keyword management — add, remove, run suggestions/related/longtail/questions.' },
-  { key: 'arion_seo_rankings', displayName: 'SEO Rankings', section: 'ARION', route: '/app/services/arion_seo_rankings', description: 'Keyword ranking positions, movement history, and SERP feature tracking.' },
+  { key: 'arion_seo_rankings', displayName: 'Keywords & Rankings', section: 'ARION', route: '/app/services/arion_seo_rankings', description: 'Where you rank for each tracked keyword, with competitor moves; research keywords, add keywords and manage competitors in pop-ups.' },
   { key: 'arion_seo_site_audit', displayName: 'SEO Site Audit', section: 'ARION', route: '/app/services/arion_seo_site_audit', description: 'Technical SEO audit results — crawl errors, broken links, and issue severity.' },
   { key: 'arion_seo_competitors', displayName: 'SEO Competitors', section: 'ARION', route: '/app/services/arion_seo_competitors', description: 'Competitor visibility comparison, shared keywords, and gap analysis.' },
-  { key: 'arion_seo_ai_search', displayName: 'AI Search Results', section: 'ARION', route: '/app/services/arion_seo_ai_search', description: 'Track brand presence across Google AI Overviews, Google AI Mode, ChatGPT, and Gemini — mentions, competitors, and cited sources. SEO add-on (Growth+).' },
+  { key: 'arion_seo_ai_search', displayName: 'AI Search', section: 'ARION', route: '/app/services/arion_seo_ai_search', description: 'Whether AI assistants mention your business: Google AI Overviews and AI Mode, ChatGPT, Gemini and Bing Copilot. The prompts we ask are in a pop-up.' },
   { key: 'arion_seo_ai_prompts', displayName: 'AI Search Prompts', section: 'ARION', route: '/app/services/arion_seo_ai_prompts', description: 'SEO add-on, Growth/Authority only — manage the AI search prompts we check on each engine for brand mentions.' },
   { key: 'arion_seo_market_monitor', displayName: 'Market Monitor', section: 'ARION', route: '/app/services/arion_seo_market_monitor', description: 'SEO add-on, Authority tier only — new/lost backlinks, competitor page changes, and large ranking moves.' },
+  { key: 'arion_seo_links_mentions', displayName: 'Links & Mentions', section: 'ARION', route: '/app/services/arion_seo_links_mentions', description: 'The websites that link to yours: new and lost backlinks and the referring domains behind them. SEO add-on, Authority.' },
   { key: 'arion_seo_opportunities', displayName: 'SEO Opportunities', section: 'ARION', route: '/app/services/arion_seo_opportunities', description: 'Keyword and content opportunities from your Search Console searches and our rank checks.' },
   { key: 'arion_seo_reports', displayName: 'SEO Reports', section: 'ARION', route: '/app/services/arion_seo_reports', description: 'Scheduled SEO reports with ranking snapshots and audit summaries.' },
   { key: 'arion_search_performance', displayName: 'Search Performance', section: 'ARION', route: '/app/services/arion_search_performance', description: 'Google Search Console performance — clicks, impressions, CTR, and position.' },
@@ -146,6 +148,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'arion_business_insights', displayName: 'Business Performance', section: 'ARION', route: '/app/services/arion_business_insights', description: 'GBP performance metrics — searches, views, direction requests, and calls.' },
   { key: 'arion_business_posts', displayName: 'Business Posts', section: 'ARION', route: '/app/services/arion_business_posts', description: 'Google Business Profile posts — updates, offers, and event announcements.' },
   { key: 'arion_business_services', displayName: 'Business Services', section: 'ARION', route: '/app/services/arion_business_services', description: 'GBP services and product catalog management.' },
+  { key: 'arion_business_listings', displayName: 'Listings', section: 'ARION', route: '/app/services/arion_business_listings', description: 'Your business listings on Google, Bing Places and Apple Maps in one place: All, Google, Bing and Apple.' },
   { key: 'arion_business_bing_overview', displayName: 'Bing Places', section: 'ARION', route: '/app/services/arion_business_bing_overview', description: 'Bing Places for Business listing status and profile management.' },
   { key: 'arion_business_apple_overview', displayName: 'Apple Business Connect', section: 'ARION', route: '/app/services/arion_business_apple_overview', description: 'Apple Business Connect listing and Apple Maps presence management.' },
   { key: 'arion_brand', displayName: 'Your Brand', section: 'ARION', route: '/app/services/arion_brand', description: 'Brand management tools — assets, style guides, and digital brand presence.' },
@@ -511,15 +514,15 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // the 9 sub-page routes the hub tiles deep-link to. Backend access is
   // fail-closed via MY_BRAND_LAUNCHED (LUMEN lib/myBrand/tierCheck.js) until launch.
   { key: 'my_brand_image_studio', displayName: 'Image Studio', section: 'MY_BRAND', route: '/app/services/my_brand_image_studio', description: 'Generate on-brand images from a prompt — uses your brand colors, fonts, and logo.' },
-  { key: 'my_brand_voice', displayName: 'Brand Voice', section: 'MY_BRAND', route: '/app/services/my_brand_voice', description: 'Capture your voice profile and check any copy for drift before you publish.' },
+  { key: 'my_brand_voice', displayName: 'Brand kit', section: 'MY_BRAND', route: '/app/services/my_brand_voice', description: 'Your logo, colors, text styles and brand voice in one place, with brand checks on your copy. Every builder reads it.' },
   // Renames 2026-07-22 (Brandon's re-cut, MY_BRAND_RECUT doc): Template
   // Studio → Design Studio, Asset Library → Media Library, Calendar+Composer
   // → Social Hub. Keys stay stable — routes and deep links are unchanged.
-  { key: 'my_brand_templates', displayName: 'Design Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, ads, and email banners from brand-locked templates.' },
+  { key: 'my_brand_templates', displayName: 'Design Hub', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
   { key: 'my_brand_assets', displayName: 'Media Library', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Central library for logos, photos, generated images, and finished designs.' },
   { key: 'my_brand_social_channels', displayName: 'Social Channels', section: 'MY_BRAND', route: '/app/services/my_brand_social_channels', description: 'Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.' },
   { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.' },
-  { key: 'my_brand_calendar', displayName: 'Social Hub', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'Compose, schedule and re-arrange posts across every connected channel. Waiting on the same platform approvals as Social Channels.' },
+  { key: 'my_brand_calendar', displayName: 'Social Hub', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },
   { key: 'my_brand_social_content', displayName: 'Social Content', section: 'MY_BRAND', route: '/app/services/my_brand_social_content', description: 'Every published and scheduled post with its numbers. Fills up once channels can connect.' },
   { key: 'my_brand_social_report', displayName: 'Social Report', section: 'MY_BRAND', route: '/app/services/my_brand_social_report', description: 'Totals and daily trends across connected platforms. Fills up once channels can connect.' },
   // IA re-cut 2026-07-21 (Brandon): my_brand_analytics REMOVED — social

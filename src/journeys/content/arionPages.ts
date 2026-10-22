@@ -29,7 +29,7 @@ export const ARION_PAGES: PageContentMap = {
         // this one" — and that button is IA staff only now, so the step was
         // about to point a client at something they cannot see.
         title: "Where you actually change your website",
-        body: "Everything you edit lives under Website. Pages is where you write and publish a page or a blog post, Menus is what people click to get around, and Brand & layout holds your colours, fonts, header and footer. You never sign in anywhere else — this is the whole of it.",
+        body: "Everything you edit lives under Website. Pages is where you write and publish a page, Posts is your blog, Menus is what people click to get around, and Brand & Layout holds your colors, text styles, header and footer. You never sign in anywhere else — this is the whole of it.",
         targetSelector: "a[href='/app/services/arion_website_pages']",
         placement: "right",
       },
@@ -41,17 +41,9 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open.",
   },
-  arion_website_content: {
-    body:
-      "Every page and post on your site, with when it was last touched. Sites that publish regularly hold their rankings; ones that go quiet drift down. Use the last-updated column to spot the pages that have gone stale.",
-  },
   arion_website_pages: {
     body:
-      "Every page on your site, and the one place to change what they say. Open a page and you get the builder: the page as a visitor sees it, a panel of sections and parts beside it, and an inspector for the pictures, links and how-many. Type straight onto the page. Preview shows it on your own site, Publish puts it live, Undo puts the last version straight back. Anything built by hand on the site itself is shown but left alone — and offered as \"make it editable\" where we can recognise it.",
-  },
-  arion_website_content_seo_overview: {
-    body:
-      "Scores each page on the on-page basics: title, description, headings, internal links, readability. This is the cheapest SEO work there is — fixing a weak title on a page you already have beats writing a new one.",
+      "Every page on your site, and the one place to change what they say. Open a page and you get the builder: the page as a visitor sees it, a panel of sections and parts beside it, and an inspector for the pictures, links and how-many. Type straight onto the page. Preview shows it on your own site, Publish puts it live, Undo puts the last version straight back. Anything built by hand on the site itself is shown but left alone — and offered as \"make it editable\" where we can recognize it.",
   },
   arion_website_staging: {
     body:
@@ -73,29 +65,24 @@ export const ARION_PAGES: PageContentMap = {
       "Your site is backed up automatically and you can roll back to an earlier day yourself. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
   },
 
-  // ── Security & Performance ──────────────────────────────────────────────
+  // ── Moved by the 22 Oct 2026 navigation: Security (Hosting), Site speed (Website Analytics), Media (Website) ──
   arion_website_security_overview: {
+    title: "Security — scans, sign-in protection, and the WordPress tabs",
     body:
-      "Firewall, scans and login protection. Boring and load-bearing — most hacked small-business sites weren't targeted, they just had an unpatched door open. We watch this and tell you when something needs you.",
-  },
-  arion_website_security_vulnerabilities: {
-    body:
-      "Anything flagged as a known weakness, usually an outdated plugin. Treat the criticals as real — that's the list attackers work from.",
+      "Scans and sign-in protection. Most hacked small-business sites weren't targeted; they had an unpatched door open. On a WordPress site, Vulnerabilities (known weak spots, treat the criticals as real) and Plugins (updates waiting) are tabs here.",
   },
   arion_website_performance_cache: {
+    title: "Site speed — how fast your website feels",
     body:
-      "Core Web Vitals — Google's measure of how fast your site feels to a real person. Load time is a ranking factor and a bounce factor: a slow page loses the visitor before your content ever gets a chance.",
+      "Core Web Vitals: Google's measure of how fast your site feels to a real person. Load time is a ranking factor and a bounce factor: a slow page loses the visitor before your words get a chance.",
   },
   arion_website_performance_images: {
+    title: "Media — the pictures on your website",
     body:
-      "Images are the usual reason a site is slow — a photo straight off a phone can be twenty times bigger than it needs to be. This compresses them without you noticing a quality difference.",
-  },
-  arion_website_updates: {
-    body:
-      "WordPress and plugin updates. Staying current is the single highest-value maintenance habit; nearly every site compromise traces back to something that had an update available and didn't take it.",
+      "Images are the usual reason a site is slow: a photo straight off a phone can be twenty times bigger than it needs to be. This shows every picture and makes them lighter without a difference you can see.",
   },
 
-  // ── Search Engine Analytics ─────────────────────────────────────────────
+  // ── Website Analytics ───────────────────────────────────────────────────
   arion_analytics_overview: {
     body:
       "Who visited, how many, and the trend. If Google Analytics isn't connected yet, this and the next four pages stay dark — connecting it is the highest-value five minutes in ARION.",
@@ -110,7 +97,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_analytics_content: {
     body:
-      "Which pages actually get read. Usually a surprise — a page you forgot about is doing the work while the one you laboured over sits idle. Put your effort where the traffic already is.",
+      "Which pages actually get read. Usually a surprise — a page you forgot about is doing the work while the one you labored over sits idle. Put your effort where the traffic already is.",
   },
   arion_analytics_conversions: {
     body:
@@ -122,30 +109,27 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "Your search health in one score, with what's moving it. Search moves slowly — check this monthly, not daily, or you'll be reacting to noise.",
   },
-  arion_seo_keywords: {
-    title: "Keywords — track what customers type, not what you'd type",
+  arion_seo_rankings: {
+    title: "Keywords & Rankings — what customers type, and where you show up",
     body:
-      "The classic mistake is tracking your own brand name and industry jargon. Real customers search plainly — \"emergency plumber near me\", not \"hydronic services\". Add ten honest terms including your town.",
+      "Where you sit for each keyword, month over month. Positions 1-3 take most of the clicks; the cheapest wins are terms at 11-20, one nudge from page one. Research keywords, Add keyword and Competitors open as pop-ups at the top; Competitor moves is a tab.",
     doIt: [
-      // ORDER MATTERS. This used to say "click Add" first and type second —
-      // but the Add button is disabled until the box has text, so the exercise
-      // opened by telling you to click a dead control. Type first, then add.
-      // The SEO page fetches ranking data on mount, so give the first target
-      // room to appear rather than stalling on a slow load.
-      //
-      // CAVEAT (2026-07-28, verified in dev): this panel only renders when the
-      // SEO add-on is active AND the site has a linked SE Ranking project.
-      // Without both, SeoKeywords.tsx returns an upsell or an empty state and
-      // there is nothing to type into — so the copy says so up front instead
-      // of leaving the user staring at "I can't find that control". ARION has
-      // no other hands-on exercise yet; picking one that every tenant can run
-      // regardless of add-ons is a content decision for Brandon.
+      // The add panel is the "Add keyword" pop-up now (22 Oct 2026). It needs
+      // the SEO add-on with tracking set up; the copy says so up front.
+      {
+        targetSelector: 'button[data-tour="popup-add"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Add keyword",
+        body: "This one needs the SEO add-on with tracking set up. If you don't have it yet, skip ahead. Otherwise press Add keyword at the top of the page.",
+        placement: "bottom",
+      },
       {
         targetSelector: 'textarea[data-tour="keyword-paste"]',
         advance: "input",
         waitForMs: 6000,
         title: "Type a few real searches",
-        body: "This one needs the SEO add-on with tracking set up — if you don't have it yet, skip ahead. Otherwise find \"Add Keywords Directly\" and put one search per line. Include your town: \"dentist ankeny\" tells you far more than \"dentist\" ever will.",
+        body: "One search per line, the way a customer types it. Include your town: \"dentist ankeny\" tells you far more than \"dentist\" ever will.",
         placement: "top",
       },
       {
@@ -158,50 +142,31 @@ export const ARION_PAGES: PageContentMap = {
       },
     ],
   },
-  arion_seo_rankings: {
-    body:
-      "Where you actually sit for each term, month over month. Positions 1-3 take most of the clicks; page one is the line that matters. The cheapest wins are terms sitting at 11-20 — already ranking, one nudge from page one.",
-  },
   arion_seo_site_audit: {
     body:
-      "A crawl of your site looking for the technical things that quietly hold rankings back — broken links, missing titles, redirect chains. Work the errors first and ignore most warnings.",
+      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings. The Indexing tab says whether Google has actually kept your pages; a page that isn't indexed cannot rank at all.",
   },
-  arion_seo_competitors: {
+  arion_seo_links_mentions: {
+    title: "Links & Mentions — who links to you",
     body:
-      "The businesses ranking against you for your terms, and what they rank for that you don't. That gap list is the most useful content plan you'll get for free.",
+      "The websites that link to yours, checked every week: new links, lost links and the domains behind them. A lost link from a good site is worth asking about; a new one is worth thanking.",
   },
   arion_seo_ai_search: {
     body:
-      "Whether AI assistants mention your business when someone asks for what you do. A growing share of \"who should I call\" now happens here instead of a search results page, and most competitors aren't watching it at all.",
-  },
-  arion_seo_ai_prompts: {
-    body:
-      "The questions we ask the AI assistants on your behalf — phrase them the way a customer would. Edit these to match how people actually describe your service.",
-  },
-  arion_seo_market_monitor: {
-    body:
-      "Watches your market for movement — competitors gaining, new entrants, shifts in who ranks. It runs on its own and surfaces changes worth knowing about.",
+      "Whether AI assistants mention your business when someone asks for what you do, Bing Copilot included (its own tab). The prompts we ask on your behalf are in a pop-up: phrase them the way a customer would.",
   },
 
-  // ── Search ──────────────────────────────────────────────────────────────
+  // ── Search Performance (SEO, since 22 Oct 2026) ─────────────────────────
   arion_search_performance: {
     body:
-      "Straight from Google Search Console: the actual searches that showed your site, how often people clicked, and your average position. High impressions with low clicks means people see you and choose someone else — usually a title problem, not a ranking problem.",
-  },
-  arion_search_indexing: {
-    body:
-      "Whether Google has actually indexed your pages. A page that isn't indexed cannot rank at all, no matter how good it is — so if something you published is invisible, check here first.",
-  },
-  arion_search_bing_copilot: {
-    body:
-      "The same picture for Bing, which also feeds Copilot. Bing is a third of some local markets and almost nobody optimises for it, so the competition is thinner.",
+      "The actual searches that showed your site on Google and Bing, together (All) or one at a time, how often people clicked, and your average position. High impressions with low clicks means people see you and choose someone else, usually a title problem, not a ranking problem.",
   },
 
   // ── Business Profile ────────────────────────────────────────────────────
   arion_business_overview: {
     title: "Google Business Profile — for a local business this outranks your website",
     body:
-      "When someone searches for what you do near where they are, Google shows map listings first. That listing — hours, photos, services, reviews — does more work than your homepage. If you fix one thing this month, make it this.",
+      "When someone searches for what you do near where they are, Google shows map listings first. That listing — hours, photos, services, reviews — does more work than your homepage. If you fix one thing this month, make it this. Google posts now live in Social Hub.",
   },
   arion_business_locations: {
     body:
@@ -212,47 +177,35 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "About 89% of customers expect a reply and only around 5% of businesses give one. Answer everything within a couple of days, especially the negatives — a calm reply to a bad review persuades more future customers than the five-star ones do.",
   },
+  arion_business_listings: {
+    title: "Listings — Google, Bing and Apple in one place",
+    body:
+      "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three side by side; each has its own tab.",
+  },
   arion_business_insights: {
     body:
       "How people found the listing and what they did — calls, direction requests, website clicks. These are people trying to reach you, so it's closer to revenue than most website metrics.",
-  },
-  arion_business_posts: {
-    body:
-      "Short updates on your listing. Google favours profiles showing signs of life; businesses posting weekly gain roughly two local-pack positions over six months. Twice a month is the floor — a finished job or a seasonal note is enough.",
   },
   arion_business_services: {
     body:
       "The services listed on your profile. Fill these in properly — they're matched against what people search for, and a thin list means you simply don't appear for half of what you actually do.",
   },
-  arion_business_bing_overview: {
-    body:
-      "Your Bing Places listing, the same idea as Google's. Quick to claim and most competitors haven't bothered.",
-  },
-  arion_business_apple_overview: {
-    body:
-      "Apple Maps. Every iPhone reads from Apple's listing, not Google's — so if you've only claimed Google, you're invisible to half the phones in your market.",
-  },
 
-  // ── My Brand ────────────────────────────────────────────────────────────
-  my_brand_image_studio: {
+  // ── Creative Studio ─────────────────────────────────────────────────
+  my_brand_voice: {
+    title: "Brand kit — your brand, in one place",
     body:
-      "Generate and edit images for your site and social posts — backgrounds removed, sizes cropped per platform. Saves the \"I need a photo and don't have one\" stall.",
+      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. The Voice tab checks your copy against how you said you sound.",
   },
   my_brand_templates: {
+    title: "Design Hub — designs already in your brand",
     body:
-      "Reusable designs in your brand colours and fonts. Build a layout once and every future post starts at eighty percent done, which is the difference between posting regularly and posting once.",
-  },
-  my_brand_assets: {
-    body:
-      "Your logos, photos and files in one place, so you're not hunting through email for the right version of your logo. Anything here can be dropped straight into a design or post.",
+      "Reusable designs in your brand colors and fonts. Build a layout once and every future post starts at eighty percent done, which is the difference between posting regularly and posting once.",
   },
   my_brand_calendar: {
+    title: "Social Hub — the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. The calendar view is what turns \"we should post more\" into an actual plan.",
-  },
-  my_brand_social_content: {
-    body:
-      "Draft, schedule and publish posts. Write several in one sitting and schedule them out — batching is the only approach that survives a busy week.",
+      "What's scheduled and what's already gone out, across your connected channels. Below the calendar is every post with how it did, and the Google Business posts. The calendar is what turns \"we should post more\" into an actual plan.",
   },
 
   // ── IA Insights ─────────────────────────────────────────────────────────
@@ -310,17 +263,13 @@ export const ARION_PAGES: PageContentMap = {
       "The links at the top and bottom of your website. Add a page you just built, drag it into order, and choose where the menu shows. A page nobody can reach from a menu is a page nobody finds.",
   },
   arion_website_design: {
-    title: "Brand & layout — your colors, fonts, header and footer",
+    title: "Brand & Layout — your site's look, on every page",
     body:
-      "Set your website's colors and fonts once and every page follows. The header and footer here sit on every page, so your phone number and your Book button are always one glance away.",
+      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Header & footer is what sits on every page, with your Book now button and the chat bubble.",
   },
-  arion_website_settings: {
+  arion_website_shop: {
+    title: "Shop — coming soon",
     body:
-      "Your website's technical settings. Most businesses never need to change anything here; if a page asks for a setting, this is where it lives.",
-  },
-  arion_seo_reports: {
-    title: "SEO Reports — your search report, on a schedule",
-    body:
-      "This website's search report for the last 30 days from our own checks. Keep this report saves it; a weekly or monthly schedule sends it to whoever you choose, and past reports each have a PDF.",
+      "Selling products and taking donations from your website, paid through OLIVER Payments. It isn't ready yet: press Notify me and we'll tell you the day it is.",
   },
 };

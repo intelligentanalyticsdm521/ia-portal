@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Monitor, Server, ShieldCheck, BarChart2, TrendingUp,
-  Search as SearchIcon, MapPin, Star, ChevronDown, Settings,
+  Monitor, Server, BarChart2, TrendingUp,
+  MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, MessageSquare, LineChart, Zap, Palette, Lock,
   Wallet,
@@ -11,7 +11,6 @@ import type { ProductKey } from "./IconRail";
 import {
   featureContext,
   groupIsExpanded,
-  isEntitled,
   isHiddenFeature,
   myBrandLockedOnRail,
   planBadgeLabel,
@@ -25,6 +24,8 @@ import { productColor } from "../config/productTheme";
 import { useProductAccess } from "../hooks/useProductAccess";
 import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
+// A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
+import { pageEntitled } from "../arion/arionNavMap";
 
 export interface SubNavItem extends VisibilityRules {
   key: string;
@@ -264,6 +265,14 @@ const OLIVER_NAV: SubNavConfig = {
 const ARION_NAV: SubNavConfig = {
   productName: "ARION",
   tagline: "Digital Presence",
+  // THE ARION NAVIGATION (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22,
+  // "Navigation (ARION)", decided with Brandon 21-22 Oct 2026). Pages that
+  // exist today were moved, merged, renamed and given tabs; pages the scope
+  // names that are not built yet (Library, Popups & bars, Map grid, the mention
+  // finder, the logo editor, the content plan) have no row until they are.
+  // Every old address still works: arion/arionNavMap.ts MOVED_ARION_KEYS says
+  // where each one lives now, and its tabbed pages gate each tab on the old
+  // page's catalog key, so no plan sees more or less than it did.
   groups: [
     {
       label: "",
@@ -280,28 +289,21 @@ const ARION_NAV: SubNavConfig = {
       items: [
         { key: "arion_website_overview", label: "Overview", route: "/app/services/arion_website_overview" },
         // Pages is the client's own job ("change the words on my About page"),
-        // so it sits directly under Overview and above the technology-named
-        // entries. Site builder Phase 1A, 2026-09-05.
+        // so it sits directly under Overview. Site builder Phase 1A, 2026-09-05.
         { key: "arion_website_pages", label: "Pages", route: "/app/services/arion_website_pages" },
         { key: "arion_website_posts", label: "Posts", route: "/app/services/arion_website_posts" },
-        // Site builder pack 2, 2026-09-09. Menus is the job a client asks for
-        // straight after building a page ("now put it in my menu"), so it sits
-        // next to Pages; Brand & layout is everything that is the same on
-        // every page.
+        // Media came from Security & Performance (the image library and its sizes).
+        { key: "arion_website_performance_images", label: "Media", route: "/app/services/arion_website_performance_images" },
         { key: "arion_website_menus", label: "Menus", route: "/app/services/arion_website_menus" },
-        { key: "arion_website_design", label: "Brand & layout", route: "/app/services/arion_website_design" },
-        { key: "arion_website_content", label: "Content", route: "/app/services/arion_website_content" },
-        { key: "arion_website_content_seo_overview", label: "Content SEO", route: "/app/services/arion_website_content_seo_overview" },
+        // Brand & Layout holds the site identity strip and "what visitors see"
+        // from the old Website > Settings, which is gone.
+        { key: "arion_website_design", label: "Brand & Layout", route: "/app/services/arion_website_design" },
+        // Shop is coming soon: the page takes a "notify me" request.
+        { key: "arion_website_shop", label: "Shop", route: "/app/services/arion_website_shop" },
         // Matrix 1: Staging = Pro (requireArionTier /staging -> pro).
         { key: "arion_website_staging", label: "Staging", route: "/app/services/arion_website_staging" },
-        // Pre-walk pass 3b, 2026-09-09. ARION pack 2 put the website chat
-        // bubble and the "Book now" button on this page — the two switches that
-        // used to exist ONLY on a WordPress settings screen — and the pack's
-        // walk rows all begin "Website → Settings". There was no such entry:
-        // the pinned Settings gear that used to reach it was removed in the
-        // nav restructure (f11cc50), long before pack 2, so the page has had no
-        // door at all since. Reachable only by typing the URL is not reachable.
-        { key: "arion_website_settings", label: "Settings", route: "/app/services/arion_website_settings" },
+        // Content and Content SEO left this menu (they become Insights reports;
+        // the scores stay where the lists show them). Their addresses still open.
       ],
     },
     {
@@ -309,27 +311,16 @@ const ARION_NAV: SubNavConfig = {
       items: [
         { key: "arion_hosting_overview", label: "Overview", route: "/app/services/arion_hosting_overview" },
         { key: "arion_hosting_domain_dns", label: "Domain & DNS", route: "/app/services/arion_hosting_domain_dns" },
+        // Security came from Security & Performance; Vulnerabilities and Plugins
+        // are its WordPress-only tabs (arionNavMap.ARION_TABBED_PAGES).
+        { key: "arion_website_security_overview", label: "Security", route: "/app/services/arion_website_security_overview" },
         { key: "arion_hosting_backups", label: "Backups", route: "/app/services/arion_hosting_backups" },
       ],
     },
     {
-      label: "Security & Performance", icon: ShieldCheck, collapsible: true, sectionId: "security",
-      items: [
-        { key: "arion_website_security_overview", label: "Security: Overview", route: "/app/services/arion_website_security_overview" },
-        // Matrix 1: Vulnerabilities + Firewall = Standard (requireArionTier
-        // /sites/:id/vulnerabilities -> standard). Firewall has no row; its old
-        // key redirects to Security: Overview.
-        { key: "arion_website_security_vulnerabilities", label: "Security: Vulnerabilities", route: "/app/services/arion_website_security_vulnerabilities" },
-        { key: "arion_website_performance_cache", label: "Core Web Vitals", route: "/app/services/arion_website_performance_cache" },
-        { key: "arion_website_performance_images", label: "Media", route: "/app/services/arion_website_performance_images" },
-        { key: "arion_website_updates", label: "Plugins", route: "/app/services/arion_website_updates" },
-      ],
-    },
-    {
-      // v5.x — renamed from "Analytics & Intelligence" to "Search Engine Analytics"
-      // to clarify the section is external data (GA4 / GSC / GBP / Bing), not
-      // platform analytics. IA Insights is now its own top-level section below.
-      label: "Search Engine Analytics", icon: BarChart2, collapsible: true, sectionId: "analytics",
+      // "Search Engine Analytics" is now "Website Analytics" (Google Analytics).
+      // Site speed is the old Core Web Vitals page from Security & Performance.
+      label: "Website Analytics", icon: BarChart2, collapsible: true, sectionId: "analytics",
       items: [
         // Analytics Pages and Analytics Reports have no menu row; their
         // pages follow their own catalog rows when opened by URL.
@@ -338,55 +329,35 @@ const ARION_NAV: SubNavConfig = {
         { key: "arion_analytics_audience", label: "Audience", route: "/app/services/arion_analytics_audience" },
         { key: "arion_analytics_content", label: "Content", route: "/app/services/arion_analytics_content" },
         { key: "arion_analytics_conversions", label: "Conversions", route: "/app/services/arion_analytics_conversions" },
+        { key: "arion_website_performance_cache", label: "Site speed", route: "/app/services/arion_website_performance_cache" },
       ],
     },
     {
       // SEO is an ADD-ON, never a base-tier feature (Brandon 2026-08-06,
       // re-affirmed in the 2026-08-21 pricing rework): every SE Ranking-powered
       // surface is sold only through the SEO add-on ladder (Starter /
-      // Essentials / Growth / Authority); the catalog rows say so and
-      // platform-api reads the add-on from the business's ARION sites — the
-      // same column arion-api guards its SE Ranking client on. "Content
-      // SEO" under Website is Rank Math (the IA plugin), not SE Ranking, and
-      // stays in the base plan.
+      // Essentials / Growth / Authority). NO base-tier minimum, on purpose
+      // (2026-10-11): a Standard site that bought the add-on must get it.
       //
-      // NO base-tier minimum, on purpose (2026-10-11). Matrix 1 recommended
-      // "SEO = Pro", but sections 7 and 13 (Brandon's later calls) make SEO an
-      // add-on that stacks on ANY base tier, and arion-api requireSeoAddon
-      // says the same. A Standard site that bought the add-on must get it.
+      // 22 Oct 2026: the Search section folded in. Search Performance keeps its
+      // own Standard key; Indexing is a Site Audit tab and Bing Copilot an AI
+      // Search tab, each still gated on its own Standard key, so a Standard
+      // business without the add-on reaches them as before. Keywords and
+      // Competitors are pop-ups on Keywords & Rankings, AI Prompts a pop-up on
+      // AI Search; Market Monitor's competitor moves are a Keywords & Rankings
+      // tab and its backlinks are Links & Mentions. SEO Reports left the menu
+      // (Insights reports); its address still opens.
       label: "SEO", icon: TrendingUp, collapsible: true, sectionId: "seo",
       items: [
         { key: "arion_seo_overview", label: "Overview", route: "/app/services/arion_seo_overview" },
-        { key: "arion_seo_keywords", label: "Keywords", route: "/app/services/arion_seo_keywords" },
-        { key: "arion_seo_rankings", label: "Rankings", route: "/app/services/arion_seo_rankings" },
-        // arion_seo_opportunities is not a page of its own: ServiceRouter sends that address to
-        // IA Insights, where the opportunities are read, so it has no row here.
-        { key: "arion_seo_site_audit", label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
-        { key: "arion_seo_competitors", label: "Competitors", route: "/app/services/arion_seo_competitors" },
-        // AI Search Results / AI Prompts are Growth+ inside the add-on
-        // (Growth = Google AI Overviews + AI Mode; Authority adds ChatGPT +
-        // Gemini). The pages enforce the add-on TIER themselves.
-        { key: "arion_seo_ai_search", label: "AI Search Results", route: "/app/services/arion_seo_ai_search" },
-        { key: "arion_seo_ai_prompts", label: "AI Prompts", route: "/app/services/arion_seo_ai_prompts" },
-        // Market Monitor moved OUT of ARION Business into the SEO add-on,
-        // AUTHORITY tier only (PRICING_REWORK_DECISIONS_2026-08-21 §ARION 3b —
-        // it runs on SE Ranking page-change monitoring). Its catalog row
-        // locks the menu row + route below Authority; arion-api enforces the
-        // same rung server-side (SeoMarketMonitor authorityGated).
-        { key: "arion_seo_market_monitor", label: "Market Monitor", route: "/app/services/arion_seo_market_monitor" },
-        // SEO > Reports (SEO run 3, 16 Oct 2026): the report from our own checks, its schedule and
-        // the past reports. The page enforces the add-on itself; the row makes it reachable from the rail.
-        { key: "arion_seo_reports", label: "Reports", route: "/app/services/arion_seo_reports" },
-      ],
-    },
-    {
-      label: "Search", icon: SearchIcon, collapsible: true, sectionId: "search", landingRoute: "/app/services/arion_search_performance",
-      items: [
-        // Matrix 1: Search Console (Performance, Indexing, Sitemaps) and Bing
-        // = Standard (requireArionTier /search/*, /bing -> standard).
+        { key: "arion_seo_rankings", label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
+        // Matrix 1: Search Console = Standard (requireArionTier /search/* -> standard).
         { key: "arion_search_performance", label: "Search Performance", route: "/app/services/arion_search_performance" },
-        { key: "arion_search_indexing", label: "Indexing", route: "/app/services/arion_search_indexing" },
-        { key: "arion_search_bing_copilot", label: "Bing: Copilot AI", route: "/app/services/arion_search_bing_copilot" },
+        { key: "arion_seo_site_audit", label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
+        // Authority, as Market Monitor was (arion-api SeoMarketMonitor authorityGated).
+        { key: "arion_seo_links_mentions", label: "Links & Mentions", route: "/app/services/arion_seo_links_mentions" },
+        // AI Search Results are Growth+ inside the add-on; the Bing Copilot tab is Standard.
+        { key: "arion_seo_ai_search", label: "AI Search", route: "/app/services/arion_seo_ai_search" },
       ],
     },
     {
@@ -396,50 +367,34 @@ const ARION_NAV: SubNavConfig = {
       label: "Business Profile", icon: MapPin, collapsible: true, sectionId: "business",
       items: [
         // Matrix 1: Google Business Profile, Bing Places and Apple = Pro
-        // (requireArionTier /gbp, /business, /my-business, /sites/:id/apple
-        // -> pro). The 2026-07-22 "un-gated" note above was about the old
-        // coming-soon locks, not the plan.
+        // (requireArionTier /gbp, /business, /my-business, /sites/:id/apple -> pro).
+        // 22 Oct 2026: Bing Places + Apple Maps are Listings (All / Google /
+        // Bing / Apple); profile posts moved to Social Hub as the Google channel.
         { key: "arion_business_overview", label: "Overview", route: "/app/services/arion_business_overview" },
         { key: "arion_business_locations", label: "Locations", route: "/app/services/arion_business_locations" },
         { key: "arion_business_reviews", label: "Reviews", route: "/app/services/arion_business_reviews" },
+        { key: "arion_business_listings", label: "Listings", route: "/app/services/arion_business_listings" },
         { key: "arion_business_insights", label: "Performance", route: "/app/services/arion_business_insights" },
-        { key: "arion_business_posts", label: "Posts", route: "/app/services/arion_business_posts" },
         { key: "arion_business_services", label: "Services", route: "/app/services/arion_business_services" },
-        { key: "arion_business_bing_overview", label: "Bing Places", route: "/app/services/arion_business_bing_overview" },
-        { key: "arion_business_apple_overview", label: "Apple Maps", route: "/app/services/arion_business_apple_overview" },
       ],
     },
     {
-      // My Brand — ARION's brand-management section (re-cut 2026-07-21 per
-      // Brandon's IA correction). FEATURES only: things a tenant does with
-      // their brand. Voice profile + channel connections are SETTINGS
-      // (Brand Identity / integrations surfaces); social analytics is a
-      // REPORT (ARION IA Insights); the approval queue is the IA↔client
-      // project workflow (Consulting domain) and is not in this nav.
-      label: "My Brand", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      // No Overview page (Brandon 2026-07-21): the section lands directly on
-      // Image Studio. Call-out surfaces (today's posts, new activity) belong
-      // on the home / ARION dashboard calendars, not a My Brand page.
-      // RE-CUT 2026-07-22 (MY_BRAND_RECUT doc, locked): Design Studio (was
-      // Template Studio), Media Library (was Asset Library), Social Hub =
-      // Composer + Calendar MERGED (canonical surface is the calendar page,
-      // which hosts the composer modal; my_brand_compose route stays
-      // registered as a redirect shim for old links). Social Content joins
-      // this list when its page lands.
-      landingRoute: "/app/services/my_brand_image_studio",
+      // Creative Studio (was My Brand, 22 Oct 2026). FEATURES only, as the
+      // 2026-07-21 re-cut said. Brand kit is the business's one brand (Settings
+      // > Brand Identity, every business) with its voice and brand checks;
+      // Design Hub is the old Design Studio; Social Hub is the calendar with
+      // every post below it (Social Content merged in). Image Studio and Media
+      // Library left the menu: Image Studio is a tool the image picker opens,
+      // and both addresses still open.
+      label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
+      landingRoute: "/app/services/my_brand_voice",
       items: [
-        // Matrix 10 + 13: every My Brand surface starts at Standard (Image
-        // Studio, Template Studio, list calendar, 30-day analytics); Pro and
-        // Business add depth INSIDE the pages (calendar grid, Voice Monitor,
-        // bulk import, approvals), which LUMEN tierCheck gates per action.
-        // Judged against platform-api's derived My Brand tier, not ARION's.
-        { key: "my_brand_image_studio", label: "Image Studio", route: "/app/services/my_brand_image_studio" },
-        { key: "my_brand_templates", label: "Design Studio", route: "/app/services/my_brand_templates" },
-        { key: "my_brand_assets", label: "Media Library", route: "/app/services/my_brand_assets" },
+        // Matrix 10 + 13: every Creative Studio surface starts at Standard;
+        // Pro and Business add depth INSIDE the pages, which LUMEN tierCheck
+        // gates per action. Judged against platform-api's derived My Brand tier.
+        { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
+        { key: "my_brand_templates", label: "Design Hub", route: "/app/services/my_brand_templates" },
         { key: "my_brand_calendar", label: "Social Hub", route: "/app/services/my_brand_calendar" },
-        // Re-cut item 5 (2026-07-22): Meta-Business-Suite-style content view —
-        // per-post metrics + filters; "full report" page hangs off it (not nav).
-        { key: "my_brand_social_content", label: "Social Content", route: "/app/services/my_brand_social_content" },
       ],
     },
     // REMOVED 2026-07-21 (Brandon, My Brand verification pass):
@@ -1262,13 +1217,19 @@ function getDefaultSection(path: string): string | null {
   if (path.includes("/stella_db_")) return "stella_db";
   if (path.includes("/stella_report_")) return "stella_report";
 
-  // ARION sections
-  if (path.includes("arion_website_security") || path.includes("arion_website_performance") || path.includes("arion_website_updates")) return "security";
+  // ARION sections (the 22 Oct 2026 navigation: Security is under Hosting,
+  // Site speed under Website Analytics, Media under Website, the Search
+  // section is part of SEO). Old addresses redirect, so these only catch
+  // deep links that are not menu rows.
+  if (path.includes("arion_website_security") || path.includes("arion_website_updates")) return "hosting";
+  if (path.includes("arion_website_performance_cache")) return "analytics";
   if (path.includes("arion_website_")) return "website";
   if (path.includes("arion_hosting_")) return "hosting";
   if (path.includes("arion_analytics_")) return "analytics";
+  // The SEO report opens from IA Insights > Reports since 22 Oct 2026.
+  if (path.includes("arion_seo_reports")) return "ia_insights";
   if (path.includes("arion_seo_")) return "seo";
-  if (path.includes("arion_search_")) return "search";
+  if (path.includes("arion_search_")) return "seo";
   if (path.includes("arion_business_")) return "business";
   // SPARK sections — F-84 refactored auto-expand. Admin items now live in
   // the Settings hub (not in main nav); their auto-expand entries are
@@ -1394,7 +1355,7 @@ export function SubNav({ config }: SubNavProps) {
       items: g.items
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .map((it) =>
-          FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !isEntitled(it.key, visCtx))
+          FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
             ? { ...it, locked: true as const }
             : it
         ),

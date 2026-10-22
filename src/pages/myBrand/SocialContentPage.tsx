@@ -90,7 +90,8 @@ function fmtNum(n: number | null | undefined): string {
   return Number(n).toLocaleString();
 }
 
-export function SocialContentPage() {
+/** embedded: the "Every post" list under the Social Hub calendar (22 Oct 2026). */
+export function SocialContentPage({ embedded = false }: { embedded?: boolean } = {}) {
   const sparkApi = useSparkApi();
   const navigate = useNavigate();
 
@@ -154,7 +155,8 @@ export function SocialContentPage() {
 
   return (
     <SparkPageShell
-      title="Social Content"
+      embedded={embedded}
+      title={embedded ? "Every post" : "Social Content"}
       subtitle="Everything you've published and scheduled, with how each post performed."
       help="Cards show each post with its platforms, date, and per-post metrics once they arrive. Use the full report for totals and daily trends."
       loading={loading}

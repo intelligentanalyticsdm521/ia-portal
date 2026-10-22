@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 // ARION → IA Insights → Reports (2026-08-14).
 //
 // Brandon: "all the reports should also live in the ARION>IA Insights>Reports."
@@ -78,6 +79,13 @@ export function ArionIAInsightsReportsPage() {
   const payload = useArionInsightsPayload();
 
   return (
+    <>
+    {/* ARION navigation (22 Oct 2026): SEO > Reports left the SEO menu; the
+        SEO report and its schedule open from here (its address still works). */}
+    <div data-tour="seo-report-link" style={{ fontSize: 12, color: "#5A7A8A", margin: "0 0 8px" }}>
+      Your SEO report, its schedule and past reports:{" "}
+      <Link to="/app/services/arion_seo_reports">Open the SEO report →</Link>
+    </div>
     <InsightsReportsCatalog
       product="arion"
       detail={payload?.detail}
@@ -87,6 +95,7 @@ export function ArionIAInsightsReportsPage() {
       answers={ANSWERS}
       intro="Every report we produce for this site, grouped by the part of your presence it covers. Each one is the full analysis — the same report you reach from the page itself or by drilling into a score."
     />
+    </>
   );
 }
 

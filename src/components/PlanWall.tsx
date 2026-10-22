@@ -20,6 +20,7 @@ import { gateExemptServiceKey } from '../lib/productAccess';
 import FeatureLocked from './FeatureLocked';
 import { productColor, productOfServiceKey } from '../config/productTheme';
 import { SERVICE_CATALOG } from '../config/serviceCatalog';
+import { tabbedPageLocks } from '../arion/arionNavMap';
 
 export function PlanWall({ serviceKey, children }: { serviceKey: string | null | undefined; children: ReactNode }) {
   const product = productOfServiceKey(serviceKey);
@@ -30,7 +31,10 @@ export function PlanWall({ serviceKey, children }: { serviceKey: string | null |
     [serviceKey],
   );
   const ctx = featureContext(payload);
-  const locked = !!serviceKey && planWallLocks(serviceKey, ctx, gateExemptServiceKey(serviceKey));
+  // A page holding several old pages (ARION navigation, 22 Oct 2026) locks only
+  // when every tab is locked; each tab then walls itself (ArionPageTabs).
+  const tabbed = tabbedPageLocks(serviceKey, ctx);
+  const locked = !!serviceKey && (tabbed !== null ? tabbed : planWallLocks(serviceKey, ctx, gateExemptServiceKey(serviceKey)));
 
   if (!locked || !service) return <>{children}</>;
   return (

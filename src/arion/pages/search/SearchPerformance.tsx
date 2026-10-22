@@ -6,6 +6,7 @@ import { MetricCard, Card, PlatformTabs, WarnNotice, EmptyPanel, Loading, Consul
 import { BarChartViz, MultiLineChart } from '../../components/Charts';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { mergeSearchPerformance } from '../../utils/searchPerformanceMerge';
 
 // Format a raw country code to a readable label. GSC uses ISO 3166-1 alpha-3.
 function countryLabel(code: string): string {
@@ -27,18 +28,30 @@ export function SearchPerformance() {
 
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const tier = selectedSite?.arionTier || 'standard';
-  const [provider, setProvider] = useState<string>('google');
+  // 22 Oct 2026 (ARION navigation): All / Google / Bing. Both sources are read
+  // once per period; All shows only when Bing answers with data of its own.
+  const [chosen, setChosen] = useState<string | null>(null);
   const [period, setPeriod] = useState<number>(30);
 
-  const { data, loading } = useArionData(
-    () => activeSiteId ? arionApi.getSearchPerformance(provider, activeSiteId, { period, groupBy: 'all' }) : Promise.resolve(null),
-    [activeSiteId, provider, period]
+  const { data: googleData, loading: googleLoading } = useArionData(
+    () => activeSiteId ? arionApi.getSearchPerformance('google', activeSiteId, { period, groupBy: 'all' }) : Promise.resolve(null),
+    [activeSiteId, period]
+  );
+  const { data: bingData, loading: bingLoading } = useArionData(
+    () => activeSiteId ? arionApi.getSearchPerformance('bing', activeSiteId, { period, groupBy: 'all' }).catch((e: any) => ({ error: e?.message || 'not connected' })) : Promise.resolve(null),
+    [activeSiteId, period]
   );
 
-  if (loading) return <Loading />;
+  if (googleLoading || bingLoading) return <Loading />;
   if (!selectedSite) return <EmptyPanel message="No ARION site selected." />;
 
-  const d = data as Record<string, any> | null;
+  const g = googleData as Record<string, any> | null;
+  const b = bingData as Record<string, any> | null;
+  const hasData = (x: Record<string, any> | null) => !!x && !x.error && !!x.summary;
+  const bothSources = hasData(g) && hasData(b);
+  const provider = chosen && (chosen !== 'all' || bothSources) ? chosen : (bothSources ? 'all' : 'google');
+  const setProvider = (k: string) => setChosen(k);
+  const d = provider === 'all' ? mergeSearchPerformance(g, b) : provider === 'bing' ? b : g;
   const bingNotConnected = provider === 'bing' && d?.error && /not connected|not configured/i.test(String(d.error));
   const summary = d?.summary ?? {};
   const breakdowns = d?.breakdowns ?? {};
@@ -83,7 +96,7 @@ export function SearchPerformance() {
         { id: 'search_appearance', label: 'Rich results' },
       ]} />
       <PlatformTabs
-        tabs={[{ key: 'google', label: 'Google' }, { key: 'bing', label: 'Bing' }]}
+        tabs={[...(bothSources ? [{ key: 'all', label: 'All' }] : []), { key: 'google', label: 'Google' }, { key: 'bing', label: 'Bing' }]}
         active={provider}
         onChange={setProvider}
       />

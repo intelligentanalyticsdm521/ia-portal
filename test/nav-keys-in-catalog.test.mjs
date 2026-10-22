@@ -259,7 +259,11 @@ describe("4. the menu, the page and the label read the one answer", () => {
   test("SubNav: rows are cut by the catalog, locked by allowed:false, labelled by needs", () => {
     assert.match(nav, /const visCtx = featureContext\(productAccess\.payload\);/);
     assert.match(nav, /\.filter\(\(it\) => !it\.merged && !isHiddenFeature\(it\.key, visCtx\)\)/);
-    assert.match(nav, /\(it\.key\.startsWith\("my_brand_"\) \? myBrandLocked : productLocked\) \|\| !isEntitled\(it\.key, visCtx\)/);
+    // 22 Oct 2026 (ARION navigation): a page that holds several old pages is
+    // entitled when any tab's old key is; every other key is its own answer.
+    assert.match(nav, /\(it\.key\.startsWith\("my_brand_"\) \? myBrandLocked : productLocked\) \|\| !pageEntitled\(it\.key, visCtx\)/);
+    const map = read("src/arion/arionNavMap.ts");
+    assert.match(map, /if \(!tabs\) return isEntitled\(key, ctx\);/);
     assert.match(nav, /title=\{`Requires \$\{requirementLabel\(item\.key, visCtx\)\}`\}/);
     assert.match(nav, /myBrandLockedOnRail\(lockKnown\("arion"\), lockKnown\("spark"\)\)/);
   });

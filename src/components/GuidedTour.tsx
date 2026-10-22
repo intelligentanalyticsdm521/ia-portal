@@ -685,7 +685,10 @@ export const SPARK_QUICK_TOUR: TourDef = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ARION tour — walks every section. ~24 steps.
+// ARION tour — walks every section of the ARION navigation of 22 Oct 2026
+// (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22). Each step points
+// at a menu row that exists; the old rows (Security & Performance, Search,
+// Market Monitor, Bing Places, My Brand) are gone and their addresses redirect.
 // ─────────────────────────────────────────────────────────────────────────────
 export const ARION_QUICK_TOUR: TourDef = {
   id: "arion_full_v1",
@@ -694,215 +697,165 @@ export const ARION_QUICK_TOUR: TourDef = {
   steps: [
     {
       title: "Welcome to ARION",
-      body: "Your website's home base — content, hosting, security, SEO, business profile, IA Insights. We'll walk every section. ~2 minutes.",
+      body: "Your website's home base: the website itself, hosting, analytics, SEO, your business listings and Creative Studio. We'll walk every section. About 2 minutes.",
       placement: "center",
       route: "/app/services/arion_dashboard",
-    },
-    {
-      title: "Get Started",
-      body: "Guided onboarding — site, GA4, Search Console, Business Profile, Bing, SEO add-on. Re-runnable anytime.",
-      targetSelector: "a[href='/app/services/arion_onboarding']",
-      placement: "right",
     },
     // ── Website ─────────────────────────────────────────────────────────────
     {
       title: "Website — Overview",
-      body: "Health summary: uptime, WordPress version, plugin status, quick actions.",
+      body: "Is the site up, is the certificate valid, is the plugin talking to us, and what changed lately.",
       targetSelector: "a[href='/app/services/arion_website_overview']",
       placement: "right",
     },
     {
-      title: "Website — Content",
-      body: "Every page + post inventory with last-modified dates and publish status.",
-      targetSelector: "a[href='/app/services/arion_website_content']",
+      title: "Website — Pages and Posts",
+      body: "Every page and every blog post. Open one to change it on the page itself, then Publish.",
+      targetSelector: "a[href='/app/services/arion_website_pages']",
       placement: "right",
     },
     {
-      title: "Website — Content SEO",
-      body: "Per-page Rank Math scores, focus keywords, schema, and top optimization opportunities.",
-      targetSelector: "a[href='/app/services/arion_website_content_seo_overview']",
+      title: "Website — Media",
+      body: "The pictures on your website and how much lighter they can be made.",
+      targetSelector: "a[href='/app/services/arion_website_performance_images']",
+      placement: "right",
+    },
+    {
+      title: "Website — Brand & Layout",
+      body: "Your site's name and tagline on top, then tabs for Colors, Text, and Header & footer (with the Book now button and the chat bubble).",
+      targetSelector: "a[href='/app/services/arion_website_design']",
+      placement: "right",
+    },
+    {
+      title: "Website — Shop",
+      body: "Selling from your website is coming soon. Press Notify me and we'll tell you the day it's ready.",
+      targetSelector: "a[href='/app/services/arion_website_shop']",
       placement: "right",
     },
     {
       title: "Website — Staging",
-      body: "Staging environment with sync actions and deploy history. Test before pushing live.",
+      body: "A private copy of your site. Try changes there, then push them live.",
       targetSelector: "a[href='/app/services/arion_website_staging']",
       placement: "right",
     },
     // ── Hosting ─────────────────────────────────────────────────────────────
     {
       title: "Hosting — Overview",
-      body: "Server health, plan summary, uptime, resource usage.",
+      body: "Whether the site is up, its certificate, and how hard the server is working.",
       targetSelector: "a[href='/app/services/arion_hosting_overview']",
       placement: "right",
     },
     {
       title: "Hosting — Domain & DNS",
-      body: "Domain registration, DNS records, SSL certificate status, propagation checks.",
+      body: "Your domain name, its records and the security certificate.",
       targetSelector: "a[href='/app/services/arion_hosting_domain_dns']",
       placement: "right",
     },
     {
-      title: "Hosting — Backups",
-      body: "Backup schedule + retention. Restore points and download links right here.",
-      targetSelector: "a[href='/app/services/arion_hosting_backups']",
-      placement: "right",
-    },
-    // ── Security & Performance ─────────────────────────────────────────────
-    {
-      title: "Security — Overview",
-      body: "Shield Security scan results, threat level, and security posture at a glance.",
+      title: "Hosting — Security",
+      body: "Scans and sign-in protection. On a WordPress site, Vulnerabilities and Plugins are tabs here.",
       targetSelector: "a[href='/app/services/arion_website_security_overview']",
       placement: "right",
     },
     {
-      title: "Security — Vulnerabilities",
-      body: "Known plugin + theme vulnerabilities, severity, and patch status. Action items front and center.",
-      targetSelector: "a[href='/app/services/arion_website_security_vulnerabilities']",
+      title: "Hosting — Backups",
+      body: "Your site is backed up automatically, and you can roll back to an earlier day yourself.",
+      targetSelector: "a[href='/app/services/arion_hosting_backups']",
       placement: "right",
     },
+    // ── Website Analytics ──────────────────────────────────────────────────
     {
-      title: "Performance — Core Web Vitals",
-      body: "LCP, FID, CLS — the metrics Google ranks on. Cache configuration and purge controls.",
-      targetSelector: "a[href='/app/services/arion_website_performance_cache']",
-      placement: "right",
-    },
-    {
-      title: "Performance — Plugins",
-      body: "Pending WordPress core, plugin, and theme updates with compatibility notes before you click update.",
-      targetSelector: "a[href='/app/services/arion_website_updates']",
-      placement: "right",
-    },
-    // ── Search Engine Analytics ────────────────────────────────────────────
-    {
-      title: "Search Analytics — Overview",
-      body: "GA4 + Google Search Console rolled up. Traffic, audience, conversions, content — all one click away.",
+      title: "Website Analytics — Overview",
+      body: "Google Analytics: how many people visit, where they come from, and the top pages.",
       targetSelector: "a[href='/app/services/arion_analytics_overview']",
       placement: "right",
     },
     {
-      title: "Search Analytics — Traffic",
-      body: "Channels, sources, mediums. Where your visitors actually come from.",
-      targetSelector: "a[href='/app/services/arion_analytics_traffic']",
-      placement: "right",
-    },
-    {
-      title: "Search Analytics — Audience",
-      body: "Demographics, location, device, retention. Who's visiting your site.",
-      targetSelector: "a[href='/app/services/arion_analytics_audience']",
-      placement: "right",
-    },
-    {
-      title: "Search Analytics — Conversions",
-      body: "Goal completions, event tracking, attribution. The bottom line of analytics.",
-      targetSelector: "a[href='/app/services/arion_analytics_conversions']",
-      placement: "right",
-    },
-    // ── IA Insights ─────────────────────────────────────────────────────────
-    {
-      title: "IA Insights — Health",
-      body: "Same Health → Trends → Intelligence → Cross-Platform pattern as the other products.",
-      targetSelector: "a[href='/app/services/arion_ia_insights_health']",
+      title: "Website Analytics — Site speed",
+      body: "How fast your pages feel to a real visitor (Google's Core Web Vitals), with the cache controls.",
+      targetSelector: "a[href='/app/services/arion_website_performance_cache']",
       placement: "right",
     },
     // ── SEO ────────────────────────────────────────────────────────────────
     {
       title: "SEO — Overview",
-      body: "Your tier's SEO surface: Rankings, Site Audit, Competitors, AI Search, Market Monitor.",
+      body: "Your search health in one place, and what to look at next.",
       targetSelector: "a[href='/app/services/arion_seo_overview']",
       placement: "right",
     },
     {
-      title: "SEO — Rankings",
-      body: "Tracked keyword positions over time, per device and per region.",
+      title: "SEO — Keywords & Rankings",
+      body: "Where you rank for each keyword. Research keywords, Add keyword and Competitors open as pop-ups; Competitor moves is a tab.",
       targetSelector: "a[href='/app/services/arion_seo_rankings']",
       placement: "right",
     },
     {
-      title: "SEO — Site Audit",
-      body: "Tech-SEO crawl: broken links, redirects, meta issues, schema problems. Re-runs on your tier's cadence.",
-      targetSelector: "a[href='/app/services/arion_seo_site_audit']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Competitors",
-      body: "Watch direct competitors' rankings, content, and backlinks side-by-side with yours.",
-      targetSelector: "a[href='/app/services/arion_seo_competitors']",
-      placement: "right",
-    },
-    {
-      title: "SEO — AI Search Results",
-      body: "How you show up in Google AI Overviews + AI Mode (SEO Growth) and ChatGPT + Gemini (SEO Authority).",
-      targetSelector: "a[href='/app/services/arion_seo_ai_search']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Market Monitor",
-      body: "Tracks competitor + your-own page changes daily so you catch movement before it moves rankings.",
-      targetSelector: "a[href='/app/services/arion_seo_market_monitor']",
-      placement: "right",
-    },
-    // ── Search ─────────────────────────────────────────────────────────────
-    {
-      title: "Search — Performance",
-      body: "Google Search Console data: clicks, impressions, queries, pages.",
+      title: "SEO — Search Performance",
+      body: "The searches that showed your site on Google and Bing, together or one at a time.",
       targetSelector: "a[href='/app/services/arion_search_performance']",
       placement: "right",
     },
     {
-      title: "Search — Indexing",
-      body: "Sitemap submission, indexed page count, coverage issues, and IndexNow ping status.",
-      targetSelector: "a[href='/app/services/arion_search_indexing']",
+      title: "SEO — Site Audit",
+      body: "A check of your whole site for search problems. Indexing (is Google keeping your pages?) is a tab here.",
+      targetSelector: "a[href='/app/services/arion_seo_site_audit']",
       placement: "right",
     },
     {
-      title: "Search — Bing & Copilot",
-      body: "Bing visibility + Copilot AI presence. Often a faster path to traffic than Google.",
-      targetSelector: "a[href='/app/services/arion_search_bing_copilot']",
+      title: "SEO — Links & Mentions",
+      body: "The websites that link to yours: new links, lost links and the domains behind them.",
+      targetSelector: "a[href='/app/services/arion_seo_links_mentions']",
+      placement: "right",
+    },
+    {
+      title: "SEO — AI Search",
+      body: "Whether AI assistants mention your business, Bing Copilot included. The prompts we ask are in a pop-up.",
+      targetSelector: "a[href='/app/services/arion_seo_ai_search']",
       placement: "right",
     },
     // ── Business Profile ────────────────────────────────────────────────────
     {
       title: "Business Profile — Overview",
-      body: "Google Business Profile insights — views, calls, direction requests.",
+      body: "Your Google Business Profile: views, calls and direction requests.",
       targetSelector: "a[href='/app/services/arion_business_overview']",
       placement: "right",
     },
     {
       title: "Business Profile — Reviews",
-      body: "Every review with AI-assisted response drafts. Respond without leaving ARION.",
+      body: "Every review, with reply drafts waiting for you.",
       targetSelector: "a[href='/app/services/arion_business_reviews']",
       placement: "right",
     },
     {
-      title: "Business Profile — Posts",
-      body: "Schedule GBP posts — events, updates, offers.",
-      targetSelector: "a[href='/app/services/arion_business_posts']",
+      title: "Business Profile — Listings",
+      body: "Google, Bing Places and Apple Maps in one place: All, Google, Bing and Apple.",
+      targetSelector: "a[href='/app/services/arion_business_listings']",
+      placement: "right",
+    },
+    // ── Creative Studio ─────────────────────────────────────────────────────
+    {
+      title: "Creative Studio — Brand kit",
+      body: "Your logo, colors, text styles and voice. Every builder and every page reads them from here.",
+      targetSelector: "a[href='/app/services/my_brand_voice']",
       placement: "right",
     },
     {
-      title: "Business Profile — Bing Places + Apple Maps",
-      body: "Other map services that drive local traffic. ARION manages them alongside Google.",
-      targetSelector: "a[href='/app/services/arion_business_bing_overview']",
-      placement: "right",
-    },
-    // ── Brand / Plugin / Plan ──────────────────────────────────────────────
-    {
-      title: "My Brand",
-      body: "Brand colors and logos that flow through invoices, portals, and emails.",
-      targetSelector: "a[href='/app/services/arion_brand']",
+      title: "Creative Studio — Design Hub",
+      body: "Design social posts, flyers and banners from templates already in your brand.",
+      targetSelector: "a[href='/app/services/my_brand_templates']",
       placement: "right",
     },
     {
-      title: "Plugin Provisioning",
-      body: "One-click installer for the IA plugin. Pushes site data back to ARION for security, performance, and content insights.",
-      targetSelector: "a[href='/app/services/arion_plugin_provisioning']",
+      title: "Creative Studio — Social Hub",
+      body: "The calendar of what's scheduled, and below it every post across your channels, Google Business posts included.",
+      targetSelector: "a[href='/app/services/my_brand_calendar']",
       placement: "right",
     },
+    // ── IA Insights ─────────────────────────────────────────────────────────
     {
-      title: "Plan & Pricing",
-      body: "Your current ARION + SEO tier, usage, and upgrade path. Add the SEO package or bump tier any time.",
-      targetSelector: "a[href='/app/services/arion_usage']",
+      title: "IA Insights — Health",
+      body: "The same Health, Trends, Intelligence and Reports pattern as the other products. Your SEO report opens from Reports.",
+      targetSelector: "a[href='/app/services/arion_ia_insights_health']",
       placement: "right",
     },
   ],

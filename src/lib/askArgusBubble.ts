@@ -50,7 +50,7 @@ export const AI_BUILDERS: ReadonlyArray<{ words: RegExp; entry: string; what: st
   { words: /\b(proposal|quote|estimate|bid)s?\b/i, entry: "oliver_proposals", what: "The proposal builder writes it with you" },
   { words: /\b(blog|article)s?\b/i, entry: "arion_website_posts", what: "The blog post editor writes it with you" },
   { words: /\b(web ?page|landing page|website|page)s?\b/i, entry: "arion_website_pages", what: "The website builder writes it with you" },
-  { words: /\b(social|facebook|instagram|linkedin|post|caption)s?\b/i, entry: "my_brand_social_content", what: "Social posts are written in My Brand" },
+  { words: /\b(social|facebook|instagram|linkedin|post|caption)s?\b/i, entry: "my_brand_calendar", what: "Social posts are written in Social Hub" },
   { words: /\b(email|e-mail|campaign|newsletter|subject line)s?\b/i, entry: "spark_ai_writer", what: "The email writer writes it with you" },
 ]);
 

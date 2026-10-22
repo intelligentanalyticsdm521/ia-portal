@@ -240,7 +240,7 @@ export const ARION_ADD_FIRST_KEYWORD: InteractiveFlow = {
   estimatedMinutes: 2,
   steps: [
     {
-      route: "/app/services/arion_seo_keywords",
+      route: "/app/services/arion_seo_rankings?open=add",
       targetSelector: 'textarea[data-tour="keyword-paste"]',
       advance: "input",
       title: "Type a keyword you want to rank for",

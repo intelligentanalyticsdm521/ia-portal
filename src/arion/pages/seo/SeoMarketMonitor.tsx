@@ -27,7 +27,18 @@ import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
 
 type SubSection = 'backlinks' | 'page_changes' | 'competitor_moves';
 
-export function SeoMarketMonitor() {
+/**
+ * ARION navigation (22 Oct 2026): Market Monitor is no longer a page of its
+ * own. view="competitors" is the Competitor moves tab on SEO > Keywords &
+ * Rankings (competitor ranking swings and page changes); view="links" is
+ * SEO > Links & Mentions (new and lost backlinks, referring domains). Same
+ * feed, same Authority gate, the Watchlist on both.
+ */
+export type MarketMonitorView = 'competitors' | 'links';
+
+export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonitorView } = {}) {
+  const links = view === 'links';
+  const featureName = links ? 'Links & Mentions' : 'Competitor moves';
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const [openModal, setOpenModal] = React.useState<SubSection | null>(null);
   const [showWatchlistModal, setShowWatchlistModal] = React.useState(false);
@@ -46,7 +57,9 @@ export function SeoMarketMonitor() {
     return (
       <AddonUpsell
         title="SEO Tools — Add-on not active"
-        description="Market Monitor is included with the SEO Authority tier — watch backlinks, competitor page changes, and ranking swings."
+        description={links
+          ? 'Links & Mentions is included with the SEO Authority tier: the websites that link to yours, new and lost.'
+          : 'Competitor moves are included with the SEO Authority tier: competitor page changes and big ranking swings.'}
         price="$199.99"
         planName="Authority"
       />
@@ -60,34 +73,37 @@ export function SeoMarketMonitor() {
   if (authorityGated) {
     return (
       <div>
-        <InfoCard title="Market Monitor">
+        <InfoCard title={featureName}>
           <p style={{ margin: 0, fontSize: 12 }}>
-            Track market-level movements that affect your SEO position — new backlinks, competitor page changes, and ranking swings across the sites you track.
+            {links
+              ? 'The websites that link to yours: new links, lost links, and the domains behind them.'
+              : 'Movement in your market that affects where you rank: competitor page changes and big ranking swings across the sites you track.'}
           </p>
         </InfoCard>
 
         <div style={{ marginTop: 16, padding: 48, background: '#F8FAFC', borderRadius: 12, textAlign: 'center' }}>
           <div style={{ fontSize: 24, marginBottom: 12 }}>🔒</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#0B1C24', marginBottom: 8 }}>
-            Market Monitor is an Authority feature
+            {featureName} is an Authority feature
           </div>
           <p style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 520, margin: '0 auto 20px', lineHeight: 1.6 }}>
-            Know the moment your market shifts. Market Monitor tells you when a competitor publishes a new page,
-            lands a notable backlink, or a key SERP swings — before your traffic does.
+            {links
+              ? 'Know when a website starts or stops linking to yours, and which domains send you the most links.'
+              : 'Know the moment your market shifts: when a competitor publishes a new page or a key search result swings, before your traffic does.'}
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, maxWidth: 640, margin: '0 auto 24px' }}>
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: links ? '1fr' : 'repeat(2, 1fr)', gap: 10, maxWidth: links ? 240 : 440, margin: '0 auto 24px' }}>
+            {links && <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>Backlink Watch</div>
               <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 4 }}>New / lost links + referring domains</div>
-            </div>
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
+            </div>}
+            {!links && <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>Page Changes</div>
               <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 4 }}>Detects content edits on watched pages</div>
-            </div>
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
+            </div>}
+            {!links && <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 10px', opacity: 0.85 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>Competitor Moves</div>
               <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 4 }}>Large ranking swings by your competitors</div>
-            </div>
+            </div>}
           </div>
           <button style={{ padding: '10px 24px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Upgrade to Authority
@@ -106,33 +122,38 @@ export function SeoMarketMonitor() {
 
   return (
     <div>
-      <InfoCard title="Market Monitor — Authority">
+      <InfoCard title={`${featureName} — Authority`}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ margin: 0, fontSize: 12, flex: 1, minWidth: 280 }}>
-            Market signals across your SEO project: backlink checks, competitor page change detection, and large ranking movement alerts.
-            Backend jobs run automatically on the Authority tier.
+            {links
+              ? 'The websites that link to yours, checked every week: new links, lost links and the domains behind them.'
+              : 'Competitor page changes, checked every day, and ranking swings of five places or more across the keywords you track.'}
           </p>
-          <button
+          {/* The watchlist is the pages watched for changes: competitor moves only. */}
+          {!links && <button
             onClick={() => setShowWatchlistModal(true)}
             style={{ padding: '8px 16px', fontSize: 12, fontWeight: 600, background: '#0B1C24', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}
           >
             Manage Watchlist →
-          </button>
+          </button>}
         </div>
       </InfoCard>
 
       {/* Row 1: headline stat cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 16 }}>
-        <SeoStatCard termKey="backlinks_new" label="New Backlinks" value={String(newBacklinks.length)} sub="past 30 days" accent="#1D9E75" />
-        <SeoStatCard termKey="backlinks_lost" label="Lost Backlinks" value={String(lostBacklinks.length)} sub="past 30 days" accent="#C55" />
-        <SeoStatCard termKey="page_changes" label="Page Changes" value={String(pageChanges.length)} sub="on watched pages" accent="#4285F4" />
-        <SeoStatCard termKey="competitor_moves" label="Competitor Moves" value={String(moves.length)} sub="≥5 position swings" accent="#EF6C33" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 16 }}>
+        {links ? (<>
+          <SeoStatCard termKey="backlinks_new" label="New Backlinks" value={String(newBacklinks.length)} sub="past 30 days" accent="#1D9E75" />
+          <SeoStatCard termKey="backlinks_lost" label="Lost Backlinks" value={String(lostBacklinks.length)} sub="past 30 days" accent="#C55" />
+        </>) : (<>
+          <SeoStatCard termKey="page_changes" label="Page Changes" value={String(pageChanges.length)} sub="on watched pages" accent="#4285F4" />
+          <SeoStatCard termKey="competitor_moves" label="Competitor Moves" value={String(moves.length)} sub="≥5 position swings" accent="#EF6C33" />
+        </>)}
       </div>
 
       {/* Three subsection summary cards */}
       <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', marginTop: 22, marginBottom: 10 }}>Detail feeds</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-        <SubsectionCard
+      <div style={{ display: 'grid', gridTemplateColumns: links ? '1fr' : 'repeat(2, 1fr)', gap: 12 }}>
+        {links && <SubsectionCard
           title="Backlink Watch"
           description="Referring domains gained or lost, with authority score and first-seen / last-seen dates"
           primaryStat={String(activeBacklinks || newBacklinks.length)}
@@ -141,8 +162,8 @@ export function SeoMarketMonitor() {
           onViewDetails={() => setOpenModal('backlinks')}
           termKey="backlinks_new"
           jobStatus={jobStatus.backlinks}
-        />
-        <SubsectionCard
+        />}
+        {!links && <SubsectionCard
           title="Page Changes"
           description="Content change detection on competitor pages and your tracked priority pages"
           primaryStat={String(pageChanges.length)}
@@ -151,8 +172,8 @@ export function SeoMarketMonitor() {
           onViewDetails={() => setOpenModal('page_changes')}
           termKey="page_changes"
           jobStatus={jobStatus.page_changes}
-        />
-        <SubsectionCard
+        />}
+        {!links && <SubsectionCard
           title="Competitor Moves"
           description="Ranking swings greater than 5 positions across your tracked competitors and keywords"
           primaryStat={String(moves.length)}
@@ -161,14 +182,18 @@ export function SeoMarketMonitor() {
           onViewDetails={() => setOpenModal('competitor_moves')}
           termKey="competitor_moves"
           jobStatus={jobStatus.moves}
-        />
+        />}
       </div>
 
       {/* Market Pulse visuals row */}
-      <div style={{ marginTop: 22, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <WidgetContainer title="Backlinks Trend" subtitle="New vs lost referring domains by day">
-          <BacklinksTrendChart newBacklinks={newBacklinks} lostBacklinks={lostBacklinks} />
-        </WidgetContainer>
+      {links ? (
+        <div style={{ marginTop: 22 }}>
+          <WidgetContainer title="Backlinks Trend" subtitle="New vs lost referring domains by day">
+            <BacklinksTrendChart newBacklinks={newBacklinks} lostBacklinks={lostBacklinks} />
+          </WidgetContainer>
+        </div>
+      ) : (<>
+      <div style={{ marginTop: 22 }}>
         <WidgetContainer title="Competitor Moves Distribution" subtitle="Direction of large ranking swings">
           <MovesDistributionChart moves={moves} />
         </WidgetContainer>
@@ -192,15 +217,16 @@ export function SeoMarketMonitor() {
           </WidgetContainer>
         </div>
       )}
+      </>)}
 
       <GlossaryPanel
-        termKeys={['backlinks_new', 'backlinks_lost', 'page_changes', 'competitor_moves']}
-        title="What do these market signals mean?"
+        termKeys={links ? ['backlinks_new', 'backlinks_lost'] : ['page_changes', 'competitor_moves']}
+        title={links ? 'What do these link numbers mean?' : 'What do these market signals mean?'}
       />
 
       <ConsultingUpsell
         headline="Market moves mean opportunity. IA turns signals into strategy."
-        subtext="We monitor Market Monitor alongside you and surface the ones worth acting on — plus a quarterly competitive review."
+        subtext="We watch these signals alongside you and surface the ones worth acting on, plus a quarterly competitive review."
         serviceType="SEO Strategy"
         triggerPage="seo-market-monitor"
       />
@@ -325,7 +351,7 @@ function MarketSubsectionModal({
       <div style={{ background: '#fff', borderRadius: 12, maxWidth: 1100, width: '94vw', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }} onClick={(e) => e.stopPropagation()}>
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Market Monitor</div>
+            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>{section === 'backlinks' ? 'Links & Mentions' : 'Competitor moves'}</div>
             <div style={{ fontSize: 18, fontWeight: 700, color: '#0B1C24', marginTop: 2 }}>{titles[section]}</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 24, cursor: 'pointer', color: '#999', padding: '0 4px' }}>&times;</button>

@@ -212,7 +212,7 @@ export function WebsiteOverview() {
                     b.label === 'security' ? '/app/services/arion_website_security_overview' :
                     b.label === 'seo' ? '/app/services/arion_website_content_seo_overview' :
                     b.label === 'content' ? '/app/services/arion_website_content' :
-                    b.label === 'updates' ? '/app/services/arion_website_updates' : '#'
+                    b.label === 'updates' ? '/app/services/arion_website_security_overview?tab=plugins' : '#'
                   }
                   style={{ textDecoration: 'none' }}
                 >
@@ -246,7 +246,7 @@ export function WebsiteOverview() {
 
       {/* Top stats row — big numbers */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginTop: 14, marginBottom: 14 }}>
-        <StatTile label="Pending updates" value={upL ? '…' : totalUpdates} tone={totalUpdates > 0 ? 'warn' : 'ok'} href="/app/services/arion_website_updates" linkLabel="Review updates →" />
+        <StatTile label="Pending updates" value={upL ? '…' : totalUpdates} tone={totalUpdates > 0 ? 'warn' : 'ok'} href="/app/services/arion_website_security_overview?tab=plugins" linkLabel="Review updates →" />
         <StatTile label="Critical health issues" value={secL ? '…' : (core?.critical_count ?? '—')} tone={core?.critical_count > 0 ? 'err' : 'ok'} href="/app/services/arion_website_security_overview" linkLabel="Open security →" />
         <StatTile label="Blocked attacks (24h)" value={secL ? '…' : (wf?.installed ? (wf.blocked_attacks_24h ?? 0).toLocaleString() : '—')} tone={wf?.blocked_attacks_24h > 100 ? 'warn' : 'ok'} href="/app/services/arion_website_security_overview" linkLabel="Security events →" />
         <StatTile label="Published content" value={String(content.posts ?? 0)} tone="ok" sub={`${content.pages ?? 0} pages`} href="/app/services/arion_website_content" linkLabel="Content →" />
@@ -303,7 +303,7 @@ export function WebsiteOverview() {
                   </div>
                 ))}
                 <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #eef2f5' }}>
-                  <a href="/app/services/arion_website_updates" style={{ fontSize: 11, color: 'var(--arion-sky)' }}>Manage plugins →</a>
+                  <a href="/app/services/arion_website_security_overview?tab=plugins" style={{ fontSize: 11, color: 'var(--arion-sky)' }}>Manage plugins →</a>
                 </div>
               </div>
             </div>
@@ -372,7 +372,7 @@ export function WebsiteOverview() {
                     </ResponsiveContainer>
                   </div>
                   <div style={{ marginTop: 8, fontSize: 11, color: '#5A7A8A', textAlign: 'right' }}>
-                    <a href="/app/services/arion_website_updates" style={{ color: 'var(--arion-sky)' }}>Review all updates →</a>
+                    <a href="/app/services/arion_website_security_overview?tab=plugins" style={{ color: 'var(--arion-sky)' }}>Review all updates →</a>
                   </div>
                 </>
               )}

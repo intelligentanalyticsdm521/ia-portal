@@ -150,7 +150,7 @@ export function MarketMonitorWatchlistModal({ onClose, onSaved }: { onClose: () 
         {/* Header */}
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Market Monitor</div>
+            <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase', letterSpacing: 0.5 }}>Competitor moves</div>
             <div style={{ fontSize: 18, fontWeight: 700, color: '#0B1C24', marginTop: 2 }}>Manage Page Watchlist</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

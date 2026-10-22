@@ -38,7 +38,15 @@ const fmtCount = (n: number | null | undefined) => (typeof n === 'number' ? n.to
 /** A price per click, or a dash. */
 const fmtCpc = (n: number | null | undefined) => (typeof n === 'number' ? `$${n.toFixed(2)}` : '—');
 
-export function SeoKeywords() {
+/**
+ * Shown as pop-ups on SEO > Keywords & Rankings (ARION navigation, 22 Oct 2026):
+ * "Research keywords" opens focus="research" (research, Search Console
+ * opportunities, the page check), "Add keyword" opens focus="add" (paste
+ * keywords, the tracked list). With no focus the whole page shows, as before.
+ */
+export function SeoKeywords({ focus }: { focus?: 'research' | 'add' } = {}) {
+  const showResearch = focus !== 'add';
+  const showAdd = focus !== 'research';
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const [refreshKey, setRefreshKey] = React.useState(0);
 
@@ -265,6 +273,7 @@ export function SeoKeywords() {
         </div>
       </InfoCard>
 
+      {showResearch && (<>
       {/* ───────────── Keyword Research Panel ───────────── */}
       <Card>
         <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Keyword Research</h2>
@@ -474,6 +483,9 @@ export function SeoKeywords() {
       {/* ───────────── Check this page (on-page checker) ───────────── */}
       {pageCheckPanel}
 
+      </>)}
+
+      {showAdd && (<>
       {/* ───────────── Paste-many Add Panel ───────────── */}
       <Card>
         <h2 style={{ marginTop: 0, marginBottom: '0.5rem' }}>Add Keywords Directly</h2>
@@ -602,6 +614,7 @@ export function SeoKeywords() {
           </>
         )}
       </Card>
+      </>)}
     </div>
   );
 }

@@ -134,7 +134,8 @@ function shortSurface(surface: string): string {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
-export function VoicePage() {
+/** embedded: the Brand kit's "Voice & brand checks" tab (22 Oct 2026). */
+export function VoicePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, ready } = useLumenApi();
   // Voice Monitor (drift dashboard + checks log) is Pro+. The Profile tab
   // and the pre-publish /score endpoint stay open to all tiers — see scope.
@@ -333,7 +334,8 @@ export function VoicePage() {
 
   return (
     <SparkPageShell
-      title="Brand Voice"
+      embedded={embedded}
+      title={embedded ? "Voice & brand checks" : "Brand Voice"}
       subtitle="Capture your voice profile and see how on-brand recent copy has been."
       help="Profile defines your tone, sample writing, and the brand-specific keywords / avoid-list the Intelligence Layer uses to score new text. Drift Dashboard shows how every surface (ARION pages, SPARK campaigns, social posts, ARGUS replies) has scored over the last 30 days."
       actions={headerActions}

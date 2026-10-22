@@ -233,28 +233,8 @@ export const LOCAL_RULES: InsightRule[] = [
     },
   },
 
-  // ─── Q&A ──────────────────────────────────────────────────────────
-  {
-    id: "local.qanda.unanswered",
-    category: "qanda",
-    kind: ["observation", "action"],
-    dataSources: ["gbp"],
-    priority: 7,
-    appliesWhen: (c) => c.gbp?.connected === true && Array.isArray(c.gbpQanda?.questions),
-    observation: (c) => {
-      const questions = c.gbpQanda?.questions || [];
-      const unanswered = questions.filter((q: any) => q.needsReply).length;
-      if (unanswered === 0 && questions.length > 0) return `All ${questions.length} customer questions on your GBP have been answered — excellent. Owner-answered Q&A is a strong trust signal and influences local ranking.`;
-      if (unanswered === 0) return "";
-      return `${unanswered} unanswered question${unanswered === 1 ? "" : "s"} on your GBP listing. Questions appear publicly on your listing and influence ranking — leaving them unanswered means anyone reading them sees an unresponsive business AND lets Google's algorithm flag the listing as low-engagement.`;
-    },
-    action: (c) => {
-      const questions = c.gbpQanda?.questions || [];
-      const unanswered = questions.filter((q: any) => q.needsReply).length;
-      if (unanswered === 0) return "";
-      return `Answer all ${unanswered} unanswered questions today — they are visible to every potential customer viewing your listing right now. Concise, helpful answers (3-4 sentences) work best.`;
-    },
-  },
+  // Q&A: Google retired questions and answers on Business Profiles, so no
+  // rule reads or mentions them (ARION navigation, 22 Oct 2026).
 
   // ─── Photos / Assets ──────────────────────────────────────────────
   {
