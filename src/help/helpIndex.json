@@ -1055,15 +1055,19 @@
     "Links & Mentions"
    ],
    "route": "/app/services/arion_seo_links_mentions",
-   "answer": "The websites that link to yours: new and lost links and the domains behind them.",
+   "answer": "The mention finder (pages that name you without a link, with the wrong link or phone, lists of your competitors without you, and AI sources that skip you, each with an email asking for the link), then the websites that link to yours.",
    "asks": [
     "who links to my website",
     "backlinks",
-    "lost links"
+    "lost links",
+    "who mentions my business",
+    "ask for a link"
    ],
    "synonyms": [
     "backlinks",
-    "referring domains"
+    "referring domains",
+    "mentions",
+    "unlinked mentions"
    ],
    "feature": {
     "key": "arion_seo_links_mentions",
@@ -1456,7 +1460,7 @@
   {
    "id": "my_brand_calendar",
    "kind": "page",
-   "name": "Social Hub",
+   "name": "Social Studio",
    "product": "arion",
    "area": "Digital Presence",
    "section": "Creative Studio",
@@ -1478,7 +1482,7 @@
     "social calendar",
     "social scheduler",
     "social content",
-    "Social Studio"
+    "social hub"
    ],
    "feature": {
     "key": "my_brand_calendar",
@@ -11925,7 +11929,7 @@
     "Every post"
    ],
    "route": "/app/services/my_brand_social_content",
-   "answer": "Every published and scheduled social post with its numbers, below the Social Hub calendar.",
+   "answer": "Every published and scheduled social post with its numbers, below the Social Studio calendar.",
    "asks": [
     "my social posts",
     "how did my posts do",
@@ -16352,7 +16356,7 @@
     "Connect Facebook"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Facebook, on Social Hub.",
+   "answer": "Connect Facebook, on Social Studio.",
    "asks": [
     "can I use connect facebook",
     "where is connect facebook",
@@ -16390,7 +16394,7 @@
     "Connect Instagram"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect Instagram, on Social Hub.",
+   "answer": "Connect Instagram, on Social Studio.",
    "asks": [
     "can I use connect instagram",
     "where is connect instagram",
@@ -16428,7 +16432,7 @@
     "Connect X"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect X, on Social Hub.",
+   "answer": "Connect X, on Social Studio.",
    "asks": [
     "can I use connect x",
     "where is connect x",
@@ -16467,7 +16471,7 @@
     "Connect LinkedIn"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect LinkedIn, on Social Hub.",
+   "answer": "Connect LinkedIn, on Social Studio.",
    "asks": [
     "can I use connect linkedin",
     "where is connect linkedin",
@@ -16505,7 +16509,7 @@
     "Connect several accounts per network"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Connect several accounts per network, on Social Hub.",
+   "answer": "Connect several accounts per network, on Social Studio.",
    "asks": [
     "can I use connect several accounts per network",
     "where is connect several accounts per network",
@@ -16543,7 +16547,7 @@
     "Schedule posts up to 30 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 30 days ahead, on Social Hub.",
+   "answer": "Schedule posts up to 30 days ahead, on Social Studio.",
    "asks": [
     "can I use schedule posts up to 30 days ahead",
     "where is schedule posts up to 30 days ahead",
@@ -16581,7 +16585,7 @@
     "Schedule posts up to 90 days ahead"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts up to 90 days ahead, on Social Hub.",
+   "answer": "Schedule posts up to 90 days ahead, on Social Studio.",
    "asks": [
     "can I use schedule posts up to 90 days ahead",
     "where is schedule posts up to 90 days ahead",
@@ -16619,7 +16623,7 @@
     "Schedule posts with no limit"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Schedule posts with no limit, on Social Hub.",
+   "answer": "Schedule posts with no limit, on Social Studio.",
    "asks": [
     "can I use schedule posts with no limit",
     "where is schedule posts with no limit",
@@ -16657,7 +16661,7 @@
     "Bulk import posts"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Bulk import posts, on Social Hub.",
+   "answer": "Bulk import posts, on Social Studio.",
    "asks": [
     "can I use bulk import posts",
     "where is bulk import posts",
@@ -16695,7 +16699,7 @@
     "Social calendar: list view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: list view, on Social Hub.",
+   "answer": "Social calendar: list view, on Social Studio.",
    "asks": [
     "can I use social calendar: list view",
     "where is social calendar: list view",
@@ -16733,7 +16737,7 @@
     "Social calendar: grid view"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social calendar: grid view, on Social Hub.",
+   "answer": "Social calendar: grid view, on Social Studio.",
    "asks": [
     "can I use social calendar: grid view",
     "where is social calendar: grid view",
@@ -16771,7 +16775,7 @@
     "Several social calendars"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Several social calendars, on Social Hub.",
+   "answer": "Several social calendars, on Social Studio.",
    "asks": [
     "can I use several social calendars",
     "where is several social calendars",
@@ -16809,7 +16813,7 @@
     "Social analytics: last 30 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 30 days, on Social Hub.",
+   "answer": "Social analytics: last 30 days, on Social Studio.",
    "asks": [
     "can I use social analytics: last 30 days",
     "where is social analytics: last 30 days",
@@ -16847,7 +16851,7 @@
     "Social analytics: last 90 days"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: last 90 days, on Social Hub.",
+   "answer": "Social analytics: last 90 days, on Social Studio.",
    "asks": [
     "can I use social analytics: last 90 days",
     "where is social analytics: last 90 days",
@@ -16885,7 +16889,7 @@
     "Social analytics: CSV export"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Social analytics: CSV export, on Social Hub.",
+   "answer": "Social analytics: CSV export, on Social Studio.",
    "asks": [
     "can I use social analytics: csv export",
     "where is social analytics: csv export",
@@ -16923,7 +16927,7 @@
     "Post approval workflow"
    ],
    "route": "/app/services/my_brand_calendar",
-   "answer": "Post approval workflow, on Social Hub.",
+   "answer": "Post approval workflow, on Social Studio.",
    "asks": [
     "can I use post approval workflow",
     "where is post approval workflow",
