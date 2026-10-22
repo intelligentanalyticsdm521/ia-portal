@@ -4,10 +4,7 @@
   "pages": 332,
   "pages_answerable": 234,
   "controls": 36,
-  "features": 122,
-  "pages_with_tour": 232
   "features": 120,
-  "pages_with_tour": 233
   "pages_with_tour": 234
  },
  "excluded": {
@@ -13929,35 +13926,6 @@
    "tourStep": "settings.settings_usage_plan",
    "inMenu": false,
    "parent": "settings_usage_plan"
-  },
-  {
-   "id": "arion_publishing",
-   "kind": "feature",
-   "name": "Publishing",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Publishing.",
-   "asks": [
-    "can I use publishing",
-    "where is publishing",
-    "do I have publishing"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "arion_publishing",
-    "product": "arion",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
   },
   {
    "id": "forge_catalog",
