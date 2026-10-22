@@ -47,7 +47,15 @@ export function WebsiteOverview() {
   const { data: seoAgg } = useArionData(() => fetchIfId(arionApi.getPluginContentAggregate), [siteId]);
   const { data: pagespeed } = useArionData(() => fetchIfId(arionApi.getPagespeedHistory), [siteId]);
 
-  const plugins: any[] = useMemo(() => (pluginInv as any)?.data || [], [pluginInv]);
+  // The plugin list may come back as { plugins: [...] } or as an error object
+  // (a site whose plugin is not connected): never call .filter on that (22 Oct
+  // 2026: "plugins.filter is not a function" took the whole Overview down).
+  const plugins: any[] = useMemo(() => {
+    const d = (pluginInv as any)?.data;
+    if (Array.isArray(d)) return d;
+    if (Array.isArray(d?.plugins)) return d.plugins;
+    return [];
+  }, [pluginInv]);
   const pluginBreakdown = useMemo(() => {
     const total = plugins.length;
     const active = plugins.filter((p) => p.active).length;
