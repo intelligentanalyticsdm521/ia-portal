@@ -1,0 +1,118 @@
+/**
+ * arion/sites/siteOpsApi.ts — the Portal's client for the ARION sites work
+ * (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22, work step 5):
+ * hosting health, publishing, staging, posts, the SEO tools and the exports.
+ *
+ * Its own small request (same headers as lib/arionApi.ts requestJson: the
+ * bearer token, x-tenant-key with the view-as override, the emergency act-as
+ * header), so this work never edits the shared client while other work is in it.
+ */
+import { useCallback, useMemo } from 'react';
+import { useAppState } from '../../app/AppState';
+import { useAccessToken } from '../../auth/useAccessToken';
+import { emergencyActAsHeaders } from '../../lib/emergencyActAs';
+import { getCurrentTenantOverride } from '../../lib/tenantContext';
+import { planRefusalFromBody, planRefusalSentence } from '../../lib/planRefusal';
+
+export class SiteOpsError extends Error {
+  status: number;
+  code: string | null;
+  body: unknown;
+  constructor(message: string, status: number, code: string | null, body: unknown) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.body = body;
+  }
+}
+
+/* ── Hosting (piece 1) ─────────────────────────────────────────────────── */
+
+export interface DnsVerdictRow {
+  id: string;
+  record: string;
+  state: 'ok' | 'warn' | 'fail' | 'unknown';
+  found: string[];
+  want?: string[];
+  text: string;
+}
+
+export interface HostingHealth {
+  site: { siteId: string; domain: string | null; platform: 'wordpress' | 'static' };
+  status: 'up' | 'down' | 'checking' | 'unknown';
+  lastCheck: { at: string; ms: number | null; statusCode: number | null; error: string | null } | null;
+  uptimeMonth: { percent: number | null; checks: number };
+  certificate: { validUntil: string | null; daysLeft: number | null; issuer: string | null; checkedAt: string | null };
+  cdn: { on: boolean | null };
+  storage: { usedMb: number | null; limitMb: number | null };
+  domain: {
+    name: string | null; onHostAddress?: boolean; localAddress?: boolean; expiresAt: string | null; daysLeft: number | null;
+    autoRenew: boolean | null; autoRenewBy: 'owner' | 'registrar' | null;
+    registrar: string | null; source: string | null; checkedAt: string | null; warningSteps: string[];
+  };
+  dns: { website: DnsVerdictRow[]; email: DnsVerdictRow[]; problems: number; checkedAt: string | null } | null;
+  problems: { kind: string; text: string }[];
+}
+
+/** The plain-English date the hosting pages show ("November 21, 2026"). */
+export function longDate(iso: string | null | undefined): string {
+  if (!iso) return '--';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '--';
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+export function useSiteOps() {
+  const { activeTenantId } = useAppState();
+  const { getToken } = useAccessToken();
+  const baseUrl = String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '');
+
+  const request = useCallback(async <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> => {
+    const token = await getToken();
+    const viewAs = getCurrentTenantOverride();
+    const tenant = viewAs && viewAs.trim() ? viewAs.trim() : (activeTenantId || '');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), init.timeoutMs ?? 30_000);
+    let res: Response;
+    try {
+      res = await fetch(`${baseUrl}${path}`, {
+        method: init.method || 'GET',
+        headers: {
+          Authorization: `Bearer ${token.accessToken}`,
+          'Content-Type': 'application/json',
+          'x-tenant-key': tenant,
+          ...emergencyActAsHeaders(),
+        },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        signal: ctrl.signal,
+      });
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') throw new SiteOpsError('ARION took too long to answer. Try again.', 0, 'timeout', null);
+      throw new SiteOpsError('ARION could not be reached. Try again.', 0, 'network', null);
+    } finally {
+      clearTimeout(timer);
+    }
+    const text = await res.text();
+    let body: any = null;
+    try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
+    if (!res.ok) {
+      const refusal = res.status === 403 ? planRefusalFromBody(body) : null;
+      const e = body?.error;
+      const msg = refusal ? planRefusalSentence(refusal) : (typeof e === 'string' ? e : e?.message) || `Request failed (${res.status})`;
+      throw new SiteOpsError(msg, res.status, typeof e === 'object' && e ? e.code || null : null, body);
+    }
+    return body as T;
+  }, [activeTenantId, baseUrl, getToken]);
+
+  return useMemo(() => {
+    const site = (siteId: string) => `/arion/sites/${encodeURIComponent(siteId)}`;
+    return {
+      request,
+      hostingHealth: async (siteId: string) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/health`)).data,
+      hostingCheckNow: async (siteId: string) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/check`, { method: 'POST', timeoutMs: 90_000 })).data,
+      setDomainAutoRenew: async (siteId: string, autoRenew: boolean) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/domain-renewal`, { method: 'PUT', body: { autoRenew } })).data,
+    };
+  }, [request]);
+}
+
+export type SiteOps = ReturnType<typeof useSiteOps>;

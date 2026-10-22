@@ -5,6 +5,7 @@ import {
 import { useArionContext } from '../../useArionContext';
 import { useFeatureGate } from '../../../hooks/useFeatureGate';
 import { useArionData } from '../../useArionData';
+import { DomainHealthPanel } from './DomainHealthPanel';
 
 // Session-scoped acknowledgement: "I understand DNS edits could break my site."
 // Persisted to sessionStorage so it survives page nav during a single login but
@@ -268,6 +269,7 @@ export function HostingDomainDns() {
 
   return (
     <div>
+      {activeSiteId && <DomainHealthPanel siteId={activeSiteId} />}
       <h2 className="section-title">Manage DNS Records</h2>
       <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
         These records define how your domain behaves &mdash; where traffic is routed, how email is delivered, and which services are verified.
@@ -351,7 +353,15 @@ export function HostingDomainDns() {
                     <td>{rec.priority ?? '--'}</td>
                     <td>{rec.content ?? '--'}</td>
                     <td>{rec.ttl ?? '--'}</td>
-                    {isPro && (
+                    {isPro && rec.managed && (
+                      <td data-testid="dns-managed-lock" title="IA manages this record so your website and email keep working. Ask IA to change it.">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#64748B' }}>
+                          <svg width="11" height="13" viewBox="0 0 20 24" fill="none" aria-hidden="true"><rect x="1" y="10" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="2" /><path d="M5 10V7a5 5 0 0110 0v3" stroke="currentColor" strokeWidth="2" /></svg>
+                          Managed by IA
+                        </span>
+                      </td>
+                    )}
+                    {isPro && !rec.managed && (
                       <td>
                         <button className="text-btn danger" onClick={() => handleDeleteRecord(rec)}>Delete</button>
                         <button
