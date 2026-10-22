@@ -7653,10 +7653,11 @@
    "name": "Add a website",
    "product": "arion",
    "area": "Digital Presence",
-   "section": "Dashboard",
+   "section": "Website",
    "path": [
     "Digital Presence",
-    "Dashboard",
+    "Website",
+    "Overview",
     "Add a website"
    ],
    "route": "/app/sites/new",

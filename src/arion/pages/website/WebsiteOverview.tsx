@@ -3,6 +3,7 @@ import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { ReportButton } from '../../../components/insights/ReportButton';
 import { WebsiteInquiries } from './WebsiteInquiries';
+import { NoWebsitePanel } from '../../components/AddWebsiteLink';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
   Card, HealthRow, Loading, EmptyPanel, SidebarCard, ConsultingUpsell,
@@ -130,7 +131,8 @@ export function WebsiteOverview() {
   }, [wfFull, firewallScore, scanScore, mobilePerf, seoData, paceData, totalUpdates]);
 
   if (loading || ovL || hL) return <Loading />;
-  if (!selectedSite) return <EmptyPanel message="No site selected." />;
+  // No website yet: say so and offer Add a website (22 Oct 2026; it had no way in).
+  if (!selectedSite) return <NoWebsitePanel />;
 
   const wpVersion = srv?.wp_version || pluginData?.last_health_check?.wp_version || health.wordpressVersion || h.wordpress?.version || '—';
   const phpVersion = srv?.php_version || pluginData?.last_health_check?.php_version || health.phpVersion || '—';

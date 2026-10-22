@@ -1,6 +1,7 @@
 import { useArionContext } from '../useArionContext';
 import { useArionData } from '../useArionData';
 import { useIsFounder } from '../../hooks/useIsFounder';
+import { AddWebsiteLink } from './AddWebsiteLink';
 
 interface ArionPageHeaderProps {
   section: string;
@@ -88,7 +89,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
             {showLoading ? (
               <span style={{ fontSize: 14, fontWeight: 500, color: '#5A7A8A' }}>Loading site…</span>
             ) : showEmpty ? (
-              <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF' }}>No ARION site connected</span>
+              <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF' }}>No website yet</span>
             ) : sites && sites.length > 1 ? (
               <select
                 value={activeSiteId || ''}
@@ -115,6 +116,8 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#2D9CDB" strokeWidth="1.5">
               <path d="M4.5 1.5H2a.5.5 0 00-.5.5v8a.5.5 0 00.5.5h8a.5.5 0 00.5-.5V7.5M7.5 1.5H10.5V4.5M10.5 1.5L5 7"/>
             </svg>
+            {/* 22 Oct 2026: the way in to Add a website, beside the site picker on every ARION page. */}
+            {!showLoading && <span style={{ marginLeft: 8 }}><AddWebsiteLink compact /></span>}
           </div>
           <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 1 }}>
             Created: {created} &middot; Last activity: {lastActivity}
