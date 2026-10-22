@@ -110,9 +110,9 @@ export interface SpamCounts {
   received: number; stopped: number; passed: number; leaked: number; leakRate: number | null;
   byReason: { robot: number; trap: number; tooFast: number; rate: number; content: number };
 }
-export interface SpamSummary { week: SpamCounts; month: SpamCounts; flagged: boolean; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number } }
+export interface SpamSummary { week: SpamCounts; month: SpamCounts; flagged: boolean; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number; minPassedForRate?: number } }
 export interface SpamMonitorSite { siteId: string; tenantId: string; domain: string | null; businessName: string | null; week: SpamCounts; month: SpamCounts; flagged: boolean }
-export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCounts }; sites: SpamMonitorSite[]; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number }; flagWords: string }
+export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCounts }; sites: SpamMonitorSite[]; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number; minPassedForRate?: number }; flagWords: string }
 
 export function useSiteOps() {
   const { activeTenantId } = useAppState();

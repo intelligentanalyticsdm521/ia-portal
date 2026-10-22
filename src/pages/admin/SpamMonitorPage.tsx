@@ -41,7 +41,7 @@ export default function SpamMonitorPage() {
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><ShieldCheck className="h-5 w-5 text-[#EF6C33]" />Website spam monitor</h1>
         <p className="mt-1 text-sm text-gray-500">
           Is the free robot check enough? "Got through" is a message that passed every check and was later marked spam by the business or by IA.
-          {data ? ` A site is flagged when more than ${data.thresholds.maxLeaksPerMonth} got through this month or the leak rate is over ${pct(data.thresholds.maxLeakRate)}.` : ''}
+          {data ? ` A site is flagged when more than ${data.thresholds.maxLeaksPerMonth} got through this month, or the leak rate is over ${pct(data.thresholds.maxLeakRate)}${data.thresholds.minPassedForRate ? ` once ${data.thresholds.minPassedForRate} have passed` : ''}.` : ''}
         </p>
       </div>
       {error && <div role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
