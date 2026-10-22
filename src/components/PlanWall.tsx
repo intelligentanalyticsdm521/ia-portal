@@ -21,6 +21,12 @@ import FeatureLocked from './FeatureLocked';
 import { productColor, productOfServiceKey } from '../config/productTheme';
 import { SERVICE_CATALOG } from '../config/serviceCatalog';
 import { tabbedPageLocks } from '../arion/arionNavMap';
+import { ShopFeeTotals } from '../arion/pages/website/shop/ShopFeeTotals';
+
+/** A page whose lock card says one thing more: the Shop's total per sale at each ARION plan (22 Oct 2026). */
+const LOCK_EXTRAS: Record<string, () => ReactNode> = {
+  arion_website_shop: () => <ShopFeeTotals />,
+};
 
 export function PlanWall({ serviceKey, children }: { serviceKey: string | null | undefined; children: ReactNode }) {
   const product = productOfServiceKey(serviceKey);
@@ -43,6 +49,7 @@ export function PlanWall({ serviceKey, children }: { serviceKey: string | null |
       description={service.description}
       requiredPlan={requirementLabel(serviceKey, ctx)}
       accent={productColor(product)}
+      extra={serviceKey && LOCK_EXTRAS[serviceKey] ? LOCK_EXTRAS[serviceKey]() : undefined}
     >
       {children}
     </FeatureLocked>

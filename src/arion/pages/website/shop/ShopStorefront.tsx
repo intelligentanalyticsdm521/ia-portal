@@ -12,8 +12,10 @@ import { shopApi, dollars, centsToField, fieldToCents, type DiscountCode, type S
  * Shop widgets in the Design Builder (Shop page, category page, product page,
  * cart button, donate).
  *
- * Never a fee NUMBER here (Brandon, 21 Oct 2026): "Fees apply on payments
- * received" with See fees, which opens the public fees page.
+ * Never OUR share here (Brandon, 22 Oct 2026): the server's fees_line is the
+ * total per sale at each ARION plan ("Pro: 2.9% + 45¢ per sale · Business:
+ * 2.9% + 30¢ per sale") with "See full fee terms", which opens /fees, the only
+ * page that splits it.
  */
 const input: React.CSSProperties = { font: 'inherit', fontSize: 14, padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: 8, width: '100%', boxSizing: 'border-box', minHeight: 40 };
 const label: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600 };

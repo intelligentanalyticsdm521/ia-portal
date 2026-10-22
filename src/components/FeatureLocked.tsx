@@ -33,6 +33,8 @@ export interface FeatureLockedProps {
   accent?: string;
   /** The real page. Rendered greyed out behind the card. */
   children?: ReactNode;
+  /** One more line under the upgrade sentence (the Shop's per-plan totals, 22 Oct 2026). */
+  extra?: ReactNode;
 }
 
 export default function FeatureLocked({
@@ -41,6 +43,7 @@ export default function FeatureLocked({
   requiredPlan,
   accent = IA_ACCENT,
   children,
+  extra,
 }: FeatureLockedProps) {
   return (
     <div className="relative min-h-[60vh]">
@@ -101,6 +104,7 @@ export default function FeatureLocked({
                 This isn&apos;t included in your current plan. Upgrade to{" "}
                 <strong className="font-semibold">{requiredPlan}</strong> to turn it on.
               </p>
+              {extra && <div className="mt-2">{extra}</div>}
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 {/* /app/settings/billing does not exist either — the plans
                     surface is settings/plan-pricing. Both links in this card
