@@ -127,14 +127,15 @@ export function SeoSiteAuditTabs() {
 }
 
 // ── SEO > Links & Mentions ───────────────────────────────────────────────
-// The mention finder (five lists, each with an "ask for the link"), then the
-// backlinks and link strength (Market Monitor's links view).
+// Two tabs (Brandon, 22 Oct 2026): Links (backlinks, link strength, Bing's
+// inbound links; Growth and up) and Mentions (the mention finder's five lists,
+// each with an "ask for the link"; Authority, the plan card below it).
 export function SeoLinksMentions() {
   return (
-    <div>
-      <SeoMentionFinder />
-      <SeoMarketMonitor view="links" />
-    </div>
+    <ArionPageTabs
+      pageKey="arion_seo_links_mentions"
+      render={(tab) => (tab === 'mentions' ? <SeoMentionFinder /> : <SeoMarketMonitor view="links" />)}
+    />
   );
 }
 

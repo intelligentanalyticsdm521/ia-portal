@@ -44,6 +44,13 @@ export const ARION_TABBED_PAGES: Readonly<Record<string, readonly ArionPageTab[]
     { id: "indexing", label: "Indexing", gate: "arion_search_indexing" },
     { id: "content-gap", label: "Competitor content gap", gate: "arion_seo_site_audit" },
   ],
+  // SEO > Links & Mentions (Brandon, 22 Oct 2026): Links (backlinks, link
+  // strength, Bing's inbound links) open on Growth; Mentions (the mention
+  // finder) is Authority, its own catalog key, and shows the plan card below it.
+  arion_seo_links_mentions: [
+    { id: "links", label: "Links", gate: "arion_seo_links_mentions" },
+    { id: "mentions", label: "Mentions", gate: "arion_seo_mention_finder" },
+  ],
   // SEO > AI Search: AI Search Results + Bing Copilot (prompts are a pop-up).
   arion_seo_ai_search: [
     { id: "results", label: "AI search results", gate: "arion_seo_ai_search" },

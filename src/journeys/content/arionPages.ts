@@ -154,7 +154,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_seo_links_mentions: {
     title: "Links & Mentions — who links to you",
     body:
-      "The mention finder first: pages that name you without linking, link to the wrong place, print the wrong phone, list your competitors but not you, and pages AI answers cite that skip you. Each has an email asking for the link that you send yourself. Below it, the websites that link to yours: a lost link from a good site is worth asking about; a new one is worth thanking.",
+      "Two tabs. Links: the websites that link to yours, checked every three months on Growth and every month on Authority (Bing's every week when connected); a lost link from a good site is worth asking about, a new one is worth thanking. Mentions (Authority): pages that name you without linking, link to the wrong place, print the wrong phone, list your competitors but not you, and pages AI answers cite that skip you; each has an email asking for the link that you send yourself.",
   },
   arion_seo_ai_search: {
     body:

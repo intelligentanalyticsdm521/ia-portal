@@ -217,6 +217,7 @@ describe("4. a merge never changes what a plan can see", () => {
     assert.deepEqual(gates.arion_seo_rankings, ["arion_seo_rankings", "arion_seo_rankings", "arion_seo_market_monitor"]);
     assert.deepEqual(gates.arion_seo_site_audit, ["arion_seo_site_audit", "arion_search_indexing", "arion_seo_site_audit"]);
     assert.deepEqual(gates.arion_seo_ai_search, ["arion_seo_ai_search", "arion_search_bing_copilot"]);
+    assert.deepEqual(gates.arion_seo_links_mentions, ["arion_seo_links_mentions", "arion_seo_mention_finder"], "Links on the page key (Growth), Mentions on its own (Authority)");
     assert.deepEqual(gates.arion_website_security_overview, ["arion_website_security_overview", "arion_website_security_vulnerabilities", "arion_website_updates"]);
     assert.deepEqual(gates.arion_business_listings, ["arion_business_listings", "arion_business_overview", "arion_business_bing_overview", "arion_business_apple_overview"]);
   });
@@ -224,7 +225,9 @@ describe("4. a merge never changes what a plan can see", () => {
     const seed = JSON.parse(readFileSync(path.resolve(ROOT, "..", "platform-api-septa", "db", "seed", "feature_catalog.json"), "utf8")).features;
     const by = Object.fromEntries(seed.map((r) => [r.key, r]));
     const gate = (k) => [by[k].product, by[k].min_tier, by[k].addon, by[k].addon_min_tier].join("/");
-    assert.equal(gate("arion_seo_links_mentions"), gate("arion_seo_market_monitor"), "Links & Mentions is Authority, as Market Monitor was");
+    // Brandon, 22 Oct 2026: the page (its Links tab) opens on Growth; the Mentions tab is its own key, Authority.
+    assert.equal(gate("arion_seo_links_mentions"), "arion//seo/growth", "Links & Mentions (its Links tab) opens on Growth");
+    assert.equal(gate("arion_seo_mention_finder"), gate("arion_seo_market_monitor"), "the Mentions tab is Authority, as Market Monitor is");
     assert.equal(gate("arion_business_listings"), gate("arion_business_bing_overview"), "Listings is Pro, as Bing Places and Apple Maps were");
     assert.equal(gate("arion_business_listings"), gate("arion_business_apple_overview"));
     // 22 Oct 2026 (step 6): the Shop page is live; it shows "coming soon" itself to a business without OLIVER (platform migration 088).

@@ -1,5 +1,6 @@
 /**
- * Phase 3.5 Market Monitor — Authority tier only.
+ * Phase 3.5 Market Monitor — Authority tier only (its Links view, Links & Mentions'
+ * Links tab, opens on Growth since 22 Oct 2026 and reads /seo/links-watch).
  *
  * Live backend (arion-func timer jobs populate these feeds):
  *   - Competitor Moves: daily position history → diffs rendered here
@@ -15,6 +16,7 @@
  * timestamp (or "never") so the user knows the feature is live.
  */
 import React from 'react';
+import { useSeoExtras } from './seoExtrasApi';
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip as RTooltip, Legend } from 'recharts';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
@@ -38,14 +40,17 @@ export type MarketMonitorView = 'competitors' | 'links';
 
 export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonitorView } = {}) {
   const links = view === 'links';
-  const featureName = links ? 'Links & Mentions' : 'Competitor moves';
+  const featureName = links ? 'Links' : 'Competitor moves';
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   const [openModal, setOpenModal] = React.useState<SubSection | null>(null);
   const [showWatchlistModal, setShowWatchlistModal] = React.useState(false);
   const [refreshKey, setRefreshKey] = React.useState(0);
 
+  const extras = useSeoExtras();
+  // The Links tab reads only the backlink half, which opens on Growth
+  // (Brandon, 22 Oct 2026); competitor moves stay Market Monitor's (Authority).
   const { data: mm, loading, errorCode } = useArionData(
-    () => activeSiteId ? arionApi.getSeoMarketMonitor(activeSiteId, 30) : Promise.resolve(null),
+    () => activeSiteId ? (links ? extras.linksWatch(activeSiteId, 30) : arionApi.getSeoMarketMonitor(activeSiteId, 30)) : Promise.resolve(null),
     [activeSiteId, refreshKey]
   );
 
@@ -58,10 +63,10 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
       <AddonUpsell
         title="SEO Tools — Add-on not active"
         description={links
-          ? 'Links & Mentions is included with the SEO Authority tier: the websites that link to yours, new and lost.'
+          ? 'Links are included with the SEO Growth tier and up: the websites that link to yours, new and lost.'
           : 'Competitor moves are included with the SEO Authority tier: competitor page changes and big ranking swings.'}
-        price="$199.99"
-        planName="Authority"
+        price={links ? '$99.99' : '$199.99'}
+        planName={links ? 'Growth' : 'Authority'}
       />
     );
   }
@@ -84,7 +89,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
         <div style={{ marginTop: 16, padding: 48, background: '#F8FAFC', borderRadius: 12, textAlign: 'center' }}>
           <div style={{ fontSize: 24, marginBottom: 12 }}>🔒</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: '#0B1C24', marginBottom: 8 }}>
-            {featureName} is an Authority feature
+            {featureName} {links ? 'comes with the Growth and Authority SEO plans' : 'is an Authority feature'}
           </div>
           <p style={{ fontSize: 13, color: '#5A7A8A', maxWidth: 520, margin: '0 auto 20px', lineHeight: 1.6 }}>
             {links
@@ -106,7 +111,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
             </div>}
           </div>
           <button style={{ padding: '10px 24px', background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            Upgrade to Authority
+            {links ? 'Upgrade to Growth' : 'Upgrade to Authority'}
           </button>
         </div>
       </div>
@@ -122,7 +127,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
 
   return (
     <div>
-      <InfoCard title={`${featureName} — Authority`}>
+      <InfoCard title={links ? featureName : `${featureName} — Authority`}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ margin: 0, fontSize: 12, flex: 1, minWidth: 280 }}>
             {links

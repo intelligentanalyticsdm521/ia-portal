@@ -6,6 +6,8 @@
   "controls": 36,
   "features": 123,
   "pages_with_tour": 228
+  "features": 121,
+  "pages_with_tour": 234
  },
  "excluded": {
   "router_keys": {
@@ -368,7 +370,7 @@
     "Shop"
    ],
    "route": "/app/services/arion_website_shop",
-   "answer": "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design. A business without OLIVER sees coming soon and can press Notify me.",
+   "answer": "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design. Part of ARION Pro and up; on Lite or Standard the page shows the upgrade to ARION Pro and the total per sale at each plan. A business without OLIVER sees coming soon and can press Notify me.",
    "asks": [
     "sell on my website",
     "online store",
@@ -1055,7 +1057,7 @@
     "Links & Mentions"
    ],
    "route": "/app/services/arion_seo_links_mentions",
-   "answer": "The mention finder (pages that name you without a link, with the wrong link or phone, lists of your competitors without you, and AI sources that skip you, each with an email asking for the link), then the websites that link to yours.",
+   "answer": "Two tabs: Links, the websites that link to yours (Growth and up), and Mentions (Authority), pages that name you without a link, with the wrong link or phone, lists of your competitors without you, and AI sources that skip you, each with an email asking for the link.",
    "asks": [
     "who links to my website",
     "backlinks",

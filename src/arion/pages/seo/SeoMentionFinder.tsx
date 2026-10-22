@@ -2,7 +2,7 @@ import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
-import { DetailsModal } from '../../components/Ui';
+import { AddonUpsell, DetailsModal } from '../../components/Ui';
 import { isLocked, shortDay, useSeoExtras, type LinkAsk, type Mention, type SiteMentions } from './seoExtrasApi';
 
 /** The lists whose rows are fixed by asking someone for a link (or a correction). */
@@ -35,7 +35,18 @@ export function SeoMentionFinder() {
   if (loading && !data) return <div style={{ fontSize: 12, color: '#5A7A8A' }}>Loading the mention finder…</div>;
   if (error) return <div style={{ fontSize: 12, color: '#B42318' }}>{error}</div>;
   if (!data) return null;
-  if (isLocked(data)) return <Box>The mention finder needs {data.needs}.</Box>;
+  // Below Authority (Brandon, 22 Oct 2026: the Mentions tab is Authority only):
+  // the plan card, never an error.
+  if (isLocked(data)) {
+    return (
+      <AddonUpsell
+        title="Mentions come with the SEO Authority plan"
+        description={`The mention finder: pages that name you without a link, link to the wrong place or print the wrong phone, name your competitors but not you, and pages AI answers cite that skip you, each with an email asking for the link. It needs ${data.needs}.`}
+        price="$199.99"
+        planName="Authority"
+      />
+    );
+  }
   const m = data as SiteMentions;
 
   const setStatus = async (row: Mention, status: Mention['status']) => {

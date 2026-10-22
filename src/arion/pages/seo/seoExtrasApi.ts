@@ -151,6 +151,8 @@ export function useSeoExtras() {
       undoFix: (siteId: string, fixId: number) => request<{ ok: true; message: string }>(`/arion/seo/audit-fixes/${fixId}/undo?${q(siteId)}`, { method: 'POST', body: {}, timeoutMs: 45_000 }),
       searchLeads: (siteId: string, days = 30) => request<SearchLeads | Locked>(`/arion/search/leads?${q(siteId)}&days=${days}`),
       oldPages: (siteId: string) => request<OldPages | Locked>(`/arion/search/old-pages?${q(siteId)}`, { timeoutMs: 90_000 }),
+      /** Links & Mentions' Links tab: Market Monitor's backlink half, open on Growth (arion-api /seo/links-watch). */
+      linksWatch: (siteId: string, windowDays = 30) => request<any>(`/arion/seo/links-watch?${q(siteId)}&windowDays=${windowDays}`),
       bingCrawlIssues: (siteId: string) => request<BingCrawlIssues>(`/arion/search/bing/crawl-issues?${q(siteId)}`),
     };
   }, [request]);
