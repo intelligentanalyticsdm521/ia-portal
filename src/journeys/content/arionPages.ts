@@ -107,12 +107,12 @@ export const ARION_PAGES: PageContentMap = {
   // ── SEO ─────────────────────────────────────────────────────────────────
   arion_seo_overview: {
     body:
-      "Your search health in one score, with what's moving it. Search moves slowly — check this monthly, not daily, or you'll be reacting to noise.",
+      "What to do next comes first: three to five actions chosen from your own data, each with the button that does it. Then your search health in one score, with what's moving it. Search moves slowly — check this monthly, not daily, or you'll be reacting to noise.",
   },
   arion_seo_rankings: {
     title: "Keywords & Rankings — what customers type, and where you show up",
     body:
-      "Where you sit for each keyword, month over month. Positions 1-3 take most of the clicks; the cheapest wins are terms at 11-20, one nudge from page one. Research keywords, Add keyword and Competitors open as pop-ups at the top; Competitor moves is a tab.",
+      "Where you sit for each keyword, month over month. Positions 1-3 take most of the clicks; the cheapest wins are terms at 11-20, one nudge from page one. Your competitors' places sit beside yours by default. Research keywords, Add keyword and Competitors open as pop-ups at the top; the Map grid (where you show on the map across your area, and who is above you) and Competitor moves are tabs.",
     doIt: [
       // The add panel is the "Add keyword" pop-up now (22 Oct 2026). It needs
       // the SEO add-on with tracking set up; the copy says so up front.
@@ -144,12 +144,12 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_seo_site_audit: {
     body:
-      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings. The Indexing tab says whether Google has actually kept your pages; a page that isn't indexed cannot rank at all.",
+      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
   },
   arion_seo_links_mentions: {
     title: "Links & Mentions — who links to you",
     body:
-      "The websites that link to yours, checked every week: new links, lost links and the domains behind them. A lost link from a good site is worth asking about; a new one is worth thanking.",
+      "The mention finder first: pages that name you without linking, link to the wrong place, print the wrong phone, list your competitors but not you, and pages AI answers cite that skip you. Each has an email asking for the link that you send yourself. Below it, the websites that link to yours: a lost link from a good site is worth asking about; a new one is worth thanking.",
   },
   arion_seo_ai_search: {
     body:
@@ -159,7 +159,7 @@ export const ARION_PAGES: PageContentMap = {
   // ── Search Performance (SEO, since 22 Oct 2026) ─────────────────────────
   arion_search_performance: {
     body:
-      "The actual searches that showed your site on Google and Bing, together (All) or one at a time, how often people clicked, and your average position. High impressions with low clicks means people see you and choose someone else, usually a title problem, not a ranking problem.",
+      "The actual searches that showed your site on Google and Bing, together (All) or one at a time, how often people clicked, and your average position. High impressions with low clicks means people see you and choose someone else, usually a title problem, not a ranking problem. Below: the searches that brought form fills and bookings (estimated from Search Console), and old pages that used to earn clicks and what to do about each.",
   },
 
   // ── Business Profile ────────────────────────────────────────────────────

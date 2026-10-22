@@ -48,6 +48,7 @@ import type {
   SeoCompetitorsResponse,
 } from '../../../lib/arionApi';
 import { SEO_ADDON_REQUIRED } from '../../../lib/arionApi';
+import { SeoNextSteps } from './SeoNextSteps';
 
 type EngineFilter = 'all' | string;
 
@@ -101,7 +102,13 @@ export function SeoOverview() {
     );
   }
   if (!connected) {
-    return <ErrorBanner message="Keyword tracking is not set up for this website yet. Check the Keyword Rankings page to run diagnostics." />;
+    // What to do next still shows: it starts from what is missing.
+    return (
+      <div>
+        <SeoNextSteps />
+        <ErrorBanner message="Keyword tracking is not set up for this website yet. Check the Keyword Rankings page to run diagnostics." />
+      </div>
+    );
   }
 
   const standardCards: SeoHeroEngineCard[] = o!.heroCards.standard || o!.heroCards.providers || [];
@@ -265,6 +272,8 @@ export function SeoOverview() {
         { id: 'referring_domains', label: 'Referring domains' },
         { id: 'competitor_rankings', label: 'Share of voice' },
       ]} />
+      {/* What to do next (SCOPE_ARION_REDESIGN step 3): ARION IL's 3-5 actions */}
+      <SeoNextSteps />
       {/* Filter bar */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
         <SeoRangePicker value={range} onChange={setRange} />

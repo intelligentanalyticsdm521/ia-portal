@@ -23,6 +23,12 @@ import { SecurityVulnerabilities } from './website/SecurityVulnerabilities';
 import { WebsiteUpdates } from './website/WebsiteUpdates';
 import { BusinessBingOverview } from './business/BusinessBingOverview';
 import { BusinessAppleOverview } from './business/BusinessAppleOverview';
+import { SeoVsCompetitors } from './seo/SeoVsCompetitors';
+import { SeoMapGrid } from './seo/SeoMapGrid';
+import { SeoMentionFinder } from './seo/SeoMentionFinder';
+import { SeoContentGap } from './seo/SeoContentGap';
+import { SeoAuditFixPanel } from './seo/SeoAuditFixPanel';
+import { SeoBingCrawlIssues } from './seo/SeoSearchExtras';
 
 /**
  * ARION navigation (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22):
@@ -87,7 +93,11 @@ export function SeoKeywordsRankings() {
       <PopupBar popups={KEYWORD_POPUPS} onOpen={setOpen} />
       <ArionPageTabs
         pageKey="arion_seo_rankings"
-        render={(tab) => (tab === 'competitor-moves' ? <SeoMarketMonitor view="competitors" /> : <SeoRankings />)}
+        render={(tab) => (
+          tab === 'competitor-moves' ? <SeoMarketMonitor view="competitors" />
+            : tab === 'map-grid' ? <SeoMapGrid />
+              : <><SeoVsCompetitors /><SeoRankings /></>
+        )}
       />
       <Popup id="research" open={open} title="Research keywords" gate="arion_seo_keywords" onClose={() => setOpen(null)}>
         <SeoKeywords focus="research" />
@@ -107,14 +117,25 @@ export function SeoSiteAuditTabs() {
   return (
     <ArionPageTabs
       pageKey="arion_seo_site_audit"
-      render={(tab) => (tab === 'indexing' ? <SearchIndexing /> : <SeoSiteAudit />)}
+      render={(tab) => (
+        tab === 'indexing' ? <><SearchIndexing /><SeoBingCrawlIssues /></>
+          : tab === 'content-gap' ? <SeoContentGap />
+            : <><SeoAuditFixPanel /><SeoSiteAudit /></>
+      )}
     />
   );
 }
 
 // ── SEO > Links & Mentions ───────────────────────────────────────────────
+// The mention finder (five lists, each with an "ask for the link"), then the
+// backlinks and link strength (Market Monitor's links view).
 export function SeoLinksMentions() {
-  return <SeoMarketMonitor view="links" />;
+  return (
+    <div>
+      <SeoMentionFinder />
+      <SeoMarketMonitor view="links" />
+    </div>
+  );
 }
 
 // ── SEO > AI Search ──────────────────────────────────────────────────────

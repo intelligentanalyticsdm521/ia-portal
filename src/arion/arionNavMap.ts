@@ -31,15 +31,18 @@ export interface ArionPageTab {
 }
 
 export const ARION_TABBED_PAGES: Readonly<Record<string, readonly ArionPageTab[]>> = Object.freeze({
-  // SEO > Keywords & Rankings: Rankings + Market Monitor's competitor moves.
+  // SEO > Keywords & Rankings: Rankings (competitors shown by default), the Map grid, Market Monitor's competitor moves.
   arion_seo_rankings: [
     { id: "rankings", label: "Rankings", gate: "arion_seo_rankings" },
+    // The local rank grid (Growth and Authority; the page says so below them).
+    { id: "map-grid", label: "Map grid", gate: "arion_seo_rankings" },
     { id: "competitor-moves", label: "Competitor moves", gate: "arion_seo_market_monitor" },
   ],
-  // SEO > Site Audit: the audit's issues + Search Console's Indexing.
+  // SEO > Site Audit: the audit's issues (Fix it / Approve / How to), Indexing (+ Bing crawl issues), the competitor content gap.
   arion_seo_site_audit: [
     { id: "issues", label: "Issues", gate: "arion_seo_site_audit" },
     { id: "indexing", label: "Indexing", gate: "arion_search_indexing" },
+    { id: "content-gap", label: "Competitor content gap", gate: "arion_seo_site_audit" },
   ],
   // SEO > AI Search: AI Search Results + Bing Copilot (prompts are a pop-up).
   arion_seo_ai_search: [

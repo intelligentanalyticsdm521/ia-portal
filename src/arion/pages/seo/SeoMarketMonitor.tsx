@@ -126,7 +126,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ margin: 0, fontSize: 12, flex: 1, minWidth: 280 }}>
             {links
-              ? 'The websites that link to yours, checked every week: new links, lost links and the domains behind them.'
+              ? 'The websites that link to yours: new links, lost links and the domains behind them. Links found by Bing are read every week for a website connected to Bing; the full check runs every month on Authority and every three months on Growth.'
               : 'Competitor page changes, checked every day, and ranking swings of five places or more across the keywords you track.'}
           </p>
           {/* The watchlist is the pages watched for changes: competitor moves only. */}
@@ -155,7 +155,7 @@ export function SeoMarketMonitor({ view = 'competitors' }: { view?: MarketMonito
       <div style={{ display: 'grid', gridTemplateColumns: links ? '1fr' : 'repeat(2, 1fr)', gap: 12 }}>
         {links && <SubsectionCard
           title="Backlink Watch"
-          description="Referring domains gained or lost, with authority score and first-seen / last-seen dates"
+          description="Referring domains gained or lost, with our link strength and the day each was first and last seen"
           primaryStat={String(activeBacklinks || newBacklinks.length)}
           primaryLabel={activeBacklinks > 0 ? 'active referring domains' : 'new referring domains'}
           accent="#1D9E75"
@@ -584,7 +584,7 @@ function AwaitingVisual({ message }: { message: string }) {
 
 function BacklinksTrendChart({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMarketMonitorBacklink[]; lostBacklinks: SeoMarketMonitorBacklink[] }) {
   if (newBacklinks.length === 0 && lostBacklinks.length === 0) {
-    return <AwaitingVisual message="Trend chart populates once the weekly backlink sync lands — typically Sunday mornings." />;
+    return <AwaitingVisual message="The trend shows once the first link check of your website is in." />;
   }
   const byDate = new Map<string, { date: string; new: number; lost: number }>();
   for (const b of newBacklinks) {
@@ -804,7 +804,7 @@ function BacklinksTable({ newBacklinks, lostBacklinks }: { newBacklinks: SeoMark
     return (
       <EmptyState
         title="Waiting for the first backlink sync"
-        body="Backlink Watch runs weekly on Sunday mornings. Once the first link check of your website is in, it will appear here."
+        body="Backlink Watch shows here once the first link check of your website is in: Bing's links every week for a website connected to Bing, the full check every month on Authority and every three months on Growth."
       />
     );
   }

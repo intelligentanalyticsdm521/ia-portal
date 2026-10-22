@@ -7,6 +7,7 @@ import { BarChartViz, MultiLineChart } from '../../components/Charts';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import { mergeSearchPerformance } from '../../utils/searchPerformanceMerge';
+import { SeoSearchLeads, SeoOldPages } from '../seo/SeoSearchExtras';
 
 // Format a raw country code to a readable label. GSC uses ISO 3166-1 alpha-3.
 function countryLabel(code: string): string {
@@ -256,6 +257,10 @@ export function SearchPerformance() {
           </Card>
         </>
       )}
+
+      {/* SCOPE_ARION_REDESIGN step 3: what search brought, and what it used to */}
+      <SeoSearchLeads />
+      <SeoOldPages />
 
       <ConsultingUpsell
         headline="Low CTR hurts your traffic. IA's content team improves title tags and meta descriptions."

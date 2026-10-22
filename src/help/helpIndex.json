@@ -1013,15 +1013,19 @@
     "Links & Mentions"
    ],
    "route": "/app/services/arion_seo_links_mentions",
-   "answer": "The websites that link to yours: new and lost links and the domains behind them.",
+   "answer": "The mention finder (pages that name you without a link, with the wrong link or phone, lists of your competitors without you, and AI sources that skip you, each with an email asking for the link), then the websites that link to yours.",
    "asks": [
     "who links to my website",
     "backlinks",
-    "lost links"
+    "lost links",
+    "who mentions my business",
+    "ask for a link"
    ],
    "synonyms": [
     "backlinks",
-    "referring domains"
+    "referring domains",
+    "mentions",
+    "unlinked mentions"
    ],
    "feature": {
     "key": "arion_seo_links_mentions",

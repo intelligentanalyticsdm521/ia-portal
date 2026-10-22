@@ -211,8 +211,9 @@ describe("4. a merge never changes what a plan can see", () => {
   });
   test("each tab is gated on its OLD page's key", () => {
     const gates = Object.fromEntries(Object.entries(ARION_TABBED_PAGES).map(([k, tabs]) => [k, tabs.map((t) => t.gate)]));
-    assert.deepEqual(gates.arion_seo_rankings, ["arion_seo_rankings", "arion_seo_market_monitor"]);
-    assert.deepEqual(gates.arion_seo_site_audit, ["arion_seo_site_audit", "arion_search_indexing"]);
+    // SEO step 3 (22 Oct 2026): the Map grid is a Rankings tab; the content gap is a Site Audit tab.
+    assert.deepEqual(gates.arion_seo_rankings, ["arion_seo_rankings", "arion_seo_rankings", "arion_seo_market_monitor"]);
+    assert.deepEqual(gates.arion_seo_site_audit, ["arion_seo_site_audit", "arion_search_indexing", "arion_seo_site_audit"]);
     assert.deepEqual(gates.arion_seo_ai_search, ["arion_seo_ai_search", "arion_search_bing_copilot"]);
     assert.deepEqual(gates.arion_website_security_overview, ["arion_website_security_overview", "arion_website_security_vulnerabilities", "arion_website_updates"]);
     assert.deepEqual(gates.arion_business_listings, ["arion_business_listings", "arion_business_overview", "arion_business_bing_overview", "arion_business_apple_overview"]);
