@@ -25,7 +25,8 @@ test("the label: OLIVER lite is Payments everywhere; other products keep Lite", 
 test("the pitch: exactly Brandon's sentence, no fee numbers, See fees goes to the Fees page", () => {
   assert.equal(PAYMENTS_PITCH, "OLIVER Payments — free. Fees apply on payments received.");
   assert.doesNotMatch(PAYMENTS_PITCH, /\d/);
-  assert.equal(FEES_PATH, "/app/services/oliver_fees");
+  // 22 Oct 2026: the public pricing page links the PUBLIC fees page (no sign-in).
+  assert.equal(FEES_PATH, "/fees");
 });
 
 test("the cart: OLIVER Payments is free and never counts toward the bundle discount", () => {

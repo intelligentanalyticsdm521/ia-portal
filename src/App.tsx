@@ -17,6 +17,7 @@ import { AuthCallbackPage } from './pages/AuthCallbackPage';
 // F3 — Scope Change Revisions public surface (no auth, token IS the auth).
 import { PublicRevisionPage } from './pages/public/PublicRevisionPage';
 import { PublicFormPage } from './pages/public/PublicFormPage';
+import { PublicFeesPage } from './pages/public/PublicFeesPage';
 import { PublicProposalPage } from './pages/public/PublicProposalPage';
 import { BusinessCardPublicPage } from './pages/public/BusinessCardPublicPage';
 
@@ -198,6 +199,8 @@ export function App() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/pricing/onboarding" element={<OnboardingFlow />} />
           <Route path="/pricing/status" element={<ProvisioningStatus />} />
+          {/* The payment fee numbers, no sign-in: the public pricing page's "See fees" (22 Oct 2026). */}
+          <Route path="/fees" element={<PublicFeesPage />} />
           <Route path="/welcome" element={<WelcomePage />} />
 
           {/* F3 — Public revision page.  The token is a URL-safe hex

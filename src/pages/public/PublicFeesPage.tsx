@@ -1,0 +1,90 @@
+// PublicFeesPage — /fees, the payment fee numbers with no sign-in.
+//
+// The public pricing page says "OLIVER Payments — free. Fees apply on payments
+// received." and links "See fees" here (Brandon, 21 Oct 2026: the NUMBERS
+// appear on the Fees page only). The signed-in Fees page (/app/services/
+// oliver_fees) could not be opened by a visitor who has not signed up
+// (SCOPE_ARION_REDESIGN step 1 defect, 22 Oct 2026). Same numbers, one
+// source: oliver-api GET /public/fees (lib/iaFee.js feeBreakdown). Our fee is
+// shown as ours with its cap, Stripe's processing as Stripe's, never blended.
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { tierDisplayName } from "../../lib/tierLabels";
+import { publicFeeRows, type PublicFeesBody } from "../../lib/publicFees";
+
+const OLIVER_API_BASE =
+  (import.meta.env.VITE_OLIVER_API_BASE as string) ||
+  "https://app-oliver-api-prod-eaffhyhqgrgbcfh0.centralus-01.azurewebsites.net";
+
+const INK = "#0B1C24";
+const MUTED = "#5A7A8A";
+
+export function PublicFeesPage() {
+  const [body, setBody] = useState<PublicFeesBody | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    document.title = "Payment fees";
+    let alive = true;
+    fetch(`${OLIVER_API_BASE}/public/fees`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => { if (alive) setBody(j?.data || null); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, []);
+
+  const rows = body ? publicFeeRows(body) : [];
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#F4F6F8", padding: "32px 16px" }} data-public-fees>
+      <div style={{ maxWidth: 820, margin: "0 auto" }}>
+        <div style={{ marginBottom: 16 }}>
+          <Link to="/pricing" style={{ fontSize: 13, color: "#1A7DB5", textDecoration: "none" }}>&larr; Back to pricing</Link>
+        </div>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: INK, margin: "0 0 6px" }}>Payment fees</h1>
+        <p style={{ fontSize: 14, color: MUTED, margin: "0 0 20px", lineHeight: 1.5 }}>
+          Two separate fees on each payment you collect: our fee, with its cap, and Stripe&apos;s own card
+          processing, charged by Stripe. Plan prices are on the pricing page.
+        </p>
+
+        {failed && (
+          <div role="alert" style={{ padding: 12, background: "#FEF2F2", color: "#991B1B", borderRadius: 8, fontSize: 13 }}>
+            We couldn&apos;t load the fees just now. Try again in a minute.
+          </div>
+        )}
+        {!body && !failed && <div style={{ fontSize: 13, color: MUTED }}>Loading…</div>}
+
+        {body && (
+          <>
+            <div data-payments-fee-terms style={{ background: "#fff", borderLeft: "4px solid #FEC82C", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 14, color: INK }}>
+              {body.payments_terms}
+            </div>
+            <div style={{ background: "#fff", borderRadius: 8, overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                <thead>
+                  <tr style={{ textAlign: "left", color: MUTED, borderBottom: "1px solid #E5E7EB" }}>
+                    <th style={{ padding: "10px 12px" }}>Plan</th>
+                    <th style={{ padding: "10px 12px" }}>Our fee per payment</th>
+                    <th style={{ padding: "10px 12px" }}>Stripe&apos;s processing (charged by Stripe)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.tier} data-fee-row={r.tier} style={{ borderBottom: "1px solid #F1F5F9", verticalAlign: "top" }}>
+                      <td style={{ padding: "12px", fontWeight: 600, color: INK }}>{tierDisplayName("oliver", r.tier) || r.tier}</td>
+                      <td style={{ padding: "12px", color: INK }}>{r.ours}</td>
+                      <td style={{ padding: "12px", color: INK }}>{r.stripe}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style={{ fontSize: 12, color: MUTED, marginTop: 12 }}>{body.stripe_rate}.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default PublicFeesPage;
