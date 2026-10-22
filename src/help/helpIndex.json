@@ -4,7 +4,7 @@
   "pages": 330,
   "pages_answerable": 232,
   "controls": 36,
-  "features": 117,
+  "features": 121,
   "pages_with_tour": 232
  },
  "excluded": {
@@ -383,7 +383,7 @@
     "product": "arion",
     "min_tier": null,
     "addon": null,
-    "availability": "coming_soon",
+    "availability": "live",
     "plan": null
    },
    "related": [
@@ -13435,6 +13435,35 @@
    "selector": "[data-lifecycle-rules]"
   },
   {
+   "id": "arion_seo_redirects",
+   "kind": "feature",
+   "name": "Redirects & 404s",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Redirects & 404s.",
+   "asks": [
+    "can I use redirects & 404s",
+    "where is redirects & 404s",
+    "do I have redirects & 404s"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_seo_redirects",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "spark_workflows_automations",
    "kind": "feature",
    "name": "Workflows & Automations",
@@ -13837,6 +13866,35 @@
    "tourStep": "settings.settings_usage_plan",
    "inMenu": false,
    "parent": "settings_usage_plan"
+  },
+  {
+   "id": "arion_publishing",
+   "kind": "feature",
+   "name": "Publishing",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Publishing.",
+   "asks": [
+    "can I use publishing",
+    "where is publishing",
+    "do I have publishing"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_publishing",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "forge_catalog",
@@ -15483,6 +15541,64 @@
    "tourStep": "oliver.oliver_payments",
    "inMenu": false,
    "parent": "oliver_payments"
+  },
+  {
+   "id": "oliver_shop",
+   "kind": "feature",
+   "name": "Shop",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Shop.",
+   "asks": [
+    "can I use shop",
+    "where is shop",
+    "do I have shop"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_shop",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_donations",
+   "kind": "feature",
+   "name": "Donations",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Donations.",
+   "asks": [
+    "can I use donations",
+    "where is donations",
+    "do I have donations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_donations",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "oliver_basic_reporting_30d",
