@@ -5,7 +5,10 @@
  * warm-or-hot leads, "x leads per search", its cost per lead, its color and
  * the score that set it, what the share ladder did and its notes; the run's
  * own leads per search and cost per lead against the bands; where the emails
- * came from and how many bounced.
+ * came from and how many bounced. Since 22 Oct 2026 also "x leads per record"
+ * beside leads per search (a calibration run compares the engines per record
+ * and per lead; a daily run keeps leads per search), and the run's list pages,
+ * member directories, Brave Goggle and People Data Labs mapping in words.
  *
  * Pure on purpose, so a test can import it. American spelling; never the word tenant;
  * no vendor names beyond the engines' own.
@@ -23,12 +26,15 @@ export interface EngineRow {
   leads: number;
   cost_usd: number;
   lps: number | null;
+  /** The records (results) the engine returned, and warm-or-hot leads per record (22 Oct 2026). */
+  records?: number;
+  lpr?: number | null;
   cpl: number | null;
   lps_color?: EngineColor | null;
   cpl_color?: EngineColor | null;
   state: EngineColor;
   score?: number | null;
-  parts?: { cpl: number | null; quality: number | null; lps: number | null; outcomes: number | null } | null;
+  parts?: { cpl: number | null; quality: number | null; lps: number | null; lpr?: number | null; outcomes: number | null } | null;
   action?: "full" | "cut_25" | "cut_50" | "floor" | "off" | null;
   window?: { runs: number; searches: number; leads: number; lps: number | null; cpl: number | null } | null;
   query_style?: string;
@@ -55,9 +61,12 @@ export interface EngineAllocation {
     run_cpl_ceiling: number;
     min_share: number;
     score?: { green: number; yellow: number; orange: number };
+    lpr_goal?: number;
   };
+  /** "per_record" in a calibration run (the engines compared per record and per lead), "per_search" in a daily one. */
+  compare?: "per_search" | "per_record";
   engines: EngineRow[];
-  run: { searches: number; leads: number; cost_usd: number; lps: number | null; cpl: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null };
+  run: { searches: number; records?: number; leads: number; cost_usd: number; lps: number | null; lpr?: number | null; cpl: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null };
   guard?: { at_search: number; spent_usd: number; warm_hot: number; engines: string[] } | null;
   switched_off?: string[];
   budget_usd?: number | null;
@@ -98,8 +107,8 @@ export const STYLE_WORDS: Record<string, string> = {
 
 export const MODE_WORDS: Record<string, string> = {
   normal: "Each engine's share follows the leads it found in its recent runs.",
-  calibration: "Quarterly calibration run: every place and topic went to every engine, at the same number of results.",
-  calibration_test: "Calibration test: one thing changed on purpose; this run does not move any engine's standing.",
+  calibration: "Quarterly calibration run: every engine got the same places and topics, asked its own best way, at about the same number of results; they are compared per result and per lead.",
+  calibration_test: "Calibration test: one thing changed on purpose; this run does not move any engine's standing. The engines are compared per result and per lead.",
 };
 
 export function pct(n: number | null | undefined): string {
@@ -114,6 +123,14 @@ export function lpsLine(lps: number | null | undefined): string {
   return `${v} ${v === 1 ? "lead" : "leads"} per search`;
 }
 
+/** "0.012 leads per result (1 in 83)" / "—": warm-or-hot leads per record the engine returned. */
+export function lprLine(lpr: number | null | undefined): string {
+  if (lpr == null || !Number.isFinite(Number(lpr))) return "—";
+  const v = Number(lpr);
+  if (v <= 0) return "0 leads per result";
+  return `${Math.round(v * 1000) / 1000} leads per result (1 in ${Math.round(1 / v)})`;
+}
+
 /** "$0.05 a lead" / "no lead yet". */
 export function cplLine(cpl: number | null | undefined): string {
   if (cpl == null || !Number.isFinite(Number(cpl))) return "no lead yet";
@@ -124,8 +141,9 @@ export function cplLine(cpl: number | null | undefined): string {
 export function scoreLine(e: Pick<EngineRow, "score" | "parts">): string | null {
   if (e.score == null) return null;
   const p = e.parts || { cpl: null, quality: null, lps: null, outcomes: null };
-  const part = (v: number | null) => (v == null ? "not yet" : String(Math.round(v)));
-  return `Score ${Math.round(e.score)} (cost ${part(p.cpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}, outcomes ${part(p.outcomes)})`;
+  const part = (v: number | null | undefined) => (v == null ? "not yet" : String(Math.round(v)));
+  const lpr = p.lpr != null ? `, leads per result ${part(p.lpr)}` : "";
+  return `Score ${Math.round(e.score)} (cost ${part(p.cpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}${lpr}, outcomes ${part(p.outcomes)})`;
 }
 
 /** The run's own numbers against the bands, in one line. */
@@ -133,7 +151,8 @@ export function runLine(a: EngineAllocation | null | undefined): string | null {
   if (!a || !a.run) return null;
   const r = a.run;
   const s = a.settings;
-  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green}), ${cplLine(r.cpl)} (green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)})`;
+  const records = r.records != null ? `, ${r.records} results, ${lprLine(r.lpr)}` : "";
+  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}, ${cplLine(r.cpl)} (green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)})`;
 }
 
 /** "Planned 33% · actual 30%". */
@@ -152,4 +171,45 @@ export function guardLine(a: EngineAllocation | null | undefined, labelOf: (k: s
 /** The email-source scorecard as lines: "Hunter's email lookup: 40 leads, 20 emailed, 10% bounced (3 this run)". */
 export function emailSourceLines(rows: EmailSourceRow[] | null | undefined): string[] {
   return (rows || []).map((r) => `${r.label}: ${r.leads} ${r.leads === 1 ? "lead" : "leads"} in 90 days, ${r.emailed} emailed, ${r.bounce_rate == null ? "no sends yet" : `${pct(r.bounce_rate)} bounced`}${r.this_run ? ` (${r.this_run} this run)` : ""}`);
+}
+
+/** The run's list pages, member directories, Brave Goggle and People Data Labs mapping (LUMEN funnel, 22 Oct 2026). */
+export interface SearchExtras {
+  list_pages?: { cap: number; found: number; read: number; robots?: number; blocked_site?: number; not_read?: number; over_cap?: number; candidates: number } | null;
+  directories?: { skipped?: string | null; library_used: number; library_reread: number; queries: number; found: number; read: number; kept: number; candidates: number; from_library: number; robots?: number; not_read?: number } | null;
+  brave_goggle?: { on: boolean; brave?: boolean; engines: string[] } | null;
+  pdl_topics?: { mapped: number; unmapped: string[] } | null;
+}
+
+const DIRECTORY_SKIPPED: Record<string, string> = {
+  calibration_run: "not used in a calibration run (the engines are compared on the same searches)",
+  switched_off: "switched off",
+};
+
+/** The lines in plain words; nothing for a part the run did not have. */
+export function searchExtrasLines(f: SearchExtras | null | undefined): string[] {
+  if (!f) return [];
+  const out: string[] = [];
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const lp = f.list_pages;
+  if (lp && (lp.found || lp.read)) {
+    const not: string[] = [];
+    if (lp.robots) not.push(`${lp.robots} refused by the site's robots.txt`);
+    if (lp.not_read) not.push(`${lp.not_read} could not be read`);
+    if (lp.over_cap) not.push(`${lp.over_cap} past the limit of ${lp.cap} a run`);
+    out.push(`List pages (best-of lists, local news, member directories in the results): ${lp.read} read of ${lp.found} found, ${n(lp.candidates, "business", "businesses")} named on them became candidates${not.length ? ` (${not.join(", ")})` : ""}.`);
+  }
+  const d = f.directories;
+  if (d) {
+    if (d.skipped && !d.library_used && !d.queries) out.push(`Member directories: ${DIRECTORY_SKIPPED[d.skipped] || d.skipped}.`);
+    else out.push(`Member directories: ${n(d.library_used, "directory", "directories")} from our library (${d.library_reread} read again), ${n(d.queries, "directory search", "directory searches")}, ${n(d.kept, "new directory", "new directories")} kept, ${n(d.candidates, "candidate", "candidates")} (${d.from_library} from the library, free).`);
+  }
+  // Only when the run had Brave at all.
+  if (f.brave_goggle && f.brave_goggle.brave !== false) {
+    out.push(f.brave_goggle.on ? "Brave searched with our Goggle (directories, social sites and marketplaces dropped at Brave)." : "Brave searched without our Goggle (it is not set on this server).");
+  }
+  if (f.pdl_topics && f.pdl_topics.unmapped && f.pdl_topics.unmapped.length) {
+    out.push(`People Data Labs was not asked about ${n(f.pdl_topics.unmapped.length, "topic", "topics")} with no industry mapping yet: ${f.pdl_topics.unmapped.join(", ")}.`);
+  }
+  return out;
 }

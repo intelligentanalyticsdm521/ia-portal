@@ -26,6 +26,7 @@ import { stopReasonWords } from "../../lib/leadgenStopReason";
 import { LeadSearchFunnelCard } from "../../components/spark/LeadSearchFunnelCard";
 // 22 Oct 2026 — each engine's share, color and score; founder only, like the funnel.
 import { LeadSearchEnginesCard } from "../../components/spark/LeadSearchEnginesCard";
+import { searchExtrasLines } from "../../lib/leadgenEngines";
 import { LeadQualityTrend } from "../../components/spark/LeadQualityTrend";
 import { type SearchFunnel } from "../../lib/leadgenFunnel";
 import { runNotes } from "../../lib/leadgenRunNotes";
@@ -525,7 +526,7 @@ export function SparkLeadGenJobPage() {
         {isComplete && status?.search_funnel?.allocation && (
           <LeadSearchEnginesCard
             allocation={status.search_funnel.allocation}
-            extraLines={[status.search_funnel.phone_only_message || "", status.search_funnel.search_covered_message || ""]}
+            extraLines={[status.search_funnel.phone_only_message || "", status.search_funnel.search_covered_message || "", ...searchExtrasLines(status.search_funnel)]}
           />
         )}
 

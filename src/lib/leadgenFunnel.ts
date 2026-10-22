@@ -8,7 +8,7 @@
  * Pure on purpose, so a test can import it. American spelling; never "tenant".
  */
 
-import type { EngineAllocation } from "./leadgenEngines";
+import type { EngineAllocation, SearchExtras } from "./leadgenEngines";
 
 export interface FunnelModel {
   key: string;
@@ -66,6 +66,11 @@ export interface SearchFunnel {
   phone_only_kept?: number;
   phone_only_message?: string;
   search_covered_message?: string;
+  /** 22 Oct 2026: list pages read, member directories, the Brave Goggle, PDL's mapping (lib/leadgenEngines.ts searchExtrasLines). */
+  list_pages?: SearchExtras["list_pages"];
+  directories?: SearchExtras["directories"];
+  brave_goggle?: SearchExtras["brave_goggle"];
+  pdl_topics?: SearchExtras["pdl_topics"];
   cost: { web_usd: number; pool_usd: number; total_usd: number; per_lead: { pool_fresh_usd: number; pool_reverified_usd: number | null; pool_refreshed_usd: number | null; new_find_usd: number | null }; rates?: { hunter_domain_search_usd: number; hunter_verifier_usd: number } };
   prediction?: { held_predicted_cold: number; scored: number; accuracy: number | null };
   adds_up: boolean;

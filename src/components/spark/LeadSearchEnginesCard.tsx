@@ -4,7 +4,8 @@
 // only to the founder (routes/leadgenJobs.js); a customer's page never has it.
 //
 // Per engine: its share this run (planned and sent), searches, warm-or-hot
-// leads, "x leads per search", its cost per lead, its color and the score that
+// leads, "x leads per search", its results and "x leads per result" (22 Oct
+// 2026: a calibration run compares per result and per lead), its cost per lead, its color and the score that
 // set it, what the share ladder did, its query style and its notes; the run's
 // own numbers against the bands; where the emails came from and how many
 // bounced. Two founder switches per engine: on / off for normal runs, and the
@@ -14,12 +15,12 @@ import { Gauge, ChevronDown, ChevronRight } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type EngineAllocation, type EngineRow, COLOR_WORDS, COLOR_CLASS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS,
-  lpsLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines,
+  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines,
 } from "../../lib/leadgenEngines";
 
 const STYLES_BY_ENGINE: Record<string, string[]> = {
   brave_search: ["default", "self_description"], you_search: ["default", "self_description"], mojeek_search: ["default", "self_description"],
-  exa_search: ["default", "self_description", "find_similar"], hunter_discover: ["default", "structured"], pdl_search: ["default", "structured"],
+  exa_search: ["default", "self_description", "find_similar"], hunter_discover: ["default", "structured"], pdl_search: ["structured"],
 };
 
 export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocation: EngineAllocation; extraLines?: string[] }) {
@@ -78,6 +79,8 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                   <th className="py-1 pr-3 font-medium">Searches</th>
                   <th className="py-1 pr-3 font-medium">Leads</th>
                   <th className="py-1 pr-3 font-medium">Leads per search</th>
+                  <th className="py-1 pr-3 font-medium">Results</th>
+                  <th className={`py-1 pr-3 font-medium ${allocation.compare === "per_record" ? "text-slate-900" : ""}`}>Leads per result</th>
                   <th className="py-1 pr-3 font-medium">Cost per lead</th>
                   <th className="py-1 pr-3 font-medium">Standing</th>
                   <th className="py-1 pr-3 font-medium">Search style</th>
@@ -95,6 +98,8 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                     <td className="py-1.5 pr-3 tabular-nums">{e.searches}</td>
                     <td className="py-1.5 pr-3 tabular-nums">{e.leads}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">{lpsLine(e.lps)}</td>
+                    <td className="py-1.5 pr-3 tabular-nums">{e.records ?? "—"}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-lpr-${e.key}`}>{lprLine(e.lpr)}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">{cplLine(e.cpl)}</td>
                     <td className="py-1.5 pr-3 min-w-[16rem]">
                       <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${COLOR_CLASS[e.state] || COLOR_CLASS.not_enough_data}`} data-testid={`engine-state-${e.key}`}>

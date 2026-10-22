@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  lpsLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, COLOR_WORDS, ACTION_WORDS, STYLE_WORDS, pct,
+  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, searchExtrasLines, COLOR_WORDS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS, pct,
 } from "../src/lib/leadgenEngines.ts";
 import { funnelAddsUp } from "../src/lib/leadgenFunnel.ts";
 import { stopReasonWords } from "../src/lib/leadgenStopReason.ts";
@@ -80,4 +80,40 @@ test("the founder only: the engine card renders from search_funnel (sent to the 
   // The SPARK client takes the full path (found clicking on dev, 22 Oct 2026: without /api/v1 both switches answered 404).
   assert.match(card, /post\(`\/api\/v1\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/switch`/);
   assert.match(card, /post\(`\/api\/v1\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/style`/);
+});
+
+// 22 Oct 2026 (after production calibration test 19): leads per result beside
+// leads per search; the run's list pages, directories, Goggle and PDL mapping.
+test("leads per result reads as 'x leads per result (1 in N)'; the run line carries the results when LUMEN sends them", () => {
+  assert.equal(lprLine(0.0125), "0.013 leads per result (1 in 80)");
+  assert.equal(lprLine(0), "0 leads per result");
+  assert.equal(lprLine(null), "—");
+  const a = { mode: "calibration_test", compare: "per_record", settings, engines: [], run: { searches: 68, records: 1200, leads: 10, cost_usd: 0.72, lps: 0.147, lpr: 0.0083, cpl: 0.072, lps_color: "orange", cpl_color: "green" } };
+  assert.equal(runLine(a), "This run: 68 searches, 10 warm or hot leads, 0.15 leads per search (goal 1, green from 0.5), 1200 results, 0.008 leads per result (1 in 120), $0.07 a lead (green under $0.10, red over $0.25)");
+  assert.match(MODE_WORDS.calibration_test, /compared per result and per lead/);
+  assert.equal(scoreLine({ score: 60, parts: { cpl: 80, quality: 70, lps: 10, lpr: 40, outcomes: null } }), "Score 60 (cost 80, quality 70, leads per search 10, leads per result 40, outcomes not yet)");
+});
+
+test("the run's list pages, member directories, Brave Goggle and People Data Labs mapping in plain words", () => {
+  const lines = searchExtrasLines({
+    list_pages: { cap: 10, found: 5, read: 3, robots: 1, not_read: 1, over_cap: 0, candidates: 24 },
+    directories: { skipped: null, library_used: 1, library_reread: 0, queries: 4, found: 2, read: 2, kept: 2, candidates: 18, from_library: 6 },
+    brave_goggle: { on: true, engines: ["brave_search"] },
+    pdl_topics: { mapped: 28, unmapped: ["dog groomers"] },
+  });
+  assert.deepEqual(lines, [
+    "List pages (best-of lists, local news, member directories in the results): 3 read of 5 found, 24 businesses named on them became candidates (1 refused by the site's robots.txt, 1 could not be read).",
+    "Member directories: 1 directory from our library (0 read again), 4 directory searches, 2 new directories kept, 18 candidates (6 from the library, free).",
+    "Brave searched with our Goggle (directories, social sites and marketplaces dropped at Brave).",
+    "People Data Labs was not asked about 1 topic with no industry mapping yet: dog groomers.",
+  ]);
+  assert.deepEqual(searchExtrasLines({ directories: { skipped: "calibration_run", library_used: 0, library_reread: 0, queries: 0, found: 0, read: 0, kept: 0, candidates: 0, from_library: 0 }, brave_goggle: { on: false, brave: true, engines: [] } }),
+    ["Member directories: not used in a calibration run (the engines are compared on the same searches).", "Brave searched without our Goggle (it is not set on this server)."]);
+  assert.deepEqual(searchExtrasLines({ brave_goggle: { on: false, brave: false, engines: [] } }), [], "no Brave in the run, no Goggle line");
+  assert.deepEqual(searchExtrasLines(null), []);
+  const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
+  assert.match(card, /Leads per result/);
+  assert.match(card, /pdl_search: \["structured"\]/, "PDL's one style");
+  const page = readFileSync(path.join(ROOT, "src/pages/spark/SparkLeadGenJobPage.tsx"), "utf8");
+  assert.match(page, /searchExtrasLines\(status\.search_funnel\)/);
 });
