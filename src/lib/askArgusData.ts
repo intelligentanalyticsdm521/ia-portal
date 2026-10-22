@@ -27,6 +27,7 @@
 // PURE: no React, no fetch, no import.meta. The page hands in the readers;
 // test/ask-argus-help-answer.test.mjs hands in fakes and records every path.
 
+import { tierDisplayName } from "./tierLabels";
 import { nodeSummary, stepSummary, catalogIndex, endIdOf, nodeExits, WEEKDAYS, timeWords, type CatalogConnector, type FlowDefinition, type FlowNodeDef, type CatalogStep } from "./flowDefinition";
 import { normalizeCallTask, sortCallTasks, bandOfRow, whyNowWords, dueBucketMatch, type CallTask } from "./callList";
 import { leadsBucketLines, hasLeadsPackage, type LeadGenCredits } from "./leadgenBilling";
@@ -403,7 +404,12 @@ async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnsw
   const owned = Object.entries(src.products || {}).filter(([k, v]) => v?.owned && PRODUCT_WORDS[k]);
   if (owned.length) {
     lines.push("Your plan:");
-    for (const [k, v] of owned) lines.push(`- ${PRODUCT_WORDS[k]}${v.tier ? `: ${TIER_WORDS[String(v.tier).toLowerCase()] || v.tier}` : ""}`);
+    // OLIVER's `lite` is "Payments" (free, 21 Oct 2026); the one label table says so.
+    for (const [k, v] of owned) lines.push(`- ${PRODUCT_WORDS[k]}${v.tier ? `: ${k === "oliver" ? tierDisplayName("oliver", String(v.tier)) : (TIER_WORDS[String(v.tier).toLowerCase()] || v.tier)}` : ""}`);
+    if (owned.some(([k, v]) => k === "oliver" && String(v?.tier || "").toLowerCase() === "lite")) {
+      // No fee numbers in an answer (Brandon, 21 Oct 2026): the Fees page has them.
+      lines.push("OLIVER Payments is free. Fees apply on payments received; see Fees under OLIVER for the full terms.");
+    }
   } else lines.push("I couldn't read your plan just now.");
   const bal = src.usage ? await src.usage.balance().catch(() => null) : null;
   const used = usedWords(bal, src.usagePlan || null);

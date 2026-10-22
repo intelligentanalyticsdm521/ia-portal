@@ -270,7 +270,7 @@ export function OnboardingFlow() {
     return <div className="min-h-screen flex items-center justify-center text-gray-500">Activating your account…</div>;
   }
   if (kind === 'arion') return <ArionOnboardingFlow />;
-  return <ProductSignupFlow sessionId={sessionId} email={sess?.email || ''} product={sess?.product || 'oliver'} />;
+  return <ProductSignupFlow sessionId={sessionId} email={sess?.email || ''} product={sess?.product || 'oliver'} plan={sess?.plan || ''} />;
 }
 
 // ── OLIVER/SPARK/STELLA post-payment: company profile → create tenant → sign in ──
@@ -283,7 +283,9 @@ type WebsiteStatus = '' | 'existing_ia' | 'migrate' | 'new';
 
 const PRODUCT_LABELS: Record<string, string> = { oliver: 'OLIVER', spark: 'SPARK', stella: 'STELLA' };
 
-function ProductSignupFlow({ sessionId, email, product }: { sessionId: string; email: string; product: string }) {
+function ProductSignupFlow({ sessionId, email, product, plan = '' }: { sessionId: string; email: string; product: string; plan?: string }) {
+  // OLIVER Payments (plan key lite) is free (21 Oct 2026): nothing was paid.
+  const freePlan = product === 'oliver' && String(plan).toLowerCase() === 'lite' && sessionId.startsWith('free_');
   const [businessName, setBusinessName] = useState('');
   const [phone, setPhone] = useState('');
   const [websiteStatus, setWebsiteStatus] = useState<WebsiteStatus>('');
@@ -382,7 +384,7 @@ function ProductSignupFlow({ sessionId, email, product }: { sessionId: string; e
           <a href="/" className="inline-block mt-6 rounded-lg bg-[#EF6C33] px-6 py-3 text-white font-semibold hover:bg-[#d75a25]">
             Continue manually →
           </a>
-          <p className="mt-3 text-xs text-gray-500">Sign up with the same email you paid with so we link your subscription.</p>
+          <p className="mt-3 text-xs text-gray-500">{freePlan ? 'Sign up with the same email you gave us so we link your account.' : 'Sign up with the same email you paid with so we link your subscription.'}</p>
         </div>
       </div>
     );
@@ -403,7 +405,7 @@ function ProductSignupFlow({ sessionId, email, product }: { sessionId: string; e
       </header>
       <main className="mx-auto max-w-xl px-6 py-12">
         <div className="text-center mb-8">
-          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">Payment received · {productLabel}</div>
+          <div className="text-xs uppercase tracking-wide text-[#EF6C33] font-bold">{freePlan ? 'OLIVER Payments · free' : `Payment received · ${productLabel}`}</div>
           <h1 className="mt-2 text-3xl font-bold text-gray-900">Tell us about your business</h1>
           <p className="mt-2 text-gray-600">This sets up your account. You enter it once — it's shared across every product.</p>
         </div>

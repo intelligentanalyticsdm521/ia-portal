@@ -629,7 +629,7 @@ export function SubscriptionBillingTab() {
             ? planCardLine(p.key as GatedProduct, row).state
             : isActive ? (sub?.cancel_at_period_end ? "ending" : "active") : "never";
           const badge = loading ? null : BADGE[state];
-          // Product-aware: OLIVER "lite" is sold as "Invoicing" (pricing rework 2026-08-21).
+          // Product-aware: OLIVER "lite" is sold as "Payments" (free, 21 Oct 2026).
           const tierLabel = sub?.tier ? tierDisplayName(p.key, sub.tier) : null;
           return (
             <div

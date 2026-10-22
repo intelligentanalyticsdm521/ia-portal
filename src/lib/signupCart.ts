@@ -118,9 +118,20 @@ export function writeBuyer(b: { email?: string; name?: string }): void {
  *  OLIVER, SPARK and STELLA each count as one). The 7% three-platform tier
  *  (MP7R) was retired 2026-08-21 — one bundle rule. */
 export function bundleDiscountPercent(items: CartItem[]): number {
-  const distinct = new Set(items.map((it) => it.product));
+  // OLIVER Payments (plan key lite) is free (21 Oct 2026) and is not a paid
+  // platform: it never counts toward the bundle (server: the same rule).
+  const distinct = new Set(items.filter((it) => !isFreeCartItem(it)).map((it) => it.product));
   return distinct.size >= 2 ? 5 : 0;
 }
+
+/** True for OLIVER Payments, the free plan (OLIVER + plan key lite). PURE. */
+export function isFreeCartItem(it: { product: string; plan?: string | null }): boolean {
+  return String(it.product).toLowerCase() === "oliver" && String((it as { plan?: string }).plan || "").toLowerCase() === "lite";
+}
+
+/** The one marketing sentence for the free plan; no fee numbers (Brandon, 21 Oct 2026). */
+export const PAYMENTS_PITCH = "OLIVER Payments — free. Fees apply on payments received.";
+export const FEES_PATH = "/app/services/oliver_fees";
 
 /** Every platform a paid signup session covers (oliver-api /signup/session:
  *  `product` = the cart's first platform, `cart_products` = all of them as

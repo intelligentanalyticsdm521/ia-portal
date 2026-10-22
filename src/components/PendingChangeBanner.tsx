@@ -9,7 +9,7 @@
  * `next_change` for ITS OWN product from GET /billing/subscriptions and shows
  * the same line and control as that product's Plan & Pricing card:
  *
- *   "OLIVER Pro until November 1, 2026, then Invoicing"   [Keep my plan]
+ *   "OLIVER Pro until November 1, 2026, then Payments"   [Keep my plan]
  *   "SPARK Standard until November 1, 2026, then it ends" [Keep SPARK]
  *   "Your last payment didn't go through. …"              [Update card]
  *   "Your SPARK subscription ended on … Re-subscribe …"   [Re-subscribe]

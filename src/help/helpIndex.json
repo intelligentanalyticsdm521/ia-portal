@@ -9040,7 +9040,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_usage",
-   "answer": "OLIVER tier comparison + live plan total. See your current seats/jobs usage and switch tiers.",
+   "answer": "OLIVER plans and your live plan total. OLIVER Payments is free; fees apply on payments received. See your seats and jobs usage and switch plans.",
    "asks": [
     "where is plan & pricing",
     "how do I use plan & pricing",
@@ -9069,7 +9069,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_fees",
-   "answer": "Full processing-fee breakdown by tier — Stripe portion, platform portion, and per-transaction caps.",
+   "answer": "The full fee terms, plan by plan: our fee per payment and its cap, and Stripe's own processing, charged by Stripe.",
    "asks": [
     "where is fees",
     "how do I use fees",

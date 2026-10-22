@@ -20,6 +20,7 @@ import { loadConnectAndInitialize } from "@stripe/connect-js";
 import { ConnectComponentsProvider, ConnectAccountManagement } from "@stripe/react-connect-js";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { tierDisplayName } from "../../lib/tierLabels";
 
 interface FeeBreakdown {
   tier: string;
@@ -50,7 +51,6 @@ interface PayoutsResp {
   balance?: { available?: { amount: number; currency: string }[] } | null;
 }
 
-const money = (n: number) => `$${n.toFixed(2)}`;
 
 /** Plain-English version of a Stripe payout schedule. */
 function describeSchedule(s: PayoutSchedule | null | undefined): string {
@@ -180,7 +180,7 @@ export function PaymentsPayoutsCard() {
       <div className="border-b border-gray-100 px-4 py-3">
         <h3 className="text-sm font-semibold text-gray-900">Payments &amp; payouts</h3>
         <p className="mt-0.5 text-xs text-gray-500">
-          What you're charged per transaction, and when your money reaches your bank.
+          What you're charged on payments, and when your money reaches your bank.
         </p>
       </div>
 
@@ -193,18 +193,15 @@ export function PaymentsPayoutsCard() {
               See the full breakdown →
             </a>
           </div>
+          {/* 21 Oct 2026 (Brandon): no fee numbers outside the Fees page;
+              Stripe's processing is Stripe's, never folded into ours. */}
           {fees ? (
             <>
-              <div className="mt-1 text-lg font-semibold tabular-nums text-gray-900">
-                {fees.blendedCard.label}
+              <div className="mt-1 text-sm font-semibold text-gray-900">
+                Fees apply on payments received
               </div>
               <div className="mt-1 text-xs text-gray-500">
-                On the <span className="font-medium capitalize">{fees.tier}</span> plan.{" "}
-                {fees.ia.percent === 0 && fees.ia.flat === 0
-                  ? "No platform fee on this plan — this is Stripe's rate."
-                  : `Includes Stripe's ${fees.stripe.percent}% + ${money(fees.stripe.flat)}${
-                      fees.ia.cap != null ? `, and our portion is capped at ${money(fees.ia.cap)} per transaction` : ""
-                    }.`}
+                On the <span className="font-medium">{tierDisplayName("oliver", fees.tier)}</span> plan. Stripe charges its own processing on each payment.
               </div>
             </>
           ) : (

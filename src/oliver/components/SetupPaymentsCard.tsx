@@ -255,20 +255,12 @@ export function SetupPaymentsCard() {
           )}
 
           <div style={{ marginTop: 12, fontSize: 10, color: "#5A5A5A", lineHeight: 1.5 }}>
-            {fees ? (
-              <>
-                Payment processing is{" "}
-                <strong style={{ color: "#2A2A2A" }}>{fees.blendedCard.label}</strong> on your{" "}
-                {tierDisplayName("oliver", fees.tier)} plan.{" "}
-              </>
-            ) : (
-              <>Payment processing fees apply to each transaction. </>
-            )}
-            See{" "}
-            <a href="/app/services/oliver_fees" style={{ color: "#1A7DB5", textDecoration: "none" }}>
-              Fees &amp; Terms
-            </a>{" "}
-            for the full Stripe and Intelligent Analytics breakdown.
+            {/* 21 Oct 2026 (Brandon): no fee numbers outside the Fees page. */}
+            {fees ? <>You're on the {tierDisplayName("oliver", fees.tier)} plan. </> : null}
+            Fees apply on payments received.{" "}
+            <a href="/app/services/oliver_fees" style={{ color: "#1A7DB5", textDecoration: "none" }} data-see-fees>
+              See fees
+            </a>
           </div>
         </div>
       </div>

@@ -18,6 +18,13 @@
 // Pro $179.99 / Business $349.99. Unbuilt items (GPS / route optimisation /
 // offline mobile / BNPL / QuickBooks sync / multi-location) are OUT of the
 // copy until they exist.
+//
+// 21 Oct 2026 (Brandon): the bottom tier is FREE and sold as "OLIVER Payments"
+// (plan key still `lite`). Choosing it never opens Stripe Checkout: POST
+// /billing/change answers mode "free" (switched on now) or "scheduled" (a paid
+// plan runs to the end of its period first). Marketing surfaces show no fee
+// numbers: "OLIVER Payments — free. Fees apply on payments received." with a
+// "See fees" link to the Fees page, the only place the numbers appear.
 import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAccessToken } from "../../auth/useAccessToken";
@@ -75,11 +82,12 @@ interface TierDef {
 const TIERS: TierDef[] = [
   {
     key: "lite",
-    name: "Invoicing",
-    monthly: 19.99,
-    oneLiner: "Quote, invoice, get paid",
+    name: "Payments",
+    monthly: 0,
+    oneLiner: "Free. Quote, invoice, get paid",
     caps: { seats: 1, active_jobs: 0, jobs_per_month: 0, active_recurring: 0, pricebook_items: 25, workflow_templates: 0 },
     bullets: [
+      "Free: no monthly fee. Fees apply on payments received",
       "Quotes + proposals",
       "Invoices + Stripe payment links",
       "Deposits + partial payments",
@@ -95,7 +103,7 @@ const TIERS: TierDef[] = [
     oneLiner: "Run the jobs",
     caps: { seats: 5, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 25, pricebook_items: 100, workflow_templates: 25 },
     bullets: [
-      "Everything in Invoicing",
+      "Everything in Payments",
       "Jobs board + kanban + scheduling calendar",
       "Customer portal (view, accept, pay, request work)",
       "Team + manual assignment + job offer queue",
@@ -140,6 +148,10 @@ const TIERS: TierDef[] = [
   },
 ];
 
+/** The one marketing sentence for the free plan (no fee numbers; Brandon, 21 Oct 2026). */
+export const PAYMENTS_PITCH = "OLIVER Payments — free. Fees apply on payments received.";
+export const FEES_PATH = "/app/services/oliver_fees";
+
 function annualPrice(monthly: number): number {
   return +(monthly * 0.9).toFixed(2);
 }
@@ -149,6 +161,10 @@ interface PlanPricingRow {
   tier: string;
   label: string;
   monthly: number | null;
+  free?: boolean;
+  pitch?: string;
+  feesLinkLabel?: string;
+  feesPath?: string;
   processingFee: string;
   processingFeePercent: number;
   processingFeeFlat: number;
@@ -158,7 +174,7 @@ interface PlanPricingRow {
 interface FeatureRow { label: string; desc?: string; lite: boolean; std: boolean; pro: boolean; biz: boolean; status?: "built" | "scaffold" | "v2"; }
 
 // Mirrors oliver-api/lib/tierFeatures.js TIER_FEATURES (the enforced matrix).
-// `lite` = the Invoicing tier.
+// `lite` = the Payments tier (free).
 const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Quoting & invoicing",
@@ -167,7 +183,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
       { label: "Invoices + Stripe payment links", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Deposits + partial payments", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Service catalog + price book", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "Document templates", desc: "Invoicing 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Document templates", desc: "Payments 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Coupons + discounts", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Signatures on quotes + invoices", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Multi-option (good/better/best) quotes", lite: false, std: false, pro: true, biz: true, status: "built" },
@@ -203,7 +219,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Team & automation",
     rows: [
-      { label: "User seats", desc: "Invoicing 1 · Standard 5 · Pro 10 · Business 25", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "User seats", desc: "Payments 1 · Standard 5 · Pro 10 · Business 25", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Team page (workers + availability)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Automations engine (auto-assign, auto-invoice, reminders)", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Custom automation rules + FCFS broadcast", lite: false, std: false, pro: false, biz: true, status: "built" },
@@ -214,7 +230,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Reporting & insights",
     rows: [
-      { label: "Revenue + payment reports", desc: "Invoicing: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Revenue + payment reports", desc: "Payments: 30-day window", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "IA Insights — Health + Trends + Reports", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "IA Insights — Intelligence", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Job costing + profit reporting", lite: false, std: false, pro: false, biz: true, status: "built" },
@@ -246,6 +262,7 @@ export function OliverUsagePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [pricing, setPricing] = useState<Record<string, PlanPricingRow>>({});
   const [cx, setCx] = useState<{ cxTier: string; pricing: Record<string, { price: number; label: string }> } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // ─ Derived ─────────────────────────────────────────────────────────────
   const tierDef = useMemo(() => TIERS.find(t => t.key === tier) || TIERS[1], [tier]);
@@ -305,7 +322,7 @@ export function OliverUsagePage() {
       finally { if (!cancelled) setLoading(false); }
     })();
     return () => { cancelled = true; };
-  }, [get, ready]);
+  }, [get, ready, reloadKey]);
 
   // ─ Usage strip data ────────────────────────────────────────────────────
   const usageBars = useMemo(() => usage ? [
@@ -378,12 +395,20 @@ export function OliverUsagePage() {
                     : t.badge && <div className="text-[9px] uppercase font-bold text-[#FEC82C] mb-1">{t.badge}</div>}
                   <div className="font-bold text-base">{t.name}</div>
                   <div className="text-[11px] text-white/60 mb-2">{t.oneLiner}</div>
-                  <div className="text-xl font-bold">${billingCycle === "annual" ? annualPrice(baseMonthly(t.key)) : baseMonthly(t.key)}<span className="text-xs font-normal text-white/60">/mo</span></div>
-                  {billingCycle === "annual" && <div className="text-[10px] text-emerald-300 mt-0.5">−10% saved</div>}
-                  {feeLine(t.key) && <div className="text-[10px] text-white/55 mt-1 leading-tight">+ {feeLine(t.key)}</div>}
+                  {baseMonthly(t.key) === 0
+                    ? <div className="text-xl font-bold" data-plan-price={t.key}>Free</div>
+                    : <div className="text-xl font-bold" data-plan-price={t.key}>${billingCycle === "annual" ? annualPrice(baseMonthly(t.key)) : baseMonthly(t.key)}<span className="text-xs font-normal text-white/60">/mo</span></div>}
+                  {billingCycle === "annual" && baseMonthly(t.key) > 0 && <div className="text-[10px] text-emerald-300 mt-0.5">−10% saved</div>}
+                  {feeLine(t.key) && <div className="text-[10px] text-white/55 mt-1 leading-tight">{feeLine(t.key)}</div>}
                 </button>
               ))}
             </div>
+            <p className="mt-3 text-xs text-white/75" data-payments-pitch>
+              {pricing.lite?.pitch || PAYMENTS_PITCH}{" "}
+              <a href={pricing.lite?.feesPath || FEES_PATH} className="font-semibold text-[#FEC82C] hover:underline" data-see-fees>
+                {pricing.lite?.feesLinkLabel || "See fees"}
+              </a>
+            </p>
           </div>
 
           {/* Selected tier inclusions */}
@@ -504,13 +529,13 @@ export function OliverUsagePage() {
               )}
               {feeLine(currentTier) && !changed && (
                 <div className="flex items-center justify-between text-[11px] pt-1 text-white/60">
-                  <span>Card processing</span><span>{feeLine(currentTier)}</span>
+                  <span>{feeLine(currentTier)}</span><a href={FEES_PATH} className="text-[#FEC82C] hover:underline">See fees</a>
                 </div>
               )}
               {!changed && (
                 <div className="mt-2 pt-2 border-t border-white/15 flex items-baseline justify-between">
                   <span className="text-sm text-white/70">Total</span>
-                  <div className="text-right"><span className="text-3xl font-bold">${curTotal.toFixed(2)}</span><span className="text-xs text-white/60 ml-1">/mo</span></div>
+                  <div className="text-right">{curTotal === 0 ? <span className="text-3xl font-bold">Free</span> : <><span className="text-3xl font-bold">${curTotal.toFixed(2)}</span><span className="text-xs text-white/60 ml-1">/mo</span></>}</div>
                 </div>
               )}
             </div>
@@ -524,13 +549,13 @@ export function OliverUsagePage() {
                   <Line label={`Client Experience ${cx.pricing[currentCx].label?.replace(/^Client Experience /, "") || currentCx}`} value={selCxPrice} accent />
                 )}
                 {feeLine(tier) && (
-                  <div className="flex items-center justify-between text-[11px] pt-1 text-white/60"><span>Card processing</span><span>{feeLine(tier)}</span></div>
+                  <div className="flex items-center justify-between text-[11px] pt-1 text-white/60"><span>{feeLine(tier)}</span><a href={FEES_PATH} className="text-[#FEC82C] hover:underline">See fees</a></div>
                 )}
                 <div className="mt-2 pt-2 border-t border-white/15 flex items-baseline justify-between">
                   <span className="text-sm text-white/70">New total</span>
-                  <div className="text-right"><span className="text-3xl font-bold">${selTotal.toFixed(2)}</span><span className="text-xs text-white/60 ml-1">/mo</span></div>
+                  <div className="text-right">{selTotal === 0 ? <span className="text-3xl font-bold">Free</span> : <><span className="text-3xl font-bold">${selTotal.toFixed(2)}</span><span className="text-xs text-white/60 ml-1">/mo</span></>}</div>
                 </div>
-                {billingCycle === "annual" && <p className="text-[11px] text-white/50 text-right mt-0.5">Billed as ${(selTotal * 12).toFixed(2)}/yr</p>}
+                {billingCycle === "annual" && selTotal > 0 && <p className="text-[11px] text-white/50 text-right mt-0.5">Billed as ${(selTotal * 12).toFixed(2)}/yr</p>}
               </div>
             )}
 
@@ -543,13 +568,16 @@ export function OliverUsagePage() {
                   const r = await post<{ mode: string; url?: string; message?: string }>(
                     "/billing/change", { product: "oliver", billing_cycle: billingCycle, plan: tier });
                   if (r?.mode === "checkout" && r.url) { window.location.href = r.url; return; }
+                  // OLIVER Payments (free): never a checkout. "free" = on now;
+                  // "scheduled" = the paid plan runs to its period end first.
                   setMsg(r?.message || "Done.");
+                  if (r?.mode === "free" || r?.mode === "scheduled" || r?.mode === "updated") setReloadKey((k) => k + 1);
                 } catch (e) { setMsg(e instanceof Error ? e.message : "Could not process the change."); }
                 finally { setActing(false); }
               }}
               className={`mt-4 w-full py-2.5 rounded-md font-semibold transition ${((!changed && hasCurrent) || acting) ? "bg-white/10 text-white/50 cursor-default" : "bg-[#FEC82C] hover:bg-[#e3b424] text-[#1A3A4A]"}`}
             >
-              {acting ? "Working…" : (!changed && hasCurrent) ? "This is your current plan" : hasCurrent ? `Upgrade to ${tierDef.name.toUpperCase()}` : `Purchase ${tierDef.name.toUpperCase()}`}
+              {acting ? "Working…" : (!changed && hasCurrent) ? "This is your current plan" : tier === "lite" ? "Switch to PAYMENTS (free)" : hasCurrent ? `Upgrade to ${tierDef.name.toUpperCase()}` : `Purchase ${tierDef.name.toUpperCase()}`}
             </button>
             {msg && <div className="mt-2 text-[11px] text-emerald-300 text-center">{msg}</div>}
             <p className="text-[10px] text-white/50 mt-2 text-center">Cancel or downgrade anytime · No long-term contract · No setup fee</p>
@@ -584,7 +612,7 @@ function Line({ label, value, accent, sub, struck }: { label: string; value: num
   return (
     <div className={`flex items-center justify-between ${sub ? "text-[11px] text-white/60 pl-3" : "text-sm"}`}>
       <span className={`${accent ? "text-[#FEC82C]" : "text-white/80"} ${struck ? "line-through opacity-50" : ""}`}>{label}</span>
-      <span className={`font-semibold ${accent ? "text-[#FEC82C]" : ""} ${struck ? "line-through opacity-50" : ""}`}>${value.toFixed(2)}</span>
+      <span className={`font-semibold ${accent ? "text-[#FEC82C]" : ""} ${struck ? "line-through opacity-50" : ""}`}>{value === 0 ? "Free" : `$${value.toFixed(2)}`}</span>
     </div>
   );
 }
@@ -603,7 +631,7 @@ function FullFeatureTable() {
           <thead>
             <tr className="text-left text-slate-600 border-b border-slate-200">
               <th className="py-2 pl-1 font-semibold">Feature</th>
-              <th className="text-center px-2 font-semibold">Invoicing</th>
+              <th className="text-center px-2 font-semibold">Payments</th>
               <th className="text-center px-2 font-semibold">Standard</th>
               <th className="text-center px-2 font-semibold">Pro</th>
               <th className="text-center px-2 font-semibold">Business</th>

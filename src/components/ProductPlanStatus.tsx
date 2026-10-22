@@ -6,7 +6,7 @@
  * SCOPE_ACCESS_FOLLOWS_SUBSCRIPTION_2026-10-07 §5:
  *
  *   Active               "Renews November 1, 2026"                        [Remove SPARK]
- *   Downgrade scheduled  "OLIVER Pro until November 1, 2026, then Invoicing"  [Keep my plan]
+ *   Downgrade scheduled  "OLIVER Pro until November 1, 2026, then Payments"  [Keep my plan]
  *   Ending               "SPARK Standard until November 1, 2026, then it ends" [Keep SPARK]
  *   Payment failed       "Your last payment didn't go through. Update your card to keep your plan." [Update card]
  *   Ended                "Your SPARK subscription ended on … Re-subscribe to pick up where you left off." [Re-subscribe]

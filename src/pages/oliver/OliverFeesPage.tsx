@@ -1,9 +1,10 @@
 // OliverFeesPage — standalone, fully transparent processing-fee breakdown.
 //
-// Plan & Pricing cards show only ONE blended number. THIS page is the only
-// place the split (Stripe vs platform) and the per-transaction CAP are
-// disclosed (owner decision 2026-05-18). Data is live from oliver-api
-// GET /tier-limits/fees (lib/iaFee.js feeBreakdown).
+// THIS page is the only place fee NUMBERS appear (Brandon, 21 Oct 2026:
+// marketing surfaces say "OLIVER Payments — free. Fees apply on payments
+// received." and link "See fees" here). Stripe's rate is shown as Stripe's,
+// ours as ours, never blended into one number that reads as ours. Data is
+// live from oliver-api GET /tier-limits/fees (lib/iaFee.js feeBreakdown).
 import { useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
@@ -14,9 +15,10 @@ interface FeeBreakdown {
   stripe: { percent: number; flat: number; note: string };
   ia: { percent: number; flat: number; cap: number | null; note: string };
   blendedCard: { percent: number; flat: number; label: string };
+  feeTerms?: string;
 }
 
-// "lite" renders as "Invoicing" (pricing rework 2026-08-21).
+// "lite" renders as "Payments" (free since 21 Oct 2026).
 const tierLabel = (tier: string) => tierDisplayName("oliver", tier) || tier;
 
 export function OliverFeesPage() {
@@ -57,14 +59,22 @@ export function OliverFeesPage() {
       error={error}
       loading={loading}
     >
+      {rows.find((r) => r.tier === "lite")?.feeTerms && (
+        <div className="card mb-4 border-l-4 border-l-[#FEC82C]" data-payments-fee-terms>
+          <div className="px-4 py-3 text-sm text-slate-800">
+            {rows.find((r) => r.tier === "lite")?.feeTerms}
+          </div>
+        </div>
+      )}
+
       <div className="card mb-4">
         <div className="card-hdr">
           <div>
             <div className="card-ttl">How card processing is charged</div>
             <div className="card-sub">
-              Stripe's standard card fee plus the Intelligent Analytics platform
-              fee. Your Plan &amp; Pricing page shows these combined into one
-              number; this page shows the full split and the per-transaction cap.
+              Two separate fees on each payment you collect: Stripe's own card
+              processing, charged by Stripe, and our per-payment fee, with its
+              cap. Your plan's monthly price is on Plan &amp; Pricing.
             </div>
           </div>
         </div>
@@ -73,10 +83,9 @@ export function OliverFeesPage() {
             <thead>
               <tr className="text-left text-slate-600 border-b border-slate-200">
                 <th className="py-2 pr-3 font-semibold">Plan</th>
-                <th className="py-2 px-3 font-semibold">Stripe portion</th>
-                <th className="py-2 px-3 font-semibold">Platform portion</th>
-                <th className="py-2 px-3 font-semibold">Platform cap / txn</th>
-                <th className="py-2 pl-3 font-semibold">Combined (shown on Plan &amp; Pricing)</th>
+                <th className="py-2 px-3 font-semibold">Our fee per payment</th>
+                <th className="py-2 px-3 font-semibold">Our cap per payment</th>
+                <th className="py-2 pl-3 font-semibold">Stripe's processing (charged by Stripe)</th>
               </tr>
             </thead>
             <tbody>
@@ -96,10 +105,6 @@ export function OliverFeesPage() {
                     )}
                   </td>
                   <td className="py-3 px-3 text-slate-700">
-                    <div className="font-medium">{r.stripe.percent}% + {money(r.stripe.flat)}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">{r.stripe.note}</div>
-                  </td>
-                  <td className="py-3 px-3 text-slate-700">
                     <div className="font-medium">
                       {r.ia.percent === 0 && r.ia.flat === 0
                         ? "None"
@@ -116,8 +121,9 @@ export function OliverFeesPage() {
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className="py-3 pl-3">
-                    <span className="font-bold text-[#1A3A4A]">{r.blendedCard.label}</span>
+                  <td className="py-3 pl-3 text-slate-700">
+                    <div className="font-medium">{r.stripe.percent}% + {money(r.stripe.flat)}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">{r.stripe.note}</div>
                   </td>
                 </tr>
               ))}
@@ -136,17 +142,10 @@ export function OliverFeesPage() {
               </div>
             </div>
           </div>
-          <div className="px-4 pb-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded border border-slate-200 p-3">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">Stripe</div>
-              <div className="text-lg font-bold text-slate-800 mt-1">
-                {mine.stripe.percent}% + {money(mine.stripe.flat)}
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1">Billed by Stripe</div>
-            </div>
-            <div className="rounded border border-slate-200 p-3">
-              <div className="text-[11px] uppercase tracking-wide text-slate-500">
-                Intelligent Analytics
+          <div className="px-4 pb-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded border-2 border-[#1A7DB5] p-3 bg-sky-50/50">
+              <div className="text-[11px] uppercase tracking-wide text-[#1A7DB5]">
+                Our fee
               </div>
               <div className="text-lg font-bold text-slate-800 mt-1">
                 {mine.ia.percent === 0 && mine.ia.flat === 0
@@ -154,17 +153,15 @@ export function OliverFeesPage() {
                   : `${mine.ia.percent}% + ${money(mine.ia.flat)}`}
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
-                {mine.ia.cap != null ? `Capped at ${money(mine.ia.cap)} per transaction` : "No cap"}
+                {mine.ia.cap != null ? `Capped at ${money(mine.ia.cap)} per payment` : "No cap"}
               </div>
             </div>
-            <div className="rounded border-2 border-[#1A7DB5] p-3 bg-sky-50/50">
-              <div className="text-[11px] uppercase tracking-wide text-[#1A7DB5]">
-                Total per transaction
+            <div className="rounded border border-slate-200 p-3">
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">Stripe's processing</div>
+              <div className="text-lg font-bold text-slate-800 mt-1">
+                {mine.stripe.percent}% + {money(mine.stripe.flat)}
               </div>
-              <div className="text-lg font-bold text-[#1A3A4A] mt-1">
-                {mine.blendedCard.percent}% + {money(mine.blendedCard.flat)}
-              </div>
-              <div className="text-[11px] text-slate-500 mt-1">Before the platform cap applies</div>
+              <div className="text-[11px] text-slate-500 mt-1">Stripe's standard US card rate, charged by Stripe, not by us</div>
             </div>
           </div>
         </div>

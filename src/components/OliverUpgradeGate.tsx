@@ -6,7 +6,7 @@
  * 2026-10-11 (feature catalog): the card names what the API named. The
  * catalog refusal carries `needs` ("SPARK Business", "OLIVER Pro"), which is
  * shown as is; an older API's tier word is shown through the OLIVER label
- * table ("lite" -> "Invoicing"). The Portal never fills in a tier of its own:
+ * table ("lite" -> "Payments"). The Portal never fills in a tier of its own:
  * with neither, the card says "a higher plan".
  */
 
@@ -22,7 +22,7 @@ interface OliverUpgradeGateProps {
 }
 
 export function OliverUpgradeGate({ needs, tierRequired, currentTier, featureName }: OliverUpgradeGateProps) {
-  // "lite" renders as "Invoicing" (pricing rework 2026-08-21) — one label table for all of OLIVER.
+  // "lite" renders as "Payments" (21 Oct 2026; was "Invoicing") — one label table for all of OLIVER.
   const requiredLabel = (needs && needs.trim())
     || (tierRequired ? tierDisplayName("oliver", tierRequired) || tierRequired : "")
     || "a higher plan";

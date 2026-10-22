@@ -1512,7 +1512,9 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
                   style={active ? { borderColor: ACCENT } : {}}
                 >
                   <div className="font-bold uppercase tracking-wide text-slate-500 text-[10px]">{p.name}</div>
-                  <div className="text-base font-bold text-slate-900 mt-1">{money(displayPrice)}<span className="text-[10px] font-normal text-slate-500">/{cycle === "annual" ? "yr" : "mo"}</span></div>
+                  {displayPrice === 0
+                    ? <div className="text-base font-bold text-slate-900 mt-1">Free</div>
+                    : <div className="text-base font-bold text-slate-900 mt-1">{money(displayPrice)}<span className="text-[10px] font-normal text-slate-500">/{cycle === "annual" ? "yr" : "mo"}</span></div>}
                 </button>
               );
             })}

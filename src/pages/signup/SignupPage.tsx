@@ -18,6 +18,7 @@
  * this component currently does. Phase 2 adds the multi-item cart per the
  * IA Portal: Get Started & Plan Management spec.
  */
+import { planDisplayName } from '../../lib/tierLabels';
 import { useEffect, useMemo, useState } from 'react';
 import {
   fetchPlanCatalog, fetchArionSeoAddons,
@@ -30,13 +31,13 @@ import {
   readCart, setCartItem as cartSet, removeCartItem as cartRemove,
   readCycle as cartReadCycle, writeCycle as cartWriteCycle,
   readBuyer as cartReadBuyer, writeBuyer as cartWriteBuyer,
-  bundleDiscountPercent, type CartItem, type CartProduct,
+  bundleDiscountPercent, isFreeCartItem, PAYMENTS_PITCH, FEES_PATH, type CartItem, type CartProduct,
 } from '../../lib/signupCart';
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions — we handle the rest." },
-  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan and pay — a quick setup and you can send your first invoice.' },
+  oliver: { title: 'Run your field service on OLIVER', sub: 'Pick a plan — OLIVER Payments is free — a quick setup and you can send your first invoice.' },
   spark:  { title: 'Grow with SPARK CRM & marketing', sub: 'Choose your volume, pay, and start importing contacts and sending.' },
   stella: { title: 'Keep your books next to your jobs with STELLA', sub: 'Pick a plan and pay — your ledger, reports and unit economics are ready right after setup.' },
 };
@@ -311,9 +312,17 @@ export function SignupPage() {
     })();
     return () => { cancelled = true; };
   }, []);
-  const [oliverPlan, setOliverPlan] = useState<string>(params.plan || 'standard');
+  // The plan shown as picked starts from what is already in the cart (21 Oct
+  // 2026: after a reload the picker said Standard while the cart said OLIVER
+  // Payments (free), and Checkout silently replaced the cart's plan with the
+  // picker's, sending a free sign-up to a paid Stripe Checkout).
+  const cartPlanOf = (p: 'oliver' | 'stella'): string | null => {
+    const it = cart.find((c) => c.product === p) as { plan?: string } | undefined;
+    return it?.plan || null;
+  };
+  const [oliverPlan, setOliverPlan] = useState<string>(() => params.plan || cartPlanOf('oliver') || 'standard');
   // STELLA — one base plan (standard | pro | business), no add-ons.
-  const [stellaPlan, setStellaPlan] = useState<string>(params.plan || 'standard');
+  const [stellaPlan, setStellaPlan] = useState<string>(() => params.plan || cartPlanOf('stella') || 'standard');
   const [volume, setVolume] = useState<string>('5k');
   const [featureAddon, setFeatureAddon] = useState<'' | 'pro' | 'business'>('');
   const [leadsPkg, setLeadsPkg] = useState<'' | 'essentials' | 'growth' | 'authority'>('');
@@ -425,6 +434,17 @@ export function SignupPage() {
       ...(leadsPkg ? { leadsSelected: leadsCount } : {}),
     };
   }
+
+  // What Checkout will actually send: the cart with the plan picked on this
+  // screen folded in (startCartCheckout saves it first). Shown in the cart
+  // banner and on the buttons so the words match the request, never a stale
+  // cart line (21 Oct 2026: "Checkout" over a free OLIVER Payments pick).
+  const pendingCart: CartItem[] = (() => {
+    const snap = snapshotCurrentItem();
+    if (!snap) return cart;
+    return [...cart.filter((c) => c.product !== snap.product), snap];
+  })();
+  const pendingAllFree = pendingCart.length > 0 && pendingCart.every((c) => isFreeCartItem(c));
 
   // Save the current State 2 configuration into the cart. Re-used by both
   // "Save & pick another" and "Save & checkout".
@@ -604,6 +624,14 @@ export function SignupPage() {
                       }
                       return null;
                     }
+                    if (price === 0) {
+                      // OLIVER Payments is free (21 Oct 2026): no "$0.00/mo".
+                      return (
+                        <div className="mt-4 text-sm text-gray-500" data-free-plan>
+                          <span className="text-gray-900 font-semibold">Free</span> to start. Fees apply on payments received.
+                        </div>
+                      );
+                    }
                     return (
                       <div className="mt-4 text-sm text-gray-500">
                         From <span className="text-gray-900 font-semibold">{money(price)}</span>/mo
@@ -682,7 +710,7 @@ export function SignupPage() {
             their queued items + bundle discount while configuring the
             current platform. */}
         <CartBanner
-          cart={cart}
+          cart={pendingCart}
           email={email} name={name}
           cycle={cycle}
           submitting={submitting}
@@ -844,9 +872,19 @@ export function SignupPage() {
                       <button key={p.key} onClick={() => setPlan(p.key)}
                         className={`text-left rounded-xl p-6 border-2 transition ${selectedPlan === p.key ? 'border-[#EF6C33] bg-white shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'}`}>
                         <div className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{p.name}</div>
-                        <div className="mt-3 text-3xl font-bold text-gray-900">{money(perMo)}<span className="ml-1 text-sm text-gray-500">/mo</span></div>
-                        {cycle === 'annual' && (
+                        {perMo === 0 ? (
+                          <div className="mt-3 text-3xl font-bold text-gray-900" data-plan-price={p.key}>Free</div>
+                        ) : (
+                          <div className="mt-3 text-3xl font-bold text-gray-900" data-plan-price={p.key}>{money(perMo)}<span className="ml-1 text-sm text-gray-500">/mo</span></div>
+                        )}
+                        {cycle === 'annual' && perMo > 0 && (
                           <div className="mt-1 text-xs text-gray-500">billed annually {money(perYr)}/yr</div>
+                        )}
+                        {perMo === 0 && (
+                          <p className="mt-2 text-xs text-gray-600" data-payments-pitch>
+                            {PAYMENTS_PITCH}{' '}
+                            <a href={FEES_PATH} onClick={(e) => e.stopPropagation()} className="font-semibold text-[#EF6C33] hover:underline" data-see-fees>See fees</a>
+                          </p>
                         )}
                         <p className="mt-3 text-sm text-gray-600">{p.description}</p>
                         <ul className="mt-4 space-y-2 text-xs text-gray-700">{p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-[#EF6C33]">✓</span><span>{f}</span></li>)}</ul>
@@ -1043,14 +1081,20 @@ export function SignupPage() {
             </button>
             <button disabled={submitting || !email} onClick={handleContinue}
               className="rounded-lg bg-[#EF6C33] px-8 py-3 text-base font-semibold text-white shadow disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d75a25]">
-              {submitting ? 'Redirecting to checkout…' : (
-                cart.length > 0
-                  ? `Continue to checkout (${cart.some((c) => c.product === product) ? cart.length : cart.length + 1} items) →`
-                  : 'Continue to checkout →'
+              {submitting ? 'Working…' : (
+                pendingAllFree
+                  ? 'Get started free →'
+                  : pendingCart.length > 1
+                    ? `Continue to checkout (${pendingCart.length} items) →`
+                    : 'Continue to checkout →'
               )}
             </button>
           </div>
-          <p className="text-xs text-gray-500">Secure checkout via Stripe. You'll set up your account right after payment.</p>
+          <p className="text-xs text-gray-500">
+            {pendingAllFree
+              ? "OLIVER Payments is free, so there's no checkout. You'll set up your account next."
+              : "Secure checkout via Stripe. You'll set up your account right after payment."}
+          </p>
         </div>
       </main>
     </div>
@@ -1092,7 +1136,7 @@ function CartBanner({
   if (cart.length === 0) return null;
   const bundle = bundleDiscountPercent(cart);
   const labelFor = (it: CartItem): string => {
-    if (it.product === 'oliver') return `OLIVER ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}`;
+    if (it.product === 'oliver') return `${planDisplayName('oliver', it.plan)}${isFreeCartItem(it) ? ' (free)' : ''}`;
     if (it.product === 'stella') return `STELLA ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}`;
     if (it.product === 'arion')  return `ARION ${it.plan.charAt(0).toUpperCase()}${it.plan.slice(1)}${it.seo ? ` + SEO ${it.seo}` : ''}`;
     const fa = it.featureAddon ? ` + ${it.featureAddon}` : '';
@@ -1168,7 +1212,7 @@ function CartBanner({
           onClick={onCheckout}
           className="rounded-lg bg-[#EF6C33] px-5 py-2 text-sm font-semibold text-white shadow hover:bg-[#d75a25] disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
         >
-          {submitting ? 'Redirecting…' : `Checkout (${cart.length} item${cart.length === 1 ? '' : 's'}) →`}
+          {submitting ? 'Working…' : cart.every((c) => isFreeCartItem(c)) ? 'Get started free →' : `Checkout (${cart.length} item${cart.length === 1 ? '' : 's'}) →`}
         </button>
       </div>
     </div>
