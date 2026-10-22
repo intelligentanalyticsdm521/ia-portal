@@ -42,7 +42,8 @@ export function ArgusMarginPage() {
         const m = await getArgusMargin({ baseUrl: ARION_API_BASE, bearerToken: token.accessToken, tenantId: activeTenantId, days });
         if (alive) setReport(m.data);
       } catch (e) {
-        if (alive) setError((e as Error).message || 'Could not load the margin report.');
+        const msg = (e as Error).message || '';
+        if (alive) setError(/forbidden|403/i.test(msg) ? 'This page is for the platform owner only.' : 'Could not load the margin report just now.');
       }
     })();
     return () => { alive = false; };
@@ -119,7 +120,7 @@ export function ArgusMarginPage() {
       <div className="rounded-lg border border-slate-200 bg-white p-6 overflow-x-auto" data-margin-by-call-type>
         <h2 className="text-sm font-semibold text-slate-900 mb-1">Real cost per call type ({days} days)</h2>
         <p className="text-xs text-slate-500 mb-3">
-          {report ? `${report.totals.call_count.toLocaleString()} calls · ${report.totals.credits_charged.toLocaleString()} credits charged · ${money(report.totals.cost_basis_total, 2)} real cost · ${money(report.totals.unbilled_cost, 2)} paid for and not charged` : 'Loading…'}
+          {error && !report ? '—' : report ? `${report.totals.call_count.toLocaleString()} calls · ${report.totals.credits_charged.toLocaleString()} credits charged · ${money(report.totals.cost_basis_total, 2)} real cost · ${money(report.totals.unbilled_cost, 2)} paid for and not charged` : 'Loading…'}
         </p>
         <table className="w-full text-sm">
           <thead>
