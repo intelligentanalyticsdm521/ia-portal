@@ -35,8 +35,11 @@ test("kept pictures show in the editor from the public media route and are store
 
 test("a site built in the Design Builder (or static) gets the posts on the platform; a WordPress site keeps its list", () => {
   const route = read("src/arion/pages/website/WebsitePosts.tsx");
-  assert.match(route, /if \(!isWordPressSite\(site\)\) \{ setOnPlatform\(true\)/);
-  assert.match(route, /ops\.getDesign\(siteId, 'production'\)\.then\(\(d\) => \{ if \(live\) setOnPlatform\(!!d\); \}\)/);
+  assert.match(route, /const onPlatform = useOnPlatform\(site, siteId\);/);
+  const hook = read("src/arion/sites/useOnPlatform.ts");
+  assert.match(hook, /if \(!wp\) \{ setOn\(true\)/);
+  assert.match(hook, /ops\.getDesign\(siteId, 'production'\)\.then\(\(d\) => \{ if \(live\) setOn\(!!d\); \}\)/);
+  assert.match(read("src/arion/pages/website/WebsitePages.tsx"), /useOnPlatform\(selectedSite as any, sid, kind === 'page'\)/, "Pages decides the same way");
   assert.match(route, /<PostsHub siteId=\{siteId\}/);
   assert.match(route, /<WebsitePages kind="post" \/>/);
   const router = read("src/pages/ServiceRouter.tsx");

@@ -146,6 +146,11 @@ export const ARION_PAGES: PageContentMap = {
     body:
       "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
   },
+  arion_seo_redirects: {
+    title: "Redirects & 404s — keep old addresses working",
+    body:
+      "Pages people could not find comes first: addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
+  },
   arion_seo_links_mentions: {
     title: "Links & Mentions — who links to you",
     body:

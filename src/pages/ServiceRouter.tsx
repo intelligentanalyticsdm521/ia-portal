@@ -82,6 +82,7 @@ const SeoKeywordsRankings = lazyNamed(() => import('../arion/pages/ArionMergedPa
 const SeoSiteAuditTabs = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoSiteAuditTabs');
 const SeoLinksMentions = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoLinksMentions');
 const SeoAiSearchTabs = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'SeoAiSearchTabs');
+const SeoRedirects = lazyNamed(() => import('../arion/pages/seo/SeoRedirects'), 'SeoRedirects');
 const BusinessListings = lazyNamed(() => import('../arion/pages/ArionMergedPages'), 'BusinessListings');
 const WebsiteShop = lazyNamed(() => import('../arion/pages/website/WebsiteShop'), 'WebsiteShop');
 const PerformanceCache = lazyNamed(() => import('../arion/pages/website/PerformanceCache'), 'PerformanceCache');
@@ -626,6 +627,7 @@ function ServiceRouterInner() {
       case 'arion_seo_rankings': arionPage = <SeoKeywordsRankings />; break;
       case 'arion_seo_site_audit': arionPage = <SeoSiteAuditTabs />; break;
       case 'arion_seo_ai_search': arionPage = <SeoAiSearchTabs />; break;
+      case 'arion_seo_redirects': arionPage = <SeoRedirects />; break;
       case 'arion_seo_links_mentions': arionPage = <SeoLinksMentions />; break;
       // Opportunities was folded into IA Insights Search Intelligence modal
       // (whitespace + SERP-feature gap sections). Old links redirect to the

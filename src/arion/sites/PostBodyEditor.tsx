@@ -25,6 +25,14 @@ const tool: React.CSSProperties = {
 };
 const on: React.CSSProperties = { ...tool, background: '#E0F2FE', borderColor: '#38BDF8' };
 
+/** The app's own styles flatten headings and lists; inside the editor they look like what they are. */
+const EDITOR_CSS = '.post-body-editor h2{font-size:1.45em;font-weight:700;line-height:1.3;margin:.9em 0 .35em}'
+  + '.post-body-editor h3{font-size:1.2em;font-weight:700;line-height:1.3;margin:.8em 0 .3em}'
+  + '.post-body-editor p{margin:0 0 .75em}'
+  + '.post-body-editor ul{list-style:disc;padding-left:1.4em;margin:0 0 .75em}.post-body-editor ol{list-style:decimal;padding-left:1.4em;margin:0 0 .75em}'
+  + '.post-body-editor blockquote{border-left:3px solid #CBD5E1;padding-left:.9em;color:#475569;margin:0 0 .75em}'
+  + '.post-body-editor a{color:#0369A1;text-decoration:underline}.post-body-editor img{max-width:100%;height:auto;border-radius:6px}';
+
 export function PostBodyEditor({ value, onChange, mediaBase }: { value: string; onChange: (html: string) => void; mediaBase: string }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState('');
@@ -70,6 +78,7 @@ export function PostBodyEditor({ value, onChange, mediaBase }: { value: string; 
 
   return (
     <div style={{ border: '1px solid var(--border, #E2E8F0)', borderRadius: 10, background: 'var(--surface, #fff)' }}>
+      <style>{EDITOR_CSS}</style>
       <div role="toolbar" aria-label="Formatting" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 8, borderBottom: '1px solid var(--border, #E2E8F0)' }}>
         {b('Heading', editor.isActive('heading', { level: 2 }), () => editor.chain().focus().toggleHeading({ level: 2 }).run(), <Heading2 size={16} />)}
         {b('Smaller heading', editor.isActive('heading', { level: 3 }), () => editor.chain().focus().toggleHeading({ level: 3 }).run(), <Heading3 size={16} />)}

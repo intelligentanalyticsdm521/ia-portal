@@ -91,8 +91,9 @@ describe("1. the rail is the scope's ARION navigation", () => {
   test("Website Analytics: Overview, Traffic, Audience, Content, Conversions, Site speed", () => {
     assert.deepEqual(labels("Website Analytics"), ["Overview", "Traffic", "Audience", "Content", "Conversions", "Site speed"]);
   });
-  test("SEO: Overview, Keywords & Rankings, Search Performance, Site Audit, Links & Mentions, AI Search", () => {
-    assert.deepEqual(labels("SEO"), ["Overview", "Keywords & Rankings", "Search Performance", "Site Audit", "Links & Mentions", "AI Search"]);
+  // 22 Oct 2026 (ARION sites piece 6, the scope's "a redirects manager in ARION SEO"): Redirects & 404s after Site Audit.
+  test("SEO: Overview, Keywords & Rankings, Search Performance, Site Audit, Redirects & 404s, Links & Mentions, AI Search", () => {
+    assert.deepEqual(labels("SEO"), ["Overview", "Keywords & Rankings", "Search Performance", "Site Audit", "Redirects & 404s", "Links & Mentions", "AI Search"]);
   });
   test("Business Profile: Overview, Locations, Reviews, Listings, Performance, Services", () => {
     assert.deepEqual(labels("Business Profile"), ["Overview", "Locations", "Reviews", "Listings", "Performance", "Services"]);

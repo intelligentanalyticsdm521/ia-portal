@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
-import { compileForPublish, postsStep, withLocalMedia } from './sitePublish';
+import { compileForPublish, originFor, postsStep, withLocalMedia } from './sitePublish';
 import { saveDraftToPlatform } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
@@ -58,7 +58,9 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
       // The website's posts are compiled with it (piece 5); a caller's own extra pages first.
       const addPosts = await postsStep(ops, siteId);
       const extraPages = (x: DesignSite) => addPosts(prep.extraPages ? prep.extraPages(x) : x);
-      const files = compileForPublish(prep.site, { kit, origin, formAction: prep.formAction, extraPages });
+      // The environment's public address: the sitemap, robots.txt and canonical links (piece 6).
+      const address = origin ?? await originFor(ops, siteId, env);
+      const files = compileForPublish(prep.site, { kit, origin: address, formAction: prep.formAction, extraPages });
       const withMedia = await withLocalMedia(files);
       const r = await ops.publish(siteId, env, withMedia, label || undefined);
       setResult(r);

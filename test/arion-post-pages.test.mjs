@@ -96,3 +96,16 @@ test("postPages changes nothing in the builder's own files", () => {
   const src = fs.readFileSync(new URL("../src/arion/sites/postPages.ts", import.meta.url), "utf8");
   assert.doesNotMatch(src, /from ['"]\.\.\/\.\.\/design\/(compile|widgets)/, "it calls the compiler through compileForPublish only");
 });
+
+test("every published site has its own 404 page (the owner's when there is one), kept out of the sitemap, with the latest posts", () => {
+  const files = compileForPublish(siteWithPostsWidget(), { origin: "https://example.org", extraPages: (s) => withPostPages(s, content([post(1)])) });
+  assert.ok(files["404/index.html"]);
+  assert.match(files["404/index.html"], /We could not find that page/);
+  assert.match(files["404/index.html"], /href="\/tips\/post-1\/"/, "the latest posts are filled");
+  assert.doesNotMatch(files["sitemap.xml"], /404/);
+  const own = siteWithPostsWidget();
+  own.pages.push({ ...own.pages[0], id: "missing", title: "Lost?", meta: { slug: "404" }, sections: [{ id: "m", columns: [{ id: "m-c1", widgets: [{ id: "m-h", type: "heading", content: { text: "Our own lost page" } }] }] }] });
+  const mine = compileForPublish(own, {});
+  assert.match(mine["404/index.html"], /Our own lost page/);
+  assert.doesNotMatch(mine["404/index.html"], /We could not find that page/);
+});

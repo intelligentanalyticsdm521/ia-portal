@@ -24,6 +24,7 @@ import { useSiteOps, type PostInput, type PostLanding, type PostsState, type Sit
 import { PostBodyEditor } from './PostBodyEditor';
 import { SitePublishBar } from './SitePublishBar';
 import { useSiteEnv } from './siteEnv';
+import { factsFromPost, scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
 const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -51,6 +52,16 @@ function Note({ tone, children, onClose }: { tone: 'good' | 'bad'; children: Rea
       <span>{children}</span>
       {onClose && <button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: 16 }}>×</button>}
     </div>
+  );
+}
+
+/** The SEO score as a small badge; its worst checks on hover. */
+function SeoBadge({ seo }: { seo: SeoScore }) {
+  const todo = seo.checks.filter((c) => !c.ok).slice(0, 3).map((c) => c.words).join(' ');
+  return (
+    <span data-testid="seo-badge" title={todo || 'Everything checked is right.'} style={{ display: 'inline-block', minWidth: 34, textAlign: 'center', fontWeight: 700, fontSize: 12, color: '#fff', background: GRADE_COLOR[seo.grade], borderRadius: 999, padding: '2px 8px' }}>
+      {seo.score}
+    </span>
   );
 }
 
@@ -192,7 +203,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
           <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
         ) : (
           <table className="data-table wpp-table" data-testid="posts-table">
-            <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
+            <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th title="Our SEO check, out of 100">SEO</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
             <tbody>
               {shown.map((p) => {
                 const s = statusOf(p);
@@ -207,6 +218,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                     <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>
                     <td>{cats.map((c) => c.name).join(', ') || '--'}</td>
                     <td><span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span></td>
+                    <td><SeoBadge seo={scoreSeo(factsFromPost(p))} /></td>
                     <td>{longDay(p.publishedAt) || '--'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {p.trashed
@@ -461,6 +473,7 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
   const landing = state.landings.find((l) => l.landingId === f.landingId);
   const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
   const shownImage = f.image?.src?.startsWith('/media/') ? `${mediaBase}${f.image.src}` : f.image?.src;
+  const seo = scoreSeo(factsFromPost({ ...f, slug: address }));
 
   const save = async (status: 'draft' | 'published') => {
     setBusy(true); setError(null);
@@ -490,8 +503,14 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
             <span>/</span>
           </div>
           <PostBodyEditor key={full.postId ?? 'new'} value={f.bodyHtml} mediaBase={mediaBase} onChange={(html) => set('bodyHtml', html)} />
-          <Card title="Search engines">
+          <Card title="Search engines" action={<SeoBadge seo={seo} />}>
             <div style={{ display: 'grid', gap: 10 }}>
+              <details data-testid="seo-checks" open={seo.score < 80}>
+                <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>SEO check: {seo.score} out of 100{seo.noindex ? ' (kept out of search engines)' : ''}</summary>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 13, display: 'grid', gap: 4 }}>
+                  {seo.checks.map((c) => <li key={c.id} style={{ color: c.ok ? '#15803D' : '#92400E' }}>{c.ok ? 'Done: ' : 'To do: '}{c.words}</li>)}
+                </ul>
+              </details>
               <label style={label}>Title in search results <span style={hint}>Empty: the post&apos;s title.</span><input style={field} value={f.seoTitle ?? ''} onChange={(e) => set('seoTitle', e.target.value)} /></label>
               <label style={label}>Description in search results <span style={hint}>Empty: the summary. About 155 characters ({(f.seoDescription ?? '').length} now).</span><textarea style={{ ...field, minHeight: 60 }} value={f.seoDescription ?? ''} onChange={(e) => set('seoDescription', e.target.value)} /></label>
               <label style={label}>The search it should be found for<input style={field} value={f.focusKeyword ?? ''} onChange={(e) => set('focusKeyword', e.target.value)} placeholder="lawn care tips" /></label>

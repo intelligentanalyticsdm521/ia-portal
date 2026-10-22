@@ -44,10 +44,35 @@ export interface CompileForPublishOptions {
   extraPages?: (site: DesignSite) => DesignSite;
 }
 
+/**
+ * Every published website has its own 404 page (piece 6): the one the owner
+ * built at /404/, else this one in the site's theme (a heading, a line, the
+ * way home, the latest posts). Kept out of the sitemap. arion-api serves it at
+ * every missing address and reports what was missed (transforms.js withNotFoundPage).
+ */
+export function withNotFoundDefault(site: DesignSite): DesignSite {
+  if (site.pages.some((d) => String(d.meta?.slug ?? '').replace(/^\/+|\/+$/g, '') === '404')) return site;
+  const w = (id: string, type: string, content: Record<string, unknown>, options?: Record<string, string | number | boolean>) => ({ id, type, content, ...(options ? { options } : {}) });
+  const page = {
+    schema: 'ia-design', version: 1, mode: 'website', id: 'not-found', title: 'Page not found', theme: site.theme,
+    meta: { slug: '404', noindex: true },
+    sections: [
+      { id: 'nf-1', width: 'narrow', columns: [{ id: 'nf-1-c1', widgets: [
+        w('nf-h', 'heading', { text: 'We could not find that page' }, { level: 'h1' }),
+        w('nf-t', 'text', { body: '<p>It may have moved, or the address may have a typo.</p>' }),
+        w('nf-b', 'button', { label: 'Go to the home page', link: { href: '/' } }),
+      ] }] },
+      { id: 'nf-2', columns: [{ id: 'nf-2-c1', widgets: [w('nf-p', 'posts', { posts: [], source: 'latest' }, { count: 3, columns: 3 })] }] },
+    ],
+  };
+  return normalizeSite({ ...site, pages: [...site.pages, page] });
+}
+
 /** Compile a whole site to the files a publish sends. Same compiler as the builder's preview. */
 export function compileForPublish(siteRaw: DesignSite, o: CompileForPublishOptions = {}): Record<string, string> {
   let site = normalizeSite(siteRaw);
   if (o.origin) site = { ...site, origin: o.origin.replace(/\/+$/, '') };
+  site = withNotFoundDefault(site);
   if (o.extraPages) site = o.extraPages(site);
   const out = compileSite(site, { kit: o.kit, formAction: o.formAction });
   return out.files;
@@ -70,10 +95,14 @@ export async function withLocalMedia(files: Record<string, string>, fetchImpl: t
   }
   for (const p of wanted) {
     const rel = p.replace(/^\/+/, '');
-    if (out[rel] || rel.startsWith('assets/')) continue;
+    // media/ is the pictures arion-api keeps for the site (it adds them at publish).
+    if (out[rel] || rel.startsWith('assets/') || rel.startsWith('media/')) continue;
     try {
       const res = await fetchImpl(p);
       if (!res.ok) continue;
+      // An app answers an address it does not have with its own page (200, HTML): that is not a picture.
+      const type = String(res.headers?.get?.('content-type') ?? '').toLowerCase();
+      if (type && !/^(image\/|font\/|application\/(font|x-font|vnd\.ms-fontobject))/.test(type)) continue;
       const buf = new Uint8Array(await res.arrayBuffer());
       let bin = '';
       for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
@@ -96,4 +125,18 @@ export async function postsStep(ops: Pick<SiteOps, 'postsForPublish'>, siteId: s
     throw new Error(`Your posts could not be read, so nothing was published. Try again in a moment. (${(e as Error).message})`);
   }
   return (s: DesignSite) => withPostPages(s, content);
+}
+
+/**
+ * The public address of an environment (piece 6: the sitemap, robots.txt and
+ * canonical links need it): the host's address IA set for that environment,
+ * else (production) the website's own domain. Null when neither is known.
+ */
+export async function originFor(ops: Pick<SiteOps, 'publishing'>, siteId: string, env: 'production' | 'staging', domain?: string | null): Promise<string | null> {
+  try {
+    const st = await ops.publishing(siteId);
+    const t = st.targets.find((x) => x.env === env);
+    if (t?.publicUrl) return t.publicUrl.replace(/\/+$/, '');
+  } catch { /* fall back to the domain */ }
+  return env === 'production' && domain ? `https://${String(domain).replace(/^https?:\/\//, '').replace(/\/+$/, '')}` : null;
 }

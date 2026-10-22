@@ -192,6 +192,7 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_seo_rankings: T("Where you show up for each keyword, week by week. Research keywords, Add keyword and Competitors open as pop-ups; Competitor moves is a tab.", ["my google rankings", "where do I rank", "keywords"], { name: "Keywords & Rankings" }),
   arion_seo_site_audit: T("A check of your whole website for broken links and search problems.", ["site audit", "broken links", "seo problems"]),
   arion_seo_competitors: T("How you compare to competitors in search. A pop-up on Keywords & Rankings.", ["competitors", "who outranks me"], { via: "Competitors" }),
+  arion_seo_redirects: T("Send an old address on your website to a new one, and see the pages people could not find.", ["redirect a page", "301 redirect", "broken links", "404", "page not found", "old address"], { name: "Redirects & 404s" }),
   arion_seo_ai_search: T("Whether AI answers mention your business, Bing Copilot included. The prompts we ask are in a pop-up.", ["do ai search engines mention me", "ai search", "copilot"], { name: "AI Search" }),
   arion_seo_ai_prompts: T("The questions we check in AI search for your business. A pop-up on AI Search.", ["ai prompts"], { via: "Prompts we ask" }),
   arion_seo_market_monitor: T("Market Monitor is split: competitor page changes and big ranking moves are the Competitor moves tab on Keywords & Rankings; new and lost links are Links & Mentions.", ["market monitor", "competitor moves"], { via: "Competitor moves tab" }),

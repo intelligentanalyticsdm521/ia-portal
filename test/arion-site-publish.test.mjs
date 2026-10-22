@@ -60,3 +60,12 @@ test("every Website page carries the Staging / Production banner, and only Websi
   assert.match(banner, /Staging is out of sync with production\. Production last updated/);
   assert.match(banner, /Sync and proceed/);
 });
+
+test("media/ is left to the server, and an app's own page (HTML) is never published as a picture", async () => {
+  const asked = [];
+  const html = { ok: true, headers: new Headers({ "content-type": "text/html" }), arrayBuffer: async () => new TextEncoder().encode("<!doctype html>").buffer };
+  const out = await withLocalMedia({ "index.html": '<img src="/media/0123456789abcdef.png"><img src="/design-sample/missing.png">' }, async (u) => { asked.push(u); return html; });
+  assert.deepEqual(asked, ["/design-sample/missing.png"], "media/ is never fetched from the Portal");
+  assert.equal(out["design-sample/missing.png"], undefined, "an HTML answer is not a picture");
+  assert.equal(out["media/0123456789abcdef.png"], undefined);
+});

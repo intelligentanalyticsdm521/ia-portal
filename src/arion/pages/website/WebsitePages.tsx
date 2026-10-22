@@ -14,6 +14,8 @@ import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapter
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { SitePublishBar } from '../../sites/SitePublishBar';
 import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
+import { PlatformPages } from '../../sites/PlatformPages';
+import { useOnPlatform } from '../../sites/useOnPlatform';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 
@@ -643,6 +645,10 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   const api = useWebsiteBuilderApi();
   const [saved, setSaved] = useState<string | null>(null);
   const [siteEnv] = useSiteEnv(selectedSite?.siteId ?? null);
+  // A website built in the Design Builder (or static) lists the design's pages
+  // with their SEO and speed checks (piece 6); otherwise the list it has today.
+  const sid = String((selectedSite as any)?.siteId ?? (selectedSite as any)?.id ?? '');
+  const onPlatform = useOnPlatform(selectedSite as any, sid, kind === 'page');
 
   const open = (id: number) => {
     const next = new URLSearchParams(params);
@@ -664,7 +670,9 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
       {/* The builder's draft is per environment: staging is <site id>~staging (arion/sites/siteEnv.ts). */}
       {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? builderSiteKey(String((selectedSite as any).id ?? (selectedSite as any).siteId ?? ''), siteEnv) : null} />}
       {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
-      <PagesList onOpen={open} kind={kind} />
+      {onPlatform == null ? <Loading /> : onPlatform
+        ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} />
+        : <PagesList onOpen={open} kind={kind} />}
       {pageId != null && api && (
         <WebsiteBuilder
           key={pageId}

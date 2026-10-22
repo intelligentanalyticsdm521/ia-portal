@@ -354,6 +354,8 @@ const ARION_NAV: SubNavConfig = {
         // Matrix 1: Search Console = Standard (requireArionTier /search/* -> standard).
         { key: "arion_search_performance", label: "Search Performance", route: "/app/services/arion_search_performance" },
         { key: "arion_seo_site_audit", label: "Site Audit", route: "/app/services/arion_seo_site_audit" },
+        // In place of Rank Math's redirects and 404 monitor (22 Oct 2026, ARION sites piece 6); every ARION plan.
+        { key: "arion_seo_redirects", label: "Redirects & 404s", route: "/app/services/arion_seo_redirects" },
         // Authority, as Market Monitor was (arion-api SeoMarketMonitor authorityGated).
         { key: "arion_seo_links_mentions", label: "Links & Mentions", route: "/app/services/arion_seo_links_mentions" },
         // AI Search Results are Growth+ inside the add-on; the Bing Copilot tab is Standard.

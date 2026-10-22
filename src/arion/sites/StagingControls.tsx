@@ -20,7 +20,7 @@ import { IadmModal } from '../../components/IadmModal';
 import { useSiteOps, type StagingStatus, type PublishResult } from './siteOpsApi';
 import { pullUnlessChanged, saveDraftToPlatform, useSiteEnv, writeDraft } from './siteEnv';
 import { useBuilderBusinessId } from './SitePublishBar';
-import { compileForPublish, postsStep, withLocalMedia } from './sitePublish';
+import { compileForPublish, originFor, postsStep, withLocalMedia } from './sitePublish';
 import { normalizeSite } from '../../design/schema';
 
 function when(iso: string | null | undefined): string {
@@ -108,7 +108,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
     const pushed = await ops.stagingPush(siteId);
     if (!pushed.design) throw new Error('Staging had nothing to push.');
     await writeDraft(business, siteId, 'production', pushed.design);
-    const files = compileForPublish(normalizeSite(pushed.design), { kit, extraPages: addPosts });
+    const files = compileForPublish(normalizeSite(pushed.design), { kit, extraPages: addPosts, origin: await originFor(ops, siteId, 'production') });
     const r = await ops.publish(siteId, 'production', await withLocalMedia(files), 'Pushed from staging');
     setModal(null);
     stagingChanged();

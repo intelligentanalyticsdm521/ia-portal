@@ -25,6 +25,7 @@ const PAGE_MAP: Record<string, string> = {
   bing_indexnow: 'Bing IndexNow', reviews: 'Reviews', insights: 'Performance',
   posts: 'Posts', services: 'Services', bing_overview: 'Bing Places',
   apple_overview: 'Apple Maps', settings: 'Settings', support: 'Support',
+  redirects: 'Redirects & 404s',
 };
 
 // The ARION navigation of 22 Oct 2026 moved pages between sections without
