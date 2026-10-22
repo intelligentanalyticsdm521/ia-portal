@@ -153,7 +153,15 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   stella_ledger_coa: T("The categories your money is sorted into. Rename, add or hide any.", ["chart of accounts", "expense categories", "add a category"], { synonyms: ["categories"] }),
   stella_ledger_receipts: T("Snap or upload a receipt, then book it against the line.", ["upload a receipt", "where do receipts go", "scan a receipt"]),
   stella_ledger_mileage_materials: T("Business miles and job materials, so each job's margin is right.", ["track mileage", "log materials"]),
-  stella_ledger_accounting: T("Journal entries and bank reconciliation, with a record of who changed what.", ["journal entry", "reconcile my bank", "manual entry"]),
+  stella_ledger_accounting: T("Journal entries, bank reconciliation, a record of who changed what, your Document Library and your Compliance Reminders.", ["journal entry", "reconcile my bank", "manual entry"]),
+  // Accounting tabs since 22 Oct 2026 (moved from the retired Database Manager).
+  stella_ledger_documents: T("Receipts, contracts, W-9s and insurance papers kept with your books; an expiry date shows when a renewal is near. Comes with STELLA Pro and up.", ["where do I keep my documents", "upload a contract", "store a W-9", "document library"], { via: "Document Library", synonyms: ["documents", "files", "paperwork"] }),
+  stella_ledger_compliance: T("The dates you can't miss: filings, renewals and licenses, with the days left on each. It keeps the list; it does not email you.", ["compliance reminders", "license renewal", "when is my annual report due", "remind me to renew"], { via: "Compliance Reminders", synonyms: ["renewals", "filing deadlines"] }),
+  stella_report_builder: T("Build a report from your own books: pick the data, click the fields, and it totals the numbers. Data you can report on lists every set of data and its fields; Export to Excel or CSV takes the rows out.", ["build a report", "custom report", "export my data", "get my raw data", "download my data to excel"], {
+    synonyms: ["report builder", "data export", "raw data", "excel export", "csv export"],
+    steps: ["Open STELLA > Custom Reporting > Report Builder.", "Press Data you can report on to see every set of data and its fields, and pick one.", "Click fields: numbers are totaled, everything else groups the rows.", "Press Export to Excel or Export to CSV to take the rows out, or Save report to keep it."],
+  }),
+  stella_report_exports: T("Export any saved report to CSV, Excel or PDF, and see everything that has run.", ["export a report", "download a report", "excel export"]),
   stella_bills: T("What you owe your suppliers: record a bill, pay it, see what is overdue.", ["bills to pay", "what do I owe", "add a bill"], { synonyms: ["accounts payable", "bills to pay"] }),
   stella_assets: T("Vehicles, machines and tools you own, and how much of their cost belongs to each month.", ["add a truck", "depreciation", "equipment"]),
   stella_budgets: T("What you planned to earn and spend, beside what actually happened.", ["set a budget", "budget vs actual"]),
@@ -228,6 +236,9 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
 
 /** A page with no menu row of its own, and the page it opens from. */
 export const MERGED_INTO: Record<string, string> = {
+  // STELLA Accounting tabs (22 Oct 2026, from the retired Database Manager).
+  stella_ledger_documents: "stella_ledger_accounting",
+  stella_ledger_compliance: "stella_ledger_accounting",
   spark_contact_import: "spark_contacts",
   spark_contact_360: "spark_contacts",
   spark_health_score: "spark_contacts",

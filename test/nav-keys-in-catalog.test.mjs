@@ -108,10 +108,10 @@ describe("2. the wall runs on the catalog answer", () => {
     assert.deepEqual(logged, [], "a decided answer logs nothing");
   });
   test("allowed null -> open (a page view is a read) AND a log line naming the product", () => {
-    const ctx = { features: { stella_report_sql: entry({ allowed: null, product: "stella", needs: "STELLA Pro", reason: "could not tell whether STELLA is in this business's subscription" }) } };
-    assert.equal(isEntitled("stella_report_sql", ctx), true);
-    assert.equal(isRoutable("stella_report_sql", ctx), true);
-    assert.equal(planWallLocks("stella_report_sql", ctx, false), false);
+    const ctx = { features: { stella_ledger_documents: entry({ allowed: null, product: "stella", needs: "STELLA Pro", reason: "could not tell whether STELLA is in this business's subscription" }) } };
+    assert.equal(isEntitled("stella_ledger_documents", ctx), true);
+    assert.equal(isRoutable("stella_ledger_documents", ctx), true);
+    assert.equal(planWallLocks("stella_ledger_documents", ctx, false), false);
     assert.ok(logged.some(([lvl, l]) => lvl === "warn" && l.includes("[navVisibility] stella") && l.includes("undecided allows a read")),
       `expected the undecided log, got ${JSON.stringify(logged)}`);
   });
@@ -293,7 +293,7 @@ describe("4. the menu, the page and the label read the one answer", () => {
     // business, key, menu path, owned tier, expected allowed, expected needs
     { who: "RII", key: "spark_segments", path: "SPARK > CRM > Segments", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" },
     { who: "RII", key: "spark_ai_writer", path: "SPARK > AI Tools > AI Writer", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" }, // 21 Oct 2026: AI from Pro
-    { who: "RII", key: "stella_report_sql", path: "STELLA > Custom Reporting > SQL Editor", product: "stella", have: null, min: "pro", allowed: false, needs: "STELLA Pro" },
+    { who: "RII", key: "stella_ia_insights_intelligence", path: "STELLA > IA Insights > Intelligence", product: "stella", have: null, min: "pro", allowed: false, needs: "STELLA Pro" }, // 22 Oct 2026: the SQL Editor that held this row is deleted
     { who: "Briarwood", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: null, min: "standard", allowed: false, needs: "OLIVER Standard" },
     { who: "RII", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: "pro", min: "standard", allowed: true, needs: null },
     { who: "Briarwood", key: "arion_business_reviews", path: "ARION > Business Profile > Reviews", product: "arion", have: "pro", min: "pro", allowed: true, needs: null },

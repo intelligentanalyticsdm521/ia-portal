@@ -58,7 +58,7 @@ describe("1. the answerer", () => {
   test("one good answer, two close ones, or none", () => {
     const one = answerHelp("where do I approve emails before they send", INDEX);
     assert.notEqual(one.kind, "none");
-    const none = answerHelp("how do I license my spaceship", INDEX);
+    const none = answerHelp("how do I teleport my spaceship", INDEX); // 22 Oct 2026: "license" is a real word now (STELLA Accounting > Compliance Reminders)
     assert.equal(none.kind, "none");
     assert.equal(helpWords(none), NO_MATCH_WORDS);
   });
@@ -98,7 +98,7 @@ describe("2. the routing: the proof questions, and how-do-I never reaches Resear
     assert.ok(ids.includes("spark_contacts#modify-lifecycle-contact-window") && ids.includes("spark_customer_lifecycle"), ids.join(", "));
   });
   test("no match: said plainly, with the walkthroughs and Ask the team, locally", () => {
-    const r = q("how do I license my spaceship");
+    const r = q("how do I teleport my spaceship");
     assert.equal(r.kind, "answer");
     assert.equal(r.message.text, NO_MATCH_WORDS);
     assert.equal(r.message.walkthroughs, true);

@@ -2,8 +2,8 @@
 //
 // Steps are GENERATED from the live STELLA nav (pageGuide.ts) exactly like
 // the SPARK/OLIVER/ARION journeys, so page coverage can never drift; teaching
-// copy per page lives in content/stellaPages.ts. Gated Database Manager /
-// Custom Reporting / IA Insights surfaces have no authored copy on purpose —
+// copy per page lives in content/stellaPages.ts. Gated IA Insights surfaces
+// have no authored copy on purpose —
 // buildPageSteps skips them rather than touring locked screens.
 //
 // ONE hand-appended step: "Bank and card accounts" lives under the SETTINGS

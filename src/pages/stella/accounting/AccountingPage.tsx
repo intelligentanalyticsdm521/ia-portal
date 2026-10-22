@@ -1,5 +1,13 @@
 // AccountingPage — Opening Balances · Journal Entries · Bank Reconciliation ·
-// Audit Log.
+// Audit Log · Document Library · Compliance Reminders.
+//
+// 22 Oct 2026 (Brandon): the Database Manager is retired; its two pages that are
+// the bookkeeper's own screens moved here as tabs. Document Library is STELLA
+// Pro and up (catalog stella_ledger_documents): the tab is always listed and a
+// plan without it sees the "Not in your plan" card with the upgrade (PlanWall),
+// never an error. Compliance Reminders keeps its gate (stella_ledger_compliance,
+// every STELLA plan). The old addresses stella_db_documents and
+// stella_db_compliance land on these tabs (stella/stellaNavMap).
 //
 // Four surfaces, one nav slot, four in-page tabs. The STELLA Ledger sub-nav has
 // a hard 8-child cap with no headroom, and these are all "the bookkeeper's
@@ -16,6 +24,9 @@ import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } fro
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { BankStatementImport } from "./BankStatementImport";
 import { OpeningBalances } from "./OpeningBalances";
+import { DocumentLibrary } from "./DocumentLibrary";
+import { ComplianceReminders } from "./ComplianceReminders";
+import { PlanWall } from "../../../components/PlanWall";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
@@ -30,16 +41,19 @@ type JEntry = {
 
 // ?tab= opens a tab directly — Overview → Finish setup → "Import a bank
 // statement" lands on Bank Reconciliation, where the statement import lives.
-const ACCOUNTING_TABS = ["opening", "journal", "reconcile", "audit"];
+const ACCOUNTING_TABS = ["opening", "journal", "reconcile", "audit", "documents", "compliance"];
 
 export function StellaAccountingPage() {
   const [params] = useSearchParams();
   const asked = params.get("tab") || "";
   const [tab, setTab] = useState(ACCOUNTING_TABS.includes(asked) ? asked : "journal");
+  // A link or a redirect that names a tab (?tab=documents) opens it even when
+  // the page is already on screen.
+  useEffect(() => { if (ACCOUNTING_TABS.includes(asked)) setTab(asked); }, [asked]);
   return (
     <StellaShell
       title="Accounting"
-      subtitle="The bookkeeper's drawer — opening balances, journal entries, bank reconciliation, and a record of who changed what."
+      subtitle="The bookkeeper's drawer — opening balances, journal entries, bank reconciliation, a record of who changed what, your documents and the dates you can't miss."
     >
       <StellaTabs
         tabs={[
@@ -47,6 +61,8 @@ export function StellaAccountingPage() {
           { key: "journal", label: "Journal Entries" },
           { key: "reconcile", label: "Bank Reconciliation" },
           { key: "audit", label: "Audit Log" },
+          { key: "documents", label: "Document Library" },
+          { key: "compliance", label: "Compliance Reminders" },
         ]}
         active={tab} onChange={setTab}
       />
@@ -54,6 +70,8 @@ export function StellaAccountingPage() {
       {tab === "journal" && <JournalTab />}
       {tab === "reconcile" && <ReconcileTab />}
       {tab === "audit" && <AuditTab />}
+      {tab === "documents" && <PlanWall serviceKey="stella_ledger_documents"><DocumentLibrary /></PlanWall>}
+      {tab === "compliance" && <PlanWall serviceKey="stella_ledger_compliance"><ComplianceReminders /></PlanWall>}
     </StellaShell>
   );
 }

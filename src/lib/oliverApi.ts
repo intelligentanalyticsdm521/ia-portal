@@ -123,7 +123,7 @@ async function oliverFetch<T>(
     // 2026-09-25 (pane re-test W-L3-04): keep this message shape — several
     // callers parse "OLIVER API <status>: <json>" — but carry the API's own
     // words on the error too, so a form can print "Amount is required"
-    // instead of the code "validation_failed" (ManualEntryPage reads .details).
+    // instead of the code "validation_failed" (a form reads .details).
     const apiErr = new Error(`OLIVER API ${res.status}: ${text}`) as Error & {
       status?: number; code?: string; details?: unknown; body?: unknown;
     };

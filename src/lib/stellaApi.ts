@@ -195,7 +195,7 @@ export function stellaDelete<T>(msal: IPublicClientApplication, account: Account
   return stellaFetch<T>(msal, account, path, { method: "DELETE" }, tenantOverride);
 }
 
-// ── Layer 3 additions (Database Manager / Custom Reporting) ──────────────────
+// ── Layer 3 additions (Custom Reporting, Tags, the Accounting tabs) ─────────
 
 /**
  * stellaGetFull — a GET that does NOT unwrap the { data } envelope.

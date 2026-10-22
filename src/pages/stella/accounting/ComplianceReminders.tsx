@@ -1,4 +1,9 @@
-// CompliancePage — dated obligations: renewals, filings, licences.
+// ComplianceReminders — STELLA Accounting → Compliance Reminders: dated
+// obligations (renewals, filings, licenses).
+//
+// 22 Oct 2026 (Brandon): moved from the retired Database Manager to an
+// Accounting tab; its gate is unchanged (catalog stella_ledger_compliance,
+// every STELLA plan) and its API moved with it: /ledger/compliance.
 //
 // SCOPE NOTE, on purpose: this milestone stores and shows reminders. It does
 // NOT send them — notification delivery was not in the board task, and a page
@@ -6,12 +11,12 @@
 // says so plainly. The banner below states it.
 import { useCallback, useEffect, useState } from "react";
 import { Plus, CalendarClock, Check, X } from "lucide-react";
-import { StellaShell, StellaTabs } from "../StellaShell";
+import { StellaTabs } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbEmpty,
   DbNotice, useNotice, Pill, DbModal, DbTable,
-} from "./DbManagerKit";
+} from "../dbmanager/DbManagerKit";
 
 type Reminder = {
   compliance_reminder_id: string; type: string; title: string | null;
@@ -19,9 +24,12 @@ type Reminder = {
 };
 
 const TYPES = ["annual_report", "licence_renewal", "insurance_renewal", "tax_filing", "permit", "w9_refresh", "other"];
-const label = (t: string) => t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+// Stored values keep "licence_renewal" (rows already carry it); the words on
+// screen are American: "License Renewal".
+const label = (t: string) =>
+  t.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bLicence\b/g, "License");
 
-export function StellaCompliancePage() {
+export function ComplianceReminders() {
   const api = useStellaApi();
   const [tab, setTab] = useState("open");
   const [items, setItems] = useState<Reminder[] | null>(null);
@@ -34,7 +42,7 @@ export function StellaCompliancePage() {
   const load = useCallback(() => {
     if (!api.ready) return;
     setItems(null);
-    api.get<Reminder[]>(`/db-manager/compliance?status=${tab}`).then(setItems).catch(setError);
+    api.get<Reminder[]>(`/ledger/compliance?status=${tab}`).then(setItems).catch(setError);
   }, [api, tab]);
 
   useEffect(() => { load(); }, [load]);
@@ -43,7 +51,7 @@ export function StellaCompliancePage() {
     if (!form.due_date) return;
     setBusy(true); setError(null);
     try {
-      await api.post("/db-manager/compliance", {
+      await api.post("/ledger/compliance", {
         type: form.type,
         title: form.title.trim() || label(form.type),
         due_date: form.due_date,
@@ -57,24 +65,22 @@ export function StellaCompliancePage() {
   async function setStatus(r: Reminder, status: string) {
     setBusy(true); setError(null);
     try {
-      await api.patch(`/db-manager/compliance/${r.compliance_reminder_id}`, { status });
+      await api.patch(`/ledger/compliance/${r.compliance_reminder_id}`, { status });
       showNotice(status === "done" ? "Marked done." : "Dismissed.");
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
 
-  if (error && !items) {
-    return <StellaShell title="Compliance Reminders" subtitle="Renewals and filings."><DbError error={error} /></StellaShell>;
-  }
+  if (error && !items) return <DbError error={error} />;
 
   return (
-    <StellaShell
-      title="Compliance Reminders"
-      subtitle="Renewals, filings and licences — with how long you've got."
-      actions={<DbButton onClick={() => setCreating(true)}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> New reminder</span>
-      </DbButton>}
-    >
+    <div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+        <div style={{ fontSize: 12, color: "#5A7A8A" }}>Renewals, filings and licenses, with how long you have left.</div>
+        <DbButton onClick={() => setCreating(true)}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> New reminder</span>
+        </DbButton>
+      </div>
       <DbNotice text={notice} />
       <DbError error={error} />
 
@@ -131,7 +137,7 @@ export function StellaCompliancePage() {
             empty={<DbEmpty
               title={tab === "open" ? "Nothing due" : `Nothing ${tab}`}
               reason={tab === "open"
-                ? "Add the dates you can't afford to miss — an annual report, an insurance renewal, a licence."
+                ? "Add the dates you can't afford to miss — an annual report, an insurance renewal, a license."
                 : undefined}
             />}
           />
@@ -160,6 +166,6 @@ export function StellaCompliancePage() {
           </div>
         </DbModal>
       )}
-    </StellaShell>
+    </div>
   );
 }

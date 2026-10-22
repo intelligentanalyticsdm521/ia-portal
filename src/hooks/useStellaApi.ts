@@ -29,7 +29,7 @@ export function useStellaApi() {
     [instance, account, tenantOverride]
   );
 
-  // Layer 3 (Database Manager / Custom Reporting): keeps the whole envelope.
+  // Layer 3 (Custom Reporting and the Accounting tabs): keeps the whole envelope.
   // Those endpoints return `columns`, `pagination` and `meta` alongside `data`,
   // and the unwrapping `get` throws all three away.
   const getFull = useCallback(

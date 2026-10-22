@@ -894,13 +894,13 @@ export function SignupPage() {
                   {(cat?.plans || []).length === 0 && <div className="col-span-4 text-center text-amber-600 text-sm">No plans available — Stripe prices not configured.</div>}
                 </div>
                 {/* STELLA tier gating (blueprint §13: bank-connection counts,
-                    SQL editor at Pro, multi-entity at Business) is a later
+                    Document Library at Pro, multi-entity at Business) is a later
                     item — at launch every STELLA plan gets everything live
                     today. Say so rather than sell a gate that doesn't exist. */}
                 {product === 'stella' && (cat?.plans || []).length > 0 && (
                   <p className="mt-4 text-center text-xs text-gray-500">
                     Every STELLA plan includes the full ledger, bank feeds, reports and unit economics today.
-                    Pro and Business extras (more bank connections, SQL editor, multi-entity) are rolling out.
+                    Pro and Business extras (more bank connections, the Document Library, multi-entity) are rolling out.
                   </p>
                 )}
               </>

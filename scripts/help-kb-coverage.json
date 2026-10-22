@@ -597,10 +597,22 @@
    "entry": "stella_ue_margins"
   },
   {
-   "feature": "Database Manager",
+   "feature": "Document Library (Accounting)",
    "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
    "status": "covered",
-   "entry": "stella_db_registry"
+   "entry": "stella_ledger_documents"
+  },
+  {
+   "feature": "Compliance Reminders (Accounting)",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_ledger_compliance"
+  },
+  {
+   "feature": "Tags",
+   "source": "WHAT_THE_SOFTWARE_DOES_OLIVER_STELLA",
+   "status": "covered",
+   "entry": "stella_db_tags"
   },
   {
    "feature": "Custom Reporting",

@@ -1,5 +1,5 @@
-// StellaComingSoonPage — locked STELLA surfaces (Database Manager +
-// Custom Reporting, Layer 3). The nav renders these with a padlock + tier
+// StellaComingSoonPage — locked STELLA surfaces (IA Insights Trends and
+// Intelligence today; the Database Manager branch went with it, 22 Oct 2026). The nav renders these with a padlock + tier
 // badge; clicking lands here on a STELLA-branded coming-soon sheet so the full
 // product shape is visible without the surface being built. Driven by the
 // PortalService row (displayName / description) and, for the tier badge, the
@@ -10,23 +10,13 @@ import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 
 // Which Layer-3 module a locked key belongs to, for the sub-label + bullets.
 function moduleFor(key: string): { label: string; bullets: string[] } {
-  if (key.startsWith("stella_db_")) {
-    return {
-      label: "Database Manager · Layer 3",
-      bullets: [
-        "View registry, manual entry, and CSV/XLSX upload",
-        "Tags, custom fields, and import history with rollback",
-        "Documents, compliance reminders, and the data-engineer warning queue",
-      ],
-    };
-  }
   if (key.startsWith("stella_report_")) {
     return {
       label: "Custom Reporting · Layer 3",
       bullets: [
-        "Saved report library + field-picker builder over the view registry",
+        "Saved report library + field-picker builder over the published views",
         "Dashboards and scheduled report delivery",
-        "SQL editor and exports",
+        "Any report exported to Excel or CSV",
       ],
     };
   }

@@ -132,7 +132,8 @@ describe("3. the plan badge is the catalog's min_tier", () => {
   test("STELLA's menu rows ask for the badge and write no letter of their own", () => {
     const nav = read("src/components/SubNav.tsx");
     assert.doesNotMatch(nav, /tag: \{ label: "(S|Pro|Business|Standard)"/);
-    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 16);
+    // 16 until 22 Oct 2026; the Database Manager's seven retired rows and the SQL Editor went (Tags stays).
+    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 8);
     assert.match(nav, /\{planBadgeLabel\(item\.key, visCtx\)\}/);
     assert.doesNotMatch(nav, /gated: true|item\.gated/, "the static padlock that ignored the plan is gone");
   });
@@ -184,7 +185,7 @@ describe("5. every key an in-page gate names is a catalog key", () => {
   }
   test("the scan finds the page gates", () => {
     for (const k of ["my_brand_social_calendar_grid", "my_brand_bg_remove", "arion_analytics_pages", "oliver_multi_location",
-      "arion_seo_ai_search", "spark_campaign_suggest", "oliver_portal_domains", "stella_db_registry"]) {
+      "arion_seo_ai_search", "spark_campaign_suggest", "oliver_portal_domains", "stella_report_library"]) {
       assert.ok(named.has(k), `${k} is named by a page gate`);
     }
   });

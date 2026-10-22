@@ -35,6 +35,7 @@ import { SERVICE_CATALOG, resolveServiceStatus, type PortalService, type Service
 // without saving bytes.
 import { ArionPageWrapper } from '../arion/ArionPageWrapper';
 import { movedArionTarget } from '../arion/arionNavMap';
+import { movedStellaTarget } from './stella/stellaNavMap';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { ComingSoonBanner } from '../components/ComingSoonBanner';
 
@@ -350,15 +351,8 @@ const StellaBillsPage = lazyNamed(() => import('./stella/StellaBillsPage'), 'Ste
 const StellaAssetsPage = lazyNamed(() => import('./stella/StellaAssetsPage'), 'StellaAssetsPage');
 const StellaBudgetsPage = lazyNamed(() => import('./stella/StellaBudgetsPage'), 'StellaBudgetsPage');
 const StellaSalesTaxPage = lazyNamed(() => import('./stella/StellaSalesTaxPage'), 'StellaSalesTaxPage');
-// Database Manager (Layer 3a) — real as of the STELLA Layer 3 build.
-const StellaViewRegistryPage = lazyNamed(() => import('./stella/dbmanager/ViewRegistryPage'), 'StellaViewRegistryPage');
-const StellaManualEntryPage = lazyNamed(() => import('./stella/dbmanager/ManualEntryPage'), 'StellaManualEntryPage');
-const StellaImportsPage = lazyNamed(() => import('./stella/dbmanager/ImportsPage'), 'StellaImportsPage');
+// Tags, the one Database Manager page left (the rest retired 22 Oct 2026).
 const StellaTagsPage = lazyNamed(() => import('./stella/dbmanager/TagsPage'), 'StellaTagsPage');
-const StellaCustomFieldsPage = lazyNamed(() => import('./stella/dbmanager/CustomFieldsPage'), 'StellaCustomFieldsPage');
-const StellaDocumentsPage = lazyNamed(() => import('./stella/dbmanager/DocumentsPage'), 'StellaDocumentsPage');
-const StellaCompliancePage = lazyNamed(() => import('./stella/dbmanager/CompliancePage'), 'StellaCompliancePage');
-const StellaWarningsPage = lazyNamed(() => import('./stella/dbmanager/WarningsPage'), 'StellaWarningsPage');
 // M3 QuickBooks parity — journal/reconciliation/audit, receipts, and the two
 // pages that replace the P3/P5 scaffolds in StellaLedgerShellPages.
 const StellaAccountingPage = lazyNamed(() => import('./stella/accounting/AccountingPage'), 'StellaAccountingPage');
@@ -370,7 +364,6 @@ const StellaReportLibraryPage = lazyNamed(() => import('./stella/reporting/Repor
 const StellaReportBuilderPage = lazyNamed(() => import('./stella/reporting/ReportBuilderPage'), 'StellaReportBuilderPage');
 const StellaDashboardsPage = lazyNamed(() => import('./stella/reporting/DashboardsPage'), 'StellaDashboardsPage');
 const StellaScheduledReportsPage = lazyNamed(() => import('./stella/reporting/ScheduledReportsPage'), 'StellaScheduledReportsPage');
-const StellaSqlEditorPage = lazyNamed(() => import('./stella/reporting/SqlEditorPage'), 'StellaSqlEditorPage');
 const StellaExportsPage = lazyNamed(() => import('./stella/reporting/ExportsPage'), 'StellaExportsPage');
 // Live Ledger shells (2026-07-30 consolidation — 8-item nav cap): Mileage &
 // Materials is one two-tab page; Bank + Period Close are Settings-hub pages.
@@ -546,6 +539,13 @@ function ServiceRouterInner() {
   // still work.
   const movedTo = movedArionTarget(serviceKey, search);
   if (movedTo) return <Navigate to={movedTo} replace />;
+
+  // STELLA (22 Oct 2026): the Database Manager is retired and the SQL editor is
+  // deleted; their addresses land on the Report Builder or STELLA Accounting
+  // (stella/stellaNavMap MOVED_STELLA_KEYS), before the catalog lookup, since
+  // their catalog rows are gone.
+  const stellaMovedTo = movedStellaTarget(serviceKey, search);
+  if (stellaMovedTo) return <Navigate to={stellaMovedTo} replace />;
 
   if (!service) {
     return (
@@ -743,8 +743,7 @@ function ServiceRouterInner() {
       // Reports (stella_ledger_reports) is the live financial-statements page.
       case 'stella_ia_insights_trends':
       case 'stella_ia_insights_intelligence':
-      // Database Manager + Custom Reporting (Layer 3 — locked / coming soon).
-      // Every db_/report_ key renders the STELLA coming-soon sheet (padlock +
+      // Trends + Intelligence render the STELLA coming-soon sheet (padlock +
       // tier badge driven by the catalog row).
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
 
@@ -753,24 +752,12 @@ function ServiceRouterInner() {
       case 'stella_report_builder': stellaPage = <StellaReportBuilderPage />; break;
       case 'stella_report_dashboards': stellaPage = <StellaDashboardsPage />; break;
       case 'stella_report_scheduled': stellaPage = <StellaScheduledReportsPage />; break;
-      // Pro+ — the page itself renders the upgrade panel from the API's 403.
-      case 'stella_report_sql': stellaPage = <StellaSqlEditorPage />; break;
       case 'stella_report_exports': stellaPage = <StellaExportsPage />; break;
 
-      // ── Database Manager (Layer 3a) — LIVE ───────────────────────────────
-      // Tier floor is enforced by the API (standard+, decision D2); the pages
-      // render the upgrade panel from the 403 rather than guessing here.
-      case 'stella_db_registry': stellaPage = <StellaViewRegistryPage />; break;
-      case 'stella_db_entry': stellaPage = <StellaManualEntryPage />; break;
-      // "Uploads & Import History" is ONE page with two tabs; the retired
-      // stella_db_import_history key deep-links to the same place.
-      case 'stella_db_upload':
-      case 'stella_db_import_history': stellaPage = <StellaImportsPage />; break;
+      // Tags — the one Database Manager page left (22 Oct 2026). The others are
+      // deleted or moved to STELLA Accounting; their addresses redirect above
+      // (stella/stellaNavMap).
       case 'stella_db_tags': stellaPage = <StellaTagsPage />; break;
-      case 'stella_db_custom_fields': stellaPage = <StellaCustomFieldsPage />; break;
-      case 'stella_db_documents': stellaPage = <StellaDocumentsPage />; break;
-      case 'stella_db_compliance': stellaPage = <StellaCompliancePage />; break;
-      case 'stella_db_warnings': stellaPage = <StellaWarningsPage />; break;
       default: break;
     }
     if (stellaPage) {

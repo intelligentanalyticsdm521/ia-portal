@@ -392,7 +392,6 @@ export const STELLA_SHORTCUTS: StellaShortcut[] = [
   { key: "assets", label: "Assets", route: "/app/services/stella_assets", detail: "Vehicles, machines and tools the business owns." },
   { key: "budgets", label: "Budgets", route: "/app/services/stella_budgets", detail: "What you planned, beside what happened." },
   { key: "unit_economics", label: "Unit Economics", route: "/app/services/stella_ue_margins", detail: "Profit per job, per customer and per service." },
-  { key: "data", label: "Database Manager", route: "/app/services/stella_db_registry", detail: "Your data, imports, documents and reminders.", badgeKey: "stella_db_registry" },
   { key: "reports", label: "Reports", route: "/app/services/stella_ledger_reports", detail: "Profit and loss, balance sheet, cash flow and more." },
   { key: "custom_reporting", label: "Custom Reporting", route: "/app/services/stella_report_library", detail: "Build, schedule and export reports of your own.", badgeKey: "stella_report_library" },
   { key: "settings", label: "Settings", route: "/app/services/stella_settings_bank", detail: "Bank and card accounts, sales tax and period close." },

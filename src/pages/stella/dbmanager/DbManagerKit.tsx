@@ -1,4 +1,6 @@
-// DbManagerKit — the shared pieces every Database Manager page uses.
+// DbManagerKit — the shared pieces every STELLA working page uses (the name is
+// historical: the Database Manager itself is retired, 22 Oct 2026; Tags, the
+// Accounting tabs and Custom Reporting still build from this kit).
 //
 // Deliberately small and local: these are DB-Manager-shaped (a data table with
 // typed cells, a tier-gate panel, an empty state that explains itself) and not
@@ -111,10 +113,10 @@ export function DbError({ error }: { error: unknown }) {
       <div style={{ ...CARD, textAlign: "center", padding: "34px 24px" }}>
         <Lock size={22} color={STELLA_INDIGO} />
         <div style={{ fontSize: 14, fontWeight: 700, color: "#0B1C24", marginTop: 10 }}>
-          {e.needs ? `Database Manager needs ${e.needs}` : e.tierRequired ? `Database Manager is on ${cap(e.tierRequired)} and above` : "Database Manager is not in your plan"}
+          {e.needs ? `Not in your plan. This needs ${e.needs}` : e.tierRequired ? `This is on ${cap(e.tierRequired)} and above` : "Not in your plan"}
         </div>
         <div style={{ fontSize: 12, color: "#5A7A8A", marginTop: 6 }}>
-          {!e.needs && e.currentTier ? `Your plan is ${cap(e.currentTier)}. ` : ""}Upgrade to organize, tag and import your data.
+          {!e.needs && e.currentTier ? `Your plan is ${cap(e.currentTier)}. ` : ""}See the plans to add it.
         </div>
         <div style={{ marginTop: 14 }}>
           <a href="/app/billing" style={{

@@ -1,28 +1,34 @@
-// DocumentsPage — the document library.
+// DocumentLibrary — STELLA Accounting → Document Library (STELLA Pro and up).
+//
+// 22 Oct 2026 (Brandon): the Database Manager is retired; this page moved from
+// it to an Accounting tab, gated on the catalog's stella_ledger_documents
+// (STELLA Pro and up; AccountingPage walls the tab with PlanWall, and the API
+// refuses on the same key). Its API moved with it: /ledger/documents.
 //
 // Downloads go through the API, not the stored blob URL: the container is
 // private and the URL is provenance. Clicking a row fetches through the tenant
 // guard and hands the browser a blob.
 import { useCallback, useEffect, useState } from "react";
 import { Upload, Download, Trash2, FileText } from "lucide-react";
-import { StellaShell } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import { stellaUpload } from "../../../lib/stellaApi";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../../auth/useAccessToken";
 import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
-import { downloadStellaFile } from "./downloadHelper";
+import { downloadStellaFile } from "../dbmanager/downloadHelper";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbEmpty,
   DbNotice, useNotice, Pill, DbModal, DbTable,
-} from "./DbManagerKit";
+} from "../dbmanager/DbManagerKit";
 
 type Doc = {
   document_id: string; title: string; type: string | null; content_type: string | null;
   file_size_bytes: number | null; expires_on: string | null; created_at: string;
 };
 
+// Stored values (rows already carry "licence"); shown in American spelling.
 const TYPES = ["", "receipt", "invoice", "contract", "w9", "insurance", "licence", "tax", "other"];
+const typeWord = (t: string) => (t === "licence" ? "license" : t);
 
 function sizeLabel(b: number | null) {
   if (!b) return "—";
@@ -31,7 +37,7 @@ function sizeLabel(b: number | null) {
   return `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function StellaDocumentsPage() {
+export function DocumentLibrary() {
   const api = useStellaApi();
   const { instance } = useMsal();
   const account = useActiveAccount();
@@ -49,7 +55,7 @@ export function StellaDocumentsPage() {
   const load = useCallback(() => {
     if (!api.ready) return;
     const qs = filterType ? `?type=${encodeURIComponent(filterType)}` : "";
-    api.get<Doc[]>(`/db-manager/documents${qs}`).then(setDocs).catch(setError);
+    api.get<Doc[]>(`/ledger/documents${qs}`).then(setDocs).catch(setError);
   }, [api, filterType]);
 
   useEffect(() => { load(); }, [load]);
@@ -63,7 +69,7 @@ export function StellaDocumentsPage() {
       fd.append("title", form.title.trim() || file.name);
       if (form.type) fd.append("type", form.type);
       if (form.expires_on) fd.append("expires_on", form.expires_on);
-      await stellaUpload(instance, account, "/db-manager/documents", fd, tenantOverride);
+      await stellaUpload(instance, account, "/ledger/documents", fd, tenantOverride);
       showNotice(`“${form.title.trim() || file.name}” uploaded.`);
       setUploading(false); setFile(null); setForm({ title: "", type: "", expires_on: "" });
       load();
@@ -73,7 +79,7 @@ export function StellaDocumentsPage() {
   async function download(d: Doc) {
     setError(null);
     try {
-      await downloadStellaFile(instance, account, `/db-manager/documents/${d.document_id}/download`, d.title, tenantOverride);
+      await downloadStellaFile(instance, account, `/ledger/documents/${d.document_id}/download`, d.title, tenantOverride);
     } catch (e) { setError(e); }
   }
 
@@ -81,38 +87,38 @@ export function StellaDocumentsPage() {
     if (!window.confirm(`Delete “${d.title}”?`)) return;
     setBusy(true); setError(null);
     try {
-      await api.del(`/db-manager/documents/${d.document_id}`);
+      await api.del(`/ledger/documents/${d.document_id}`);
       showNotice(`Deleted “${d.title}”.`);
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
 
-  if (error && !docs) {
-    return <StellaShell title="Documents" subtitle="Your document library."><DbError error={error} /></StellaShell>;
-  }
+  if (error && !docs) return <DbError error={error} />;
 
   return (
-    <StellaShell
-      title="Documents"
-      subtitle="Receipts, contracts, W-9s and anything else that belongs with your books."
-      actions={<DbButton onClick={() => setUploading(true)}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Upload size={13} /> Add document</span>
-      </DbButton>}
-    >
+    <div>
       <DbNotice text={notice} />
       <DbError error={error} />
 
       <DbCard
-        title="Library"
+        title="Document Library"
         actions={
-          <div style={{ width: 180 }}>
-            <DbSelect value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-              <option value="">All types</option>
-              {TYPES.filter(Boolean).map((t) => <option key={t} value={t}>{t}</option>)}
-            </DbSelect>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ width: 180 }}>
+              <DbSelect value={filterType} onChange={(e) => setFilterType(e.target.value)} aria-label="Document type">
+                <option value="">All types</option>
+                {TYPES.filter(Boolean).map((t) => <option key={t} value={t}>{typeWord(t)}</option>)}
+              </DbSelect>
+            </div>
+            <DbButton onClick={() => setUploading(true)}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Upload size={13} /> Add document</span>
+            </DbButton>
           </div>
         }
       >
+        <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 10 }}>
+          Receipts, contracts, W-9s and anything else that belongs with your books.
+        </div>
         {!docs ? <DbLoading /> : (
           <DbTable
             columns={[
@@ -130,7 +136,7 @@ export function StellaDocumentsPage() {
                 title: <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                   <FileText size={13} color="#94A3B8" />{d.title}
                 </span>,
-                type: d.type ? <Pill>{d.type}</Pill> : null,
+                type: d.type ? <Pill>{typeWord(d.type)}</Pill> : null,
                 size: sizeLabel(d.file_size_bytes),
                 expires_on: d.expires_on
                   ? <span style={{ color: soon ? "#B54708" : undefined, fontWeight: soon ? 700 : 400 }}>
@@ -170,7 +176,7 @@ export function StellaDocumentsPage() {
               <DbField label="Type">
                 <DbSelect value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
                   <option value="">—</option>
-                  {TYPES.filter(Boolean).map((t) => <option key={t} value={t}>{t}</option>)}
+                  {TYPES.filter(Boolean).map((t) => <option key={t} value={t}>{typeWord(t)}</option>)}
                 </DbSelect>
               </DbField>
               <DbField label="Expires" hint="Optional — shows a renewal warning">
@@ -184,6 +190,6 @@ export function StellaDocumentsPage() {
           </div>
         </DbModal>
       )}
-    </StellaShell>
+    </div>
   );
 }

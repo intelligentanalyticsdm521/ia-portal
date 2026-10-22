@@ -8,15 +8,41 @@
 //
 // The preview runs the SAME compiler a saved report and a scheduled run use, so
 // what you see while building is exactly what arrives in your inbox.
+//
+// 22 Oct 2026 (Brandon: customers never add or change platform data except
+// through the products' own screens): the Database Manager's View Registry is
+// folded in here as the data picker. "Data you can report on" lists every
+// published view, what it holds and its fields, read-only; picking one is the
+// report's From. And any report leaves as Excel or CSV straight from here
+// (POST /reporting/exports with the config, the same compiler again): that is
+// how a customer gets raw data. There is no SQL editor.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Save, Play, Plus, X, BarChart3 } from "lucide-react";
+import { Save, Plus, X, BarChart3, Database, FileSpreadsheet, Table2, Check } from "lucide-react";
+import { useMsal } from "@azure/msal-react";
+import { useActiveAccount } from "../../../auth/useAccessToken";
+import { useClientTenantIdOverride } from "../../../lib/clientTenantContext";
+import { stellaExportDownload } from "./exportDownload";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
 import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField,
   DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
-import { useFieldCatalog, ReportChart, CHART_LABEL, type ReportConfig, type RunResult, type FieldCol } from "./ReportKit";
+import { useFieldCatalog, ReportChart, CHART_LABEL, type ReportConfig, type RunResult, type FieldCol, type FieldView } from "./ReportKit";
+
+/** A field's kind in a word, for the data picker. */
+function fieldKind(c: FieldCol): string {
+  if (c.numeric) return "number";
+  if (c.dateish) return "date";
+  if (c.type === "bool") return "yes / no";
+  return "text";
+}
+
+/** The two raw-data formats the builder exports (PDF lives on Exports). */
+const EXPORT_FORMATS = [
+  { key: "xlsx", label: "Excel", icon: FileSpreadsheet },
+  { key: "csv", label: "CSV", icon: Table2 },
+] as const;
 
 // PRE-WALK 1b, 2026-09-16, walk row S7: "build from Invoices & Receivables …
 // filter Still owed GREATER THAN 0." There was no greater-than. The only
@@ -39,8 +65,13 @@ const OPS = [
 
 export function StellaReportBuilderPage() {
   const api = useStellaApi();
+  const { instance } = useMsal();
+  const account = useActiveAccount();
+  const tenantOverride = useClientTenantIdOverride();
   const { catalog, meta, error: catalogError } = useFieldCatalog();
   const [notice, showNotice] = useNotice();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [exporting, setExporting] = useState<string | null>(null);
 
   const [viewKey, setViewKey] = useState("");
   const [dimensions, setDimensions] = useState<{ column: string; bucket?: string | null }[]>([]);
@@ -85,6 +116,23 @@ export function StellaReportBuilderPage() {
 
   function reset() { setDimensions([]); setMetrics([]); setFilters([]); setResult(null); }
 
+  function pickView(v: FieldView) {
+    if (v.view_key !== viewKey) { setViewKey(v.view_key); reset(); }
+    setPickerOpen(false);
+  }
+
+  // The rows behind the preview, as a spreadsheet: the same config the preview
+  // posts, through the same compiler, so the file holds what is on screen.
+  async function exportAs(format: string) {
+    if (!config || !account) return;
+    setExporting(format); setError(null);
+    const title = view?.display_name || "Report";
+    try {
+      await stellaExportDownload(instance, account, { config, title, format }, `${title}.${format}`, tenantOverride);
+      showNotice(`Exported “${title}” as ${format === "xlsx" ? "Excel" : "CSV"}.`);
+    } catch (e) { setError(e); } finally { setExporting(null); }
+  }
+
   function addField(c: FieldCol) {
     // A number becomes a measure, anything else becomes a grouping. The user
     // picks "Amount" and means "total the amounts"; they pick "Vendor" and mean
@@ -122,6 +170,16 @@ export function StellaReportBuilderPage() {
       actions={
         <div style={{ display: "flex", gap: 8 }}>
           {(dimensions.length > 0 || metrics.length > 0) && <DbButton variant="ghost" onClick={reset}>Start over</DbButton>}
+          {EXPORT_FORMATS.map((f) => (
+            <DbButton
+              key={f.key} variant="ghost" onClick={() => exportAs(f.key)} disabled={!config || exporting !== null}
+              title={config ? `The rows behind this report, as ${f.label}` : "Pick a field first"}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <f.icon size={13} /> {exporting === f.key ? "Exporting…" : `Export to ${f.label}`}
+              </span>
+            </DbButton>
+          ))}
           <DbButton onClick={() => setSaveOpen(true)} disabled={!config}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Save size={13} /> Save report</span>
           </DbButton>
@@ -134,12 +192,13 @@ export function StellaReportBuilderPage() {
           {/* Fields */}
           <DbCard title="Fields">
             <DbField label="From">
-              <DbSelect value={viewKey} onChange={(e) => { setViewKey(e.target.value); reset(); }}>
-                {catalog.views.map((v) => <option key={v.view_key} value={v.view_key}>{v.display_name}</option>)}
-              </DbSelect>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "#0B1C24", marginBottom: 6 }}>{view?.display_name || "Nothing yet"}</div>
+              <DbButton variant="ghost" onClick={() => setPickerOpen(true)}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Database size={13} /> Data you can report on</span>
+              </DbButton>
             </DbField>
             <div style={{ fontSize: 10, color: "#94A3B8", margin: "8px 0 10px", lineHeight: 1.5 }}>
-              Click a field to add it. Numbers are totalled; everything else groups the results.
+              Click a field to add it. Numbers are totaled; everything else groups the results.
             </div>
             <div style={{ display: "grid", gap: 2, maxHeight: 420, overflowY: "auto" }}>
               {view?.columns.map((c) => {
@@ -304,6 +363,43 @@ export function StellaReportBuilderPage() {
             )}
           </div>
         </div>
+      )}
+
+      {pickerOpen && (
+        <DbModal title="Data you can report on" onClose={() => setPickerOpen(false)} width={720}>
+          <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12, lineHeight: 1.5 }}>
+            Every set of data STELLA publishes for reports, what it holds and its fields. This list is read-only:
+            your data changes only on STELLA's own pages. Pick one to build from.
+          </div>
+          <div style={{ display: "grid", gap: 10, maxHeight: "60vh", overflowY: "auto" }}>
+            {catalog?.views.map((v) => {
+              const current = v.view_key === viewKey;
+              return (
+                <div key={v.view_key} data-view-key={v.view_key} style={{
+                  border: `1px solid ${current ? STELLA_INDIGO : STELLA_LAVENDER}`, borderRadius: 8, padding: "10px 12px",
+                  background: current ? "#FAFBFF" : "#fff",
+                }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{v.display_name}</div>
+                      {v.description && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2, lineHeight: 1.5 }}>{v.description}</div>}
+                    </div>
+                    {current
+                      ? <Pill tone="brand"><span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Check size={11} /> Building from this</span></Pill>
+                      : <DbButton onClick={() => pickView(v)}>Use this</DbButton>}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
+                    {v.columns.map((c) => (
+                      <span key={c.key} style={{
+                        fontSize: 10, padding: "2px 7px", borderRadius: 99, background: "#F1F5F9", color: "#334155",
+                      }}>{c.label} <span style={{ color: "#94A3B8" }}>· {fieldKind(c)}</span></span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </DbModal>
       )}
 
       {saveOpen && (

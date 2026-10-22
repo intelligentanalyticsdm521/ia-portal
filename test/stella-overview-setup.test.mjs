@@ -445,7 +445,8 @@ describe("one checklist drawing, and the links land where they say", () => {
 
   test("Accounting opens the tab ?tab= names; Reports opens the pack on ?open=accountant_pack", () => {
     const accounting = read("pages/stella/accounting/AccountingPage.tsx");
-    assert.match(accounting, /const ACCOUNTING_TABS = \["opening", "journal", "reconcile", "audit"\]/);
+    // 22 Oct 2026: Document Library and Compliance Reminders moved here from the retired Database Manager.
+    assert.match(accounting, /const ACCOUNTING_TABS = \["opening", "journal", "reconcile", "audit", "documents", "compliance"\]/);
     assert.match(accounting, /useState\(ACCOUNTING_TABS\.includes\(asked\) \? asked : "journal"\)/);
     const reports = read("pages/stella/StellaReportsPage.tsx");
     assert.match(reports, /params\.get\("open"\) === "accountant_pack"/);

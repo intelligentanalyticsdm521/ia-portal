@@ -162,8 +162,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // ── STELLA — Ledger + Unit Economics 4-nav shell (August build) ────────────
   // Supersedes the parked 0.1.0 MLP (stella_coming Overview + stella_expenses_coming
   // Expenses), which read oliver-api /expenses + /stella/pnl. This is the full
-  // product shape: Ledger + Unit Economics LIVE, Database Manager + Custom
-  // Reporting LOCKED (coming-soon). See STELLA_Ledger_And_UnitEconomics_Scope_v1_0.
+  // product shape: Ledger + Unit Economics LIVE, Custom Reporting live (the
+  // Database Manager was retired 22 Oct 2026). See STELLA_Ledger_And_UnitEconomics_Scope_v1_0.
   //
   // LEDGER (Layer 1 — LIVE)
   // 2026-07-30 consolidation — founder capped every sub-nav at 8 items.
@@ -189,6 +189,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'stella_ledger_mileage_materials', displayName: 'Mileage & Materials', section: 'STELLA', route: '/app/services/stella_ledger_mileage_materials', description: 'Job-cost capture — business miles at the IRS deduction rate, and job materials that feed per-job margin.' },
   { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it — the file stays attached to the transaction.' },
   { key: 'stella_ledger_accounting', displayName: 'Accounting', section: 'STELLA', route: '/app/services/stella_ledger_accounting', description: 'Journal entries, bank reconciliation with CSV statement import, and a record of who changed what.' },
+  // STELLA Accounting tabs (22 Oct 2026, moved from the Database Manager). Not
+  // pages of their own: the address opens the Accounting tab (stella/stellaNavMap),
+  // and the rows name the lock card when a plan lacks the tab (PlanWall).
+  { key: 'stella_ledger_documents', displayName: 'Document Library', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=documents', description: 'Receipts, contracts, W-9s and anything else that belongs with your books, kept beside them.' },
+  { key: 'stella_ledger_compliance', displayName: 'Compliance Reminders', section: 'STELLA', route: '/app/services/stella_ledger_accounting?tab=compliance', description: 'Renewals, filings and licenses, with how long you have left.' },
   { key: 'stella_ledger_reports', displayName: 'Reports', section: 'STELLA', route: '/app/services/stella_ledger_reports', description: 'Financial statements in one place — P&L, Balance Sheet, Statement of Cash Flows, AR and AP Aging, the sales-tax return, 1099-NEC forms, and the accountant hand-off pack.' },
   // STELLA pack 2 — the three surfaces that close the QuickBooks gap.
   { key: 'stella_bills', displayName: 'Bills', section: 'STELLA', route: '/app/services/stella_bills', description: 'What you owe your suppliers — record a bill when it arrives, pay it in part or in full, and see what is overdue.' },
@@ -204,22 +209,15 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // redesign lands, following THAT structure (founder direction).
   { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
   { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights — anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
-  // DATABASE MANAGER (Layer 3a — LOCKED / Coming Soon)
-  { key: 'stella_db_registry', displayName: 'View Registry', section: 'STELLA', route: '/app/services/stella_db_registry', description: 'Data catalog of every reportable view, filterable by product and access role.' },
-  { key: 'stella_db_entry', displayName: 'Manual Entry', section: 'STELLA', route: '/app/services/stella_db_entry', description: 'Structured manual data entry from view metadata.' },
-  { key: 'stella_db_upload', displayName: 'CSV / XLSX Upload', section: 'STELLA', route: '/app/services/stella_db_upload', description: 'Bulk import via CSV/XLSX with validation, commit, and rollback.' },
+  // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
+  // change platform data except through the products' own screens). Tags stay;
+  // the other keys are gone (their addresses redirect, stella/stellaNavMap).
   { key: 'stella_db_tags', displayName: 'Tags', section: 'STELLA', route: '/app/services/stella_db_tags', description: 'Tag CRUD and assignment across your data.' },
-  { key: 'stella_db_custom_fields', displayName: 'Custom Fields', section: 'STELLA', route: '/app/services/stella_db_custom_fields', description: 'Per-entity custom-field definitions.' },
-  { key: 'stella_db_import_history', displayName: 'Import History', section: 'STELLA', route: '/app/services/stella_db_import_history', description: 'Import batch history with status, row counts, and rollback.' },
-  { key: 'stella_db_documents', displayName: 'Documents', section: 'STELLA', route: '/app/services/stella_db_documents', description: 'Document library — folders, upload, tag, and link-to-entity.' },
-  { key: 'stella_db_compliance', displayName: 'Compliance Reminders', section: 'STELLA', route: '/app/services/stella_db_compliance', description: 'Compliance and renewal reminders on a calendar + list.' },
-  { key: 'stella_db_warnings', displayName: 'Data Engineer Warnings', section: 'STELLA', route: '/app/services/stella_db_warnings', description: 'Review queue for trust-flag warnings raised during ingestion.' },
   // CUSTOM REPORTING (Layer 3b — LOCKED / Coming Soon)
   { key: 'stella_report_library', displayName: 'Report Library', section: 'STELLA', route: '/app/services/stella_report_library', description: 'Saved reports you can re-run and share.' },
-  { key: 'stella_report_builder', displayName: 'Report Builder', section: 'STELLA', route: '/app/services/stella_report_builder', description: 'Field-picker report builder on top of the view registry.' },
+  { key: 'stella_report_builder', displayName: 'Report Builder', section: 'STELLA', route: '/app/services/stella_report_builder', description: 'Field-picker report builder over the data you can report on; export any report to Excel or CSV.' },
   { key: 'stella_report_dashboards', displayName: 'Dashboards', section: 'STELLA', route: '/app/services/stella_report_dashboards', description: 'Composable dashboard grid with view and edit modes.' },
   { key: 'stella_report_scheduled', displayName: 'Scheduled Reports', section: 'STELLA', route: '/app/services/stella_report_scheduled', description: 'Schedule reports to run and deliver on a cadence.' },
-  { key: 'stella_report_sql', displayName: 'SQL Editor', section: 'STELLA', route: '/app/services/stella_report_sql', description: 'Sandboxed SQL editor with a daily counter and syntax help.' },
   { key: 'stella_report_exports', displayName: 'Exports', section: 'STELLA', route: '/app/services/stella_report_exports', description: 'Export history and downloads.' },
   // STELLA settings (Settings hub only — NEVER add these keys to STELLA_NAV:
   // SETTINGS_KEYS membership flips deriveProduct into Settings mode, so a key

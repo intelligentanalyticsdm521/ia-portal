@@ -5,7 +5,7 @@ import {
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, MessageSquare, LineChart, Zap, Palette, Lock,
-  Wallet,
+  Wallet, Tag,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -861,20 +861,17 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     {
-      // Layer 3a. Every item shows the catalog's plan badge and opens the
-      // STELLA coming-soon sheet (StellaComingSoonPage).
-      label: "Database Manager", icon: Server, collapsible: true, sectionId: "stella_db",
+      // 22 Oct 2026 (Brandon): the Database Manager is retired; customers never
+      // add or change platform data except through the products' own screens.
+      // View Registry is the Report Builder's data picker; Manual Entry, the
+      // generic Uploads & Import History, Custom Fields and Data Engineer
+      // Warnings are deleted; Document Library and Compliance Reminders are
+      // STELLA Accounting tabs. Tags stay where they are for now (not in that
+      // decision's scope), on their own; the section id is kept so the rail
+      // and path matching still find it.
+      label: "Tags", icon: Tag, collapsible: false, sectionId: "stella_db",
       items: [
-        { key: "stella_db_registry", label: "View Registry", route: "/app/services/stella_db_registry", planBadge: STELLA_TAG },
-        { key: "stella_db_entry", label: "Manual Entry", route: "/app/services/stella_db_entry", planBadge: STELLA_TAG },
-        // Import History folded into the Upload surface (batch list + rollback
-        // live on the same page per master §5.3) — keeps this group at the 8 cap.
-        { key: "stella_db_upload", label: "Uploads & Import History", route: "/app/services/stella_db_upload", planBadge: STELLA_TAG },
         { key: "stella_db_tags", label: "Tags", route: "/app/services/stella_db_tags", planBadge: STELLA_TAG },
-        { key: "stella_db_custom_fields", label: "Custom Fields", route: "/app/services/stella_db_custom_fields", planBadge: STELLA_TAG },
-        { key: "stella_db_documents", label: "Documents", route: "/app/services/stella_db_documents", planBadge: STELLA_TAG },
-        { key: "stella_db_compliance", label: "Compliance Reminders", route: "/app/services/stella_db_compliance", planBadge: STELLA_TAG },
-        { key: "stella_db_warnings", label: "Data Engineer Warnings", route: "/app/services/stella_db_warnings", planBadge: STELLA_TAG },
       ],
     },
     {
@@ -885,7 +882,6 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_report_builder", label: "Report Builder", route: "/app/services/stella_report_builder", planBadge: STELLA_TAG },
         { key: "stella_report_dashboards", label: "Dashboards", route: "/app/services/stella_report_dashboards", planBadge: STELLA_TAG },
         { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/stella_report_scheduled", planBadge: STELLA_TAG },
-        { key: "stella_report_sql", label: "SQL Editor", route: "/app/services/stella_report_sql", planBadge: STELLA_TAG },
         { key: "stella_report_exports", label: "Exports", route: "/app/services/stella_report_exports", planBadge: STELLA_TAG },
       ],
     },

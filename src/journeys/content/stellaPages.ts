@@ -1,8 +1,7 @@
 // stellaPages.ts — teaching copy for the LIVE STELLA Ledger + Unit Economics
 // pages (August build: Ledger L1 + Unit Economics L2).
 //
-// Only live pages get authored copy — gated Database Manager / Custom
-// Reporting / IA Insights surfaces and the P3 Mileage & Materials page are
+// Only live pages get authored copy — gated IA Insights surfaces and the P3 Mileage & Materials page are
 // deliberately unauthored, so buildPageSteps skips them instead of walking a
 // user into a locked screen (missingPageContent reports them honestly).
 //
@@ -35,7 +34,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Go to",
         body:
-          "One tile for each main part of STELLA — the Ledger, Bills, Assets, Budgets, Unit Economics, the Database Manager, Reports, Custom Reporting and Settings — named exactly as they are in the menu on the left. A plan badge names the plan the part comes with, the same badge the menu shows.",
+          "One tile for each main part of STELLA — the Ledger, Bills, Assets, Budgets, Unit Economics, Reports, Custom Reporting and Settings — named exactly as they are in the menu on the left. A plan badge names the plan the part comes with, the same badge the menu shows.",
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
@@ -329,48 +328,14 @@ export const STELLA_PAGES: PageContentMap = {
       "The modelled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. It points at things worth a look; it does not touch your books.",
   },
 
-  // ── Database Manager ─────────────────────────────────────────────────────
-  stella_db_registry: {
-    title: "View Registry — the catalogue of what you can report on",
-    body:
-      "A list of every data view available to report against, and who can see it. Think of it as the index at the front of the book: before building a report you look here to find what's actually available.",
-  },
-  stella_db_entry: {
-    body:
-      "Type data straight in, using the shape the system already knows. Useful for the handful of records that don't arrive from anywhere else and aren't worth a spreadsheet import.",
-  },
-  stella_db_upload: {
-    title: "Uploads — bring a spreadsheet in, safely",
-    body:
-      "Import a CSV or Excel file. It validates BEFORE committing, shows you what would land and what it objects to, and can roll a batch back after the fact. Import history means a bad file is an inconvenience rather than a mess to unpick by hand.",
-    onPage: [
-      {
-        title: "Always read the validation step",
-        body:
-          "The point of validating first is that you see the broken rows while nothing has been written. Fix the file and re-upload — that is far cheaper than committing and then hunting the bad rows through your ledger.",
-      },
-    ],
-  },
+  // ── Tags (the one Database Manager page left, 22 Oct 2026) ──────────────
+  // The Database Manager is retired: the View Registry is the Report Builder's
+  // data picker, Document Library and Compliance Reminders are Accounting
+  // tabs (their copy is on stella_ledger_accounting below), and Manual Entry,
+  // Uploads, Custom Fields, Data Engineer Warnings and the SQL Editor are gone.
   stella_db_tags: {
     body:
-      "Labels you can attach to records so you can group and filter by something the standard fields don't capture. Tags are cheap and informal — use them before you reach for a custom field.",
-  },
-  stella_db_custom_fields: {
-    body:
-      "Where a tag isn't enough, a custom field adds a proper, typed field to a record — one that can be validated, reported on, and relied upon.",
-  },
-  stella_db_documents: {
-    body:
-      "Files kept with the records they belong to — folders, tags and links back to the entity. Somewhere a receipt or a contract can live next to the transaction it explains.",
-  },
-  stella_db_compliance: {
-    title: "Compliance Reminders — dates you can't afford to miss",
-    body:
-      "Track the recurring obligations a business forgets: filings, renewals, registrations. Note that this page keeps the list — it does NOT email you. Treat it as a register you check, not an alarm that will find you.",
-  },
-  stella_db_warnings: {
-    body:
-      "A queue for data problems worth a human look — duplicates, gaps, values that don't add up. The queue exists now; the rules that raise entries into it are still being built, so an empty page here is expected rather than broken.",
+      "Labels you can attach to records so you can group and filter by something the standard fields don't capture. Tags are cheap and informal.",
   },
 
   // ── Custom Reporting ─────────────────────────────────────────────────────
@@ -381,7 +346,19 @@ export const STELLA_PAGES: PageContentMap = {
   stella_report_builder: {
     title: "Report Builder — pick fields, get a report",
     body:
-      "Choose the fields you care about and it works out the rest: numbers get totalled, everything else becomes a grouping. Change the date bucket, switch the chart, add a filter, save it. The preview runs the same engine a saved or scheduled report uses, so what you see is genuinely what you'll get.",
+      "Choose the fields you care about and it works out the rest: numbers get totaled, everything else becomes a grouping. Change the date bucket, switch the chart, add a filter, save it. The preview runs the same engine a saved or scheduled report uses, so what you see is genuinely what you'll get.",
+    onPage: [
+      {
+        title: "Data you can report on",
+        body:
+          "The button beside From lists every set of data STELLA publishes for reports, what each one holds and its fields. It is read-only: pick one to build from. Your data changes only on STELLA's own pages, never here.",
+      },
+      {
+        title: "Take the data out",
+        body:
+          "Export to Excel or CSV gives you the rows behind the preview as a spreadsheet. That is how you get your raw data: any report, any time.",
+      },
+    ],
   },
   stella_report_dashboards: {
     body:
@@ -392,21 +369,16 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Have a report built and delivered on a schedule. Run it once by hand first: a schedule that quietly fails for a month is worse than no schedule, and the row shows failures in red with the reason.",
   },
-  stella_report_sql: {
-    title: "SQL Editor — for when the builder isn't enough",
-    body:
-      "Write a query directly. Two rules are enforced for you: use bare table names, and everything is already limited to your business — you cannot read another business's data, and nothing here can write. Every query, including refused ones, is logged.",
-  },
   stella_report_exports: {
     body:
-      "CSV, Excel and PDF copies of any saved report, with one history covering both manual exports and scheduled runs.",
+      "CSV, Excel and PDF copies of any saved report, with one history covering both manual exports and scheduled runs. This, and the Report Builder's own export, is how you take your raw data out.",
   },
 
   // ── STELLA settings ──────────────────────────────────────────────────────
   stella_settings_bank: {
     title: "Bank and card accounts — where transactions come from",
     body:
-      "Connect an account and transactions flow in automatically instead of being typed. Everything then lands in the Inbox for you to categorise, which is the difference between books that stay current and books you rebuild in a panic each quarter.",
+      "Connect an account and transactions flow in automatically instead of being typed. Everything then lands in the Inbox for you to categorize, which is the difference between books that stay current and books you rebuild in a panic each quarter.",
   },
   stella_settings_period_close: {
     title: "Period Close — drawing a line under a month",
@@ -430,6 +402,18 @@ export const STELLA_PAGES: PageContentMap = {
     title: "Accounting — journal entries and reconciling",
     body:
       "Manual journal entries for the things a bank line can't explain, and bank reconciliation: import a statement and match it to your books. Every change records who made it.",
+    onPage: [
+      {
+        title: "Document Library",
+        body:
+          "Receipts, signed contracts, W-9s and insurance papers, kept with the books they belong to. Give a document an expiry date and it shows when renewal is near. Comes with STELLA Pro and up.",
+      },
+      {
+        title: "Compliance Reminders",
+        body:
+          "The dates a business can't afford to miss: filings, renewals, licenses. This tab keeps the list and counts the days; it does not email you, so check it rather than wait for a message.",
+      },
+    ],
   },
   stella_bills: {
     title: "Bills — what you owe your suppliers",

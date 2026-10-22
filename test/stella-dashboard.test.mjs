@@ -33,7 +33,7 @@
 //   · closeTile — skip the lastMonthCount === null branch      → "last month's count unreadable …" RED
 //   · StellaDashboardView — draw the shortcuts above the tiles → "the order on the page" RED
 //   · SubNav STELLA_NAV — move the Dashboard group after Ledger → "Dashboard is the FIRST item" RED
-//   · STELLA_SHORTCUTS — rename "Database Manager" to "Data"   → "every shortcut label …" RED
+//   · STELLA_SHORTCUTS — rename "Custom Reporting" to "Reporting" → "every shortcut label …" RED
 //   · needsSummary — drop the unknown count                   → "a mix of clear and couldn't-check …" RED
 //   · railRouteFor — use the unfiltered config                → "the accountant's rail target …" RED
 //   · setupStepsFor — return steps unfiltered                 → "an accountant's Dashboard …" RED
@@ -333,7 +333,9 @@ const ACCOUNTANT_KEYS = [
   "stella_ledger_reports", "stella_bills", "stella_assets", "stella_budgets",
   "stella_settings_period_close", "stella_settings_sales_tax",
   "stella_report_library", "stella_report_builder", "stella_report_dashboards", "stella_report_scheduled", "stella_report_exports",
-  "stella_db_registry", "stella_db_documents", "stella_db_import_history", "stella_db_compliance", "stella_db_tags",
+  // 22 Oct 2026: the Database Manager is retired; its Document Library and
+  // Compliance Reminders are Accounting tabs, Tags stay.
+  "stella_ledger_documents", "stella_ledger_compliance", "stella_db_tags",
 ];
 
 const NEEDS = stellaNeedsYou({
@@ -374,17 +376,16 @@ describe("StellaDashboardView — the order on the page", () => {
     assert.ok(html.includes('href="/app/services/stella_settings_sales_tax"'), "sales tax");
   });
 
-  test("nine shortcuts, one per main feature area, each a link; the plan badge where the nav shows one", () => {
+  test("eight shortcuts, one per main feature area, each a link; the plan badge where the nav shows one", () => {
     // The badge is the catalog's min_tier from the answer (2026-10-11), never
     // a letter written on the shortcut: with no answer there is no badge.
     const features = {
-      stella_db_registry: { allowed: true, reason: "", needs: null, product: "stella", min_tier: "standard", addon: null, kind: "page", availability: "live" },
       stella_report_library: { allowed: true, reason: "", needs: null, product: "stella", min_tier: "standard", addon: null, kind: "page", availability: "live" },
     };
     const html = render(null, NEEDS, null, features);
-    assert.equal((html.match(/data-shortcut="/g) || []).length, 9);
+    assert.equal((html.match(/data-shortcut="/g) || []).length, 8);
     for (const s of STELLA_SHORTCUTS) assert.ok(html.includes(`href="${s.route}"`), s.label);
-    assert.equal((html.match(/data-shortcut-tag="S"/g) || []).length, 2, "Database Manager and Custom Reporting");
+    assert.equal((html.match(/data-shortcut-tag="S"/g) || []).length, 1, "Custom Reporting (the Database Manager is retired, 22 Oct 2026)");
     assert.match(html, /title="Comes with the Standard plan"/);
     assert.equal((render(null, NEEDS).match(/data-shortcut-tag=/g) || []).length, 0, "no answer: no badge");
     assert.match(html, /The main parts of STELLA, one click away\./);
@@ -535,7 +536,7 @@ describe("names and wiring a typecheck cannot see", () => {
       assert.ok(fromCatalog || fromNav, `${s.label} is not a name the catalog or the nav uses`);
     }
     assert.deepEqual(STELLA_SHORTCUTS.map((s) => s.label),
-      ["Ledger", "Bills", "Assets", "Budgets", "Unit Economics", "Database Manager", "Reports", "Custom Reporting", "Settings"]);
+      ["Ledger", "Bills", "Assets", "Budgets", "Unit Economics", "Reports", "Custom Reporting", "Settings"]);
   });
 
   test("a gated shortcut carries the badge the nav shows on that area's first item", () => {
@@ -551,7 +552,7 @@ describe("names and wiring a typecheck cannot see", () => {
   });
 
   test("a group shortcut opens what clicking that group's header opens — its first item", () => {
-    for (const [label, route] of [["Ledger", "stella_ledger_overview"], ["Unit Economics", "stella_ue_margins"], ["Database Manager", "stella_db_registry"], ["Custom Reporting", "stella_report_library"]]) {
+    for (const [label, route] of [["Ledger", "stella_ledger_overview"], ["Unit Economics", "stella_ue_margins"], ["Custom Reporting", "stella_report_library"]]) {
       const at = stellaNav.indexOf(`label: "${label}", icon:`);
       const firstRoute = stellaNav.slice(at).match(/route: "\/app\/services\/([a-z_]+)"/)[1];
       assert.equal(firstRoute, route, label);
