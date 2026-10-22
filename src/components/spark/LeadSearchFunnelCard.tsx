@@ -33,7 +33,7 @@ export function LeadSearchFunnelCard({ funnel }: { funnel: SearchFunnel }) {
           <div className="text-[12px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
             <span>{funnel.delivered} of {funnel.target} delivered</span>
             {plan && <span>{plan.searches} searches of a budget of {plan.ceiling}{plan.stop === "search_budget" ? " (stopped at the budget)" : ""}</span>}
-            {plan?.calibration && <span>{plan.calibration.searches} calibration searches{plan.calibration.still_calibrating ? " (still calibrating)" : ""}</span>}
+            {plan?.calibration && <span>Quarterly calibration run: {plan.calibration.searches} searches</span>}
             {cold && <span data-testid="funnel-cold-share">{cold}</span>}
             <span>Total cost {usd(funnel.cost?.total_usd)}</span>
             {!adds && <span className="text-rose-700 font-semibold" data-testid="funnel-not-adding-up">The numbers do not add up for this run</span>}

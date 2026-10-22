@@ -24,6 +24,8 @@ import { SAVED_SEARCHES_PATH } from "../../lib/leadgenSavedSearch";
 import { stopReasonWords } from "../../lib/leadgenStopReason";
 // 21 Oct 2026 — the batched search: the founder's funnel, and the cold share over time.
 import { LeadSearchFunnelCard } from "../../components/spark/LeadSearchFunnelCard";
+// 22 Oct 2026 — each engine's share, color and score; founder only, like the funnel.
+import { LeadSearchEnginesCard } from "../../components/spark/LeadSearchEnginesCard";
 import { LeadQualityTrend } from "../../components/spark/LeadQualityTrend";
 import { type SearchFunnel } from "../../lib/leadgenFunnel";
 import { runNotes } from "../../lib/leadgenRunNotes";
@@ -520,6 +522,12 @@ export function SparkLeadGenJobPage() {
 
         {/* The founder only: how the searches were spent, engine by engine. */}
         {isComplete && status?.search_funnel && <LeadSearchFunnelCard funnel={status.search_funnel} />}
+        {isComplete && status?.search_funnel?.allocation && (
+          <LeadSearchEnginesCard
+            allocation={status.search_funnel.allocation}
+            extraLines={[status.search_funnel.phone_only_message || "", status.search_funnel.search_covered_message || ""]}
+          />
+        )}
 
         {isComplete && <LeadQualityTrend />}
 

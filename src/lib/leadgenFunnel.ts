@@ -8,6 +8,8 @@
  * Pure on purpose, so a test can import it. American spelling; never "tenant".
  */
 
+import type { EngineAllocation } from "./leadgenEngines";
+
 export interface FunnelModel {
   key: string;
   label: string;
@@ -30,6 +32,8 @@ export interface FunnelModel {
   warm: number;
   cold: number;
   not_used: { kept_for_later: number; let_go: number };
+  /** 22 Oct 2026: no email anywhere and a local phone, kept in the pool for a later email check. */
+  phone_only_kept?: number;
   leads_per_search: number;
   warm_hot_per_search?: number;
   cost_per_1k?: number;
@@ -56,7 +60,12 @@ export interface SearchFunnel {
   cold_included?: number;
   models: FunnelModel[];
   pool: FunnelPool;
-  plan?: { ceiling: number; searches: number; stop: string | null; batches?: unknown[]; calibration?: { searches: number; share: number; still_calibrating: boolean } | null } | null;
+  plan?: { ceiling: number; searches: number; stop: string | null; batches?: unknown[]; calibration?: { searches: number; quarterly?: boolean } | null } | null;
+  /** 22 Oct 2026: the engines' shares, colors and scores (lib/leadgenEngines.ts). */
+  allocation?: EngineAllocation | null;
+  phone_only_kept?: number;
+  phone_only_message?: string;
+  search_covered_message?: string;
   cost: { web_usd: number; pool_usd: number; total_usd: number; per_lead: { pool_fresh_usd: number; pool_reverified_usd: number | null; pool_refreshed_usd: number | null; new_find_usd: number | null }; rates?: { hunter_domain_search_usd: number; hunter_verifier_usd: number } };
   prediction?: { held_predicted_cold: number; scored: number; accuracy: number | null };
   adds_up: boolean;
@@ -97,7 +106,7 @@ export function funnelAddsUp(f: SearchFunnel | null | undefined): boolean {
   return f.models.every((m) => {
     const before = Object.values(m.dropped_before_hunter || {}).reduce((a, n) => a + (Number(n) || 0), 0);
     const notUsed = (m.not_used?.kept_for_later || 0) + (m.not_used?.let_go || 0);
-    return m.unique === before + m.sent_to_hunter + notUsed
+    return m.unique === before + m.sent_to_hunter + notUsed + (m.phone_only_kept || 0)
       && m.sent_to_hunter >= m.hunter_found_emails && m.hunter_found_emails >= m.verified && m.verified >= m.delivered;
   });
 }

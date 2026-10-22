@@ -65,6 +65,15 @@ const WORDS: Record<string, StopReasonWords> = {
     title: "the search budget for this run",
     body: "We sent as many web searches as this run's budget allows and stopped there, so nothing more was spent on searching. The leads we found are in your inbox. Widen the area or add topics and run it again for more.",
   },
+  // 22 Oct 2026 — the engine allocation: the run's cost per lead, and a search already covered.
+  cost_ceiling: {
+    title: "finding more leads was costing too much",
+    body: "Each new lead in this area was costing more to find than our limit, so we stopped searching rather than spend more. The leads we found are in your inbox. Widen the area or add topics and run it again for more.",
+  },
+  search_covered: {
+    title: "this search has been covered for now",
+    body: "Every place and topic in this search was searched recently and the last searches found nothing new, so we stopped before spending anything more. Widen the area or add topics, or run it again later.",
+  },
   website_check_not_set_up: {
     title: "the website check is not set up on our side",
     body: `Every lead is checked against its own website before it reaches you, and that check is not set up on our side, so we did not search or spend anything. ${NOTHING_MORE} We have been told; try again once it is fixed.`,

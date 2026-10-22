@@ -1,0 +1,82 @@
+// The run page's engine block (Brandon, 22 Oct 2026; LUMEN engineAllocation.js):
+// per engine its share this run, searches, leads, "x leads per search", cost per
+// lead, the four colors and the score that set them, the ladder's action and the
+// notes; the run's own numbers against the bands; where the emails came from;
+// the founder's switches; the two new stop reasons in plain words.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  lpsLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, COLOR_WORDS, ACTION_WORDS, STYLE_WORDS, pct,
+} from "../src/lib/leadgenEngines.ts";
+import { funnelAddsUp } from "../src/lib/leadgenFunnel.ts";
+import { stopReasonWords } from "../src/lib/leadgenStopReason.ts";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const settings = { cpl: { green: 0.1, yellow: 0.17, orange: 0.25 }, lps: { green: 0.5, yellow: 0.25, orange: 0.1 }, run_cpl_ceiling: 0.25, min_share: 0.05 };
+
+test("leads per search reads as 'x leads per search'; cost per lead as '$x a lead'", () => {
+  assert.equal(lpsLine(0.385), "0.39 leads per search");
+  assert.equal(lpsLine(1), "1 lead per search");
+  assert.equal(lpsLine(null), "—");
+  assert.equal(cplLine(0.051), "$0.05 a lead");
+  assert.equal(cplLine(null), "no lead yet");
+  assert.equal(shareLine({ planned_share: 0.329, actual_share: 0.3 }), "32.9% planned · 30% sent");
+  assert.equal(pct(0.05), "5%");
+});
+
+test("four colors and not enough data, each in words; the ladder's actions in words", () => {
+  assert.deepEqual(Object.values(COLOR_WORDS), ["Green", "Yellow", "Orange", "Red", "Not enough data yet"]);
+  assert.equal(ACTION_WORDS.cut_25, "Share cut by a quarter (watch)");
+  assert.equal(ACTION_WORDS.off, "Switched off until the next quarterly calibration run");
+  assert.equal(STYLE_WORDS.default, "Standard search");
+});
+
+test("the score and its parts in one line (a part with no data says 'not yet')", () => {
+  assert.equal(scoreLine({ score: 79, parts: { cpl: 89.8, quality: 84, lps: 38.5, outcomes: null } }), "Score 79 (cost 90, quality 84, leads per search 39, outcomes not yet)");
+  assert.equal(scoreLine({ score: null, parts: null }), null);
+});
+
+test("the run's own numbers against the bands; the guard's line when it tripped", () => {
+  const a = { mode: "normal", settings, engines: [], run: { searches: 331, leads: 14, cost_usd: 1.93, lps: 0.042, cpl: 0.138, lps_color: "red", cpl_color: "yellow" },
+    guard: { at_search: 120, spent_usd: 1.2, warm_hot: 2, engines: ["brave_local"] } };
+  assert.equal(runLine(a), "This run: 331 searches, 14 warm or hot leads, 0.04 leads per search (goal 1, green from 0.5), $0.14 a lead (green under $0.10, red over $0.25)");
+  assert.equal(guardLine(a, (k) => (k === "brave_local" ? "Brave local results" : k)), "The cost per lead passed $0.25 after 120 searches ($1.20 for 2 leads): the rest went to the green engines only (Brave local results).");
+  assert.equal(guardLine({ ...a, guard: null }), null);
+});
+
+test("where the emails came from: bounce rate per email source, never on the engine", () => {
+  assert.deepEqual(emailSourceLines([
+    { source: "hunter", label: "Hunter's email lookup", leads: 40, emailed: 20, bounced: 2, bounce_rate: 0.1, this_run: 3 },
+    { source: "website", label: "The business's own website", leads: 1, emailed: 0, bounced: 0, bounce_rate: null, this_run: 0 },
+  ]), ["Hunter's email lookup: 40 leads in 90 days, 20 emailed, 10% bounced (3 this run)", "The business's own website: 1 lead in 90 days, 0 emailed, no sends yet"]);
+});
+
+test("the funnel's sum counts the phone-only businesses kept in the pool", () => {
+  const m = { unique: 5, dropped_before_hunter: { a: 1 }, sent_to_hunter: 2, hunter_found_emails: 2, verified: 1, delivered: 1, not_used: { kept_for_later: 1, let_go: 0 }, phone_only_kept: 1 };
+  assert.equal(funnelAddsUp({ models: [m] }), true);
+  assert.equal(funnelAddsUp({ models: [{ ...m, phone_only_kept: 0 }] }), false);
+});
+
+test("the two new stop reasons, in plain words", () => {
+  assert.match(stopReasonWords("cost_ceiling").title, /costing too much/);
+  assert.match(stopReasonWords("search_covered").body, /Widen the area or add topics/);
+});
+
+test("the founder only: the engine card renders from search_funnel (sent to the founder only) and its words never say tenant or a setting's name", () => {
+  const page = readFileSync(path.join(ROOT, "src/pages/spark/SparkLeadGenJobPage.tsx"), "utf8");
+  assert.match(page, /\{isComplete && status\?\.search_funnel\?\.allocation && \(\s*<LeadSearchEnginesCard/);
+  const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
+  const lib = readFileSync(path.join(ROOT, "src/lib/leadgenEngines.ts"), "utf8");
+  for (const src of [card, lib]) {
+    const strings = [...src.matchAll(/"([^"\n]{3,})"|`([^`\n]{3,})`|>([^<>{}\n]{3,})</g)].map((m) => m[1] || m[2] || m[3]);
+    for (const s of strings) {
+      assert.doesNotMatch(s, /\btenant\b/i, s);
+      assert.doesNotMatch(s, /\bCpL\b|\bLpS\b|\bSpL\b/, `an abbreviation on screen: ${s}`);
+    }
+  }
+  assert.match(card, /\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/switch/);
+  assert.match(card, /\/leadgen\/engines\/\$\{encodeURIComponent\(e\.key\)\}\/style/);
+});
