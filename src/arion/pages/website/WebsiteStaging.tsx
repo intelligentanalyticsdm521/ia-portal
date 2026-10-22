@@ -1,160 +1,179 @@
-import { Card, InfoCard, AccessButton, Loading, EmptyPanel, ConsultingUpsell, StatCard } from '../../components/Ui';
-import { useArionContext } from '../../useArionContext';
-import { useArionData } from '../../useArionData';
-import { useIsFounder } from '../../../hooks/useIsFounder';
-
 /**
- * Website Staging — a practice copy of the website.
+ * Website > Staging, rebuilt on our own data (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22,
+ * work step 5): staging is a second copy of the website's design on the
+ * platform, not a copy of a host's WordPress.
  *
- * ARION pack 2 (D-ARION-G): the two doors on this page that open somebody
- * else's admin screen — the staging WordPress admin and the host's own control
- * panel — are IA STAFF ONLY, for the same reason the WP Admin button in the
- * topbar is. A client who lands in either of them is somewhere we cannot
- * support them, and neither is a normal client job: making a practice copy,
- * changing it and publishing it are all things we do.
+ *   Create staging (the plan that has staging, arion_website_staging) copies
+ *   production. Switch to staging / Switch to production changes what every
+ *   Website page and the Design Builder work on (the banner says which).
+ *   Sync production -> staging copies production over staging. Push to
+ *   production copies staging over production and publishes it. The
+ *   out-of-sync pop-up shows when production changed after staging was copied.
+ *   Publish history lists every publish of either environment with one-click
+ *   restore of an earlier one.
  *
- * Rebuilding staging as a Portal surface is parked to 2027 (per-site staging
- * needs the host's paid plan tier), and ARION 2.0 takes this page off the
- * client's navigation entirely.
+ * Until 22 Oct 2026 this page showed the host's WordPress staging and two
+ * IA-staff doors into the host's panel; both are gone with that model.
  */
-export function WebsiteStaging() {
-  const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
-  const isFounder = useIsFounder();
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card, EmptyPanel, Loading } from '../../components/Ui';
+import { IadmModal } from '../../../components/IadmModal';
+import { useArionContext } from '../../useArionContext';
+import { useSiteOps, type PublishEnv, type ReleaseRow } from '../../sites/siteOpsApi';
+import { StagingControls, stagingChanged, useStaging } from '../../sites/StagingControls';
+import { SitePublishBar, useBuilderBusinessId } from '../../sites/SitePublishBar';
+import { saveDraftToPlatform, useSiteEnv, writeDraft } from '../../sites/siteEnv';
 
-  const { data: hosting, loading: hostingLoading } = useArionData(
-    () => activeSiteId ? arionApi.getHosting(activeSiteId) : Promise.resolve(null),
-    [activeSiteId]
+function when(iso: string | null | undefined): string {
+  if (!iso) return '--';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '--' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+const STATUS_WORDS: Record<ReleaseRow['status'], string> = { live: 'Live now', replaced: 'Earlier', failed: 'Did not publish', publishing: 'Publishing' };
+
+function History({ siteId, refreshKey, onRestored }: { siteId: string; refreshKey: number; onRestored: () => void }) {
+  const ops = useSiteOps();
+  const [env, setEnv] = useState<PublishEnv>('production');
+  const [rows, setRows] = useState<ReleaseRow[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    setError(null);
+    try { setRows(await ops.history(siteId, env)); } catch (e) { setRows([]); setError((e as Error).message); }
+  }, [ops, siteId, env]);
+  useEffect(() => { load(); }, [load, refreshKey]);
+
+  const restore = async (r: ReleaseRow) => {
+    setBusy(r.releaseId); setError(null); setNote(null);
+    try {
+      const out = await ops.restore(siteId, r.releaseId);
+      setNote(`Version ${r.version} is back: published again as version ${out.version}.`);
+      await load();
+      onRestored();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  };
+
+  const tab = (e: PublishEnv, label: string) => (
+    <button type="button" data-testid={`history-tab-${e}`} onClick={() => setEnv(e)} style={{ background: 'none', border: 'none', borderBottom: env === e ? '2px solid #0F6CBD' : '2px solid transparent', padding: '6px 10px', fontWeight: env === e ? 700 : 500, cursor: 'pointer' }}>{label}</button>
   );
+  return (
+    <Card title="Publish history" subtitle="Every publish is kept. Restore puts an earlier one back on the website.">
+      <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>{tab('production', 'Production')}{tab('staging', 'Staging')}</div>
+      {note && <div data-testid="restore-note" style={{ fontSize: 13, color: '#065F46', marginBottom: 6 }}>{note}</div>}
+      {error && <div role="alert" style={{ fontSize: 13, color: '#B91C1C', marginBottom: 6 }}>{error}</div>}
+      {!rows ? <Loading /> : rows.length === 0 ? (
+        <div style={{ fontSize: 13, color: 'var(--text-muted, #5A7A8A)' }}>Nothing has been published to {env} yet.</div>
+      ) : (
+        <table className="tbl" data-testid="publish-history">
+          <thead><tr><th>Version</th><th>When</th><th>What happened</th><th>Changes</th><th /></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.releaseId}>
+                <td>{r.version}</td>
+                <td>{when(r.finishedAt || r.startedAt)}</td>
+                <td>{STATUS_WORDS[r.status]}{r.note ? ` · ${r.note}` : ''}{r.error ? <div style={{ fontSize: 12, color: '#B91C1C' }}>{r.error}</div> : null}</td>
+                <td>{r.status === 'failed' ? '--' : `${r.uploaded ?? 0} sent${r.removed ? `, ${r.removed} removed` : ''} of ${r.files}`}</td>
+                <td>{r.status === 'replaced' && (
+                  <button type="button" className="text-btn primary" data-testid={`restore-${r.version}`} disabled={!!busy} onClick={() => restore(r)}>{busy === r.releaseId ? 'Restoring…' : 'Restore'}</button>
+                )}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
 
-  if (loading || hostingLoading) return <Loading />;
-  if (!selectedSite) return <EmptyPanel message="No site selected." />;
+export function WebsiteStaging() {
+  const { selectedSite, activeSiteId, loading } = useArionContext();
+  const ops = useSiteOps();
+  const navigate = useNavigate();
+  const business = useBuilderBusinessId();
+  const { status, error, refresh, planHasStaging, needs } = useStaging(activeSiteId);
+  const [env] = useSiteEnv(activeSiteId);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
+  const [confirmSync, setConfirmSync] = useState(false);
 
-  const h = (hosting as Record<string, any>) ?? {};
-  const health = h.health ?? {};
-  const staging = h.staging ?? {};
-  const domain = health.domain ?? selectedSite.primaryDomain ?? '';
+  if (loading) return <Loading />;
+  if (!selectedSite || !activeSiteId) return <EmptyPanel message="No site selected." />;
 
-  const stagingExists = staging.exists === true;
-  const stagingFrontend = staging.url || (domain ? 'https://staging.' + domain : null);
-  // IA STAFF ONLY (D-ARION-G), and gated where the VALUE is made rather than
-  // where it is drawn: a client simply never has these two addresses, so no
-  // future edit to the markup below can put one back on their screen by
-  // accident. Both open an admin screen we cannot support a client inside.
-  const stagingAdmin = isFounder && stagingFrontend ? `${stagingFrontend.replace(/\/$/, '')}/wp-admin` : null;
-  // Hostinger hPanel staging management (only used for create/delete/publish)
-  const manageUrl = isFounder
-    ? (staging.manageUrl || (domain ? `https://hpanel.hostinger.com/websites/${domain}/wordpress/staging/${domain}` : null))
-    : null;
+  if (!planHasStaging) {
+    return (
+      <Card title="Staging">
+        <p style={{ fontSize: 14, marginTop: 0 }}>Staging is a private copy of your website where you can make and check changes before anyone sees them. It needs {needs}.</p>
+        <button type="button" className="abtn abtn-sky" onClick={() => navigate('/app/services/arion_usage')}>See plans</button>
+      </Card>
+    );
+  }
+
+  const run = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label); setActionError(null); setNote(null);
+    try { await fn(); } catch (e) { setActionError((e as Error).message); } finally { setBusy(null); }
+  };
+
+  const create = () => run('create', async () => {
+    await saveDraftToPlatform(ops, business, activeSiteId, 'production');
+    await ops.stagingCreate(activeSiteId);
+    const row = await ops.getDesign(activeSiteId, 'staging');
+    if (row?.design) await writeDraft(business, activeSiteId, 'staging', row.design);
+    stagingChanged();
+    setNote('Staging is ready: a copy of your website. Switch to staging to work on it.');
+  });
+
+  const sync = () => run('sync', async () => {
+    setConfirmSync(false);
+    await saveDraftToPlatform(ops, business, activeSiteId, 'production').catch(() => null);
+    const s = await ops.stagingSync(activeSiteId);
+    if (s.design) await writeDraft(business, activeSiteId, 'staging', s.design);
+    stagingChanged();
+    setNote('Staging now matches production.');
+  });
 
   return (
-    <div>
-      {/* Story band */}
-      <div style={{
-        background: stagingExists ? '#F0FDF4' : '#FFFBEB',
-        borderLeft: `4px solid ${stagingExists ? '#1D9E75' : '#D97706'}`,
-        padding: '14px 18px', marginBottom: 16, borderRadius: 6, fontSize: 13,
-      }}>
-        <div style={{ fontWeight: 700, color: '#0B1C24', marginBottom: 4 }}>
-          {stagingExists
-            ? 'Staging environment is live.'
-            : 'No staging environment yet.'}
-        </div>
-        <div style={{ color: '#5A7A8A', lineHeight: 1.5 }}>
-          {stagingExists
-            ? 'Test plugin updates, design changes, or new features on staging before pushing to production. The staging site is a separate WordPress install — changes there do not affect your live site until you explicitly publish.'
-            : 'A staging environment lets you safely test changes before they hit your live site. Hostinger provides free staging with one-click create/sync/publish. Click "Create Staging" below to set one up.'}
-        </div>
-      </div>
+    <div data-testid="website-staging">
+      {(error || actionError) && <div className="warn-notice" role="alert" style={{ marginBottom: 12 }}>{actionError || error}</div>}
+      {note && <div data-testid="staging-note" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', borderRadius: 8, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>{note}</div>}
 
-      {/* Stat row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 14 }}>
-        <StatCard label="Staging status" value={stagingExists ? 'Active' : 'Not created'} deltaType={stagingExists ? 'positive' : 'neutral'} />
-        <StatCard label="Frontend" value={stagingExists ? `staging.${domain}` : '—'} />
-        <StatCard label="WP admin" value={stagingExists ? 'Available' : '—'} />
-      </div>
+      {!status ? <Loading /> : !status.exists ? (
+        <Card title="Staging" subtitle="A private copy of your website">
+          <p style={{ fontSize: 14, marginTop: 0 }}>Make and check changes in a copy of your website before anyone sees them, then push them live in one step.</p>
+          <button type="button" className="abtn abtn-sky" data-testid="create-staging" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Creating…' : 'Create staging'}</button>
+        </Card>
+      ) : (
+        <Card title="Staging" subtitle={`Created ${when(status.createdAt)}`}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, fontSize: 13, marginBottom: 12 }}>
+            <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>Production last updated</div><strong data-testid="prod-updated">{when(status.production?.updatedAt)}</strong></div>
+            <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>Staging last updated</div><strong data-testid="staging-updated">{when(status.staging?.updatedAt)}</strong></div>
+            <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>Compared with production</div><strong data-testid="staging-sync-state" style={{ color: status.outOfSync ? '#B45309' : '#15803D' }}>{status.same ? 'The same' : status.outOfSync ? 'Out of sync: production changed since the copy' : 'Has its own changes'}</strong></div>
+            <div><div style={{ color: 'var(--text-muted, #5A7A8A)' }}>You are building in</div><strong>{env === 'staging' ? 'Staging' : 'Production'}</strong></div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <StagingControls siteId={activeSiteId} onChanged={() => { refresh(); setHistoryKey((k) => k + 1); }} />
+            <button type="button" className="abtn" data-testid="sync-staging" disabled={!!busy} onClick={() => setConfirmSync(true)}>{busy === 'sync' ? 'Copying…' : 'Sync production → staging'}</button>
+          </div>
+        </Card>
+      )}
 
-      <Card title="Staging environment">
-        {stagingExists ? (
-          <>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Site</th>
-                  <th>Status</th>
-                  <th>Frontend URL</th>
-                  {isFounder && <th>Admin URL</th>}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>staging.{domain}</strong></td>
-                  <td><span className="badge-ok">Active</span></td>
-                  <td>
-                    {stagingFrontend ? (
-                      <a href={stagingFrontend} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--arion-sky)', fontSize: 11, fontFamily: 'monospace' }}>
-                        {stagingFrontend}
-                      </a>
-                    ) : '—'}
-                  </td>
-                  {isFounder && (
-                    <td>
-                      {stagingAdmin ? (
-                        <a href={stagingAdmin} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--arion-sky)', fontSize: 11, fontFamily: 'monospace' }}>
-                          {stagingAdmin}
-                        </a>
-                      ) : '—'}
-                    </td>
-                  )}
-                </tr>
-              </tbody>
-            </table>
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
-              {stagingFrontend && (
-                <AccessButton variant="sky" label="View the practice copy" href={stagingFrontend} />
-              )}
-              {/* IA staff only (D-ARION-G) — both of these open an admin screen
-                  we cannot support a client inside. */}
-              {isFounder && stagingAdmin && (
-                <AccessButton variant="outline" label="Staging WP Admin (IA staff)" href={stagingAdmin} />
-              )}
-              {isFounder && manageUrl && (
-                <AccessButton variant="outline" label="Sync / Publish (IA staff)" href={manageUrl} />
-              )}
+      {confirmSync && (
+        <IadmModal open product="arion" size="confirm" title="Copy production over staging?" onClose={() => setConfirmSync(false)}>
+          <div style={{ fontSize: 14, lineHeight: 1.6, color: '#0B1C24' }}>
+            <p style={{ marginTop: 0 }}>Staging becomes a copy of production. Changes made only in staging are replaced.</p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" className="abtn" onClick={() => setConfirmSync(false)}>Cancel</button>
+              <button type="button" className="abtn abtn-sky" data-testid="sync-confirm" onClick={sync}>Copy production</button>
             </div>
-
-            <div style={{ marginTop: 14, padding: 12, background: '#F8FAFC', borderRadius: 6, fontSize: 11, color: '#5A7A8A', lineHeight: 1.6 }}>
-              <strong>How this is used:</strong> the practice copy is where we try a bigger change
-              before it goes anywhere near the website your customers see. Look at it, tell us what
-              you think, and we publish it across for you when you are happy. Nothing you do in the
-              Portal touches this copy — your pages, menus, colours and posts are edited on your
-              real website and published from there.
-            </div>
-          </>
-        ) : (
-          <>
-            <InfoCard title="You have no practice copy yet">
-              <p style={{ margin: 0, fontSize: 13 }}>
-                A practice copy is a second, private copy of your website where a bigger change can
-                be tried out before anybody else sees it. It costs nothing on your plan. Ask us and
-                we will make you one.
-              </p>
-            </InfoCard>
-            {isFounder && manageUrl && (
-              <div style={{ marginTop: 14 }}>
-                <AccessButton variant="outline" label="Create staging (IA staff)" href={manageUrl} />
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      <ConsultingUpsell
-        headline="Let IA test plugin updates + design changes on staging before pushing to production"
-        subtext="We catch breaking changes before they hit your live site. Staging workflows included in managed plans."
-        serviceType="Website Strategy"
-        triggerPage="website-staging"
-      />
+          </div>
+        </IadmModal>
+      )}
+      {status?.exists && <SitePublishBar siteId={activeSiteId} env="staging" onPublished={() => setHistoryKey((k) => k + 1)} />}
+      <History siteId={activeSiteId} refreshKey={historyKey} onRestored={refresh} />
     </div>
   );
 }

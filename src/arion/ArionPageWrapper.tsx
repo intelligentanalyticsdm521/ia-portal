@@ -1,5 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { ArionPageHeader } from './components/ArionPageHeader';
+import { useArionContext } from './useArionContext';
+import { SiteEnvBanner } from './sites/StagingControls';
 
 const SECTION_MAP: Record<string, string> = {
   website: 'Website', hosting: 'Hosting', analytics: 'Website Analytics',
@@ -60,13 +62,26 @@ function deriveNames(pathname: string): { section: string; page: string } {
   };
 }
 
+// Every Website page carries the Staging / Production banner (SCOPE_ARION_REDESIGN step 5).
+const WEBSITE_PAGES = new Set([
+  'arion_website_overview', 'arion_website_pages', 'arion_website_posts', 'arion_website_performance_images',
+  'arion_website_menus', 'arion_website_design', 'arion_website_shop', 'arion_website_staging',
+]);
+
+function WebsiteEnvBanner() {
+  const { activeSiteId } = useArionContext();
+  return activeSiteId ? <SiteEnvBanner siteId={activeSiteId} /> : null;
+}
+
 export function ArionPageWrapper({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { section, page } = deriveNames(location.pathname);
+  const key = location.pathname.split('/').pop() || '';
 
   return (
     <div className="arion-page">
       <ArionPageHeader section={section} page={page} />
+      {WEBSITE_PAGES.has(key) && <WebsiteEnvBanner />}
       {children}
     </div>
   );

@@ -13,6 +13,7 @@ import {
 import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
 import { SitePublishBar } from '../../sites/SitePublishBar';
+import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { SITE_PAGE_TEMPLATES, siteLibrary } from '../../../builder/adapters/website/siteTemplates';
 import { TemplateLibrary } from '../../../builder/TemplateLibrary';
 
@@ -641,6 +642,7 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   const pageId = raw && /^\d+$/.test(raw) ? Number(raw) : null;
   const api = useWebsiteBuilderApi();
   const [saved, setSaved] = useState<string | null>(null);
+  const [siteEnv] = useSiteEnv(selectedSite?.siteId ?? null);
 
   const open = (id: number) => {
     const next = new URLSearchParams(params);
@@ -659,8 +661,9 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   return (
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
-      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? String((selectedSite as any).id ?? (selectedSite as any).siteId ?? '') : null} />}
-      {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} />}
+      {/* The builder's draft is per environment: staging is <site id>~staging (arion/sites/siteEnv.ts). */}
+      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? builderSiteKey(String((selectedSite as any).id ?? (selectedSite as any).siteId ?? ''), siteEnv) : null} />}
+      {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
       <PagesList onOpen={open} kind={kind} />
       {pageId != null && api && (
         <WebsiteBuilder

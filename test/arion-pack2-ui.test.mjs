@@ -343,18 +343,15 @@ test('no ARION screen tells a client to go into WordPress', () => {
   assert.equal(/WP Admin/.test(stripComments(rules)), false, 'an insight still tells a client to open WordPress');
 });
 
-test('the two doors left on the practice-copy page are IA staff only', () => {
+// 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): staging is rebuilt on our own data
+// (the website's design per environment), so the two IA-staff doors into the
+// host's WordPress staging and the host's panel are gone with that model. What
+// stays true: a client is never handed somebody else's admin screen.
+test('the practice-copy page hands a client no host admin door, and says what staging is for', () => {
   const src = read('pages/website/WebsiteStaging.tsx');
-  assert.match(src, /useIsFounder/);
-  assert.equal(/useIsSuperAdmin|isSuperUser/.test(src), false);
-  // Gated where the VALUE is made, not where it is drawn: a client never holds
-  // either address, so no later edit to the markup can put one back on their
-  // screen by accident.
-  assert.match(src, /const stagingAdmin = isFounder &&/);
-  assert.match(src, /const manageUrl = isFounder\s*\n?\s*\?/);
-  // And the client is told what a practice copy is FOR, rather than being
-  // handed somebody else's publish workflow.
-  assert.match(stripComments(src), /practice copy/i);
+  const body = stripComments(src);
+  assert.equal(/hpanel|wp-admin|manageUrl|stagingAdmin/i.test(body), false);
+  assert.match(body, /private copy of your website/i);
 });
 
 test('the deep link is asked for by name, not built by hand', () => {

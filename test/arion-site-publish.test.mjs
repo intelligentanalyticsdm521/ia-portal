@@ -41,3 +41,22 @@ test("the publishing screens never show a credential and never say tenant", () =
     assert.doesNotMatch(code, /(['"`])[^'"`\n]*\btenant\b[^'"`\n]*\1|>[^<{]*\btenant\b[^<]*</i, f);
   }
 });
+
+test("staging keeps its own builder draft; production keeps the key it always had", async () => {
+  const { builderSiteKey } = await import("../src/arion/sites/siteEnv.ts");
+  assert.equal(builderSiteKey("S1", "production"), "S1");
+  assert.equal(builderSiteKey("S1", "staging"), "S1~staging");
+});
+
+test("every Website page carries the Staging / Production banner, and only Website pages", () => {
+  const src = fs.readFileSync(new URL("../src/arion/ArionPageWrapper.tsx", import.meta.url), "utf8");
+  for (const k of ["arion_website_overview", "arion_website_pages", "arion_website_posts", "arion_website_performance_images", "arion_website_menus", "arion_website_design", "arion_website_shop", "arion_website_staging"]) {
+    assert.match(src, new RegExp(`'${k}'`), k);
+  }
+  assert.doesNotMatch(src.slice(src.indexOf("const WEBSITE_PAGES"), src.indexOf("]);", src.indexOf("const WEBSITE_PAGES"))), /arion_hosting|arion_seo/);
+  const banner = fs.readFileSync(new URL("../src/arion/sites/StagingControls.tsx", import.meta.url), "utf8");
+  assert.match(banner, /Building in Staging/);
+  assert.match(banner, /Building in Production/);
+  assert.match(banner, /Staging is out of sync with production\. Production last updated/);
+  assert.match(banner, /Sync and proceed/);
+});

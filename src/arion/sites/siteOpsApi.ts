@@ -88,6 +88,21 @@ export interface ReleaseRow {
   restoredFrom: string | null; by: string | null; startedAt: string; finishedAt: string | null;
 }
 
+
+/* ── Staging on our own data (piece 3) ─────────────────────────────────── */
+
+export interface SiteDesignRow { design: unknown; updatedAt: string; updatedBy: string | null; hash: string; syncedFromAt: string | null }
+
+export interface StagingStatus {
+  exists: boolean;
+  createdAt: string | null;
+  production: { updatedAt: string; hash: string } | null;
+  staging: { updatedAt: string; syncedFromAt: string | null; hash: string } | null;
+  outOfSync: boolean;
+  same: boolean;
+  design?: unknown;
+}
+
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -143,6 +158,12 @@ export function useSiteOps() {
       publish: async (siteId: string, env: PublishEnv, files: Record<string, string | { base64: string }>, note?: string) =>
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
+      getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
+      putDesign: async (siteId: string, env: PublishEnv, design: unknown) => (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design?env=${env}`, { method: 'PUT', body: { design } })).data,
+      staging: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging`)).data,
+      stagingCreate: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/create`, { method: 'POST' })).data,
+      stagingSync: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/sync`, { method: 'POST' })).data,
+      stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
       restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };
   }, [request]);

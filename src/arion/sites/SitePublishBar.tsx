@@ -5,10 +5,11 @@
  * to arion-api, and says what happened in plain words: which version is live,
  * how many files changed, where it is. Used on Website > Pages and Staging.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
-import { compileForPublish, readBuilderSite, withLocalMedia } from './sitePublish';
+import { compileForPublish, withLocalMedia } from './sitePublish';
+import { saveDraftToPlatform } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
 
@@ -39,13 +40,16 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PublishResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Another environment or site: the last answer was about something else.
+  useEffect(() => { setResult(null); setError(null); }, [env, siteId]);
 
   const publish = async () => {
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      const site = loadSite ? await loadSite() : readBuilderSite(businessId, siteId);
+      // The builder's draft for this environment is saved to the platform first (the record), then published.
+      const site = loadSite ? await loadSite() : await saveDraftToPlatform(ops, businessId, siteId, env);
       if (!site || !site.pages?.length) {
         setError('There is nothing to publish yet. Build your pages in the Design Builder first (Website, Pages, Open the Design Builder).');
         return;
