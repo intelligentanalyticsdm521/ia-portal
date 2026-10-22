@@ -146,6 +146,11 @@ export function WebsiteUpdates() {
     }
   }, [activeSiteId, arionApi, flashNotice, refetchAll]);
 
+  // Every hook stays ABOVE the early returns below (React #310 on production,
+  // 22 Oct 2026: this useState sat under them).
+  /** The pending "are you sure?", or null. */
+  const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
+
   if (loading) return <Loading />;
   if (!selectedSite) return <div style={{ padding: 24, color: 'var(--text-muted)' }}>No site selected.</div>;
 
@@ -196,9 +201,6 @@ export function WebsiteUpdates() {
   const hasCoreUpdate = !!updates?.core_update;
 
   const pluginConnected = pluginStatus === 'connected';
-  /** The pending "are you sure?", or null. */
-  const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
-
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
