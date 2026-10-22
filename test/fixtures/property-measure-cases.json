@@ -1,0 +1,575 @@
+{
+  "$comment": "Measure the property (22 Oct 2026). BYTE-IDENTICAL in oliver-api and Portal test/fixtures/property-measure-cases.json; both suites run every case. measure = lib/propertyMeasure/geometry.js measureGeometry / src/lib/propertyMeasure/geometry.ts; line = lineForShape. The Polk parcel's county survey area (state plane, Shape__Area) is 415873.81 sq ft; ours must stay within 0.5% of it.",
+  "survey": {
+    "polk_parcel_3850_merle_hay_sq_ft": 415873.8116549523
+  },
+  "measures": [
+    {
+      "name": "square_0001deg",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -93.702,
+              41.63
+            ],
+            [
+              -93.701,
+              41.63
+            ],
+            [
+              -93.701,
+              41.631
+            ],
+            [
+              -93.702,
+              41.631
+            ],
+            [
+              -93.702,
+              41.63
+            ]
+          ]
+        ]
+      },
+      "measure": {
+        "kind": "area",
+        "sq_ft": 99699,
+        "acres": 2.29
+      }
+    },
+    {
+      "name": "square_with_hole",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -93.702,
+              41.63
+            ],
+            [
+              -93.701,
+              41.63
+            ],
+            [
+              -93.701,
+              41.631
+            ],
+            [
+              -93.702,
+              41.631
+            ],
+            [
+              -93.702,
+              41.63
+            ]
+          ],
+          [
+            [
+              -93.7017,
+              41.6303
+            ],
+            [
+              -93.7013,
+              41.6303
+            ],
+            [
+              -93.7013,
+              41.6307
+            ],
+            [
+              -93.7017,
+              41.6307
+            ],
+            [
+              -93.7017,
+              41.6303
+            ]
+          ]
+        ]
+      },
+      "measure": {
+        "kind": "area",
+        "sq_ft": 83747,
+        "acres": 1.92
+      }
+    },
+    {
+      "name": "polk_parcel_3850_merle_hay",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -93.7014671,
+              41.6324192
+            ],
+            [
+              -93.7012857,
+              41.632419
+            ],
+            [
+              -93.7012857,
+              41.6324272
+            ],
+            [
+              -93.7012799,
+              41.6324272
+            ],
+            [
+              -93.7012799,
+              41.632419
+            ],
+            [
+              -93.70128,
+              41.6323723
+            ],
+            [
+              -93.7012858,
+              41.6323723
+            ],
+            [
+              -93.7012869,
+              41.6317703
+            ],
+            [
+              -93.7011963,
+              41.6317702
+            ],
+            [
+              -93.7011968,
+              41.631499
+            ],
+            [
+              -93.7011047,
+              41.6314989
+            ],
+            [
+              -93.7011065,
+              41.6305086
+            ],
+            [
+              -93.7012949,
+              41.6305087
+            ],
+            [
+              -93.701295,
+              41.6304021
+            ],
+            [
+              -93.7012955,
+              41.6299221
+            ],
+            [
+              -93.7014199,
+              41.6299222
+            ],
+            [
+              -93.7020557,
+              41.6299225
+            ],
+            [
+              -93.702057,
+              41.6296384
+            ],
+            [
+              -93.7015935,
+              41.6296076
+            ],
+            [
+              -93.7015932,
+              41.6295846
+            ],
+            [
+              -93.701593,
+              41.6295434
+            ],
+            [
+              -93.7019588,
+              41.6295426
+            ],
+            [
+              -93.7019586,
+              41.629496
+            ],
+            [
+              -93.7025711,
+              41.6294946
+            ],
+            [
+              -93.7025712,
+              41.6295413
+            ],
+            [
+              -93.7025718,
+              41.6298157
+            ],
+            [
+              -93.702573,
+              41.6304032
+            ],
+            [
+              -93.7025768,
+              41.6322874
+            ],
+            [
+              -93.7025771,
+              41.6324219
+            ],
+            [
+              -93.702578,
+              41.6328692
+            ],
+            [
+              -93.7014668,
+              41.6328665
+            ],
+            [
+              -93.7014671,
+              41.6324192
+            ]
+          ]
+        ]
+      },
+      "measure": {
+        "kind": "area",
+        "sq_ft": 416234,
+        "acres": 9.56
+      }
+    },
+    {
+      "name": "walk_l_shape",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -93.702,
+            41.63
+          ],
+          [
+            -93.702,
+            41.631
+          ],
+          [
+            -93.701,
+            41.631
+          ]
+        ]
+      },
+      "measure": {
+        "kind": "length",
+        "linear_ft": 637
+      }
+    }
+  ],
+  "lines": [
+    {
+      "name": "parking lot per push, rate per sq ft",
+      "shape": {
+        "name": "Parking lot",
+        "kept": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -93.702,
+                41.63
+              ],
+              [
+                -93.701,
+                41.63
+              ],
+              [
+                -93.701,
+                41.631
+              ],
+              [
+                -93.702,
+                41.631
+              ],
+              [
+                -93.702,
+                41.63
+              ]
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "sq_ft",
+          "rate": 0.004,
+          "pricing_type": "per_push",
+          "per": 1
+        }
+      },
+      "line": {
+        "name": "Parking lot",
+        "quantity": 99.699,
+        "unit_price": 4,
+        "unit_label": "per 1,000 sq ft (99,699 sq ft measured)",
+        "cadence": "per push",
+        "offering_id": null,
+        "price_id": null,
+        "measured": {
+          "quantity": 99699,
+          "unit": "sq_ft"
+        }
+      }
+    },
+    {
+      "name": "parking lot per 1,000 sq ft",
+      "shape": {
+        "name": "Parking lot",
+        "kept": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -93.702,
+                41.63
+              ],
+              [
+                -93.701,
+                41.63
+              ],
+              [
+                -93.701,
+                41.631
+              ],
+              [
+                -93.702,
+                41.631
+              ],
+              [
+                -93.702,
+                41.63
+              ]
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "sq_ft",
+          "rate": 3.19,
+          "pricing_type": "per_push",
+          "per": 1000
+        }
+      },
+      "line": {
+        "name": "Parking lot",
+        "quantity": 99.699,
+        "unit_price": 3.19,
+        "unit_label": "per 1,000 sq ft (99,699 sq ft measured)",
+        "cadence": "per push",
+        "offering_id": null,
+        "price_id": null,
+        "measured": {
+          "quantity": 99699,
+          "unit": "sq_ft"
+        }
+      }
+    },
+    {
+      "name": "lawn in acres, seasonal",
+      "shape": {
+        "name": "Lawn",
+        "kept": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -93.702,
+                41.63
+              ],
+              [
+                -93.701,
+                41.63
+              ],
+              [
+                -93.701,
+                41.631
+              ],
+              [
+                -93.702,
+                41.631
+              ],
+              [
+                -93.702,
+                41.63
+              ]
+            ],
+            [
+              [
+                -93.7017,
+                41.6303
+              ],
+              [
+                -93.7013,
+                41.6303
+              ],
+              [
+                -93.7013,
+                41.6307
+              ],
+              [
+                -93.7017,
+                41.6307
+              ],
+              [
+                -93.7017,
+                41.6303
+              ]
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "acres",
+          "rate": 225,
+          "pricing_type": "seasonal",
+          "per": 1
+        }
+      },
+      "line": {
+        "name": "Lawn",
+        "quantity": 1.92,
+        "unit_price": 225,
+        "unit_label": "per acre (1.92 acres measured)",
+        "cadence": "per season",
+        "offering_id": null,
+        "price_id": null,
+        "measured": {
+          "quantity": 1.92,
+          "unit": "acres"
+        }
+      }
+    },
+    {
+      "name": "sidewalk linear ft per inch",
+      "shape": {
+        "name": "Sidewalks",
+        "kept": true,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              -93.702,
+              41.63
+            ],
+            [
+              -93.702,
+              41.631
+            ],
+            [
+              -93.701,
+              41.631
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "linear_ft",
+          "rate": 0.15,
+          "pricing_type": "per_inch",
+          "per": 1
+        }
+      },
+      "line": {
+        "name": "Sidewalks",
+        "quantity": 637,
+        "unit_price": 0.15,
+        "unit_label": "per linear ft (637 linear ft measured)",
+        "cadence": "per inch",
+        "offering_id": null,
+        "price_id": null,
+        "measured": {
+          "quantity": 637,
+          "unit": "linear_ft"
+        }
+      }
+    },
+    {
+      "name": "a deleted shape is no line",
+      "shape": {
+        "name": "Roof",
+        "kept": false,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -93.702,
+                41.63
+              ],
+              [
+                -93.701,
+                41.63
+              ],
+              [
+                -93.701,
+                41.631
+              ],
+              [
+                -93.702,
+                41.631
+              ],
+              [
+                -93.702,
+                41.63
+              ]
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "sq_ft",
+          "rate": 1,
+          "pricing_type": "once",
+          "per": 1
+        }
+      },
+      "line": null
+    },
+    {
+      "name": "a polygon priced in linear ft is no line",
+      "shape": {
+        "name": "Odd",
+        "kept": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -93.702,
+                41.63
+              ],
+              [
+                -93.701,
+                41.63
+              ],
+              [
+                -93.701,
+                41.631
+              ],
+              [
+                -93.702,
+                41.631
+              ],
+              [
+                -93.702,
+                41.63
+              ]
+            ]
+          ]
+        },
+        "pricing": {
+          "unit": "linear_ft",
+          "rate": 1,
+          "pricing_type": "once",
+          "per": 1
+        }
+      },
+      "line": null
+    }
+  ]
+}

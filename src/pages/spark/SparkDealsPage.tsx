@@ -18,7 +18,8 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
-import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp } from "lucide-react";
+import { MeasurePropertyDialog } from "../../components/propertyMeasure/MeasurePropertyDialog";
+import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp, Ruler } from "lucide-react";
 import {
   SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
   type Forecast, type SalesDeal, type SalesStage,
@@ -71,6 +72,8 @@ export function SparkDealsPage() {
 
   // A proposal from a card
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
+  // Measure the property from a card (SPARK Sales Authority): saved on the deal for its proposal and next season's.
+  const [measureFor, setMeasureFor] = useState<SalesDeal | null>(null);
 
   const loadPipelines = useCallback(async () => {
     if (!ready) return;
@@ -294,6 +297,10 @@ export function SparkDealsPage() {
                         <button onClick={() => void makeProposal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-make-proposal>
                           <FileText className="h-2.5 w-2.5" /> {proposalButtonLabel(d)}
                         </button>
+                        <button onClick={() => setMeasureFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
+                          title="Measure the property: parking lot, sidewalks, lawn and roof from above">
+                          <Ruler className="h-2.5 w-2.5" /> Measure
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -368,6 +375,14 @@ export function SparkDealsPage() {
         </div>
         {formError && <p className="text-xs text-rose-700" role="alert" data-deal-error>{formError}</p>}
       </SparkDrawer>
+
+      {measureFor && (
+        <MeasurePropertyDialog
+          onClose={() => setMeasureFor(null)}
+          deal={{ dealId: measureFor.id, title: measureFor.title }}
+          onSaved={(msg) => setNotice(msg)}
+        />
+      )}
 
       {proposalFor && (
         <ProposalBuilder

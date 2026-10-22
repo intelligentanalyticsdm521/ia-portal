@@ -18,7 +18,7 @@
  * buttons — a different editor behind them. "Replace means delete."
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Sparkles, UserRound, Building2, MapPin, Plus, X } from "lucide-react";
+import { ChevronDown, Sparkles, UserRound, Building2, MapPin, Plus, X, Ruler } from "lucide-react";
 import { IadmModal } from "../../components/IadmModal";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -95,6 +95,10 @@ import {
   resolveCatalogCard, ribbonProps, selectionProps, snapshotFrom, tagOf,
 } from "../widgets";
 import { documentMoneySettings, totalsSettings } from "../totals";
+/* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
+import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
+import { measuredLanding, measuredNodes } from "../../components/propertyMeasure/measuredNodes";
+import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -667,10 +671,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * Totals has to put the Totals AFTER the lines; selecting the first would
    * put the next insert between line 1 and line 2.
    */
-  const placePicked = useCallback((nodes: Widget[], label: string) => {
+  const placePicked = useCallback((nodes: Widget[], label: string, at?: Selection | null) => {
     if (!nodes.length) return;
     const last = nodes[nodes.length - 1];
-    const landed = insertNodes(doc, selection, nodes);
+    const landed = insertNodes(doc, at ?? selection, nodes);
     if (landed.spot) {
       setDoc(landed.doc);
       // `landed.selection` and not one built here: the placement rule answers
@@ -840,6 +844,17 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * it — so there is nothing here that can drift from what gets sent.
    */
   const [previewing, setPreviewing] = useState(false);
+  /** "Measure the property" is up (SPARK Sales Authority). */
+  const [measuring, setMeasuring] = useState(false);
+  /** What the business's own past proposals say beside each line and the total (smart pricing). */
+  const smart = useSmartPricing(api, doc, liveId);
+  /** Where "Measure" starts: the first location the document covers, written as an address. */
+  const measureStartAddress = useMemo(() => {
+    const loc = locations.find((l) => pickedLocationIds.includes(l.location_id)) || null;
+    if (!loc) return null;
+    const line1 = loc.address_line1 || loc.address_line_1 || "";
+    return [line1, loc.city, [loc.state, loc.postal_code].filter(Boolean).join(" ")].filter((x) => String(x || "").trim()).join(", ") || null;
+  }, [locations, pickedLocationIds]);
 
   /* ── The one render context ──────────────────────────────────────────── */
   const ctx: RenderContext = useMemo(() => {
@@ -1406,6 +1421,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         }}
         onOpenTemplate={(t) => { const full = savedTemplates.find((x) => x.id === t.id); if (full) startFromSaved(full); }}
         widgetExtras={(w, sectionId) => (
+          <>
           <WidgetExtras
             widget={w} sectionId={sectionId} doc={doc} onChange={setDoc}
             offerings={offerings} clauses={clauses} locations={locations}
@@ -1450,6 +1466,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
               }
             }}
           />
+          {(w.kind === "price_line" || w.kind === "priced_line") && <SmartPriceHint smart={smart} widgetId={w.id} />}
+          </>
         )}
         headerActions={
           <>
@@ -1522,6 +1540,11 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
                   the customer a link to this document", a sentence on the
                   widest button in the bar. The blanks warning stays: that one
                   says why the button will not do what it says. */}
+              {/* Measure the property (SPARK Sales Authority): the measured shapes become priced lines here. */}
+              <button type="button" data-measure-property onClick={() => setMeasuring(true)} disabled={busy}
+                title="Measure the property" style={measureBtn}>
+                <Ruler size={13} /> Measure
+              </button>
               <button type="button" data-builder-anchor="send" onClick={() => save(true)} disabled={busy} style={orangeBtn}
                 title={blanks.length ? `${blanks.length} detail(s) are still blank` : "Send"}>
                 {busy ? "Working…" : "Send to customer"}
@@ -1584,6 +1607,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
                 ? PER_EVENT_SENTENCE
                 : totals.total > 0 ? `Total ${money(totals.total, ctx.currency)}` : "No priced lines yet"}
             </div>
+            {/* No total comparison on a document that has no single total (priced per event). */}
+            <SmartPricePanel smart={smart} doc={doc} noTotal={!!perEventBasis} />
             {/* THE DETAILS GROUP LIVED HERE AND IS DELETED (11.13, 2026-09-19).
                 Brandon: "You have all this random details on the side. I never
                 asked for any of that." Every blank is typed where it appears
@@ -1613,6 +1638,27 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           </div>
         }
       />
+
+      {/* MEASURE THE PROPERTY (SPARK Sales Authority, 22 Oct 2026). The kept
+          shapes land where the author is, as priced lines with the measured
+          quantity, and the measured map as an Image widget above them. */}
+      {measuring && (
+        <MeasurePropertyDialog
+          onClose={() => setMeasuring(false)}
+          deal={deal ? { dealId: deal.dealId, contactId: deal.contactId, title: deal.title } : null}
+          proposalId={liveId}
+          startAddress={measureStartAddress}
+          offerings={offerings}
+          onSaved={(msg) => setSaved(msg)}
+          onAdd={(r: MeasureResult) => {
+            const nodes = measuredNodes(r);
+            // Where the author is; with nothing picked, after the last priced line.
+            placePicked(nodes, "Measured property", selection ? null : measuredLanding(doc));
+            setMeasuring(false);
+            setSaved(`Added ${r.lines.length} measured line${r.lines.length === 1 ? "" : "s"}${r.exhibit ? " and the measured map" : ""} for ${r.address}.`);
+          }}
+        />
+      )}
 
       {/* 11.13.2 item 4 — the ONE catalogue picker, multi-select, opened by
           the Product Cards / Product Line Items tiles. What it drops is atomic
@@ -2801,6 +2847,7 @@ const LBL: React.CSSProperties = { fontSize: 10, fontWeight: 600, letterSpacing:
 const INPUT: React.CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 4, padding: "6px 8px", fontSize: 12, background: "#fff", color: "#0B1C24", width: "100%" };
 const miniBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, border: "1px solid #CBD5E1", background: "#fff", borderRadius: 4, padding: "5px 9px", fontSize: 11, fontWeight: 600, color: "#334155", cursor: "pointer" };
 const goldBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#FEC82C", border: "1px solid #FEC82C", color: "#1A3A4A", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
+const measureBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.35)", color: "#fff", borderRadius: 4, padding: "7px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const orangeBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#EF6C33", border: "1px solid #EF6C33", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostDark: React.CSSProperties = { ...miniBtn, padding: "7px 12px", fontSize: 12 };

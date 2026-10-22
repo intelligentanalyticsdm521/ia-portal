@@ -79,12 +79,25 @@ export function priceLineFields(props: Record<string, unknown> | undefined | nul
  * PDF print the same words. `money` is handed in because the three surfaces
  * format currency in three different places.
  */
+/**
+ * A rate finer than a cent (a measured line: $0.004 per sq ft) prints its own
+ * digits, up to four places, in the currency's own symbol; rounded to cents it
+ * read "51295 × $0.00" above a $205.18 amount (found clicking Measure the
+ * property, 22 Oct 2026). Every rate in whole cents prints exactly as before.
+ * Mirrored in oliver-api lib/documentModel.js.
+ */
+export function rateMoney(unitPrice: number, formatMoney: (n: number) => string): string {
+  const u = Number(unitPrice);
+  if (!Number.isFinite(u) || u === 0 || Math.round(u * 100) / 100 === u) return formatMoney(unitPrice);
+  return formatMoney(u).replace(/[0-9][0-9.,]*/, u.toLocaleString("en-US", { maximumFractionDigits: 4 }));
+}
+
 export function priceLineUnitNote(
   f: Pick<PriceLineFields, "quantity" | "unitPrice" | "unitLabel">,
   formatMoney: (n: number) => string,
 ): string {
   const parts: string[] = [];
-  if (f.quantity !== 1) parts.push(`${f.quantity} × ${formatMoney(f.unitPrice)}`);
+  if (f.quantity !== 1) parts.push(`${f.quantity} × ${rateMoney(f.unitPrice, formatMoney)}`);
   if (f.unitLabel) parts.push(f.unitLabel);
   return parts.join(" · ");
 }
