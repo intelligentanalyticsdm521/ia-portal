@@ -114,6 +114,27 @@ export interface SpamSummary { week: SpamCounts; month: SpamCounts; flagged: boo
 export interface SpamMonitorSite { siteId: string; tenantId: string; domain: string | null; businessName: string | null; week: SpamCounts; month: SpamCounts; flagged: boolean }
 export interface SpamMonitorReport { overall: { week: SpamCounts; month: SpamCounts }; sites: SpamMonitorSite[]; thresholds: { maxLeaksPerMonth: number; maxLeakRate: number; minPassedForRate?: number }; flagWords: string }
 
+/* ── Posts on the platform (piece 5) ───────────────────────────────────── */
+
+export type LandingKind = 'blog' | 'newsletter' | 'portfolio';
+export interface PostLanding { landingId: string; name: string; slug: string; kind: LandingKind; intro: string | null; posts?: number }
+export interface PostImage { src: string; alt: string; width?: number; height?: number; assetId?: string }
+export interface SitePost {
+  postId: string; landingId: string; title: string; slug: string; excerpt: string | null; bodyHtml: string; image: PostImage | null;
+  status: 'draft' | 'published'; publishedAt: string | null; authorName: string | null; seoTitle: string | null; seoDescription: string | null;
+  focusKeyword: string | null; noindex: boolean; source: 'platform' | 'wordpress'; trashed: boolean; updatedAt: string; updatedBy?: string | null; termIds: string[];
+}
+export interface SiteTerm { termId: string; kind: 'category' | 'tag'; name: string; slug: string; description: string | null; posts: number }
+export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null }
+export interface PostInput {
+  landingId: string; title: string; slug?: string; excerpt?: string | null; bodyHtml: string; image?: PostImage | null;
+  status: 'draft' | 'published'; publishedAt?: string | null; authorName?: string | null; seoTitle?: string | null; seoDescription?: string | null;
+  focusKeyword?: string | null; noindex?: boolean; categories: string[]; tags: string[];
+}
+export interface PublishedPost extends Omit<SitePost, 'termIds' | 'trashed' | 'updatedBy'> { categories: { name: string; slug: string }[]; tags: { name: string; slug: string }[] }
+export interface PostsForPublish { landings: PostLanding[]; posts: PublishedPost[]; terms: { kind: 'category' | 'tag'; name: string; slug: string; description: string | null }[] }
+export interface ImportResult { found: number; imported: number; skipped: number; renamed: number; pictures: number; picturesMissed: number; from: string }
+
 export function useSiteOps() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -158,6 +179,7 @@ export function useSiteOps() {
 
   return useMemo(() => {
     const site = (siteId: string) => `/arion/sites/${encodeURIComponent(siteId)}`;
+    const posts = (siteId: string) => `${site(siteId)}/site-posts`;
     return {
       request,
       hostingHealth: async (siteId: string) => (await request<{ data: HostingHealth }>(`${site(siteId)}/hosting/health`)).data,
@@ -177,6 +199,19 @@ export function useSiteOps() {
       stagingPush: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/push`, { method: 'POST' })).data,
       spamSummary: async (siteId: string) => (await request<{ data: SpamSummary }>(`${site(siteId)}/spam-summary`)).data,
       spamMonitor: async () => (await request<{ data: SpamMonitorReport }>('/admin/spam-monitor')).data,
+      postsState: async (siteId: string) => (await request<{ data: PostsState }>(`${posts(siteId)}`)).data,
+      getPost: async (siteId: string, postId: string) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}`)).data,
+      createPost: async (siteId: string, p: PostInput) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts`, { method: 'POST', body: p })).data,
+      updatePost: async (siteId: string, postId: string, p: PostInput) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}`, { method: 'PUT', body: p })).data,
+      trashPost: async (siteId: string, postId: string, trash: boolean) => (await request<{ data: unknown }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}/${trash ? 'trash' : 'restore'}`, { method: 'POST' })).data,
+      createLanding: async (siteId: string, l: Omit<PostLanding, 'landingId' | 'posts'>) => (await request<{ data: PostLanding }>(`${posts(siteId)}/landings`, { method: 'POST', body: l })).data,
+      updateLanding: async (siteId: string, landingId: string, l: Omit<PostLanding, 'landingId' | 'posts'>) => (await request<{ data: PostLanding }>(`${posts(siteId)}/landings/${encodeURIComponent(landingId)}`, { method: 'PUT', body: l })).data,
+      deleteLanding: async (siteId: string, landingId: string) => (await request<{ data: unknown }>(`${posts(siteId)}/landings/${encodeURIComponent(landingId)}`, { method: 'DELETE' })).data,
+      createTerm: async (siteId: string, t: { kind: 'category' | 'tag'; name: string; description?: string | null }) => (await request<{ data: SiteTerm }>(`${posts(siteId)}/terms`, { method: 'POST', body: t })).data,
+      updateTerm: async (siteId: string, termId: string, t: { kind: 'category' | 'tag'; name: string; description?: string | null }) => (await request<{ data: SiteTerm }>(`${posts(siteId)}/terms/${encodeURIComponent(termId)}`, { method: 'PUT', body: t })).data,
+      deleteTerm: async (siteId: string, termId: string) => (await request<{ data: unknown }>(`${posts(siteId)}/terms/${encodeURIComponent(termId)}`, { method: 'DELETE' })).data,
+      importWordPress: async (siteId: string, landingId: string, address?: string) => (await request<{ data: ImportResult }>(`${posts(siteId)}/import-wordpress`, { method: 'POST', body: { landingId, address: address || undefined }, timeoutMs: 180_000 })).data,
+      postsForPublish: async (siteId: string) => (await request<{ data: PostsForPublish }>(`${posts(siteId)}/publish`)).data,
       restore: async (siteId: string, releaseId: string) => (await request<{ data: PublishResult }>(`${site(siteId)}/publish/${encodeURIComponent(releaseId)}/restore`, { method: 'POST', timeoutMs: 180_000 })).data,
     };
   }, [request]);

@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
-import { compileForPublish, withLocalMedia } from './sitePublish';
+import { compileForPublish, postsStep, withLocalMedia } from './sitePublish';
 import { saveDraftToPlatform } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
@@ -55,7 +55,10 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         return;
       }
       const prep = prepare ? await prepare(site) : { site };
-      const files = compileForPublish(prep.site, { kit, origin, formAction: prep.formAction, extraPages: prep.extraPages });
+      // The website's posts are compiled with it (piece 5); a caller's own extra pages first.
+      const addPosts = await postsStep(ops, siteId);
+      const extraPages = (x: DesignSite) => addPosts(prep.extraPages ? prep.extraPages(x) : x);
+      const files = compileForPublish(prep.site, { kit, origin, formAction: prep.formAction, extraPages });
       const withMedia = await withLocalMedia(files);
       const r = await ops.publish(siteId, env, withMedia, label || undefined);
       setResult(r);
@@ -75,7 +78,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         <div style={{ fontSize: 13, opacity: 0.8 }}>
           {result
             ? <span data-testid="publish-result">Version {result.version} is live on {where}: {result.uploaded} file{result.uploaded === 1 ? '' : 's'} sent, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.{result.url ? <> <a href={result.url} target="_blank" rel="noreferrer">Open it</a></> : null}</span>
-            : `Sends the pages built in the Design Builder to ${where}. Only the files that changed are sent.`}
+            : `Sends your website (the pages built in the Design Builder and your posts) to ${where}. Only the files that changed are sent.`}
         </div>
         {error && <div role="alert" style={{ fontSize: 13, color: '#B91C1C', marginTop: 4 }}>{error}</div>}
       </div>

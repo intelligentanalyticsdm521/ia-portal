@@ -69,6 +69,7 @@ const ArionOnboardingPage = () => <Navigate to="/app" replace />;
 const WebsiteOverview = lazyNamed(() => import('../arion/pages/website/WebsiteOverview'), 'WebsiteOverview');
 const WebsiteContent = lazyNamed(() => import('../arion/pages/website/WebsiteContent'), 'WebsiteContent');
 const WebsitePages = lazyNamed(() => import('../arion/pages/website/WebsitePages'), 'WebsitePages');
+const WebsitePosts = lazyNamed(() => import('../arion/pages/website/WebsitePosts'), 'WebsitePosts');
 const WebsiteMenus = lazyNamed(() => import('../arion/pages/website/WebsiteMenus'), 'WebsiteMenus');
 const WebsiteDesign = lazyNamed(() => import('../arion/pages/website/WebsiteDesign'), 'WebsiteDesign');
 const ContentSeoOverview = lazyNamed(() => import('../arion/pages/website/ContentSeoOverview'), 'ContentSeoOverview');
@@ -579,7 +580,8 @@ function ServiceRouterInner() {
       case 'arion_website_overview': arionPage = <WebsiteOverview />; break;
       case 'arion_website_content': arionPage = <WebsiteContent />; break;
       case 'arion_website_pages': arionPage = <WebsitePages kind="page" />; break;
-      case 'arion_website_posts': arionPage = <WebsitePages kind="post" />; break;
+      // Posts on the platform for a site built in the Design Builder (piece 5); a WordPress site keeps its list.
+      case 'arion_website_posts': arionPage = <WebsitePosts />; break;
       case 'arion_website_menus': arionPage = <WebsiteMenus />; break;
       case 'arion_website_design': arionPage = <WebsiteDesign />; break;
       case 'arion_website_shop': arionPage = <WebsiteShop />; break;

@@ -235,7 +235,11 @@ test('posts are their own list, as in WordPress, and a post can still be written
   assert.match(src, /\(String\(p\.type \|\| 'page'\) === 'post' \? 'post' : 'page'\) === kind/, 'the list shows its own kind only');
   assert.match(src, /export function WebsitePages\(\{ kind = 'page' \}/);
   const router = read('../pages/ServiceRouter.tsx');
-  assert.match(router, /case 'arion_website_posts': arionPage = <WebsitePages kind="post" \/>/);
+  // 22 Oct 2026 (piece 5): the Posts key opens WebsitePosts, which keeps this
+  // WordPress post list for a WordPress site and shows posts on the platform for
+  // a site built in the Design Builder.
+  assert.match(router, /case 'arion_website_posts': arionPage = <WebsitePosts \/>/);
+  assert.match(read('pages/website/WebsitePosts.tsx'), /<WebsitePages kind="post" \/>/);
   const nav = read('../components/SubNav.tsx');
   assert.match(nav, /key: "arion_website_posts", label: "Posts"/);
   const catalog = read('../config/serviceCatalog.ts');

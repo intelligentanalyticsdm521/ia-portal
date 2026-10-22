@@ -13,6 +13,8 @@
  * adds tracking and the host files and sends them to the target.
  */
 import { compileSite } from '../../design/compile';
+import { withPostPages } from './postPages';
+import type { SiteOps } from './siteOpsApi';
 import { normalizeSite, type DesignSite } from '../../design/schema';
 import type { BrandKit } from '../../lib/brandKit';
 
@@ -79,4 +81,19 @@ export async function withLocalMedia(files: Record<string, string>, fetchImpl: t
     } catch { /* a missing picture is not a failed publish */ }
   }
   return out;
+}
+
+/**
+ * The website's posts, ready to add before compiling (piece 5). If they cannot
+ * be read, the publish stops: a publish without them would take every post
+ * page off the live website (a publish removes files it no longer sends).
+ */
+export async function postsStep(ops: Pick<SiteOps, 'postsForPublish'>, siteId: string): Promise<(s: DesignSite) => DesignSite> {
+  let content;
+  try {
+    content = await ops.postsForPublish(siteId);
+  } catch (e) {
+    throw new Error(`Your posts could not be read, so nothing was published. Try again in a moment. (${(e as Error).message})`);
+  }
+  return (s: DesignSite) => withPostPages(s, content);
 }

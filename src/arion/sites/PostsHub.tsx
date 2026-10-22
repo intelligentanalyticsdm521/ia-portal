@@ -1,0 +1,552 @@
+/**
+ * arion/sites/PostsHub.tsx — Website > Posts for a website built in the Design
+ * Builder (SCOPE_ARION_REDESIGN step 5, piece 5: "Posts (Landing pages section
+ * + Posts section; a Categories & tags pop-up)"). The posts live on the
+ * platform (arion-api /site-posts, migration 094), IA Posts' own model:
+ *
+ *   Landing pages  where posts live on the website (a blog, a newsletter, a
+ *                  portfolio), each at its own address; the plan says how many.
+ *   Posts          drafts and published, the trash, a search; New post opens
+ *                  the editor (the words, a picture, summary, categories,
+ *                  tags, the search engine fields).
+ *   Categories & tags  a pop-up to add, rename and delete them.
+ *
+ * "Bring posts over from WordPress" copies the WordPress site's published posts
+ * (with their pictures) once. Nothing reaches the website until it is
+ * published (the Publish bar here, or Website > Pages).
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { IadmModal } from '../../components/IadmModal';
+import { Card, Loading, ErrorBanner } from '../components/Ui';
+import { DesignMediaPicker } from '../../design/ui/DesignMediaPicker';
+import { useSiteOps, type PostInput, type PostLanding, type PostsState, type SitePost, type SiteTerm, type LandingKind } from './siteOpsApi';
+import { PostBodyEditor } from './PostBodyEditor';
+import { SitePublishBar } from './SitePublishBar';
+import { useSiteEnv } from './siteEnv';
+
+const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
+const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
+const field: React.CSSProperties = { width: '100%', boxSizing: 'border-box', fontSize: 14, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border, #CBD5E1)', minHeight: 40, background: 'var(--surface, #fff)', color: 'var(--text-primary, #0B1C24)' };
+const label: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #0B1C24)' };
+const hint: React.CSSProperties = { fontSize: 12, fontWeight: 400, color: 'var(--text-muted, #5A7A8A)' };
+
+export function slugOf(s: string): string {
+  return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
+}
+const longDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
+const isFuture = (iso: string | null | undefined) => !!iso && new Date(iso).getTime() > Date.now();
+/** "2026-10-22T14:30" in the viewer's own time, for a date-and-time box. */
+const localInput = (iso: string | null | undefined) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+function Note({ tone, children, onClose }: { tone: 'good' | 'bad'; children: React.ReactNode; onClose?: () => void }) {
+  const good = tone === 'good';
+  return (
+    <div role={good ? 'status' : 'alert'} style={{ background: good ? '#DCFCE7' : '#FEE2E2', color: good ? '#166534' : '#991B1B', border: `1px solid ${good ? '#86EFAC' : '#FCA5A5'}`, borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+      <span>{children}</span>
+      {onClose && <button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: 16 }}>×</button>}
+    </div>
+  );
+}
+
+function statusOf(p: SitePost): { word: string; tone: string } {
+  if (p.trashed) return { word: 'In the trash', tone: '#64748B' };
+  if (p.status === 'draft') return { word: 'Draft', tone: '#B45309' };
+  if (isFuture(p.publishedAt)) return { word: 'Scheduled', tone: '#0369A1' };
+  return { word: 'Published', tone: '#15803D' };
+}
+
+type View = 'all' | 'published' | 'drafts' | 'trash';
+
+export function PostsHub({ siteId, domain }: { siteId: string; domain: string | null }) {
+  const ops = useSiteOps();
+  const [siteEnv] = useSiteEnv(siteId);
+  const [data, setData] = useState<PostsState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [view, setView] = useState<View>('all');
+  const [landingFilter, setLandingFilter] = useState('');
+  const [typed, setTyped] = useState('');
+  const [editing, setEditing] = useState<SitePost | 'new' | null>(null);
+  const [landingModal, setLandingModal] = useState<PostLanding | 'new' | null>(null);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try { setData(await ops.postsState(siteId)); setError(null); } catch (e) { setError((e as Error).message); }
+  }, [ops, siteId]);
+  useEffect(() => { setData(null); void load(); }, [load]);
+
+  const landingById = useMemo(() => new Map((data?.landings ?? []).map((l) => [String(l.landingId).toLowerCase(), l])), [data]);
+  const termById = useMemo(() => new Map((data?.terms ?? []).map((t) => [String(t.termId).toLowerCase(), t])), [data]);
+  const counts = useMemo(() => {
+    const ps = data?.posts ?? [];
+    return { all: ps.filter((p) => !p.trashed).length, published: ps.filter((p) => !p.trashed && p.status === 'published').length, drafts: ps.filter((p) => !p.trashed && p.status === 'draft').length, trash: ps.filter((p) => p.trashed).length };
+  }, [data]);
+  const shown = useMemo(() => {
+    const q = typed.trim().toLowerCase();
+    return (data?.posts ?? []).filter((p) => (view === 'trash' ? p.trashed : !p.trashed)
+      && (view !== 'published' || p.status === 'published') && (view !== 'drafts' || p.status === 'draft')
+      && (!landingFilter || String(p.landingId).toLowerCase() === landingFilter)
+      && (!q || p.title.toLowerCase().includes(q)));
+  }, [data, view, landingFilter, typed]);
+
+  if (editing) {
+    return (
+      <PostEditor
+        siteId={siteId}
+        state={data!}
+        post={editing === 'new' ? null : editing}
+        domain={domain}
+        onClose={(msg) => { setEditing(null); if (msg) setNote(msg); void load(); }}
+      />
+    );
+  }
+  if (!data && !error) return <Loading message="Reading your posts…" />;
+
+  const limit = data?.landingLimit ?? null;
+  const landings = data?.landings ?? [];
+  const atLimit = limit != null && landings.length >= limit;
+  const liveUrl = (p: SitePost) => {
+    const l = landingById.get(String(p.landingId).toLowerCase());
+    return domain && l && p.status === 'published' && !p.trashed && !isFuture(p.publishedAt) ? `https://${domain}/${l.slug}/${p.slug}/` : null;
+  };
+  const trash = async (p: SitePost, t: boolean) => {
+    setBusy(p.postId); setError(null);
+    try {
+      await ops.trashPost(siteId, p.postId, t);
+      setNote(t ? `"${p.title}" is in the trash. It comes off your website the next time you publish.` : `"${p.title}" is back.`);
+      await load();
+    } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  };
+
+  return (
+    <div className="wpp" data-testid="posts-hub">
+      <SitePublishBar siteId={siteId} env={siteEnv} />
+      {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
+      {note && <Note tone="good" onClose={() => setNote(null)}>{note}</Note>}
+
+      <div className="wpp-head">
+        <h1 className="wpp-title">Posts</h1>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setEditing('new')}>New post</button>
+        <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
+        {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
+      </div>
+
+      <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
+        <button type="button" style={small} disabled={atLimit} title={atLimit ? (limit === 0 ? 'Landing pages come with ARION Standard and up.' : `Your plan has ${limit} landing page${limit === 1 ? '' : 's'}.`) : undefined} onClick={() => setLandingModal('new')}>New landing page</button>
+      }>
+        {atLimit && <p style={{ ...hint, margin: '0 0 10px' }}>{limit === 0 ? 'Landing pages come with ARION Standard and up.' : `Your plan has ${limit} landing page${limit === 1 ? '' : 's'}, and ${limit === 1 ? 'it is' : 'they are all'} in use.`}</p>}
+        {landings.length === 0 ? (
+          <p style={{ fontSize: 14, margin: 0 }}>No landing page yet. Make one (a blog, a newsletter or a portfolio), then write your first post on it.</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }} data-testid="landing-pages">
+            {landings.map((l) => (
+              <div key={l.landingId} style={{ border: '1px solid var(--border, #E2E8F0)', borderRadius: 10, padding: 14, display: 'grid', gap: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <strong style={{ fontSize: 15 }}>{l.name}</strong>
+                  <span style={{ fontSize: 11, fontWeight: 700, background: '#EFF6FF', color: '#1D4ED8', borderRadius: 4, padding: '2px 8px' }}>{KIND_WORDS[l.kind]}</span>
+                </div>
+                <code style={{ fontSize: 12 }}>/{l.slug}/</code>
+                <span style={hint}>{l.posts ?? 0} post{l.posts === 1 ? '' : 's'}</span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button type="button" style={small} onClick={() => setLandingModal(l)}>Edit</button>
+                  <button type="button" style={small} onClick={() => { setLandingFilter(String(l.landingId).toLowerCase()); setView('all'); }}>Show its posts</button>
+                  {domain && <a style={{ ...small, textDecoration: 'none' }} href={`https://${domain}/${l.slug}/`} target="_blank" rel="noreferrer">View</a>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Posts">
+        <div className="wpp-bar">
+          <ul className="wpp-status">
+            {([['all', 'All'], ['published', 'Published'], ['drafts', 'Drafts'], ['trash', 'Trash']] as [View, string][]).filter(([v]) => v !== 'trash' || counts.trash > 0 || view === 'trash').map(([v, w], i, arr) => (
+              <li key={v}>
+                <button type="button" className={`wpp-statuslink${view === v ? ' is-on' : ''}`} aria-current={view === v ? 'true' : undefined} onClick={() => setView(v)}>
+                  {w} <span className="wpp-n">({counts[v]})</span>
+                </button>
+                {i < arr.length - 1 && <span className="wpp-sep">|</span>}
+              </li>
+            ))}
+          </ul>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <label className="wpp-sr" htmlFor="posts-landing">Landing page</label>
+            <select id="posts-landing" value={landingFilter} onChange={(e) => setLandingFilter(e.target.value)} style={{ ...field, width: 'auto' }}>
+              <option value="">Every landing page</option>
+              {landings.map((l) => <option key={l.landingId} value={String(l.landingId).toLowerCase()}>{l.name}</option>)}
+            </select>
+            <label className="wpp-sr" htmlFor="posts-search">Search posts</label>
+            <input id="posts-search" type="search" placeholder="Search posts" value={typed} onChange={(e) => setTyped(e.target.value)} style={{ ...field, width: 200 }} />
+          </div>
+        </div>
+        {shown.length === 0 ? (
+          <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
+        ) : (
+          <table className="data-table wpp-table" data-testid="posts-table">
+            <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
+            <tbody>
+              {shown.map((p) => {
+                const s = statusOf(p);
+                const url = liveUrl(p);
+                const cats = p.termIds.map((id) => termById.get(String(id).toLowerCase())).filter((t): t is SiteTerm => !!t && t.kind === 'category');
+                return (
+                  <tr key={p.postId} data-testid="post-row">
+                    <td>
+                      {p.trashed ? <strong>{p.title}</strong> : <button type="button" onClick={() => setEditing(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
+                      {p.source === 'wordpress' && <span style={{ ...hint, marginLeft: 6 }}>(from WordPress)</span>}
+                    </td>
+                    <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>
+                    <td>{cats.map((c) => c.name).join(', ') || '--'}</td>
+                    <td><span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span></td>
+                    <td>{longDay(p.publishedAt) || '--'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {p.trashed
+                        ? <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, false)}>Restore</button>
+                        : (
+                          <>
+                            <button type="button" style={small} onClick={() => setEditing(p)}>Edit</button>{' '}
+                            {url && <><a style={{ ...small, textDecoration: 'none' }} href={url} target="_blank" rel="noreferrer">View</a>{' '}</>}
+                            <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, true)}>Trash</button>
+                          </>
+                        )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
+
+      {landingModal && <LandingModal siteId={siteId} landing={landingModal === 'new' ? null : landingModal} onClose={(msg) => { setLandingModal(null); if (msg) setNote(msg); void load(); }} />}
+      {termsOpen && data && <TermsModal siteId={siteId} terms={data.terms} onChanged={load} onClose={() => setTermsOpen(false)} />}
+      {importOpen && <ImportModal siteId={siteId} landings={landings} domain={domain} onClose={(msg) => { setImportOpen(false); if (msg) setNote(msg); void load(); }} />}
+    </div>
+  );
+}
+
+/* ── A landing page ─────────────────────────────────────────────────────── */
+
+function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: PostLanding | null; onClose: (msg?: string) => void }) {
+  const ops = useSiteOps();
+  const [name, setName] = useState(landing?.name ?? '');
+  const [slug, setSlug] = useState(landing?.slug ?? '');
+  const [slugTouched, setSlugTouched] = useState(!!landing);
+  const [kind, setKind] = useState<LandingKind>(landing?.kind ?? 'blog');
+  const [intro, setIntro] = useState(landing?.intro ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const address = slugTouched ? slug : slugOf(name);
+
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const body = { name, slug: address, kind, intro: intro || null };
+      if (landing) await ops.updateLanding(siteId, landing.landingId, body); else await ops.createLanding(siteId, body);
+      onClose(landing ? `"${name}" is saved.` : `"${name}" is ready at /${address}/. Write its first post with New post.`);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!landing) return;
+    setBusy(true); setError(null);
+    try { await ops.deleteLanding(siteId, landing.landingId); onClose(`"${landing.name}" is deleted.`); } catch (e) { setError((e as Error).message); setConfirmDelete(false); } finally { setBusy(false); }
+  };
+
+  return (
+    <IadmModal open product="arion" size="nav" title={landing ? 'Edit landing page' : 'New landing page'} onClose={() => onClose()} footer={
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap', width: '100%' }}>
+        <span>
+          {landing && !confirmDelete && <button type="button" style={small} onClick={() => setConfirmDelete(true)}>Delete</button>}
+          {landing && confirmDelete && (
+            <span style={{ fontSize: 13 }}>Delete &quot;{landing.name}&quot;? <button type="button" style={{ ...small, borderColor: '#DC2626', color: '#B91C1C' }} disabled={busy} onClick={() => void remove()}>Yes, delete</button> <button type="button" style={small} onClick={() => setConfirmDelete(false)}>No</button></span>
+          )}
+        </span>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <button type="button" style={small} onClick={() => onClose()}>Cancel</button>
+          <button type="button" className="abtn abtn-sky" disabled={busy || !name.trim()} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+        </span>
+      </div>
+    }>
+      <div style={{ display: 'grid', gap: 12, padding: 4 }} data-testid="landing-modal">
+        {error && <Note tone="bad">{error}</Note>}
+        <label style={label}>Name<input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lawn Tips" /></label>
+        <label style={label}>Address on your website
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={hint}>/</span><input style={field} value={address} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} /><span style={hint}>/</span></span>
+        </label>
+        <label style={label}>Kind
+          <select style={field} value={kind} onChange={(e) => setKind(e.target.value as LandingKind)}>
+            <option value="blog">Blog</option><option value="newsletter">Newsletter</option><option value="portfolio">Portfolio</option>
+          </select>
+        </label>
+        <label style={label}>A line about it <span style={hint}>Shown at the top of the landing page.</span>
+          <textarea style={{ ...field, minHeight: 70 }} value={intro} onChange={(e) => setIntro(e.target.value)} />
+        </label>
+      </div>
+    </IadmModal>
+  );
+}
+
+/* ── Categories & tags ──────────────────────────────────────────────────── */
+
+function TermsModal({ siteId, terms, onChanged, onClose }: { siteId: string; terms: SiteTerm[]; onChanged: () => Promise<void>; onClose: () => void }) {
+  const ops = useSiteOps();
+  const [adding, setAdding] = useState<Record<'category' | 'tag', string>>({ category: '', tag: '' });
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError(null);
+    try { await fn(); await onChanged(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const column = (kind: 'category' | 'tag') => {
+    const list = terms.filter((t) => t.kind === kind);
+    const word = kind === 'category' ? 'Categories' : 'Tags';
+    return (
+      <div style={{ display: 'grid', gap: 8, alignContent: 'start' }} data-testid={`terms-${kind}`}>
+        <h3 style={{ margin: 0, fontSize: 15 }}>{word}</h3>
+        <form style={{ display: 'flex', gap: 6 }} onSubmit={(e) => { e.preventDefault(); const name = adding[kind].trim(); if (name) void act(async () => { await ops.createTerm(siteId, { kind, name }); setAdding((a) => ({ ...a, [kind]: '' })); }); }}>
+          <label className="wpp-sr" htmlFor={`add-${kind}`}>New {kind}</label>
+          <input id={`add-${kind}`} style={field} placeholder={kind === 'category' ? 'New category' : 'New tag'} value={adding[kind]} onChange={(e) => setAdding((a) => ({ ...a, [kind]: e.target.value }))} />
+          <button type="submit" style={small} disabled={busy || !adding[kind].trim()}>Add</button>
+        </form>
+        {list.length === 0 && <p style={{ ...hint, margin: 0 }}>None yet.</p>}
+        {list.map((t) => (
+          <div key={t.termId} style={{ display: 'flex', gap: 6, alignItems: 'center', borderBottom: '1px solid var(--border, #E2E8F0)', padding: '6px 0' }}>
+            {renaming?.id === t.termId ? (
+              <form style={{ display: 'flex', gap: 6, flex: 1 }} onSubmit={(e) => { e.preventDefault(); void act(async () => { await ops.updateTerm(siteId, t.termId, { kind, name: renaming.name, description: t.description }); setRenaming(null); }); }}>
+                <input aria-label={`New name for ${t.name}`} style={field} value={renaming.name} onChange={(e) => setRenaming({ id: t.termId, name: e.target.value })} autoFocus />
+                <button type="submit" style={small} disabled={busy || !renaming.name.trim()}>Save</button>
+                <button type="button" style={small} onClick={() => setRenaming(null)}>Cancel</button>
+              </form>
+            ) : (
+              <>
+                <span style={{ flex: 1, fontSize: 14 }}>{t.name} <span style={hint}>({t.posts} post{t.posts === 1 ? '' : 's'})</span></span>
+                {deleting === t.termId ? (
+                  <span style={{ fontSize: 12 }}>Delete? <button type="button" style={{ ...small, borderColor: '#DC2626', color: '#B91C1C' }} disabled={busy} onClick={() => void act(async () => { await ops.deleteTerm(siteId, t.termId); setDeleting(null); })}>Yes</button> <button type="button" style={small} onClick={() => setDeleting(null)}>No</button></span>
+                ) : (
+                  <>
+                    <button type="button" style={small} onClick={() => setRenaming({ id: t.termId, name: t.name })}>Rename</button>
+                    <button type="button" style={small} onClick={() => setDeleting(t.termId)}>Delete</button>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <IadmModal open product="arion" size="info" title="Categories & tags" subtitle="A post can have several of each. Deleting one keeps its posts." onClose={onClose}>
+      <div data-testid="terms-modal" style={{ display: 'grid', gap: 12, padding: 4 }}>
+        {error && <Note tone="bad">{error}</Note>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
+          {column('category')}
+          {column('tag')}
+        </div>
+      </div>
+    </IadmModal>
+  );
+}
+
+/* ── Bring posts over from WordPress ────────────────────────────────────── */
+
+function ImportModal({ siteId, landings, domain, onClose }: { siteId: string; landings: PostLanding[]; domain: string | null; onClose: (msg?: string) => void }) {
+  const ops = useSiteOps();
+  const [landingId, setLandingId] = useState(landings[0]?.landingId ?? '');
+  const [address, setAddress] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setBusy(true); setError(null);
+    try {
+      const r = await ops.importWordPress(siteId, landingId, address.trim() || undefined);
+      const l = landings.find((x) => x.landingId === landingId);
+      onClose(r.found === 0
+        ? `${r.from} has no published posts to bring over.`
+        : `${r.imported} post${r.imported === 1 ? '' : 's'} brought over to ${l?.name ?? 'the landing page'}${r.skipped ? ` (${r.skipped} already here)` : ''}${r.pictures ? `, with ${r.pictures} picture${r.pictures === 1 ? '' : 's'}` : ''}.${r.picturesMissed ? ` ${r.picturesMissed} picture${r.picturesMissed === 1 ? '' : 's'} could not be copied and still point at the WordPress site.` : ''} They go on your website the next time you publish.`);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <IadmModal open product="arion" size="nav" title="Bring posts over from WordPress" onClose={() => onClose()} footer={
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', width: '100%' }}>
+        <button type="button" style={small} onClick={() => onClose()}>Cancel</button>
+        <button type="button" className="abtn abtn-sky" disabled={busy || !landingId} onClick={() => void run()}>{busy ? 'Bringing them over…' : 'Bring them over'}</button>
+      </div>
+    }>
+      <div style={{ display: 'grid', gap: 12, padding: 4 }} data-testid="import-modal">
+        <p style={{ fontSize: 14, margin: 0 }}>Every published post on your WordPress website is copied here, with its categories, tags, date and pictures. Nothing on WordPress changes. Bringing them over twice never makes a post twice.</p>
+        {error && <Note tone="bad">{error}</Note>}
+        <label style={label}>Put them on
+          <select style={field} value={landingId} onChange={(e) => setLandingId(e.target.value)}>
+            {landings.map((l) => <option key={l.landingId} value={l.landingId}>{l.name} (/{l.slug}/)</option>)}
+          </select>
+        </label>
+        <label style={label}>WordPress website <span style={hint}>Leave empty for {domain || 'your website'}.</span>
+          <input style={field} value={address} placeholder={domain ? `https://${domain}` : 'https://'} onChange={(e) => setAddress(e.target.value)} />
+        </label>
+      </div>
+    </IadmModal>
+  );
+}
+
+/* ── The editor ─────────────────────────────────────────────────────────── */
+
+function NamesInput({ id, names, setNames, known, placeholder }: { id: string; names: string[]; setNames: (n: string[]) => void; known: string[]; placeholder: string }) {
+  const [typed, setTyped] = useState('');
+  const add = (raw: string) => {
+    const n = raw.trim();
+    if (n && !names.some((x) => x.toLowerCase() === n.toLowerCase())) setNames([...names, n]);
+    setTyped('');
+  };
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {names.map((n) => (
+          <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#F1F5F9', borderRadius: 999, padding: '2px 4px 2px 10px', fontSize: 13 }}>
+            {n}<button type="button" aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((x) => x !== n))} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 15, lineHeight: 1, padding: '0 4px' }}>×</button>
+          </span>
+        ))}
+      </div>
+      <input id={id} list={`${id}-known`} style={field} value={typed} placeholder={placeholder}
+        onChange={(e) => setTyped(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(typed); } }}
+        onBlur={() => { if (typed.trim()) add(typed); }} />
+      <datalist id={`${id}-known`}>{known.filter((k) => !names.includes(k)).map((k) => <option key={k} value={k} />)}</datalist>
+    </div>
+  );
+}
+
+function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; state: PostsState; post: SitePost | null; domain: string | null; onClose: (msg?: string) => void }) {
+  const ops = useSiteOps();
+  const mediaBase = `${String(import.meta.env.VITE_ARION_API_BASE_URL || '').replace(/\/$/, '')}/public/site-media/${siteId}`;
+  const [full, setFull] = useState<SitePost | null>(post ? null : ({} as SitePost));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const termName = useMemo(() => new Map(state.terms.map((t) => [String(t.termId).toLowerCase(), t])), [state]);
+
+  const [f, setF] = useState<PostInput & { slugTouched: boolean }>({
+    landingId: state.landings[0]?.landingId ?? '', title: '', slug: '', excerpt: '', bodyHtml: '', image: null, status: 'draft', publishedAt: null,
+    authorName: '', seoTitle: '', seoDescription: '', focusKeyword: '', noindex: false, categories: [], tags: [], slugTouched: false,
+  });
+  useEffect(() => {
+    if (!post) return;
+    ops.getPost(siteId, post.postId).then((p) => {
+      setFull(p);
+      const names = (kind: 'category' | 'tag') => p.termIds.map((id) => termName.get(String(id).toLowerCase())).filter((t) => t && t.kind === kind).map((t) => t!.name);
+      setF({
+        landingId: p.landingId, title: p.title, slug: p.slug, excerpt: p.excerpt ?? '', bodyHtml: p.bodyHtml, image: p.image, status: p.status, publishedAt: p.publishedAt,
+        authorName: p.authorName ?? '', seoTitle: p.seoTitle ?? '', seoDescription: p.seoDescription ?? '', focusKeyword: p.focusKeyword ?? '', noindex: p.noindex,
+        categories: names('category'), tags: names('tag'), slugTouched: true,
+      });
+    }).catch((e) => setError((e as Error).message));
+  }, [ops, siteId, post, termName]);
+
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const address = f.slugTouched ? (f.slug || '') : slugOf(f.title);
+  const landing = state.landings.find((l) => l.landingId === f.landingId);
+  const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
+  const shownImage = f.image?.src?.startsWith('/media/') ? `${mediaBase}${f.image.src}` : f.image?.src;
+
+  const save = async (status: 'draft' | 'published') => {
+    setBusy(true); setError(null);
+    try {
+      const { slugTouched: _t, ...rest } = f;
+      const body: PostInput = { ...rest, slug: address, status, excerpt: f.excerpt || null, authorName: f.authorName || null, seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, focusKeyword: f.focusKeyword || null };
+      const saved = post ? await ops.updatePost(siteId, post.postId, body) : await ops.createPost(siteId, body);
+      const live = saved.status === 'published' && !isFuture(saved.publishedAt);
+      onClose(status === 'draft'
+        ? `"${saved.title}" is saved as a draft.`
+        : `"${saved.title}" is ${live ? 'published' : `scheduled for ${longDay(saved.publishedAt)}`}. It goes on your website the next time you publish (the Publish bar above).`);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  if (!full) return <Loading message="Opening the post…" />;
+  return (
+    <div data-testid="post-editor">
+      <button type="button" onClick={() => onClose()} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
+      {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }} className="post-editor-grid">
+        <div style={{ display: 'grid', gap: 12, flex: '1 1 460px', minWidth: 0 }}>
+          <label className="wpp-sr" htmlFor="post-title">Title</label>
+          <input id="post-title" style={{ ...field, fontSize: 22, fontWeight: 700, minHeight: 52 }} placeholder="Add a title" value={f.title} onChange={(e) => set('title', e.target.value)} />
+          <div style={{ ...hint, display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+            <span>Address: {domain || ''}/{landing?.slug ?? '…'}/</span>
+            <input aria-label="Address of this post" value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} style={{ ...field, flex: '1 1 160px', width: 'auto', minHeight: 30, padding: '2px 8px', fontSize: 12 }} />
+            <span>/</span>
+          </div>
+          <PostBodyEditor key={full.postId ?? 'new'} value={f.bodyHtml} mediaBase={mediaBase} onChange={(html) => set('bodyHtml', html)} />
+          <Card title="Search engines">
+            <div style={{ display: 'grid', gap: 10 }}>
+              <label style={label}>Title in search results <span style={hint}>Empty: the post&apos;s title.</span><input style={field} value={f.seoTitle ?? ''} onChange={(e) => set('seoTitle', e.target.value)} /></label>
+              <label style={label}>Description in search results <span style={hint}>Empty: the summary. About 155 characters ({(f.seoDescription ?? '').length} now).</span><textarea style={{ ...field, minHeight: 60 }} value={f.seoDescription ?? ''} onChange={(e) => set('seoDescription', e.target.value)} /></label>
+              <label style={label}>The search it should be found for<input style={field} value={f.focusKeyword ?? ''} onChange={(e) => set('focusKeyword', e.target.value)} placeholder="lawn care tips" /></label>
+              <label style={{ ...label, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400 }}><input type="checkbox" checked={!!f.noindex} onChange={(e) => set('noindex', e.target.checked)} /> Keep this post out of search engines</label>
+            </div>
+          </Card>
+        </div>
+        <div style={{ display: 'grid', gap: 12, flex: '1 1 280px', maxWidth: 380, minWidth: 0 }}>
+          <Card title="Publish">
+            <div style={{ display: 'grid', gap: 10 }}>
+              <span style={hint}>Now: {post ? statusOf(full).word : 'New, not saved'}</span>
+              <label style={label}>Date <span style={hint}>A later date waits until then.</span>
+                <input type="datetime-local" style={field} value={localInput(f.publishedAt)} onChange={(e) => set('publishedAt', e.target.value ? new Date(e.target.value).toISOString() : null)} />
+              </label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" style={small} disabled={busy || !f.title.trim()} onClick={() => void save('draft')}>Save draft</button>
+                <button type="button" className="abtn abtn-sky" disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : f.status === 'published' && post ? 'Update' : 'Publish'}</button>
+              </div>
+            </div>
+          </Card>
+          <Card title="Landing page">
+            <label className="wpp-sr" htmlFor="post-landing">Landing page</label>
+            <select id="post-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
+              {state.landings.map((l) => <option key={l.landingId} value={l.landingId}>{l.name} (/{l.slug}/)</option>)}
+            </select>
+          </Card>
+          <Card title="Picture">
+            {f.image?.src ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <img src={shownImage} alt={f.image.alt} style={{ width: '100%', borderRadius: 8, aspectRatio: '16/10', objectFit: 'cover' }} />
+                <div style={{ display: 'flex', gap: 6 }}><button type="button" style={small} onClick={() => setPicking(true)}>Change</button><button type="button" style={small} onClick={() => set('image', null)}>Remove</button></div>
+              </div>
+            ) : <button type="button" style={small} onClick={() => setPicking(true)}>Choose a picture</button>}
+          </Card>
+          <Card title="Summary">
+            <label className="wpp-sr" htmlFor="post-excerpt">Summary</label>
+            <textarea id="post-excerpt" style={{ ...field, minHeight: 80 }} value={f.excerpt ?? ''} placeholder="Empty: the first words of the post." onChange={(e) => set('excerpt', e.target.value)} />
+          </Card>
+          <Card title="Categories">
+            <NamesInput id="post-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" />
+          </Card>
+          <Card title="Tags">
+            <NamesInput id="post-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" />
+          </Card>
+          <Card title="Written by">
+            <label className="wpp-sr" htmlFor="post-author">Written by</label>
+            <input id="post-author" style={field} value={f.authorName ?? ''} onChange={(e) => set('authorName', e.target.value)} />
+          </Card>
+        </div>
+      </div>
+      {picking && (
+        <DesignMediaPicker current={f.image ? { src: f.image.src, alt: f.image.alt } : null} logoUrl={null} onDesign={[]} site={null}
+          onClose={() => setPicking(false)}
+          onPick={(img) => { set('image', { src: img.src, alt: img.alt || '', ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}), ...(img.assetId ? { assetId: img.assetId } : {}) }); setPicking(false); }} />
+      )}
+    </div>
+  );
+}
