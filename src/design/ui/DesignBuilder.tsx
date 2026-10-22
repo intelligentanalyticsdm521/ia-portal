@@ -13,7 +13,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BrandKit } from "../../lib/brandKit";
-import { MediaPicker, type PickedImage } from "../../arion/components/MediaPicker";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
 import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
@@ -21,7 +20,9 @@ import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
+  refreshAssetUrls, assetIdsOf,
 } from "../editOps";
+import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode, plannedForMode } from "../modes";
 import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type SlotValue, type StyleProps } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
@@ -30,6 +31,7 @@ import { WIDGETS } from "../widgets";
 import { openBuilder } from "../../builder/builderOpen";
 import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditors";
 import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
+import { DesignMediaPicker } from "./DesignMediaPicker";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
 
 export interface DesignMediaApi {
@@ -144,6 +146,25 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const undo = () => { if (!past.length || !site) return; setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length || !site) return; setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
+  // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
+  const lumen = useLumenApi();
+  const refreshed = useRef(false);
+  useEffect(() => {
+    if (!site || refreshed.current || !lumen.ready) return;
+    const ids = assetIdsOf(site);
+    refreshed.current = true;
+    if (!ids.length) return;
+    void (async () => {
+      try {
+        const r = await lumen.get<{ rows?: Array<{ asset_id: string; url: string }>; data?: { rows?: Array<{ asset_id: string; url: string }> } }>("/api/v1/my-brand/assets?limit=200&offset=0");
+        const rows = r?.rows ?? r?.data?.rows ?? [];
+        const map: Record<string, string> = {};
+        for (const a of rows) if (a.url) map[String(a.asset_id).toLowerCase()] = a.url;
+        setSiteRaw((cur) => (cur ? refreshAssetUrls(cur, map) : cur));
+      } catch { /* the stored addresses stay; a picture may show broken until the next open */ }
+    })();
+  }, [site, lumen]);
+
   // Work is kept as it is made: a reload (or a dev server restart) never loses it.
   useEffect(() => {
     if (!site) return;
@@ -204,15 +225,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
   }, [paintSelection]);
   useEffect(() => { paintSelection(); }, [paintSelection]);
 
-  const pickImage: PickImage | undefined = props.media
-    ? (current) => new Promise((resolve) => setPicking({ current, resolve }))
-    : undefined;
-
-  const onPicked = async (p: PickedImage) => {
-    const size = await naturalSize(p.url);
-    picking?.resolve({ src: p.url, alt: p.alt, ...size, origin: "library" });
-    setPicking(null);
-  };
+  // THE one media picker, in every mode: choose existing (from anywhere the
+  // business has pictures), upload, or generate with AI.
+  const pickImage: PickImage = (current) => new Promise((resolve) => setPicking({ current, resolve }));
 
   if (!site) {
     return (
@@ -554,9 +569,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
-      {picking && props.media && (
-        <MediaPicker title="Choose a picture" currentUrl={picking.current?.src ?? ""} currentAlt={picking.current?.alt ?? ""} needsAlt altLabel="Describe the picture"
-          api={props.media} onChoose={onPicked} onClose={() => { picking.resolve(null); setPicking(null); }} />
+      {picking && (
+        <DesignMediaPicker current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
+          onDesign={doc ? imagesOf(doc) : []}
+          onPick={(img) => { picking.resolve(img); setPicking(null); }}
+          onClose={() => { picking.resolve(null); setPicking(null); }} />
       )}
     </Shell>
   );
@@ -673,4 +690,18 @@ function moveIntoCanvas(site: DesignSite, page: number, id: string): DesignSite 
   if (!strays.some((w) => w.id === id)) return site;
   const merged = { ...first, columns: [{ ...first.columns[0], widgets: [...first.columns[0].widgets, ...strays] }, ...first.columns.slice(1)] };
   return { ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, sections: [merged] } : p)) };
+}
+
+/** Every picture already on a design, for "Choose existing". */
+function imagesOf(doc: DesignDoc): string[] {
+  const out: string[] = [];
+  const visit = (v: unknown) => {
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) { v.forEach(visit); return; }
+    const o = v as Record<string, unknown>;
+    if (typeof o.src === "string" && o.src) out.push(o.src);
+    Object.values(o).forEach(visit);
+  };
+  for (const s of doc.sections) for (const c of s.columns) visit(c.widgets.map((w) => [w.content, w.children]));
+  return [...new Set(out)];
 }

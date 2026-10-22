@@ -52,6 +52,12 @@ export interface ImageValue {
   variants?: ImageVariant[];
   /** Where the picture came from: "upload" | "ai" | "library" | "url". */
   origin?: string;
+  /**
+   * The Creative Studio asset it is. Library addresses are signed and expire,
+   * so the builder refreshes `src` from this id when a design opens, and the
+   * publish copies the file into the site.
+   */
+  assetId?: string;
 }
 
 export interface LinkValue {

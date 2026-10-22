@@ -353,4 +353,16 @@ describe("edit operations", () => {
     assert.equal(ops.findInSite(site, 0, a.id), null);
     assert.deepEqual(validateDoc(JSON.parse(JSON.stringify(site.pages[0])), knownTypes()), []);
   });
+
+  test("library pictures: expired signed addresses are refreshed by asset id, nothing else moves", () => {
+    let site = blankSite("Summit Lawn");
+    const r = ops.addWidget(site, 0, "image", "text-1");
+    site = ops.setSlot(r.site, 0, r.id, "image", { src: "https://store/a.png?sig=old", assetId: "ABC-1", alt: "A lawn", width: 10, height: 10 });
+    assert.deepEqual(ops.assetIdsOf(site), ["abc-1"]);
+    const next = ops.refreshAssetUrls(site, { "abc-1": "https://store/a.png?sig=new" });
+    assert.equal(ops.findInSite(next, 0, r.id).widget.content.image.src, "https://store/a.png?sig=new");
+    assert.equal(ops.findInSite(next, 0, r.id).widget.content.image.alt, "A lawn");
+    assert.equal(ops.refreshAssetUrls(next, { "abc-1": "https://store/a.png?sig=new" }), next, "no change, same object");
+  });
 });
+

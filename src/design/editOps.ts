@@ -317,3 +317,37 @@ export function contentOf(site: DesignSite): string {
   add(site.header); site.pages.forEach((p) => add(p.sections)); add(site.footer);
   return JSON.stringify(out);
 }
+
+/**
+ * Library pictures carry an asset id; their addresses are signed and expire.
+ * Swap every such picture's `src` for the current address (and nothing else).
+ */
+export function refreshAssetUrls(site: DesignSite, urls: Record<string, string>): DesignSite {
+  let changed = false;
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (!v || typeof v !== "object") return v;
+    const o = v as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(o)) out[k] = walk(x);
+    const id = typeof o.assetId === "string" ? o.assetId.toLowerCase() : "";
+    if (id && typeof o.src === "string" && urls[id] && urls[id] !== o.src) { out.src = urls[id]; changed = true; }
+    return out;
+  };
+  const next = walk(site) as DesignSite;
+  return changed ? next : site;
+}
+
+/** Every asset id a site's pictures refer to. */
+export function assetIdsOf(site: DesignSite): string[] {
+  const out = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (!v || typeof v !== "object") return;
+    const o = v as Record<string, unknown>;
+    if (typeof o.assetId === "string" && o.assetId) out.add(o.assetId.toLowerCase());
+    Object.values(o).forEach(walk);
+  };
+  walk(site);
+  return [...out].sort();
+}
