@@ -213,6 +213,8 @@ describe("spam on the Website inquiries list", () => {
     assert.match(list, /NOT_SPAM_LABEL : MARK_SPAM_LABEL/);
     assert.match(list, /data-spam-reasons/);
     assert.match(list, /getForms\(siteId, 1, PAGE_SIZE, view\)/);
+    // The Forms card counts the inquiries, never the spam (it said "No forms yet" on the Spam tab).
+    assert.match(list, /const formRows = view === 'spam' \? inboxSubs : subs;/);
     const modal = readFileSync(path.join(ROOT, "src/components/spark/SparkLeadModal.tsx"), "utf8");
     assert.match(modal, /websiteSpam\.mark\(spamSubmissionId, true\)[\s\S]{0,120}\/dismiss/);
     assert.equal(MARK_SPAM_LABEL, "Mark as spam");

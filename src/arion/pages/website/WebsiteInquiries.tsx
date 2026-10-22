@@ -54,6 +54,9 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
 
   const [view, setView] = useState<'inbox' | 'spam'>('inbox');
   const [subs, setSubs] = useState<SubmissionRow[]>([]);
+  // The Forms card counts the inquiries, never the spam: on the Spam tab it
+  // keeps the inbox rows it last loaded (it said "No forms yet" there).
+  const [inboxSubs, setInboxSubs] = useState<SubmissionRow[]>([]);
   const [total, setTotal] = useState(0);
   const [spamTotal, setSpamTotal] = useState(0);
   const [marking, setMarking] = useState<string | null>(null);
@@ -84,6 +87,7 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
       if (!alive) return;
       if (s.status === 'fulfilled') {
         setSubs(submissionsOf(s.value));
+        if (view === 'inbox') setInboxSubs(submissionsOf(s.value));
         setTotal(Number(s.value?.meta?.total ?? submissionsOf(s.value).length) || 0);
         setSpamTotal(Number(s.value?.meta?.spam_total) || 0);
       } else {
@@ -116,8 +120,9 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
   }, [arionApi, page, siteId, view]);
 
   const rows = useMemo(() => inquiryRows(subs, configs), [subs, configs]);
-  const forms = useMemo(() => formsSeen(subs, configs), [subs, configs]);
-  const noId = useMemo(() => unidentifiedCount(subs), [subs]);
+  const formRows = view === 'spam' ? inboxSubs : subs;
+  const forms = useMemo(() => formsSeen(formRows, configs), [formRows, configs]);
+  const noId = useMemo(() => unidentifiedCount(formRows), [formRows]);
 
   async function onDelete(id: string) {
     setDeleting(id); setRowError(null);
@@ -139,6 +144,7 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
       const r = await arionApi.markFormSubmissionSpam(siteId, id, spam);
       // It leaves this tab for the other one.
       setSubs((prev) => prev.filter((x) => x.submission_id !== id));
+      if (spam) setInboxSubs((prev) => prev.filter((x) => x.submission_id !== id));
       setTotal((t) => Math.max(0, t - 1));
       setSpamTotal((n) => Math.max(0, n + (spam ? 1 : -1)));
       setMarkNote(markedSentence(r?.data));
