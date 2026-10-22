@@ -4,6 +4,9 @@ import { useArionData } from '../../useArionData';
 import { ReportButton } from '../../../components/insights/ReportButton';
 import { WebsiteInquiries } from './WebsiteInquiries';
 import { SpamStoppedLine } from '../../sites/SpamStoppedLine';
+import { StaticSiteOverview } from '../../sites/StaticSiteOverview';
+import { isWordPressSite } from '../../arionNavMap';
+import { useSiteOps, type HostingHealth } from '../../sites/siteOpsApi';
 import { NoWebsitePanel } from '../../components/AddWebsiteLink';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -22,7 +25,26 @@ import {
  * publishing momentum, plugin inventory, security posture, server/cron
  * environment, integrations, recent activity.
  */
+/**
+ * A static website (published as plain files, no WordPress) gets its own
+ * overview (found clicking ARION sites piece 6: this page showed "IA Plugin
+ * not reachable" and WordPress-only tiles with no data). The inquiries stay.
+ */
 export function WebsiteOverview() {
+  const { selectedSite, activeSiteId, arionApi } = useArionContext();
+  if (activeSiteId && selectedSite && !isWordPressSite(selectedSite as any)) {
+    return (
+      <div>
+        <StaticSiteOverview siteId={activeSiteId} />
+        <SpamStoppedLine siteId={activeSiteId} />
+        <WebsiteInquiries siteId={activeSiteId} arionApi={arionApi} />
+      </div>
+    );
+  }
+  return <WordPressSiteOverview />;
+}
+
+function WordPressSiteOverview() {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
   // With the other hooks, above any early return: a hook placed after one
   // runs on some renders and not others, which is an instant crash.
