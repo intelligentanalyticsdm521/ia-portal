@@ -400,25 +400,43 @@ export async function getArgusPricing(params: { baseUrl: string; bearerToken: st
 export async function patchArgusPricing(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
   actionType: string;
-  body: { credits_per_call?: number; outlier_cap_usd?: number; description?: string; is_active?: boolean };
+  // credits_per_call is retired (22 Oct 2026): credits follow real cost; arion-api refuses it.
+  body: { outlier_cap_usd?: number; description?: string; is_active?: boolean };
 }) {
   return requestJson<{ data: { action_type: string; updated: boolean } }>({
     ...params, path: `/argus/pricing/${encodeURIComponent(params.actionType)}`, method: 'PATCH', body: params.body,
   });
 }
 
+/** GET /argus/margin (arion-api lib/argus/marginModel.js): real cost per call type and margin by plan under the peg (22 Oct 2026). */
 export interface ArgusMargin {
   data: {
     days: number;
+    peg_usd_per_credit: number;
+    margin_floor: number;
+    margin_aim: number;
+    real_cost_per_credit: number | null;
+    totals: { call_count: number; credits_charged: number; cost_basis_total: number | null; unbilled_cost: number | null };
     by_action: Array<{
       action_type: string;
       call_count: number;
-      credits_sold: number;
-      cost_basis_total: number;
-      avg_cost_basis: number;
-      cost_ratio: number;
-      margin_ratio: number;
+      credits_charged: number;
+      cost_basis_total: number | null;
+      avg_cost_per_call: number | null;
+      cost_per_credit: number | null;
+      unbilled_cost: number | null;
       outlier_count: number;
+    }>;
+    by_plan: Array<{
+      plan: string;
+      name: string;
+      credits_month: number;
+      price_usd: number | null;
+      revenue_per_credit: number | null;
+      cost_if_fully_used: number | null;
+      cost_if_fully_used_at_peg: number | null;
+      margin_at_real_cost: number | null;
+      margin_at_peg: number | null;
     }>;
   };
 }
