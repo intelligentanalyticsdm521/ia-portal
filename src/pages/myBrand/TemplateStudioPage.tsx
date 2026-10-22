@@ -33,6 +33,7 @@ import { useLumenApi } from "../../hooks/useLumenApi";
 import { StudioBuilder } from "../../builder/adapters/mybrand/StudioBuilder";
 import type { DesignDto, TemplateDto } from "../../builder/adapters/mybrand/scene";
 import { designKindLabel } from "../../builder/adapters/mybrand/templates";
+import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
 
 type GalleryFilter = "all" | "system" | "brand" | "mine";
 
@@ -218,6 +219,7 @@ export function TemplateStudioPage() {
       loading={galleryLoading}
       error={galleryError}
     >
+      <DesignHubDoor />
       {cards.length === 0 && !galleryLoading ? (
         <EmptyState onNew={() => setStudio({ designId: null, templateId: null, startOnGallery: true })} />
       ) : (

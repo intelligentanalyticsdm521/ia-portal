@@ -9,7 +9,7 @@
  * operation finds a node by id at any depth. The list a widget sits in is
  * its OWNER's list: the column's `widgets` or the Box's `children`.
  */
-import type { Column, DesignDoc, DesignSite, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import type { Column, DesignDoc, DesignSite, Frame, PageSize, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
 import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
@@ -124,6 +124,20 @@ export function setOption(site: DesignSite, page: number, widgetId: string, key:
   return mapWidget(site, page, widgetId, (w) => ({ ...w, options: { ...(w.options ?? {}), [key]: value } }));
 }
 
+/** Canvas modes: move, resize or turn a widget. */
+export function setFrame(site: DesignSite, page: number, widgetId: string, patch: Partial<Frame>): DesignSite {
+  return mapWidget(site, page, widgetId, (w) => {
+    const f = { ...(w.frame ?? { x: 0, y: 0, w: 200, h: 100 }), ...patch };
+    f.w = Math.max(4, Math.round(f.w)); f.h = Math.max(4, Math.round(f.h)); f.x = Math.round(f.x); f.y = Math.round(f.y);
+    return { ...w, frame: f };
+  });
+}
+
+/** Canvas and document modes: the page size. */
+export function setSize(site: DesignSite, page: number, size: PageSize): DesignSite {
+  return { ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, size } : p)) };
+}
+
 /* ── Look ────────────────────────────────────────────────────────────────── */
 
 function patchStyle(style: StyleSet | undefined, device: "base" | "tablet" | "phone", patch: Partial<StyleProps>): StyleSet | undefined {
@@ -182,12 +196,13 @@ export function patchSection(site: DesignSite, page: number, id: string, patch: 
  * Add a widget of `type`: into a selected Box, after a selected widget, at the
  * end of a selected column/section, or in a new section at the end.
  */
-export function addWidget(site: DesignSite, page: number, type: string, at: string | null): { site: DesignSite; id: string } {
+export function addWidget(site: DesignSite, page: number, type: string, at: string | null, frame?: Frame): { site: DesignSite; id: string } {
   const def = WIDGETS[type];
   if (!def) return { site, id: "" };
   const id = freshId(site, type);
   const w = blankWidget(def, id);
   if (type === "group") w.children = [];
+  if (frame) w.frame = frame;
   const hit = at ? findInSite(site, page, at) : null;
   if (!hit) {
     const sid = freshId(site, "section", new Set([id]));

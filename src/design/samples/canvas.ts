@@ -1,0 +1,55 @@
+/**
+ * design/samples/canvas.ts — starting points for the canvas modes: a flyer
+ * (print, with bleed), a social post, and a logo built from the business name.
+ * Words are placeholders the author replaces; colors are brand/theme tokens.
+ */
+import type { DesignDoc, DesignSite, ModeId, PageSize, WidgetNode } from "../schema";
+import { DEFAULT_THEME } from "../schema";
+
+function site(id: string, name: string, doc: DesignDoc): DesignSite {
+  return { schema: "ia-design-site", version: 1, id, name, theme: doc.theme, header: [], footer: [], pages: [doc] };
+}
+
+function canvasDoc(mode: ModeId, id: string, title: string, size: PageSize, widgets: WidgetNode[], background = "@bg"): DesignDoc {
+  return {
+    schema: "ia-design", version: 1, mode, id, title, size,
+    theme: { ...DEFAULT_THEME, preset: "classic" },
+    sections: [{ id: "canvas", style: { base: { background } }, columns: [{ id: "canvas-c1", widgets }] }],
+  };
+}
+
+/** A US-letter flyer at 96 px per inch, 1/8" bleed. */
+export function flyerSample(business: string): DesignSite {
+  const W = 816, H = 1056;
+  return site("design-flyer", business, canvasDoc("designhub", "flyer", "Flyer", { name: "flyer-letter", width: 8.5, height: 11, unit: "in", bleed: 0.125 }, [
+    { id: "band", type: "shape", content: {}, options: { kind: "rect", fill: "@action" }, frame: { x: -12, y: -12, w: W + 24, h: 420 } },
+    { id: "logo", type: "site-logo", content: {}, frame: { x: 56, y: 48, w: 180, h: 72 } },
+    { id: "title", type: "heading", content: { text: "Spring clean-up, booked in one call" }, options: { level: "h1" }, style: { base: { color: "@on-action", fontSize: 60 } }, frame: { x: 56, y: 150, w: W - 112, h: 200 } },
+    { id: "body", type: "text", content: { body: "<p>Beds edged, leaves gone, lawn ready for the season. Tell us when, we do the rest.</p>" }, style: { base: { fontSize: 24 } }, frame: { x: 56, y: 470, w: W - 112, h: 140 } },
+    { id: "list", type: "icon-list", content: { items: [{ text: "Free quote in 24 hours" }, { text: "Insured crews" }, { text: "Pay online after the job" }] }, frame: { x: 56, y: 630, w: 420, h: 140 } },
+    { id: "cta", type: "button", content: { label: "Scan to book" }, frame: { x: 56, y: 860, w: 300, h: 72 } },
+    { id: "qr", type: "qr-code", content: { url: "https://example.com/book" }, frame: { x: W - 56 - 200, y: 790, w: 200, h: 200 } },
+  ], "@bg"));
+}
+
+/** A square social post. */
+export function socialSample(business: string, mode: ModeId = "designhub"): DesignSite {
+  const S = 1080;
+  return site("design-post", business, canvasDoc(mode, "post", "Social post", { name: "instagram-square", width: S, height: S, unit: "px" }, [
+    { id: "bg", type: "shape", content: {}, options: { kind: "rect", fill: "@surface" }, frame: { x: 0, y: 0, w: S, h: S } },
+    { id: "dot", type: "shape", content: {}, options: { kind: "ellipse", fill: "@action" }, frame: { x: 700, y: -160, w: 560, h: 560 } },
+    { id: "title", type: "heading", content: { text: "This week only: free first visit" }, options: { level: "h1" }, style: { base: { fontSize: 88 } }, frame: { x: 80, y: 360, w: 900, h: 330 } },
+    { id: "body", type: "text", content: { body: "<p>Book by Friday and the first visit is on us.</p>" }, style: { base: { fontSize: 38, color: "@muted" } }, frame: { x: 80, y: 720, w: 900, h: 120 } },
+    { id: "logo", type: "site-logo", content: {}, frame: { x: 80, y: 900, w: 260, h: 100 } },
+  ]));
+}
+
+/** A logo from the business name: a mark and a text mark. */
+export function logoSample(business: string): DesignSite {
+  const name = business || "Your Business";
+  return site("design-logo", name, canvasDoc("logo", "logo", `${name} logo`, { name: "primary", width: 800, height: 800, unit: "px" }, [
+    { id: "mark-bg", type: "shape", content: {}, options: { kind: "rect", fill: "@action", radius: 64 }, frame: { x: 250, y: 120, w: 300, h: 300 } },
+    { id: "mark-icon", type: "icon", content: { icon: "leaf" }, style: { base: { color: "@on-action" } }, frame: { x: 300, y: 170, w: 200, h: 200 } },
+    { id: "name", type: "text-mark", content: { text: name, tagline: "" }, options: { weight: "800", spacing: 2, case: "none" }, style: { base: { align: "center" } }, frame: { x: 40, y: 470, w: 720, h: 140 } },
+  ], "@bg"));
+}

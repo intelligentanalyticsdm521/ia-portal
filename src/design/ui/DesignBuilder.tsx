@@ -18,15 +18,17 @@ import { brandChecks } from "../brandChecks";
 import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme,
+  removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
 } from "../editOps";
 import { MODES, widgetsForMode, plannedForMode } from "../modes";
-import { normalizeSite, type DesignSite, type ImageValue, type ModeId, type SlotValue, type StyleProps } from "../schema";
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type SlotValue, type StyleProps } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
 import { openBuilder } from "../../builder/builderOpen";
 import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditors";
+import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
+import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -50,6 +52,10 @@ export interface DesignBuilderProps {
   initial?: DesignSite | null;
   /** Documents: hand the work back to the screen that opened it ("Use in the proposal"). */
   onApply?: (site: DesignSite) => void;
+  /** Logo mode: upload the SVG and make it the Brand kit's logo. */
+  onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
+  /** Logo/icon mode: keep the icon in the business's library. */
+  onSaveIcon?: (svg: string) => Promise<void>;
   applyLabel?: string;
   /** Merge values for documents ({{customer.name}}). */
   data?: Record<string, string>;
@@ -100,6 +106,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
   const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? readSaved(props.storageKey));
   const isPage = MODES[mode].page === "print";
+  const isCanvas = MODES[mode].page === "canvas";
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
   const [page, setPage] = useState(0);
@@ -143,7 +150,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
-  const compiled = useMemo(() => (doc && site ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, props.data, props.extras]);
+  const compiled = useMemo(() => (doc && site && !isCanvas ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, props.data, props.extras]);
+  const exportsFor = useCanvasExports(isCanvas && doc && site ? { ...doc, theme: site.theme } : null, props.kit, setMessage);
   const costs = useMemo(() => (compiled && doc ? effectCosts(doc, compiled, site ?? undefined) : []), [compiled, doc, site]);
   const weight = useMemo(() => (compiled ? weightReadout(compiled, costs) : null), [compiled, costs]);
   const findings = useMemo(() => (doc && site ? brandChecks(doc, props.kit, site) : []), [doc, site, props.kit]);
@@ -196,10 +204,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
     return (
       <Shell onClose={props.onClose} title={`Design Builder · ${MODES[mode].label}`}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }}>{isPage ? "Start a document" : "Start a website"}</h2>
-          <p>{isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
+          <h2 style={{ marginTop: 0 }}>{isPage ? "Start a document" : isCanvas ? "Start a design" : "Start a website"}</h2>
+          <p>{isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isPage ? "Start from a sample quote" : "Start from the sample home page"}</button>
+            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isPage ? "Start from a sample quote" : isCanvas ? "Start from a sample" : "Start from the sample home page"}</button>
             <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
           </div>
         </div>
@@ -208,7 +216,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   }
 
   const hit = selected ? findInSite(site, page, selected) : null;
-  const panel = widgetsForMode(mode);
+  const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
   const groups = [...new Set(panel.map((d) => d.group))];
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
@@ -261,7 +269,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>
-        {!isPage && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
+        {(isPage || isCanvas) && MODES[mode].sizes && doc && (
+          <select aria-label="Size" style={{ ...field, width: 190, padding: "5px 8px" }} value={doc.size?.name ?? ""} onChange={(e) => { const sz = MODES[mode].sizes!.find((x) => x.name === e.target.value); if (sz) commit(setSize(site, page, sz)); }}>
+            {!MODES[mode].sizes!.some((x) => x.name === doc.size?.name) && <option value="">Custom size</option>}
+            {MODES[mode].sizes!.map((sz) => <option key={sz.name} value={sz.name}>{sz.name!.replace(/-/g, " ")} · {sz.width}×{sz.height}{sz.unit === "px" ? "" : sz.unit}{sz.bleed ? " + bleed" : ""}</option>)}
+          </select>
+        )}
+        {!isPage && !isCanvas && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
@@ -279,7 +293,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <button type="button" style={ghost} onClick={save}>Save</button>
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {props.onApply && <button type="button" style={gold} onClick={() => props.onApply!(site)}>{props.applyLabel ?? "Use these changes"}</button>}
-        {props.publishUrl && !isPage && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
+        {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
+        {isCanvas && exportsFor && (
+          <>
+            <button type="button" style={ghost} onClick={exportsFor.png}>PNG</button>
+            <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
+            <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
+            <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+          </>
+        )}
       </>
     }>
       {themeOpen && (
@@ -310,12 +332,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets">
-          <h4 style={h4}>Add a section</h4>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {!isCanvas && <h4 style={h4}>Add a section</h4>}
+          {!isCanvas && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]].map(([c, per, l]) => (
               <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? null, Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
             ))}
-          </div>
+          </div>}
           {groups.map((g) => (
             <div key={g}>
               <h4 style={h4}>{g}</h4>
@@ -323,7 +345,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 {panel.filter((d) => d.group === g).map((d) => (
                   <button key={d.type} type="button" title={d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
                     style={{ ...smallBtn, padding: "9px 6px", textAlign: "left" }}
-                    onClick={() => { const r = addWidget(site, page, d.type, selected); commit(r.site); if (r.id) setSelected(r.id); }}>
+                    onClick={() => {
+                      const f = isCanvas ? newFrame(doc, d.type) : undefined;
+                      const r = addWidget(site, page, d.type, isCanvas ? null : selected, f);
+                      const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
+                      commit(placed); if (r.id) setSelected(r.id);
+                    }}>
                     {d.label}
                   </button>
                 ))}
@@ -335,7 +362,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
         {/* ── Canvas ── */}
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
-          {(() => {
+          {isCanvas && doc && (
+            <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+              onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
+          )}
+          {!isCanvas && (() => {
             // The page is drawn at the device's real width and scaled to fit,
             // so the desktop layout is the desktop layout even on a small screen.
             const dw = deviceWidth ?? 1280;
@@ -359,7 +390,25 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
         {/* ── Inspector ── */}
         <aside style={{ ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }} aria-label="Settings">
-          {!hit && (
+          {!hit && isCanvas && (
+            <>
+              <h4 style={h4}>This design</h4>
+              <label style={label}>Name
+                <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+              </label>
+              <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {mode === "logo" && (
+                <>
+                  <h4 style={h4}>Versions</h4>
+                  <LogoVersionsPanel doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
+                </>
+              )}
+              <h4 style={h4}>Brand checks</h4>
+              {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
+              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it.</p>
+            </>
+          )}
+          {!hit && !isCanvas && (
             <>
               <h4 style={h4}>This page</h4>
               <label style={label}>Page title
@@ -379,11 +428,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
               </div>
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
-                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, -1))}>Move up</button>
-                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>Move down</button>
+                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, -1))}>{isCanvas ? "Send back" : "Move up"}</button>
+                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>{isCanvas ? "Bring forward" : "Move down"}</button>
                 {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
                 {hit.kind !== "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Section</button>}
-                {hit.kind === "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its box" : "Its column"}</button>}
+                {hit.kind === "widget" && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its box" : "Its column"}</button>}
                 <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
               </div>
 
@@ -393,6 +442,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 if (!def) return <p>This widget type is not known to the builder.</p>;
                 return (
                   <>
+                    {isCanvas && (
+                      <>
+                        <h4 style={h4}>Position and size</h4>
+                        <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} />
+                      </>
+                    )}
                     <h4 style={h4}>Content</h4>
                     <div style={{ display: "grid", gap: 10 }}>
                       {Object.entries(def.slots).map(([k, spec]) => (
@@ -444,7 +499,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
               {/* ── Look: per device ── */}
               <h4 style={h4}>Look</h4>
-              <div role="group" aria-label="Device for the look" style={{ display: "flex", gap: 4, marginBottom: 8 }}>
+              <div role="group" aria-label="Device for the look" style={{ display: isCanvas ? "none" : "flex", gap: 4, marginBottom: 8 }}>
                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
               </div>
               <div style={{ display: "grid", gap: 10 }}>
@@ -571,11 +626,31 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={bar}>
-        <button type="button" style={ghost} onClick={onClose} aria-label="Back to Pages">← Back</button>
+        <button type="button" style={ghost} onClick={onClose} aria-label="Back">← Back</button>
         <strong style={{ fontSize: 14, marginRight: 8 }}>{title}</strong>
         {toolbar}
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>{children}</div>
     </div>
   );
+}
+
+/** A new widget's place on a canvas: centered, sized for its kind. */
+function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; w: number; h: number } {
+  const box = doc ? canvasBoxOf(doc) : { width: 1080, height: 1080 };
+  const square = type === "qr-code" || type === "icon";
+  const w = Math.round(box.width * (square ? 0.25 : 0.6));
+  const h = square ? w : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
+  return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
+}
+
+/** Canvas documents keep every widget in their one canvas section. */
+function moveIntoCanvas(site: DesignSite, page: number, id: string): DesignSite {
+  const doc = site.pages[page];
+  if (!doc || doc.sections.length < 2) return site;
+  const [first, ...rest] = doc.sections;
+  const strays = rest.flatMap((s) => s.columns.flatMap((c) => c.widgets));
+  if (!strays.some((w) => w.id === id)) return site;
+  const merged = { ...first, columns: [{ ...first.columns[0], widgets: [...first.columns[0].widgets, ...strays] }, ...first.columns.slice(1)] };
+  return { ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, sections: [merged] } : p)) };
 }

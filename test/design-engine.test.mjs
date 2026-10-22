@@ -63,15 +63,14 @@ describe("the registry and modes", () => {
     assert.throws(() => registerWidgets("dup", [{ ...WIDGETS.heading }]), /Two widget files define "heading"/);
   });
 
-  test("Website is built; Design Hub, Logo and Social are declared with their sets", () => {
+  test("Website is built; every mode declares its widget set", () => {
     assert.equal(MODES.website.status, "built");
-    for (const m of ["designhub", "logo", "social"]) {
-      assert.equal(MODES[m].status, "declared");
+    for (const m of ["document", "designhub", "logo", "social"]) {
       assert.ok(MODES[m].widgets.length > 3);
     }
     assert.equal(plannedForMode("website").length, 0, "every Website widget is built");
     assert.ok(widgetsForMode("website").length >= 30);
-    assert.ok(plannedForMode("designhub").includes("qr-code"));
+    assert.deepEqual(plannedForMode("designhub"), []);
   });
 
   test("covers every Elementor widget the IA home page uses, and the sites' top kinds", () => {

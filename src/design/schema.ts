@@ -156,6 +156,19 @@ export interface WidgetNode {
   ext?: Record<string, unknown>;
   /** A Box (`group`) holds widgets, laid out by its options. Every other type has none. */
   children?: WidgetNode[];
+  /** Canvas modes (Design Hub, Logo, Social): where the widget sits on the canvas, in px. */
+  frame?: Frame;
+}
+
+export interface Frame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Degrees, clockwise. */
+  rotate?: number;
+  /** 0–1. */
+  opacity?: number;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */
@@ -297,6 +310,7 @@ function normalizeWidget(w: unknown, fallbackId: string, seen: Set<string>, dept
   if (isObj(w.options)) out.options = w.options as WidgetNode["options"];
   if (isObj(w.style)) out.style = w.style as StyleSet;
   if (isObj(w.ext)) out.ext = w.ext;
+  if (isObj(w.frame)) out.frame = w.frame as unknown as Frame;
   if (Array.isArray(w.children) && depth < MAX_BOX_DEPTH) {
     out.children = w.children.map((c, i) => normalizeWidget(c, `${id}-${i + 1}`, seen, depth + 1)).filter((c): c is WidgetNode => !!c);
   }
