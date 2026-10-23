@@ -57,7 +57,6 @@ const visible = (g) => g.items.filter((i) => !i.merged);
 const WAITING = new Set([
   "arion:", "oliver:", "spark:", "stella:",
   "settings:ARGUS",
-  "forge:Custom Database",
 ]);
 
 describe("1. nothing on its own", () => {
