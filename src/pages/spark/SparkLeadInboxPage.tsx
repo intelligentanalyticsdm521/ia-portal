@@ -1674,7 +1674,7 @@ function BillingTab() {
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">{new Date(r.completed_at || r.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">{r.target_count}</td>
-                  <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">{settled ? (r.delivered_count ?? 0) : "…"}</td>
+                  <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">{settled ? (r.delivered_count ?? 0) : typeof r.leads_so_far === "number" && r.leads_so_far > 0 ? <span title="Saved so far; the run is still going">{r.leads_so_far} so far</span> : "…"}</td>
                   <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">{settled ? (r.credits_consumed ?? 0) : (r.credits_reserved ?? 0)}</td>
                   <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">
                     {metered ? <>{metered} × {fmtUsd(r.rate_cents)}</> : <span className="text-slate-400">—</span>}

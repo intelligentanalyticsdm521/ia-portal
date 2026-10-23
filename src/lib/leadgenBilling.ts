@@ -93,6 +93,8 @@ export interface LeadGenBillingRow {
   pay_method: string;
   target_count: number;
   delivered_count: number | null;
+  /** Leads saved so far while the run is still going (live; the billed count is delivered_count). */
+  leads_so_far?: number | null;
   credits_reserved: number | null;
   credits_consumed: number | null;
   metered_reserved: number | null;
