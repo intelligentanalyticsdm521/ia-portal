@@ -4,7 +4,7 @@
   "pages": 324,
   "pages_answerable": 227,
   "controls": 39,
-  "features": 127,
+  "features": 136,
   "pages_with_tour": 227
  },
  "excluded": {
@@ -13646,6 +13646,64 @@
    "parent": "spark_deals"
   },
   {
+   "id": "spark_sales_booking_links",
+   "kind": "feature",
+   "name": "Booking links that move a deal",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Booking links that move a deal.",
+   "asks": [
+    "can I use booking links that move a deal",
+    "where is booking links that move a deal",
+    "do I have booking links that move a deal"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_booking_links",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_quiet_alerts",
+   "kind": "feature",
+   "name": "Alerts when a deal goes quiet",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Alerts when a deal goes quiet.",
+   "asks": [
+    "can I use alerts when a deal goes quiet",
+    "where is alerts when a deal goes quiet",
+    "do I have alerts when a deal goes quiet"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_quiet_alerts",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "spark_sales_deal_steps",
    "kind": "feature",
    "name": "Deal steps in workflows",
@@ -13720,6 +13778,64 @@
    "parent": "spark_deals"
   },
   {
+   "id": "spark_sales_sequences",
+   "kind": "feature",
+   "name": "One-to-one sequences",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "One-to-one sequences.",
+   "asks": [
+    "can I use one-to-one sequences",
+    "where is one-to-one sequences",
+    "do I have one-to-one sequences"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_sequences",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_click_to_call",
+   "kind": "feature",
+   "name": "Click-to-call from the deal",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Click-to-call from the deal.",
+   "asks": [
+    "can I use click-to-call from the deal",
+    "where is click-to-call from the deal",
+    "do I have click-to-call from the deal"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_click_to_call",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "spark_sales_forecast_by_rep",
    "kind": "feature",
    "name": "Revenue forecast by rep",
@@ -13756,6 +13872,151 @@
    "tourStep": "spark.spark_deals",
    "inMenu": false,
    "parent": "spark_deals"
+  },
+  {
+   "id": "spark_sales_account_growth",
+   "kind": "feature",
+   "name": "Account growth deals",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Account growth deals.",
+   "asks": [
+    "can I use account growth deals",
+    "where is account growth deals",
+    "do I have account growth deals"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_account_growth",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_forecast_reasons",
+   "kind": "feature",
+   "name": "Win and loss reasons, time in stage",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "A feature.",
+   "asks": [
+    "can I use win and loss reasons, time in stage",
+    "where is win and loss reasons, time in stage",
+    "do I have win and loss reasons, time in stage"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_forecast_reasons",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_proposal_approval",
+   "kind": "feature",
+   "name": "Manager approval before a proposal goes out",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Manager approval before a proposal goes out.",
+   "asks": [
+    "can I use manager approval before a proposal goes out",
+    "where is manager approval before a proposal goes out",
+    "do I have manager approval before a proposal goes out"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_proposal_approval",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_ai_assistant",
+   "kind": "feature",
+   "name": "AI deal assistant",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "AI deal assistant.",
+   "asks": [
+    "can I use ai deal assistant",
+    "where is ai deal assistant",
+    "do I have ai deal assistant"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_ai_assistant",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_round_robin",
+   "kind": "feature",
+   "name": "Auto-assign deals to reps",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Auto-assign deals to reps.",
+   "asks": [
+    "can I use auto-assign deals to reps",
+    "where is auto-assign deals to reps",
+    "do I have auto-assign deals to reps"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_round_robin",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "spark_sales_property_measure",
