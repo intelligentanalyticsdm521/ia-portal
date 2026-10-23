@@ -28,7 +28,12 @@ const CLAIMS = {
     ["deal steps in workflows", "spark_sales_deal_steps"],
     ["revenue forecast total", "spark_sales_forecast"],
   ],
-  growth: [["revenue forecast by rep", "spark_sales_forecast_by_rep"]],
+  growth: [
+    ["revenue forecast by rep", "spark_sales_forecast_by_rep"],
+    ["email sequences", "spark_sales_sequences"],
+    ["click-to-call", "spark_sales_click_to_call"],
+    ["renewal and upsell deals", "spark_sales_account_growth"],
+  ],
   authority: [["Measure the property", "spark_sales_property_measure"], ["Smart pricing", "spark_sales_smart_pricing"]],
 };
 const ORDER = ["essentials", "growth", "authority"];

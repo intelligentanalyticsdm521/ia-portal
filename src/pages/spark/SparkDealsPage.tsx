@@ -16,6 +16,11 @@ import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { RowActions } from "../../components/mobile/Sheet";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
+// SPARK Sales Growth (23 Oct 2026): Call and Sequence on the card, Renewal and Upsell deals from OLIVER.
+import { DealOutreachDrawer, type OutreachTarget } from "../../components/spark/salesGrowth/DealOutreachDrawer";
+import { AccountGrowthPanel } from "../../components/spark/salesGrowth/AccountGrowthPanel";
+import { GROWTH_WORDS, growthBadge } from "../../lib/salesGrowth";
+import { Phone, Mail } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
@@ -80,6 +85,8 @@ export function SparkDealsPage() {
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
   const [formError, setFormError] = useState<string | null>(null);
+  // Growth: the Call / Sequence drawer for one card.
+  const [outreachFor, setOutreachFor] = useState<(OutreachTarget & { tab: "call" | "sequence" }) | null>(null);
 
   // A proposal from a card
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
@@ -287,6 +294,8 @@ export function SparkDealsPage() {
         </div>
       )}
 
+      {pipelines.length > 0 && <AccountGrowthPanel api={{ get, post, put }} onMade={(msg) => { setNotice(msg); void loadBoard(); }} />}
+
       {!pipelines.length && !loading ? (
         <div className="spark-mini-card py-8 text-center">
           <div className="text-sm text-slate-500">You have no pipeline yet.</div>
@@ -345,6 +354,13 @@ export function SparkDealsPage() {
                     <div key={d.id} className={`bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id ? "ring-2 ring-amber-300" : ""}`} data-deal-card={d.id}>
                       <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
                       <div className="text-xs text-slate-600 truncate" data-deal-person>{personWords(d)}</div>
+                      {growthBadge((d as SalesDeal & { growth_kind?: string | null }).growth_kind) && (
+                        <div className="mt-0.5 text-[11px] text-emerald-800" data-deal-growth={(d as SalesDeal & { growth_kind?: string | null }).growth_kind || ""}
+                          title={(d as SalesDeal & { growth_reason?: string | null }).growth_reason || ""}>
+                          <span className="rounded bg-emerald-100 px-1 font-semibold">{growthBadge((d as SalesDeal & { growth_kind?: string | null }).growth_kind)}</span>{" "}
+                          {(d as SalesDeal & { growth_reason?: string | null }).growth_reason}
+                        </div>
+                      )}
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
                         <span className="font-semibold text-emerald-700">{money(d.value)}</span>
                         <span className="text-slate-500">{closeWords(d.expected_close_date)}</span>
@@ -384,6 +400,12 @@ export function SparkDealsPage() {
                         <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
                         <button onClick={() => void makeProposal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-make-proposal>
                           <FileText className="h-2.5 w-2.5" /> {proposalButtonLabel(d)}
+                        </button>
+                        <button onClick={() => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "call" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-deal-call={d.id}>
+                          <Phone className="h-2.5 w-2.5" /> {GROWTH_WORDS.callButton}
+                        </button>
+                        <button onClick={() => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "sequence" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-deal-sequence={d.id}>
+                          <Mail className="h-2.5 w-2.5" /> {GROWTH_WORDS.sequenceButton}
                         </button>
                         <button onClick={() => setMeasureFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
                           title="Measure the property: parking lot, sidewalks, lawn and roof from above">
@@ -486,6 +508,15 @@ export function SparkDealsPage() {
           onClose={() => setMeasureFor(null)}
           deal={{ dealId: measureFor.id, title: measureFor.title }}
           onSaved={(msg) => setNotice(msg)}
+        />
+      )}
+
+      {outreachFor && (
+        <DealOutreachDrawer
+          api={{ get, post }}
+          target={outreachFor}
+          initialTab={outreachFor.tab}
+          onClose={() => { setOutreachFor(null); void loadBoard(); }}
         />
       )}
 
