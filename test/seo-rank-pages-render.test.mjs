@@ -1,5 +1,5 @@
 // SEO rank pages RENDERED and clicked (SEO without SE Ranking, run 2): the
-// Rankings header's "Rank checks: off / on" switch and this month's data bill,
+// Rankings header's SEO checks switch (on with the plan; the agency pauses) and this month's data bill,
 // the Rankings page on our own rank tables, and Competitors on our readings
 // (share of page one, positions on your keywords, link strength a dash).
 //
@@ -149,51 +149,62 @@ const buttons = (el, re) => [...el.querySelectorAll("button")].filter((b) => re.
 // Word-bounded: "These rankings" is not a vendor.
 const VENDORS = /\bSE ?Ranking|seranking|Ahrefs|Semrush|\bMoz\b|DataForSEO/i;
 const NOT_SET_UP = "Rank checks are not switched on yet: the data feed account is not set up.";
-const OFF_SENTENCE = "Rank checks are off for this website. Nothing is checked until they are switched on.";
+// arion-api routes/arion/seoFeed.js SWITCH_WORDS (on with the plan, 23 Oct 2026).
+const ON_LABEL = "Checks are on with your plan";
+const ON_SENTENCE = "Rankings, AI mentions, the map grid, keyword data and backlinks are checked on your plan's schedule, inside its monthly limit.";
+const PAUSED_LABEL = "Checks are paused for this website";
+const PAUSED_SENTENCE = "Your agency paused the checks for this website. Nothing is checked or bought until they are turned back on.";
+const PAUSE = "Pause checks for this website";
+const RESUME = "Turn checks back on";
 
-/** The GET /seo/feed/switch body (arion-api routes/arion/seoFeed.js shapeSwitch). */
+/** The GET /seo/feed/switch body (arion-api routes/arion/seoFeed.js shapeSwitch): on with the plan by default. */
 function switchBody(over = {}) {
   return {
-    siteId: SITE_ID, on: false, label: "Rank checks: off", explained: OFF_SENTENCE, configured: true, notConfiguredMessage: null,
+    siteId: SITE_ID, on: true, paused: false, label: ON_LABEL, explained: ON_SENTENCE, configured: true, notConfiguredMessage: null,
     tier: "growth", cadence: "weekly", everyDays: 7, keywordsCovered: 60, enginesCovered: 3,
-    nextPullDay: null, lastPulledAt: null, switchedAt: null, switchedBy: null, canSwitch: true, history: [],
+    nextPullDay: "2026-10-19", lastPulledAt: null, switchedAt: null, switchedBy: null, canSwitch: true, button: PAUSE, history: [],
     monthCostUsd: 0, monthCostExact: 0, capUsd: 15, capSource: "tier",
     billWords: "What we paid for this website's data this month. It is part of the add-on's price and is never charged to the client.",
     ...over,
   };
 }
+const pausedBody = (over = {}) => switchBody({ on: false, paused: true, label: PAUSED_LABEL, explained: PAUSED_SENTENCE, nextPullDay: null, button: RESUME, switchedBy: "Bright Agency — Pat Person", switchedAt: "2026-10-20T15:00:00.000Z", ...over });
 const clientView = (over = {}) => {
   const b = switchBody(over);
   delete b.monthCostUsd; delete b.monthCostExact; delete b.capUsd; delete b.capSource; delete b.billWords;
-  return { ...b, canSwitch: false };
+  return { ...b, canSwitch: false, button: null };
 };
 
-describe("SW: the rank check switch", () => {
-  test("agency, checks off: the label, the off sentence, the buys-data sentence at the add-on's price, the bill, and a button that switches them on", async () => {
+describe("SW: the SEO checks switch (on with the plan; the agency's switch pauses)", () => {
+  test("agency, on with the plan: the server's label and sentence, the buys-data sentence, the bill, and a button that pauses; then turn back on", async () => {
     world.calls = [];
-    world.answers = {
-      getSeoFeedSwitch: switchBody(),
-      setSeoFeedSwitch: switchBody({ on: true, label: "Rank checks: on", explained: "Rank checks are on. Each check buys data at the add-on's price.", nextPullDay: "2026-10-19", changed: true }),
-    };
+    world.answers = { getSeoFeedSwitch: switchBody(), setSeoFeedSwitch: pausedBody({ changed: true }) };
     const { host, unmount } = await ui.mount(ui.RankChecksSwitch, { siteId: SITE_ID });
     await settle();
     let t = text(host);
-    assert.match(t, /^Rank checks: off/);
-    assert.ok(t.includes(OFF_SENTENCE));
-    assert.match(t, /Switching rank checks on buys ranking data for this website at the price carried in the Growth SEO add-on; it is never charged to the client\. Each check reads up to 60 keywords on 3 search engines, every 7 days\./);
+    assert.ok(t.startsWith(ON_LABEL));
+    assert.ok(t.includes(ON_SENTENCE));
+    assert.match(t, /Next check: Oct 19, 2026\./);
+    assert.match(t, /The checks buy ranking data for this website at the price carried in the Growth SEO add-on; it is never charged to the client\. Each check reads up to 60 keywords on 3 search engines, every 7 days\./);
     assert.match(t, /This month's data bill for this website: \$0\.00 of the \$15\.00 monthly limit\./);
     assert.doesNotMatch(t, /feed spend|credits?\b/i, "the data bill, never feed spend or credits");
-    const [btn] = buttons(host, /^Switch rank checks on$/);
-    assert.ok(btn, "the agency has the switch");
+    const [btn] = buttons(host, new RegExp(`^${PAUSE}$`));
+    assert.ok(btn, "the agency has the pause button");
     await click(btn);
     await settle();
-    const puts = world.calls.filter((c) => c.name === "setSeoFeedSwitch");
-    assert.deepEqual(puts.map((c) => c.args), [[SITE_ID, true]], "one write, switching this site on");
+    assert.deepEqual(world.calls.filter((c) => c.name === "setSeoFeedSwitch").map((c) => c.args), [[SITE_ID, false]], "one write, pausing this site");
     t = text(host);
-    assert.match(t, /^Rank checks: on/);
-    assert.match(t, /Next check: Oct 19, 2026\./);
-    assert.equal(buttons(host, /^Switch rank checks off$/).length, 1, "the button now switches them off");
-    assert.doesNotMatch(t, VENDORS);
+    assert.ok(t.startsWith(PAUSED_LABEL));
+    assert.ok(t.includes(PAUSED_SENTENCE));
+    assert.doesNotMatch(t, /Next check:/);
+    assert.match(t, /This month's data bill for this website/, "the agency still sees the bill line while paused");
+    world.answers.setSeoFeedSwitch = switchBody({ changed: true });
+    await click(buttons(host, new RegExp(`^${RESUME}$`))[0]);
+    await settle();
+    assert.deepEqual(world.calls.filter((c) => c.name === "setSeoFeedSwitch").map((c) => c.args), [[SITE_ID, false], [SITE_ID, true]]);
+    assert.ok(text(host).startsWith(ON_LABEL));
+    assert.equal(buttons(host, new RegExp(`^${PAUSE}$`)).length, 1, "the button pauses again");
+    assert.doesNotMatch(text(host), VENDORS);
     unmount();
   });
 
@@ -208,30 +219,30 @@ describe("SW: the rank check switch", () => {
 
   test("a client's own team sees whether checks are on, with no button and no bill", async () => {
     world.calls = [];
-    world.answers = { getSeoFeedSwitch: clientView({ on: true, label: "Rank checks: on", explained: "Rank checks are on. Each check buys data at the add-on's price.", nextPullDay: "2026-10-19" }) };
+    world.answers = { getSeoFeedSwitch: clientView() };
     const { host, unmount } = await ui.mount(ui.RankChecksSwitch, { siteId: SITE_ID });
     await settle();
     const t = text(host);
-    assert.match(t, /^Rank checks: on/);
-    assert.equal(buttons(host, /Switch rank checks/).length, 0);
+    assert.ok(t.startsWith(ON_LABEL));
+    assert.equal(buttons(host, /Pause checks|Turn checks back on/).length, 0);
     assert.doesNotMatch(t, /data bill|\$/);
-    assert.doesNotMatch(t, /Switching rank checks on buys/);
+    assert.doesNotMatch(t, /The checks buy/);
     unmount();
   });
 
-  test("a refused switch is said in the server's words and the state stays as it was", async () => {
+  test("a refused pause is said in the server's words and the state stays as it was", async () => {
     world.calls = [];
     world.answers = {
       getSeoFeedSwitch: switchBody(),
-      setSeoFeedSwitch: () => { throw Object.assign(new Error("Only your agency can switch rank checks on or off for this website."), { status: 403 }); },
+      setSeoFeedSwitch: () => { throw Object.assign(new Error("Only your agency can pause or turn back on the checks for this website."), { status: 403 }); },
     };
     const { host, unmount } = await ui.mount(ui.RankChecksSwitch, { siteId: SITE_ID });
     await settle();
-    await click(buttons(host, /^Switch rank checks on$/)[0]);
+    await click(buttons(host, new RegExp(`^${PAUSE}$`))[0]);
     await settle();
     const t = text(host);
-    assert.match(t, /Only your agency can switch rank checks on or off for this website\./);
-    assert.match(t, /^Rank checks: off/);
+    assert.match(t, /Only your agency can pause or turn back on the checks for this website\./);
+    assert.ok(t.startsWith(ON_LABEL));
     unmount();
   });
 
@@ -258,9 +269,9 @@ function rankings(over = {}) {
 }
 
 describe("RK: Rankings on our tables", () => {
-  test("the switch is at the top; a site with checks off says so; our readings are labelled ours; no vendor name", async () => {
+  test("the switch is at the top; a site paused by hand says so; our readings are labelled ours; no vendor name", async () => {
     world.calls = [];
-    world.answers = { getSeoRankings: rankings(), getSeoFeedSwitch: switchBody() };
+    world.answers = { getSeoRankings: rankings(), getSeoFeedSwitch: pausedBody() };
     const { host, unmount } = await ui.mount(ui.SeoRankings);
     await settle();
     const t = text(host);
@@ -268,7 +279,7 @@ describe("RK: Rankings on our tables", () => {
     assert.ok(sw, "the switch is drawn on Rankings");
     const filterBar = buttons(host, /^See Full Details/)[0];
     assert.ok(sw.compareDocumentPosition(filterBar) & 4, "the switch sits above the filter bar");
-    assert.ok(t.includes(OFF_SENTENCE), "a site with the switch off says so on Rankings");
+    assert.ok(t.includes(PAUSED_SENTENCE), "a site paused by hand says so on Rankings");
     assert.match(t, /Rank tracking — our checks and the history moved in/);
     const reads = world.calls.filter((c) => c.name === "getSeoFeedSwitch");
     assert.ok(reads.length >= 1 && reads.every((c) => c.args.length === 1 && c.args[0] === SITE_ID), "the switch is read for this site");

@@ -1,17 +1,18 @@
 /**
- * The "Rank checks: off / on" switch on SEO > Rankings (scope
+ * The SEO checks switch on SEO > Rankings (scope
  * SCOPE_SEO_TOOLS_WITHOUT_SERANKING_2026-10-09.md sections 3 and 4).
  *
  * Reads GET /arion/seo/feed/switch and writes PUT /arion/seo/feed/switch
- * (arion-api routes/arion/seoFeed.js). Switching rank checks on lets the
- * rank-check timer buy ranking data for this website, at the add-on's price;
- * production sites start off and the agency switches them on one at a time.
- * Only the agency may flip it and see this month's data bill (canSwitch and
- * monthCostUsd come only for the agency); a client's own team sees whether
- * checks are on and when the next one is.
+ * (arion-api routes/arion/seoFeed.js). Our own SEO checks come ON with the
+ * SEO plan (Brandon, 23 Oct 2026; arion-api migration 097): this is a STOP
+ * switch. The agency may pause a website's checks ("Pause checks for this
+ * website") and turn them back on ("Turn checks back on"), and sees this
+ * month's data bill (canSwitch, button and monthCostUsd come only for the
+ * agency); a client's own team sees whether checks are on and when the next
+ * one is.
  *
- * Every sentence about the state is the server's (label, explained), so the
- * "not set up yet" and "off" wording is said in one place.
+ * Every sentence about the state and the button's words are the server's
+ * (label, explained, button), so the wording is said in one place.
  */
 import React from 'react';
 import { useArionContext } from '../useArionContext';
@@ -21,13 +22,13 @@ import { TONE } from '../../config/productTheme';
 const money = (n: number) => `$${n.toFixed(2)}`;
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
-/** The plain sentence that switching on buys data at the add-on's price. Pure; exported for tests. */
+/** The plain sentence that the checks buy data at the add-on's price. Pure; exported for tests. */
 export function buysDataSentence(s: Pick<SeoFeedSwitchResponse, 'tier' | 'everyDays' | 'keywordsCovered' | 'enginesCovered'>): string {
   const plan = s.tier ? `the ${s.tier.charAt(0).toUpperCase()}${s.tier.slice(1)} SEO add-on` : "this website's SEO add-on";
   const what = s.everyDays && s.keywordsCovered && s.enginesCovered
     ? ` Each check reads up to ${s.keywordsCovered} keywords on ${s.enginesCovered} search engine${s.enginesCovered === 1 ? '' : 's'}, every ${s.everyDays} days.`
     : '';
-  return `Switching rank checks on buys ranking data for this website at the price carried in ${plan}; it is never charged to the client.${what}`;
+  return `The checks buy ranking data for this website at the price carried in ${plan}; it is never charged to the client.${what}`;
 }
 
 /** This month's data bill line, or null when the caller may not see it. Pure; exported for tests. */
@@ -92,7 +93,7 @@ export function RankChecksSwitch({ siteId }: { siteId: string | null }) {
         {bill && <div style={{ marginTop: 4, fontWeight: 600 }} title={state.billWords || undefined}>{bill}</div>}
         {error && <div className={TONE.bad.text} style={{ marginTop: 4 }}>{error}</div>}
       </div>
-      {state.canSwitch && (
+      {state.canSwitch && (state.button || state.on || state.paused) && (
         <button
           type="button"
           onClick={flip}
@@ -100,7 +101,7 @@ export function RankChecksSwitch({ siteId }: { siteId: string | null }) {
           className={`rounded-md border font-semibold ${state.on ? `${TONE.bad.border} ${TONE.bad.text}` : `${TONE.ok.pill} ${TONE.ok.border}`}`}
           style={{ padding: '6px 14px', fontSize: 12, cursor: saving ? 'wait' : 'pointer', opacity: saving ? 0.6 : 1 }}
         >
-          {saving ? 'Saving…' : state.on ? 'Switch rank checks off' : 'Switch rank checks on'}
+          {saving ? 'Saving…' : state.button || (state.on ? 'Pause checks for this website' : 'Turn checks back on')}
         </button>
       )}
     </div>

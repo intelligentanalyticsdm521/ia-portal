@@ -1556,6 +1556,10 @@ export interface SeoFeedSwitchResponse {
   switchedAt: string | null;
   switchedBy: string | null;
   canSwitch: boolean;
+  /** Paused by hand by the agency (the checks otherwise come on with the SEO plan). */
+  paused?: boolean;
+  /** The agency's button words: "Pause checks for this website" / "Turn checks back on"; null for a client's own team. */
+  button?: string | null;
   history: Array<{ kind: string; detail: string; checks: number | null; usd?: number | null; by: string | null; at: string | null }>;
   monthCostUsd?: number;
   capUsd?: number | null;
