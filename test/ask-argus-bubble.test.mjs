@@ -237,7 +237,8 @@ describe("5. the names", () => {
   test("the menu page is ARGUS AI everywhere a person reads it; Ask ARGUS is the bubble", () => {
     const entry = INDEX.entries.find((e) => e.id === "argus_chat");
     assert.equal(entry.name, "ARGUS AI");
-    assert.deepEqual(entry.path, ["Agents & Automations", "ARGUS AI", "ARGUS AI"]);
+    // 23 Oct 2026: ARGUS AI is the first row of Agents (it was a section of one row).
+    assert.deepEqual(entry.path, ["Agents & Automations", "Agents", "ARGUS AI"]);
     assert.match(entry.answer, /For quick how-do-I questions, use Ask ARGUS \(the chat bubble\), which is free\./);
     assert.equal(INDEX.entries.some((e) => e.kind === "page" && /^Ask ARGUS$/i.test(e.name)), false, "no page is called Ask ARGUS");
     assert.match(read("src/journeys/content/argusPages.ts"), /title: "ARGUS AI — your AI assistant"/);

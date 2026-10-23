@@ -166,13 +166,10 @@ export const OLIVER_PAGES: PageContentMap = {
       "Per-worker scorecards — jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
   },
 
-  // ── Add-ons & Portals (was Workflow & Automations) ─────────────────────
-  // OLIVER's Workflows is ARGUS > Workflows filtered to OLIVER since 23 Oct
-  // 2026; the Dashboard's "Workflows for your office" opens it (step above).
-  oliver_addons: {
-    body:
-      "Optional extras offered during booking and checkout. The easiest revenue increase available to you: people who've already decided to buy say yes to relevant add-ons surprisingly often.",
-  },
+  // ── Workflow & Automations: dissolved 23 Oct 2026 ──────────────────────
+  // OLIVER's Workflows is ARGUS > Workflows filtered to OLIVER (the Dashboard's
+  // "Workflows for your office", step above); Customer & Crew Portals is under
+  // Customers; Add-ons is a section of Plan & Pricing.
   oliver_portals_hub: {
     body:
       "The customer and crew portals — branding, domains, what each side can see. Customers get their jobs, quotes and invoices; crew get their schedule and paperwork. Fewer \"can you send me that again\" calls.",

@@ -19,6 +19,8 @@
  */
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import { useAppState } from '../../app/AppState';
+import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
 import {
   OrganizationTab,
   SubscriptionBillingTab,
@@ -68,12 +70,19 @@ export function BusinessProfileSettingsPage() {
 }
 
 export function PlanPricingSettingsPage() {
+  // 23 Oct 2026: OLIVER's add-ons are bought here too (they had a menu row of their own).
+  const { ownedProducts } = useAppState();
   return (
     <SettingsLayout
       title="Plan & Pricing"
       description="Manage your subscriptions, see invoice history, and upgrade or downgrade plans."
     >
       <SubscriptionBillingTab />
+      {ownedProducts.has('oliver') && (
+        <div className="mt-6 border-t pt-5">
+          <OliverAddonsPanel />
+        </div>
+      )}
     </SettingsLayout>
   );
 }

@@ -402,6 +402,12 @@ export const OLIVER_QUICK_TOUR: TourDef = {
       targetSelector: "a[href='/app/services/oliver_booking']",
       placement: "right",
     },
+    {
+      title: "Customers — Customer & Crew Portals",
+      body: "Both portals live in one hub: design, signup form, custom domain, and workflow rules — all per-portal.",
+      targetSelector: "a[href='/app/services/oliver_portals_hub']",
+      placement: "right",
+    },
     // ── Jobs ────────────────────────────────────────────────────────────────
     {
       title: "Jobs — Job Board",
@@ -472,25 +478,13 @@ export const OLIVER_QUICK_TOUR: TourDef = {
       targetSelector: "a[href='/app/services/oliver_workers']",
       placement: "right",
     },
-    // ── Add-ons & Portals (was Workflow & Automations) ─────────────────────
-    // 23 Oct 2026: OLIVER's Workflows have no menu row; the OLIVER Dashboard's
-    // "Workflows for your office" opens the one Workflow Builder filtered to OLIVER.
-    {
-      title: "Add-ons & Portals — Customer & Crew Portals",
-      body: "Both portals live in one hub: design, signup form, custom domain, and workflow rules — all per-portal.",
-      targetSelector: "a[href='/app/services/oliver_portals_hub']",
-      placement: "right",
-    },
+    // 23 Oct 2026: the Workflow & Automations group is gone. OLIVER's Workflows
+    // are the OLIVER Dashboard's "Workflows for your office"; Customer & Crew
+    // Portals is under Customers (step above); Add-ons is in Plan & Pricing.
     {
       title: "Workflow — Settings",
       body: "Reschedule policy, post-booking actions, and the customer signup form builder.",
       targetSelector: "a[href='/app/services/oliver_workflow_settings']",
-      placement: "right",
-    },
-    {
-      title: "Add-ons & Portals — Add-ons",
-      body: "Stack-on subscriptions — SMS Essentials/Growth/Authority for operational notifications.",
-      targetSelector: "a[href='/app/services/oliver_addons']",
       placement: "right",
     },
     // ── IA Insights ─────────────────────────────────────────────────────────

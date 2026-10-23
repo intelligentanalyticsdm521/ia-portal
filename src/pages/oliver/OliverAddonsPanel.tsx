@@ -1,5 +1,5 @@
 /**
- * OliverAddonsPage — manage SMS Add-on subscriptions (and future Apps tier).
+ * OliverAddonsPanel — manage SMS Add-on subscriptions (and future Apps tier).
  *
  * Reads catalog from oliver-api /addons/catalog and tenant's current
  * subscriptions from /addons/subscriptions. Subscribe via Stripe Checkout
@@ -9,11 +9,15 @@
  * If a Stripe Price ID isn't configured for an add-on, the "Subscribe"
  * button is disabled with a tooltip pointing the founder at the env var
  * that needs setting.
+ *
+ * 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): no OLIVER menu row. The
+ * add-ons are a section of Plan & Pricing (hamburger > Plan & Pricing, where
+ * every plan and add-on is bought), as OliverAddonsPanel; the old
+ * /app/services/oliver_addons address opens it there (#oliver-addons).
  */
 import { useCallback, useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
-import { OliverPageWrapper } from "../../components/OliverPageWrapper";
-import { PageHeader, Button } from "../../components/oliver/ui";
+import { Button } from "../../components/oliver/ui";
 import { MessageSquare, Check, ExternalLink } from "lucide-react";
 
 interface AddonCatalogEntry {
@@ -38,7 +42,8 @@ interface AddonSubscription {
   used_units_this_period: number;
 }
 
-export function OliverAddonsPage() {
+/** OLIVER add-ons, as a section of Plan & Pricing. */
+export function OliverAddonsPanel() {
   const { get, post, ready } = useOliverApi();
   const [catalog, setCatalog] = useState<AddonCatalogEntry[]>([]);
   const [subs, setSubs] = useState<AddonSubscription[]>([]);
@@ -60,6 +65,12 @@ export function OliverAddonsPage() {
   }, [get]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
+  // The old Add-ons address lands on Plan & Pricing at #oliver-addons: bring the section into view.
+  useEffect(() => {
+    if (window.location.hash !== "#oliver-addons") return;
+    const t = setTimeout(() => document.getElementById("oliver-addons")?.scrollIntoView({ block: "start" }), 50);
+    return () => clearTimeout(t);
+  }, [catalog.length]);
 
   async function subscribe(addonKey: string) {
     setBusy(addonKey);
@@ -92,11 +103,15 @@ export function OliverAddonsPage() {
   const activeKeys = new Set(subs.filter((s) => s.is_active).map((s) => s.addon_key));
 
   return (
-    <OliverPageWrapper title="Add-ons" subtitle="SMS, Apps, and future extras" error={error} loading={loading && !catalog.length}>
-      <PageHeader
-        title="Add-ons"
-        subtitle="Stack these on top of your OLIVER plan. Each is its own opt-in subscription."
-      />
+    <div className="arion-page" id="oliver-addons" data-oliver-addons>
+      <h2 className="text-base font-semibold text-slate-900">OLIVER add-ons</h2>
+      <p className="mb-3 text-sm text-slate-500">Stack these on top of your OLIVER plan. Each is its own opt-in subscription.</p>
+      {loading && !catalog.length && <div className="card" style={{ padding: 16, color: "#5A7A8A" }}>Loading…</div>}
+      {!!error && (
+        <div className="card" style={{ padding: 16, color: "#991B1B" }}>
+          The add-ons could not be read. {error instanceof Error ? error.message : ""} <button type="button" className="underline" onClick={() => reload()}>Try again</button>
+        </div>
+      )}
 
       <FamilySection
         family="SMS"
@@ -128,7 +143,7 @@ export function OliverAddonsPage() {
           No add-ons available yet.
         </div>
       )}
-    </OliverPageWrapper>
+    </div>
   );
 }
 
@@ -240,4 +255,4 @@ function AddonCard({
   );
 }
 
-export default OliverAddonsPage;
+export default OliverAddonsPanel;

@@ -4,7 +4,7 @@ import {
   Monitor, Server, BarChart2, TrendingUp,
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
-  Wrench, UserCircle, CreditCard, MessageSquare, LineChart, Zap, Palette, Lock,
+  Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
   Wallet, Tag,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
@@ -137,6 +137,11 @@ const OLIVER_NAV: SubNavConfig = {
         { key: "oliver_service_requests", label: "Service Requests", route: "/app/services/oliver_service_requests" },
         // Public booking pages are Standard+ (tierFeatures booking_pages).
         { key: "oliver_booking", label: "Booking", route: "/app/services/oliver_booking" },
+        // F-114 — the Portals hub (customer portal + crew app). In Customers since
+        // 23 Oct 2026 (the Workflow & Automations group it sat in is gone).
+        // Customer + crew portals are Standard+ / Pro+ (customer_portal_access,
+        // crew_portal_access); Invoicing customers get Stripe payment links only.
+        { key: "oliver_portals_hub", label: "Customer & Crew Portals", route: "/app/services/oliver_portals_hub" },
       ],
     },
     {
@@ -208,24 +213,13 @@ const OLIVER_NAV: SubNavConfig = {
         { key: "oliver_crew_performance", label: "Performance", route: "/app/services/oliver_crew_performance" },
       ],
     },
-    {
-      // F-43 (2026-05-26) — Workflow & Automations nav group. 23 Oct 2026
-      // (Brandon: "Nothing is 'on it's own'"): its Workflows row is gone. OLIVER's
-      // workflows are the one Workflow Builder (ARGUS > Workflows) filtered to
-      // OLIVER, linked from the OLIVER Dashboard ("Workflows for your office");
-      // /app/services/oliver_automations redirects there and the key still gates
-      // it (flows/productWorkflowsLinks). The group says what it holds now.
-      label: "Add-ons & Portals", icon: Monitor, collapsible: true, sectionId: "oliver_workflow",
-      items: [
-        { key: "oliver_addons", label: "Add-ons", route: "/app/services/oliver_addons" },
-        // F-114 — Portals hub replaces the standalone Portals & Domains page;
-        // the old page stays reachable by URL but no longer surfaces in nav.
-        // Customer + crew portals are Standard+ / Pro+ (customer_portal_access,
-        // crew_portal_access); Invoicing customers get Stripe payment links only.
-        { key: "oliver_portals_hub", label: "Customer & Crew Portals", route: "/app/services/oliver_portals_hub" },
-        // F-70 + F-72 + F-63 — reschedule policy, post-booking actions, signup form
-      ],
-    },
+    // F-43 (2026-05-26) Workflow & Automations group, dissolved 23 Oct 2026
+    // (Brandon: "Nothing is 'on it's own'"). Its Workflows row is the one
+    // Workflow Builder filtered to OLIVER, linked from the OLIVER Dashboard
+    // (flows/productWorkflowsLinks); Customer & Crew Portals is in Customers;
+    // Add-ons is a section of Plan & Pricing (hamburger), where every plan and
+    // add-on is bought; /app/services/oliver_addons opens it there. The
+    // oliver_workflow section id is retired.
     // F-116 — Expenses removed from OLIVER nav; rebuilds in STELLA. The
     // routes/page/backend table stay in place (deprecated) so deep links
     // don't 500 if anyone hits them.
@@ -995,12 +989,8 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "stella_settings_sales_tax", label: "Sales tax", route: "/app/services/stella_settings_sales_tax" },
       ],
     },
-    {
-      label: "FORGE", icon: Server, collapsible: true, sectionId: "settings_forge",
-      items: [
-        { key: "forge_coming", label: "Coming Soon", route: "/app/services/forge_coming" },
-      ],
-    },
+    // Settings > FORGE held one "Coming Soon" row; removed 23 Oct 2026 (Brandon:
+    // "Nothing is 'on it's own'") until FORGE has a real setting.
     {
       label: "ARGUS", icon: Sparkles, collapsible: true, sectionId: "settings_argus",
       items: [
@@ -1042,12 +1032,9 @@ const ARGUS_NAV: SubNavConfig = {
     // renamed 21 Oct 2026, catalog key argus_chat unchanged so old links land
     // here): the AI assistant (projects and chats, the agents do the work), metered. "Ask ARGUS" is the chat bubble on
     // every page (components/argus/ArgusChatbot.tsx), not a menu row.
-    {
-      label: "ARGUS AI", icon: MessageSquare, collapsible: false, sectionId: "argus_chat",
-      items: [
-        { key: "argus_chat",         label: "ARGUS AI",       route: "/app/services/argus_chat" },
-      ],
-    },
+    // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): ARGUS AI was a section
+    // of one row; it is the first row of Agents (the agents do its work), and
+    // still what the ARGUS rail icon opens (first item wins).
     // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5, the ARGUS
     // menu Brandon gave on 13 Oct): the Overview, then one page per agent, each
     // always shown — an agent not switched on, or a product not owned, says why
@@ -1057,6 +1044,7 @@ const ARGUS_NAV: SubNavConfig = {
     {
       label: "Agents", icon: Users, collapsible: false, sectionId: "argus_agents",
       items: [
+        { key: "argus_chat",         label: "ARGUS AI",             route: "/app/services/argus_chat" },
         { key: "argus_agents",       label: "Overview",             route: "/app/services/argus_agents" },
         { key: "argus_agent_arion",  label: "ARION",                route: "/app/services/argus_agent_arion" },
         { key: "argus_agent_spark",  label: "SPARK",                route: "/app/services/argus_agent_spark" },
@@ -1246,8 +1234,8 @@ function getDefaultSection(path: string): string | null {
   // it must NOT resolve to the Billing section any more or the wrong nav group
   // opens. oliver_proposals is Billing.
   if (path.includes("/oliver_quotes") || path.includes("/oliver_proposals") || path.includes("/oliver_invoices") || path.includes("/oliver_payments") || path.includes("/oliver_recurring") || path.includes("/oliver_disputes") || path.includes("/oliver_reminders")) return "oliver_billing";
-  // F-114 — Portals hub + legacy Portals & Domains live in the Add-ons & Portals group (was Workflow & Automations). (The Portal Designer page was deleted 2026-09-25; its job is the hub's Look tab.)
-  if (path.includes("/oliver_portals_hub") || path.includes("/oliver_portal_domains") || path.includes("/oliver_addons") || path.includes("/oliver_workflow_settings")) return "oliver_workflow";
+  // F-114 — Portals hub + legacy Portals & Domains live in Customers since 23 Oct 2026. (The Portal Designer page was deleted 2026-09-25; its job is the hub's Look tab.)
+  if (path.includes("/oliver_portals_hub") || path.includes("/oliver_portal_domains")) return "oliver_customers";
   if (path.includes("/oliver_ia_insights")) return "oliver_ia_insights";
   // ARGUS — single IA Insights group; expand it on any ARGUS Insights route.
   if (path.includes("/argus_health") || path.includes("/argus_trends") || path.includes("/argus_cross_platform") || path.includes("/argus_cross_channel") || path.includes("/argus_intelligence") || path.includes("/argus_ia_insights")) return "argus_ia_insights";

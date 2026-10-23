@@ -1726,7 +1726,8 @@
    },
    "related": [
     "oliver_service_requests",
-    "oliver_booking"
+    "oliver_booking",
+    "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_contacts",
    "inMenu": true,
@@ -1767,7 +1768,8 @@
    },
    "related": [
     "oliver_contacts",
-    "oliver_booking"
+    "oliver_booking",
+    "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_service_requests",
    "inMenu": true,
@@ -1810,9 +1812,51 @@
    },
    "related": [
     "oliver_contacts",
-    "oliver_service_requests"
+    "oliver_service_requests",
+    "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_booking",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "oliver_portals_hub",
+   "kind": "page",
+   "name": "Customer & Crew Portals",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Customers",
+   "path": [
+    "Invoicing & Administration",
+    "Customers",
+    "Customer & Crew Portals"
+   ],
+   "route": "/app/services/oliver_portals_hub",
+   "answer": "Your customer portal and crew app: how the customer portal looks, its sign-up form and address.",
+   "asks": [
+    "customer portal",
+    "crew app",
+    "let customers pay online",
+    "portal settings"
+   ],
+   "synonyms": [
+    "customer portal",
+    "crew portal"
+   ],
+   "feature": {
+    "key": "oliver_portals_hub",
+    "product": "oliver",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Standard"
+   },
+   "related": [
+    "oliver_contacts",
+    "oliver_service_requests",
+    "oliver_booking"
+   ],
+   "tourStep": "oliver.oliver_portals_hub",
    "inMenu": true,
    "parent": null
   },
@@ -2386,82 +2430,6 @@
     "oliver_workers"
    ],
    "tourStep": "oliver.oliver_crew_performance",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "oliver_addons",
-   "kind": "page",
-   "name": "Add-ons",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
-   "path": [
-    "Invoicing & Administration",
-    "Add-ons & Portals",
-    "Add-ons"
-   ],
-   "route": "/app/services/oliver_addons",
-   "answer": "Extra services you can add, like more texts for job notifications.",
-   "asks": [
-    "add ons",
-    "buy more texts",
-    "where is add-ons",
-    "how do I use add-ons",
-    "open add-ons"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_addons",
-    "product": "oliver",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "oliver_portals_hub"
-   ],
-   "tourStep": "oliver.oliver_addons",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "oliver_portals_hub",
-   "kind": "page",
-   "name": "Customer & Crew Portals",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
-   "path": [
-    "Invoicing & Administration",
-    "Add-ons & Portals",
-    "Customer & Crew Portals"
-   ],
-   "route": "/app/services/oliver_portals_hub",
-   "answer": "Your customer portal and crew app: how the customer portal looks, its sign-up form and address.",
-   "asks": [
-    "customer portal",
-    "crew app",
-    "let customers pay online",
-    "portal settings"
-   ],
-   "synonyms": [
-    "customer portal",
-    "crew portal"
-   ],
-   "feature": {
-    "key": "oliver_portals_hub",
-    "product": "oliver",
-    "min_tier": "standard",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Standard"
-   },
-   "related": [
-    "oliver_addons"
-   ],
-   "tourStep": "oliver.oliver_portals_hub",
    "inMenu": true,
    "parent": null
   },
@@ -5449,10 +5417,10 @@
    "name": "ARGUS AI",
    "product": "argus",
    "area": "Agents & Automations",
-   "section": "ARGUS AI",
+   "section": "Agents",
    "path": [
     "Agents & Automations",
-    "ARGUS AI",
+    "Agents",
     "ARGUS AI"
    ],
    "route": "/app/services/argus_chat",
@@ -5478,7 +5446,12 @@
     "availability": "live",
     "plan": "Pro"
    },
-   "related": [],
+   "related": [
+    "argus_agents",
+    "argus_agent_arion",
+    "argus_agent_spark",
+    "argus_agent_oliver"
+   ],
    "tourStep": "argus.argus_chat",
    "inMenu": true,
    "parent": null
@@ -5517,10 +5490,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agent_arion",
     "argus_agent_spark",
-    "argus_agent_oliver",
-    "argus_agent_stella"
+    "argus_agent_oliver"
    ],
    "tourStep": "argus.argus_agents",
    "inMenu": true,
@@ -5559,10 +5532,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agents",
     "argus_agent_spark",
-    "argus_agent_oliver",
-    "argus_agent_stella"
+    "argus_agent_oliver"
    ],
    "tourStep": "argus.argus_agent_arion",
    "inMenu": true,
@@ -5600,10 +5573,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agents",
     "argus_agent_arion",
-    "argus_agent_oliver",
-    "argus_agent_stella"
+    "argus_agent_oliver"
    ],
    "tourStep": "argus.argus_agent_spark",
    "inMenu": true,
@@ -5642,10 +5615,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agents",
     "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_stella"
+    "argus_agent_spark"
    ],
    "tourStep": "argus.argus_agent_oliver",
    "inMenu": true,
@@ -5683,10 +5656,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agents",
     "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_oliver"
+    "argus_agent_spark"
    ],
    "tourStep": "argus.argus_agent_stella",
    "inMenu": true,
@@ -5722,10 +5695,10 @@
     "plan": null
    },
    "related": [
+    "argus_chat",
     "argus_agents",
     "argus_agent_arion",
-    "argus_agent_spark",
-    "argus_agent_oliver"
+    "argus_agent_spark"
    ],
    "tourStep": "argus.argus_agent_argus",
    "inMenu": true,
@@ -8850,10 +8823,10 @@
    "name": "Client Experience",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Customer portal look"
    ],
@@ -8875,7 +8848,9 @@
     "plan": null
    },
    "related": [
-    "oliver_addons",
+    "oliver_contacts",
+    "oliver_service_requests",
+    "oliver_booking",
     "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_portals_hub",
@@ -8921,15 +8896,53 @@
    "parent": "oliver_dashboard"
   },
   {
+   "id": "oliver_addons",
+   "kind": "page",
+   "name": "OLIVER add-ons",
+   "product": "oliver",
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Plan & Pricing",
+    "OLIVER add-ons"
+   ],
+   "route": "/app/settings/plan-pricing#oliver-addons",
+   "answer": "Extra services you can add to OLIVER, like more texts for job notifications. They are in Plan & Pricing, under OLIVER add-ons.",
+   "asks": [
+    "add ons",
+    "buy more texts",
+    "where are oliver add-ons",
+    "sms add-on"
+   ],
+   "synonyms": [
+    "add-ons",
+    "sms pack"
+   ],
+   "feature": {
+    "key": "oliver_addons",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.settings_plan_pricing",
+   "inMenu": false,
+   "parent": "settings_plan_pricing"
+  },
+  {
    "id": "oliver_portal_domains",
    "kind": "page",
    "name": "Portals & Domains",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Domain"
    ],
@@ -8955,7 +8968,9 @@
     "plan": "OLIVER Standard"
    },
    "related": [
-    "oliver_addons",
+    "oliver_contacts",
+    "oliver_service_requests",
+    "oliver_booking",
     "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_portals_hub",
@@ -11774,7 +11789,8 @@
    "related": [
     "oliver_contacts",
     "oliver_service_requests",
-    "oliver_booking"
+    "oliver_booking",
+    "oliver_portals_hub"
    ],
    "tourStep": "oliver.oliver_contacts",
    "inMenu": false,
@@ -14677,10 +14693,10 @@
    "name": "Customer portal",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Customer portal"
    ],
@@ -14717,10 +14733,10 @@
    "name": "View jobs and status",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "View jobs and status"
    ],
@@ -14755,10 +14771,10 @@
    "name": "Accept/decline quotes",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Accept/decline quotes"
    ],
@@ -14793,10 +14809,10 @@
    "name": "Pay invoices online",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Pay invoices online"
    ],
@@ -14831,10 +14847,10 @@
    "name": "Request new work",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Request new work"
    ],
@@ -14869,10 +14885,10 @@
    "name": "Self-service reschedule",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Self-service reschedule"
    ],
@@ -14907,10 +14923,10 @@
    "name": "Book a visit from the portal",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Book a visit from the portal"
    ],
@@ -14945,10 +14961,10 @@
    "name": "Your brand colors and fonts on the customer portal",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Your brand colors and fonts on the customer portal"
    ],
@@ -14983,10 +14999,10 @@
    "name": "No \"Powered by OLIVER\" line on the customer portal",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "No \"Powered by OLIVER\" line on the customer portal"
    ],
@@ -15021,10 +15037,10 @@
    "name": "Crew portal",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Crew portal"
    ],
@@ -15061,10 +15077,10 @@
    "name": "View schedule and accept job offers",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "View schedule and accept job offers"
    ],
@@ -15099,10 +15115,10 @@
    "name": "Update job status and proof-of-work",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Update job status and proof-of-work"
    ],
@@ -15137,10 +15153,10 @@
    "name": "Access notes and checklists",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Access notes and checklists"
    ],
@@ -15175,10 +15191,10 @@
    "name": "Time tracking",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "Time tracking"
    ],
@@ -15213,10 +15229,10 @@
    "name": "2-way messaging with dispatcher",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": "Add-ons & Portals",
+   "section": "Customers",
    "path": [
     "Invoicing & Administration",
-    "Add-ons & Portals",
+    "Customers",
     "Customer & Crew Portals",
     "2-way messaging with dispatcher"
    ],

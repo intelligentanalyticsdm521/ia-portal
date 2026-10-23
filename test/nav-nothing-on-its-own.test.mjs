@@ -14,8 +14,9 @@
 //      the one Workflow Builder filtered to the product, the old address
 //      redirects there (keeping its query), and the product's own key still
 //      walls the filtered list (no plan sees more or less than before);
-//   3. OLIVER's group says what it holds; SPARK's AI Tools is gone, its merged
-//      rows sit with IA Insights;
+//   3. OLIVER's Workflow & Automations is gone (Portals in Customers, Add-ons
+//      in Plan & Pricing); ARGUS AI is the first row of Agents; Settings has no
+//      FORGE group; SPARK's AI Tools is gone, its merged rows sit with IA Insights;
 //   4. the AI Writer has no page and no row: Write with AI is in the campaign
 //      composer (subject, body, text message), Email Studio (subject, text
 //      blocks) and the social post composer, through lib/aiWriter (the page's
@@ -49,12 +50,14 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm
 const MENUS = readMenus();
 const visible = (g) => g.items.filter((i) => !i.merged);
 
-// Lone today, each waiting on one question to Brandon (the report names it).
+// Lone on purpose (decided 23 Oct 2026): the product Dashboards stay first and
+// alone (2 Oct 2026); Settings > ARGUS stays (each product has its own
+// settings group). FORGE > Custom Database waits on the FORGE builder, who
+// folds it into "Data & Integrations".
 const WAITING = new Set([
-  "arion:", "oliver:", "spark:", "stella:", // the product Dashboard, first and alone (2 Oct 2026)
-  "argus:ARGUS AI",
+  "arion:", "oliver:", "spark:", "stella:",
+  "settings:ARGUS",
   "forge:Custom Database",
-  "settings:FORGE", "settings:ARGUS",
 ]);
 
 describe("1. nothing on its own", () => {
@@ -114,10 +117,27 @@ describe("2. ARION's and OLIVER's workflows are the one Workflow Builder, filter
 });
 
 describe("3. the groups say what they hold", () => {
-  test("OLIVER: Add-ons & Portals (was Workflow & Automations), same section id", () => {
-    const g = MENUS.oliver.groups.find((x) => x.sectionId === "oliver_workflow");
-    assert.equal(g.label, "Add-ons & Portals");
-    assert.deepEqual(g.items.map((i) => i.key), ["oliver_addons", "oliver_portals_hub"]);
+  test("OLIVER: Workflow & Automations is gone; Portals are in Customers, Add-ons in Plan & Pricing", () => {
+    assert.equal(MENUS.oliver.groups.some((x) => x.sectionId === "oliver_workflow"), false);
+    const customers = MENUS.oliver.groups.find((x) => x.sectionId === "oliver_customers");
+    assert.deepEqual(customers.items.map((i) => i.key), ["oliver_contacts", "oliver_service_requests", "oliver_booking", "oliver_portals_hub"]);
+    assert.equal(MENUS.oliver.groups.some((g) => g.items.some((i) => i.key === "oliver_addons")), false);
+    const router = read("src/pages/ServiceRouter.tsx");
+    assert.match(router, /if \(serviceKey === 'oliver_addons'\) \{\s*return <Navigate to="\/app\/settings\/plan-pricing#oliver-addons" replace \/>;/);
+    assert.doesNotMatch(router, /case 'oliver_addons'/);
+    const plan = strip(read("src/pages/settings/SettingsRoutes.tsx"));
+    assert.match(plan, /\{ownedProducts\.has\('oliver'\) && \(\s*<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/);
+    assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAddonsPage.tsx")), false);
+  });
+  test("ARGUS: ARGUS AI is the first row of Agents, so the ARGUS icon still opens it", () => {
+    const groups = MENUS.argus.groups;
+    assert.equal(groups.some((g) => g.label === "ARGUS AI"), false);
+    assert.equal(groups[0].label, "Agents");
+    assert.equal(groups[0].items[0].key, "argus_chat");
+    assert.equal(groups[0].items[0].route, "/app/services/argus_chat");
+  });
+  test("Settings: no FORGE group (it held one Coming Soon row)", () => {
+    assert.equal(MENUS.settings.groups.some((g) => g.sectionId === "settings_forge"), false);
   });
   test("SPARK: no AI Tools; Contact Scoring and Activity Stream are merged rows of IA Insights", () => {
     assert.equal(MENUS.spark.groups.some((g) => g.label === "AI Tools" || g.sectionId === "spark_intelligence"), false);

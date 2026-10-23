@@ -324,7 +324,6 @@ const OliverProposalsPage = lazyNamed(() => import('./oliver/OliverProposalsPage
 const OliverUsagePage = lazyNamed(() => import('./oliver/OliverUsagePage'), 'OliverUsagePage');
 const OliverFeesPage = lazyNamed(() => import('./oliver/OliverFeesPage'), 'OliverFeesPage');
 const OliverClientExperiencePage = lazyNamed(() => import('./oliver/OliverClientExperiencePage'), 'OliverClientExperiencePage');
-const OliverAddonsPage = lazyNamed(() => import('./oliver/OliverAddonsPage'), 'OliverAddonsPage');
 const OliverPortalDomainsPage = lazyNamed(() => import('./oliver/OliverPortalDomainsPage'), 'OliverPortalDomainsPage');
 // F-114 — unified portals hub
 const OliverPortalsHubPage = lazyNamed(() => import('./oliver/OliverPortalsHubPage'), 'OliverPortalsHubPage');
@@ -514,6 +513,12 @@ function ServiceRouterInner() {
   // is "Write with AI" in the campaign composer, Email Studio and the social post
   // composer (components/spark/AiWriteAssist, gated on spark_ai_writer). Its
   // address opens Campaigns > New campaign, where Email Studio is one choice.
+  // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): OLIVER's Add-ons have no
+  // menu row; they are a section of Plan & Pricing, where plans and add-ons are bought.
+  if (serviceKey === 'oliver_addons') {
+    return <Navigate to="/app/settings/plan-pricing#oliver-addons" replace />;
+  }
+
   if (serviceKey === 'spark_ai_writer') {
     return <Navigate to="/app/services/spark_campaigns?new=1" replace />;
   }
@@ -848,7 +853,6 @@ function ServiceRouterInner() {
       case 'oliver_usage': oliverPage = <OliverUsagePage />; break;
       case 'oliver_fees': oliverPage = <OliverFeesPage />; break;
       case 'oliver_client_experience': oliverPage = <OliverClientExperiencePage />; break;
-      case 'oliver_addons': oliverPage = <OliverAddonsPage />; break;
       case 'oliver_portal_domains': oliverPage = <OliverPortalDomainsPage />; break;
       case 'oliver_portals_hub': oliverPage = <OliverPortalsHubPage />; break;
       // v1.0 additions

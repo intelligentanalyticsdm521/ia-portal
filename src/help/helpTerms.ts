@@ -138,7 +138,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   oliver_crew_performance: T("Jobs finished and assigned per team member.", ["crew performance", "who finishes the most jobs"]),
   // No menu row since 23 Oct 2026: the one Workflow Builder filtered to OLIVER, opened from the OLIVER Dashboard.
   oliver_automations: T("Your office workflows: what happens when a booking is confirmed, a job is finished or an invoice is paid. They are in the one Workflow Builder, filtered to OLIVER; the OLIVER Dashboard's Workflows for your office opens it.", ["office automations", "send a reminder automatically", "booking confirmed workflow", "where did oliver workflows go", "oliver workflows"], { via: "Workflows for your office", synonyms: ["office workflows", "oliver automations"] }),
-  oliver_addons: T("Extra services you can add, like more texts for job notifications.", ["add ons", "buy more texts"]),
+  // A section of Plan & Pricing since 23 Oct 2026 (it had a menu row of its own).
+  oliver_addons: T("Extra services you can add to OLIVER, like more texts for job notifications. They are in Plan & Pricing, under OLIVER add-ons.", ["add ons", "buy more texts", "where are oliver add-ons", "sms add-on"], { via: "OLIVER add-ons", synonyms: ["add-ons", "sms pack"] }),
   oliver_portals_hub: T("Your customer portal and crew app: how the customer portal looks, its sign-up form and address.", ["customer portal", "crew app", "let customers pay online", "portal settings"], { synonyms: ["customer portal", "crew portal"] }),
   oliver_settings: T("Your office setup: business details, payment connection and the defaults for jobs and invoices.", ["business setup", "connect stripe", "get paid online"]),
   oliver_templates: T("How your invoices, quotes and proposals look.", ["change invoice design", "invoice template", "add my logo to invoices"], { synonyms: ["invoice look", "document design"] }),
@@ -252,6 +253,8 @@ export const MERGED_INTO: Record<string, string> = {
   arion_flows: "arion_dashboard",
   // Write with AI (23 Oct 2026): in the campaign composer; Campaigns > New campaign.
   spark_ai_writer: "spark_campaigns",
+  // OLIVER add-ons (23 Oct 2026): a section of Plan & Pricing.
+  oliver_addons: "settings_plan_pricing",
   oliver_automations: "oliver_dashboard",
   stella_ledger_compliance: "stella_ledger_accounting",
   spark_contact_import: "spark_contacts",

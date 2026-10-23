@@ -266,7 +266,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // OLIVER Dashboard. The row names the lock card (ArgusWorkflowsPage PlanWall) and the
   // address opens the filtered list (flows/productWorkflowsLinks).
   { key: 'oliver_automations', displayName: 'Workflows for your office', section: 'OLIVER', route: '/app/services/argus_workflows?tag=oliver', description: 'Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as SPARK Journeys. Start from a template or build one.' },
-  { key: 'oliver_addons', displayName: 'Add-ons', section: 'OLIVER', route: '/app/services/oliver_addons', description: 'Stack-on subscriptions: SMS Essentials/Growth/Authority for operational notifications. Future: native mobile apps for each business.' },
+  // 23 Oct 2026: no menu row; a section of Plan & Pricing (the address redirects there).
+  { key: 'oliver_addons', displayName: 'OLIVER add-ons', section: 'OLIVER', route: '/app/settings/plan-pricing#oliver-addons', description: 'Stack-on subscriptions: SMS Essentials/Growth/Authority for operational notifications. Future: native mobile apps for each business.' },
   { key: 'oliver_portal_domains', displayName: 'Portals & Domains', section: 'OLIVER', route: '/app/services/oliver_portal_domains', description: 'Customer + crew portal URLs. Default subdomains (xxx.customer.ia-dm.com) free; bring your own domain when your plan includes it.' },
   // F-114 — Unified Customer & Crew portals hub (replaces 3 scattered surfaces).
   { key: 'oliver_portals_hub', displayName: 'Customer & Crew Portals', section: 'OLIVER', route: '/app/services/oliver_portals_hub', description: 'Single hub to manage both portals — the customer portal look, signup form, domain binding, and workflow rules.' },
