@@ -38,14 +38,20 @@ export interface EngineRow {
   qualified_new?: number;
   qualified_already_yours?: number;
   qualified_per_record?: number | null;
+  /** tCpL: everything its leads cost, over its warm-or-hot leads. */
   cpl: number | null;
+  /** mCpL (23 Oct 2026): the engine's own search cost, over the same leads. */
+  mcpl?: number | null;
   lps_color?: EngineColor | null;
+  /** The worse of the tCpL and mCpL colors. */
   cpl_color?: EngineColor | null;
+  tcpl_color?: EngineColor | null;
+  mcpl_color?: EngineColor | null;
   state: EngineColor;
   score?: number | null;
-  parts?: { cpl: number | null; quality: number | null; lps: number | null; lpr?: number | null; outcomes: number | null } | null;
+  parts?: { cpl: number | null; mcpl?: number | null; quality: number | null; lps: number | null; lpr?: number | null; outcomes: number | null } | null;
   action?: "full" | "cut_25" | "cut_50" | "floor" | "off" | null;
-  window?: { runs: number; searches: number; leads: number; lps: number | null; cpl: number | null } | null;
+  window?: { runs: number; searches: number; leads: number; lps: number | null; cpl: number | null; mcpl?: number | null } | null;
   query_style?: string;
   notes?: string[];
   review?: boolean;
@@ -66,6 +72,7 @@ export interface EngineAllocation {
   mode: "normal" | "calibration" | "calibration_test";
   settings: {
     cpl: { green: number; yellow: number; orange: number };
+    mcpl?: { green: number; yellow: number; orange: number };
     lps: { green: number; yellow: number; orange: number };
     run_cpl_ceiling: number;
     min_share: number;
@@ -75,7 +82,7 @@ export interface EngineAllocation {
   /** "per_record" in a calibration run (the engines compared per record and per lead), "per_search" in a daily one. */
   compare?: "per_search" | "per_record";
   engines: EngineRow[];
-  run: { searches: number; records?: number; leads: number; cost_usd: number; lps: number | null; lpr?: number | null; cpl: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null;
+  run: { searches: number; records?: number; leads: number; cost_usd: number; lps: number | null; lpr?: number | null; cpl: number | null; mcpl?: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null;
     qualified?: number; qualified_new?: number; qualified_already_yours?: number; qualified_per_record?: number | null };
   guard?: { at_search: number; spent_usd: number; warm_hot: number; engines: string[] } | null;
   switched_off?: string[];
@@ -153,13 +160,24 @@ export function cplLine(cpl: number | null | undefined): string {
   return `$${Number(cpl).toFixed(2)} a lead`;
 }
 
+/**
+ * Both costs per lead (Brandon, 23 Oct 2026): "mCpL $0.03, tCpL $0.08".
+ * mCpL is the engine's own searches; tCpL everything (searches, email lookups,
+ * checks, page reads). The gap is what processing its finds cost.
+ */
+export function cplPairLine(mcpl: number | null | undefined, cpl: number | null | undefined): string {
+  const usd = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? "—" : `$${Number(v).toFixed(2)}`);
+  if (cpl == null && mcpl == null) return "no lead yet";
+  return `mCpL ${usd(mcpl)}, tCpL ${usd(cpl)}`;
+}
+
 /** "Score 79 (cost 90, quality 84, leads per search 39, outcomes not yet)". */
 export function scoreLine(e: Pick<EngineRow, "score" | "parts">): string | null {
   if (e.score == null) return null;
   const p = e.parts || { cpl: null, quality: null, lps: null, outcomes: null };
   const part = (v: number | null | undefined) => (v == null ? "not yet" : String(Math.round(v)));
   const lpr = p.lpr != null ? `, leads per result ${part(p.lpr)}` : "";
-  return `Score ${Math.round(e.score)} (cost ${part(p.cpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}${lpr}, outcomes ${part(p.outcomes)})`;
+  return `Score ${Math.round(e.score)} (tCpL ${part(p.cpl)}, mCpL ${part(p.mcpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}${lpr}, outcomes ${part(p.outcomes)})`;
 }
 
 /** The run's own numbers against the bands, in one line. */
@@ -169,7 +187,7 @@ export function runLine(a: EngineAllocation | null | undefined): string | null {
   const s = a.settings;
   const records = r.records != null ? `, ${r.records} results, ${lprLine(r.lpr)}` : "";
   const qualified = r.qualified != null ? `, ${qualifiedLine(r)}` : "";
-  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}${qualified}, ${cplLine(r.cpl)} (green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)})`;
+  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}${qualified}, ${cplPairLine(r.mcpl, r.cpl)} (tCpL green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)}${s.mcpl ? `; mCpL green under $${s.mcpl.green.toFixed(2)}, red over $${s.mcpl.orange.toFixed(2)}` : ""})`;
 }
 
 /** "Planned 33% · actual 30%". */

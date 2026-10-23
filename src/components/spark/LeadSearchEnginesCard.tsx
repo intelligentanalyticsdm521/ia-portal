@@ -15,7 +15,7 @@ import { Gauge, ChevronDown, ChevronRight } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type EngineAllocation, type EngineRow, COLOR_WORDS, COLOR_CLASS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS,
-  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, qualifiedLine,
+  lpsLine, lprLine, cplPairLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, qualifiedLine,
 } from "../../lib/leadgenEngines";
 
 // 23 Oct 2026: the "how local businesses describe themselves" style is gone (LUMEN queryStyles.js); the web engines use the standard search.
@@ -83,7 +83,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                   <th className="py-1 pr-3 font-medium">Results</th>
                   <th className={`py-1 pr-3 font-medium ${allocation.compare === "per_record" ? "text-slate-900" : ""}`}>Leads per result</th>
                   <th className="py-1 pr-3 font-medium">Qualified</th>
-                  <th className="py-1 pr-3 font-medium">Cost per lead</th>
+                  <th className="py-1 pr-3 font-medium" title="mCpL: the engine's own searches per lead. tCpL: everything per lead (searches, email lookups, checks, page reads).">Cost per lead (mCpL, tCpL)</th>
                   <th className="py-1 pr-3 font-medium">Standing</th>
                   <th className="py-1 pr-3 font-medium">Search style</th>
                   <th className="py-1 pr-3 font-medium"> </th>
@@ -103,7 +103,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                     <td className="py-1.5 pr-3 tabular-nums">{e.records ?? "—"}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-lpr-${e.key}`}>{lprLine(e.lpr)}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-qualified-${e.key}`}>{qualifiedLine(e)}</td>
-                    <td className="py-1.5 pr-3 whitespace-nowrap">{cplLine(e.cpl)}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-cpl-${e.key}`}>{cplPairLine(e.mcpl, e.cpl)}</td>
                     <td className="py-1.5 pr-3 min-w-[16rem]">
                       <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${COLOR_CLASS[e.state] || COLOR_CLASS.not_enough_data}`} data-testid={`engine-state-${e.key}`}>
                         {COLOR_WORDS[e.state] || COLOR_WORDS.not_enough_data}
@@ -112,7 +112,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                       {e.review && <span className="ml-1 text-[11px] text-slate-600">For the quarterly review</span>}
                       {scoreLine(e) && <div className="text-[11px] text-slate-600 mt-0.5">{scoreLine(e)}</div>}
                       {e.window && e.window.runs > 0 && (
-                        <div className="text-[11px] text-slate-500">Over its last {e.window.runs} {e.window.runs === 1 ? "run" : "runs"}: {lpsLine(e.window.lps)}, {cplLine(e.window.cpl)}</div>
+                        <div className="text-[11px] text-slate-500">Over its last {e.window.runs} {e.window.runs === 1 ? "run" : "runs"}: {lpsLine(e.window.lps)}, {cplPairLine(e.window.mcpl, e.window.cpl)}</div>
                       )}
                       {e.action && <div className="text-[11px] text-slate-600">{ACTION_WORDS[e.action] || ""}</div>}
                       {(e.notes || []).map((n) => <div key={n} className="text-[11px] text-slate-700 mt-0.5">{n}</div>)}
