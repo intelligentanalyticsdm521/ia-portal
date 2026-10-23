@@ -6,8 +6,6 @@
   "controls": 36,
   "features": 123,
   "pages_with_tour": 228
-  "features": 121,
-  "pages_with_tour": 234
  },
  "excluded": {
   "router_keys": {
@@ -69,7 +67,8 @@
    "forge_hestia_providers": "custom software built for one business; its own menu and help",
    "forge_hestia_volunteers": "custom software built for one business; its own menu and help",
    "forge_hestia_funders": "custom software built for one business; its own menu and help",
-   "forge_hestia_applications": "custom software built for one business; its own menu and help"
+   "forge_hestia_applications": "custom software built for one business; its own menu and help",
+   "forge_custom_database": "custom software built for one business; its own menu and help"
   }
  },
  "entries": [
@@ -370,7 +369,7 @@
     "Shop"
    ],
    "route": "/app/services/arion_website_shop",
-   "answer": "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design. Part of ARION Pro and up; on Lite or Standard the page shows the upgrade to ARION Pro and the total per sale at each plan. A business without OLIVER sees coming soon and can press Notify me.",
+   "answer": "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design. A business without OLIVER sees coming soon and can press Notify me.",
    "asks": [
     "sell on my website",
     "online store",
