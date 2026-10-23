@@ -52,7 +52,8 @@ test("nothing under src/ still names the surface or its client", () => {
 });
 
 test("SPARK Overview and Insights → Health still render, without the card", () => {
-  for (const rel of ["pages/spark/SparkOverviewPage.tsx", "pages/spark/SparkIAInsightsHealthPage.tsx"]) {
+  // SPARK Insights → Health became SPARK Insights (pages/insights, 23 Oct 2026).
+  for (const rel of ["pages/spark/SparkOverviewPage.tsx", "pages/insights/ProductInsightsPages.tsx"]) {
     const s = read(rel);
     assert.doesNotMatch(s, /WhatWorkedCard/, `${rel} still mounts the card`);
     assert.match(s, /export function/, `${rel} lost its component`);

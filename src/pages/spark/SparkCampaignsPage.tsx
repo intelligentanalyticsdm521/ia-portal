@@ -187,7 +187,7 @@ export function SparkCampaignsPage() {
           subtitle={`Daily engagement for ${tab.toUpperCase()} campaigns`}
           fetcher={fetchPerf}
           metrics={perfMetrics}
-          fullReportRoute="/app/services/spark_ia_insights_trends"
+          fullReportRoute="/app/services/spark_ia_insights_trends?area=campaign_performance"
           accent="#EF6C33"
           initialRange="last30"
           compact

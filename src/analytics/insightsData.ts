@@ -1,0 +1,216 @@
+// insightsData.ts — each product's Insights, built from the payloads its pages
+// already fetch, with the engine and catalogs exactly as they are (LOCKED,
+// memory reference_insights_funnel_model).
+//
+// One function per product. Each reproduces what that product's old Health,
+// Trends and Intelligence pages computed (before the 23 Oct 2026 redesign put
+// them on one set of pages), so no number changes:
+//
+//   Trend areas         build<Product>Dashboards(payload)        (catalog.ts)
+//   Intelligence areas  buildIntelligenceMirror(payload, MIRROR) (intelligenceMirror.ts)
+//   the score strip     healthSummary.platformHealth + demoBusinessPulse
+//   the sentences       whySentence.productWhy / pulseWhy over insightGen.rankMovers,
+//                       the monthly review email's logic (LUMEN insightsReview/why.js)
+//
+// Each product keeps its own rule for a missing payload, as its pages had it:
+// ARION shows nothing without its server payload; SPARK shows its seeded sample
+// only behind the dev-only flag (SPARK pack 1, 2026-09-08); OLIVER and ARGUS
+// fall back to their seeded series, as they did. STELLA has reports and no
+// scores (stellaDashboards.ts declares no metrics yet).
+import type { DashboardScore } from "./scoring";
+import type { DetailPayload } from "./detail";
+import type { MetricsPayload } from "./arionDashboards";
+import { buildArionDashboards } from "./arionDashboards";
+import { demoArionMetricsClient } from "./arionDemoClient";
+import { buildSparkDashboards, demoSparkMetrics } from "./sparkDashboards";
+import { demoSparkDetail } from "./sparkDetail";
+import { buildOliverDashboards, demoOliverMetrics } from "./oliverDashboards";
+import { demoOliverDetail } from "./oliverDetail";
+import { buildArgusDashboards, demoArgusMetrics, type PlatformRollup } from "./argusDashboards";
+import { demoArgusDetail } from "./argusDetail";
+import { STELLA_DASHBOARDS } from "./stellaDashboards";
+import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
+import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, type DemoPulse } from "./healthSummary";
+import { businessPulse } from "./scoring";
+import { rankMovers } from "./insightGen";
+import { productWhy, pulseWhy } from "./whySentence";
+import { buildAreas, unscoredDashboards, INSIGHTS_KEYS, type InsightsProduct, type ProductInsightsModel } from "./insightsNav";
+
+export interface ScoreTile {
+  key: "pulse" | "platform" | "trend" | "intelligence";
+  label: string;
+  score: number | null;
+  prior: number | null;
+  /** One plain sentence on what moved it (null with nothing to compare). */
+  sentence: string | null;
+  /** Said instead of a score when there is none. */
+  none?: string;
+  /** Where the tile opens, if anywhere. */
+  href?: string;
+}
+
+export interface ProductInsightsData {
+  model: ProductInsightsModel;
+  tiles: ScoreTile[];
+}
+
+const diff = (a: number | null, b: number | null) => (a != null && b != null ? a - b : null);
+
+/** The Business Pulse tile, the review email's first block. */
+export function pulseTile(pulse: DemoPulse | null, none?: string): ScoreTile {
+  if (!pulse) {
+    return {
+      key: "pulse", label: "Business Pulse", score: null, prior: null, sentence: null, href: "/app/services/argus_health",
+      none: none || "This needs numbers from your other products too. It appears once ARION and OLIVER have a month behind them.",
+    };
+  }
+  const products = (["arion", "spark", "oliver"] as const).map((k) => ({
+    name: INSIGHTS_KEYS[k].name, delta: diff(pulse.components[k], pulse.componentPriors?.[k] ?? null),
+  }));
+  return {
+    key: "pulse", label: "Business Pulse", score: pulse.pulse, prior: pulse.prior,
+    sentence: pulseWhy({ delta: diff(pulse.pulse, pulse.prior) }, products), href: "/app/services/argus_health",
+  };
+}
+
+/** One product's areas and its score strip, from its scored dashboards. */
+export function productData(
+  product: InsightsProduct,
+  trendDs: DashboardScore[],
+  trendDetail: DetailPayload | undefined,
+  intel: { dashboards: DashboardScore[]; detail: DetailPayload },
+  intelPrior: DashboardScore[],
+  pulse: DemoPulse | null,
+  opts: { pulseNone?: string; pulseFirst?: boolean } = {},
+): ProductInsightsData {
+  const name = INSIGHTS_KEYS[product].name;
+  const h = platformHealth(trendDs, intel.dashboards, "", "", intelPrior);
+  const model: ProductInsightsModel = {
+    product, name,
+    trends: buildAreas(product, "trends", trendDs, trendDetail),
+    intelligence: buildAreas(product, "intelligence", intel.dashboards, intel.detail, intelPrior),
+  };
+  const tiles: ScoreTile[] = [
+    pulseTile(pulse, opts.pulseNone),
+    {
+      key: "platform", label: `${name} Score`, score: h.platformScore, prior: h.platformPrior,
+      sentence: productWhy(diff(h.platformScore, h.platformPrior), rankMovers(trendDs))?.text ?? null,
+      none: "No score yet: it needs a month of data to compare.",
+    },
+    { key: "trend", label: "Trend Score", score: h.trendScore, prior: h.trendPrior, sentence: "Where you are and which way you are moving, across the Trends areas below." },
+    // The mirror carries no prior of its own; last month's is the mirror re-run
+    // without the last month (priorIntelligence), as the platform's previous is.
+    { key: "intelligence", label: "Intelligence Score", score: h.intelScore, prior: h.intelPrior ?? rollupScore(intelPrior).score, sentence: "Modelled: where the business is heading, across the Intelligence areas below." },
+  ];
+  return { model, tiles };
+}
+
+function mirror(payload: MetricsPayload, cfg: MirrorConfig, detail?: DetailPayload) {
+  const p = detail === undefined ? payload : { ...payload, detail };
+  return { intel: buildIntelligenceMirror(p, cfg), prior: priorIntelligence(p, cfg) };
+}
+
+// ── ARION ───────────────────────────────────────────────────────────────────
+
+/** ARION: the site's server payload (GET /arion/insights/metrics), or nothing. */
+export function arionData(
+  payload: MetricsPayload | null,
+  others: { seed: string; sparkPayload: MetricsPayload | null; oliverPayload: MetricsPayload | null },
+): ProductInsightsData | null {
+  if (!payload) return null;
+  const { intel, prior } = mirror(payload, ARION_MIRROR);
+  const pulse = demoBusinessPulse(others.seed || "arion", { arionPayload: payload, sparkPayload: others.sparkPayload, oliverPayload: others.oliverPayload });
+  return productData("arion", buildArionDashboards(payload), payload.detail, intel, prior, pulse);
+}
+
+// ── SPARK ───────────────────────────────────────────────────────────────────
+
+/** SPARK: the business's own metrics, or — only when the dev-only flag allows — the seeded sample. */
+export function sparkData(
+  real: MetricsPayload | null,
+  opts: { demo: boolean; seed: string; arionPayload: MetricsPayload | null; oliverPayload: MetricsPayload | null },
+): ProductInsightsData | null {
+  const seed = opts.seed || "spark";
+  const metrics = real || (opts.demo ? demoSparkMetrics(seed) : null);
+  if (!metrics) return null;
+  // Real detail with real metrics; the demo detail only beside demo metrics.
+  const detail = real
+    ? (real.detail && Object.keys(real.detail).length ? real.detail : undefined)
+    : demoSparkDetail(seed);
+  const { intel, prior } = mirror(metrics, SPARK_MIRROR, detail || {});
+  // The cross-product Pulse only with real numbers from every product (or the dev flag).
+  const crossProductReal = !!(opts.arionPayload && real && opts.oliverPayload);
+  const pulse = crossProductReal || opts.demo
+    ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real, oliverPayload: opts.oliverPayload })
+    : null;
+  return productData("spark", buildSparkDashboards(metrics), detail, intel, prior, pulse);
+}
+
+// ── OLIVER ──────────────────────────────────────────────────────────────────
+
+/** OLIVER: the business's own metrics, else its seeded series (as its pages always did). */
+export function oliverData(
+  real: MetricsPayload | null,
+  opts: { seed: string; arionPayload: MetricsPayload | null; sparkPayload: MetricsPayload | null },
+): ProductInsightsData {
+  const seed = opts.seed || "oliver";
+  const metrics = real || demoOliverMetrics(seed);
+  const detail = real
+    ? (real.detail && Object.keys(real.detail).length ? real.detail : undefined)
+    : demoOliverDetail(seed);
+  const { intel, prior } = mirror(metrics, OLIVER_MIRROR, detail || {});
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real });
+  return productData("oliver", buildOliverDashboards(metrics), detail, intel, prior, pulse);
+}
+
+// ── STELLA ──────────────────────────────────────────────────────────────────
+
+/** STELLA: its report areas, unscored, holding the statements from /ledger/insights-detail. */
+export function stellaData(detail: DetailPayload | undefined, keep?: Record<string, string>): ProductInsightsData {
+  const model: ProductInsightsModel = {
+    product: "stella", name: "STELLA", keep,
+    trends: buildAreas("stella", "trends", unscoredDashboards(STELLA_DASHBOARDS), detail, [], { scored: false }),
+    intelligence: [],
+  };
+  return { model, tiles: [] };
+}
+
+// ── ARGUS ───────────────────────────────────────────────────────────────────
+
+function rollup(label: string, key: string, ds: DashboardScore[]): PlatformRollup {
+  const moves = ds.map((d) => d.movementPct).filter((v): v is number => v != null);
+  return {
+    key, label, dashboards: ds,
+    score: businessPulse(ds.map((d) => d.score)),
+    movementPct: moves.length ? moves.reduce((s, v) => s + v, 0) / moves.length : null,
+  };
+}
+
+/**
+ * ARGUS: the cross-platform areas (the three products rolled up, the customer
+ * journey, automation and data) exactly as ArgusHealthPage / ArgusTrendsPage /
+ * ArgusIntelligencePage built them, with the Business Pulse first, and every
+ * product's own areas beside them (`others`, each built by its function above).
+ */
+export function argusData(opts: {
+  seed: string;
+  arionPayload: MetricsPayload | null;
+  sparkPayload: MetricsPayload | null;
+  oliverPayload: MetricsPayload | null;
+  others: ProductInsightsModel[];
+}): ProductInsightsData {
+  const seed = opts.seed || "argus";
+  const platforms: PlatformRollup[] = [
+    rollup("ARION", "arion", buildArionDashboards(opts.arionPayload || demoArionMetricsClient(seed))),
+    rollup("SPARK", "spark", buildSparkDashboards(opts.sparkPayload || demoSparkMetrics(seed))),
+    rollup("OLIVER", "oliver", buildOliverDashboards(opts.oliverPayload || demoOliverMetrics(seed))),
+  ];
+  const argusPayload = demoArgusMetrics(seed);
+  const detail = demoArgusDetail(seed);
+  const trendDs = buildArgusDashboards(argusPayload, platforms);
+  const { intel, prior } = mirror(argusPayload, ARGUS_MIRROR, detail);
+  const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload });
+  const data = productData("argus", trendDs, detail, intel, prior, pulse);
+  data.model.others = opts.others;
+  return data;
+}

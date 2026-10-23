@@ -309,8 +309,8 @@ function ArionIAInsightsGlance({
           <span className="font-semibold text-slate-900 text-sm">ARION IA Insights at a glance</span>
         </div>
         <div className="flex items-center gap-3">
-          <Link to="/app/services/arion_ia_insights_trends" className="text-xs text-[#1A7DB5] hover:underline flex items-center gap-0.5">
-            Open Trends <ArrowUpRight className="h-3 w-3" />
+          <Link to="/app/services/arion_ia_insights_health" className="text-xs text-[#1A7DB5] hover:underline flex items-center gap-0.5">
+            Open Insights <ArrowUpRight className="h-3 w-3" />
           </Link>
           <Link to="/app/services/argus_health" className="text-xs text-slate-600 hover:underline flex items-center gap-0.5">
             ARGUS <ArrowUpRight className="h-3 w-3" />

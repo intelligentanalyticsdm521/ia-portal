@@ -78,15 +78,16 @@ test("Business Pulse's previous is built from the like-for-like platform previou
   assert.equal(bp.prior, bp.pulse);
 });
 
-test("every Health page passes last month's Intelligence to the gauge", () => {
-  for (const rel of [
-    "arion/pages/iainsights/ArionIAInsightsHealthPage.tsx",
-    "pages/spark/SparkIAInsightsHealthPage.tsx",
-    "pages/oliver/OliverIAInsightsHealthPage.tsx",
-    "pages/argus/ArgusHealthPage.tsx",
-  ]) {
-    const src = fs.readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");
-    assert.match(src, /platformHealth\([^)]*priorIntelligence\(/, `${rel} builds the gauge without last month's Intelligence`);
+test("every Insights home passes last month's Intelligence to the score strip", () => {
+  // The four Health pages became the Insights homes (23 Oct 2026): one builder,
+  // analytics/insightsData.productData, feeds every product's strip, and each
+  // product's mirror() hands it priorIntelligence (last month's Intelligence).
+  const src = fs.readFileSync(new URL("../src/analytics/insightsData.ts", import.meta.url), "utf8");
+  assert.match(src, /platformHealth\(trendDs, intel\.dashboards, "", "", intelPrior\)/, "the strip is built without last month's Intelligence");
+  assert.match(src, /prior: priorIntelligence\(p, cfg\)/, "mirror() no longer hands over last month's Intelligence");
+  for (const fn of ["arionData", "sparkData", "oliverData", "argusData"]) {
+    const body = src.slice(src.indexOf(`export function ${fn}(`));
+    assert.match(body.slice(0, body.indexOf("\n}\n")), /mirror\(/, `${fn} skips mirror(), so its gauge has no like-for-like previous`);
   }
 });
 

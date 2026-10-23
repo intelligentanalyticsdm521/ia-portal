@@ -219,29 +219,32 @@ export const ARION_PAGES: PageContentMap = {
       "What's scheduled and what's already gone out, across your connected channels. Below the calendar is every post with how it did, and the Google Business posts. The calendar is what turns \"we should post more\" into an actual plan.",
   },
 
-  // ── IA Insights ─────────────────────────────────────────────────────────
+  // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
   arion_ia_insights_health: {
+    title: "Insights — your scores, then straight to the reports",
     body:
-      "Whether we're receiving good data from everything we're connected to. If a number elsewhere looks wrong, check here first — it's usually a disconnected source, not a real drop.",
+      "The Business Pulse and your ARION score first, each with one plain sentence on what moved it, then one card per area: Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health, Social, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
+    onPage: [
+      { title: "Two clicks to a report", body: "Open an area, then press a report's button on its section card. Or open the area, its section tab, then the report tab: three clicks at most." },
+      { title: "All reports", body: "Every report in one list, searchable by name, question or area. Your SEO report opens from here too." },
+    ],
   },
   // Standing convention: a feature build updates its own walkthrough in the
   // same change. Journey steps are GENERATED from live nav, so a new page with
   // no authored copy is reported by missingPageContent().
   arion_ia_insights_reports: {
-    body: "Every report we produce for your site, in one place. Each one is the full analysis — not a summary. You can also reach any of them from the page it belongs to, or by drilling into a score on Trends; it is the same report either way.",
-    onPage: [
-      { title: "Grouped the way you think", body: "Reports are grouped by the part of your presence they cover — your website, your search visibility, your business listing — rather than by which tool the data came from." },
-      { title: "Open report", body: "Opens the full analysis: what changed, what it means, which items moved, and where the quickest wins are." },
-    ],
+    title: "All reports — every ARION report, searchable",
+    body: "Every report we produce for your site, by area. Search by name, the question it answers, or the area. Each row opens the report in its own tab on the area page: the same report, the same address.",
   },
   arion_ia_insights_trends: {
-    title: "Trends — six areas of your presence, scored",
+    title: "A Trends area — scored on where you stand and which way you're moving",
     body:
-      "Search visibility, local presence, audience, content, technical health and social — each scored on where you stand and which way you're moving, with detail reports explaining why. Click any area, then any section, to drill in.",
+      "Each area opens on its Summary. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
   },
   arion_ia_insights_intelligence: {
+    title: "An Intelligence area — the same data, modelled",
     body:
-      "The same data run through models rather than counted — where things are heading, what's unusual, and where effort pays off most. Start with the opportunities: they're ranked by what they're actually worth.",
+      "Where things are heading, what's unusual, and where effort pays off most, in the same Summary-and-tabs shape as Trends. Start with the opportunities; they're ranked by what they're actually worth.",
   },
 
   // Added 2026-09-01 — the last ARION nav pages with no teaching copy.

@@ -32,16 +32,21 @@ import { StatementExportBar, StellaPrintStyles } from "./StatementExportBar";
 import { Ten99Download, Ten99CsvDownload } from "./Ten99Download";
 import { STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 import { statementExportFor, currentMonth } from "./stellaReportExports";
+import { InsightsFrame } from "../../components/insights/InsightsPage";
+import { stellaData } from "../../analytics/insightsData";
+import { insightsHref } from "../../analytics/insightsNav";
 
 type Basis = "cash" | "accrual";
 
 export function StellaReportsPage() {
-  const [month, setMonth] = useState(currentMonth);
-  const [basis, setBasis] = useState<Basis>("cash");
   // ?open=accountant_pack opens the pack straight away — the link from
   // Overview → Finish setup → "Accountant pack". Closing it drops the
   // parameter so a refresh does not reopen it.
   const [params, setParams] = useSearchParams();
+  // The month and the basis come in on the address from an Insights area
+  // (?month=&basis=, 23 Oct 2026), so the statements open where the reader was.
+  const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(params.get("month") || "") ? params.get("month")! : currentMonth()));
+  const [basis, setBasis] = useState<Basis>(() => (params.get("basis") === "accrual" ? "accrual" : "cash"));
   const [packOpen, setPackOpenState] = useState(() => params.get("open") === "accountant_pack");
   const setPackOpen = (open: boolean) => {
     setPackOpenState(open);
@@ -53,6 +58,15 @@ export function StellaReportsPage() {
   };
   const state = useProductInsightsPayload("stella", { month, basis });
   const period = state.status === "ready" ? state.payload.period : undefined;
+  // IA Insights (23 Oct 2026): this page is STELLA Insights' catalogue, inside
+  // the same frame (the areas on the side, a row of buttons on a phone), and
+  // each row opens the report's own tab, keeping the month and the basis.
+  const keep = { month, basis };
+  const stella = stellaData(state.payload?.detail, keep).model;
+  const tabFor = (g: { dashboardKey: string; key: string; reports: DetailReport[] }) => insightsHref({
+    product: "stella", view: "area", group: "trends", area: g.dashboardKey,
+    tab: g.key.split(".")[1], report: g.reports[0]?.id, keep,
+  });
 
   const controls = (
     <div className="stella-no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -94,7 +108,8 @@ export function StellaReportsPage() {
   );
 
   return (
-    <div className="p-1">
+    <div className="mx-auto max-w-[1500px] p-1 pb-16">
+    <InsightsFrame model={stella} address={{ product: "stella", view: "reports", keep }}>
       <StellaPrintStyles />
       {state.status === "error" && (
         <div className="mx-auto mb-4 max-w-[1500px] rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -112,6 +127,7 @@ export function StellaReportsPage() {
         intro="Your financial statements, grouped by the question they answer. Each opens the full report — pick the month and the basis once, and every report follows. Export and Print are in each report's header."
         controls={controls}
         reportActions={period ? (report: DetailReport) => <ReportActions report={report} period={period} /> : undefined}
+        hrefFor={tabFor}
         footer={<ReportsHubPage platform="STELLA" bare onAction={(a) => a === "accountant_pack" && setPackOpen(true)} />}
       />
       {packOpen && (
@@ -121,12 +137,14 @@ export function StellaReportsPage() {
           </div>
         </IadmModal>
       )}
+    </InsightsFrame>
     </div>
   );
 }
 
-/** Export + Print for the report on screen; on the 1099 report, the form downloads too. */
-function ReportActions({ report, period }: { report: DetailReport; period: StellaReportPeriod }) {
+/** Export + Print for the report on screen; on the 1099 report, the form downloads too.
+ *  Also the header of each STELLA report tab on the Insights area pages (23 Oct 2026). */
+export function ReportActions({ report, period }: { report: DetailReport; period: StellaReportPeriod }) {
   const target = statementExportFor(report.id, period);
   if (!target) return null;
   return (

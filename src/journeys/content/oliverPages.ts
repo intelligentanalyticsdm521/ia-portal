@@ -179,23 +179,26 @@ export const OLIVER_PAGES: PageContentMap = {
       "The policy behind the automation — reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
   },
 
-  // ── IA Insights ─────────────────────────────────────────────────────────
+  // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
   oliver_ia_insights_health: {
+    title: "Insights — your scores, then straight to the reports",
     body:
-      "Whether your operational data is complete enough to trust the reports. If a number looks wrong elsewhere, check here first — it's usually missing data, not a real collapse.",
+      "The Business Pulse and your OLIVER score first, each with one plain sentence on what moved it, then one card per area: Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, Customer Retention, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
   },
   oliver_ia_insights_trends: {
-    title: "Trends — your operation, scored",
+    title: "A Trends area — your operation, scored",
     body:
-      "Quote win rate, invoice ageing, how far out you're booked, crew performance — scored on where you stand and which way you're moving. Watch \"booked ahead\" most closely: it's the earliest warning that next month will be quiet, while there's still time to fix it.",
+      "Each area opens on its Summary, then a tab per section and per report. Watch \"booked ahead\" most closely: it's the earliest warning that next month will be quiet, while there's still time to fix it.",
   },
   oliver_ia_insights_intelligence: {
+    title: "An Intelligence area — the modelled view",
     body:
-      "The modelled view — which quotes are likely to convert, which customers are drifting, where capacity is being wasted. Start with the opportunities; they're ranked by what they're actually worth.",
+      "Which quotes are likely to convert, which customers are drifting, where cash is under pressure, in the same Summary-and-tabs shape. Start with the opportunities; they're ranked by what they're actually worth.",
   },
   oliver_ia_insights_reports: {
+    title: "All reports — every OLIVER report, searchable",
     body:
-      "The plain operational record — activity logs and exports, without any scoring on top. This is what you pull when you need the raw facts for an accountant or a dispute.",
+      "Every operations report by area, searchable by name, question or area. Each row opens the report in its own tab on the area page.",
   },
 
   // Added 2026-09-01 — the last OLIVER nav pages with no teaching copy.

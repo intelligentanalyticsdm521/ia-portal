@@ -333,13 +333,15 @@ export const STELLA_PAGES: PageContentMap = {
     body:
       "Checks allocated costs back against the source systems — the jobs in OLIVER, the sends in SPARK, the sites in ARION. It answers one question: does what the books say match what actually happened? A difference here is a signal to look, not a number to edit.",
   },
+  // Insights (one row under Dashboard since 23 Oct 2026).
   stella_ia_insights_trends: {
+    title: "Insights — your financial reports, by the question they answer",
     body:
-      "Income against expenses over time, where spend is heading, and how margin is moving. Direction matters more than any single month — one bad month is noise, three in a row is a trend.",
+      "One card per area: Profitability, Cash Flow, What you're owed and owe, The books, and the areas still to come. Open an area, then a report: each report is its own tab, with the month, the basis, Export and Print, and the address keeps all of it. All reports is the statements page. STELLA has no score yet; that needs monthly snapshots of the books.",
   },
   stella_ia_insights_intelligence: {
     body:
-      "The modelled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. It points at things worth a look; it does not touch your books.",
+      "The modelled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. Not built yet: its address opens STELLA Insights.",
   },
 
   // The Database Manager is retired (22 Oct 2026): the View Registry is the

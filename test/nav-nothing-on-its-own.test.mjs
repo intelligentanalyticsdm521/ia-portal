@@ -50,12 +50,10 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm
 const MENUS = readMenus();
 const visible = (g) => g.items.filter((i) => !i.merged);
 
-// Lone on purpose (decided 23 Oct 2026): the product Dashboards stay first and
-// alone (2 Oct 2026); Settings > ARGUS stays (each product has its own
-// settings group). FORGE > Custom Database waits on the FORGE builder, who
-// folds it into "Data & Integrations".
+// Lone on purpose (decided 23 Oct 2026): Settings > ARGUS stays (each product
+// has its own settings group). The product Dashboards were lone too until the
+// IA Insights redesign put "Insights" under each one (23 Oct 2026).
 const WAITING = new Set([
-  "arion:", "oliver:", "spark:", "stella:",
   "settings:ARGUS",
 ]);
 
@@ -138,12 +136,15 @@ describe("3. the groups say what they hold", () => {
   test("Settings: no FORGE group (it held one Coming Soon row)", () => {
     assert.equal(MENUS.settings.groups.some((g) => g.sectionId === "settings_forge"), false);
   });
-  test("SPARK: no AI Tools; Contact Scoring and Activity Stream are merged rows of IA Insights", () => {
+  test("SPARK: no AI Tools; Contact Scoring and Activity Stream are merged rows beside Insights", () => {
     assert.equal(MENUS.spark.groups.some((g) => g.label === "AI Tools" || g.sectionId === "spark_intelligence"), false);
-    const ia = MENUS.spark.groups.find((g) => g.sectionId === "spark_ia_insights");
-    for (const k of ["spark_intelligence", "spark_activity_stream"]) {
+    // IA Insights is the "Insights" row under Dashboard since 23 Oct 2026; the
+    // rows it merged sit with it, and its home links to each.
+    const ia = MENUS.spark.groups[0];
+    assert.ok(ia.items.some((i) => i.key === "spark_ia_insights_health" && i.label === "Insights" && !i.merged));
+    for (const k of ["spark_intelligence", "spark_activity_stream", "spark_anomaly_alerts"]) {
       const row = ia.items.find((i) => i.key === k);
-      assert.ok(row && row.merged, `${k} is a merged IA Insights row`);
+      assert.ok(row && row.merged, `${k} is a merged row beside Insights`);
     }
   });
 });

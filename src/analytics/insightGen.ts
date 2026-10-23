@@ -132,3 +132,56 @@ export function deriveInsights(dash: DashboardScore, opts: { maxPriorities?: num
 
   return out.slice(0, max);
 }
+
+/** One data point that moved a score, as the monthly review email names it. */
+export interface Mover {
+  key: string;
+  label: string;
+  movementPct: number;
+  impact: number;
+  higherIsBetter: boolean;
+  /** Which way the VALUE moved ("rose" / "fell"), not whether it was good news. */
+  verb: string;
+  dashboard: string;
+  section: string;
+}
+
+/**
+ * Rank the movers across one or more scored dashboards: the SAME rule as
+ * deriveInsights above (measured, moved at least 4%, impact = |movement| x
+ * section weight x data-point weight, one mention per data point), returned
+ * whole instead of turned into insight text. LUMEN's monthly review ports this
+ * as lib/insights/insightGen.rankMovers; the Insights pages use it for the one
+ * plain sentence on what moved a score (analytics/whySentence.ts), so the page
+ * and the email name the same data points (IA Insights redesign, 23 Oct 2026).
+ */
+export function rankMovers(dashboards: DashboardScore[], opts: { minMovePct?: number } = {}): { drops: Mover[]; gains: Mover[] } {
+  const minMove = opts.minMovePct ?? 4;
+  const cands: Mover[] = [];
+  for (const dash of dashboards || []) {
+    for (const sec of dash.sections || []) {
+      if (sec.score == null) continue;
+      for (const dp of sec.dataPoints || []) {
+        if (dp.unmeasured || dp.movementPct == null) continue;
+        if (Math.abs(dp.movementPct) < minMove) continue;
+        cands.push({
+          key: dp.key, label: dp.label, movementPct: dp.movementPct,
+          impact: Math.abs(dp.movementPct) * sec.weight * dp.weight,
+          higherIsBetter: dp.higherIsBetter,
+          verb: verb(dp.movementPct, dp.higherIsBetter),
+          dashboard: dash.key, section: sec.key,
+        });
+      }
+    }
+  }
+  const byKey = new Map<string, Mover>();
+  for (const c of cands) {
+    const prev = byKey.get(c.key);
+    if (!prev || c.impact > prev.impact) byKey.set(c.key, c);
+  }
+  const unique = [...byKey.values()];
+  return {
+    drops: unique.filter((c) => c.movementPct < 0).sort((a, b) => b.impact - a.impact),
+    gains: unique.filter((c) => c.movementPct > 0).sort((a, b) => b.impact - a.impact),
+  };
+}

@@ -6,20 +6,21 @@
 import type { PageContentMap } from "../pageGuide";
 
 export const ARGUS_PAGES: PageContentMap = {
+  // One "Insights" row, under ARGUS AI, since 23 Oct 2026.
   argus_health: {
-    title: "Health — one score, and what moved it",
+    title: "Insights — the Business Pulse, then every product",
     body:
-      "A composite read across your products: how the business is pulsing, how the platform itself is performing, and which way the trend and intelligence scores are pointing. Treat it as a dashboard light — it tells you where to look, not what to do.",
+      "The Business Pulse first, with one sentence on which product moved it, then ARGUS's cross-platform areas, then every product's areas, each card opening that area. Treat the Pulse as a dashboard light: it tells you where to look, and the areas take you to the report.",
   },
 
   argus_trends: {
-    title: "Trends — how the machinery is behaving over time",
+    title: "An ARGUS Trends area — how the machinery is behaving over time",
     body:
       "Automation health, event flow, workflow performance and the chains where one product triggers another. This is where you notice something has been quietly failing for a fortnight, which is exactly the class of problem nobody notices from a single day's view.",
   },
 
   argus_cross_platform: {
-    title: "Cross-Platform Intelligence — the questions no single product can answer",
+    title: "An ARGUS Intelligence area — the questions no single product can answer",
     body:
       "Acquisition, marketing effectiveness, reputation impact, channel performance, customer lifetime value and business trajectory. Each needs data from more than one product at once — which is the entire reason these reports live here rather than inside ARION or SPARK.",
   },

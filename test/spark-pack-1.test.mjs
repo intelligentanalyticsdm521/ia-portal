@@ -182,13 +182,24 @@ test("the insights hook reports loading, error, empty and ready as different thi
   assert.match(hook, /console\.error/, "a failed fetch must be reported, not turned into null");
 });
 
-test("the three SPARK insight pages never fall back to demo data on their own", () => {
-  for (const rel of [
-    "pages/spark/SparkIAInsightsTrendsPage.tsx",
-    "pages/spark/SparkIAInsightsIntelligencePage.tsx",
-    "pages/spark/SparkIAInsightsHealthPage.tsx",
-  ]) {
+test("SPARK Insights never falls back to demo data on its own", () => {
+  // The three SPARK insight pages became one SPARK Insights (23 Oct 2026): the
+  // page is SparkIAInsights and its numbers are insightsData.sparkData. The
+  // same rules hold for both, read from just those two functions (ARGUS's
+  // cross-platform roll-up beside them keeps its own, older fallback).
+  const fnOf = (rel, name) => {
     const s = code(rel);
+    const at = s.indexOf(`export function ${name}(`);
+    assert.ok(at >= 0, `${rel} lost ${name}`);
+    const rest = s.slice(at);
+    const end = rest.slice(1).search(/\nexport function |\n\/\/ ── /);
+    return end < 0 ? rest : rest.slice(0, end + 1);
+  };
+  const page = fnOf("pages/insights/ProductInsightsPages.tsx", "SparkIAInsights");
+  const data = fnOf("analytics/insightsData.ts", "sparkData");
+  assert.match(data, /real \|\| \(opts\.demo \? demoSparkMetrics\(seed\) : null\)/, "sparkData must draw the sample ONLY behind the dev flag");
+  assert.doesNotMatch(data, /real \|\| demoSparkMetrics/, "sparkData: the silent fallback is back");
+  for (const [rel, s] of [["SparkIAInsights", page]]) {
     // The exact expression that used to draw a year of invented history.
     assert.doesNotMatch(s, /payload \|\| demoSparkMetrics/, `${rel}: the silent fallback is back`);
     assert.doesNotMatch(s, /sparkPayload \|\| demoSparkMetrics/, `${rel}: the silent fallback is back`);

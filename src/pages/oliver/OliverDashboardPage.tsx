@@ -894,12 +894,12 @@ function OliverIAInsightsGlance({
           : "Reports populate after 30 days of jobs/invoices/payments."}
       </div>
       <div style={{ display: "flex", gap: 6 }}>
-        <Link to="/app/services/oliver_ia_insights_trends" style={{
+        <Link to="/app/services/oliver_ia_insights_health" style={{
           fontSize: 11, color: "#0C4A60", textDecoration: "none",
           padding: "5px 10px", border: "1px solid #cbd5e1", borderRadius: 6,
           display: "inline-flex", alignItems: "center", gap: 3,
         }}>
-          Open Trends <ArrowUpRight className="h-3 w-3" />
+          Open Insights <ArrowUpRight className="h-3 w-3" />
         </Link>
         <Link to="/app/services/argus_health" style={{
           fontSize: 11, color: "#0C4A60", textDecoration: "none",

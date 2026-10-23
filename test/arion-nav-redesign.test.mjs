@@ -83,8 +83,10 @@ describe("1. the rail is the scope's ARION navigation", () => {
   test("the sections, in order", () => {
     assert.deepEqual(ARION.groups.map((g) => g.label), [
       // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the one-row Workflows section is gone.
-      "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "IA Insights",
+      // 23 Oct 2026 (IA Insights redesign): the IA Insights section is the "Insights" row under Dashboard.
+      "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio",
     ]);
+    assert.deepEqual(ARION.groups[0].items.filter((i) => !i.merged).map((i) => i.label), ["Dashboard", "Insights"]);
   });
   test("Website: Overview, Pages, Posts, Media, Menus, Brand & Layout, Shop, Staging", () => {
     assert.deepEqual(labels("Website"), ["Overview", "Pages", "Posts", "Media", "Menus", "Brand & Layout", "Shop", "Staging"]);

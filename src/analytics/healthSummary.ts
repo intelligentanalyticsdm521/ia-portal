@@ -144,6 +144,10 @@ export interface DemoPulse {
   pulse: number | null;
   prior: number | null;
   components: { arion: number | null; spark: number | null; oliver: number | null };
+  /** Each product's like-for-like previous Platform Score — what the Pulse's
+   *  one sentence compares ("Most of the drop came from SPARK"), as LUMEN's
+   *  review.js pulseWhy does. Added 23 Oct 2026; the pulse math is unchanged. */
+  componentPriors: { arion: number | null; spark: number | null; oliver: number | null };
   /** ARGUS platform score (cross-platform product) — feeds the 5th gauge. */
   argus: { score: number | null; prior: number | null };
 }
@@ -204,6 +208,7 @@ export function demoBusinessPulse(seed: string, opts?: {
     pulse: businessPulse([arion.score, spark.score, oliver.score]),
     prior: businessPulse([arion.prior, spark.prior, oliver.prior]),
     components: { arion: arion.score, spark: spark.score, oliver: oliver.score },
+    componentPriors: { arion: arion.prior, spark: spark.prior, oliver: oliver.prior },
     argus,
   };
 }

@@ -42,7 +42,12 @@ const MOVED_TITLES: Record<string, { section: string; page: string }> = {
   arion_seo_links_mentions: { section: 'SEO', page: 'Links & Mentions' },
   arion_seo_ai_search: { section: 'SEO', page: 'AI Search' },
   arion_business_listings: { section: 'Business Profile', page: 'Listings' },
-  arion_seo_reports: { section: 'IA Insights', page: 'SEO report' },
+  arion_seo_reports: { section: 'Insights', page: 'SEO report' },
+  // IA Insights (23 Oct 2026): one "Insights" row; its areas and catalogue sit on the old keys.
+  arion_ia_insights_health: { section: 'Insights', page: 'Overview' },
+  arion_ia_insights_trends: { section: 'Insights', page: 'Trends' },
+  arion_ia_insights_intelligence: { section: 'Insights', page: 'Intelligence' },
+  arion_ia_insights_reports: { section: 'Insights', page: 'All reports' },
   arion_publishing: { section: 'Settings', page: 'Publishing' },
 };
 

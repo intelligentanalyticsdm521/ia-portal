@@ -35,6 +35,7 @@ import { SERVICE_CATALOG, resolveServiceStatus, type PortalService, type Service
 // without saving bytes.
 import { ArionPageWrapper } from '../arion/ArionPageWrapper';
 import { movedArionTarget } from '../arion/arionNavMap';
+import { insightsRedirect } from '../analytics/insightsNav';
 import { movedStellaTarget } from './stella/stellaNavMap';
 import { movedWorkflowTarget } from '../components/flows/productWorkflowsLinks';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
@@ -120,17 +121,16 @@ const BusinessInsights = lazyNamed(() => import('../arion/pages/business/Busines
 const BusinessServices = lazyNamed(() => import('../arion/pages/business/BusinessServices'), 'BusinessServices');
 // Brand — the old BrandPage "Coming soon" stub is retired; arion_brand now
 // redirects to Image Studio (no overview page — Brandon 2026-07-21).
-// v5.x IA Insights architecture — Health, Trends, Intelligence, Cross-Platform (ARGUS)
-const ArionIAInsightsHealthPage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsHealthPage'), 'ArionIAInsightsHealthPage');
-const ArionIAInsightsTrendsPage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsTrendsPage'), 'ArionIAInsightsTrendsPage');
-const ArionIAInsightsReportsPage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsReportsPage'), 'ArionIAInsightsReportsPage');
-const ArionIAInsightsIntelligencePage = lazyNamed(() => import('../arion/pages/iainsights/ArionIAInsightsIntelligencePage'), 'ArionIAInsightsIntelligencePage');
+// IA Insights (redesign, 23 Oct 2026; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
+// one Insights per product, on the keys its Health / Trends / Intelligence /
+// Reports pages had (analytics/insightsNav INSIGHTS_KEYS). Those pages are deleted.
+const ArionIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'ArionIAInsights');
+const SparkIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'SparkIAInsights');
+const OliverIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'OliverIAInsights');
+const StellaIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'StellaIAInsights');
+const ArgusIAInsights = lazyNamed(() => import('./insights/ProductInsightsPages'), 'ArgusIAInsights');
 const ArionServiceAreaPage = lazyNamed(() => import('../arion/pages/iainsights/ArionServiceAreaPage'), 'ArionServiceAreaPage');
 const PublishingSettings = lazyNamed(() => import('../arion/pages/settings/PublishingSettings'), 'PublishingSettings');
-const ArgusIAInsightsPage = lazyNamed(() => import('./argus/ArgusIAInsightsPage'), 'ArgusIAInsightsPage');
-const ArgusHealthPage = lazyNamed(() => import('./argus/ArgusHealthPage'), 'ArgusHealthPage');
-const ArgusTrendsPage = lazyNamed(() => import('./argus/ArgusTrendsPage'), 'ArgusTrendsPage');
-const ArgusIntelligencePage = lazyNamed(() => import('./argus/ArgusIntelligencePage'), 'ArgusIntelligencePage');
 const ArgusWorkflowsPage = lazyNamed(() => import('./argus/ArgusWorkflowsPage'), 'ArgusWorkflowsPage');
 const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPage'), 'ArgusAutomationsPage');
 // Process-flow phase 3: Integrations -> Webhook connections. (ARION's, OLIVER's and
@@ -140,19 +140,7 @@ const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnection
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
 const ArgusSettingsPage = lazyNamed(() => import('./argus/ArgusSettingsPage'), 'ArgusSettingsPage');
-// 2026-07-25 v13.0: the old platform-api grid page
-// (ArgusIAInsightsIntelligencePage) is no longer routed — all ARGUS
-// Intelligence keys (argus_intelligence / argus_cross_platform /
-// argus_cross_channel) resolve to the mirror-model ArgusIntelligencePage.
-const SparkIAInsightsHealthPage = lazyNamed(() => import('./spark/SparkIAInsightsHealthPage'), 'SparkIAInsightsHealthPage');
-const SparkIAInsightsTrendsPage = lazyNamed(() => import('./spark/SparkIAInsightsTrendsPage'), 'SparkIAInsightsTrendsPage');
-const SparkIAInsightsReportsPage = lazyNamed(() => import('./spark/SparkIAInsightsReportsPage'), 'SparkIAInsightsReportsPage');
 const ReportsHubPage = lazyNamed(() => import('../components/insights/ReportsHubPage'), 'ReportsHubPage');
-const SparkIAInsightsIntelligencePage = lazyNamed(() => import('./spark/SparkIAInsightsIntelligencePage'), 'SparkIAInsightsIntelligencePage');
-const OliverIAInsightsHealthPage = lazyNamed(() => import('./oliver/OliverIAInsightsHealthPage'), 'OliverIAInsightsHealthPage');
-const OliverIAInsightsTrendsPage = lazyNamed(() => import('./oliver/OliverIAInsightsTrendsPage'), 'OliverIAInsightsTrendsPage');
-const OliverIAInsightsReportsPage = lazyNamed(() => import('./oliver/OliverIAInsightsReportsPage'), 'OliverIAInsightsReportsPage');
-const OliverIAInsightsIntelligencePage = lazyNamed(() => import('./oliver/OliverIAInsightsIntelligencePage'), 'OliverIAInsightsIntelligencePage');
 
 // MY BRAND pages — re-added 2026-07-18 (Item 1 Task 3). The 10 pages under
 // src/pages/myBrand/* were built + merged but unrouted since 2026-06-22;
@@ -465,7 +453,7 @@ function ServiceRouterInner() {
   // unreachable and a bookmark would dead-end on "Service not found"
   // (adversarial-review finding).
   if (serviceKey === 'spark_attribution') {
-    return <Navigate to="/app/services/spark_ia_insights_trends" replace />;
+    return <Navigate to={insightsRedirect(serviceKey) || '/app/services/spark_ia_insights_health'} replace />;
   }
 
   // ARGUS → Agents (2026-10-15). The three employee pages (argus_team_web,
@@ -553,6 +541,12 @@ function ServiceRouterInner() {
   // still work.
   const movedTo = movedArionTarget(serviceKey, search);
   if (movedTo) return <Navigate to={movedTo} replace />;
+
+  // IA Insights (23 Oct 2026): Trends / Intelligence with no area open land on
+  // the product's Insights home, whose area cards they were; the ARGUS aliases
+  // open Cross-Platform (analytics/insightsNav insightsRedirect). Keeps the query.
+  const insightsMovedTo = insightsRedirect(serviceKey, search);
+  if (insightsMovedTo) return <Navigate to={insightsMovedTo} replace />;
 
   // STELLA (22 Oct 2026): the Database Manager is retired and the SQL editor is
   // deleted; their addresses land on the Report Builder or STELLA Accounting
@@ -666,10 +660,11 @@ function ServiceRouterInner() {
       // arion_brand (the Creative Studio Brand kit).
       case 'arion_business_listings': arionPage = <BusinessListings />; break;
       // v5.x IA Insights architecture
-      case 'arion_ia_insights_health': arionPage = <ArionIAInsightsHealthPage />; break;
-      case 'arion_ia_insights_trends': arionPage = <ArionIAInsightsTrendsPage />; break;
-      case 'arion_ia_insights_reports': arionPage = <ArionIAInsightsReportsPage />; break;
-      case 'arion_ia_insights_intelligence': arionPage = <ArionIAInsightsIntelligencePage />; break;
+      // IA Insights: the home, the Trends and Intelligence areas, the catalogue.
+      case 'arion_ia_insights_health':
+      case 'arion_ia_insights_trends':
+      case 'arion_ia_insights_reports':
+      case 'arion_ia_insights_intelligence': arionPage = <ArionIAInsights />; break;
       case 'arion_service_area': arionPage = <ArionServiceAreaPage />; break;
       // Settings > ARION > Publishing (SCOPE_ARION_REDESIGN step 5): Static or WordPress, Tracking & scripts.
       case 'arion_publishing': arionPage = <PublishingSettings />; break;
@@ -705,7 +700,7 @@ function ServiceRouterInner() {
       case 'my_brand_social_report': page = <MyBrandSocialReportPage />; break;
       // IA re-cut 2026-07-21: analytics is a REPORT → ARION IA Insights;
       // approvals is the IA↔client project workflow → removed from My Brand.
-      case 'my_brand_analytics': return <Navigate to="/app/services/arion_ia_insights_trends" replace />;
+      case 'my_brand_analytics': return <Navigate to="/app/services/arion_ia_insights_health" replace />;
       default: break;
     }
     if (page) {
@@ -760,10 +755,10 @@ function ServiceRouterInner() {
       // IA Insights — Trends + Intelligence build AFTER the Aug-6 insights
       // redesign, following that structure (founder direction 2026-07-30).
       // Reports (stella_ledger_reports) is the live financial-statements page.
-      case 'stella_ia_insights_trends':
+      // 23 Oct 2026: Trends is STELLA Insights (its report areas, unscored);
+      // Intelligence has no areas yet and redirects there (insightsRedirect).
+      case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
       case 'stella_ia_insights_intelligence':
-      // Trends + Intelligence render the STELLA coming-soon sheet (padlock +
-      // tier badge driven by the catalog row).
         stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
 
       // ── Custom Reporting (Layer 3b) — LIVE ───────────────────────────────
@@ -872,12 +867,10 @@ function ServiceRouterInner() {
       case 'oliver_argus': oliverPage = <OliverArgusPage />; break;
       case 'oliver_payouts': oliverPage = <OliverPayoutsPage />; break;
       // v5.x IA Insights architecture
-      case 'oliver_ia_insights_health': oliverPage = <OliverIAInsightsHealthPage />; break;
-      case 'oliver_ia_insights_trends': oliverPage = <OliverIAInsightsTrendsPage />; break;
-      case 'oliver_ia_insights_reports': oliverPage = <OliverIAInsightsReportsPage />; break;
-      case 'oliver_ia_insights_intelligence': oliverPage = <OliverIAInsightsIntelligencePage />; break;
-      // ARGUS pages also routed via OLIVER section since ARGUS doesn't have its own section yet
-      case 'argus_ia_insights': oliverPage = <ArgusIAInsightsPage />; break;
+      case 'oliver_ia_insights_health':
+      case 'oliver_ia_insights_trends':
+      case 'oliver_ia_insights_reports':
+      case 'oliver_ia_insights_intelligence': oliverPage = <OliverIAInsights />; break;
     }
     if (oliverPage) {
       return (
@@ -890,23 +883,16 @@ function ServiceRouterInner() {
 
   // ARGUS routes — handled here so the page is reachable regardless of which
   // product section a tenant is currently inside.
-  if (service.key === 'argus_ia_insights') {
-    return <Suspense fallback={<RouteLoading />}><ArgusIAInsightsPage /></Suspense>;
-  }
-  // v9.0 — ARGUS as full product (Health/Trends/Intelligence/Cross-Platform).
-  if (service.key === 'argus_health') {
-    return <Suspense fallback={<RouteLoading />}><ArgusHealthPage /></Suspense>;
-  }
-  if (service.key === 'argus_trends') {
-    return <Suspense fallback={<RouteLoading />}><ArgusTrendsPage /></Suspense>;
-  }
-  // v13.0 (2026-07-25) — every ARGUS Intelligence key routes to the mirror
-  // page (business-question dashboards → sections → modeled deep detail).
-  // The old platform-api grid page (ArgusIAInsightsIntelligencePage) is
-  // unrouted; the nav's canonical "Cross-Platform Intelligence" entry must
-  // show the new model, not the legacy 6-card grid.
-  if (service.key === 'argus_intelligence' || service.key === 'argus_cross_platform' || service.key === 'argus_cross_channel') {
-    return <Suspense fallback={<RouteLoading />}><ArgusIntelligencePage /></Suspense>;
+  // ARGUS Insights (23 Oct 2026): Health is the home (Business Pulse first,
+  // every product's areas), Trends and Cross-Platform hold its areas, and
+  // argus_ia_insights is its catalogue. argus_intelligence / argus_cross_channel
+  // redirect to Cross-Platform above (insightsRedirect).
+  if (service.key === 'argus_health' || service.key === 'argus_trends' || service.key === 'argus_cross_platform' || service.key === 'argus_ia_insights') {
+    return (
+      <PageErrorBoundary scope={`argus/${service.key}`}>
+        <Suspense fallback={<RouteLoading />}><ArgusIAInsights /></Suspense>
+      </PageErrorBoundary>
+    );
   }
   // ARGUS → Workflows (2026-10-07, chat workflows contract §F.2). Replaced the
   // P0-7 observe page; the legacy key still lands here for old bookmarks.
@@ -1056,10 +1042,10 @@ function ServiceRouterInner() {
       case 'spark_custom_fields': sparkPage = <SparkCustomFieldsPage />; break;
       case 'spark_config_backup': sparkPage = <SparkConfigBackupPage />; break;
       // v5.x IA Insights architecture
-      case 'spark_ia_insights_health': sparkPage = <SparkIAInsightsHealthPage />; break;
-      case 'spark_ia_insights_trends': sparkPage = <SparkIAInsightsTrendsPage />; break;
-      case 'spark_ia_insights_reports': sparkPage = <SparkIAInsightsReportsPage />; break;
-      case 'spark_ia_insights_intelligence': sparkPage = <SparkIAInsightsIntelligencePage />; break;
+      case 'spark_ia_insights_health':
+      case 'spark_ia_insights_trends':
+      case 'spark_ia_insights_reports':
+      case 'spark_ia_insights_intelligence': sparkPage = <SparkIAInsights />; break;
       case 'spark_service_category': sparkPage = <SparkServiceCategoryPage />; break;
       case 'spark_form_builder': sparkPage = <SparkFormBuilderPage />; break;
       case 'spark_realtime_metrics': sparkPage = <SparkRealtimeMetricsPage />; break;

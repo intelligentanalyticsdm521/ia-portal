@@ -435,23 +435,26 @@ export const SPARK_PAGES: PageContentMap = {
       "A live feed of everything happening — opens, clicks, form fills, stage changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
   },
 
-  // ── IA Insights ─────────────────────────────────────────────────────────
+  // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
   spark_ia_insights_health: {
+    title: "Insights — your scores, then straight to the reports",
     body:
-      "Whether your CRM data is complete enough to trust the reports. Check here first when a number looks wrong — it's usually a gap in the data, not a real collapse.",
+      "The Business Pulse and your SPARK score first, each with one plain sentence on what moved it, then one card per area: Contact Health, Lead Pipeline, Campaign Performance, Deliverability, Automation & Retention, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one. Alerts, Contact scoring and the Activity stream open from the bottom of this page.",
   },
   spark_ia_insights_trends: {
-    title: "Trends — your CRM and marketing, scored",
+    title: "A Trends area — your CRM and marketing, scored",
     body:
-      "List growth, engagement, deliverability, pipeline — scored on where you stand and which way you're moving, with detail reports explaining why. Monthly is the right cadence; email moves in send cycles and daily checking just makes good weeks look bad.",
+      "Each area opens on its Summary, then a tab per section and per report. Monthly is the right cadence; email moves in send cycles and daily checking just makes good weeks look bad.",
   },
   spark_ia_insights_intelligence: {
+    title: "An Intelligence area — the modelled view",
     body:
-      "The modelled view — who's likely to churn, which campaigns are worth repeating, where the pipeline leaks. Start with the opportunities; they're ranked by what they're worth.",
+      "Who's likely to churn, which campaigns are worth repeating, where the pipeline leaks, in the same Summary-and-tabs shape. Start with the opportunities; they're ranked by what they're worth.",
   },
   spark_ia_insights_reports: {
+    title: "All reports — every SPARK report, searchable",
     body:
-      "The plain record — real-time activity, usage against your plan, and the audit log. No scoring, just the facts as they happened.",
+      "Every marketing report by area, searchable by name, question or area. Each row opens the report in its own tab on the area page.",
   },
 
   // ── Sending setup ────────────────────────────────────────────────────────

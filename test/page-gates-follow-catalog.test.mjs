@@ -133,8 +133,9 @@ describe("3. the plan badge is the catalog's min_tier", () => {
     const nav = read("src/components/SubNav.tsx");
     assert.doesNotMatch(nav, /tag: \{ label: "(S|Pro|Business|Standard)"/);
     // 16 until 22 Oct 2026; the Database Manager's seven retired rows and the SQL Editor went;
-    // 23 Oct 2026 Tags went too (a tab of Transactions now).
-    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 7);
+    // 23 Oct 2026 Tags went too (a tab of Transactions now), and the IA Insights
+    // Trends / Intelligence rows became the one "Insights" row (no tier of its own).
+    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 5);
     assert.match(nav, /\{planBadgeLabel\(item\.key, visCtx\)\}/);
     assert.doesNotMatch(nav, /gated: true|item\.gated/, "the static padlock that ignored the plan is gone");
   });

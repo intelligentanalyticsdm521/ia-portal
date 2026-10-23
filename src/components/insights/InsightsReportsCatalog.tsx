@@ -16,6 +16,7 @@
 // a product with no data yet says so rather than showing a fabricated list.
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { FileBarChart, BarChart3, Clock } from "lucide-react";
 import { ReportGroupModal, type ReportActions } from "./ReportGroupModal";
 import { buildReportGroups, type ReportGroup } from "../../analytics/reportGroups";
@@ -40,6 +41,7 @@ export function InsightsReportsCatalog({
   product = "arion",
   controls,
   reportActions,
+  hrefFor,
 }: {
   /** `detail` from the product's insights payload. */
   detail: DetailPayload | undefined;
@@ -63,6 +65,9 @@ export function InsightsReportsCatalog({
   controls?: ReactNode;
   /** Passed to every report modal's header (see ReportGroupModal). */
   reportActions?: ReportActions;
+  /** When given, "Open report" opens this address (the report's tab on its
+   *  Insights area page, IA Insights redesign 23 Oct 2026) instead of the pop-up. */
+  hrefFor?: (group: ReportGroup) => string;
 }) {
   // Reports are grouped by the SECTION they already carry, then those sections
   // are bucketed by feature. Two levels, both of which already exist in the
@@ -150,6 +155,16 @@ export function InsightsReportsCatalog({
                   </p>
                 </div>
                 <div className="flex-shrink-0 pl-5 sm:pl-0">
+                  {hrefFor ? (
+                    <Link
+                      to={hrefFor(g)}
+                      data-insights-row={g.reports[0]?.id}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#2D9CDB] hover:text-[#2D9CDB]"
+                    >
+                      <BarChart3 className="h-3.5 w-3.5" />
+                      Open report
+                    </Link>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => setOpen({ group: g, tab: 0 })}
@@ -158,6 +173,7 @@ export function InsightsReportsCatalog({
                     <BarChart3 className="h-3.5 w-3.5" />
                     Open report
                   </button>
+                  )}
                 </div>
               </div>
             ))}

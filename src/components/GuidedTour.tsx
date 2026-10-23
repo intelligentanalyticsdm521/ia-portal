@@ -487,17 +487,11 @@ export const OLIVER_QUICK_TOUR: TourDef = {
       targetSelector: "a[href='/app/services/oliver_workflow_settings']",
       placement: "right",
     },
-    // ── IA Insights ─────────────────────────────────────────────────────────
+    // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
     {
-      title: "IA Insights — Health",
-      body: "Operational health gauge — utilization, on-time rate, win rate, customer satisfaction. Same shape across every product.",
+      title: "Insights",
+      body: "Your scores first, with one sentence on what moved them, then each area: Revenue & Cash, Jobs, Sales Pipeline, Crew, Customers, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. All reports lists every one.",
       targetSelector: "a[href='/app/services/oliver_ia_insights_health']",
-      placement: "right",
-    },
-    {
-      title: "IA Insights — Trends + Intelligence",
-      body: "Trends shows what's moving WoW/MoM. Intelligence calls out the why with action recommendations.",
-      targetSelector: "a[href='/app/services/oliver_ia_insights_trends']",
       placement: "right",
     },
     // ── Activity ────────────────────────────────────────────────────────────
@@ -659,8 +653,8 @@ export const SPARK_QUICK_TOUR: TourDef = {
     },
     // ── IA Insights ─────────────────────────────────────────────────────────
     {
-      title: "IA Insights",
-      body: "Same Health → Trends → Intelligence → Cross-Platform pattern as the other products. Identifies what's working and what isn't.",
+      title: "Insights",
+      body: "Your scores first, with one sentence on what moved them, then each area: contacts, leads, campaigns, deliverability, automation, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Alerts, Contact scoring and the Activity stream open from here too.",
       targetSelector: "a[href='/app/services/spark_ia_insights_health']",
       placement: "right",
     },
@@ -843,8 +837,8 @@ export const ARION_QUICK_TOUR: TourDef = {
     },
     // ── IA Insights ─────────────────────────────────────────────────────────
     {
-      title: "IA Insights — Health",
-      body: "The same Health, Trends, Intelligence and Reports pattern as the other products. Your SEO report opens from Reports.",
+      title: "Insights",
+      body: "Your scores first, with one sentence on what moved them, then each area: Search Visibility, Local Presence, Audience, Content, Site Health and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Your SEO report opens from All reports.",
       targetSelector: "a[href='/app/services/arion_ia_insights_health']",
       placement: "right",
     },

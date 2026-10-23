@@ -78,9 +78,10 @@ function describeItem(product: string, item: SubNavItem): string {
     oliver_crew_performance: "Per-worker scorecard — jobs completed, on-time %, repeat-customer rate.",
     oliver_portals_hub: "Customer + Crew portal domains, branding, custom domains.",
     oliver_workflow_settings: "Post-booking + reschedule + signup-form + notification policy.",
-    oliver_ia_insights_health: "How your OLIVER data-flow health looks right now — coverage, integrations, completeness.",
-    oliver_ia_insights_trends: "How the key OLIVER metrics are trending over time.",
-    oliver_ia_insights_intelligence: "Deep-analysis reports — churn risk, upsell candidates, capacity utilization.",
+    // One "Insights" row since 23 Oct 2026: the home, then each area and its report tabs.
+    oliver_ia_insights_health: "Your OLIVER scores first, then each area and its reports, three clicks to any of them.",
+    oliver_ia_insights_trends: "An OLIVER Trends area: its Summary, then a tab per section and per report.",
+    oliver_ia_insights_intelligence: "An OLIVER Intelligence area: modelled churn risk, cash pressure and demand, each report on its own tab.",
     oliver_reports: "Standard OLIVER reports — sales, receivables, job margin, worker productivity.",
     oliver_activity_log: "Audit trail — every edit, delete, send, and payment recorded.",
   };
