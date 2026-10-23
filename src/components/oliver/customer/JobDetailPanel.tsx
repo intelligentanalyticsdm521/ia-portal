@@ -8,10 +8,12 @@
  * owns the drawer. Status-transition actions live in the footer slot so the
  * CustomerModal can render them at the bottom.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScheduleJobModal } from "../ScheduleJobModal";
 import { Button, StatusBadge } from "../ui";
+import { ContactActions } from "../../mobile/ContactActions";
+import type { AddressParts } from "../../mobile/contactLinks";
 import { jobColor } from "../../../oliver/jobStatusColors";
 import { CatalogLineItemPicker, computeLineTotal, type LineItem } from "../CatalogLineItemPicker";
 import { CardOnFileBadge } from "./CardOnFileBadge";
@@ -388,6 +390,8 @@ function JobLayout(p: JobLayoutProps) {
             {/* On-site flow Phase B: the customer's saved card, before anyone charges. */}
             <CardOnFileBadge contactId={job.contactId} api={p.api} />
           </div>
+          {/* Call · Text · Email · Directions (mobile app scope, Phase 1 job card). */}
+          <JobContactBar contactId={job.contactId} api={p.api} />
         </div>
       </div>
 
@@ -722,6 +726,33 @@ function InfoCell({ label, value }: { label: string; value: string }) {
 // force=true flag (sent from the iadm_portal surface) skips the state-
 // machine validation.
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * JobContactBar — the customer's phone, email and address as one-tap links on
+ * the job (GET /contacts/:id: phone, email, addresses[]). The first address is
+ * the service address on file; a job with no customer shows nothing.
+ */
+function JobContactBar({ contactId, api }: { contactId?: string; api: JobLayoutProps["api"] }) {
+  const [c, setC] = useState<{ phone?: string | null; email?: string | null; addresses?: AddressParts[] } | null>(null);
+  // The api object is rebuilt on every parent render; read it through a ref so
+  // the contact is fetched once per customer, not once per render.
+  const getRef = useRef(api.get);
+  getRef.current = api.get;
+  useEffect(() => {
+    if (!contactId) return;
+    let live = true;
+    getRef.current<{ phone?: string | null; email?: string | null; addresses?: AddressParts[] } | { data: { phone?: string | null; email?: string | null; addresses?: AddressParts[] } }>(`/contacts/${contactId}`)
+      .then((r) => { if (live) setC(((r as { data?: unknown })?.data ?? r) as typeof c); })
+      .catch(() => { if (live) setC(null); });
+    return () => { live = false; };
+  }, [contactId]);
+  if (!contactId || !c) return null;
+  return (
+    <div style={{ marginTop: 8 }}>
+      <ContactActions phone={c.phone} email={c.email} address={c.addresses?.[0] ?? null} />
+    </div>
+  );
+}
+
 // The one job colour map (src/oliver/jobStatusColors) — so the status pill
 // here matches the card that was clicked on a calendar or the Job Board.
 // This panel does not know about a pending reschedule request, so it colours

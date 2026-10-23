@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { useBreakpoint } from "../hooks/useBreakpoint";
+import { MobileTabBar, TABBAR_HEIGHT } from "./mobile/MobileTabBar";
+import { QuickAddSheet } from "./mobile/QuickAddSheet";
+import { HomeScreenCard } from "./mobile/HomeScreenCard";
+import { OfflineBanner } from "./mobile/OfflineBanner";
+import { UpdateToast } from "./mobile/UpdateToast";
+import { PullToRefresh } from "./mobile/PullToRefresh";
 import { HeaderBar } from "./HeaderBar";
 import { IconRail, type ProductKey } from "./IconRail";
 import { SubNav, SUB_NAV_CONFIGS, SETTINGS_KEYS, type SubNavConfig } from "./SubNav";
@@ -66,6 +73,10 @@ function applyConsultingNavFilter(
     .filter((g) => g.items.length > 0);
   return { ...config, groups: filteredGroups };
 }
+
+/** The phone tab bar's product slot remembers the last product used, per browser. */
+const LAST_PRODUCT_KEY = "iadm.portal.lastProduct.v1";
+const TAB_PRODUCTS = new Set<ProductKey>(["arion", "oliver", "spark", "stella", "forge", "argus"]);
 
 /** Platform pages whose key names no product, and the rail product whose menu lists them. */
 const PLATFORM_PAGE_PRODUCT: Record<string, ProductKey> = { flow_custom_steps: "forge" };
@@ -176,14 +187,30 @@ export function AppShell() {
   // Only LEAF navigation (SubNav children + product-Dashboards with no SubNav
   // group + Home) closes the drawer.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Mobile app scope (23 Oct 2026): ONE breakpoint system. Phone = the bottom
+  // tab bar and a full-screen menu sheet; tablet portrait = an icon rail with
+  // the menu sliding over; tablet landscape and desktop = the rail as it was.
+  const { navMode } = useBreakpoint();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  // The tab bar's product slot: the product in use, or the last one used
+  // (Home, Settings and Consulting are not products you work in).
+  const [lastProduct, setLastProduct] = useState<ProductKey | null>(() => {
+    try { return (localStorage.getItem(LAST_PRODUCT_KEY) as ProductKey | null) || null; } catch { return null; }
+  });
 
   // Keep activeProduct in sync with URL changes (e.g., back/forward nav).
   // ALSO closes the drawer on a real route change — but the IconRail mobile
   // handler below skips navigation when a target product has a SubNav, so
   // tapping IconRail doesn't trigger this. Only leaf navigation does.
   useEffect(() => {
-    setActiveProduct(deriveProduct(location.pathname));
+    const p = deriveProduct(location.pathname);
+    setActiveProduct(p);
     setMobileNavOpen(false);
+    setQuickAddOpen(false);
+    if (TAB_PRODUCTS.has(p)) {
+      setLastProduct(p);
+      try { localStorage.setItem(LAST_PRODUCT_KEY, p); } catch { /* private mode: the slot just forgets */ }
+    }
   }, [location.pathname]);
 
   // OLIVER role drives accountant nav filtering. The hook fetches /overview/me
@@ -243,13 +270,18 @@ export function AppShell() {
       // user can pick a child. For products WITHOUT a SubNav (overview /
       // stella / forge / argus today) we navigate immediately — that route
       // change closes the drawer via the useEffect above.
-      if (mobileNavOpen && SUB_NAV_CONFIGS[key]) return;
+      // Tablet portrait: the rail is icons only, so a product icon opens its
+      // menu beside the rail instead of jumping to the first page.
+      if ((mobileNavOpen || navMode === "icons") && SUB_NAV_CONFIGS[key]) {
+        setMobileNavOpen(true);
+        return;
+      }
       // Navigate to the product's default page. 2026-06-29: Consulting
       // routes to /app/admin/consulting/clients for founders (Brandon
       // sees Clients first) and to the shared Overview for clients.
       navigate(defaultRouteFor(key, effectiveIsFounder, roleInfo.allowedServiceKeys));
     },
-    [navigate, mobileNavOpen, effectiveIsFounder, roleInfo.allowedServiceKeys]
+    [navigate, mobileNavOpen, navMode, effectiveIsFounder, roleInfo.allowedServiceKeys]
   );
 
   // F-Client.Consulting — 2026-07-24 (Brandon): the client consulting surface
@@ -295,11 +327,30 @@ export function AppShell() {
     return rawSubNavConfig;
   }, [rawSubNavConfig, activeProduct, roleInfo.allowedServiceKeys, effectiveIsFounder, leadgenAllowed, onClientConsultingSurface]);
 
+  const mainRef = useRef<HTMLElement>(null);
+  const isPhoneNav = navMode === "sheet";
+  const isIconNav = navMode === "icons";
+  // Closing the menu without choosing puts the rail back on the page you are on.
+  const closeNav = useCallback(() => {
+    setMobileNavOpen(false);
+    setActiveProduct(deriveProduct(location.pathname));
+  }, [location.pathname]);
+  const tabProduct: ProductKey | null = TAB_PRODUCTS.has(activeProduct) ? activeProduct : lastProduct;
+
   return (
     // h-screen (not min-h-screen) locks the shell to exactly 100vh so the nav row's
     // flex-1 height is a definite number — otherwise IconRail/SubNav fall back to
     // content height and the Settings gear sits mid-viewport with empty space below.
-    <div className="iadm-shell flex h-screen flex-col overflow-hidden">
+    // 100dvh where supported: on a phone 100vh includes the hidden URL bar and
+    // the bottom of the page slid under it.
+    <div
+      className="iadm-shell flex h-screen flex-col overflow-hidden"
+      data-nav-mode={navMode}
+      style={{
+        height: "100dvh",
+        ["--iadm-tabbar-h" as string]: isPhoneNav ? `calc(${TABBAR_HEIGHT}px + env(safe-area-inset-bottom))` : "0px",
+      }}
+    >
       {/* Founder-only view-as-tenant banner — slate, no timer, renders above
           the header while the founder is viewing a client's portal
           read-only. Stays on top across navigation. */}
@@ -320,11 +371,15 @@ export function AppShell() {
         <ConsultantModeBanner />
       </div>
 
-      {/* Top header.
+      {/* Top header. Safe area: an installed iPhone app reaches under the
+          notch (viewport-fit=cover), so the header pads itself down.
           data-app-chrome — see the icon rail below. */}
-      <header data-app-chrome className="iadm-header shrink-0">
+      <header data-app-chrome className="iadm-header shrink-0" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <HeaderBar />
       </header>
+
+      {/* No signal: one line and Retry, never a blank page (app-shell offline). */}
+      <OfflineBanner />
 
       {/* Onboarding V3 Phase 3 — sticky "next task" strip for first-time
           users. The component returns null (no wrapper) when dismissed or
@@ -332,35 +387,22 @@ export function AppShell() {
       <WalkthroughPanel variant="header" />
 
 
-      {/* Main layout: icon rail + sub-nav + content. Default align-items:stretch
-          on this flex row causes IconRail and SubNav to fill the full row height.
-          Mobile MVP: below md, IconRail+SubNav collapse into a slide-over drawer
-          triggered by a hamburger button anchored to the main content area. */}
+      {/* Main layout: icon rail + sub-nav + content.
+          Mobile app scope (23 Oct 2026):
+            phone            no rail; the tab bar's Menu opens the SAME rail and
+                             menu as a full-screen sheet (same groups).
+            tablet portrait  the rail is icons; a product's menu slides over.
+            tablet landscape and desktop: as before. */}
       <div className="flex flex-1 min-h-0 relative">
-        {/* Hamburger — mobile only. Sits inside main content's top-left corner. */}
-        <button
-          type="button"
-          onClick={() => setMobileNavOpen(true)}
-          className="md:hidden absolute top-2 left-2 z-30 flex min-h-[40px] items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-          aria-label="Open navigation"
-        >
-          <Menu className="h-4 w-4" />
-          Menu
-        </button>
-
-        {/* Backdrop — mobile only, dismisses drawer on tap */}
-        {mobileNavOpen && (
+        {/* Backdrop — tablet slide-over, dismisses on tap */}
+        {mobileNavOpen && isIconNav && (
           <div
-            className="md:hidden fixed inset-0 z-40 bg-black/40"
-            onClick={() => setMobileNavOpen(false)}
+            className="fixed inset-0 z-40 bg-black/40"
+            onClick={closeNav}
             aria-hidden="true"
           />
         )}
 
-        {/* Icon Rail + Sub-Nav wrapper.
-            Desktop (md+): inline flex row, no transform.
-            Mobile (< md): fixed slide-over from the left, hidden by translate-x.
-            Drawer auto-closes via the useEffect above on any route change. */}
         {/* data-app-chrome — THE marker for "this is the app around the page,
             not the page". PRE-WALK 1b, walk row S2: STELLA's print rules hid
             `nav`, `aside` and `.stella-no-print`, and this wrapper is none of
@@ -374,32 +416,80 @@ export function AppShell() {
             An attribute rather than a class: nothing styles it, no stylesheet
             depends on it, and one print rule can name every piece of chrome
             without any page learning a STELLA-specific class name. */}
-        <div
-          data-app-chrome
-          className={
-            "flex md:relative md:translate-x-0 md:transform-none md:transition-none " +
-            "fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-out " +
-            "md:bg-transparent bg-white md:shadow-none shadow-2xl " +
-            (mobileNavOpen ? "translate-x-0" : "-translate-x-full")
-          }
-        >
-          {/* Mobile close button inside drawer */}
-          {mobileNavOpen && (
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(false)}
-              className="md:hidden absolute top-2 right-2 z-10 rounded-md p-1 text-slate-500 hover:bg-slate-100"
-              aria-label="Close navigation"
+        {isPhoneNav ? (
+          mobileNavOpen && (
+            <div
+              data-app-chrome
+              data-menu-sheet
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              className="iadm-nav-sheet fixed inset-x-0 top-0 z-[70] flex flex-col bg-[#0B1C24]"
+              style={{
+                bottom: "var(--iadm-tabbar-h)",
+                paddingTop: "env(safe-area-inset-top)",
+                paddingLeft: "env(safe-area-inset-left)",
+                paddingRight: "env(safe-area-inset-right)",
+              }}
             >
-              <X className="h-5 w-5" />
-            </button>
-          )}
-          <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} />
-          {subNavConfig && <SubNav config={subNavConfig} />}
-        </div>
+              <div className="flex min-h-[52px] shrink-0 items-center justify-between border-b border-white/10 pl-4 pr-1">
+                <span className="text-base font-semibold text-white">Menu</span>
+                <button
+                  type="button"
+                  onClick={closeNav}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/10"
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex min-h-0 flex-1">
+                <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} />
+                {subNavConfig ? (
+                  <div data-subnav-host="sheet" className="flex min-w-0 flex-1">
+                    <SubNav config={subNavConfig} />
+                  </div>
+                ) : (
+                  <div className="flex flex-1 items-start p-5 text-sm leading-relaxed text-[#A8CDD8]">
+                    Pick a product on the left to see its pages.
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        ) : (
+          <div data-app-chrome className={isIconNav ? "relative z-50 flex" : "relative flex"}>
+            <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} compact={isIconNav} />
+            {subNavConfig && (!isIconNav || mobileNavOpen) && (
+              <div
+                data-subnav-host={isIconNav ? "overlay" : undefined}
+                className={isIconNav ? "absolute inset-y-0 left-full flex shadow-2xl" : "flex"}
+              >
+                <SubNav config={subNavConfig} />
+                {isIconNav && (
+                  <button
+                    type="button"
+                    onClick={closeNav}
+                    className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full text-white/60 hover:bg-white/10"
+                    aria-label="Close menu"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Main content area. On mobile, top padding clears the hamburger. */}
-        <main className="flex-1 overflow-y-auto bg-[#F2F6F9] pt-12 md:pt-0">
+        {/* Main content area. min-w-0 + overflow-x-hidden: the PAGE never
+            scrolls sideways (a wide table scrolls inside its own box). On a
+            phone the bottom padding clears the tab bar. */}
+        <PullToRefresh scrollRef={mainRef} enabled={navMode !== "full"} />
+        <main
+          ref={mainRef}
+          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
+          style={isPhoneNav ? { paddingBottom: "calc(var(--iadm-tabbar-h) + 16px)" } : undefined}
+        >
           {/* 2026-09-01 — help offered FROM the page you are stuck on, not only
               from the header's Learn menu (which you have to already suspect
               covers your problem). PageHelpButton resolves the current route
@@ -409,9 +499,35 @@ export function AppShell() {
           <div className="flex justify-end px-4 pt-3 md:px-6">
             <PageHelpButton />
           </div>
+          {/* "Add to your home screen" — phone and tablet, until installed or dismissed. */}
+          <HomeScreenCard />
           <Outlet />
         </main>
       </div>
+
+      {isPhoneNav && (
+        <>
+          <MobileTabBar
+            homeActive={activeProduct === "overview" && !mobileNavOpen}
+            product={tabProduct}
+            productActive={!mobileNavOpen && tabProduct !== null && activeProduct === tabProduct}
+            onHome={() => { setMobileNavOpen(false); navigate("/app/overview"); }}
+            onProduct={() => {
+              setMobileNavOpen(false);
+              if (tabProduct) navigate(defaultRouteFor(tabProduct, effectiveIsFounder, roleInfo.allowedServiceKeys));
+              else setMobileNavOpen(true);
+            }}
+            onSearch={() => { setMobileNavOpen(false); window.dispatchEvent(new CustomEvent("iadm:open-search")); }}
+            onQuickAdd={() => { setMobileNavOpen(false); setQuickAddOpen(true); }}
+            onMenu={() => (mobileNavOpen ? closeNav() : setMobileNavOpen(true))}
+            menuOpen={mobileNavOpen}
+          />
+          <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} currentProduct={tabProduct ?? ""} />
+        </>
+      )}
+
+      {/* "A newer version is ready" — copied from the crew app (sw.js waits for the tap). */}
+      <UpdateToast />
 
       {/* F-120 — floating ARGUS chatbot, always available on authenticated pages */}
       <ArgusChatbot />

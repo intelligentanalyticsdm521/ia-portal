@@ -6,6 +6,7 @@
   "scope": "/",
   "id": "/app",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#FFFFFF",
   "theme_color": "#0F172A",
   "icons": [
@@ -14,5 +15,35 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icon-ia.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "New invoice",
+      "short_name": "Invoice",
+      "description": "Bill a customer",
+      "url": "/app/services/oliver_invoices?new=invoice",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Snap a receipt",
+      "short_name": "Receipt",
+      "description": "Photograph a receipt into your books",
+      "url": "/app/services/stella_ledger_receipts?new=receipt",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "New job",
+      "short_name": "Job",
+      "description": "Book work on the board",
+      "url": "/app/services/oliver_job_board?new=job",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "New contact",
+      "short_name": "Contact",
+      "description": "Add a lead or customer",
+      "url": "/app/services/spark_contacts?new=contact",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

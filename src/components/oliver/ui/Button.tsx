@@ -46,6 +46,9 @@ export function Button({ variant = "primary", size = "md", loading, children, di
     <button
       {...rest}
       disabled={disabled || loading}
+      // data-ui-btn: on a phone every one of these is at least 44px tall with
+      // 14px text (index.css, mobile app shell). Desktop is untouched.
+      data-ui-btn=""
       className={className}
       style={{ ...base, ...variants[variant], ...style }}
     >

@@ -18,6 +18,8 @@ import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "../../lib/oliverLocations";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 interface AssignedWorker {
   worker_id: string;
@@ -144,7 +146,12 @@ export function OliverJobBoardPage() {
   // the List pre-filtered, ?view=list&status=cancelled, so the browser's Back
   // button returns to the board as well as "← Back to board" does.
   const [searchParams, setSearchParams] = useSearchParams();
-  const view: "list" | "kanban" = searchParams.get("view") === "list" ? "list" : "kanban";
+  // Phone (mobile app scope; the audit: "the Kanban is 1,488px wide and drag
+  // doesn't work on touch. Make it a stage list or tabs, with the status picker
+  // as the move"). On a phone the board IS the list: the stage tiles are the
+  // tabs, every job is a card, and "Move to" on the card changes its stage.
+  const { isPhone } = useBreakpoint();
+  const view: "list" | "kanban" = isPhone || searchParams.get("view") === "list" ? "list" : "kanban";
   const statusParam = searchParams.get("status") || "";
   const bucketFilter = (BOARD_FILTERS.has(statusParam) ? statusParam : '') as BoardFilter;
   // Multi-location: the header picker scopes the board (location_id on
@@ -178,6 +185,8 @@ export function OliverJobBoardPage() {
     p.delete("status");
     setSearchParams(p, { replace: true });
   }, [location.state, navigate, searchParams, setSearchParams]);
+  // The phone's Quick add / home-screen shortcut: ?new=job opens "+ New job".
+  useQuickAddParam("job", () => setLauncherOpen(true));
   // The week bar: one week (Mon–Sun, this week to start) or all dates. The
   // All dates switch is remembered per browser; the week always opens on this
   // week. Storage can throw (private window, blocked site data) — then the
@@ -282,9 +291,24 @@ export function OliverJobBoardPage() {
     [bucketCounts],
   );
 
+  // The move, on a phone: the stage picker on each card (PATCH /jobs/:id/status
+  // with force, exactly what a Kanban drop sends).
+  const moveJob = useCallback(async (jobId: string, targetStatus: string) => {
+    const prev = jobs.find((j) => j.id === jobId)?.status;
+    if (!targetStatus || targetStatus === prev) return;
+    setJobs((rows) => rows.map((j) => j.id === jobId ? { ...j, status: targetStatus } : j));
+    try {
+      await patch(`/jobs/${jobId}/status`, { status: targetStatus, force: true });
+      reload();
+    } catch (e) {
+      setJobs((rows) => rows.map((j) => j.id === jobId ? { ...j, status: prev || j.status } : j));
+      alert(`Couldn't move job: ${e instanceof Error ? e.message : "unknown"}`);
+    }
+  }, [jobs, patch, reload]);
+
   const columns: Column<Job>[] = [
     {
-      key: "title", header: "Job", sortable: true, sortAccessor: (j) => j.title?.toLowerCase() ?? "",
+      key: "title", header: "Job", phone: "title", sortable: true, sortAccessor: (j) => j.title?.toLowerCase() ?? "",
       render: (j) => (
         <div>
           <div className="font-medium text-oliver-teal flex items-center gap-1.5">
@@ -300,7 +324,7 @@ export function OliverJobBoardPage() {
       ),
     },
     {
-      key: "status", header: "Status", sortable: true, sortAccessor: (j) => j.status,
+      key: "status", header: "Status", phone: "status", sortable: true, sortAccessor: (j) => j.status,
       render: (j) => {
         // A cancelled job says who called it off and when, when the job knows.
         const cx = j.status === "cancelled" ? cancelledLine(j) : null;
@@ -321,7 +345,7 @@ export function OliverJobBoardPage() {
       render: (j) => <span className="text-sm text-slate-600">{j.scheduledDate ? new Date(j.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—"}</span>,
     },
     {
-      key: "total", header: "Amount", align: "right", sortable: true, sortAccessor: (j) => Number(j.total),
+      key: "total", header: "Amount", align: "right", phone: "amount", sortable: true, sortAccessor: (j) => Number(j.total),
       render: (j) => <span className="font-medium tabular-nums">{fmtMoney(j.total)}</span>,
     },
     {
@@ -347,6 +371,23 @@ export function OliverJobBoardPage() {
         );
       },
     },
+    ...(isPhone ? [{
+      key: "move", header: "Move to", phone: "full",
+      render: (j: Job) => (
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700" onClick={(e) => e.stopPropagation()}>
+          <span className="shrink-0 font-medium">Move to</span>
+          <select
+            aria-label={`Move ${j.title || "this job"} to another stage`}
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2"
+            value={BUCKETS.find((b) => b.statuses.includes(j.status))?.statuses[0] ?? ""}
+            onChange={(e) => { void moveJob(j.id, e.target.value); }}
+          >
+            {!bucketOf(j.status) && <option value="">{j.status}</option>}
+            {BUCKETS.map((b) => <option key={b.key} value={b.statuses[0]}>{b.label}</option>)}
+          </select>
+        </label>
+      ),
+    } satisfies Column<Job>] : []),
   ];
 
   return (
@@ -361,11 +402,11 @@ export function OliverJobBoardPage() {
         title="Job Board"
         subtitle="Track every job from inquiry to paid"
         actions={
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div className="ptabs" style={{ marginBottom: 0 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            {!isPhone && <div className="ptabs" style={{ marginBottom: 0 }}>
               <button className={`ptab${view === "kanban" ? " active" : ""}`} onClick={() => { if (view !== "kanban") showBoard(); }}>Kanban</button>
               <button className={`ptab${view === "list" ? " active" : ""}`} onClick={() => { if (view !== "list") openList('', { fromBoard: true }); }}>List</button>
-            </div>
+            </div>}
             <Link
               to="/app/services/oliver_schedule"
               className="text-xs font-semibold text-[#1A7DB5] hover:underline"
@@ -416,6 +457,7 @@ export function OliverJobBoardPage() {
               key={b.key}
               type="button"
               onClick={() => (view === "kanban" ? openList(b.key, { fromBoard: true }) : openList(active ? '' : b.key, { fromBoard: false }))}
+              aria-pressed={view === "list" ? active : undefined}
               title={view === "kanban" ? `Open the ${b.label} jobs in the List` : `Filter the List to ${b.label} (click again to clear)`}
               style={{
                 background: active ? "#FFF8E1" : isCancelled ? "#FEF2F2" : "#fff",
@@ -452,10 +494,13 @@ export function OliverJobBoardPage() {
         />
       ) : view === "list" ? (
         <>
-          {/* Top left, one level per press (convention_back_button_top_left). */}
-          <div className="mb-3">
-            <Button variant="secondary" onClick={showBoard}>← Back to board</Button>
-          </div>
+          {/* Top left, one level per press (convention_back_button_top_left).
+              A phone has no board to go back to. */}
+          {!isPhone && (
+            <div className="mb-3">
+              <Button variant="secondary" onClick={showBoard}>← Back to board</Button>
+            </div>
+          )}
           <FilterBar
             pills={bucketPills}
             activePill={bucketFilter}

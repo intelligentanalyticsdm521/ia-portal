@@ -24,6 +24,7 @@ import { NeedsSchedulingRail } from "../../components/oliver/NeedsSchedulingRail
 import { AssignWorkerPanel } from "../../components/oliver/AssignWorkerPanel";
 import { DaySchedulePanel } from "../../components/oliver/DaySchedulePanel";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
@@ -179,6 +180,9 @@ export function OliverSchedulePage() {
   }, [patch, loadKpis]);
 
   const today = useMemo(() => ymd(new Date()), []);
+  // Phone (mobile app scope; the audit: "an agenda/day list on a phone instead
+  // of the month grid with drag"). The same events, as days and rows.
+  const { isPhone } = useBreakpoint();
   const todayCount = events.filter((e) => e.start.slice(0, 10) === today).length;
   const upcomingCount = events.filter((e) => new Date(e.start) > new Date()).length;
   const bookingCount = events.filter((e) => e.kind === "booking").length;
@@ -190,7 +194,12 @@ export function OliverSchedulePage() {
         { id: 'oliver_booked_ahead', label: 'Booked ahead' },
         { id: 'oliver_job_reliability', label: 'Ran clean vs not' },
       ]} />
-      <PageHeader title="Schedule" subtitle="Drag a job from Needs scheduling onto a day. Open the job to set the time or assign a worker." />
+      <PageHeader
+        title="Schedule"
+        subtitle={isPhone
+          ? "Pick a day for a job under Needs scheduling. Tap a job to set the time or assign a worker."
+          : "Drag a job from Needs scheduling onto a day. Open the job to set the time or assign a worker."}
+      />
 
       {/* KPI strip — last 7d to next 60d */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -223,6 +232,16 @@ export function OliverSchedulePage() {
         />
       )}
 
+      {isPhone ? (
+        <div className="grid gap-4">
+          <ScheduleAgenda events={events} today={today} onOpen={openEvent} />
+          <NeedsSchedulingRail
+            reloadKey={reloadKey}
+            locationId={loc.selectedLocationId}
+            onPickDate={(jobId, dateYmd) => { void scheduleJobOnDay(jobId, dateYmd); }}
+          />
+        </div>
+      ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,280px)_1fr]">
         <NeedsSchedulingRail reloadKey={reloadKey} locationId={loc.selectedLocationId} />
         <div className="iadm-card">
@@ -250,6 +269,7 @@ export function OliverSchedulePage() {
           </div>
         </div>
       </div>
+      )}
 
       {focusJobId && (
         <CustomerModal
@@ -260,6 +280,78 @@ export function OliverSchedulePage() {
         />
       )}
     </OliverPageWrapper>
+  );
+}
+
+/**
+ * ScheduleAgenda — the phone's schedule: today and the next 13 days, a heading
+ * per day with jobs, one 56px row per job or booking request. Tap opens it (the
+ * job's own window: time, worker, status, photos).
+ */
+function ScheduleAgenda({ events, today, onOpen }: {
+  events: UnifiedEvent[];
+  today: string;
+  onOpen: (e: { id: string; kind: string; job_id?: string | null }) => void;
+}) {
+  const days = useMemo(() => {
+    const out: Array<{ key: string; date: Date; items: UnifiedEvent[] }> = [];
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = ymd(d);
+      const items = events
+        .filter((e) => ymd(new Date(e.start)) === key)
+        .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+      out.push({ key, date: d, items });
+    }
+    return out;
+  }, [events]);
+  const withJobs = days.filter((d) => d.items.length > 0 || d.key === today);
+  return (
+    <section className="iadm-card" aria-label="Schedule, next two weeks" data-schedule-agenda>
+      <div className="iadm-card-body space-y-4">
+        {withJobs.map((d) => (
+          <div key={d.key}>
+            <h3 className="mb-1.5 text-sm font-bold text-slate-900">
+              {d.key === today ? "Today" : d.date.toLocaleDateString(undefined, { weekday: "long" })}{" "}
+              <span className="font-medium text-slate-500">{d.date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+            </h3>
+            {d.items.length === 0 ? (
+              <p className="text-sm text-slate-500">Nothing booked today.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {d.items.map((e) => {
+                  const c = jobColor(factsFromUnifiedEvent(e));
+                  const time = new Date(e.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                  const name = e.kind === "job" ? (e.job_title || e.title) : "Booking request";
+                  return (
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => onOpen(e)}
+                        className="flex min-h-[56px] w-full items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left"
+                        style={{ borderLeft: `4px solid ${c.solid}` }}
+                      >
+                        <span className="w-16 shrink-0 text-xs font-semibold text-slate-700">{time}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-semibold text-slate-900">{name}</span>
+                          <span className="block truncate text-xs text-slate-500">{[e.customer_name, c.label].filter(Boolean).join(" · ")}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ))}
+        {withJobs.length <= 1 && days.every((d) => d.items.length === 0) && (
+          <p className="text-sm text-slate-500">Nothing on the schedule for the next two weeks.</p>
+        )}
+      </div>
+    </section>
   );
 }
 

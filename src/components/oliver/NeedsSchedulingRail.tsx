@@ -31,9 +31,15 @@ interface Props {
   locationId?: string | null;
   /** Fired after the list loads so the page can show a count. */
   onCount?: (n: number) => void;
+  /**
+   * Touch (mobile app scope, 23 Oct 2026): drag does not work under a thumb,
+   * so a phone gets a date picker on each job instead. Given, each card shows
+   * "Schedule for" with the phone's own date picker; the page does the PATCH.
+   */
+  onPickDate?: (jobId: string, dateYmd: string) => void;
 }
 
-export function NeedsSchedulingRail({ reloadKey, locationId, onCount }: Props) {
+export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate }: Props) {
   const { get, ready } = useOliverApi();
   const [jobs, setJobs] = useState<UnscheduledJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,7 +119,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount }: Props) {
               e.dataTransfer.setData("application/x-oliver-job-id", j.job_id);
               e.dataTransfer.effectAllowed = "move";
             }}
-            className="mb-1.5 cursor-grab rounded border border-slate-200 bg-white p-2 hover:border-[#1A7DB5] active:cursor-grabbing"
+            className="mb-1.5 min-w-0 cursor-grab rounded border border-slate-200 bg-white p-2 hover:border-[#1A7DB5] active:cursor-grabbing"
             title="Drag onto a day to schedule"
           >
             <div className="flex items-baseline justify-between gap-2">
@@ -124,12 +130,23 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount }: Props) {
                 <span className="shrink-0 text-[10px] tabular-nums text-slate-400">{j.job_number}</span>
               )}
             </div>
-            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
               <span className="rounded bg-slate-100 px-1 py-px capitalize">{j.status}</span>
               {(j.customer_name || j.contact_name) && (
                 <span className="truncate">{j.customer_name || j.contact_name}</span>
               )}
             </div>
+            {onPickDate && (
+              <label className="mt-2 flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
+                <span className="shrink-0">Schedule for</span>
+                <input
+                  type="date"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-2"
+                  aria-label={`Schedule ${j.title || "this job"} for a day`}
+                  onChange={(e) => { if (e.target.value) onPickDate(j.job_id, e.target.value); }}
+                />
+              </label>
+            )}
           </div>
         ))}
       </div>

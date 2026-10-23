@@ -587,7 +587,7 @@ export function OliverBookingPage() {
               directly when only one is active and lets customers choose when more are.</>
             )}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {pages.map((p) => (
               <BookingPageCard
                 key={p.booking_page_id}
@@ -703,7 +703,7 @@ function BookingPageCard({
       tabIndex={0}
       onClick={onEdit}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onEdit(); } }}
-      className={`flex cursor-pointer flex-col gap-3 rounded-xl border-2 bg-white p-4 transition hover:shadow-md ${
+      className={`flex min-w-0 cursor-pointer flex-col gap-3 rounded-xl border-2 bg-white p-4 transition hover:shadow-md ${
         page.is_active ? "border-slate-200" : "border-slate-200 opacity-75"
       }`}
       style={{ borderLeftColor: page.is_main ? "#FEC82C" : undefined, borderLeftWidth: page.is_main ? 4 : undefined }}

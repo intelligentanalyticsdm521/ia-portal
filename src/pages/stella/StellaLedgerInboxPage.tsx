@@ -35,6 +35,7 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { DataTable, EmptyState, Button, FilterBar, type Column } from "../../components/oliver/ui";
 import { CheckCircle2, ListChecks } from "lucide-react";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "./StellaShell";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
@@ -151,6 +152,9 @@ function CoaCombobox({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [hi, setHi] = useState(0);
+  // Phone (mobile app scope): a thumb-sized picker, 16px text so iOS does not
+  // zoom the page, 44px choices.
+  const { isPhone } = useBreakpoint();
 
   const selected = accounts.find((a) => a.coa_account_id === value) || null;
   const preferredType = direction === "inflow" ? "revenue" : "expense";
@@ -204,7 +208,7 @@ function CoaCombobox({
 
   return (
     <div
-      style={{ position: "relative", width: 190 }}
+      style={{ position: "relative", width: isPhone ? "100%" : 190 }}
       onBlur={(e) => {
         // Click-away close — ignore focus moving within the combobox.
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -228,8 +232,8 @@ function CoaCombobox({
         disabled={disabled}
         style={{
           width: "100%",
-          padding: "5px 8px",
-          fontSize: 11,
+          padding: isPhone ? "10px 12px" : "5px 8px",
+          fontSize: isPhone ? 16 : 11,
           color: "#0B1C24",
           background: "#fff",
           border: `1px solid ${open ? STELLA_INDIGO : STELLA_LAVENDER}`,
@@ -240,7 +244,7 @@ function CoaCombobox({
         <div
           style={{
             position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 40,
-            maxHeight: 230, overflowY: "auto", background: "#fff",
+            maxHeight: isPhone ? 300 : 230, overflowY: "auto", background: "#fff",
             border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
             boxShadow: "0 8px 24px rgba(11,28,36,0.14)",
           }}
@@ -261,8 +265,8 @@ function CoaCombobox({
                   }}
                   onMouseEnter={() => setHi(i)}
                   style={{
-                    display: "block", width: "100%", textAlign: "left", padding: "6px 10px",
-                    fontSize: 11, color: "#0B1C24", border: 0, cursor: "pointer",
+                    display: "block", width: "100%", textAlign: "left", padding: isPhone ? "12px 12px" : "6px 10px",
+                    fontSize: isPhone ? 15 : 11, color: "#0B1C24", border: 0, cursor: "pointer",
                     background: i === hi ? "#EEF0FB" : "transparent",
                     fontWeight: a.coa_account_id === value ? 700 : 500,
                   }}
@@ -280,6 +284,9 @@ function CoaCombobox({
 
 export function StellaLedgerInboxPage() {
   const { get, getFull, patch, post, ready } = useStellaApi();
+  // Phone (mobile app scope; the audit's top priority): one card per line with
+  // the category picker, Categorize and Personal on the card (DataTable cards).
+  const { isPhone } = useBreakpoint();
   const [rows, setRows] = useState<InboxItem[]>([]);
   // pagination.total from the API — the real size of the queue, not what is loaded.
   const [total, setTotal] = useState(0);
@@ -569,14 +576,17 @@ export function StellaLedgerInboxPage() {
     {
       key: "posted_date",
       header: "Date",
+      phone: "hide",
       render: (r) => <span style={{ fontSize: 11, color: "#0B1C24" }}>{fmtDate(r.posted_date)}</span>,
     },
     {
       key: "description",
       header: "Description",
+      phone: "title",
       render: (r) => (
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.description || "—"}</div>
+          {isPhone && <div style={{ fontSize: 12, fontWeight: 500, color: "#5A7A8A" }}>{fmtDate(r.posted_date)}</div>}
+          <div style={{ fontSize: isPhone ? 15 : 12, fontWeight: 600, color: "#0B1C24" }}>{r.description || "—"}</div>
           {r.source_account && <div data-source-account="1" style={{ fontSize: 10, color: "#5A7A8A" }}>{r.source_account}</div>}
           {r.memo && <div style={{ fontSize: 10, color: "#94A3B8" }}>{r.memo}</div>}
         </div>
@@ -586,6 +596,7 @@ export function StellaLedgerInboxPage() {
       key: "amount_signed",
       header: "Amount",
       align: "right",
+      phone: "amount",
       render: (r) => {
         const n = toNum(r.amount_signed);
         return (
@@ -599,6 +610,7 @@ export function StellaLedgerInboxPage() {
     {
       key: "status",
       header: "Reason",
+      phone: "status",
       render: (r) => {
         const p = STATUS_PILL[r.status] || STATUS_PILL.needs_categorization;
         return (
@@ -636,6 +648,7 @@ export function StellaLedgerInboxPage() {
       key: "categorize",
       header: "Quick categorize",
       align: "right",
+      phone: "full",
       // stopPropagation so the inline controls don't ALSO open the row's
       // detail modal (rows are clickable — see onRowClick below).
       render: (r) => {
@@ -644,20 +657,29 @@ export function StellaLedgerInboxPage() {
         }
         const personalOk = canMarkPersonal(r);
         return (
-          <div data-tour="stella-inbox-quick-categorize" style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }} onClick={(e) => e.stopPropagation()}>
+          <div
+            data-tour="stella-inbox-quick-categorize"
+            style={isPhone
+              ? { display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "start" }
+              : { display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }}
+            onClick={(e) => e.stopPropagation()}
+          >
             {categoryNote ?? (
               <>
-                <CoaCombobox
-                  accounts={activeCoa}
-                  direction={r.direction}
-                  value={picks[r.transaction_id] || ""}
-                  onChange={(id) => setPicks((prev) => ({ ...prev, [r.transaction_id]: id }))}
-                  disabled={busy === r.transaction_id}
-                />
+                <div style={isPhone ? { gridColumn: "1 / -1" } : undefined}>
+                  <CoaCombobox
+                    accounts={activeCoa}
+                    direction={r.direction}
+                    value={picks[r.transaction_id] || ""}
+                    onChange={(id) => setPicks((prev) => ({ ...prev, [r.transaction_id]: id }))}
+                    disabled={busy === r.transaction_id}
+                  />
+                </div>
                 <Button
                   data-tour="stella-inbox-categorize"
                   variant="secondary"
                   size="sm"
+                  style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
                   onClick={() => categorize(r)}
                   disabled={busy === r.transaction_id || !picks[r.transaction_id]}
                   title={picks[r.transaction_id] ? undefined : "Pick a category first"}
@@ -677,7 +699,8 @@ export function StellaLedgerInboxPage() {
                 disabled={!personalOk || busy === r.transaction_id}
                 title={personalOk ? "This is personal — take it out of your business books" : undefined}
                 style={{
-                  padding: "5px 10px", fontSize: 11, fontWeight: 600, borderRadius: 6,
+                  padding: isPhone ? "0 16px" : "5px 10px", minHeight: isPhone ? 44 : undefined,
+                  fontSize: isPhone ? 14 : 11, fontWeight: 600, borderRadius: 6,
                   whiteSpace: "nowrap",
                   border: personalOk ? "1px solid #CBD5E1" : "1px solid #E2E8F0",
                   background: personalOk ? "#fff" : "#F8FAFC",
@@ -779,7 +802,7 @@ export function StellaLedgerInboxPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by counterparty or description…"
               aria-label="Search inbox transactions"
-              style={{ width: 300, maxWidth: "100%", padding: "7px 10px", fontSize: 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
+              style={{ width: isPhone ? "100%" : 300, maxWidth: "100%", padding: isPhone ? "10px 12px" : "7px 10px", fontSize: isPhone ? 16 : 12, border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 6, color: "#0B1C24" }}
             />
             {note && (
               <span data-shown-note="1" style={{ fontSize: 11, color: "#5A7A8A" }}>

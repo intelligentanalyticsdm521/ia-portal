@@ -50,6 +50,7 @@ export function FilterBar({
           style={{
             marginLeft: "auto",
             width: 240,
+            maxWidth: "100%",
             padding: "6px 10px",
             border: "1px solid rgba(45,156,219,0.22)",
             borderRadius: 6,
@@ -59,7 +60,8 @@ export function FilterBar({
         />
       )}
 
-      {rightSlot && <div style={{ display: "flex", gap: 8 }}>{rightSlot}</div>}
+      {/* Wraps, so two filter selects never push a phone's page sideways. */}
+      {rightSlot && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", maxWidth: "100%" }}>{rightSlot}</div>}
     </div>
   );
 }

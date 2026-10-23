@@ -77,11 +77,14 @@ test("every piece of shell carries the marker", () => {
     "AppShell marks the header, the rail/sub-nav wrapper and the banners",
   );
   assert.match(SHELL, /<header data-app-chrome/, "the top header");
+  // Mobile app scope (23 Oct 2026): the rail + sub-nav is the side wrapper on
+  // a tablet or computer and the menu sheet on a phone; both carry the marker.
   assert.match(
     SHELL,
-    /data-app-chrome\n\s+className=\{\n?\s*"flex md:relative/,
+    /<div data-app-chrome className=\{isIconNav \? "relative z-50 flex" : "relative flex"\}>/,
     "the icon rail + sub-nav wrapper — the product rail and the sub-nav heading live in here",
   );
+  assert.match(SHELL, /data-app-chrome\n\s+data-menu-sheet/, "the phone's menu sheet holds the same rail and sub-nav");
   assert.match(HELP, /<div data-app-chrome/, "Explain this page / Do it with me");
   assert.ok(
     /<button[\s\S]*?data-app-chrome[\s\S]*?<\/button>/.test(CHATBOT),
@@ -92,7 +95,7 @@ test("every piece of shell carries the marker", () => {
 test("the statement page's own control row is marked too", () => {
   assert.match(
     STELLA_SHELL,
-    /<div className="stella-no-print" style=\{\{ display: "flex", gap: 8, alignItems: "center" \}\}>/,
+    /<div className="stella-no-print" style=\{\{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" \}\}>/,
     "the month picker, basis toggle, Export and Record are controls, not statement",
   );
 });
@@ -107,7 +110,7 @@ test("the chrome that printed is not reachable by nav/aside alone", () => {
   );
   assert.match(
     SHELL,
-    /<header data-app-chrome className="iadm-header shrink-0">/,
+    /<header data-app-chrome className="iadm-header shrink-0"( style=\{\{ paddingTop: "env\(safe-area-inset-top\)" \}\})?>/,
     "the header is a <header>, and its TEXT (the business name) is what printed",
   );
 });

@@ -16,7 +16,9 @@
 // MOBILE FIRST for the capture step, because that is where receipts are: the
 // camera button uses capture="environment" so a phone opens the back camera
 // straight into the form rather than into a file browser.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuickAddParam } from "../../../hooks/useQuickAddParam";
+import { takePendingCapture } from "../../../lib/pendingCapture";
 import { Check, Camera, Upload, Pencil, Trash2, Paperclip } from "lucide-react";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } from "../StellaShell";
 import { useStellaApi } from "../../../hooks/useStellaApi";
@@ -146,6 +148,17 @@ export function StellaReceiptsPage() {
     } catch (e) { setError(e); }
   }
 
+  // The phone's Quick add → "Snap a receipt" (and the home-screen shortcut).
+  // The camera opened from the sheet, so the photo is already taken: it goes
+  // through the same intake as "Take a photo" below. From the shortcut there
+  // is no photo yet, so the page opens on the camera button.
+  const captureRef = useRef<HTMLDivElement>(null);
+  useQuickAddParam("receipt", () => {
+    const f = takePendingCapture("receipt");
+    if (f) void onFile(f);
+    else captureRef.current?.scrollIntoView({ block: "center" });
+  });
+
   const unbooked = useMemo(() => (rows || []).filter((r) => !r.promoted_to_transaction_id).length, [rows]);
   const storageBlocked = meta?.storage_blocked_reason || null;
 
@@ -204,7 +217,7 @@ export function StellaReceiptsPage() {
             </DbField>
           </div>
 
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div ref={captureRef} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             {/* capture="environment" opens the back camera on a phone; on a
                 desktop the attribute is ignored and this is a file picker. */}
             <label style={captureButton(busy || !!storageBlocked)}>

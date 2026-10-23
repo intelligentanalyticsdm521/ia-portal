@@ -74,8 +74,10 @@ test("a cancelled job says who cancelled it and when", () => {
 test("the board: Kanban by default and this week, week bar above List and Kanban, Cancelled chip and tile", () => {
   const board = read("pages", "oliver", "OliverJobBoardPage.tsx");
   // Brandon, 25 Sep 2026: "the kanban board which is our default view".
-  assert.match(board, /const view: "list" \| "kanban" = searchParams\.get\("view"\) === "list" \? "list" : "kanban";/,
-    "Kanban unless the URL says ?view=list");
+  // Mobile app scope (23 Oct 2026): on a phone the board is the list (the
+  // Kanban is 1,488px wide and drag does not work on touch).
+  assert.match(board, /const view: "list" \| "kanban" = isPhone \|\| searchParams\.get\("view"\) === "list" \? "list" : "kanban";/,
+    "Kanban unless the URL says ?view=list (or the screen is a phone)");
   assert.match(board, /useState\(\(\) => mondayOf\(new Date\(\)\)\)/, "opens on this week");
   assert.equal(DATE_SCOPE_STORAGE_KEY, "oliver.jobBoard.dateScope");
   assert.match(board, /try \{ return window\.localStorage\.getItem\(DATE_SCOPE_STORAGE_KEY\) === "all"; \} catch \{ return false; \}/,

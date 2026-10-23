@@ -15,6 +15,7 @@
 //     pattern OLIVER's DetailDrawer already used).
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useBreakpoint } from "../hooks/useBreakpoint";
 // The size table lives in its own module so a test can drive it without a DOM
 // (the Portal runner is `node --test` over pure modules). One table, one home.
 import {
@@ -139,6 +140,11 @@ export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
   headerActions, chrome, footer, size = "lg", z, wrapHeader = false, children,
 }: Props) {
+  // Mobile app scope (23 Oct 2026): "Modals become full-screen sheets on a
+  // phone." Every size, the builder included, takes the whole screen below
+  // 768px, with the safe areas padded and the footer pinned at the bottom.
+  // Tablet and desktop keep the F-107 table untouched.
+  const { isPhone } = useBreakpoint();
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
@@ -169,7 +175,8 @@ export function IadmModal({
   // gutter buys nothing and the inspector is what gets squeezed.
   const wide = dims.widthAtWide !== undefined && dims.wideFrom !== undefined
     && typeof window !== "undefined" && window.innerWidth >= dims.wideFrom;
-  const width = wide ? dims.widthAtWide! : dims.width;
+  const width = isPhone ? "100vw" : wide ? dims.widthAtWide! : dims.width;
+  const sheet = isPhone;
 
   return (
     <div
@@ -193,8 +200,15 @@ export function IadmModal({
       <div
         onMouseDown={(e) => e.stopPropagation()}
         data-iadm-modal-full={dims.fullBleed ? "1" : undefined}
-        className={`flex flex-col overflow-hidden bg-white${dims.fullBleed ? "" : " rounded-xl shadow-2xl"}`}
-        style={{
+        data-iadm-modal-sheet={sheet ? "1" : undefined}
+        className={`flex flex-col overflow-hidden bg-white${dims.fullBleed || sheet ? "" : " rounded-xl shadow-2xl"}`}
+        style={sheet ? {
+          width,
+          height: "100dvh",
+          maxHeight: "100dvh",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        } : {
           width,
           // "auto" height (confirm only) lets the modal size to its content
           // — no body scroll, no fixed canvas. Every other size is fixed.
@@ -208,12 +222,15 @@ export function IadmModal({
           data-header-wrap={wrapHeader && !chrome ? "1" : undefined}
           className={chrome
             ? "flex items-center gap-2 px-3 py-2"
-            : `flex items-center justify-between px-5 py-3 ${wrapHeader ? "flex-wrap gap-x-3 gap-y-2" : "gap-3"}`}
-          style={{ ...HEADER_FG_VARS, color: "var(--iadm-head-fg)", background: "linear-gradient(to right, #0B1C24, #1a3540)" }}
+            : `flex items-center justify-between ${sheet ? "px-4 py-2" : "px-5 py-3"} ${wrapHeader || sheet ? "flex-wrap gap-x-3 gap-y-2" : "gap-3"}`}
+          style={{
+            ...HEADER_FG_VARS, color: "var(--iadm-head-fg)", background: "linear-gradient(to right, #0B1C24, #1a3540)",
+            ...(sheet ? { paddingTop: "calc(8px + env(safe-area-inset-top))" } : null),
+          }}
         >
           {chrome ?? (
             <>
-          <div className="min-w-0" style={wrapHeader ? { flex: `1 1 ${HEADER_TITLE_MIN_PX}px` } : undefined}>
+          <div className="min-w-0" style={wrapHeader && !sheet ? { flex: `1 1 ${HEADER_TITLE_MIN_PX}px` } : sheet ? { flex: "1 1 55%" } : undefined}>
             <div
               className="text-[10px] font-bold uppercase tracking-wider"
               style={{ color: accent }}
@@ -225,7 +242,7 @@ export function IadmModal({
               <div className={typeof subtitle === "string" ? "mt-0.5 truncate text-[11px] text-white/60" : "relative z-30 mt-0.5 text-[11px] text-white/60"}>{subtitle}</div>
             )}
           </div>
-          <div className={`flex items-center gap-2 flex-shrink-0${wrapHeader ? " ml-auto" : ""}`}>
+          <div className={`flex items-center gap-2 flex-shrink-0${wrapHeader || sheet ? " ml-auto" : ""}${sheet ? " max-w-full flex-wrap justify-end" : ""}`}>
             {headerActions}
             <button
               type="button"
@@ -234,9 +251,9 @@ export function IadmModal({
               data-tour="modal-close"
               // SD-010: a tooltip on every button, the close X included.
               title="Close"
-              className="rounded-full p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+              className={`rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white ${sheet ? "flex h-11 w-11 items-center justify-center" : "p-1.5"}`}
             >
-              <X className="h-4 w-4" />
+              <X className={sheet ? "h-5 w-5" : "h-4 w-4"} />
             </button>
           </div>
             </>
@@ -250,7 +267,9 @@ export function IadmModal({
         {/* Sticky footer (renders when footer prop is provided). */}
         {footer && (
           <div
-            className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3"
+            data-iadm-modal-footer
+            className={`flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 ${sheet ? "flex-wrap px-4 pt-3" : "px-5 py-3"}`}
+            style={sheet ? { paddingBottom: "calc(12px + env(safe-area-inset-bottom))" } : undefined}
           >
             {footer}
           </div>

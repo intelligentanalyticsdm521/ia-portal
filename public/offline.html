@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0F172A" />
+<title>You're offline · IA Portal</title>
+<!-- The app-shell offline page (public/sw.js serves it when a page load has
+     no network). Everything is inline: with no connection, nothing else can
+     be fetched. It never shows business data; it says what happened and
+     offers Retry, which goes back to the page that was asked for. -->
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #F2F6F9; color: #0B1C24;
+    display: flex; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    box-sizing: border-box;
+  }
+  .card { max-width: 380px; width: 100%; background: #fff; border-radius: 16px; padding: 28px 24px; box-shadow: 0 8px 24px rgba(0,0,0,.08); text-align: center; }
+  img { width: 64px; height: 64px; border-radius: 14px; }
+  h1 { font-size: 20px; margin: 16px 0 6px; }
+  p { margin: 0; color: #46606E; line-height: 1.5; font-size: 15px; }
+  button { margin-top: 20px; min-height: 48px; width: 100%; border: 0; border-radius: 10px; background: #0B1C24; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .small { margin-top: 12px; font-size: 13px; color: #6B8796; }
+</style>
+</head>
+<body>
+  <main class="card" role="main">
+    <img src="/icon-192.png" alt="" />
+    <h1>You're offline</h1>
+    <p>We'll pick up where you left off as soon as you have a signal again.</p>
+    <button type="button" id="retry">Retry</button>
+    <p class="small" id="note">Nothing you have saved is lost.</p>
+  </main>
+<script>
+  (function () {
+    function retry() { location.reload(); }
+    document.getElementById('retry').addEventListener('click', retry);
+    // Back online: go straight back to the page that was asked for.
+    window.addEventListener('online', retry);
+  })();
+</script>
+</body>
+</html>

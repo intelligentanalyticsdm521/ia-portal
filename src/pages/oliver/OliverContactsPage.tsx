@@ -23,6 +23,7 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 import { Building2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 // The pills are the FINANCIAL half of the one filter vocabulary
 // (lib/customerViews.js FINANCIAL_FILTERS). They are sent to the server now
@@ -169,6 +170,8 @@ export function OliverContactsPage() {
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
+  // The phone's Quick add → "New customer" (?new=customer).
+  useQuickAddParam("customer", () => setShowCreate(true));
   const [exporting, setExporting] = useState(false);
 
 

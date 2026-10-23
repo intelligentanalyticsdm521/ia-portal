@@ -38,7 +38,7 @@ export function ArgusChatbot() {
           data-app-chrome
           data-ask-argus-bubble
           data-tour="ask-argus-bubble"
-          className="fixed bottom-5 right-5 z-[9000] flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-shadow hover:shadow-xl"
+          className="fixed bottom-[calc(1.25rem+var(--iadm-tabbar-h,0px))] right-5 z-[9000] flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-shadow hover:shadow-xl"
           style={{ background: productColor("argus") }}
         >
           <MessageSquare className="h-4 w-4" />

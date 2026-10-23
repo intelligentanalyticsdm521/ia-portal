@@ -68,15 +68,21 @@ export function AccountMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        className="iadm-btn-ghost flex min-h-[40px] items-center gap-2"
+        className="iadm-btn-ghost flex min-h-[40px] items-center gap-2 max-md:min-h-[44px] max-md:min-w-[44px] max-md:justify-center max-md:px-1"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         data-tour="account-menu"
+        aria-label={`Account: ${userLabel}`}
       >
-        <span className="max-w-[14rem] truncate">{userLabel}</span>
-        <span className="text-lg leading-none" aria-hidden="true">
+        <span className="max-w-[14rem] truncate max-md:hidden">{userLabel}</span>
+        <span className="text-lg leading-none max-md:hidden" aria-hidden="true">
           ☰
+        </span>
+        {/* Phone (mobile app scope): ONE menu icon on screen, the tab bar's.
+            The account menu is the person's initials, not a second ☰. */}
+        <span aria-hidden="true" className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white max-md:flex">
+          {initialsOf(userLabel)}
         </span>
       </button>
 
@@ -218,4 +224,13 @@ function MenuItem({
       </Link>
     </li>
   );
+}
+
+/** "Avery Rasmussen" -> "AR"; an email or one word -> its first letter. */
+function initialsOf(label: string): string {
+  const words = label.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const first = words[0][0] || "";
+  const last = words.length > 1 ? words[words.length - 1][0] || "" : "";
+  return (first + last).toUpperCase();
 }

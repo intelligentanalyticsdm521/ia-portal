@@ -27,6 +27,7 @@ import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
 // connected Stripe (charges_enabled !== true). Replaces the founder
 // wizard step: clients pick their own path inside their own portal.
 import { SetupPaymentsCard } from "../../oliver/components/SetupPaymentsCard";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 // ─── Inline error boundary ───────────────────────────────────────────────────
 // Containment-only. A runtime exception in any new dashboard section should
@@ -747,13 +748,16 @@ function TodayHero({ today }: { today: TodaySummary }) {
   // empty state instead of crashing on .map of undefined.
   const sparkline = Array.isArray(today.sparkline) ? today.sparkline : [];
   const max = Math.max(...sparkline.map((s) => s.revenue), 0);
+  // Phone (mobile app scope): the three-across strip becomes two across with
+  // the 7-day chart underneath, and the headline's button drops under the text.
+  const { isPhone } = useBreakpoint();
 
   return (
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>
       {/* Headline narrative banner */}
       <div style={{
         padding: 16, background: c.bg, borderBottom: `1px solid ${c.border}`,
-        display: "flex", alignItems: "center", gap: 14,
+        display: "flex", alignItems: "center", gap: 14, flexWrap: isPhone ? "wrap" : undefined,
       }}>
         <div style={{
           width: 32, height: 32, borderRadius: "50%",
@@ -761,7 +765,7 @@ function TodayHero({ today }: { today: TodaySummary }) {
           display: "flex", alignItems: "center", justifyContent: "center",
           fontWeight: 700, fontSize: 16, flexShrink: 0,
         }}>{c.icon}</div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: isPhone ? "calc(100% - 50px)" : undefined }}>
           <div style={{ fontSize: 11, color: c.text, opacity: 0.75, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>
             {greeting}
           </div>
@@ -774,6 +778,7 @@ function TodayHero({ today }: { today: TodaySummary }) {
           style={{
             padding: "8px 16px", borderRadius: 8, background: c.text, color: "#fff",
             fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0,
+            ...(isPhone ? { width: "100%", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 } : null),
           }}
         >
           {headline.action?.label || "Open"} →
@@ -781,7 +786,7 @@ function TodayHero({ today }: { today: TodaySummary }) {
       </div>
 
       {/* Stat strip: today's jobs + revenue + sparkline */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 2fr", gap: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr 1fr" : "1fr 1fr 2fr", gap: 0 }}>
         <div style={{ padding: 16, borderRight: "1px solid #E5E7EB" }}>
           <div style={{ fontSize: 11, color: "#5A7A8A", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>
             Today's schedule
@@ -818,7 +823,7 @@ function TodayHero({ today }: { today: TodaySummary }) {
           )}
         </div>
 
-        <div style={{ padding: 16, position: "relative" }}>
+        <div style={{ padding: 16, position: "relative", ...(isPhone ? { gridColumn: "1 / -1", borderTop: "1px solid #E5E7EB" } : null) }}>
           <div style={{ fontSize: 11, color: "#5A7A8A", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>
             Last 7 days revenue
           </div>
@@ -1041,6 +1046,95 @@ function WeeklyGlance({
   }, [dedupedEvents]);
 
   const todayKey = localDayKey(today);
+  const { isPhone } = useBreakpoint();
+
+  // PHONE: "Today" as an agenda (mobile app scope, Phase 1 OLIVER "Today:
+  // schedule and jobs"). Seven narrow columns of 9px chips are unreadable at
+  // 390px, so each day is a heading and each job a full-width 52px row you can
+  // tap; empty days collapse to one line.
+  if (isPhone) {
+    return (
+      <div className="card" data-week-agenda>
+        <div className="card-hdr" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <div className="card-ttl">Today and this week</div>
+            <div className="card-sub">{dedupedEvents.length} job{dedupedEvents.length === 1 ? "" : "s"} in the next 7 days</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenCalendar()}
+            style={{ minHeight: 44, background: "none", border: "none", padding: "0 4px", fontSize: 14, color: "#1A7DB5", display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <CalendarIcon className="h-4 w-4" /> Schedule
+          </button>
+        </div>
+        {loading ? (
+          <div style={{ padding: 12, fontSize: 13, color: "#94A3B8" }}>Loading…</div>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {days.map((d) => {
+              const key = localDayKey(d);
+              const dayEvents = eventsByDay.get(key) || [];
+              const isToday = key === todayKey;
+              const label = isToday ? "Today" : d.toLocaleDateString("en-US", { weekday: "long" });
+              const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              return (
+                <section key={key} aria-label={`${label} ${date}`}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCalendar(key)}
+                    style={{
+                      width: "100%", minHeight: 40, display: "flex", alignItems: "baseline", justifyContent: "space-between",
+                      background: "none", border: "none", padding: "0 2px", textAlign: "left",
+                    }}
+                  >
+                    <span style={{ fontSize: 14, fontWeight: 700, color: isToday ? "#1A7DB5" : "#0B1C24" }}>
+                      {label} <span style={{ fontWeight: 500, color: "#5A7A8A" }}>{date}</span>
+                    </span>
+                    <span style={{ fontSize: 12, color: "#5A7A8A" }}>
+                      {dayEvents.length === 0 ? "No jobs" : `${dayEvents.length} job${dayEvents.length === 1 ? "" : "s"}`}
+                    </span>
+                  </button>
+                  {dayEvents.length > 0 && (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      {dayEvents.map((ev) => {
+                        const jc = jobColor(factsFromScheduleEvent(ev));
+                        const t = ev.scheduled_start
+                          ? new Date(ev.scheduled_start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+                          : "Any time";
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => (ev.type === "booking" ? onOpenCalendar(key) : onOpenJob(ev.id))}
+                            style={{
+                              display: "flex", alignItems: "center", gap: 10, minHeight: 52, width: "100%",
+                              padding: "8px 12px", textAlign: "left", background: "#fff",
+                              border: "1px solid #E5E7EB", borderLeft: `4px solid ${jc.solid}`, borderRadius: 10,
+                            }}
+                          >
+                            <span style={{ width: 64, flexShrink: 0, fontSize: 12, fontWeight: 600, color: "#1A3A4A" }}>{t}</span>
+                            <span style={{ minWidth: 0, flex: 1 }}>
+                              <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#0B1C24", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {ev.title || "(untitled)"}
+                              </span>
+                              <span style={{ display: "block", fontSize: 12, color: "#5A7A8A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {[ev.customer_name, ev.worker_name, ev.type === "booking" ? "booking request" : jc.label].filter(Boolean).join(" · ")}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="card">

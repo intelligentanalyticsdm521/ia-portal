@@ -1,4 +1,11 @@
 /** @type {import('tailwindcss').Config} */
+import { readFileSync } from 'node:fs';
+
+// THE breakpoints (mobile app scope, 23 Oct 2026): one file, read here and by
+// src/lib/breakpoints.ts. Tailwind's `md` (768) is the tablet floor, so
+// `max-md:` means phone; `tablet:` is 768 and `desk:` is 1181 (above an iPad
+// held landscape).
+const BP = JSON.parse(readFileSync(new URL('./src/config/breakpoints.json', import.meta.url), 'utf8'));
 // SINGLE source of truth. Tailwind resolves tailwind.config.js before .cjs,
 // so the old .cjs (which had the OLIVER palette) was being IGNORED — every
 // bg-oliver-* / text-oliver-* utility produced no CSS, making active buttons,
@@ -7,6 +14,10 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      screens: {
+        tablet: `${BP.tabletMin}px`,
+        desk: `${BP.desktopMin}px`,
+      },
       colors: {
         // OLIVER brand — locked
         oliver: {

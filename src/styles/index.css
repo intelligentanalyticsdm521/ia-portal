@@ -952,3 +952,61 @@ body {
 @media (pointer: coarse) {
   .ia-drag-handle { display: none; }
 }
+
+/* ── Mobile app shell (SCOPE_MOBILE_TABLET_APP_2026-10-23) ─────────────────
+   767 / 768 are config/breakpoints.json (phoneMax / tabletMin) — the same
+   numbers lib/breakpoints.ts and tailwind.config.js read. Layout decisions
+   are made in components through useBreakpoint(); these rules only size the
+   shared chrome that has no props of its own. */
+
+/* The menu inside the phone sheet fills the width beside the rail, and the
+   tablet slide-over is a little wider than the desktop column. */
+[data-subnav-host="sheet"] > div:first-child { width: 100%; }
+[data-subnav-host="overlay"] > div:first-child { width: 16rem; }
+
+/* 44px tap targets in the shell's menus (Apple HIG), sheet and slide-over only:
+   the desktop menu keeps its density. */
+[data-subnav-host] nav a,
+[data-subnav-host] nav button { min-height: 44px; }
+[data-subnav-host] nav a { font-size: 15px; }
+
+@media (max-width: 767px) {
+  /* The header is a slim strip on a phone: logo, credits, account. */
+  .iadm-header-inner { padding: 6px 12px; gap: 8px; }
+  /* Never a sideways page: anything wider scrolls inside its own box. */
+  html, body { overflow-x: hidden; }
+  /* Native inputs at 16px: iOS zooms the whole page into a smaller one. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+}
+
+/* While the phone menu sheet or a sheet is open, Ask ARGUS steps aside. */
+.iadm-shell:has([data-menu-sheet]) [data-ask-argus-bubble],
+body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
+
+@media (max-width: 767px) {
+  /* Segmented filters (FilterBar's .ptabs) on every product, not only inside
+     .arion-page: a row of thumb-sized chips that scrolls inside itself. */
+  .ptabs { display: flex; max-width: 100%; overflow-x: auto; gap: 6px; margin-bottom: 4px; }
+  .ptab {
+    flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
+    border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 14px; font-weight: 500;
+  }
+  .ptab.active { background: #0B1C24; border-color: #0B1C24; color: #fff; }
+}
+
+@media (max-width: 767px) {
+  /* The OLIVER/STELLA Button (components/oliver/ui/Button.tsx) is
+     inline-styled for the desktop's density; on a phone they are thumb
+     targets. !important only because the desktop sizes are inline. */
+  [data-ui-btn] { min-height: 44px; padding: 0 14px !important; font-size: 14px !important; justify-content: center; }
+}
+
+@media (max-width: 767px) {
+  /* Native pickers and fields are thumb targets on a phone. */
+  select,
+  input[type="text"], input[type="search"], input[type="email"], input[type="tel"],
+  input[type="number"], input[type="date"], input[type="datetime-local"], input[type="time"], input:not([type]) {
+    min-height: 44px;
+  }
+  select { max-width: 100%; }
+}

@@ -1,0 +1,7 @@
+{
+  "phoneMax": 767,
+  "tabletMin": 768,
+  "tabletMax": 1180,
+  "desktopMin": 1181,
+  "minTap": 44
+}

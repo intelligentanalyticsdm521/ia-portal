@@ -19,6 +19,7 @@ import { useOliverLocations } from "../../hooks/useOliverLocations";
 import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "../../lib/oliverLocations";
 import { depositReceivedOf, depositReceivedLabel } from "../../lib/onsiteMoney";
 import { isChangeOrderHeader } from "../../lib/onsiteJob";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -274,6 +275,9 @@ export function OliverInvoicesPage() {
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
+
+  // The phone's Quick add / the home-screen shortcut: ?new=invoice opens the creator.
+  useQuickAddParam("invoice", () => setShowCreate(true));
 
   // ── The month-end screen lives in the URL ─────────────────────────────
   // `?view=ready` rather than component state, so the browser's Back button

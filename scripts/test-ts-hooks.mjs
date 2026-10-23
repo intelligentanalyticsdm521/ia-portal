@@ -62,5 +62,13 @@ export async function load(url, context, next) {
       : outputText;
     return { format: "module", source: source2, shortCircuit: true };
   }
+  // A plain `import x from "./tokens.json"` (Vite's resolveJsonModule) with no
+  // `with { type: "json" }`: hand it over as a default export, the shape Vite
+  // produces. config/breakpoints.json is read this way by lib/breakpoints.ts
+  // and by tailwind.config.js, so the numbers have one home (mobile app, 23 Oct 2026).
+  if (url.startsWith("file:") && url.endsWith(".json") && !context.importAttributes?.type) {
+    const source = await readFile(fileURLToPath(url), "utf8");
+    return { format: "module", source: `export default ${source};`, shortCircuit: true };
+  }
   return next(url, context);
 }

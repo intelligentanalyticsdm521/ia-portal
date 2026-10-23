@@ -23,7 +23,7 @@ export interface ProductDef {
   enabled: boolean;
 }
 
-const PRODUCT_ICONS: Record<ProductKey, React.ReactNode> = {
+export const PRODUCT_ICONS: Record<ProductKey, React.ReactNode> = {
   settings: <Settings className="h-5 w-5" />,
   overview: (
     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -73,7 +73,7 @@ const PRODUCT_ICONS: Record<ProductKey, React.ReactNode> = {
 // Nav labels (2026-07-27, Brandon): plain-English names in the icon rail —
 // "no one understands ARION/SPARK/ARGUS". Cosmetic, scoped to this rail only;
 // the product codenames stay everywhere else (SubNav headers, routes, docs).
-const PRODUCTS: Omit<ProductDef, "enabled">[] = [
+export const PRODUCTS: Omit<ProductDef, "enabled">[] = [
   { key: "overview", label: "Home", tagline: "Portal Overview", icon: PRODUCT_ICONS.overview },
   { key: "arion", label: "Digital Presence", tagline: "ARION", icon: PRODUCT_ICONS.arion },
   { key: "oliver", label: "Invoicing & Administration", tagline: "OLIVER", icon: PRODUCT_ICONS.oliver },
@@ -92,9 +92,15 @@ const PRODUCTS: Omit<ProductDef, "enabled">[] = [
 interface IconRailProps {
   activeProduct: ProductKey;
   onSelect: (key: ProductKey) => void;
+  /**
+   * Tablet portrait (mobile app scope, 23 Oct 2026): the rail collapses to
+   * icons. 64px wide, 48px tall buttons, the label moves to the tooltip and
+   * the accessible name. Off everywhere else, so desktop is unchanged.
+   */
+  compact?: boolean;
 }
 
-export function IconRail({ activeProduct, onSelect }: IconRailProps) {
+export function IconRail({ activeProduct, onSelect, compact = false }: IconRailProps) {
   const navigate = useNavigate();
   const location = useLocation();
   // Gear at the bottom of the rail is reserved for platform-level admin tools
@@ -173,7 +179,7 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
     // Widened 64px -> 96px (2026-07-27, Brandon): the plain-English labels
     // ("Invoicing & Administration", "Ledger & Reporting") were
     // clipping/cramped at the old width. Buttons follow at 56px -> 88px.
-    <div className="flex w-24 flex-col items-center bg-[#0B1C24] py-3">
+    <div data-rail={compact ? "icons" : "full"} className={`flex ${compact ? "w-16" : "w-24"} flex-col items-center bg-[#0B1C24] py-3`}>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto" data-tour="left-rail">
         {products.map((p) => {
           const isActive = activeProduct === p.key;
@@ -198,8 +204,9 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
               // bounce them to Settings — that hides the product entirely.
               onClick={() => onSelect(p.key)}
               title={locked ? lockWords.title : `${p.label} - ${p.tagline}`}
+              aria-label={compact ? p.label : undefined}
               aria-disabled={locked}
-              className={`relative flex w-[88px] flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
+              className={`relative flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
                 isActive
                   ? "bg-white/10 text-white"
                   : locked
@@ -227,8 +234,8 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
                   </span>
                 )}
               </span>
-              <span className="text-[10px] font-medium leading-tight text-center">{p.label}</span>
-              {locked && (
+              {!compact && <span className="text-[10px] font-medium leading-tight text-center">{p.label}</span>}
+              {locked && !compact && (
                 <span
                   className="text-[8px] font-bold leading-none tracking-wide"
                   style={{ color: "#EF6C33" }}
@@ -250,14 +257,15 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
         onClick={() => onSelect("settings")}
         title="Settings"
         data-tour="settings-gear"
-        className={`mt-auto flex w-[88px] flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
+        aria-label="Settings"
+        className={`mt-auto flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
           activeProduct === "settings" ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white/80"
         }`}
       >
         <span className="flex h-6 w-6 items-center justify-center">
           <Settings className="h-5 w-5" />
         </span>
-        <span className="text-[10px] font-medium leading-tight text-center">Settings</span>
+        {!compact && <span className="text-[10px] font-medium leading-tight text-center">Settings</span>}
       </button>
 
       {/* Platform Admin gear — pinned at bottom. SUPER_ADMIN-only.
@@ -267,14 +275,15 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
         <button
           onClick={() => navigate("/admin")}
           title="Platform Admin (SUPER_ADMIN)"
-          className={`flex w-[88px] flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
+          aria-label="Platform Admin"
+          className={`flex ${compact ? "min-h-[48px] w-14 justify-center" : "w-[88px]"} flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
             isAdminActive ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white/80"
           }`}
         >
           <span className="flex h-6 w-6 items-center justify-center">
             <Shield className="h-5 w-5" />
           </span>
-          <span className="text-[10px] font-medium leading-tight text-center">Admin</span>
+          {!compact && <span className="text-[10px] font-medium leading-tight text-center">Admin</span>}
         </button>
       )}
     </div>

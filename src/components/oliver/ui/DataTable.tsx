@@ -1,5 +1,30 @@
 // Tabular data using ARION's .tbl pattern.
+//
+// ON A PHONE IT IS A CARD LIST (mobile app scope, 23 Oct 2026; the phone-width
+// audit's "ONE shared table-to-cards component"). Below 768px every DataTable
+// renders one card per row instead of a table that pushes the page sideways:
+//
+//   title    the first column (or the one marked phone: "title"), large
+//   amount   the first right-aligned column (or phone: "amount"), top right
+//   status   phone: "status", under the title
+//   lines    the other columns as label / value lines, three of them, then
+//            "More" opens the rest on that card
+//   full     phone: "full", always shown, full width at the foot of the card
+//            (a row's controls: the STELLA Inbox's category picker, Categorize)
+//   hide     phone: "hide", left off the card
+//
+// Tapping a card is the row click; selection keeps its checkbox at 44px. Pages
+// need no change to get cards; a column hint makes a card better. Tablet and
+// desktop render the table exactly as before.
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+
+/** Where a column goes on a phone card. See the header comment. */
+export type PhoneRole = "title" | "amount" | "status" | "full" | "hide";
+
+/** How many label / value lines a card shows before "More". */
+export const PHONE_CARD_LINES = 3;
 
 export interface Column<T> {
   key: string;
@@ -9,6 +34,20 @@ export interface Column<T> {
   render?: (row: T) => ReactNode;
   sortable?: boolean;
   sortAccessor?: (row: T) => string | number | null | undefined;
+  /** Phone card placement; omitted = a label / value line. */
+  phone?: PhoneRole;
+}
+
+/** Split columns into a phone card's slots. Pure, so a test can ask it. */
+export function phoneCardSlots<C extends { key: string; align?: string; phone?: PhoneRole }>(columns: C[]) {
+  const visible = columns.filter((c) => c.phone !== "hide");
+  const title = visible.find((c) => c.phone === "title") ?? visible.find((c) => !c.phone) ?? null;
+  const amount = visible.find((c) => c.phone === "amount")
+    ?? visible.find((c) => !c.phone && c.align === "right" && c !== title) ?? null;
+  const status = visible.filter((c) => c.phone === "status");
+  const full = visible.filter((c) => c.phone === "full");
+  const lines = visible.filter((c) => !c.phone && c !== title && c !== amount);
+  return { title, amount, status, full, lines };
 }
 
 interface Props<T> {
@@ -40,6 +79,8 @@ export function DataTable<T>({
 }: Props<T>) {
   const selectable = !!(selectedIds && onSelectionChange);
   const [sort, setSort] = useState(initialSort ?? null);
+  const { isPhone } = useBreakpoint();
+  const [openCards, setOpenCards] = useState<Set<string>>(() => new Set());
 
   const sortedRows = useMemo(() => {
     if (!sort) return rows;
@@ -97,8 +138,108 @@ export function DataTable<T>({
     }
   }
 
+  const cell = (c: Column<T>, row: T): ReactNode =>
+    c.render ? c.render(row) : ((row as never)[c.key as never] as ReactNode);
+
+  if (isPhone) {
+    const slots = phoneCardSlots(columns);
+    return (
+      <div data-phone-cards className="space-y-2">
+        {selectable && (
+          <label className="flex min-h-[44px] items-center gap-3 rounded-lg bg-white px-3 text-sm font-medium text-slate-700 shadow-sm">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={allSelected}
+              ref={(el) => { if (el) el.indeterminate = someSelected; }}
+              onChange={toggleAll}
+              disabled={!eligibleRows.length}
+            />
+            Select all
+          </label>
+        )}
+        {sortedRows.map((row) => {
+          const id = rowKey(row);
+          const eligible = !isRowSelectable || isRowSelectable(row);
+          const isSelected = selectable && selectedIds!.has(id);
+          const open = openCards.has(id);
+          const shownLines = open ? slots.lines : slots.lines.slice(0, PHONE_CARD_LINES);
+          const hidden = slots.lines.length - shownLines.length;
+          const clickRow = (e: unknown) => onRowClick?.(row, e as MouseEvent<HTMLTableRowElement>);
+          return (
+            <div
+              key={id}
+              data-card-row={id}
+              className={`rounded-xl border shadow-sm ${isSelected ? "border-sky-400 bg-sky-50" : "border-slate-200 bg-white"} ${rowClassName?.(row) ?? ""}`}
+            >
+              <div
+                role={onRowClick ? "button" : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onClick={clickRow}
+                onKeyDown={onRowClick ? (e) => { if (e.key === "Enter") clickRow(e); } : undefined}
+                className={`flex gap-3 px-3 py-3 ${onRowClick ? "cursor-pointer active:bg-slate-50" : ""}`}
+              >
+                {selectable && (
+                  <span className="-my-1 -ml-1 flex h-11 w-9 shrink-0 items-start justify-center pt-1" onClick={(e) => e.stopPropagation()}>
+                    {eligible ? (
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        checked={isSelected}
+                        onChange={onRowCheckboxClick ? () => {} : () => toggleRow(id)}
+                        onClick={onRowCheckboxClick ? (e) => onRowCheckboxClick(row, e) : undefined}
+                        aria-label={`Select row ${id}`}
+                      />
+                    ) : null}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                      {slots.title ? cell(slots.title, row) : null}
+                    </div>
+                    {slots.amount && <div className="shrink-0 text-right text-[15px] font-semibold tabular-nums">{cell(slots.amount, row)}</div>}
+                  </div>
+                  {slots.status.length > 0 && (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">{slots.status.map((c) => <span key={c.key}>{cell(c, row)}</span>)}</div>
+                  )}
+                  {shownLines.length > 0 && (
+                    <dl className="mt-2 space-y-1">
+                      {shownLines.map((c) => (
+                        <div key={c.key} className="flex items-baseline justify-between gap-3 text-[13px]">
+                          <dt className="shrink-0 text-slate-500">{c.header}</dt>
+                          <dd className="min-w-0 text-right text-slate-800 [overflow-wrap:anywhere]">{cell(c, row)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              </div>
+              {hidden > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOpenCards((prev) => { const n = new Set(prev); n.add(id); return n; })}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-1 border-t border-slate-100 text-[13px] font-medium text-slate-600"
+                >
+                  More <ChevronDown className="h-4 w-4" aria-hidden />
+                </button>
+              )}
+              {slots.full.length > 0 && (
+                <div className="space-y-2 border-t border-slate-100 px-3 py-3" data-card-controls>
+                  {slots.full.map((c) => <div key={c.key}>{cell(c, row)}</div>)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <div className="card" style={{ padding: 0 }}>
+    // overflowX: a table wider than its card (a tablet held upright) scrolls
+    // inside the card instead of pushing the page sideways.
+    <div className="card" style={{ padding: 0, overflowX: "auto" }}>
       <table className="tbl" style={{ width: "100%" }}>
         <thead>
           <tr>
@@ -173,7 +314,7 @@ export function DataTable<T>({
                   const align = c.align === "right" ? "right" : c.align === "center" ? "center" : "left";
                   return (
                     <td key={c.key} style={{ textAlign: align }}>
-                      {c.render ? c.render(row) : ((row as never)[c.key as never] as ReactNode)}
+                      {cell(c, row)}
                     </td>
                   );
                 })}

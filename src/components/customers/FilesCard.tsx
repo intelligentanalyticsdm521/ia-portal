@@ -24,7 +24,7 @@
 // nothing about files and D-136 leaves "may a site contact see the site map"
 // open, so this pass fails closed: office-side only.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileText, Image as ImageIcon, Paperclip, Trash2, Upload, X } from "lucide-react";
+import { Camera, FileText, Image as ImageIcon, Paperclip, Trash2, Upload, X } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import {
   type CustomerFile, type FileKind,
@@ -182,6 +182,20 @@ export function FilesCard({
             className="hidden"
             onChange={(e) => choose(e.target.files?.[0] || null)}
           />
+          {/* Take a photo (mobile app scope, Phase 1): capture="environment"
+              opens the back camera on a phone; on a computer it is a file
+              picker. The photo then goes through the same form as any file. */}
+          <label className="mt-2 flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50" data-testid="take-photo">
+            <Camera className="h-4 w-4" aria-hidden />
+            Take a photo
+            <input
+              type="file"
+              accept={ACCEPT_ATTR}
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => { choose(e.target.files?.[0] || null); e.target.value = ""; }}
+            />
+          </label>
 
           <div className="mt-3 grid gap-2 md:grid-cols-2">
             <label className="text-xs">

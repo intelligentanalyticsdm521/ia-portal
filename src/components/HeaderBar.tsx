@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft, Search } from 'lucide-react';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { AccountMenu } from './AccountMenu';
@@ -17,6 +18,13 @@ export function HeaderBar() {
   const { activeAccount, logout } = useAccessToken();
   const isSuperUser = !!bootstrap?.user?.isSuperUser;
   const [searchOpen, setSearchOpen] = useState(false);
+  // In-app Back (phone-width audit, 23 Oct 2026): an installed app has no
+  // browser Back button. Phone and tablet, and only when there is somewhere to
+  // go back to inside the Portal (react-router marks the first entry "default").
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isDesktop } = useBreakpoint();
+  const canGoBack = !isDesktop && location.key !== 'default';
 
   const tenantLabel = active?.tenant?.tenantFullName || active?.tenant?.tenantName || 'Your account';
   const rawUserLabel = active?.user?.displayName || activeAccount?.name || activeAccount?.username || 'Signed in';
@@ -31,16 +39,36 @@ export function HeaderBar() {
         setSearchOpen((v) => !v);
       }
     }
+    // The phone tab bar's Search slot (mobile app scope) opens the same palette.
+    function onOpenSearch() { setSearchOpen(true); }
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('iadm:open-search', onOpenSearch);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('iadm:open-search', onOpenSearch);
+    };
   }, []);
 
   return (
     <header className="iadm-header">
       <div className="iadm-header-inner">
+        <div className="flex min-w-0 items-center gap-1">
+        {canGoBack && (
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Back"
+            title="Back"
+            data-app-back
+            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        )}
         <Link to="/app/overview" className="flex items-center gap-3">
-          <img src="/ia-lockup-horiz-blue.svg" alt="Intelligent Analytics" className="h-8 w-auto" />
+          <img src="/ia-lockup-horiz-blue.svg" alt="Intelligent Analytics" className="h-8 w-auto max-md:h-7" />
         </Link>
+        </div>
 
         <div className="flex items-center gap-3">
           {/* F-117 — search trigger */}

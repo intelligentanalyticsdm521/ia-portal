@@ -16,6 +16,8 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { RecordTransactionModal } from "./RecordTransactionModal";
 import { ImportStatementModal } from "./ImportStatementModal";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 // The palette and the money formatter live in a LEAF module (stellaTheme.ts)
 // and are re-exported here so every existing `from "./StellaShell"` import
@@ -50,21 +52,27 @@ export function StellaShell({
   onRecorded?: (msg: string, transactionId?: string) => void;
   children: ReactNode;
 }) {
+  // Phone (mobile app scope, 23 Oct 2026): the page fills the width with a
+  // 12px gutter, and the header's controls wrap under the title instead of
+  // pushing the page sideways.
+  const { isPhone } = useBreakpoint();
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "8px 4px" }}>
+    <div style={{ maxWidth: 1100, margin: "0 auto", padding: isPhone ? "4px 12px" : "8px 4px" }}>
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 10,
           background: "#fff",
           border: `1px solid ${STELLA_LAVENDER}`,
           borderRadius: 10,
-          padding: "14px 18px",
-          marginBottom: 16,
+          padding: isPhone ? "12px 14px" : "14px 18px",
+          marginBottom: isPhone ? 12 : 16,
         }}
       >
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: STELLA_INDIGO, letterSpacing: 0.4 }}>STELLA</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: "#0B1C24", marginTop: 2 }}>{title}</div>
           {subtitle && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{subtitle}</div>}
@@ -74,7 +82,7 @@ export function StellaShell({
           // the basis toggle, Export, Record), not statement. A printed P&L
           // already says its month and its basis in its own words, so none of
           // it belongs on the paper.
-          <div className="stella-no-print" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div className="stella-no-print" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             {actions}
             {showRecord && <RecordSplitButton onRecorded={onRecorded} />}
           </div>
@@ -113,6 +121,8 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
   const [modal, setModal] = useState<"inflow" | "outflow" | null>(null);
   // Import a statement (19 Oct 2026): a bank file straight into the Inbox.
   const [importing, setImporting] = useState(false);
+  // The phone's Quick add → "Record an expense" lands here (?new=expense).
+  useQuickAddParam(["expense", "income"], (what) => setModal(what === "income" ? "inflow" : "outflow"));
 
   // tourId → data-tour anchor for the guided-tour / do-it-with-me system
   // (journeys/content/stellaPages.ts targets these; SPARK convention).
@@ -162,6 +172,7 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
           alignItems: "center",
           gap: 6,
           padding: "7px 13px",
+          minHeight: 36,
           fontSize: 12,
           fontWeight: 600,
           color: "#fff",

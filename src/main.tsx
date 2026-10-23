@@ -6,6 +6,7 @@ import './styles/index.css';
 import { AuthProvider } from './auth/AuthProvider';
 import { initMsal } from './auth/pca';
 import { installDevAuthFetch } from './lib/devAuth';
+import { registerShellWorker } from './lib/shellWorker';
 
 // LOCAL DEV ONLY — attach x-dev-tenant to loopback API calls so the Portal can
 // run without CIAM. No-op unless VITE_DEV_AUTH=1, and Vite compiles it out of a
@@ -31,6 +32,12 @@ window.addEventListener('vite:preloadError', (e) => {
   console.warn('[portal] stale chunk after deploy — reloading');
   window.location.reload();
 });
+
+// Mobile app scope (23 Oct 2026): the service worker that shows the offline
+// page with no signal. It caches only the hashed build files, never
+// index.html, so the stale-chunk reload above still always gets a fresh page
+// (see public/sw.js).
+registerShellWorker();
 
 async function bootstrap() {
   await initMsal();
