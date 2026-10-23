@@ -17,7 +17,9 @@ import { AskArgusButton } from '../../../components/argus/AskArgusButton';
  * Website → Overview → "Website inquiries" and "Forms" (features audit row 41,
  * 2026-10-11). The inquiries the website took, newest first, with delete; and
  * per form, the "Send this form to my SPARK inbox" switch, shown only when
- * platform-api has decided SPARK is in the plan. All the rules live in
+ * platform-api has decided SPARK is in the plan. The switch is ON until the
+ * business turns it off (no saved row = on, 23 Oct 2026), the same rule the
+ * inquiry processor applies. All the rules live in
  * lib/websiteInquiries.ts; this file only draws them.
  *
  * 22 Oct 2026, the spam lockdown: two tabs, the inquiries and the spam (kept,
@@ -384,7 +386,7 @@ export function WebsiteInquiries({ siteId, arionApi }: { siteId: string; arionAp
               )}
               {noId > 0 && (
                 <div style={{ marginTop: 8, fontSize: 11, color: muted }}>
-                  {noId === 1 ? '1 inquiry came' : `${noId} inquiries came`} from a form that doesn't send its name, so it can't be sent to SPARK.
+                  {noId === 1 ? '1 inquiry came' : `${noId} inquiries came`} from a form that doesn't send its name, so it has no switch here. It goes to your SPARK inbox like the rest when SPARK is in your plan.
                 </div>
               )}
             </div>

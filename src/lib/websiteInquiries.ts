@@ -6,12 +6,16 @@
 // (arion.site_form_submission, GET /arion/sites/:siteId/forms) and the Portal
 // client getForms had no caller. Website → Overview now lists them.
 //
-// THE CAPTURE SWITCH. Since iadm-webhooks ff70c79 (11 Oct 2026) an inquiry
-// reaches SPARK only when BOTH hold:
+// THE CAPTURE SWITCH. An inquiry reaches SPARK when BOTH hold:
 //   1. SPARK is in the business's subscription (platform-api decided owned), and
-//   2. an arion.site_form_config row for (site, form_id) has is_active = 1.
-// That row's is_active IS "Send this form to my SPARK inbox". It is OFF until
-// the business turns it on (no row = off). The switch writes is_active through
+//   2. the business has not turned the form off: no arion.site_form_config row
+//      for (site, form_id), or a row with is_active = 1.
+// ON BY DEFAULT (Brandon, 23 Oct 2026; iadm-webhooks requireCaptureIntoSpark):
+// a business with SPARK gets its website inquiries in the SPARK inbox without
+// finding a switch first. IA's own site sent 0 of 82 while "no row" meant off.
+// The row's is_active IS "Send this form to my SPARK inbox"; only an explicit
+// is_active = 0 (the business turned it off) keeps a form out, so the switch
+// shows ON when there is no row (sendsToSparkOf). The switch writes is_active through
 // POST /arion/sites/:siteId/forms/config with ONLY form_id + is_active: since
 // arion-api 09bcbdc a key the body does not name keeps its stored value, so a
 // flip never touches the form's tags, list or consent (configWithSwitch). A send to another product is a cross-product WRITE:
@@ -189,23 +193,37 @@ export function isActiveFlag(v: unknown): boolean {
   return v === true || v === 1 || v === '1' || v === 'true';
 }
 
+/** is_active stored as off (0 / false): the business turned the form off. */
+export function isOffFlag(v: unknown): boolean {
+  return v === false || v === 0 || v === '0' || v === 'false';
+}
+
+/**
+ * Does this form send to the SPARK inbox? The same rule as iadm-webhooks
+ * requireCaptureIntoSpark: ON unless a row says is_active = 0. No row is ON.
+ */
+export function sendsToSparkOf(config: Pick<FormConfigRow, 'is_active'> | null | undefined): boolean {
+  return !config || !isOffFlag(config.is_active);
+}
+
 export interface SeenForm {
   formId: string;
   label: string;
   formType: string | null;
   /** How many of the loaded inquiries came from this form. */
   count: number;
-  /** The saved config row, or null (never set up = off). */
+  /** The saved config row, or null (never set: on by default). */
   config: FormConfigRow | null;
-  /** Is "Send this form to my SPARK inbox" on? Off when there is no row. */
+  /** Is "Send this form to my SPARK inbox" on? On when there is no row. */
   sendsToSpark: boolean;
 }
 
 /**
  * Every form the site has seen: the distinct form_ids among the inquiries,
  * plus any form that has a config row but no inquiry yet. A form whose
- * submissions carry no form_id cannot be matched by the inbox rule (it keys
- * on form_id), so it has no switch; unidentifiedCount says how many.
+ * submissions carry no form_id cannot be matched to a row (the rule keys on
+ * form_id), so it has no switch and follows the default (on with SPARK);
+ * unidentifiedCount says how many.
  */
 export function formsSeen(submissions: SubmissionRow[], configs: FormConfigRow[]): SeenForm[] {
   const byId = new Map<string, SeenForm>();
@@ -214,7 +232,7 @@ export function formsSeen(submissions: SubmissionRow[], configs: FormConfigRow[]
     if (!id || byId.has(id)) continue;
     byId.set(id, {
       formId: id, label: formLabel(c.form_name, c.form_type, id), formType: c.form_type ?? null,
-      count: 0, config: c, sendsToSpark: isActiveFlag(c.is_active),
+      count: 0, config: c, sendsToSpark: sendsToSparkOf(c),
     });
   }
   for (const s of submissions) {
@@ -224,7 +242,7 @@ export function formsSeen(submissions: SubmissionRow[], configs: FormConfigRow[]
     if (seen) { seen.count += 1; if (!seen.formType && s.form_type) seen.formType = s.form_type; continue; }
     byId.set(id, {
       formId: id, label: formLabel(null, s.form_type, id), formType: s.form_type ?? null,
-      count: 1, config: null, sendsToSpark: false,
+      count: 1, config: null, sendsToSpark: sendsToSparkOf(null),
     });
   }
   return [...byId.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
@@ -265,7 +283,8 @@ export function captureSwitchState(payload: EntitlementPayload | null | undefine
  * switch means a flip can never touch an outcome.
  *
  * is_active is always sent as a real true/false: the route reads a MISSING
- * is_active on a new row as ON. A form with no row yet also names its
+ * is_active on a new row as ON, and turning a form with no row OFF must write
+ * a row with is_active = 0 (that row is the only thing that keeps it out). A form with no row yet also names its
  * form_type (from its inquiries) so the new row is not filed as "contact" when
  * it is a booking form; an existing row's type is never sent.
  */

@@ -3071,7 +3071,7 @@
     "Forms"
    ],
    "route": "/app/services/spark_forms",
-   "answer": "Your website forms. A filled-in form drops the person into your Lead Inbox, tagged and dated; each form has a switch to send it to your SPARK inbox.",
+   "answer": "Your website forms. A filled-in form drops the person into your Lead Inbox, tagged and dated; each form sends to your SPARK inbox unless you turn its switch off.",
    "asks": [
     "where are my website forms",
     "how do I make a contact form",

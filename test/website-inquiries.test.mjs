@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   SWITCH_LABEL, NOT_IN_PLAN_SENTENCE, captureSwitchState, configWithSwitch, formsSeen,
-  inquiryRows, submissionsOf, configsOf, unidentifiedCount, formLabel, isActiveFlag,
+  inquiryRows, submissionsOf, configsOf, unidentifiedCount, formLabel, isActiveFlag, isOffFlag, sendsToSparkOf,
 } from "../src/lib/websiteInquiries.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,17 +74,29 @@ describe("the forms list", () => {
     assert.equal(byId.newsletter.count, 0);
     assert.equal(byId.newsletter.sendsToSpark, true);
   });
-  test("DEFAULT OFF: a form with no config row does not send to SPARK", () => {
+  test("DEFAULT ON (23 Oct 2026): a form with no config row sends to SPARK, so the switch shows on", () => {
     const [f] = formsSeen([sub("1")], []);
     assert.equal(f.config, null);
-    assert.equal(f.sendsToSpark, false);
+    assert.equal(f.sendsToSpark, true);
+    assert.equal(sendsToSparkOf(null), true);
+    assert.equal(sendsToSparkOf(undefined), true);
   });
-  test("a config row with is_active 0 is off; 1 / true is on", () => {
+  test("a config row with is_active 0 / false is off (turned off); 1 / true is on; a row with no stored value follows the default", () => {
     assert.equal(formsSeen([], [{ form_id: "a", is_active: 0 }])[0].sendsToSpark, false);
     assert.equal(formsSeen([], [{ form_id: "a", is_active: false }])[0].sendsToSpark, false);
+    assert.equal(formsSeen([], [{ form_id: "a", is_active: 1 }])[0].sendsToSpark, true);
+    assert.equal(formsSeen([], [{ form_id: "a", is_active: true }])[0].sendsToSpark, true);
+    assert.equal(formsSeen([], [{ form_id: "a", is_active: null }])[0].sendsToSpark, true, "the processor delivers on anything but an explicit 0");
+    assert.equal(isOffFlag(0), true);
+    assert.equal(isOffFlag(false), true);
+    assert.equal(isOffFlag(null), false);
     assert.equal(isActiveFlag(1), true);
     assert.equal(isActiveFlag(true), true);
     assert.equal(isActiveFlag(null), false);
+  });
+  test("turning a form with no row OFF writes is_active = false through the switch-only body", () => {
+    const [f] = formsSeen([sub("1", { form_type: "contact" })], []);
+    assert.deepEqual(configWithSwitch(f, !f.sendsToSpark), { form_id: "contact-1", is_active: false, form_type: "contact" });
   });
   test("an inquiry with no form_id gets no switch (the inbox rule keys on form_id), but is counted", () => {
     const subs = [sub("1", { form_id: null }), sub("2", { form_id: "" }), sub("3")];
