@@ -222,26 +222,23 @@ test("the empty state names what fills it, and every link is a real service key"
 
 /* ══ item 9 — AI Writer is the real API ════════════════════════════════════ */
 
-test("the AI Writer page calls the metered endpoints and prints no price of its own", () => {
-  const p = code("pages/spark/SparkAiWriterPage.tsx");
+// 23 Oct 2026 (Brandon): "the AI pieces for content and other items should just
+// be in their pieces." The page is gone; its calls are lib/aiWriter, used by
+// Write with AI in the composers (test/ai-write-in-place.test.mjs).
+test("the AI Writer's calls are the metered endpoints and print no price of their own", () => {
+  const p = code("lib/aiWriter.ts");
   for (const ep of ["/ai-writer/pricing", "/ai-writer/generate-email", "/ai-writer/suggest-subject",
                     "/ai-writer/improve-copy", "/ai-writer/draft"]) {
     assert.ok(p.includes(ep), `missing call to ${ep}`);
   }
-  // The old placeholder's copy, all of it untrue.
-  assert.doesNotMatch(p, /provisioning pending/i);
-  assert.doesNotMatch(p, /coming with v2|Coming Soon/i);
-  assert.doesNotMatch(p, /1 credit = \$0\.10/);
-  assert.doesNotMatch(p, /credits\/mo/);
-  assert.doesNotMatch(p, /credits: \d/, "a price typed into the page is a price that drifts from the list");
-  // Prices come from the payload.
-  assert.match(p, /pricing\?\.charging/);
-  assert.match(p, /c\?\.priced/);
-  // And it is in nav again, because it works.
+  const a = code("components/spark/AiWriteAssist.tsx");
+  for (const t of [p, a]) {
+    assert.doesNotMatch(t, /provisioning pending/i);
+    assert.doesNotMatch(t, /1 credit = \$0\.10/);
+    assert.doesNotMatch(t, /credits: \d/, "a price typed in is a price that drifts from the list");
+  }
   const subnav = read("components/SubNav.tsx");
-  // Its plan (SPARK Business) is the feature catalog's row, not the menu's.
-  assert.match(subnav, /key: "spark_ai_writer", label: "AI Writer"/);
-  assert.doesNotMatch(subnav, /key: "spark_ai_writer".*minTier/);
+  assert.doesNotMatch(subnav, /key: "spark_ai_writer"/, "no menu row of its own");
 });
 
 /* ══ item 11 — the webhooks page ═══════════════════════════════════════════ */

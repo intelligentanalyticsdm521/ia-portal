@@ -47,6 +47,7 @@ import {
 import { useAccessToken } from "../../auth/useAccessToken";
 import { useAppState } from "../../app/AppState";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { AiWriteAssist } from "../spark/AiWriteAssist";
 import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
@@ -1088,7 +1089,11 @@ function BodyEditor({ value, onChange, placeholder, charLimit, charLimitForMostS
         }`}
       />
       <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-        <span>{placeholder.includes("default") ? "Used when a platform tab is blank." : ""}</span>
+        <span className="flex items-center gap-2">
+          {/* 23 Oct 2026 (Brandon): the AI writing is where the post is written, not a page of its own. */}
+          <AiWriteAssist kind="social" value={value} limit={limit} onApply={(t) => onChange(t)} tour="social-ai-write" align="left" />
+          {placeholder.includes("default") ? "Used when a platform tab is blank." : ""}
+        </span>
         {limit != null && (
           <span className={overflow ? "font-semibold text-rose-700" : ""}>
             {len.toLocaleString()} / {limit.toLocaleString()}

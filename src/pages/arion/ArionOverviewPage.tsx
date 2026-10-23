@@ -12,6 +12,7 @@ import { Sparkline } from '../../components/iainsights/Sparkline';
 import { SetupHints } from '../../components/SetupHints';
 import { BrandActivityCallout } from '../../components/myBrand/BrandActivityCallout';
 import { EngagementAlertCallout } from '../../components/insights/EngagementAlertCallout';
+import { ProductWorkflowsLink } from '../../components/flows/ProductWorkflowsLink';
 import { Globe, Search as SearchIcon, MapPin, Layout, Apple as AppleIcon } from 'lucide-react';
 // Task #173 — dashboard onboarding banner that replaced the removed
 // "Get Started" nav entry. Self-gating (checks checklist + localStorage dismiss).
@@ -264,6 +265,9 @@ export function ArionOverviewPage({ service, status }: Props) {
           </div>
         </>
       )}
+      {/* 23 Oct 2026: ARION's workflows have no menu section; they are the one
+          Workflow Builder filtered to ARION (flows/productWorkflowsLinks). */}
+      <ProductWorkflowsLink product="arion" accent="#0284C7" className="mt-4" />
     </ArionServiceLayout>
   );
 }

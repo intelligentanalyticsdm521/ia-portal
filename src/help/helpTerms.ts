@@ -80,7 +80,9 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   spark_nps_schedules: T("Sends your survey on a schedule: once, weekly, monthly or quarterly.", ["schedule a survey", "send surveys automatically"], { synonyms: ["survey schedule"] }),
   spark_reviews: T("Your reviews in one place, with replies we post on Google for you.", ["where are my reviews", "reply to a google review", "reputation", "bad review"], { synonyms: ["reviews", "reputation hub", "ratings"] }),
   spark_referrals: T("Your referral program: who sent you customers and their rewards.", ["referral program", "track referrals", "reward customers for referrals"], { synonyms: ["referral"] }),
-  spark_ai_writer: T("Writes an email, five subject lines, or a better version of what you already have, in your business's voice.", ["write an email for me", "help me write a subject line", "improve my email copy", "ai writer"], { synonyms: ["write it for me", "copywriting"] }),
+  // No page since 23 Oct 2026 (Brandon: the AI is in the pieces): Write with AI in the
+  // campaign composer, Email Studio and the social post composer, on this key.
+  spark_ai_writer: T("Write with AI is in the campaign composer, beside the subject, the body and a text message, and in Email Studio beside the subject and each text block: it writes an email from a sentence, five subject lines from your email, or rewrites yours shorter, warmer or more persuasive, in your business's voice. A social post has it too.", ["write an email for me", "help me write a subject line", "improve my email copy", "ai writer", "where did ai writer go", "write a text message with ai", "write a social post with ai"], { name: "Write with AI", via: "New campaign > Write with AI", synonyms: ["ai writer", "write it for me", "copywriting", "rewrite with ai"] }),
   spark_intelligence: T("How each contact is scored, from their opens, clicks, replies and jobs. It opens from IA Insights.", ["how are contacts scored", "lead scoring"], { via: "Contact scoring" }),
   spark_activity_stream: T("Every open, click, bounce, reply and tag across your contacts, newest first. It opens from IA Insights > Health.", ["who opened my email", "activity feed", "recent activity"], { via: "Activity stream" }),
   spark_ia_insights_health: T("Your marketing health score and what is pulling it up or down.", ["marketing health", "how healthy is my marketing"]),
@@ -134,7 +136,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   oliver_payments: T("Every payment that came in.", ["payments received", "who paid", "payment history"]),
   oliver_workers: T("Your team and contractors, and what each may do.", ["add a worker", "add an employee", "my crew"], { synonyms: ["crew", "employees", "team", "staff"] }),
   oliver_crew_performance: T("Jobs finished and assigned per team member.", ["crew performance", "who finishes the most jobs"]),
-  oliver_automations: T("Your office workflows: what happens when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as every workflow.", ["office automations", "send a reminder automatically", "booking confirmed workflow"], { synonyms: ["office workflows"] }),
+  // No menu row since 23 Oct 2026: the one Workflow Builder filtered to OLIVER, opened from the OLIVER Dashboard.
+  oliver_automations: T("Your office workflows: what happens when a booking is confirmed, a job is finished or an invoice is paid. They are in the one Workflow Builder, filtered to OLIVER; the OLIVER Dashboard's Workflows for your office opens it.", ["office automations", "send a reminder automatically", "booking confirmed workflow", "where did oliver workflows go", "oliver workflows"], { via: "Workflows for your office", synonyms: ["office workflows", "oliver automations"] }),
   oliver_addons: T("Extra services you can add, like more texts for job notifications.", ["add ons", "buy more texts"]),
   oliver_portals_hub: T("Your customer portal and crew app: how the customer portal looks, its sign-up form and address.", ["customer portal", "crew app", "let customers pay online", "portal settings"], { synonyms: ["customer portal", "crew portal"] }),
   oliver_settings: T("Your office setup: business details, payment connection and the defaults for jobs and invoices.", ["business setup", "connect stripe", "get paid online"]),
@@ -229,7 +232,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   arion_business_listings: T("Your Google, Bing Places and Apple Maps listings in one place: All, Google, Bing and Apple.", ["my listings", "bing places", "apple maps listing", "is my business on apple maps"], { synonyms: ["directory listings", "maps listings"] }),
   arion_brand: T("Your brand: logo, colors, text styles and voice. The old My Brand address opens Creative Studio > Brand kit.", ["my brand", "brand settings", "where is my brand"], { via: "Logo, colors & text tab" }),
   my_brand_voice: T("Your logo, colors, text styles and voice in one place; every builder reads it. The Voice tab checks your copy against how you said you sound.", ["change my logo", "brand colors", "brand kit", "brand voice"], { name: "Brand kit", synonyms: ["brand guide", "brand identity", "style guide"] }),
-  arion_flows: T("Website workflows: steps that run when something happens on your website, like a form or a new review.", ["website automations", "when someone fills a form"]),
+  // No menu section since 23 Oct 2026: the one Workflow Builder filtered to ARION, opened from the ARION Dashboard.
+  arion_flows: T("Website workflows: steps that run when something happens on your website, like a form or a new review. They are in the one Workflow Builder, filtered to ARION; the ARION Dashboard's Workflows for your website opens it.", ["website automations", "when someone fills a form", "where did website workflows go", "arion workflows"], { via: "Workflows for your website", synonyms: ["website workflows", "arion automations"] }),
   arion_service_area: T("Where you work: cities, regions and zip codes.", ["service area", "where do I work", "zip codes"]),
   arion_plugin_provisioning: T("Connects your WordPress website to the platform.", ["connect my wordpress site", "install the plugin"]),
   arion_publishing: T("How your website goes live: static files or WordPress, and the tracking codes on every page.", ["publish my website", "static or wordpress", "google analytics code", "facebook pixel", "tracking code", "add a script"]),
@@ -243,6 +247,12 @@ export const MERGED_INTO: Record<string, string> = {
   stella_ledger_documents: "stella_ledger_accounting",
   // Tags, a Transactions tab (23 Oct 2026).
   stella_db_tags: "stella_ledger_transactions",
+  // ARION's and OLIVER's workflows (23 Oct 2026): no menu row; each Dashboard opens
+  // the one Workflow Builder filtered to that product.
+  arion_flows: "arion_dashboard",
+  // Write with AI (23 Oct 2026): in the campaign composer; Campaigns > New campaign.
+  spark_ai_writer: "spark_campaigns",
+  oliver_automations: "oliver_dashboard",
   stella_ledger_compliance: "stella_ledger_accounting",
   spark_contact_import: "spark_contacts",
   spark_contact_360: "spark_contacts",

@@ -472,15 +472,11 @@ export const OLIVER_QUICK_TOUR: TourDef = {
       targetSelector: "a[href='/app/services/oliver_workers']",
       placement: "right",
     },
-    // ── Workflow & Automations ─────────────────────────────────────────────
+    // ── Add-ons & Portals (was Workflow & Automations) ─────────────────────
+    // 23 Oct 2026: OLIVER's Workflows have no menu row; the OLIVER Dashboard's
+    // "Workflows for your office" opens the one Workflow Builder filtered to OLIVER.
     {
-      title: "Workflow — Workflows",
-      body: "Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid. Start one from a template.",
-      targetSelector: "a[href='/app/services/oliver_automations']",
-      placement: "right",
-    },
-    {
-      title: "Workflow — Customer & Crew Portals",
+      title: "Add-ons & Portals — Customer & Crew Portals",
       body: "Both portals live in one hub: design, signup form, custom domain, and workflow rules — all per-portal.",
       targetSelector: "a[href='/app/services/oliver_portals_hub']",
       placement: "right",
@@ -492,7 +488,7 @@ export const OLIVER_QUICK_TOUR: TourDef = {
       placement: "right",
     },
     {
-      title: "Workflow — Add-ons",
+      title: "Add-ons & Portals — Add-ons",
       body: "Stack-on subscriptions — SMS Essentials/Growth/Authority for operational notifications.",
       targetSelector: "a[href='/app/services/oliver_addons']",
       placement: "right",

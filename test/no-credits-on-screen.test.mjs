@@ -21,7 +21,9 @@ const SWEPT = [
   "src/components/myBrand/BrandActivityCallout.tsx",
   "src/lib/usageChip.ts",
   "src/pages/myBrand/ImageStudioPage.tsx",
-  "src/pages/spark/SparkAiWriterPage.tsx",
+  // The AI Writer page is gone (23 Oct 2026); its writing is Write with AI in the composers.
+  "src/components/spark/AiWriteAssist.tsx",
+  "src/lib/aiWriter.ts",
   "src/journeys/content/argusPages.ts",
   "src/config/serviceCatalog.ts",
   "src/lib/argusSettings.ts",

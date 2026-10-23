@@ -162,6 +162,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="campaign-ab-badge"], [data-tour="new-campaign"]',
         placement: "bottom",
       },
+      {
+        // 23 Oct 2026: the AI Writer's page is gone; its writing is in the composer.
+        title: "Write with AI",
+        body:
+          "In the composer, Write with AI sits beside the subject, the body and a text message. Say in a sentence what you want and it writes the email (subject and preview line too), suggests five subject lines from the email you wrote, or rewrites yours shorter, warmer or more persuasive; Put mine back undoes it. Email Studio has it beside the subject and each text block. It uses your AI and agent usage; read the draft before you send it.",
+        targetSelector: '[data-tour="new-campaign"]',
+        placement: "bottom",
+      },
     ],
     doIt: [
       {
@@ -417,7 +425,7 @@ export const SPARK_PAGES: PageContentMap = {
       "Turns happy customers into introductions with a trackable programme. Referred customers close faster and churn less than any paid channel — this is just asking, systematically.",
   },
 
-  // ── AI Tools ────────────────────────────────────────────────────────────
+  // ── AI Tools (gone 23 Oct 2026: AI Writer is in the composers; these are merged rows) ──
   spark_intelligence: {
     body:
       "Scores every contact on engagement, recency, value and quality. Use it to prioritise who gets a personal call rather than another email — it's a sorting tool, not a verdict.",
@@ -651,9 +659,6 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "When a contact is added, a lead comes in or a call is booked, a webhook sends the details to another system you use. Every message is signed, retried if the other side is down, and logged with Retry under Deliveries.",
   },
-  spark_ai_writer: {
-    title: "AI Writer — a first draft in your voice",
-    body:
-      "Write an email, five subject lines, or a better version of copy you already have. It writes in your business's voice from Your business, and it never puts a price in the copy. Read it, change what isn't you, then use it in a campaign.",
-  },
+  // AI Writer: no page since 23 Oct 2026; "Write with AI" is in the campaign
+  // composer and Email Studio (the Campaigns tour's "Write with AI" step).
 };

@@ -174,10 +174,9 @@ export function CommandDashboard() {
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
               {hasOliver && <Link to="/app/services/oliver_job_board" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New job</Link>}
               {hasOliver && <Link to="/app/services/oliver_proposals" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New proposal</Link>}
-              {hasSpark && <Link to="/app/services/spark_campaigns" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New campaign</Link>}
+              {hasSpark && <Link to="/app/services/spark_campaigns?new=1" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New campaign</Link>}
               {hasSpark && <Link to="/app/services/spark_deals" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ New deal</Link>}
               {hasSpark && <Link to="/app/services/spark_newsletter" className="px-3 py-2 border rounded-md hover:bg-gray-50">+ Newsletter issue</Link>}
-              {hasSpark && <Link to="/app/services/spark_ai_writer" className="px-3 py-2 border rounded-md hover:bg-gray-50">AI Writer</Link>}
             </div>
           </div>
         </div>

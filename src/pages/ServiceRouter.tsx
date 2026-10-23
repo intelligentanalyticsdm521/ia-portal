@@ -36,6 +36,7 @@ import { SERVICE_CATALOG, resolveServiceStatus, type PortalService, type Service
 import { ArionPageWrapper } from '../arion/ArionPageWrapper';
 import { movedArionTarget } from '../arion/arionNavMap';
 import { movedStellaTarget } from './stella/stellaNavMap';
+import { movedWorkflowTarget } from '../components/flows/productWorkflowsLinks';
 import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { ComingSoonBanner } from '../components/ComingSoonBanner';
 
@@ -132,8 +133,9 @@ const ArgusTrendsPage = lazyNamed(() => import('./argus/ArgusTrendsPage'), 'Argu
 const ArgusIntelligencePage = lazyNamed(() => import('./argus/ArgusIntelligencePage'), 'ArgusIntelligencePage');
 const ArgusWorkflowsPage = lazyNamed(() => import('./argus/ArgusWorkflowsPage'), 'ArgusWorkflowsPage');
 const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPage'), 'ArgusAutomationsPage');
-// Process-flow phase 3: ARION / STELLA Workflows (the flow list by tag) and Integrations -> Webhook connections.
-const ProductWorkflowsPage = lazyNamed(() => import('./flows/ProductWorkflowsPage'), 'ProductWorkflowsPage');
+// Process-flow phase 3: Integrations -> Webhook connections. (ARION's, OLIVER's and
+// STELLA's Workflows pages are gone since 23 Oct 2026: each is ARGUS > Workflows
+// filtered to that product, flows/productWorkflowsLinks.)
 const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
@@ -201,7 +203,6 @@ const SparkCalendarPage = lazyNamed(() => import('./spark/SparkCalendarPage'), '
 const SparkLandingPagesPage = lazyNamed(() => import('./spark/SparkLandingPagesPage'), 'SparkLandingPagesPage');
 const SparkReviewsPage = lazyNamed(() => import('./spark/SparkReviewsPage'), 'SparkReviewsPage');
 const SparkAccountsPage = lazyNamed(() => import('./spark/SparkAccountsPage'), 'SparkAccountsPage');
-const SparkAiWriterPage = lazyNamed(() => import('./spark/SparkAiWriterPage'), 'SparkAiWriterPage');
 // SPARK Insights
 const SparkInsightsPage = lazyNamed(() => import('./spark/SparkInsightsPage'), 'SparkInsightsPage');
 const SparkActivityStreamPage = lazyNamed(() => import('./spark/SparkActivityStreamPage'), 'SparkActivityStreamPage');
@@ -323,7 +324,6 @@ const OliverProposalsPage = lazyNamed(() => import('./oliver/OliverProposalsPage
 const OliverUsagePage = lazyNamed(() => import('./oliver/OliverUsagePage'), 'OliverUsagePage');
 const OliverFeesPage = lazyNamed(() => import('./oliver/OliverFeesPage'), 'OliverFeesPage');
 const OliverClientExperiencePage = lazyNamed(() => import('./oliver/OliverClientExperiencePage'), 'OliverClientExperiencePage');
-const OliverWorkflowsPage = lazyNamed(() => import('./oliver/OliverWorkflowsPage'), 'OliverWorkflowsPage');
 const OliverAddonsPage = lazyNamed(() => import('./oliver/OliverAddonsPage'), 'OliverAddonsPage');
 const OliverPortalDomainsPage = lazyNamed(() => import('./oliver/OliverPortalDomainsPage'), 'OliverPortalDomainsPage');
 // F-114 — unified portals hub
@@ -508,6 +508,16 @@ function ServiceRouterInner() {
     return <Navigate to="/app/services/spark_journey_builder" replace />;
   }
 
+  // 23 Oct 2026 (Brandon: "the AI pieces for content and other items should
+  // just be in their pieces. SPARK's email campaigns and new Email Studio should
+  // just have the AI piece in them."): the AI Writer page is DELETED; its writing
+  // is "Write with AI" in the campaign composer, Email Studio and the social post
+  // composer (components/spark/AiWriteAssist, gated on spark_ai_writer). Its
+  // address opens Campaigns > New campaign, where Email Studio is one choice.
+  if (serviceKey === 'spark_ai_writer') {
+    return <Navigate to="/app/services/spark_campaigns?new=1" replace />;
+  }
+
   // SPARK pack 2 (2026-09-09) — the SPARK Social Scheduler is DELETED. It stored
   // posts nothing would ever publish: no dispatcher has ever read
   // lumen.social_post, and the real publisher runs over My Brand's queue. The
@@ -547,6 +557,12 @@ function ServiceRouterInner() {
   const stellaMovedTo = movedStellaTarget(serviceKey, search);
   if (stellaMovedTo) return <Navigate to={stellaMovedTo} replace />;
 
+  // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): OLIVER's Workflows row is
+  // gone; its address opens the one Workflow Builder filtered to OLIVER, which
+  // oliver_automations still gates (ARION's is in MOVED_ARION_KEYS above).
+  const workflowMovedTo = movedWorkflowTarget(serviceKey, search);
+  if (workflowMovedTo) return <Navigate to={workflowMovedTo} replace />;
+
   if (!service) {
     return (
       <div className="p-6">
@@ -576,7 +592,6 @@ function ServiceRouterInner() {
     let arionPage: React.ReactNode = null;
     switch (service.key) {
       case 'arion_dashboard': arionPage = <ArionOverviewPage service={service} status={status} />; break;
-      case 'arion_flows': arionPage = <ProductWorkflowsPage product="arion" />; break;
       case 'arion_onboarding': arionPage = <ArionOnboardingPage />; break;
       case 'arion_website_overview': arionPage = <WebsiteOverview />; break;
       case 'arion_website_content': arionPage = <WebsiteContent />; break;
@@ -833,8 +848,6 @@ function ServiceRouterInner() {
       case 'oliver_usage': oliverPage = <OliverUsagePage />; break;
       case 'oliver_fees': oliverPage = <OliverFeesPage />; break;
       case 'oliver_client_experience': oliverPage = <OliverClientExperiencePage />; break;
-      // Process-flow phase 2: OLIVER -> Workflows (the flow list tagged "oliver").
-      case 'oliver_automations': oliverPage = <OliverWorkflowsPage />; break;
       case 'oliver_addons': oliverPage = <OliverAddonsPage />; break;
       case 'oliver_portal_domains': oliverPage = <OliverPortalDomainsPage />; break;
       case 'oliver_portals_hub': oliverPage = <OliverPortalsHubPage />; break;
@@ -968,7 +981,6 @@ function ServiceRouterInner() {
       case 'spark_landing_pages': sparkPage = <SparkLandingPagesPage />; break;
       case 'spark_reviews': sparkPage = <SparkReviewsPage />; break;
       case 'spark_accounts': sparkPage = <SparkAccountsPage />; break;
-      case 'spark_ai_writer': sparkPage = <SparkAiWriterPage />; break;
       // Insights
       case 'spark_insights': sparkPage = <SparkInsightsPage />; break;
       case 'spark_activity_stream': sparkPage = <SparkActivityStreamPage />; break;

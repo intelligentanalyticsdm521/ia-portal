@@ -58,6 +58,7 @@ import { OnboardingObservePanel } from "../../components/argus/OnboardingObserve
 // Process-flow phase 1 (2026-10-14): every flow on the one engine, any tag.
 // Phase 2: Start from a template on All; Needs you and History read every flow.
 import { FlowsList } from "../../components/flows/FlowsList";
+import { PlanWall } from "../../components/PlanWall";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 // The one builder, for a chat workflow's steps (loaded when a row opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
@@ -90,8 +91,9 @@ export function ArgusWorkflowsPage() {
   const isFounder = useIsFounder();
   const [params, setParams] = useSearchParams();
   const tab = workflowsTabFrom(params.get("tab"), isFounder);
-  // ?tag=stella: STELLA's workflows (the STELLA Dashboard's Workflows link, and
-  // the old STELLA > Workflows address), in this one builder.
+  // ?tag=stella / arion / oliver: that product's workflows (its Dashboard's
+  // Workflows link, and its old Workflows address), in this one builder, walled
+  // on the product's own key (WORKFLOW_PRODUCT_FILTERS gate).
   const productFilter = workflowsProductFrom(params.get("tag"));
   // ?tab=automations (an old link) opens ARGUS → Automations, its own page now.
   const navigate = useNavigate();
@@ -332,10 +334,12 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
       {tab === "all" && (productFilter ? (
+        <PlanWall serviceKey={WORKFLOW_PRODUCT_FILTERS[productFilter].gate}>
         <FlowsList key={productFilter} title={`${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows`} tag={productFilter} newTags={[productFilter]}
           newLabel="New workflow" noun="workflow" eyebrow={`${WORKFLOW_PRODUCT_FILTERS[productFilter].name} · Workflow`} product={productFilter} templates
           namePlaceholder={WORKFLOW_PRODUCT_FILTERS[productFilter].placeholder}
           emptyWords={`No ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows yet. Start one with New workflow, or from a template. A workflow made elsewhere with a ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} step shows here too.`} />
+        </PlanWall>
       ) : (
         <FlowsList title="Workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
           emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK, Journeys & Automations, Journeys shows here too." />

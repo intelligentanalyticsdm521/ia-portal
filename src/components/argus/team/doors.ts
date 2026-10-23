@@ -204,7 +204,8 @@ export function doorWrite(door: JobDoor, change: DoorChange): { method: "PUT" | 
 
 /** Where a door's switch lives, for the refusal sentence ("switched where it lives"). */
 export function doorPlace(door: JobDoor): string {
-  if (door.kind === "oliver_rule") return "OLIVER → Workflow & Automations → Workflows";
+  // 23 Oct 2026: OLIVER's workflows have no menu row; its Dashboard opens the one Workflow Builder filtered to OLIVER.
+  if (door.kind === "oliver_rule") return "OLIVER → Dashboard → Workflows for your office";
   return "ARGUS → Agents → OLIVER";
 }
 

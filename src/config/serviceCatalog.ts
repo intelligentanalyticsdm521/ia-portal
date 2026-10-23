@@ -261,8 +261,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_usage', displayName: 'Plan & Pricing', section: 'OLIVER', route: '/app/services/oliver_usage', description: 'OLIVER plans and your live plan total. OLIVER Payments is free; fees apply on payments received. See your seats and jobs usage and switch plans.' },
   { key: 'oliver_fees', displayName: 'Fees', section: 'OLIVER', route: '/app/services/oliver_fees', description: 'The full fee terms, plan by plan: our fee per payment and its cap, and Stripe\'s own processing, charged by Stripe.' },
   { key: 'oliver_client_experience', displayName: 'Client Experience', section: 'OLIVER', route: '/app/services/oliver_client_experience', description: 'Client Experience add-on — Essentials / Growth / Authority. Automations and retention tools.' },
-  // Process-flow phase 2 (2026-10-14): OLIVER -> Workflows, the flow list tagged "oliver" (OliverWorkflowsPage).
-  { key: 'oliver_automations', displayName: 'Workflows', section: 'OLIVER', route: '/app/services/oliver_automations', description: 'Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as SPARK Journeys. Start from a template or build one.' },
+  // Process-flow phase 2 (2026-10-14): OLIVER -> Workflows, the flow list tagged "oliver".
+  // 23 Oct 2026: no menu row; the one Workflow Builder filtered to OLIVER, linked from the
+  // OLIVER Dashboard. The row names the lock card (ArgusWorkflowsPage PlanWall) and the
+  // address opens the filtered list (flows/productWorkflowsLinks).
+  { key: 'oliver_automations', displayName: 'Workflows for your office', section: 'OLIVER', route: '/app/services/argus_workflows?tag=oliver', description: 'Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid, in the same builder as SPARK Journeys. Start from a template or build one.' },
   { key: 'oliver_addons', displayName: 'Add-ons', section: 'OLIVER', route: '/app/services/oliver_addons', description: 'Stack-on subscriptions: SMS Essentials/Growth/Authority for operational notifications. Future: native mobile apps for each business.' },
   { key: 'oliver_portal_domains', displayName: 'Portals & Domains', section: 'OLIVER', route: '/app/services/oliver_portal_domains', description: 'Customer + crew portal URLs. Default subdomains (xxx.customer.ia-dm.com) free; bring your own domain when your plan includes it.' },
   // F-114 — Unified Customer & Crew portals hub (replaces 3 scattered surfaces).
@@ -355,7 +358,9 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_landing_pages', displayName: 'Landing Pages', section: 'LUMEN', route: '/app/services/spark_landing_pages', description: 'Hosted landing page builder with submission capture (Business).' },
   { key: 'spark_reviews', displayName: 'Reputation Hub', section: 'LUMEN', route: '/app/services/spark_reviews', description: 'Your reviews in one place, and a reply we post on Google for you.' },
   { key: 'spark_accounts', displayName: 'Companies', section: 'LUMEN', route: '/app/services/spark_accounts', description: 'Group contacts under company entities with auto-domain matching + health scoring.' },
-  { key: 'spark_ai_writer', displayName: 'AI Writer', section: 'LUMEN', route: '/app/services/spark_ai_writer', description: 'Write an email, five subject lines, or improve copy you already have. Each one shows what it costs before you press it.' },
+  // 23 Oct 2026: no page of its own. The key gates "Write with AI" in the campaign
+  // composer, Email Studio and the social post composer; the row names its lock.
+  { key: 'spark_ai_writer', displayName: 'Write with AI', section: 'LUMEN', route: '/app/services/spark_campaigns?new=1', description: 'Write an email from a sentence, five subject lines from the email, or rewrite what you wrote, shorter, warmer or more persuasive, right where you write it: a campaign, Email Studio, a text message or a social post.' },
   // Cross-platform
   { key: 'spark_insights', displayName: 'Insights', section: 'LUMEN', route: '/app/services/spark_insights', description: 'Cross-platform SPARK insights — 7 categories with ARGUS observation boxes.' },
   { key: 'spark_activity_stream', displayName: 'Activity Stream', section: 'LUMEN', route: '/app/services/spark_activity_stream', description: 'Unified contact activity timeline across SPARK, OLIVER, and ARION with filterable feed and 30-day summary.' },
@@ -439,9 +444,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // (STELLA's old stella_coming Overview MLP is retired — see the STELLA block
   // above; legacy /app/services/stella_coming links redirect to the STELLA
   // Dashboard.)
-  // Process-flow phase 3 (2026-10-15): each product's menu is the one flow
+  // Process-flow phase 3 (2026-10-15): each product's menu was the one flow
   // list filtered by its tag; Integrations holds the webhook connections.
-  { key: 'arion_flows', displayName: 'Workflows', section: 'ARION', route: '/app/services/arion_flows', description: 'Steps that run on their own when something happens on your website, in the same builder as every workflow.' },
+  // 23 Oct 2026: ARION's has no menu section; the ARION Dashboard links the one
+  // Workflow Builder filtered to ARION. The row names the lock card.
+  { key: 'arion_flows', displayName: 'Workflows for your website', section: 'ARION', route: '/app/services/argus_workflows?tag=arion', description: 'Steps that run on their own when something happens on your website, in the same builder as every workflow.' },
   { key: 'flow_custom_steps', displayName: 'Webhook connections', section: 'FORGE', route: '/app/services/flow_custom_steps', description: 'A web address in or out, made once and used in any workflow: another system calls yours to start a workflow, or a workflow calls theirs.' },
   { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"

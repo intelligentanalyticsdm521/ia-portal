@@ -29,7 +29,7 @@ import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
 import { openBuilder } from "../../builder/builderOpen";
-import { field, label, smallBtn, SlotEditor, type PickImage } from "./SlotEditors";
+import { field, label, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
@@ -79,6 +79,13 @@ export interface DesignBuilderProps {
   onSendTest?: (site: DesignSite) => Promise<string>;
   /** Email Studio: a marketing email must carry the unsubscribe footer (default true). */
   emailMarketing?: boolean;
+  /**
+   * Email mode: "Write with AI" beside the subject and each text block (23 Oct
+   * 2026, Brandon: the AI is in Email Studio, not a page of its own). The
+   * caller supplies it (EmailStudio, with the AI Writer's calls and plan gate),
+   * so the builder itself names no product.
+   */
+  textAssist?: TextAssist;
   /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
   studioName?: string;
   onClose: () => void;
@@ -513,6 +520,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <label style={label}>Subject
                 <input data-testid="email-subject" style={field} value={doc.email?.subject ?? ""} placeholder="What it is about, point first" onChange={(e) => setEmailMeta({ subject: e.target.value })} />
               </label>
+              {props.textAssist && <div style={{ marginTop: 4 }}>{props.textAssist({ kind: "subject", value: doc.email?.subject ?? "", source: email?.text ?? "", onChange: (v) => setEmailMeta({ subject: v }) })}</div>}
               <label style={{ ...label, marginTop: 8 }}>Preview line (shown after the subject)
                 <input data-testid="email-preheader" style={field} value={doc.email?.preheader ?? ""} placeholder="One line that makes them open it" onChange={(e) => setEmailMeta({ preheader: e.target.value })} />
               </label>
@@ -579,7 +587,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
                     <div style={{ display: "grid", gap: 10 }}>
                       {Object.entries(def.slots).map(([k, spec]) => (
                         <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage}
-                          onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))} />
+                          onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
+                          assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
                       ))}
                     </div>
                     {def.options && (

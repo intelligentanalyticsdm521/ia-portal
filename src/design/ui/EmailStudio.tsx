@@ -23,6 +23,24 @@ import { finishEmail, type FinishedEmail } from "../email/finish";
 import { blockingGuards } from "../email/guards";
 import { blankEmail, emailStarter, newsletterStarter } from "../email/samples";
 import { DesignBuilder } from "./DesignBuilder";
+import type { TextAssist } from "./SlotEditors";
+// 23 Oct 2026 (Brandon): "SPARK's email campaigns and new Email Studio should
+// just have the AI piece in them." The AI Writer's calls and plan gate.
+import { AiWriteAssist } from "../../components/spark/AiWriteAssist";
+import { textToParagraphs } from "../../lib/aiWriter";
+
+/** A rich-text block's words, for the AI to read. */
+function plainOf(html: string): string {
+  return String(html || "").replace(/<\/p>\s*<p[^>]*>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+}
+
+/** "Write with AI" beside the subject and each text block. */
+const emailTextAssist: TextAssist = ({ kind, value, source, rich, onChange }) => (
+  kind === "subject"
+    ? <AiWriteAssist kind="subject" value={value} source={source} onApply={(t) => onChange(t)} tour="email-studio-ai-subject" />
+    : <AiWriteAssist kind="text" value={rich ? plainOf(value) : value} onApply={(t) => onChange(rich ? textToParagraphs(t) : t)} tour="email-studio-ai-text" />
+);
 
 export interface EmailStudioProps {
   kind: "email" | "newsletter";
@@ -107,6 +125,7 @@ export function EmailStudio(props: EmailStudioProps) {
       onApply={(s) => { void use(s); }}
       onSendTest={sendTest}
       emailMarketing={props.marketing !== false}
+      textAssist={emailTextAssist}
       studioName={props.kind === "newsletter" ? "Newsletter Studio" : "Email Studio"}
       notice={notice ?? props.notice ?? null}
       onClose={props.onClose}

@@ -143,11 +143,11 @@ export function OliverClientExperiencePage() {
           Customer & Crew Portals → Edit portal → Look, on every plan. */}
       {state?.canEditAutomations && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
-          <a href="/app/services/oliver_automations"
+          <a href="/app/services/argus_workflows?tag=oliver"
              className="card flex items-center gap-3 px-4 py-3 hover:ring-2 hover:ring-[#1A7DB5]/30 transition">
             <Sparkles className="h-5 w-5 text-[#1A7DB5]" />
             <div>
-              <div className="font-semibold text-slate-800 text-sm">Workflows</div>
+              <div className="font-semibold text-slate-800 text-sm">Workflows for your office</div>
               <div className="text-xs text-slate-500">What happens on its own after a booking, a job or an invoice</div>
             </div>
           </a>

@@ -33,6 +33,12 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: "a[href='/app/services/arion_website_pages']",
         placement: "right",
       },
+      {
+        title: "Workflows for your website",
+        body: "Steps that run on their own when something happens on your website: a form is sent, a review comes in, a page is published. They are built in the one Workflow Builder, and this opens it showing ARION's. A step your plan does not include shows the plan it needs.",
+        targetSelector: '[data-tour="arion-dashboard-workflows"]',
+        placement: "top",
+      },
     ],
   },
 
@@ -257,12 +263,8 @@ export const ARION_PAGES: PageContentMap = {
       "Static sends plain, fast files to your host; WordPress keeps the website on WordPress and puts your pages in without a page builder. Below that are the tracking codes (Google Analytics, the Meta pixel, your own scripts) that go on every page the next time you publish.",
   },
 
-  // Process-flow phase 3 (2026-10-15): the one flow list, filtered to ARION.
-  arion_flows: {
-    title: "Workflows",
-    body:
-      "Steps that run on their own when something happens on your website: a form is sent, a review comes in, a page is published. It is the same builder as SPARK Journeys and OLIVER Workflows; a workflow made there with a website step can show here too. A step your plan does not include shows the plan it needs.",
-  },
+  // ARION's Workflows (process-flow phase 3) is ARGUS > Workflows filtered to
+  // ARION since 23 Oct 2026; the Dashboard's "Workflows for your website" opens it.
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   arion_website_posts: {
     title: "Posts — your blog",

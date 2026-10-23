@@ -292,7 +292,8 @@ describe("4. the menu, the page and the label read the one answer", () => {
   const WALK = [
     // business, key, menu path, owned tier, expected allowed, expected needs
     { who: "RII", key: "spark_segments", path: "SPARK > CRM > Segments", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" },
-    { who: "RII", key: "spark_ai_writer", path: "SPARK > AI Tools > AI Writer", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro" }, // 21 Oct 2026: AI from Pro
+    // 23 Oct 2026: no menu row; the key gates Write with AI in the composers (AiWriteAssist).
+    { who: "RII", key: "spark_ai_writer", path: "SPARK > Campaigns > New campaign > Write with AI", product: "spark", have: "standard", min: "pro", allowed: false, needs: "SPARK Pro", menu: false }, // 21 Oct 2026: AI from Pro
     { who: "RII", key: "stella_ia_insights_intelligence", path: "STELLA > IA Insights > Intelligence", product: "stella", have: null, min: "pro", allowed: false, needs: "STELLA Pro" }, // 22 Oct 2026: the SQL Editor that held this row is deleted
     { who: "Briarwood", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: null, min: "standard", allowed: false, needs: "OLIVER Standard" },
     { who: "RII", key: "oliver_dispatch", path: "OLIVER > Jobs > Dispatch", product: "oliver", have: "pro", min: "standard", allowed: true, needs: null },
@@ -300,7 +301,8 @@ describe("4. the menu, the page and the label read the one answer", () => {
   ];
   for (const w of WALK) {
     test(`${w.who}: ${w.path} -> ${w.allowed ? "open" : `locked, "${w.needs}"`}`, () => {
-      assert.ok(NAV_KEYS.includes(w.key), `${w.key} is a menu row`);
+      if (w.menu !== false) assert.ok(NAV_KEYS.includes(w.key), `${w.key} is a menu row`);
+      else assert.equal(NAV_KEYS.includes(w.key), false, `${w.key} has no menu row of its own`);
       assert.ok(KEYS.has(w.key), `${w.key} is a catalog key`);
       const ctx = { features: { [w.key]: entry({ product: w.product, min_tier: w.min, allowed: w.allowed, needs: w.needs }) } };
       assert.equal(isEntitled(w.key, ctx), w.allowed);

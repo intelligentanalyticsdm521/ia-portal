@@ -39,6 +39,9 @@ import { inboxPreview } from "../../design/email/inboxPreview";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import type { BrandKit } from "../../lib/brandKit";
 import { PRODUCT_COLORS } from "../../config/productTheme";
+// 23 Oct 2026 (Brandon): the AI Writer is in the composer, not a page of its own.
+import { AiWriteAssist } from "./AiWriteAssist";
+import { textToParagraphs } from "../../lib/aiWriter";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -1126,7 +1129,12 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-[10px] uppercase font-semibold text-slate-500">{abOn && !isBHalf ? "Subject A" : "Subject"}</label>
-                      <MergeTagPicker targetRef={subjectRef} value={subject} onChange={setSubject} compact />
+                      <span className="flex items-center gap-1.5">
+                        {!isBHalf && (
+                          <AiWriteAssist kind="subject" value={subject} source={contentText} onApply={(t) => setSubject(t)} tour="campaign-ai-subject" />
+                        )}
+                        <MergeTagPicker targetRef={subjectRef} value={subject} onChange={setSubject} compact />
+                      </span>
                     </div>
                     <div className="relative">
                       <input
@@ -1337,7 +1345,15 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                           <LayoutTemplate className="h-3 w-3" />
                           Edit in the builder
                         </button>
-                      ) : null}
+                      ) : (
+                        // Email Basic: write the whole email from a brief, or rewrite the body.
+                        <AiWriteAssist kind="email" value={contentText} tour="campaign-ai-body"
+                          onApply={(t, extra) => {
+                            setContentHtml(textToParagraphs(t));
+                            setContentText(t);
+                            if (extra?.subject && !subject.trim()) setSubject(extra.subject);
+                          }} />
+                      )}
                     </div>
 
                     {/* ── A BODY BUILT IN THE BUILDER IS NOT EDITED HERE ─────
@@ -1437,7 +1453,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-[10px] uppercase font-semibold text-slate-500">SMS body</label>
-                    <MergeTagPicker targetRef={smsRef} value={contentSms} onChange={setContentSms} compact />
+                    <span className="flex items-center gap-1.5">
+                      <AiWriteAssist kind="sms" value={contentSms} limit={160} onApply={(t) => setContentSms(t)} tour="campaign-ai-sms" />
+                      <MergeTagPicker targetRef={smsRef} value={contentSms} onChange={setContentSms} compact />
+                    </span>
                   </div>
                   <div className="relative">
                     <textarea

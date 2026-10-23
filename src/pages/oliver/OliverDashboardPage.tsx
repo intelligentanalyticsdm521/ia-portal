@@ -16,6 +16,8 @@ import { Sparkline } from "../../components/iainsights/Sparkline";
 // OliverSetupCard removed 2026-06-17 — single onboarding nag lives on
 // Command Center (UnifiedSetupCard). Don't add it back here.
 import { SetupHints, type SetupHint } from "../../components/SetupHints";
+import { ProductWorkflowsLink } from "../../components/flows/ProductWorkflowsLink";
+import { PRODUCT_WORKFLOWS_LINKS } from "../../components/flows/productWorkflowsLinks";
 import { Sparkles, ArrowUpRight, Calendar as CalendarIcon, Users as UsersIcon, Globe, Zap, MessageSquare } from "lucide-react";
 import { CalendarModal } from "../../components/oliver/customer/CalendarModal";
 import { jobColor, factsFromScheduleEvent } from "../../oliver/jobStatusColors";
@@ -324,7 +326,7 @@ export function OliverDashboardPage() {
       icon: Zap,
       title: "Switch on a workflow",
       body: "A booking is confirmed, a job is finished, an invoice is paid: a workflow does the next step for you. Start with one from a template.",
-      cta: { label: "Open Workflows", to: "/app/services/oliver_automations" },
+      cta: { label: "Open Workflows for your office", to: PRODUCT_WORKFLOWS_LINKS.oliver.route },
       // FIX B4 (2026-06-22) — was hardcoded `show: true`. Now reads the
       // count of switched-on OLIVER workflows. `null` =
       // request didn't complete; hide so we don't nag on a flake.
@@ -483,6 +485,10 @@ export function OliverDashboardPage() {
           <div className="stat-delta neu">{billing?.overdue_count ?? 0} past due</div>
         </div>
       </div>
+
+      {/* 23 Oct 2026: OLIVER's workflows have no menu row; they are the one
+          Workflow Builder filtered to OLIVER (flows/productWorkflowsLinks). */}
+      <ProductWorkflowsLink product="oliver" accent="#B45309" className="mb-3" />
 
       {/* 5. "Today" narrative — sparkline + headline message, secondary placement */}
       {today && (

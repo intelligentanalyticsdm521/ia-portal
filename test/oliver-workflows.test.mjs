@@ -33,17 +33,23 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const tick = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 
-const PAGE = "src/pages/oliver/OliverWorkflowsPage.tsx";
+// 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): OLIVER's Workflows page and
+// menu row are gone; OLIVER's workflows are ARGUS -> Workflows ?tag=oliver, the
+// one list, linked from the OLIVER Dashboard (flows/productWorkflowsLinks).
+const PAGE = "src/components/flows/ProductWorkflowsLink.tsx";
 
 // -- M2: the rule library's screen ---------------------------------------------------
 
 const rule = (key, category, extra = {}) => ({ key, name: key, category, trigger_event: "booking.confirmed", action_type: "send_email_customer", is_enabled: true, ...extra });
 
-test("OLIVER -> Workflow & Automations -> Workflows is one list, no tabs: the rules and chasers are flows in it (P1)", () => {
-  const page = tick(read(PAGE));
-  assert.match(page, /<FlowsList tag="oliver" newTags=\{\["oliver"\]\}/);
-  assert.equal(/role="tablist"/.test(page), false, "no Rules / Message templates tabs");
-  assert.equal(/OliverRulesTab|OliverMessageTemplatesTab|automations\/rules|automations\/templates/.test(page), false);
+test("OLIVER's workflows are one list, no tabs: ARGUS -> Workflows ?tag=oliver; the rules and chasers are flows in it (P1)", () => {
+  assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverWorkflowsPage.tsx")), false, "no OLIVER Workflows page of its own");
+  const links = tick(read("src/components/flows/productWorkflowsLinks.ts"));
+  assert.match(links, /route: "\/app\/services\/argus_workflows\?tag=oliver"/);
+  assert.match(links, /oliver_automations: "argus_workflows\?tag=oliver"/, "the old address redirects there");
+  const argus = tick(read("src/pages/argus/ArgusWorkflowsPage.tsx"));
+  assert.match(argus, /<FlowsList key=\{productFilter\}[^>]*tag=\{productFilter\} newTags=\{\[productFilter\]\}/);
+  assert.equal(/OliverRulesTab|OliverMessageTemplatesTab|automations\/rules|automations\/templates/.test(argus), false);
   for (const gone of [
     "src/components/oliver/automations/OliverRulesTab.tsx",
     "src/components/oliver/automations/OliverMessageTemplatesTab.tsx",
@@ -62,7 +68,8 @@ test("no screen calls oliver-api's deleted rule routes", () => {
 
 test("the page guide says the ready-made ones are flows here", () => {
   const guide = read("src/journeys/content/oliverPages.ts");
-  const body = guide.slice(guide.indexOf("oliver_automations: {"), guide.indexOf("oliver_addons: {"));
+  // The Dashboard's "Workflows for your office" step (23 Oct 2026).
+  const body = guide.slice(guide.indexOf("oliver_dashboard: {"), guide.indexOf("oliver_contacts: {"));
   assert.match(body, /quote follow-up, the overdue invoice reminders/);
   assert.equal(/Rules: |Message templates: |Test fire/.test(body), false);
 });

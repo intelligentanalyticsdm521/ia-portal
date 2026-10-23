@@ -51,7 +51,8 @@ export const AI_BUILDERS: ReadonlyArray<{ words: RegExp; entry: string; what: st
   { words: /\b(blog|article)s?\b/i, entry: "arion_website_posts", what: "The blog post editor writes it with you" },
   { words: /\b(web ?page|landing page|website|page)s?\b/i, entry: "arion_website_pages", what: "The website builder writes it with you" },
   { words: /\b(social|facebook|instagram|linkedin|post|caption)s?\b/i, entry: "my_brand_calendar", what: "Social posts are written in Social Studio" },
-  { words: /\b(email|e-mail|campaign|newsletter|subject line)s?\b/i, entry: "spark_ai_writer", what: "The email writer writes it with you" },
+  // 23 Oct 2026: no AI Writer page; Write with AI is in the campaign composer.
+  { words: /\b(email|e-mail|campaign|newsletter|subject line|text message|sms)(e?s)?\b/i, entry: "spark_ai_writer", what: "Write with AI in the campaign composer writes it with you" },
 ]);
 
 export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {

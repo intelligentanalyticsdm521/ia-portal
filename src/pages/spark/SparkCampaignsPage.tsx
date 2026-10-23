@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 // The email-send half of the shared 60/75/90 banner (LOCKED 2026-09-04) — the
@@ -70,6 +70,17 @@ export function SparkCampaignsPage() {
   // re-opened to refine or send. editCampaignId drives the modal — null
   // when creating, set when editing/viewing an existing campaign.
   const [editCampaignId, setEditCampaignId] = useState<number | null>(null);
+  // ?new=1 opens New campaign once (23 Oct 2026: the old AI Writer address lands
+  // here, where "Write with AI" is in the composer), then drops from the address.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    setEditCampaignId(null);
+    setComposerOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
   /**
    * Id of the campaign created in this session, used to mark its row for the
    * walkthrough.

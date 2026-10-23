@@ -15,6 +15,14 @@ export const OLIVER_PAGES: PageContentMap = {
     title: "Today, at a glance",
     body:
       "Jobs happening now, money outstanding, and anything waiting on you. Open this first each morning — the rest of the menu is where you go once this screen tells you something needs attention.",
+    onPage: [
+      {
+        title: "Workflows for your office",
+        body: "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. They are built in the one Workflow Builder, and this opens it showing OLIVER's, with OLIVER's ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request). Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
+        targetSelector: '[data-tour="oliver-dashboard-workflows"]',
+        placement: "top",
+      },
+    ],
   },
 
   // ── Customers ───────────────────────────────────────────────────────────
@@ -158,12 +166,9 @@ export const OLIVER_PAGES: PageContentMap = {
       "Per-worker scorecards — jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
   },
 
-  // ── Workflow & Automations ──────────────────────────────────────────────
-  oliver_automations: {
-    title: "Workflows",
-    body:
-      "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. Workflows: start from a template or build one; it is the same builder as SPARK Journeys, and a journey with an OLIVER step can show here too. OLIVER's ready-made ones are here too: the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request and the rest. Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
-  },
+  // ── Add-ons & Portals (was Workflow & Automations) ─────────────────────
+  // OLIVER's Workflows is ARGUS > Workflows filtered to OLIVER since 23 Oct
+  // 2026; the Dashboard's "Workflows for your office" opens it (step above).
   oliver_addons: {
     body:
       "Optional extras offered during booking and checkout. The easiest revenue increase available to you: people who've already decided to buy say yes to relevant add-ons surprisingly often.",

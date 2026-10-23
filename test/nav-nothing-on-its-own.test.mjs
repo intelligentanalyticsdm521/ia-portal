@@ -1,0 +1,180 @@
+// test/nav-nothing-on-its-own.test.mjs — Brandon, 23 Oct 2026: "we shouldn't
+// have anything with it's own menu item, they should fit into another
+// appropriate menu navigation if they are still needed as their own nav
+// screen. Nothing is 'on it's own'." And on SPARK > AI Tools: "We don't need
+// this; the AI pieces for content and other items should just be in their
+// pieces. SPARK's email campaigns and new Email Studio should just have the AI
+// piece in them."
+//
+// Each block goes red when that comes apart:
+//   1. no rail section shows exactly one row, except the ones waiting on
+//      Brandon's answer (each named, and each must still be lone, so the list
+//      cannot go stale);
+//   2. ARION's and OLIVER's Workflows have no rail row: each Dashboard links
+//      the one Workflow Builder filtered to the product, the old address
+//      redirects there (keeping its query), and the product's own key still
+//      walls the filtered list (no plan sees more or less than before);
+//   3. OLIVER's group says what it holds; SPARK's AI Tools is gone, its merged
+//      rows sit with IA Insights;
+//   4. the AI Writer has no page and no row: Write with AI is in the campaign
+//      composer (subject, body, text message), Email Studio (subject, text
+//      blocks) and the social post composer, through lib/aiWriter (the page's
+//      endpoints) and gated on its catalog key; its old address opens New campaign.
+//
+// MUTATIONS RUN (edit -> this test -> restore):
+//   M1 SubNav: put ARION's { label: "Workflows" ... arion_flows } section back  -> 1 and 2 RED
+//   M2 ArgusWorkflowsPage: drop the <PlanWall ...gate> around the filtered list  -> 2 "walled" RED
+//   M3 productWorkflowsLinks: oliver gate -> "argus_workflows"                     -> 2 "gate" RED
+//   M4 AiWriteAssist: planWallLocks(AI_WRITER_KEY, ...) -> planWallLocks("x", ...)  -> 4 "gated" RED
+//   M5 SparkCampaignComposerModal: drop the kind="sms" assist                        -> 4 "composer" RED
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { readMenus } from "../scripts/gen-help-index.mjs";
+import { movedArionTarget } from "../src/arion/arionNavMap.ts";
+import {
+  PRODUCT_WORKFLOWS_LINKS, productWorkflowsLinkFor, movedWorkflowTarget,
+} from "../src/components/flows/productWorkflowsLinks.ts";
+import { WORKFLOW_PRODUCT_FILTERS } from "../src/lib/chatWorkflows.ts";
+import { AI_WRITER_KEY, AI_WRITER_ROUTES, textToParagraphs, draftPrompt } from "../src/lib/aiWriter.ts";
+import { SERVICE_CATALOG } from "../src/config/serviceCatalog.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+
+const MENUS = readMenus();
+const visible = (g) => g.items.filter((i) => !i.merged);
+
+// Lone today, each waiting on one question to Brandon (the report names it).
+const WAITING = new Set([
+  "arion:", "oliver:", "spark:", "stella:", // the product Dashboard, first and alone (2 Oct 2026)
+  "argus:ARGUS AI",
+  "forge:Custom Database",
+  "settings:FORGE", "settings:ARGUS",
+]);
+
+describe("1. nothing on its own", () => {
+  test("no section shows one row, except the ones waiting on Brandon", () => {
+    const lone = [];
+    for (const [product, cfg] of Object.entries(MENUS)) {
+      for (const g of cfg.groups) if (visible(g).length === 1) lone.push(`${product}:${g.label}`);
+    }
+    assert.deepEqual(lone.filter((k) => !WAITING.has(k)), [], "a section with one row");
+    for (const k of WAITING) assert.ok(lone.includes(k), `${k} is no longer lone: take it off the waiting list`);
+  });
+});
+
+describe("2. ARION's and OLIVER's workflows are the one Workflow Builder, filtered", () => {
+  test("no rail row of their own", () => {
+    const arion = MENUS.arion.groups;
+    assert.equal(arion.some((g) => g.label === "Workflows"), false);
+    assert.equal(arion.some((g) => g.items.some((i) => i.key === "arion_flows")), false);
+    assert.equal(MENUS.oliver.groups.some((g) => g.items.some((i) => i.key === "oliver_automations")), false);
+  });
+  test("each Dashboard links ARGUS > Workflows ?tag=<product>", () => {
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.arion.route, "/app/services/argus_workflows?tag=arion");
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.arion.label, "Workflows for your website");
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.oliver.route, "/app/services/argus_workflows?tag=oliver");
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.oliver.label, "Workflows for your office");
+    assert.match(strip(read("src/pages/arion/ArionOverviewPage.tsx")), /<ProductWorkflowsLink product="arion"/);
+    assert.match(strip(read("src/pages/oliver/OliverDashboardPage.tsx")), /<ProductWorkflowsLink product="oliver"/);
+    assert.match(read("src/components/flows/ProductWorkflowsLink.tsx"), /data-tour=\{link\.tour\}/);
+  });
+  test("the old addresses redirect once, keeping their query", () => {
+    assert.equal(movedArionTarget("arion_flows", "?flow=7"), "/app/services/argus_workflows?tag=arion&flow=7");
+    assert.equal(movedWorkflowTarget("oliver_automations", "?flow=7"), "/app/services/argus_workflows?tag=oliver&flow=7");
+    assert.equal(movedWorkflowTarget("oliver_addons", ""), null);
+    const router = read("src/pages/ServiceRouter.tsx");
+    assert.ok(router.indexOf("movedWorkflowTarget(serviceKey, search)") < router.indexOf("if (!service) {"));
+    for (const gone of ["src/pages/flows/ProductWorkflowsPage.tsx", "src/pages/oliver/OliverWorkflowsPage.tsx"]) {
+      assert.equal(existsSync(path.join(ROOT, gone)), false, `${gone} is deleted`);
+    }
+  });
+  test("gate: the product's own key walls the filtered list (ARION Pro, OLIVER Standard), as it walled the old page", () => {
+    assert.equal(WORKFLOW_PRODUCT_FILTERS.arion.gate, "arion_flows");
+    assert.equal(WORKFLOW_PRODUCT_FILTERS.oliver.gate, "oliver_automations");
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.oliver.gate, "oliver_automations");
+    assert.equal(PRODUCT_WORKFLOWS_LINKS.arion.gate, "arion_flows");
+    const page = strip(read("src/pages/argus/ArgusWorkflowsPage.tsx"));
+    assert.match(page, /<PlanWall serviceKey=\{WORKFLOW_PRODUCT_FILTERS\[productFilter\]\.gate\}>\s*<FlowsList key=\{productFilter\}/, "walled");
+    // The lock card names the row.
+    assert.equal(SERVICE_CATALOG.find((s) => s.key === "arion_flows").displayName, "Workflows for your website");
+    assert.equal(SERVICE_CATALOG.find((s) => s.key === "oliver_automations").displayName, "Workflows for your office");
+  });
+  test("a role-filtered person whose menu held the old row still gets the link", () => {
+    assert.equal(productWorkflowsLinkFor("oliver", null), true, "an owner");
+    assert.equal(productWorkflowsLinkFor("oliver", ["oliver_automations"]), true);
+    assert.equal(productWorkflowsLinkFor("oliver", ["argus_workflows"]), true);
+    assert.equal(productWorkflowsLinkFor("oliver", ["oliver_invoices"]), false);
+  });
+});
+
+describe("3. the groups say what they hold", () => {
+  test("OLIVER: Add-ons & Portals (was Workflow & Automations), same section id", () => {
+    const g = MENUS.oliver.groups.find((x) => x.sectionId === "oliver_workflow");
+    assert.equal(g.label, "Add-ons & Portals");
+    assert.deepEqual(g.items.map((i) => i.key), ["oliver_addons", "oliver_portals_hub"]);
+  });
+  test("SPARK: no AI Tools; Contact Scoring and Activity Stream are merged rows of IA Insights", () => {
+    assert.equal(MENUS.spark.groups.some((g) => g.label === "AI Tools" || g.sectionId === "spark_intelligence"), false);
+    const ia = MENUS.spark.groups.find((g) => g.sectionId === "spark_ia_insights");
+    for (const k of ["spark_intelligence", "spark_activity_stream"]) {
+      const row = ia.items.find((i) => i.key === k);
+      assert.ok(row && row.merged, `${k} is a merged IA Insights row`);
+    }
+  });
+});
+
+describe("4. Write with AI is where the words are written", () => {
+  test("no AI Writer page, no row anywhere; its address opens New campaign", () => {
+    assert.equal(existsSync(path.join(ROOT, "src/pages/spark/SparkAiWriterPage.tsx")), false);
+    for (const cfg of Object.values(MENUS)) for (const g of cfg.groups) assert.equal(g.items.some((i) => i.key === "spark_ai_writer"), false);
+    const router = read("src/pages/ServiceRouter.tsx");
+    assert.match(router, /if \(serviceKey === 'spark_ai_writer'\) \{\s*return <Navigate to="\/app\/services\/spark_campaigns\?new=1" replace \/>;/);
+    assert.doesNotMatch(router, /case 'spark_ai_writer'/);
+    assert.match(strip(read("src/pages/spark/SparkCampaignsPage.tsx")), /params\.get\("new"\) !== "1"/);
+  });
+  test("the calls are the page's endpoints, in one place", () => {
+    assert.deepEqual(Object.values(AI_WRITER_ROUTES), [
+      "/api/v1/ai-writer/pricing", "/api/v1/ai-writer/generate-email", "/api/v1/ai-writer/suggest-subject",
+      "/api/v1/ai-writer/improve-copy", "/api/v1/ai-writer/draft",
+    ]);
+    assert.equal(textToParagraphs("Hi <you>\n\nSecond\nline"), "<p>Hi &lt;you&gt;</p><p>Second<br>line</p>");
+    assert.match(draftPrompt("sms", "closed Monday", 160), /under 160 characters/);
+  });
+  test("gated on the AI Writer's catalog key, shown locked with the plan it needs", () => {
+    assert.equal(AI_WRITER_KEY, "spark_ai_writer");
+    const a = strip(read("src/components/spark/AiWriteAssist.tsx"));
+    assert.match(a, /planWallLocks\(AI_WRITER_KEY, ctx, false\)/, "gated");
+    assert.match(a, /Write with AI · \{requirementLabel\(AI_WRITER_KEY, ctx\)\}/);
+    for (const fn of ["suggestSubjects(post", "writeEmail(post", "improveCopy(post", "draftCopy(post"]) assert.ok(a.includes(fn), `calls ${fn}`);
+  });
+  test("composer: subject, body (Email Basic) and text message; Email Studio: subject and text blocks; social post", () => {
+    const c = strip(read("src/components/spark/SparkCampaignComposerModal.tsx"));
+    for (const k of ["subject", "email", "sms"]) assert.match(c, new RegExp(`<AiWriteAssist kind="${k}"`), `composer ${k}`);
+    const studio = strip(read("src/design/ui/EmailStudio.tsx"));
+    assert.match(studio, /textAssist=\{emailTextAssist\}/);
+    assert.match(studio, /<AiWriteAssist kind="subject"/);
+    assert.match(studio, /<AiWriteAssist kind="text"/);
+    const builder = strip(read("src/design/ui/DesignBuilder.tsx"));
+    assert.match(builder, /props\.textAssist\(\{ kind: "subject"/);
+    assert.match(builder, /assist=\{isEmail && props\.textAssist/);
+    assert.match(strip(read("src/components/myBrand/SocialComposerModal.tsx")), /<AiWriteAssist kind="social"/);
+  });
+  test("Ask ARGUS and the help index send email writing to Write with AI in the composer", () => {
+    const idx = JSON.parse(read("src/help/helpIndex.json"));
+    const entries = idx.entries || idx;
+    const e = entries.find((x) => x.id === "spark_ai_writer");
+    assert.deepEqual(e.path, ["CRM & Marketing", "Outreach", "Campaigns", "New campaign > Write with AI"]);
+    assert.equal(e.route, "/app/services/spark_campaigns?new=1");
+    for (const id of ["arion_flows", "oliver_automations"]) {
+      const w = entries.find((x) => x.id === id);
+      assert.equal(w.path[1], "Dashboard", `${id} is found from its Dashboard`);
+      assert.match(w.route, /^\/app\/services\/argus_workflows\?tag=/);
+    }
+  });
+});

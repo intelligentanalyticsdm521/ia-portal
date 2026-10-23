@@ -16,16 +16,25 @@ export const smallBtn: React.CSSProperties = {
   border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "4px 9px", fontSize: 12, cursor: "pointer", color: "#0F1F2A",
 };
 
+/**
+ * "Write with AI" for one field (Email Studio, 23 Oct 2026). The caller draws
+ * it; the builder only says which field and hands back the words. `rich`: the
+ * value is a rich-text block (paragraphs kept as HTML).
+ */
+export type TextAssist = (a: { kind: "subject" | "text"; value: string; source?: string; rich?: boolean; onChange: (v: string) => void }) => React.ReactNode;
+
 export interface PickImage {
   (current: ImageValue | null): Promise<ImageValue | null>;
 }
 
-export function SlotEditor({ name, spec, value, onChange, pickImage }: {
+export function SlotEditor({ name, spec, value, onChange, pickImage, assist }: {
   name: string;
   spec: SlotSpec;
   value: SlotValue | undefined;
   onChange: (v: SlotValue) => void;
   pickImage?: PickImage;
+  /** Email Studio's "Write with AI" for a text or rich-text block. */
+  assist?: (value: string, onChange: (v: string) => void, rich: boolean) => React.ReactNode;
 }) {
   const id = `slot-${name}`;
   switch (spec.type) {
@@ -36,6 +45,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage }: {
           {spec.multiline
             ? <textarea id={id} style={{ ...field, minHeight: 70 }} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
             : <input id={id} style={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />}
+          {assist && spec.type === "text" && spec.multiline && assist(String(value ?? ""), (v) => onChange(v), false)}
         </label>
       );
     case "richtext":
@@ -43,6 +53,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage }: {
         <label style={label} htmlFor={id}>{spec.label}
           <textarea id={id} style={{ ...field, minHeight: 110 }} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
           <span style={{ fontWeight: 400, color: "#64748B" }}>Paragraphs, bold, italic, links and lists are kept.</span>
+          {assist && assist(String(value ?? ""), (v) => onChange(v), true)}
         </label>
       );
     case "html":

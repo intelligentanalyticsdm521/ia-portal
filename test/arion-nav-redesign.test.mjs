@@ -41,7 +41,10 @@ const CATALOG = new Set(SERVICE_CATALOG.map((s) => s.key));
 const FEATURE_KEYS = new Set(JSON.parse(read("test/fixtures/feature-keys.json")).keys);
 
 /** A key renders a page of its own: a router case that is not a redirect, and not moved. */
-const rendersPage = (key) => ROUTER_KEYS.has(key) && !REDIRECT_CASES.has(key) && !MOVED_ARION_KEYS[key];
+// ARGUS > Workflows (the one Workflow Builder) renders from an "if" in
+// ServiceRouter, not a case; ARION's workflows land there since 23 Oct 2026.
+const IF_PAGES = new Set(["argus_workflows"]);
+const rendersPage = (key) => (ROUTER_KEYS.has(key) || IF_PAGES.has(key)) && !REDIRECT_CASES.has(key) && !MOVED_ARION_KEYS[key];
 
 // The ARION rail as it stood before 22 Oct 2026 (Portal be44f51f), plus the
 // older addresses that already redirected. Every one must still land on a page.
@@ -79,7 +82,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
 
   test("the sections, in order", () => {
     assert.deepEqual(ARION.groups.map((g) => g.label), [
-      "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "Workflows", "IA Insights",
+      // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the one-row Workflows section is gone.
+      "", "Website", "Hosting", "Website Analytics", "SEO", "Business Profile", "Creative Studio", "IA Insights",
     ]);
   });
   test("Website: Overview, Pages, Posts, Media, Menus, Brand & Layout, Shop, Staging", () => {

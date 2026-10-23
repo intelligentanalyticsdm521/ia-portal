@@ -96,7 +96,8 @@ test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P
   assert.equal(/\btag=/.test(all), false, "no tag filter");
   assert.equal(/newTags=/.test(all), false);
   assert.ok(lists.some((p) => /tag=\{productFilter\} newTags=\{\[productFilter\]\}/.test(p)), "?tag= filters, and new flows get that tag");
-  assert.match(code, /\{tab === "all" && \(productFilter \? \(\s*<FlowsList/);
+  // 23 Oct 2026: the filtered list is walled on the product's own key (ARION Pro, OLIVER Standard).
+  assert.match(code, /\{tab === "all" && \(productFilter \? \(\s*<PlanWall serviceKey=\{WORKFLOW_PRODUCT_FILTERS\[productFilter\]\.gate\}>\s*<FlowsList/);
   assert.match(list, /<FlowBuilderModal /);
 });
 

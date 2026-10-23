@@ -51,7 +51,8 @@ const argus = code("src/pages/argus/ArgusWorkflowsPage.tsx");
 const nav = read("src/components/SubNav.tsx");
 const router = read("src/pages/ServiceRouter.tsx");
 const shell = code("src/components/AppShell.tsx");
-const productPage = code("src/pages/flows/ProductWorkflowsPage.tsx");
+// 23 Oct 2026: ARION's (and OLIVER's) Workflows page is gone; the Dashboard links the one builder filtered (flows/productWorkflowsLinks).
+const productLinks = code("src/components/flows/productWorkflowsLinks.ts");
 const connPage = code("src/pages/flows/WebhookConnectionsPage.tsx");
 const automations = code("src/components/flows/AutomationsList.tsx");
 const FIXTURE = JSON.parse(read("test/fixtures/feature-keys.json"));
@@ -106,7 +107,7 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
       assert.ok(look.includes(rule), `an icon rule for ${rule}`);
     }
     for (const f of ["src/components/flows/flowLook.ts", "src/components/flows/FlowBuilderModal.tsx", "src/components/flows/AutomationsList.tsx",
-      "src/pages/flows/ProductWorkflowsPage.tsx", "src/pages/flows/WebhookConnectionsPage.tsx", "src/lib/chatFlow.ts", "src/lib/webhookConnections.ts", "src/lib/automationKnobs.ts"]) {
+      "src/components/flows/ProductWorkflowsLink.tsx", "src/components/flows/productWorkflowsLinks.ts", "src/pages/flows/WebhookConnectionsPage.tsx", "src/lib/chatFlow.ts", "src/lib/webhookConnections.ts", "src/lib/automationKnobs.ts"]) {
       const c = code(f);
       assert.equal(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/.test(c), false, `${f}: no color written out`);
       assert.equal(/\b(bg|text|border|ring)-(emerald|amber|rose|sky|orange|indigo|red|green|yellow|lime|violet|purple)-\d/.test(c), false, `${f}: status colors come from TONE`);
@@ -133,25 +134,27 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
 
 describe("(a) ARION -> Workflows (and STELLA's, in ARGUS -> Workflows): the one flow list by tag", () => {
   test("menu rows, catalog pages and router cases", () => {
-    assert.match(nav, /\{ key: "arion_flows", label: "Workflows", route: "\/app\/services\/arion_flows" \}/);
+    // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): ARION's one-row Workflows
+    // section is gone; the catalog row stays (it names the lock card and the
+    // address opens ARGUS -> Workflows ?tag=arion, where arion_flows walls it).
+    assert.doesNotMatch(nav, /key: "arion_flows"/);
+    assert.doesNotMatch(nav, /sectionId: "arion_workflow"/);
     const row = SERVICE_CATALOG.find((s) => s.key === "arion_flows");
-    assert.ok(row, "arion_flows catalog page");
-    assert.equal(row.route, "/app/services/arion_flows");
-    assert.match(router, /case 'arion_flows': arionPage = <ProductWorkflowsPage product="arion" \/>; break;/);
+    assert.ok(row, "arion_flows catalog row");
+    assert.equal(row.route, "/app/services/argus_workflows?tag=arion");
+    assert.doesNotMatch(router, /case 'arion_flows'/);
     // 23 Oct 2026 (Brandon: one home for workflows): STELLA has no Workflows
     // section; its workflows are ARGUS -> Workflows ?tag=stella, and the old
     // address redirects there (test/stella-tags-workflows-coa-import.test.mjs).
     assert.doesNotMatch(nav, /key: "stella_flows"/);
     assert.equal(SERVICE_CATALOG.find((s) => s.key === "stella_flows"), undefined);
     assert.doesNotMatch(router, /case 'stella_flows'/);
-    // ARION's IA Insights stays the bottom section of its menu.
-    const arionNav = nav.slice(nav.indexOf("const ARION_NAV"), nav.indexOf("const SPARK_NAV"));
-    assert.ok(arionNav.indexOf('sectionId: "arion_workflow"') < arionNav.indexOf('sectionId: "ia_insights"'));
   });
 
-  test("each page is FlowsList filtered by its product's tag, new flows made with that tag", () => {
-    assert.match(productPage, /<FlowsList tag=\{product\} newTags=\{\[product\]\}/);
-    assert.match(productPage, /product=\{product\} templates/);
+  test("each product's Dashboard link opens ARGUS -> Workflows filtered to it, walled on its own key", () => {
+    assert.match(productLinks, /route: "\/app\/services\/argus_workflows\?tag=arion"/);
+    assert.match(productLinks, /gate: "arion_flows"/);
+    assert.match(argus, /<PlanWall serviceKey=\{WORKFLOW_PRODUCT_FILTERS\[productFilter\]\.gate\}>\s*<FlowsList key=\{productFilter\}[^>]*tag=\{productFilter\} newTags=\{\[productFilter\]\}/);
   });
 });
 
@@ -416,7 +419,7 @@ describe("(d) ARGUS -> Automations: every per-feature knob, with a link (its own
 
 describe("words on the new screens: plain, no 'tenant', no machine words", () => {
   test("presence first, then nothing banned", () => {
-    const words = ["src/pages/flows/WebhookConnectionsPage.tsx", "src/pages/flows/ProductWorkflowsPage.tsx", "src/components/flows/AutomationsList.tsx", "src/lib/automationKnobs.ts"]
+    const words = ["src/pages/flows/WebhookConnectionsPage.tsx", "src/components/flows/ProductWorkflowsLink.tsx", "src/components/flows/productWorkflowsLinks.ts", "src/components/flows/AutomationsList.tsx", "src/lib/automationKnobs.ts"]
       .flatMap((f) => screenWords(read(f)));
     assert.ok(words.some((w) => w.includes("New incoming connection")), "the extractor sees the page's words");
     assert.ok(words.some((w) => w.includes("Scores, routes and tags every new lead")));

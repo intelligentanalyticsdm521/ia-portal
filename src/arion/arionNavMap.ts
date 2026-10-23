@@ -106,6 +106,10 @@ export const MOVED_ARION_KEYS: Readonly<Record<string, string>> = Object.freeze(
   // Creative Studio: the brand hub is the Brand kit; Social Content is on Social Studio.
   arion_brand: "my_brand_voice",
   my_brand_social_content: "my_brand_calendar",
+  // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the Workflows section
+  // held one row. ARION's workflows are the one Workflow Builder filtered to
+  // ARION, linked from the Dashboard; arion_flows still gates them there.
+  arion_flows: "argus_workflows?tag=arion",
 });
 
 /** The /app/services address an old key now lands on, keeping the old address's own query. */

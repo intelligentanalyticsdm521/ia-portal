@@ -185,14 +185,17 @@ test("a webhook picker field is read from the catalog form", () => {
 
 // -- (b) OLIVER -> Workflows ----------------------------------------------------------
 
-test("OLIVER -> Workflow & Automations -> Workflows is the flow list tagged oliver; the rule page is deleted", () => {
+test("OLIVER's workflows are the flow list tagged oliver (ARGUS -> Workflows ?tag=oliver); the rule page is deleted", () => {
   assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAutomationsPage.tsx")), false);
-  const page = tick(read("src/pages/oliver/OliverWorkflowsPage.tsx"));
-  assert.match(page, /<FlowsList tag="oliver" newTags=\{\["oliver"\]\} newLabel="New workflow" noun="workflow" eyebrow="OLIVER · Workflow" product="oliver" templates/);
+  // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): no OLIVER Workflows row or page.
+  assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverWorkflowsPage.tsx")), false);
   const nav = read("src/components/SubNav.tsx");
-  assert.match(nav, /\{ key: "oliver_automations", label: "Workflows", route: "\/app\/services\/oliver_automations" \}/);
-  assert.match(read("src/pages/ServiceRouter.tsx"), /case 'oliver_automations': oliverPage = <OliverWorkflowsPage \/>; break;/);
-  assert.equal(SERVICE_CATALOG.find((s) => s.key === "oliver_automations")?.displayName, "Workflows");
+  assert.doesNotMatch(nav, /key: "oliver_automations"/);
+  assert.doesNotMatch(read("src/pages/ServiceRouter.tsx"), /case 'oliver_automations'/);
+  assert.match(read("src/pages/ServiceRouter.tsx"), /movedWorkflowTarget\(serviceKey, search\)/);
+  const row = SERVICE_CATALOG.find((s) => s.key === "oliver_automations");
+  assert.equal(row?.displayName, "Workflows for your office");
+  assert.equal(row?.route, "/app/services/argus_workflows?tag=oliver");
   assert.equal(/\/automations\/rules/.test(read("src/pages/oliver/OliverDashboardPage.tsx")), false, "the dashboard hint counts switched-on workflows now");
   assert.match(read("src/pages/oliver/OliverDashboardPage.tsx"), /flows\.list\("oliver"\)/);
 });
@@ -317,7 +320,7 @@ test("a run that reached End shows no raw reason line", () => {
 });
 
 test("the new screens use plain words and no color outside productTheme", () => {
-  const files = ["src/components/flows/FlowsActivity.tsx", "src/components/flows/FlowsList.tsx", "src/pages/oliver/OliverWorkflowsPage.tsx", "src/components/flows/FlowBuilderModal.tsx"];
+  const files = ["src/components/flows/FlowsActivity.tsx", "src/components/flows/FlowsList.tsx", "src/components/flows/ProductWorkflowsLink.tsx", "src/components/flows/FlowBuilderModal.tsx"];
   const words = files.flatMap((f) => screenWords(read(f))).join(" | ");
   for (const bad of [/\btenant\b/i, /\bJSON\b/, /\bpayload\b/i, /\bstep_key\b/, /\bundefined\b/, /\btemplate_key\b/]) assert.equal(bad.test(words), false, `${bad} on screen`);
   assert.equal(/enquir|colour|optimis/i.test(words), false);

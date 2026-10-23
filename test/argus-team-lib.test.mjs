@@ -790,7 +790,8 @@ test("a door writes the home with the route it already answers; the review ask s
     "a change the rule has no control for sends nothing — never a write that means something else");
   assert.equal(doorWrite({ kind: "oliver_agent" }, { enabled: true }), null, "a door with no section writes nothing (never the Quote-to-Cash switch by guess)");
   assert.equal(doorWrite({ kind: "oliver_agent", section: "elsewhere" }, { enabled: true }), null);
-  assert.equal(doorPlace({ kind: "oliver_rule" }), "OLIVER → Workflow & Automations → Workflows");
+  // 23 Oct 2026: OLIVER's workflows have no menu row; the OLIVER Dashboard opens them.
+  assert.equal(doorPlace({ kind: "oliver_rule" }), "OLIVER → Dashboard → Workflows for your office");
   assert.equal(DOOR_KNOBS.fieldops[0].label, "Only name someone when it is at least");
 });
 

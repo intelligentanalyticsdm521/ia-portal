@@ -209,19 +209,14 @@ const OLIVER_NAV: SubNavConfig = {
       ],
     },
     {
-      // F-43 (2026-05-26) — Workflow & Automations nav group. Page exists at
-      // /app/services/oliver_automations but was missing from SubNav.
-      label: "Workflow & Automations", icon: Zap, collapsible: true, sectionId: "oliver_workflow",
+      // F-43 (2026-05-26) — Workflow & Automations nav group. 23 Oct 2026
+      // (Brandon: "Nothing is 'on it's own'"): its Workflows row is gone. OLIVER's
+      // workflows are the one Workflow Builder (ARGUS > Workflows) filtered to
+      // OLIVER, linked from the OLIVER Dashboard ("Workflows for your office");
+      // /app/services/oliver_automations redirects there and the key still gates
+      // it (flows/productWorkflowsLinks). The group says what it holds now.
+      label: "Add-ons & Portals", icon: Monitor, collapsible: true, sectionId: "oliver_workflow",
       items: [
-        // Automations act on jobs / bookings / workers (booking confirmations,
-        // job reminders, auto-assign, auto-invoice on completion) — nothing to
-        // automate without jobs, so Standard+ in the menu. The Pro+
-        // orchestration rules (tierFeatures automations_engine) are still
-        // gated inside the page; Standard keeps its comms rules.
-        // Process-flow phase 2 (2026-10-14): Automations became Workflows, the
-        // flow list tagged "oliver" in the one builder. The rule-switch page is
-        // deleted; the key stays so bookmarks and the plan answer still match.
-        { key: "oliver_automations", label: "Workflows", route: "/app/services/oliver_automations" },
         { key: "oliver_addons", label: "Add-ons", route: "/app/services/oliver_addons" },
         // F-114 — Portals hub replaces the standalone Portals & Domains page;
         // the old page stays reachable by URL but no longer surfaces in nav.
@@ -409,14 +404,12 @@ const ARION_NAV: SubNavConfig = {
     // Cosmetic pass 2026-07-22 (Brandon): IA Insights is ALWAYS the bottom
     // section of every platform nav; Service Area Config removed from it
     // (it's a setting — lives in Settings > ARION only).
-    // Process-flow phase 3 (2026-10-15): ARION's flows, the one flow list
-    // filtered by the "arion" tag (pages/flows/ProductWorkflowsPage).
-    {
-      label: "Workflows", icon: Zap, collapsible: false, sectionId: "arion_workflow",
-      items: [
-        { key: "arion_flows", label: "Workflows", route: "/app/services/arion_flows" },
-      ],
-    },
+    // Process-flow phase 3 (2026-10-15) gave ARION a Workflows section holding
+    // one row. 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): gone. ARION's
+    // workflows are the one Workflow Builder (ARGUS > Workflows) filtered to
+    // ARION, linked from the ARION Dashboard ("Workflows for your website");
+    // /app/services/arion_flows redirects there (arion/arionNavMap) and the key
+    // still gates it.
     {
       label: "IA Insights", icon: Sparkles, collapsible: true, sectionId: "ia_insights",
       items: [
@@ -630,22 +623,15 @@ const SPARK_NAV: SubNavConfig = {
         { key: "spark_referrals", label: "Referrals", route: "/app/services/spark_referrals"},
       ],
     },
-    {
-      label: "AI Tools", icon: Sparkles, collapsible: true, sectionId: "spark_intelligence",
-      items: [
-        // AI Writer is BACK IN NAV, 2026-09-08 (SPARK pack 1). D-12 (2026-05-28)
-        // pulled it for exactly the right reason — "it's a 121-LOC 'coming with
-        // v2' placeholder, no API calls, all static copy. Surfacing it as a nav
-        // item misleads users into thinking it works." The page is now four real
-        // calls against the metered endpoints that had been live all along, with
-        // its prices read from the one price list, so the reason is gone.
-        // BUSINESS tier per the canonical matrix ("Business add-on … AI Writer
-        // (full)"), which is also what the metering charges against.
-        { key: "spark_ai_writer", label: "AI Writer", route: "/app/services/spark_ai_writer" },
-        { key: "spark_intelligence", label: "Contact Scoring", route: "/app/services/spark_intelligence", merged: true },
-        { key: "spark_activity_stream", label: "Activity Stream", route: "/app/services/spark_activity_stream", merged: true /* merged: linked from IA Insights -> Health (activity stream) */ },
-      ],
-    },
+    // AI Tools (sectionId spark_intelligence) is gone, 23 Oct 2026. Brandon:
+    // "We don't need this; the AI pieces for content and other items should
+    // just be in their pieces. SPARK's email campaigns and new Email Studio
+    // should just have the AI piece in them." AI Writer, its one visible row,
+    // has no row anywhere: its writing is "Write with AI" in the campaign
+    // composer, Email Studio and the social post composer
+    // (components/spark/AiWriteAssist, gated on spark_ai_writer), and its
+    // address opens Campaigns' New campaign. Contact Scoring and Activity
+    // Stream sit with IA Insights, still merged (no row of their own).
     // 2026-07-26 (Brandon): the standalone "Reporting" nav group removed —
     // general/operational reporting lives under IA Insights → Reports now
     // (Real-Time Activity / Usage / Audit Log reachable from that hub; their
@@ -671,6 +657,10 @@ const SPARK_NAV: SubNavConfig = {
         { key: "spark_ia_insights_reports", label: "Reports", route: "/app/services/spark_ia_insights_reports" },
         // Moved from Journeys & Automations 2026-10-13: an alert is a report.
         { key: "spark_anomaly_alerts", label: "Alerts", route: "/app/services/spark_anomaly_alerts" },
+        // From AI Tools (23 Oct 2026); both still merged, no row of their own:
+        // Contact Scoring opens from Reports, Activity Stream from Health.
+        { key: "spark_intelligence", label: "Contact Scoring", route: "/app/services/spark_intelligence", merged: true },
+        { key: "spark_activity_stream", label: "Activity Stream", route: "/app/services/spark_activity_stream", merged: true },
       ],
     },
   ],
@@ -1235,7 +1225,8 @@ function getDefaultSection(path: string): string | null {
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
   if (path.includes("/spark_leads") || path.includes("/spark_call_list") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
-  if (path.includes("/spark_ai_writer") || path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return "spark_intelligence";
+  // AI Tools is gone (23 Oct 2026): Contact Scoring and Activity Stream are IA Insights (AI Writer's address redirects to Campaigns).
+  if (path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return "spark_ia_insights";
   if (path.includes("/spark_ia_insights_") || path.includes("/spark_stella") || path.includes("/spark_anomaly_alerts")) return "spark_ia_insights";
   // F-93 — Audit Log moved from Settings → Reporting.
   // Operational report pages live under IA Insights → Reports now (2026-07-26).
@@ -1255,8 +1246,8 @@ function getDefaultSection(path: string): string | null {
   // it must NOT resolve to the Billing section any more or the wrong nav group
   // opens. oliver_proposals is Billing.
   if (path.includes("/oliver_quotes") || path.includes("/oliver_proposals") || path.includes("/oliver_invoices") || path.includes("/oliver_payments") || path.includes("/oliver_recurring") || path.includes("/oliver_disputes") || path.includes("/oliver_reminders")) return "oliver_billing";
-  // F-114 — Portals hub + legacy Portals & Domains live in the W&A group. (The Portal Designer page was deleted 2026-09-25; its job is the hub's Look tab.)
-  if (path.includes("/oliver_portals_hub") || path.includes("/oliver_portal_domains") || path.includes("/oliver_automations") || path.includes("/oliver_addons") || path.includes("/oliver_workflow_settings")) return "oliver_workflow";
+  // F-114 — Portals hub + legacy Portals & Domains live in the Add-ons & Portals group (was Workflow & Automations). (The Portal Designer page was deleted 2026-09-25; its job is the hub's Look tab.)
+  if (path.includes("/oliver_portals_hub") || path.includes("/oliver_portal_domains") || path.includes("/oliver_addons") || path.includes("/oliver_workflow_settings")) return "oliver_workflow";
   if (path.includes("/oliver_ia_insights")) return "oliver_ia_insights";
   // ARGUS — single IA Insights group; expand it on any ARGUS Insights route.
   if (path.includes("/argus_health") || path.includes("/argus_trends") || path.includes("/argus_cross_platform") || path.includes("/argus_cross_channel") || path.includes("/argus_intelligence") || path.includes("/argus_ia_insights")) return "argus_ia_insights";
