@@ -1,4 +1,4 @@
-// stellaJourney.ts — STELLA (Ledger & Unit Economics) walkthrough.
+// stellaJourney.ts — STELLA (Ledger & Reporting) walkthrough.
 //
 // Steps are GENERATED from the live STELLA nav (pageGuide.ts) exactly like
 // the SPARK/OLIVER/ARION journeys, so page coverage can never drift; teaching
@@ -56,7 +56,7 @@ const BANK_STEP: JourneyStep = {
 
 export const STELLA_JOURNEY: Journey = {
   product: "stella",
-  productLabel: "STELLA — Ledger & Unit Economics",
+  productLabel: "STELLA — Ledger & Reporting",
   accent: "#4C5BD4", // STELLA Indigo
   tourId: "journey_stella_tour_v1",
   interactiveId: "journey_stella_interactive_v1",

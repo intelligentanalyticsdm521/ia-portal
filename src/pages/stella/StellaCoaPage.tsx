@@ -29,6 +29,8 @@ import { Button, DataTable, EmptyState, FilterBar, type Column } from "../../com
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 import { coaConfirmedWords } from "./stellaSetupSteps";
 import { STELLA_SETUP_READS, coaConfirmedAtOf, type AuditRow } from "./stellaSetupLoad";
+// 23 Oct 2026: Import (QuickBooks / Xero / any CSV or Excel), preview, Undo.
+import { CoaImportModal, RecentCoaImports, importedWords } from "./CoaImport";
 
 interface CoaAccount {
   coa_account_id: string;
@@ -38,6 +40,8 @@ interface CoaAccount {
   is_tax_deductible: boolean | number | null;
   is_active: boolean | number | null;
   sort_order: number | null;
+  /** Migration 243 (23 Oct 2026): kept from an import's description column. */
+  description?: string | null;
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -94,6 +98,8 @@ export function StellaCoaPage() {
   // reads the same row (stellaSetupLoad.ts).
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importsKey, setImportsKey] = useState(0);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -185,7 +191,12 @@ export function StellaCoaPage() {
     {
       key: "name",
       header: "Account",
-      render: (r) => <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24", ...dim(r) }}>{r.name}</span>,
+      render: (r) => (
+        <span style={dim(r)}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.name}</span>
+          {r.description && <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 1 }}>{r.description}</span>}
+        </span>
+      ),
     },
     {
       key: "type",
@@ -253,9 +264,14 @@ export function StellaCoaPage() {
       subtitle="The list your money is sorted into — your accountant calls it the chart of accounts. Rename, add or hide any; every report is built from it."
       showRecord
       actions={
-        <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={() => setModal({ mode: "create" })}>
-          + Add account
-        </Button>
+        <span style={{ display: "inline-flex", gap: 8 }}>
+          <Button variant="ghost" data-tour="stella-coa-import" onClick={() => setImporting(true)} title="Bring a chart of accounts in from QuickBooks, Xero or a spreadsheet">
+            Import
+          </Button>
+          <Button variant="primary" style={{ background: STELLA_INDIGO }} onClick={() => setModal({ mode: "create" })}>
+            + Add account
+          </Button>
+        </span>
       }
       error={error}
       loading={loading && !rows.length}
@@ -375,6 +391,20 @@ export function StellaCoaPage() {
             emptyMessage="No accounts match these filters."
           />
         </>
+      )}
+
+      <RecentCoaImports reloadKey={importsKey} onChanged={reload} flash={flashMsg} />
+
+      {importing && (
+        <CoaImportModal
+          onClose={() => setImporting(false)}
+          onImported={(b) => {
+            setImporting(false);
+            flashMsg(importedWords(b));
+            setImportsKey((k) => k + 1);
+            reload();
+          }}
+        />
       )}
 
       {modal && (

@@ -132,8 +132,9 @@ describe("3. the plan badge is the catalog's min_tier", () => {
   test("STELLA's menu rows ask for the badge and write no letter of their own", () => {
     const nav = read("src/components/SubNav.tsx");
     assert.doesNotMatch(nav, /tag: \{ label: "(S|Pro|Business|Standard)"/);
-    // 16 until 22 Oct 2026; the Database Manager's seven retired rows and the SQL Editor went (Tags stays).
-    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 8);
+    // 16 until 22 Oct 2026; the Database Manager's seven retired rows and the SQL Editor went;
+    // 23 Oct 2026 Tags went too (a tab of Transactions now).
+    assert.equal((nav.match(/planBadge: STELLA_TAG/g) || []).length, 7);
     assert.match(nav, /\{planBadgeLabel\(item\.key, visCtx\)\}/);
     assert.doesNotMatch(nav, /gated: true|item\.gated/, "the static padlock that ignored the plan is gone");
   });

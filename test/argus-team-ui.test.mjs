@@ -420,7 +420,8 @@ test("All: one row per switched-on role, made by which agent and role, with the 
 });
 
 test("a business without SPARK still sees its roles and its agents' Needs you", () => {
-  assert.match(workflows, /\{!loading && tab === "all" && \(\s*<div className="mb-3 space-y-3">/, "the role rows are not behind noSpark");
+  // 23 Oct 2026: ?tag=stella (one product's flows) shows only that product's flow list.
+  assert.match(workflows, /\{!loading && tab === "all" && !productFilter && \(\s*<div className="mb-3 space-y-3">/, "the role rows are not behind noSpark");
   assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the agents' Needs you");
   assert.match(workflows, /chips=\{\{ picked, onPick: pick \}\}/);
   assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds;/, "the tab count is the sum");

@@ -144,8 +144,9 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   oliver_team_access: T("Who in your team can do what in the office side, including the Accountant role for your bookkeeper.", ["give my accountant access", "team permissions", "user roles"], { synonyms: ["roles", "permissions", "accountant access"] }),
   oliver_locations: T("Your business locations, so jobs, team, invoices and reports can be split by location.", ["add a location", "second location"], { synonyms: ["branches", "locations"] }),
 
-  // ── STELLA: Ledger & Data Management ───────────────────────────────────
-  stella_dashboard: T("Your books at a glance: what is left to set up, what needs you, and a way into each part.", ["bookkeeping dashboard", "my books", "finish setting up my books"]),
+  // ── STELLA: Ledger & Reporting (was Ledger & Data Management) ───────────────────────────────────
+  // The rail's old name (until 23 Oct 2026) still finds STELLA.
+  stella_dashboard: T("Your books at a glance: what is left to set up, what needs you, and a way into each part.", ["bookkeeping dashboard", "my books", "finish setting up my books", "where is ledger and data management"], { synonyms: ["Ledger & Data Management", "Data Management", "Ledger & Reporting", "STELLA"] }),
   stella_ledger_overview: T("The month's money in, money out and net, your bank balances, and what needs review.", ["how much did I make this month", "money in and out", "cash flow"]),
   stella_ledger_inbox: T("Bank and card lines waiting to be sorted. Pick a category or mark a line Personal; Import a statement brings a bank file in.", ["categorize my transactions", "where are my bank transactions", "import a bank statement", "mark a charge personal"], { synonyms: ["bank lines", "uncategorized", "transactions to review"] }),
   stella_ledger_transactions: T("Everything booked, over any date range, with money in and money out totals.", ["all transactions", "find a transaction", "spending this year"]),
@@ -154,6 +155,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   stella_ledger_receipts: T("Snap or upload a receipt, then book it against the line.", ["upload a receipt", "where do receipts go", "scan a receipt"]),
   stella_ledger_mileage_materials: T("Business miles and job materials, so each job's margin is right.", ["track mileage", "log materials"]),
   stella_ledger_accounting: T("Journal entries, bank reconciliation, a record of who changed what, your Document Library and your Compliance Reminders.", ["journal entry", "reconcile my bank", "manual entry"]),
+  // A Transactions tab since 23 Oct 2026 (was a menu row of its own).
+  stella_db_tags: T("Labels for money records: a transaction, a vendor, an account, a document. Group and report on what your categories don't capture, like a property, a crew or a grant. Make tags on Transactions > Tags; add one to a transaction from the transaction itself.", ["where are tags", "tag a transaction", "label transactions by property", "group expenses by job site", "where did tags go"], { via: "Tags tab", synonyms: ["tags", "labels"] }),
   // Accounting tabs since 22 Oct 2026 (moved from the retired Database Manager).
   stella_ledger_documents: T("Receipts, contracts, W-9s and insurance papers kept with your books; an expiry date shows when a renewal is near. Comes with STELLA Pro and up.", ["where do I keep my documents", "upload a contract", "store a W-9", "document library"], { via: "Document Library", synonyms: ["documents", "files", "paperwork"] }),
   stella_ledger_compliance: T("The dates you can't miss: filings, renewals and licenses, with the days left on each. It keeps the list; it does not email you.", ["compliance reminders", "license renewal", "when is my annual report due", "remind me to renew"], { via: "Compliance Reminders", synonyms: ["renewals", "filing deadlines"] }),
@@ -238,6 +241,8 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
 export const MERGED_INTO: Record<string, string> = {
   // STELLA Accounting tabs (22 Oct 2026, from the retired Database Manager).
   stella_ledger_documents: "stella_ledger_accounting",
+  // Tags, a Transactions tab (23 Oct 2026).
+  stella_db_tags: "stella_ledger_transactions",
   stella_ledger_compliance: "stella_ledger_accounting",
   spark_contact_import: "spark_contacts",
   spark_contact_360: "spark_contacts",
@@ -408,6 +413,14 @@ export const CONTROLS: Record<string, Array<{ name: string; where?: string; answ
   argus_workflows: [
     { name: "Needs you", where: "Needs you tab", answer: "Every held send and agent draft waiting for you, across all workflows.", asks: ["what needs me", "drafts waiting for approval", "what's waiting for my approval"], route: "/app/services/argus_workflows?tab=needs-you" },
     { name: "History tab", where: "History tab", answer: "Every workflow run, newest first.", asks: ["workflow runs", "what ran today"], route: "/app/services/argus_workflows?tab=history" },
+    // 23 Oct 2026: STELLA has no Workflows section of its own; its workflows are this list filtered to STELLA.
+    { name: "STELLA's workflows", where: "STELLA filter (Ledger & Reporting > Dashboard > Workflows for your books opens it)", answer: "Workflows for your books: start when an expense is booked, a month is closed or a scheduled report is due; add an expense line to a job, or run a report and email it. They are in this one Workflow Builder, filtered to STELLA.", asks: ["accounting workflows", "stella workflows", "where did stella workflows go", "do something when I close a month", "email my accountant a report every month", "bookkeeping automation"], route: "/app/services/argus_workflows?tag=stella", synonyms: ["accounting automation", "books workflows"] },
+  ],
+  stella_ledger_coa: [
+    { name: "Import a chart of accounts", where: "Import", answer: "Bring your chart in from a QuickBooks or Xero export, or any CSV or Excel sheet with the account name and type. The preview maps each type to ours and skips any account already in your chart (same number or same name) with the reason; Undo takes the import back out.", asks: ["import my chart of accounts", "import accounts from quickbooks", "upload my chart of accounts", "xero chart of accounts", "move my accounts from quickbooks"], route: "/app/services/stella_ledger_coa", steps: ["Open Ledger & Reporting > Ledger > Chart of Accounts and press Import.", "Choose the CSV or Excel file (in QuickBooks: Chart of Accounts > Run report > Export; in Xero: Chart of accounts > Export).", "Check the preview: each type mapped to ours (pick one for any we couldn't tell) and the rows skipped and why.", "Press Import. Recent imports below the table has Undo, which takes out what the import added that nothing uses yet."], synonyms: ["coa import", "accounts import"] },
+  ],
+  stella_ledger_transactions: [
+    { name: "Tag a transaction", where: "a transaction > Tags", answer: "Click a transaction and pick a tag under Tags; × takes it off. Make new tags on the Tags tab.", asks: ["add a tag to a transaction", "tag this expense", "remove a tag"], route: "/app/services/stella_ledger_transactions" },
   ],
 };
 
@@ -441,7 +454,8 @@ export const FEATURE_HOME: { byKey: Record<string, string>; byGroup: Record<stri
     flow_custom_steps: "flow_custom_steps",
     flows_platform_steps: "spark_journey_builder",
     arion_flows: "arion_flows",
-    stella_flows: "stella_flows",
+    // 23 Oct 2026: STELLA's workflows are ARGUS > Workflows filtered to STELLA.
+    stella_flows: "argus_workflows",
     ai_features: "settings_usage_plan",
     agent_arion: "argus_agent_arion", arion_social: "argus_agent_arion", arion_blog: "argus_agent_arion", arion_reviews: "argus_agent_arion",
     agent_spark: "argus_agent_spark", spark_bulk: "argus_agent_spark",

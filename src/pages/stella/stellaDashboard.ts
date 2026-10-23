@@ -397,6 +397,22 @@ export const STELLA_SHORTCUTS: StellaShortcut[] = [
   { key: "settings", label: "Settings", route: "/app/services/stella_settings_bank", detail: "Bank and card accounts, sales tax and period close." },
 ];
 
+/**
+ * STELLA's workflows (23 Oct 2026, Brandon: one home for workflows). There is
+ * no STELLA > Workflows section any more: they are the one Workflow Builder,
+ * ARGUS > Workflows, filtered to STELLA. The Dashboard links there under Go to.
+ */
+export const STELLA_WORKFLOWS_LINK = {
+  route: "/app/services/argus_workflows?tag=stella",
+  label: "Workflows for your books",
+  detail: "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due. They live in the one Workflow Builder, under Agents & Automations.",
+} as const;
+
+/** Is the workflows link for this person? An owner, or a nav that has ARGUS > Workflows. */
+export function workflowsLinkFor(allowedServiceKeys: string[] | null): boolean {
+  return routeAllowed(STELLA_WORKFLOWS_LINK.route, allowedServiceKeys);
+}
+
 /** STELLA's pages under Settings, in the Settings nav's order, and how the shortcut names each. */
 const STELLA_SETTINGS_PAGES: { key: string; words: string }[] = [
   { key: "stella_settings_bank", words: "bank and card accounts" },

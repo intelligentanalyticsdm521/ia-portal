@@ -25,7 +25,7 @@ import { STELLA_INDIGO, STELLA_LAVENDER } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
 import {
-  needsFor, needsSummary, setupStepsFor, shortcutsFor,
+  needsFor, needsSummary, setupStepsFor, shortcutsFor, STELLA_WORKFLOWS_LINK, workflowsLinkFor,
   type NeedTile, type StellaShortcut,
 } from "./stellaDashboard";
 import { planBadgeLabel, planBadgeTitle } from "../../components/navVisibility";
@@ -90,6 +90,16 @@ export function StellaDashboardView({
             </Link>
           ))}
         </div>
+        {workflowsLinkFor(allowedServiceKeys ?? null) && (
+          <Link to={STELLA_WORKFLOWS_LINK.route} data-stella-workflows-link data-tour="stella-dashboard-workflows"
+            style={{ ...shortcutCard, marginTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>{STELLA_WORKFLOWS_LINK.label}</span>
+              <span style={{ display: "block", fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.45 }}>{STELLA_WORKFLOWS_LINK.detail}</span>
+            </span>
+            <ArrowRight size={13} color={STELLA_INDIGO} />
+          </Link>
+        )}
       </section>
     </>
   );

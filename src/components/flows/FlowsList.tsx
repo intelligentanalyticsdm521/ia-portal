@@ -2,9 +2,10 @@
 // FlowBuilderModal. One component for every place a flow list shows:
 //   SPARK -> Journeys & Automations -> Journeys   tag "spark", New journey
 //   OLIVER -> Workflow & Automations -> Workflows  tag "oliver", New workflow
-//   ARGUS -> Workflows -> All                      no tag (every flow)
+//   ARGUS -> Workflows -> All                      no tag (every flow), or
+//                                                  ?tag=<product> (one product's: the
+//                                                  STELLA Dashboard links ?tag=stella)
 //   ARION -> Workflows -> Workflows                tag "arion" (phase 3)
-//   STELLA -> Workflows -> Workflows               tag "stella" (phase 3)
 // New creates a flow with the given tags and opens the builder on it.
 // "Start from a template" (phase 2) lists GET /me/flows/templates for this
 // menu and makes a flow from one with POST /me/flows/from-template; the four

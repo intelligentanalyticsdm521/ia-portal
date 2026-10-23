@@ -38,6 +38,13 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: '[data-tour="stella-dashboard-shortcuts"]',
         placement: "top",
       },
+      {
+        title: "Workflows for your books",
+        body:
+          "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due, like emailing your accountant the month's reports. They are built in the one Workflow Builder, and this opens it showing STELLA's.",
+        targetSelector: '[data-tour="stella-dashboard-workflows"]',
+        placement: "top",
+      },
     ],
   },
 
@@ -118,9 +125,9 @@ export const STELLA_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "All, Income, Expenses, Recurring",
+        title: "All, Income, Expenses, Recurring, Tags",
         body:
-          "The tabs slice the same ledger. Recurring is where rent, software, and insurance templates will live once bank ingestion lands — detected from your history instead of typed in by hand.",
+          "The tabs slice the same ledger. Recurring holds the rent, software and insurance that repeat. Tags holds your labels, like a property, a crew or a grant: make one there, then open a transaction and add it under Tags.",
         targetSelector: '[data-tour="stella-txn-tabs"]',
         placement: "bottom",
       },
@@ -251,6 +258,13 @@ export const STELLA_PAGES: PageContentMap = {
         targetSelector: ".tbl",
         placement: "top",
       },
+      {
+        title: "Import your chart from QuickBooks or Xero",
+        body:
+          "Import takes a QuickBooks or Xero chart of accounts export, or any CSV or Excel sheet with names and types. The preview maps each type to ours and skips anything already here, saying why; Recent imports has Undo.",
+        targetSelector: '[data-tour="stella-coa-import"]',
+        placement: "bottom",
+      },
     ],
   },
   stella_ledger_mileage_materials: {
@@ -328,15 +342,12 @@ export const STELLA_PAGES: PageContentMap = {
       "The modelled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. It points at things worth a look; it does not touch your books.",
   },
 
-  // ── Tags (the one Database Manager page left, 22 Oct 2026) ──────────────
-  // The Database Manager is retired: the View Registry is the Report Builder's
-  // data picker, Document Library and Compliance Reminders are Accounting
-  // tabs (their copy is on stella_ledger_accounting below), and Manual Entry,
-  // Uploads, Custom Fields, Data Engineer Warnings and the SQL Editor are gone.
-  stella_db_tags: {
-    body:
-      "Labels you can attach to records so you can group and filter by something the standard fields don't capture. Tags are cheap and informal.",
-  },
+  // The Database Manager is retired (22 Oct 2026): the View Registry is the
+  // Report Builder's data picker, Document Library and Compliance Reminders are
+  // Accounting tabs (their copy is on stella_ledger_accounting below), and
+  // Manual Entry, Uploads, Custom Fields, Data Engineer Warnings and the SQL
+  // Editor are gone. Tags (23 Oct 2026) are a Transactions tab; their copy is
+  // on stella_ledger_transactions above.
 
   // ── Custom Reporting ─────────────────────────────────────────────────────
   stella_report_library: {
@@ -386,12 +397,8 @@ export const STELLA_PAGES: PageContentMap = {
       "Closing a period locks it, so a stray edit can't quietly change a month you've already reported on. It checks the ledger balances before it will let you close, and reopening is deliberate and recorded. Close a month once you're confident in it, not before.",
   },
 
-  // Process-flow phase 3 (2026-10-15): the one flow list, filtered to STELLA.
-  stella_flows: {
-    title: "Workflows",
-    body:
-      "Steps that run on their own when something happens in your books: an expense is booked, a month is closed, a report is due. It is the same builder as every other workflow, so a job finished in OLIVER can add an expense line here.",
-  },
+  // STELLA's Workflows (process-flow phase 3) is ARGUS > Workflows filtered to
+  // STELLA since 23 Oct 2026; the Dashboard's "Workflows for your books" opens it.
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   stella_ledger_receipts: {
     title: "Receipts — the paper trail for every expense",

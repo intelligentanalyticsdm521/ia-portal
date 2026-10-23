@@ -11,7 +11,7 @@
 //     unchanged) are STELLA Accounting tabs;
 //   - any report exports to Excel or CSV from the Report Builder (the Exports page
 //     stays): that is how a customer gets raw data, never a raw-SQL path;
-//   - Tags stay where they are;
+//   - Tags stayed where they were (since 23 Oct 2026 a Transactions tab);
 //   - every old address lands on the new home (stella/stellaNavMap), keeping its
 //     own query, so saved links, tours and Ask ARGUS answers don't break.
 //
@@ -58,14 +58,15 @@ test("the deleted pages are gone, and no menu row, catalog row, tour or router c
     assert.doesNotMatch(tours, new RegExp(`^\\s*${k}: \\{`, "m"), `the tour still teaches ${k}`);
   }
   // The STELLA menu (SPARK has a Custom Fields page of its own, on LUMEN; it stays).
-  const stellaNav = nav.slice(nav.indexOf('key: "stella_dashboard"'), nav.indexOf('sectionId: "stella_workflow"'));
+  const stellaNav = nav.slice(nav.indexOf('key: "stella_dashboard"'), nav.indexOf("const SETTINGS_NAV"));
   assert.ok(stellaNav.length > 1000, "found the STELLA menu");
   for (const label of ["Database Manager", "View Registry", "Manual Entry", "Uploads & Import History", "Custom Fields", "Data Engineer Warnings", "SQL Editor"]) {
     assert.doesNotMatch(stellaNav, new RegExp(`label: "${label.replace(/[&]/g, "\\$&")}"`), `the STELLA menu still shows ${label}`);
   }
-  // Tags stay where they are (not in the decision's scope).
-  assert.match(nav, /\{ key: "stella_db_tags", label: "Tags", route: "\/app\/services\/stella_db_tags"/);
-  assert.match(router, /case 'stella_db_tags': stellaPage = <StellaTagsPage \/>/);
+  // Tags stayed on 22 Oct; since 23 Oct 2026 they are a Transactions tab
+  // (test/stella-tags-workflows-coa-import.test.mjs).
+  assert.doesNotMatch(nav, /key: "stella_db_tags"/);
+  assert.doesNotMatch(router, /case 'stella_db_tags'/);
 });
 
 test("every retired address lands on its new home, keeping its own query", () => {
@@ -80,7 +81,7 @@ test("every retired address lands on its new home, keeping its own query", () =>
   }
   assert.equal(movedStellaTarget("stella_db_documents", "?tour=1"), "/app/services/stella_ledger_accounting?tab=documents&tour=1", "the old address's own query is kept");
   assert.equal(movedStellaTarget("stella_db_documents", "?tab=x"), "/app/services/stella_ledger_accounting?tab=documents", "the new home's tab wins");
-  assert.equal(movedStellaTarget("stella_db_tags"), null, "Tags did not move");
+  assert.equal(movedStellaTarget("stella_db_tags"), "/app/services/stella_ledger_transactions?tab=tags", "Tags moved to Transactions on 23 Oct 2026");
   assert.equal(movedStellaTarget("stella_report_builder"), null);
   assert.equal(movedStellaTarget(null), null);
 });

@@ -81,7 +81,9 @@ const PRODUCTS: Omit<ProductDef, "enabled">[] = [
   // The legitimate ARION-internal "My Brand" page is reachable via the
   // ARION SubNav -> My Brand entry (route /app/services/arion_brand).
   { key: "spark", label: "CRM & Marketing", tagline: "SPARK", icon: PRODUCT_ICONS.spark },
-  { key: "stella", label: "Ledger & Data Management", tagline: "STELLA", icon: PRODUCT_ICONS.stella },
+  // 23 Oct 2026 (Brandon): "Ledger & Reporting", was "Ledger & Data Management"
+  // (the Database Manager is retired; the old name still finds it in Ask ARGUS).
+  { key: "stella", label: "Ledger & Reporting", tagline: "STELLA", icon: PRODUCT_ICONS.stella },
   { key: "forge", label: "Integrations & Software", tagline: "FORGE", icon: PRODUCT_ICONS.forge },
   { key: "argus", label: "Agents & Automations", tagline: "ARGUS", icon: PRODUCT_ICONS.argus },
   { key: "consulting", label: "Consulting", tagline: "Projects", icon: PRODUCT_ICONS.consulting },
@@ -169,7 +171,7 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
     // explicit. `min-h-0` on the inner list lets it scroll rather than pushing Settings
     // off-screen when many products are enabled.
     // Widened 64px -> 96px (2026-07-27, Brandon): the plain-English labels
-    // ("Invoicing & Administration", "Ledger & Data Management") were
+    // ("Invoicing & Administration", "Ledger & Reporting") were
     // clipping/cramped at the old width. Buttons follow at 56px -> 88px.
     <div className="flex w-24 flex-col items-center bg-[#0B1C24] py-3">
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">

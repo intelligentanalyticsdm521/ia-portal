@@ -480,7 +480,7 @@ const PLAN_HUB_PRODUCTS: ProductMeta[] = [
   // one page that is supposed to show every platform a business is paying for.
   // Colours are the locked identities from PRODUCT_ACCENT in IadmModal.tsx, not
   // approximations: STELLA indigo, FORGE teal, ARGUS lime.
-  { key: "stella", name: "STELLA", desc: "Ledger & data management — books, reporting",           accent: "#4C5BD4" },
+  { key: "stella", name: "STELLA", desc: "Ledger & reporting — books, reports",           accent: "#4C5BD4" },
   { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: "#0F766E" },
   { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: "#84CC16" },
 ];

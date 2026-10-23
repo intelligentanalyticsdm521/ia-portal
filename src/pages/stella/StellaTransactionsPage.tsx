@@ -29,6 +29,9 @@ import { StellaShell, StellaTabs, STELLA_INDIGO, STELLA_LAVENDER, fmtMoney } fro
 import type { CoaAccount } from "./RecordTransactionModal";
 import { TransactionDetailModal } from "./TransactionDetailModal";
 import { RecurringTab } from "./RecurringTab";
+// 23 Oct 2026: Tags is a tab here (was a menu row of its own; stella/stellaNavMap).
+import { StellaTagsTab } from "./TagsTab";
+import { PlanWall } from "../../components/PlanWall";
 import { TimeRangeSelector, type TimeRange } from "../../components/oliver/ui/TimeRangeSelector";
 import { moneyWindow, rangeFooter, rangeFromSearch, rangeParams, rangeSearchParams } from "./stellaRange";
 import { readAllRows, TXN_PAGE } from "./transactionsRows";
@@ -91,7 +94,9 @@ const TABS = [
   { key: "income", label: "Income" },
   { key: "expenses", label: "Expenses" },
   { key: "recurring", label: "Recurring" },
+  { key: "tags", label: "Tags" },
 ];
+const TXN_TABS = ["all", "income", "expenses", "recurring", "tags"];
 
 function fmtDate(d?: string | null) {
   if (!d) return "—";
@@ -110,7 +115,10 @@ export function StellaTransactionsPage() {
   const api = useStellaApi();
   const { get, ready } = api;
   const location = useLocation();
-  const [tab, setTab] = useState("all");
+  // ?tab= opens a tab (?tab=tags: the old Tags address, stella_db_tags, lands here).
+  const askedTab = new URLSearchParams(location.search).get("tab") || "";
+  const [tab, setTab] = useState(TXN_TABS.includes(askedTab) ? askedTab : "all");
+  useEffect(() => { if (TXN_TABS.includes(askedTab)) setTab(askedTab); }, [askedTab]);
   const [rows, setRows] = useState<StellaTransaction[]>([]);
   const [coa, setCoa] = useState<CoaAccount[]>([]);
   const [money, setMoney] = useState<OverviewMoney | null>(null);
@@ -461,6 +469,8 @@ export function StellaTransactionsPage() {
           and /run had already shipped behind it. */}
       {tab === "recurring" ? (
         <RecurringTab />
+      ) : tab === "tags" ? (
+        <PlanWall serviceKey="stella_db_tags"><StellaTagsTab /></PlanWall>
       ) : !rows.length && !loading && !reimbOnly && !personalOnly && !coaFilter && !jobFilter && !search ? (
         <EmptyState
           title="No transactions yet"

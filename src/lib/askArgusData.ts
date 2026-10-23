@@ -394,7 +394,7 @@ async function approvalsAnswer(src: DataSources, index: HelpIndex): Promise<Loca
 
 // -- the plan and the usage meter -------------------------------------------------------------
 
-const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Data Management (STELLA)", argus: "Agents & Automations (ARGUS)" };
+const PRODUCT_WORDS: Record<string, string> = { spark: "CRM & Marketing (SPARK)", oliver: "Invoicing & Administration (OLIVER)", arion: "Digital Presence (ARION)", stella: "Ledger & Reporting (STELLA)", argus: "Agents & Automations (ARGUS)" };
 const TIER_WORDS: Record<string, string> = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
 
 async function planAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {

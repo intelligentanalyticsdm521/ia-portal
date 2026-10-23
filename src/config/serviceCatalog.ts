@@ -210,9 +210,11 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
   { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights — anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
   // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
-  // change platform data except through the products' own screens). Tags stay;
-  // the other keys are gone (their addresses redirect, stella/stellaNavMap).
-  { key: 'stella_db_tags', displayName: 'Tags', section: 'STELLA', route: '/app/services/stella_db_tags', description: 'Tag CRUD and assignment across your data.' },
+  // change platform data except through the products' own screens); its keys
+  // are gone (their addresses redirect, stella/stellaNavMap). Tags (23 Oct
+  // 2026) is a tab of Transactions: not a page of its own, the row names the
+  // lock card (PlanWall) and the address opens the tab.
+  { key: 'stella_db_tags', displayName: 'Tags', section: 'STELLA', route: '/app/services/stella_ledger_transactions?tab=tags', description: 'Labels for transactions, vendors, accounts and documents, to group and report on what your categories do not capture.' },
   // CUSTOM REPORTING (Layer 3b — LOCKED / Coming Soon)
   { key: 'stella_report_library', displayName: 'Report Library', section: 'STELLA', route: '/app/services/stella_report_library', description: 'Saved reports you can re-run and share.' },
   { key: 'stella_report_builder', displayName: 'Report Builder', section: 'STELLA', route: '/app/services/stella_report_builder', description: 'Field-picker report builder over the data you can report on; export any report to Excel or CSV.' },
@@ -440,7 +442,6 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Process-flow phase 3 (2026-10-15): each product's menu is the one flow
   // list filtered by its tag; Integrations holds the webhook connections.
   { key: 'arion_flows', displayName: 'Workflows', section: 'ARION', route: '/app/services/arion_flows', description: 'Steps that run on their own when something happens on your website, in the same builder as every workflow.' },
-  { key: 'stella_flows', displayName: 'Workflows', section: 'STELLA', route: '/app/services/stella_flows', description: 'Steps that run on their own when something happens in your books, in the same builder as every workflow.' },
   { key: 'flow_custom_steps', displayName: 'Webhook connections', section: 'FORGE', route: '/app/services/flow_custom_steps', description: 'A web address in or out, made once and used in any workflow: another system calls yours to start a workflow, or a workflow calls theirs.' },
   { key: 'forge_coming', displayName: 'FORGE Overview', section: 'FORGE', route: '/app/services/forge_coming', description: 'FORGE integration hub — coming soon. The home for cross-product integrations and data plumbing.' },
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming "Coming soon"

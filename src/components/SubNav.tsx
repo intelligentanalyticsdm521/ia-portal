@@ -792,7 +792,8 @@ const PLACEHOLDER_NAV = (name: string, tagline: string): SubNavConfig => ({
 const STELLA_TAG = "#4C5BD4";
 const STELLA_NAV: SubNavConfig = {
   productName: "STELLA",
-  tagline: "Ledger & Unit Economics",
+  // 23 Oct 2026: the rail says "Ledger & Reporting"; the menu header says the same.
+  tagline: "Ledger & Reporting",
   groups: [
     {
       // 2 Oct 2026 — the PRODUCT Dashboard, first and on its own, exactly the
@@ -860,20 +861,13 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_ledger_reports", label: "Reports", route: "/app/services/stella_ledger_reports" },
       ],
     },
-    {
-      // 22 Oct 2026 (Brandon): the Database Manager is retired; customers never
-      // add or change platform data except through the products' own screens.
-      // View Registry is the Report Builder's data picker; Manual Entry, the
-      // generic Uploads & Import History, Custom Fields and Data Engineer
-      // Warnings are deleted; Document Library and Compliance Reminders are
-      // STELLA Accounting tabs. Tags stay where they are for now (not in that
-      // decision's scope), on their own; the section id is kept so the rail
-      // and path matching still find it.
-      label: "Tags", icon: Tag, collapsible: false, sectionId: "stella_db",
-      items: [
-        { key: "stella_db_tags", label: "Tags", route: "/app/services/stella_db_tags", planBadge: STELLA_TAG },
-      ],
-    },
+    // 22 Oct 2026 (Brandon): the Database Manager is retired; customers never
+    // add or change platform data except through the products' own screens.
+    // 23 Oct 2026: its last page, Tags, is a tab of Ledger > Transactions (tags
+    // label money records), and STELLA's own Workflows item is gone: STELLA's
+    // workflows are the one Workflow Builder (ARGUS > Workflows) filtered to
+    // STELLA, linked from the STELLA Dashboard. Both old addresses redirect
+    // (stella/stellaNavMap).
     {
       // Layer 3b — LOCKED.
       label: "Custom Reporting", icon: BarChart2, collapsible: true, sectionId: "stella_report",
@@ -883,14 +877,6 @@ const STELLA_NAV: SubNavConfig = {
         { key: "stella_report_dashboards", label: "Dashboards", route: "/app/services/stella_report_dashboards", planBadge: STELLA_TAG },
         { key: "stella_report_scheduled", label: "Scheduled Reports", route: "/app/services/stella_report_scheduled", planBadge: STELLA_TAG },
         { key: "stella_report_exports", label: "Exports", route: "/app/services/stella_report_exports", planBadge: STELLA_TAG },
-      ],
-    },
-    // Process-flow phase 3 (2026-10-15): STELLA's flows, the one flow list
-    // filtered by the "stella" tag (pages/flows/ProductWorkflowsPage).
-    {
-      label: "Workflows", icon: Zap, collapsible: false, sectionId: "stella_workflow",
-      items: [
-        { key: "stella_flows", label: "Workflows", route: "/app/services/stella_flows" },
       ],
     },
   ],
@@ -1215,7 +1201,6 @@ function getDefaultSection(path: string): string | null {
   if (path.includes("/stella_ledger_reports") || path.includes("/stella_ia_insights_")) return "stella_insights";
   if (path.includes("/stella_ledger_")) return "stella_ledger";
   if (path.includes("/stella_ue_")) return "stella_ue";
-  if (path.includes("/stella_db_")) return "stella_db";
   if (path.includes("/stella_report_")) return "stella_report";
 
   // ARION sections (the 22 Oct 2026 navigation: Security is under Hosting,

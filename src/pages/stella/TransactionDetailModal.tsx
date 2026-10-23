@@ -28,6 +28,8 @@ import { jobOptionLabel, type CoaAccount, type JobLite } from "./RecordTransacti
 // STELLA pack 1, item 9 — split an existing register line (this modal is also
 // what the Inbox opens, so splitting works from the review queue too).
 import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } from "./SplitEditor";
+// 23 Oct 2026: a transaction's tags, added and taken off right here (TagsTab.tsx).
+import { TransactionTags } from "./TagsTab";
 import { canMarkPersonal } from "./inboxBulk";
 
 /** Minimal row shape the modal needs — Transactions rows satisfy it directly;
@@ -552,6 +554,10 @@ export function TransactionDetailModal({
           <span style={fLabel}>Memo</span>
           <textarea rows={2} style={{ ...fInput, resize: "vertical" }} placeholder="Optional note" value={memo} onChange={(e) => setMemo(e.target.value)} disabled={locked} />
         </label>
+        <div data-tour="stella-txn-detail-tags">
+          <span style={fLabel}>Tags</span>
+          <TransactionTags transactionId={txn.transaction_id} />
+        </div>
 
         {/* Reimbursement — expense rows only */}
         {isExpense && !locked && (

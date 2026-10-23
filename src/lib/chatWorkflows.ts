@@ -344,6 +344,23 @@ export function workflowsTabFrom(v: string | null, isFounder: boolean): Workflow
 }
 
 /**
+ * ?tag= on ARGUS -> Workflows: one product's workflows in the one Workflow
+ * Builder (23 Oct 2026, Brandon: one home for workflows; STELLA links here with
+ * ?tag=stella instead of having a Workflows section of its own). Only a
+ * product's own tag; anything else is every workflow.
+ */
+export const WORKFLOW_PRODUCT_FILTERS = {
+  stella: { name: "STELLA", words: "your books: an expense is booked, a month is closed, a scheduled report is due", placeholder: "Monthly report to my accountant" },
+  oliver: { name: "OLIVER", words: "your office: a job, an invoice, a booking", placeholder: "Thank the customer when the job is done" },
+  spark: { name: "SPARK", words: "your customers and marketing", placeholder: "Welcome a new lead" },
+  arion: { name: "ARION", words: "your website: a form is sent, a review comes in, a page is published", placeholder: "Website inquiry follow-up" },
+} as const;
+export type WorkflowProductFilter = keyof typeof WORKFLOW_PRODUCT_FILTERS;
+export function workflowsProductFrom(v: string | null): WorkflowProductFilter | null {
+  return v && Object.prototype.hasOwnProperty.call(WORKFLOW_PRODUCT_FILTERS, v) ? (v as WorkflowProductFilter) : null;
+}
+
+/**
  * One History line. LUMEN's status words already carry the step's name
  * ("Website audit — finished, score 62"); the name is added only when they
  * do not, so it is never said twice.

@@ -131,17 +131,19 @@ describe("(a) the palette: ARION, STELLA and Custom come from the catalog", () =
   });
 });
 
-describe("(a) ARION -> Workflows and STELLA -> Workflows: the one flow list by tag", () => {
+describe("(a) ARION -> Workflows (and STELLA's, in ARGUS -> Workflows): the one flow list by tag", () => {
   test("menu rows, catalog pages and router cases", () => {
     assert.match(nav, /\{ key: "arion_flows", label: "Workflows", route: "\/app\/services\/arion_flows" \}/);
-    assert.match(nav, /\{ key: "stella_flows", label: "Workflows", route: "\/app\/services\/stella_flows" \}/);
-    for (const k of ["arion_flows", "stella_flows"]) {
-      const row = SERVICE_CATALOG.find((s) => s.key === k);
-      assert.ok(row, `${k} catalog page`);
-      assert.equal(row.route, `/app/services/${k}`);
-    }
+    const row = SERVICE_CATALOG.find((s) => s.key === "arion_flows");
+    assert.ok(row, "arion_flows catalog page");
+    assert.equal(row.route, "/app/services/arion_flows");
     assert.match(router, /case 'arion_flows': arionPage = <ProductWorkflowsPage product="arion" \/>; break;/);
-    assert.match(router, /case 'stella_flows': stellaPage = <ProductWorkflowsPage product="stella" \/>; break;/);
+    // 23 Oct 2026 (Brandon: one home for workflows): STELLA has no Workflows
+    // section; its workflows are ARGUS -> Workflows ?tag=stella, and the old
+    // address redirects there (test/stella-tags-workflows-coa-import.test.mjs).
+    assert.doesNotMatch(nav, /key: "stella_flows"/);
+    assert.equal(SERVICE_CATALOG.find((s) => s.key === "stella_flows"), undefined);
+    assert.doesNotMatch(router, /case 'stella_flows'/);
     // ARION's IA Insights stays the bottom section of its menu.
     const arionNav = nav.slice(nav.indexOf("const ARION_NAV"), nav.indexOf("const SPARK_NAV"));
     assert.ok(arionNav.indexOf('sectionId: "arion_workflow"') < arionNav.indexOf('sectionId: "ia_insights"'));

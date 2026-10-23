@@ -352,7 +352,6 @@ const StellaAssetsPage = lazyNamed(() => import('./stella/StellaAssetsPage'), 'S
 const StellaBudgetsPage = lazyNamed(() => import('./stella/StellaBudgetsPage'), 'StellaBudgetsPage');
 const StellaSalesTaxPage = lazyNamed(() => import('./stella/StellaSalesTaxPage'), 'StellaSalesTaxPage');
 // Tags, the one Database Manager page left (the rest retired 22 Oct 2026).
-const StellaTagsPage = lazyNamed(() => import('./stella/dbmanager/TagsPage'), 'StellaTagsPage');
 // M3 QuickBooks parity — journal/reconciliation/audit, receipts, and the two
 // pages that replace the P3/P5 scaffolds in StellaLedgerShellPages.
 const StellaAccountingPage = lazyNamed(() => import('./stella/accounting/AccountingPage'), 'StellaAccountingPage');
@@ -543,7 +542,8 @@ function ServiceRouterInner() {
   // STELLA (22 Oct 2026): the Database Manager is retired and the SQL editor is
   // deleted; their addresses land on the Report Builder or STELLA Accounting
   // (stella/stellaNavMap MOVED_STELLA_KEYS), before the catalog lookup, since
-  // their catalog rows are gone.
+  // their catalog rows are gone. 23 Oct 2026: Tags opens Transactions > Tags and
+  // STELLA's Workflows opens the one Workflow Builder filtered to STELLA.
   const stellaMovedTo = movedStellaTarget(serviceKey, search);
   if (stellaMovedTo) return <Navigate to={stellaMovedTo} replace />;
 
@@ -710,7 +710,6 @@ function ServiceRouterInner() {
       // rail icon opens; the cross-feature layer (setup, what needs you, a way
       // into each part). The Ledger keeps its own Overview below.
       case 'stella_dashboard': stellaPage = <StellaDashboardPage />; break;
-      case 'stella_flows': stellaPage = <ProductWorkflowsPage product="stella" />; break;
       // Ledger (Layer 1 — live; 2026-07-30 consolidation, 8-item nav cap)
       case 'stella_ledger_overview': stellaPage = <StellaOverviewPage />; break;
       case 'stella_ledger_inbox': stellaPage = <StellaLedgerInboxPage />; break;
@@ -757,7 +756,6 @@ function ServiceRouterInner() {
       // Tags — the one Database Manager page left (22 Oct 2026). The others are
       // deleted or moved to STELLA Accounting; their addresses redirect above
       // (stella/stellaNavMap).
-      case 'stella_db_tags': stellaPage = <StellaTagsPage />; break;
       default: break;
     }
     if (stellaPage) {

@@ -87,11 +87,16 @@ test("the old automation builder is deleted with the legacy editor: lead rules o
 
 test("ARGUS -> Workflows -> All lists every flow (no tag) in the same builder (P2)", () => {
   const code = tick(argus);
-  const m = /<FlowsList([^>]*)\/>/.exec(code);
-  assert.ok(m, "FlowsList on the page");
-  assert.equal(/\btag=/.test(m[1]), false, "no tag filter");
-  assert.equal(/newTags=/.test(m[1]), false);
-  assert.match(code, /\{tab === "all" && \(\s*<FlowsList/);
+  // 23 Oct 2026: ?tag=<product> shows one product's flows (the STELLA Dashboard
+  // links ?tag=stella); without it, every flow, no tag.
+  const lists = [...code.matchAll(/<FlowsList([^>]*)\/>/g)].map((m) => m[1]);
+  assert.equal(lists.length, 2, "the filtered list and the every-flow list");
+  const all = lists.find((p) => /title="Workflows"/.test(p));
+  assert.ok(all, "FlowsList on the page");
+  assert.equal(/\btag=/.test(all), false, "no tag filter");
+  assert.equal(/newTags=/.test(all), false);
+  assert.ok(lists.some((p) => /tag=\{productFilter\} newTags=\{\[productFilter\]\}/.test(p)), "?tag= filters, and new flows get that tag");
+  assert.match(code, /\{tab === "all" && \(productFilter \? \(\s*<FlowsList/);
   assert.match(list, /<FlowBuilderModal /);
 });
 

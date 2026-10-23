@@ -65,7 +65,7 @@ import {
   ADD_TO_CHAT_LABEL, ADD_TO_CHAT_WORDS, CHAT_WF, LEAD_SOURCES_ROUTE, NO_SPARK_WORDS,
   enabledChangedWords, heldSentence, historyCursor, historyLine, intentLine,
   isPackageRefusal, loadFailedWords, mergeHistory, modeChangedWords, openResultWords, refusalSentences,
-  relativeTime, workflowGate, workflowsTabFrom, workflowsTabMoved,
+  relativeTime, workflowGate, workflowsTabFrom, workflowsTabMoved, workflowsProductFrom, WORKFLOW_PRODUCT_FILTERS,
   type ArgusWorkflowRow, type ChatWorkflowMode, type NeedsYouItem,
   type WorkflowHistoryRow, type WorkflowsTab as Tab,
 } from "../../lib/chatWorkflows";
@@ -90,6 +90,9 @@ export function ArgusWorkflowsPage() {
   const isFounder = useIsFounder();
   const [params, setParams] = useSearchParams();
   const tab = workflowsTabFrom(params.get("tab"), isFounder);
+  // ?tag=stella: STELLA's workflows (the STELLA Dashboard's Workflows link, and
+  // the old STELLA > Workflows address), in this one builder.
+  const productFilter = workflowsProductFrom(params.get("tag"));
   // ?tab=automations (an old link) opens ARGUS → Automations, its own page now.
   const navigate = useNavigate();
   const moved = workflowsTabMoved(params.get("tab"));
@@ -309,7 +312,7 @@ export function ArgusWorkflowsPage() {
       {tab === "setup" && isFounder && <OnboardingObservePanel />}
 
       {tab !== "setup" && loading && <div className="p-6 text-sm text-slate-500">Loading…</div>}
-      {tab !== "setup" && !loading && noSpark && (
+      {tab !== "setup" && !loading && noSpark && !(tab === "all" && productFilter) && (
         <div className="mb-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">{NO_SPARK_WORDS}</div>
       )}
       {tab !== "setup" && !loading && loadError && (
@@ -318,12 +321,27 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
-      {tab === "all" && (
+      {tab === "all" && productFilter && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-4 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200" data-workflows-filter={productFilter}>
+          <span className="flex-1">
+            Showing {WORKFLOW_PRODUCT_FILTERS[productFilter].name}&apos;s workflows: steps that run on their own when something happens in {WORKFLOW_PRODUCT_FILTERS[productFilter].words}.
+          </span>
+          <button type="button" className="font-medium text-slate-900 underline" onClick={() => setParams({}, { replace: true })} data-workflows-show-all>
+            Show every workflow
+          </button>
+        </div>
+      )}
+      {tab === "all" && (productFilter ? (
+        <FlowsList key={productFilter} title={`${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows`} tag={productFilter} newTags={[productFilter]}
+          newLabel="New workflow" noun="workflow" eyebrow={`${WORKFLOW_PRODUCT_FILTERS[productFilter].name} · Workflow`} product={productFilter} templates
+          namePlaceholder={WORKFLOW_PRODUCT_FILTERS[productFilter].placeholder}
+          emptyWords={`No ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows yet. Start one with New workflow, or from a template. A workflow made elsewhere with a ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} step shows here too.`} />
+      ) : (
         <FlowsList title="Workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
           emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK, Journeys & Automations, Journeys shows here too." />
-      )}
+      ))}
 
-      {!loading && tab === "all" && (
+      {!loading && tab === "all" && !productFilter && (
         <div className="mb-3 space-y-3">
           {jobsError && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-4 py-2.5 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
@@ -355,7 +373,7 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
-      {!loading && !noSpark && !loadError && tab === "all" && (
+      {!loading && !noSpark && !loadError && tab === "all" && !productFilter && (
         <div className="space-y-3">
           {workflows.length === 0 && jobs.length === 0 && !jobsLoading && (
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">

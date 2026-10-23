@@ -12,7 +12,12 @@
 //   - Manual Entry, Uploads & Import History, Custom Fields and Data Engineer
 //     Warnings (deleted) -> STELLA Accounting, where the purpose-built imports
 //     (bank statements, opening balances) live.
-// Tags stay where they are (stella_db_tags) and are not in this map.
+//
+// 23 Oct 2026 (Brandon): Tags "can't sit alone in STELLA's menu". They label
+// money records, so they are a tab of Ledger > Transactions (stella_db_tags ->
+// ?tab=tags). STELLA's own Workflows item is gone too: there is ONE Workflow
+// Builder (ARGUS > Workflows), and STELLA's workflows are that list filtered to
+// STELLA (stella_flows -> argus_workflows?tag=stella).
 
 /** Old address -> new home, as "<key>" or "<key>?tab=<id>". A key here renders no page of its own. */
 export const MOVED_STELLA_KEYS: Readonly<Record<string, string>> = Object.freeze({
@@ -27,6 +32,8 @@ export const MOVED_STELLA_KEYS: Readonly<Record<string, string>> = Object.freeze
   stella_db_import_history: "stella_ledger_accounting",
   stella_db_custom_fields: "stella_ledger_accounting",
   stella_db_warnings: "stella_ledger_accounting",
+  stella_db_tags: "stella_ledger_transactions?tab=tags",
+  stella_flows: "argus_workflows?tag=stella",
 });
 
 /** The /app/services address an old key now lands on, keeping the old address's own query. */
