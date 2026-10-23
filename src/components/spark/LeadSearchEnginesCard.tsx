@@ -84,7 +84,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                   <th className="py-1 pr-3 font-medium">Results</th>
                   <th className={`py-1 pr-3 font-medium ${allocation.compare === "per_record" ? "text-slate-900" : ""}`}>Leads per result</th>
                   <th className="py-1 pr-3 font-medium">Qualified</th>
-                  <th className="py-1 pr-3 font-medium" title="mCpL: the engine's own searches per lead. tCpL: everything per lead (searches, email lookups, checks, page reads).">Cost per lead (mCpL, tCpL)</th>
+                  <th className="py-1 pr-3 font-medium" title="Searching and finding prospects: the engine's searches, page reads, the AI website check and our own requests, per lead. In all: everything, email lookups and checks included, per lead.">Cost per lead</th>
                   <th className="py-1 pr-3 font-medium">Standing</th>
                   <th className="py-1 pr-3 font-medium">Search style</th>
                   <th className="py-1 pr-3 font-medium"> </th>
@@ -144,11 +144,12 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
           {rows.some((e) => e.metrics) && (
             <div className="overflow-x-auto" data-testid="engine-metrics">
               <div className="text-[12px] font-semibold text-slate-800">Lead metrics</div>
+              <p className="text-[11px] text-slate-600" data-testid="engine-metrics-leads">Leads here are every delivered lead, hot, warm or cold. The standing above counts warm or hot leads only.</p>
               {ownRequestsLine(rows) && <p className="text-[11px] text-slate-600" data-testid="engine-own-requests">{ownRequestsLine(rows)}</p>}
               <table className="min-w-full text-[12px]">
                 <thead>
                   <tr className="text-left text-slate-500">
-                    {["Engine", "Searches → records → new → prospects → leads", "Cost per search", "Cost per prospect", "mCpL", "tCpL", "Prospects per search", "Leads per search", "Shares", "Lead quality", "PLR", "New-record rate", "Exclusive", "Known", "Out of area", "Own requests", "At equal chances"].map((h) => (
+                    {["Engine", "Searches → records → new → prospects → leads", "Cost per search", "Cost per prospect", "Cost per lead, searching and finding prospects", "Cost per lead, in all", "Prospects per search", "Leads per search", "Shares", "Lead quality", "Leads per prospect", "New search records", "Found on list pages (new)", "Exclusive", "Known", "Out of area", "Own requests", "At equal chances"].map((h) => (
                       <th key={h} className="py-1 pr-3 font-medium whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -162,7 +163,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                           {e.label}
                           {e.too_few_to_judge && <div className="text-[11px] text-slate-500">{e.held ? "Too few to judge: kept at its last color and share" : "Too few to judge"}</div>}
                         </td>
-                        {[c.stages, c.cps, c.cpp, c.mcpl, c.tcpl, c.pps, c.lps, c.shares, c.quality, c.plr, c.new_rate, c.exclusive, c.known, c.out_of_area, c.own, c.equal].map((v, i) => (
+                        {[c.stages, c.cps, c.cpp, c.mcpl, c.tcpl, c.pps, c.lps, c.shares, c.quality, c.plr, c.new_rate, c.list, c.exclusive, c.known, c.out_of_area, c.own, c.equal].map((v, i) => (
                           <td key={i} className="py-1.5 pr-3 whitespace-nowrap tabular-nums">{v}</td>
                         ))}
                       </tr>

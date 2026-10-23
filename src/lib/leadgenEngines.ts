@@ -167,14 +167,16 @@ export function cplLine(cpl: number | null | undefined): string {
 }
 
 /**
- * Both costs per lead (Brandon, 23 Oct 2026): "mCpL $0.03, tCpL $0.08".
- * mCpL is the engine's own searches; tCpL everything (searches, email lookups,
+ * Both costs per lead (Brandon, 23 Oct 2026), in plain words on the run page
+ * (the short names mCpL / tCpL are for the calibration and review output only):
+ * "$0.03 searching and finding prospects, $0.08 in all, a lead".
+ * The first is the engine's searches and finding its prospects; the second everything (searches, email lookups,
  * checks, page reads). The gap is what processing its finds cost.
  */
 export function cplPairLine(mcpl: number | null | undefined, cpl: number | null | undefined): string {
   const usd = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? "—" : `$${Number(v).toFixed(2)}`);
   if (cpl == null && mcpl == null) return "no lead yet";
-  return `mCpL ${usd(mcpl)}, tCpL ${usd(cpl)}`;
+  return `${usd(mcpl)} searching and finding prospects, ${usd(cpl)} in all, a lead`;
 }
 
 /** "Score 79 (cost 90, quality 84, leads per search 39, outcomes not yet)". */
@@ -183,7 +185,7 @@ export function scoreLine(e: Pick<EngineRow, "score" | "parts">): string | null 
   const p = e.parts || { cpl: null, quality: null, lps: null, outcomes: null };
   const part = (v: number | null | undefined) => (v == null ? "not yet" : String(Math.round(v)));
   const lpr = p.lpr != null ? `, leads per result ${part(p.lpr)}` : "";
-  return `Score ${Math.round(e.score)} (tCpL ${part(p.cpl)}, mCpL ${part(p.mcpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}${lpr}, outcomes ${part(p.outcomes)})`;
+  return `Score ${Math.round(e.score)} (cost in all ${part(p.cpl)}, searching and finding prospects ${part(p.mcpl)}, quality ${part(p.quality)}, leads per search ${part(p.lps)}${lpr}, outcomes ${part(p.outcomes)})`;
 }
 
 /** The run's own numbers against the bands, in one line. */
@@ -193,7 +195,7 @@ export function runLine(a: EngineAllocation | null | undefined): string | null {
   const s = a.settings;
   const records = r.records != null ? `, ${r.records} results, ${lprLine(r.lpr)}` : "";
   const qualified = r.qualified != null ? `, ${qualifiedLine(r)}` : "";
-  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}${qualified}, ${cplPairLine(r.mcpl, r.cpl)} (tCpL green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)}${s.mcpl ? `; mCpL green under $${s.mcpl.green.toFixed(2)}, red over $${s.mcpl.orange.toFixed(2)}` : ""})`;
+  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}${qualified}, ${cplPairLine(r.mcpl, r.cpl)} (in all: green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)}${s.mcpl ? `; searching and finding prospects: green under $${s.mcpl.green.toFixed(2)}, red over $${s.mcpl.orange.toFixed(2)}` : ""})`;
 }
 
 /** "Planned 33% · actual 30%". */
@@ -267,6 +269,8 @@ export interface EngineMetrics {
   lead_share?: number | null; weighted_share?: number | null;
   avg_lead_score: number | null; hot_share: number | null;
   plr: number | null; new_record_rate: number | null;
+  /** New businesses from a search's own results (the rate's top), and those found on list pages / directories. */
+  search_new_records?: number | null; list_found?: number | null; list_new?: number | null;
   exclusive_records: number | null; exclusive_leads: number | null; exclusive_quality_leads: number | null;
   known_businesses: number; out_of_area_share: number | null;
   own_requests?: number | null; own_requests_usd?: number | null; ai_check_usd?: number | null; prospect_usd?: number | null;
@@ -289,6 +293,7 @@ export function metricsCells(m: EngineMetrics | null | undefined): Record<string
     shares: `${pct1(m.lead_share)} of leads · ${pct1(m.weighted_share)} weighted`,
     quality: `${m.avg_lead_score == null ? "—" : Math.round(m.avg_lead_score)} average · ${pct1(m.hot_share)} hot`,
     plr: n3(m.plr), new_rate: pct1(m.new_record_rate),
+    list: m.list_found == null || m.list_found === 0 ? "—" : `${m.list_found} (new ${m.list_new ?? 0})`,
     exclusive: m.exclusive_records == null ? "not counted" : `${m.exclusive_records} records · ${m.exclusive_leads} leads (${m.exclusive_quality_leads} warm or hot)`,
     known: String(m.known_businesses ?? 0), out_of_area: pct1(m.out_of_area_share),
     own: m.own_requests == null ? "—" : `${m.own_requests} (${usd4(m.own_requests_usd)})`,

@@ -35,14 +35,14 @@ test("four colors and not enough data, each in words; the ladder's actions in wo
 });
 
 test("the score and its parts in one line (a part with no data says 'not yet')", () => {
-  assert.equal(scoreLine({ score: 79, parts: { cpl: 89.8, quality: 84, lps: 38.5, outcomes: null } }), "Score 79 (tCpL 90, mCpL not yet, quality 84, leads per search 39, outcomes not yet)");
+  assert.equal(scoreLine({ score: 79, parts: { cpl: 89.8, quality: 84, lps: 38.5, outcomes: null } }), "Score 79 (cost in all 90, searching and finding prospects not yet, quality 84, leads per search 39, outcomes not yet)");
   assert.equal(scoreLine({ score: null, parts: null }), null);
 });
 
 test("the run's own numbers against the bands; the guard's line when it tripped", () => {
   const a = { mode: "normal", settings, engines: [], run: { searches: 331, leads: 14, cost_usd: 1.93, lps: 0.042, cpl: 0.138, lps_color: "red", cpl_color: "yellow" },
     guard: { at_search: 120, spent_usd: 1.2, warm_hot: 2, engines: ["brave_local"] } };
-  assert.equal(runLine(a), "This run: 331 searches, 14 warm or hot leads, 0.04 leads per search (goal 1, green from 0.5), mCpL —, tCpL $0.14 (tCpL green under $0.10, red over $0.25)");
+  assert.equal(runLine(a), "This run: 331 searches, 14 warm or hot leads, 0.04 leads per search (goal 1, green from 0.5), — searching and finding prospects, $0.14 in all, a lead (in all: green under $0.10, red over $0.25)");
   assert.equal(guardLine(a, (k) => (k === "brave_local" ? "Brave local results" : k)), "The cost per lead passed $0.25 after 120 searches ($1.20 for 2 leads): the rest went to the green engines only (Brave local results).");
   assert.equal(guardLine({ ...a, guard: null }), null);
 });
@@ -89,9 +89,9 @@ test("leads per result reads as 'x leads per result (1 in N)'; the run line carr
   assert.equal(lprLine(0), "0 leads per result");
   assert.equal(lprLine(null), "—");
   const a = { mode: "calibration_test", compare: "per_record", settings, engines: [], run: { searches: 68, records: 1200, leads: 10, cost_usd: 0.72, lps: 0.147, lpr: 0.0083, cpl: 0.072, lps_color: "orange", cpl_color: "green" } };
-  assert.equal(runLine(a), "This run: 68 searches, 10 warm or hot leads, 0.15 leads per search (goal 1, green from 0.5), 1200 results, 0.008 leads per result (1 in 120), mCpL —, tCpL $0.07 (tCpL green under $0.10, red over $0.25)");
+  assert.equal(runLine(a), "This run: 68 searches, 10 warm or hot leads, 0.15 leads per search (goal 1, green from 0.5), 1200 results, 0.008 leads per result (1 in 120), — searching and finding prospects, $0.07 in all, a lead (in all: green under $0.10, red over $0.25)");
   assert.match(MODE_WORDS.calibration_test, /compared per result and per lead/);
-  assert.equal(scoreLine({ score: 60, parts: { cpl: 80, quality: 70, lps: 10, lpr: 40, outcomes: null } }), "Score 60 (tCpL 80, mCpL not yet, quality 70, leads per search 10, leads per result 40, outcomes not yet)");
+  assert.equal(scoreLine({ score: 60, parts: { cpl: 80, quality: 70, lps: 10, lpr: 40, outcomes: null } }), "Score 60 (cost in all 80, searching and finding prospects not yet, quality 70, leads per search 10, leads per result 40, outcomes not yet)");
 });
 
 test("the run's list pages, member directories, Brave Goggle and People Data Labs mapping in plain words", () => {
@@ -128,20 +128,21 @@ test("no self_description style on the run page; each engine's qualified busines
   assert.equal(qualifiedLine({ qualified: 3, qualified_new: 2, qualified_already_yours: 1 }), "3 qualified (2 new, 1 already yours)");
   assert.equal(qualifiedLine({}), "—");
   const a = { mode: "calibration_test", compare: "per_record", settings, engines: [], run: { searches: 68, records: 1200, leads: 10, cost_usd: 0.72, lps: 0.147, lpr: 0.0083, cpl: 0.072, lps_color: "orange", cpl_color: "green", qualified: 14, qualified_new: 9, qualified_already_yours: 5 } };
-  assert.match(runLine(a), /1200 results, 0\.008 leads per result \(1 in 120\), 14 qualified \(9 new, 5 already yours\), mCpL —, tCpL \$0\.07/);
+  assert.match(runLine(a), /1200 results, 0\.008 leads per result \(1 in 120\), 14 qualified \(9 new, 5 already yours\), — searching and finding prospects, \$0\.07 in all, a lead/);
 });
 
-// 23 Oct 2026 (Brandon): two costs per lead per engine, mCpL (its own
-// searches) and tCpL (everything), shown together; the run line names both
-// bands when LUMEN sends the mCpL ones.
-test("mCpL and tCpL read together, in the table, the window and the run line", () => {
-  assert.equal(cplPairLine(0.031, 0.084), "mCpL $0.03, tCpL $0.08");
-  assert.equal(cplPairLine(null, 0.084), "mCpL —, tCpL $0.08");
+// 23 Oct 2026 (Brandon): two costs per lead per engine (mCpL: searching and
+// finding prospects; tCpL: everything), shown together in plain words on the
+// run page (the short names are for the calibration and review output); the
+// run line names both bands when LUMEN sends the mCpL ones.
+test("both costs per lead read together in plain words, in the table, the window and the run line", () => {
+  assert.equal(cplPairLine(0.031, 0.084), "$0.03 searching and finding prospects, $0.08 in all, a lead");
+  assert.equal(cplPairLine(null, 0.084), "— searching and finding prospects, $0.08 in all, a lead");
   assert.equal(cplPairLine(null, null), "no lead yet");
-  assert.equal(scoreLine({ score: 70, parts: { cpl: 90, mcpl: 80, quality: 70, lps: 10, outcomes: null } }), "Score 70 (tCpL 90, mCpL 80, quality 70, leads per search 10, outcomes not yet)");
+  assert.equal(scoreLine({ score: 70, parts: { cpl: 90, mcpl: 80, quality: 70, lps: 10, outcomes: null } }), "Score 70 (cost in all 90, searching and finding prospects 80, quality 70, leads per search 10, outcomes not yet)");
   const a = { mode: "normal", engines: [], settings: { cpl: { green: 0.1, yellow: 0.17, orange: 0.25 }, mcpl: { green: 0.04, yellow: 0.07, orange: 0.12 }, lps: { green: 0.5, yellow: 0.25, orange: 0.1 }, run_cpl_ceiling: 0.25, min_share: 0.05 },
     run: { searches: 10, leads: 4, cost_usd: 0.4, lps: 0.4, cpl: 0.1, mcpl: 0.05, lps_color: "yellow", cpl_color: "yellow" } };
-  assert.match(runLine(a), /mCpL \$0\.05, tCpL \$0\.10 \(tCpL green under \$0\.10, red over \$0\.25; mCpL green under \$0\.04, red over \$0\.12\)$/);
+  assert.match(runLine(a), /\$0\.05 searching and finding prospects, \$0\.10 in all, a lead \(in all: green under \$0\.10, red over \$0\.25; searching and finding prospects: green under \$0\.04, red over \$0\.12\)$/);
   const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
   assert.match(card, /\{cplPairLine\(e\.mcpl, e\.cpl\)\}/);
   assert.match(card, /\{cplPairLine\(e\.window\.mcpl, e\.window\.cpl\)\}/);
@@ -170,4 +171,22 @@ test("lead metrics: the stages, CpS / CpP / mCpL / tCpL, shares, quality, PLR, n
   assert.match(card, /Too few to judge: kept at its last color and share/);
   assert.match(card, /For the quarterly review, \{e\.label\}: \{f\.words\}\./);
   assert.doesNotMatch(card, /pdl_search/, "People Data Labs is gone");
+});
+
+// 23 Oct 2026 (Brandon): plain words on the run page; leads there are every
+// delivered lead while the standing counts warm or hot; the new-record rate is
+// search records only, list-page finds their own column.
+test("the run page: plain words, which leads it counts, and list-page finds apart from the new search records", async () => {
+  const { metricsCells } = await import("../src/lib/leadgenEngines.ts");
+  const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
+  const lib = readFileSync(path.join(ROOT, "src/lib/leadgenEngines.ts"), "utf8");
+  for (const src of [card, lib]) {
+    const strings = [...src.matchAll(/"([^"\n]{3,})"|`([^`\n]{3,})`|>([^<>{}\n]{3,})</g)].map((m) => m[1] || m[2] || m[3]);
+    for (const x of strings) assert.doesNotMatch(x, /\b(mCpL|tCpL|CpS|CpP|PpS|PLR)\b/, `a short name on screen: ${x}`);
+  }
+  assert.match(card, /Leads here are every delivered lead, hot, warm or cold\. The standing above counts warm or hot leads only\./);
+  assert.match(card, /"New search records", "Found on list pages \(new\)"/);
+  assert.equal(metricsCells({ searches: 5, records: 100, new_records: 150, prospects: 0, leads: 0, cps: 0, cpp: null, mcpl: null, tcpl: null, pps: 0, lps: 0,
+    avg_lead_score: null, hot_share: null, plr: null, new_record_rate: 0.3, exclusive_records: 0, exclusive_leads: 0, exclusive_quality_leads: 0,
+    known_businesses: 0, out_of_area_share: null, too_few_to_judge: true, list_found: 180, list_new: 120 }).list, "180 (new 120)");
 });
