@@ -16,7 +16,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext, planWallLocks, requirementLabel } from "../navVisibility";
 import {
-  AI_WRITER_KEY, AI_WRITER_STYLES, aiWriterMessage, draftCopy, draftPrompt, improveCopy, suggestSubjects, writeEmail,
+  AI_FEATURES_KEY, AI_WRITER_KEY, AI_WRITER_STYLES, SOCIAL_AI_KEY, aiWriterMessage, draftCopy, draftPrompt, improveCopy, socialDraft, suggestSubjects, writeEmail,
 } from "../../lib/aiWriter";
 
 /** What is being written. */
@@ -58,7 +58,15 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
   const ctx = useMemo(() => featureContext(payload), [payload]);
-  const locked = planWallLocks(AI_WRITER_KEY, ctx, false);
+  // A social post is Creative Studio's (Social Studio's key, its own LUMEN
+  // door); everything else is SPARK's AI Writer (23 Oct 2026).
+  // And every AI action needs the business's AI usage (ai_features, from Pro,
+  // 21 Oct 2026): without it the button said "Write with AI" and the server
+  // answered "AI features come with a Pro plan" (clicked 23 Oct 2026, Bluebird
+  // Dental). The lock names whichever plan is missing.
+  const featureKey = kind === "social" ? SOCIAL_AI_KEY : AI_WRITER_KEY;
+  const gateKey = [featureKey, AI_FEATURES_KEY].find((k) => planWallLocks(k, ctx, false)) ?? featureKey;
+  const locked = planWallLocks(gateKey, ctx, false);
 
   const [open, setOpen] = useState(false);
   const [brief, setBrief] = useState("");
@@ -83,8 +91,8 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
   if (locked) {
     return (
       <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-500"
-        title={`Write with AI comes with ${requirementLabel(AI_WRITER_KEY, ctx)}.`} data-ai-write={kind} data-ai-write-locked data-tour={tour}>
-        <Lock className="h-3 w-3" /> Write with AI · {requirementLabel(AI_WRITER_KEY, ctx)}
+        title={`Write with AI comes with ${requirementLabel(gateKey, ctx)}.`} data-ai-write={kind} data-ai-write-locked data-tour={tour}>
+        <Lock className="h-3 w-3" /> Write with AI · {requirementLabel(gateKey, ctx)}
       </span>
     );
   }
@@ -102,7 +110,11 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
         }
         return;
       }
-      if (rewrite) {
+      if (kind === "social") {
+        const r = await socialDraft(post, rewrite ? { body: value, style, limit } : { prompt: brief, limit });
+        if (has) setPrev(value);
+        onApply(r.text);
+      } else if (rewrite) {
         const r = await improveCopy(post, { body: value, style });
         setPrev(value);
         onApply(r.text);

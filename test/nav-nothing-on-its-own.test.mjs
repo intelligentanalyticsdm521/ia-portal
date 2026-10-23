@@ -26,7 +26,7 @@
 //   M1 SubNav: put ARION's { label: "Workflows" ... arion_flows } section back  -> 1 and 2 RED
 //   M2 ArgusWorkflowsPage: drop the <PlanWall ...gate> around the filtered list  -> 2 "walled" RED
 //   M3 productWorkflowsLinks: oliver gate -> "argus_workflows"                     -> 2 "gate" RED
-//   M4 AiWriteAssist: planWallLocks(AI_WRITER_KEY, ...) -> planWallLocks("x", ...)  -> 4 "gated" RED
+//   M4 AiWriteAssist: planWallLocks(gateKey, ...) -> planWallLocks("x", ...)        -> 4 "gated" RED
 //   M5 SparkCampaignComposerModal: drop the kind="sms" assist                        -> 4 "composer" RED
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -169,8 +169,10 @@ describe("4. Write with AI is where the words are written", () => {
   test("gated on the AI Writer's catalog key, shown locked with the plan it needs", () => {
     assert.equal(AI_WRITER_KEY, "spark_ai_writer");
     const a = strip(read("src/components/spark/AiWriteAssist.tsx"));
-    assert.match(a, /planWallLocks\(AI_WRITER_KEY, ctx, false\)/, "gated");
-    assert.match(a, /Write with AI · \{requirementLabel\(AI_WRITER_KEY, ctx\)\}/);
+    // SPARK's writing on the AI Writer's key; a social post on Social Studio's (23 Oct 2026).
+    assert.match(a, /const featureKey = kind === "social" \? SOCIAL_AI_KEY : AI_WRITER_KEY;/);
+    assert.match(a, /planWallLocks\(gateKey, ctx, false\)/, "gated");
+    assert.match(a, /Write with AI · \{requirementLabel\(gateKey, ctx\)\}/);
     for (const fn of ["suggestSubjects(post", "writeEmail(post", "improveCopy(post", "draftCopy(post"]) assert.ok(a.includes(fn), `calls ${fn}`);
   });
   test("composer: subject, body (Email Basic) and text message; Email Studio: subject and text blocks; social post", () => {

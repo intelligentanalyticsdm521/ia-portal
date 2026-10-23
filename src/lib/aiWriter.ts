@@ -10,8 +10,30 @@
 // one of them calls these functions, the same endpoints the page called, and
 // is gated on the page's catalog key (AI_WRITER_KEY).
 
-/** The AI Writer's catalog key: the plan gate for every "Write with AI". */
+import { apiErrorMessage } from "./apiErrorMessage";
+
+/** The AI Writer's catalog key: the plan gate for SPARK's "Write with AI" (campaigns, Email Studio). */
 export const AI_WRITER_KEY = "spark_ai_writer";
+/** The business's AI usage (platform-wide, from Pro): every Write with AI spends it. */
+export const AI_FEATURES_KEY = "ai_features";
+
+/**
+ * Creative Studio's social post "Write with AI" (23 Oct 2026): its own LUMEN
+ * door, POST /api/v1/my-brand/ai-draft, on Social Studio's key, so an ARION
+ * business with Creative Studio gets it without SPARK. Same metering and usage
+ * log as the AI Writer (LUMEN lib/aiWriterCore).
+ */
+export const SOCIAL_AI_KEY = "my_brand_calendar";
+export const SOCIAL_AI_ROUTE = "/api/v1/my-brand/ai-draft";
+
+/** Write a post from a sentence (prompt) or rewrite the words in the box (body). */
+export async function socialDraft(post: AiPost, input: { prompt?: string; body?: string; style?: string; limit?: number | null }): Promise<{ text: string; credits: number | null }> {
+  const r = await post<{ data: { content: string; credits_charged: number | null } }>(SOCIAL_AI_ROUTE, {
+    ...(input.body ? { body_text: input.body, style: input.style || undefined } : { prompt: input.prompt || "" }),
+    ...(input.limit ? { limit: input.limit } : {}),
+  });
+  return { text: r.data.content, credits: r.data.credits_charged ?? null };
+}
 
 export type AiPost = <T>(path: string, body?: unknown) => Promise<T>;
 
@@ -82,18 +104,26 @@ export async function draftCopy(post: AiPost, prompt: string): Promise<{ text: s
   return { text: r.data.content, credits: r.data.credits_charged ?? null };
 }
 
-/** The one place a 402 / 503 becomes a sentence. */
+/**
+ * The one place a 402 / 503 becomes a sentence. The SPARK client throws
+ * Error("SPARK API <status>: <body>"), so the body is read out of the message
+ * (it never had e.body: clicked 23 Oct 2026, the raw JSON was on screen).
+ */
 export function aiWriterMessage(err: unknown): string {
   const e = err as { status?: number; body?: Record<string, unknown>; message?: string };
-  const code = String(e?.body?.error || "");
+  let body: Record<string, unknown> | undefined = e?.body;
+  const m = typeof e?.message === "string" ? e.message.match(/^[A-Z]+ API \d+: (.*)$/s) : null;
+  if (!body && m) { try { body = JSON.parse(m[1]); } catch { body = undefined; } }
+  const code = String(body?.error || "");
+  const said = typeof body?.message === "string" ? body.message : "";
   if (code === "insufficient_credits") {
-    const m = String(e?.body?.message || "");
-    return m && !/credit/i.test(m) ? m : "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
+    return said && !/credit/i.test(said) ? said : "This month's AI and agent usage is used up, so this waits until the month starts again. Nothing was charged. Add a boost or a bigger plan under Settings -> AI and agent usage.";
   }
   if (code === "ai_writer_not_configured") {
     return "Writing is not switched on for this environment yet, so nothing was sent.";
   }
-  return e?.message || "That did not work. Nothing was charged — try again in a moment.";
+  if (said) return said;
+  return apiErrorMessage(err) || "That did not work. Nothing was charged — try again in a moment.";
 }
 
 /** Plain text from the AI as the email editor's HTML: one paragraph per blank-line block, line breaks kept. */
@@ -103,10 +133,9 @@ export function textToParagraphs(text: string): string {
     .map((b) => `<p>${esc(b.trim()).replace(/\n/g, "<br>")}</p>`).join("");
 }
 
-/** What the "Write it" prompt says for each kind of words (draft). */
-export function draftPrompt(kind: "sms" | "social" | "text", brief: string, limit?: number | null): string {
+/** What the "Write it" prompt says for each kind of words (draft). A social post has its own door (socialDraft). */
+export function draftPrompt(kind: "sms" | "text", brief: string, limit?: number | null): string {
   const b = brief.trim();
   if (kind === "sms") return `A text message to customers, under ${limit || 160} characters, no hashtags: ${b}`;
-  if (kind === "social") return `A social media post${limit ? ` under ${limit} characters` : ""}: ${b}`;
   return b;
 }
