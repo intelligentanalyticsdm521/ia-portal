@@ -32,6 +32,18 @@ import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, Tre
 import { DealSignalChips } from "../../components/spark/sales/DealSignalChips";
 import { BookingLinkDrawer } from "../../components/spark/sales/BookingLinkDrawer";
 import { SalesSettingsCard } from "../../components/spark/sales/SalesSettingsCard";
+// SPARK Sales Authority (23 Oct 2026): loss and win reasons, the Forecast panel,
+// manager approval, the AI deal assistant and round robin (src/lib/salesAuthority.ts).
+import { CloseReasonDialog } from "../../components/spark/salesAuthority/CloseReasonDialog";
+import { ForecastReasonsPanel } from "../../components/spark/salesAuthority/ForecastReasonsPanel";
+import { DealAssistantDialog } from "../../components/spark/salesAuthority/DealAssistantDialog";
+import { AuthoritySettingsCard } from "../../components/spark/salesAuthority/AuthoritySettingsCard";
+import { ApprovalsWaiting } from "../../components/spark/salesAuthority/ApprovalsWaiting";
+import { Sparkles } from "lucide-react";
+import { DealHistoryDialog } from "../../components/spark/salesAuthority/DealHistoryDialog";
+import {
+  AUTHORITY_KEYS, AUTHORITY_WORDS, asksReason, isOn, lockWords, stateOf, type AuthorityAnswer, type WaitingApproval,
+} from "../../lib/salesAuthority";
 import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, type SignalsAnswer } from "../../lib/salesSignals";
 import {
   SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
@@ -42,7 +54,7 @@ interface Pipeline { id: number; name: string; is_default: boolean }
 interface Person { kind: "lead" | "contact"; id: number; name: string; email?: string | null }
 interface LeadRow { id: number; first_name?: string | null; last_name?: string | null; business_name?: string | null; email?: string | null; contact_id?: number | null }
 interface ContactRow { id: number; first_name?: string | null; last_name?: string | null; company?: string | null; email?: string | null }
-interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string }
+interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string; proposal_id?: string | null }
 
 const nameOf = (r: { first_name?: string | null; last_name?: string | null; business_name?: string | null; company?: string | null; email?: string | null }) =>
   [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || r.business_name || r.company || r.email || "Unnamed";
@@ -96,6 +108,16 @@ export function SparkDealsPage() {
   const [signals, setSignals] = useState<SignalsAnswer | null>(null);
   const [bookingFor, setBookingFor] = useState<SalesDeal | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  // Authority: which of its four features are on, the close-reason box, the AI
+  // assistant, and the proposals waiting for this person's approval.
+  const [authority, setAuthority] = useState<AuthorityAnswer | null>(null);
+  const [closeFor, setCloseFor] = useState<{ deal: SalesDeal; status: "won" | "lost"; error?: string | null } | null>(null);
+  const [assistantFor, setAssistantFor] = useState<{ deal: SalesDeal; kind: "summary" | "email" } | null>(null);
+  const [approvals, setApprovals] = useState<WaitingApproval[]>([]);
+  const [approverHere, setApproverHere] = useState(false);
+  const [boardTick, setBoardTick] = useState(0);
+  const [historyFor, setHistoryFor] = useState<SalesDeal | null>(null);
+  const askedProposal = useMemo(() => new URLSearchParams(search).get("proposal") || null, [search]);
   const [view, setView] = useState<"board" | "list">("board");
 
   const loadPipelines = useCallback(async () => {
@@ -129,6 +151,35 @@ export function SparkDealsPage() {
 
   useEffect(() => { void loadPipelines(); }, [loadPipelines]);
   useEffect(() => { void loadBoard(); }, [loadBoard]);
+
+  // Authority: the four features' states (fail closed: only "on" works), then
+  // the approvals waiting when this business requires approval.
+  useEffect(() => {
+    if (!ready) return;
+    get<{ data: AuthorityAnswer }>("/api/v1/deals/authority").then((r) => setAuthority(r.data)).catch(() => setAuthority(null));
+  }, [get, ready]);
+  const loadApprovals = useCallback(async () => {
+    if (!isOn(authority, AUTHORITY_KEYS.approval)) { setApprovals([]); return; }
+    try {
+      const r = await oliver.get<{ you_approve: boolean; waiting: WaitingApproval[] }>("/proposals/approvals");
+      setApprovals(r?.waiting || []);
+      setApproverHere(!!r?.you_approve);
+    } catch { setApprovals([]); }
+  }, [authority, oliver]);
+  useEffect(() => { void loadApprovals(); }, [loadApprovals, boardTick]);
+
+  /** Open a deal's proposal in the builder (the approval email's link, the waiting list's Open). */
+  const openProposal = useCallback(async (dealId: number, proposalId: string) => {
+    try {
+      const r = await post<{ data: ProposalPerson }>(`/api/v1/deals/${dealId}/proposal-person`, {});
+      if (!r.data?.oliver_contact_id) { setNotice("This person has no record a proposal can go to yet."); return; }
+      setProposalFor({ ...r.data, proposal_id: proposalId });
+    } catch (err) { setNotice(errorWords(err)); }
+  }, [post]);
+  useEffect(() => {
+    if (!ready || !askedProposal || !askedDeal) return;
+    void openProposal(askedDeal, askedProposal);
+  }, [ready, askedProposal, askedDeal, openProposal]);
 
   // The people a deal can be about: the Lead Inbox and the contacts (searched).
   const loadPeople = useCallback(async (q: string) => {
@@ -172,12 +223,19 @@ export function SparkDealsPage() {
     catch (err) { setNotice(errorWords(err)); }
   }
 
-  async function closeDeal(d: SalesDeal, status: "won" | "lost") {
+  async function closeDeal(d: SalesDeal, status: "won" | "lost", reasons?: Record<string, string | null>) {
+    // Authority: Won and Lost ask why first (a loss reason is required).
+    if (!reasons && asksReason(authority)) { setCloseFor({ deal: d, status }); return; }
     const target = stages.find((s) => (status === "won" ? s.is_won : s.is_lost));
     try {
-      await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id });
+      await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id, ...(reasons || {}) });
+      setCloseFor(null);
+      setBoardTick((n) => n + 1);
       await loadBoard();
-    } catch (err) { setNotice(errorWords(err)); }
+    } catch (err) {
+      if (reasons) setCloseFor({ deal: d, status, error: errorWords(err) });
+      else setNotice(errorWords(err));
+    }
   }
 
   async function createDeal() {
@@ -271,6 +329,21 @@ export function SparkDealsPage() {
             setSignals((cur) => (cur ? { ...cur, settings: st } : cur));
             get<SignalsAnswer>(`/api/v1/deals/signals?ids=${signalIds(deals)}`).then(setSignals).catch(() => {});
           }} />
+      )}
+
+      {showSettings && (
+        <AuthoritySettingsCard spark={{ get, put }} oliver={{ get: oliver.get, put: oliver.put }} authority={authority}
+          pipelines={pipelines} errorWords={errorWords} onSaved={() => setBoardTick((n) => n + 1)} />
+      )}
+
+      {approverHere && <ApprovalsWaiting rows={approvals} money={money} onOpen={(row) => {
+        if (row.deal_id) void openProposal(Number(row.deal_id), row.proposal_id);
+        else setNotice("This proposal is not on a deal. Open it from Quotes & Proposals.");
+      }} />}
+
+      {authority && stateOf(authority, AUTHORITY_KEYS.reasons) !== "unchecked" && (
+        <ForecastReasonsPanel api={{ get }} pipelineId={pipelineId} state={stateOf(authority, AUTHORITY_KEYS.reasons)}
+          lockWords={lockWords(authority, AUTHORITY_KEYS.reasons)} money={money} refreshKey={boardTick} />
       )}
 
       {forecast && (
@@ -398,6 +471,17 @@ export function SparkDealsPage() {
                         ))}
                         <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded">Won</button>
                         <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
+                        <button onClick={() => setHistoryFor(d)} className="text-[10px] bg-white border border-slate-200 hover:bg-slate-100 px-1.5 py-0.5 rounded" data-deal-history-open={d.id}>History</button>
+                        {isOn(authority, AUTHORITY_KEYS.ai) && (
+                          <>
+                            <button onClick={() => setAssistantFor({ deal: d, kind: "summary" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-violet-50 px-1.5 py-0.5 rounded" data-deal-summarize={d.id}>
+                              <Sparkles className="h-2.5 w-2.5" /> {AUTHORITY_WORDS.summarize}
+                            </button>
+                            <button onClick={() => setAssistantFor({ deal: d, kind: "email" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-violet-50 px-1.5 py-0.5 rounded" data-deal-draft-email={d.id}>
+                              <Sparkles className="h-2.5 w-2.5" /> {AUTHORITY_WORDS.draftEmail}
+                            </button>
+                          </>
+                        )}
                         <button onClick={() => void makeProposal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-make-proposal>
                           <FileText className="h-2.5 w-2.5" /> {proposalButtonLabel(d)}
                         </button>
@@ -520,12 +604,31 @@ export function SparkDealsPage() {
         />
       )}
 
+      {closeFor && authority && (
+        <CloseReasonDialog status={closeFor.status} title={closeFor.deal.title}
+          reasons={closeFor.status === "lost" ? authority.loss_reasons : authority.win_reasons}
+          error={closeFor.error || null}
+          onCancel={() => setCloseFor(null)}
+          onConfirm={(body) => void closeDeal(closeFor.deal, closeFor.status, body)} />
+      )}
+
+      {historyFor && (
+        <DealHistoryDialog api={{ get }} deal={historyFor} onClose={() => setHistoryFor(null)}
+          stageName={(id) => stages.find((x) => String(x.id) === String(id))?.name || "a stage"} />
+      )}
+
+      {assistantFor && (
+        <DealAssistantDialog api={{ post }} deal={assistantFor.deal} kind={assistantFor.kind} errorWords={errorWords} onClose={() => setAssistantFor(null)} />
+      )}
+
       {proposalFor && (
         <ProposalBuilder
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
+          proposalId={proposalFor.proposal_id || null}
           deal={{ dealId: proposalFor.deal_id, contactId: String(proposalFor.oliver_contact_id), name: proposalFor.name, email: proposalFor.email, title: proposalFor.title }}
-          onClose={() => { setProposalFor(null); void loadBoard(); }}
-          onSaved={(msg) => { setProposalFor(null); setNotice(msg); void loadBoard(); }}
+          onCreated={(pid) => { void post(`/api/v1/deals/${proposalFor.deal_id}/proposal`, { proposal_id: pid }).catch(() => {}); }}
+          onClose={() => { setProposalFor(null); setBoardTick((n) => n + 1); void loadBoard(); }}
+          onSaved={(msg) => { setProposalFor(null); setNotice(msg); setBoardTick((n) => n + 1); void loadBoard(); }}
         />
       )}
     </SparkPageShell>

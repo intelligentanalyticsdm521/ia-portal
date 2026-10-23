@@ -34,7 +34,14 @@ const CLAIMS = {
     ["click-to-call", "spark_sales_click_to_call"],
     ["renewal and upsell deals", "spark_sales_account_growth"],
   ],
-  authority: [["Measure the property", "spark_sales_property_measure"], ["Smart pricing", "spark_sales_smart_pricing"]],
+  authority: [
+    ["win and loss reasons", "spark_sales_forecast_reasons"],
+    ["manager approval", "spark_sales_proposal_approval"],
+    ["AI deal assistant", "spark_sales_ai_assistant"],
+    ["round robin", "spark_sales_round_robin"],
+    ["Measure the property", "spark_sales_property_measure"],
+    ["Smart pricing", "spark_sales_smart_pricing"],
+  ],
 };
 const ORDER = ["essentials", "growth", "authority"];
 
