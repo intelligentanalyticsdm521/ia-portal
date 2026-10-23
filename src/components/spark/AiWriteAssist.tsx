@@ -34,8 +34,13 @@ export interface AiWriteAssistProps {
   onApply: (text: string, extra?: { subject?: string | null; preheader?: string | null }) => void;
   /** A tour/test hook on the button. */
   tour?: string;
-  /** Which edge the panel lines up with (the button's side of the field). */
-  align?: "left" | "right";
+  /**
+   * Which edge the panel lines up with (the button's side of the field), or
+   * "inline": the panel opens in the flow under the button, as wide as its
+   * column (Email Studio's narrow inspector, where a floating panel was cut
+   * off; found clicking it 23 Oct 2026).
+   */
+  align?: "left" | "right" | "inline";
 }
 
 const ACCENT = "#EF6C33";
@@ -64,10 +69,16 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
   // What the box held before the AI replaced it, so it can be put back.
   const [prev, setPrev] = useState<string | null>(null);
 
+  // Write new or rewrite mine, when the box already has words. A line or two
+  // (under 12 words) is usually a placeholder ("Write something your customers
+  // want to read."), so it starts on Write new: rewriting it made the AI answer
+  // "I don't see an email body to edit" INTO the email (clicked 23 Oct 2026).
+  const [mode, setMode] = useState<"write" | "rewrite" | null>(null);
   const has = value.trim().length > 10;
+  const words = value.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length;
   // A subject is written from the body when there is one; otherwise from a brief.
   const fromSource = kind === "subject" && (source || "").trim().length > 10;
-  const rewrite = kind !== "subject" && has;
+  const rewrite = kind !== "subject" && has && (mode ?? (words >= 12 ? "rewrite" : "write")) === "rewrite";
 
   if (locked) {
     return (
@@ -97,9 +108,11 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
         onApply(r.text);
       } else if (kind === "email") {
         const r = await writeEmail(post, { brief });
+        if (has) setPrev(value);
         onApply(r.body, { subject: r.subject, preheader: r.preheader });
       } else {
         const r = await draftCopy(post, draftPrompt(kind, brief, limit));
+        if (has) setPrev(value);
         onApply(r.text);
       }
       setOpen(false); setBrief("");
@@ -114,7 +127,7 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
   const action = kind === "subject" ? "Suggest subject lines" : rewrite ? "Rewrite it" : "Write it";
 
   return (
-    <span className="relative inline-block" data-ai-write={kind}>
+    <span className={align === "inline" ? "relative block" : "relative inline-block"} data-ai-write={kind}>
       <button type="button" onClick={() => { setOpen((o) => !o); setError(null); setLines(null); }} data-tour={tour}
         className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]">
         <Sparkles className="h-3 w-3" style={{ color: ACCENT }} /> Write with AI
@@ -126,11 +139,21 @@ export function AiWriteAssist({ kind, value, source, limit, onApply, tour, align
         </button>
       )}
       {open && (
-        <div className={`absolute ${align === "left" ? "left-0" : "right-0"} z-50 mt-1 w-80 rounded-lg border border-slate-200 bg-white p-3 text-left shadow-lg`} role="dialog" aria-label="Write with AI">
+        <div className={`${align === "inline" ? "relative w-full" : `absolute ${align === "left" ? "left-0" : "right-0"} z-50 w-80`} mt-1 rounded-lg border border-slate-200 bg-white p-3 text-left shadow-lg`} role="dialog" aria-label="Write with AI">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-900">{action}</span>
             <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-700"><X className="h-3.5 w-3.5" /></button>
           </div>
+          {kind !== "subject" && has && (
+            <div className="mb-2 flex gap-1" role="group" aria-label="Write new or rewrite">
+              {([["rewrite", "Rewrite mine"], ["write", "Write new"]] as const).map(([m, l]) => (
+                <button key={m} type="button" onClick={() => setMode(m)} data-ai-write-mode={m}
+                  className={`rounded-full border px-2 py-0.5 text-[11px] ${(rewrite ? "rewrite" : "write") === m ? "border-[#EF6C33] bg-[#FFF6F0] text-[#B84817]" : "border-slate-300 bg-white text-slate-600"}`}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
           {kind === "subject" && fromSource && (
             <p className="text-[11px] text-slate-600">Five subject lines for the email you wrote, in different styles. Pick one to use it.</p>
           )}

@@ -38,8 +38,8 @@ function plainOf(html: string): string {
 /** "Write with AI" beside the subject and each text block. */
 const emailTextAssist: TextAssist = ({ kind, value, source, rich, onChange }) => (
   kind === "subject"
-    ? <AiWriteAssist kind="subject" value={value} source={source} onApply={(t) => onChange(t)} tour="email-studio-ai-subject" />
-    : <AiWriteAssist kind="text" value={rich ? plainOf(value) : value} onApply={(t) => onChange(rich ? textToParagraphs(t) : t)} tour="email-studio-ai-text" />
+    ? <AiWriteAssist kind="subject" value={value} source={source} onApply={(t) => onChange(t)} tour="email-studio-ai-subject" align="inline" />
+    : <AiWriteAssist kind="text" value={rich ? plainOf(value) : value} onApply={(t) => onChange(rich ? textToParagraphs(t) : t)} tour="email-studio-ai-text" align="inline" />
 );
 
 export interface EmailStudioProps {
