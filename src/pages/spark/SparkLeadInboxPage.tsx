@@ -59,6 +59,7 @@ import { type SavedSearch, NEW_SEARCH_PATH, editSearchPath } from "../../lib/lea
 import { fitSkipPhrases, fitSkipCount, notCheckedLine } from "../../lib/leadRunFit";
 import { parsePlace, cityLine } from "../../lib/leadScoreWhy";
 import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE } from "../../lib/leadScoreParts";
+import { runLabel, runLabelOr } from "../../lib/leadgenRunLabel";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab plumbing
@@ -461,6 +462,8 @@ function SavedSearchesTab() {
 
 interface RecentRun {
   run_id: number;
+  /** The business's own run number ("Run #3"); run_id is the job id, for links only. */
+  tenant_run_no?: number | null;
   target_count: number | null;
   leads_found: number | null;
   cache_hits: number | null;
@@ -1034,7 +1037,7 @@ function LeadInboxTab() {
               <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold text-emerald-900 text-sm">
-                  Run #{recentRun.run_id} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
+                  {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
                   {(recentRun.summary?.from_cache ?? 0) > 0 && (
                     <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>
                   )}
@@ -1665,7 +1668,9 @@ function BillingTab() {
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <a href={`/app/spark/leadgen/jobs/${r.job_id}`} className="font-semibold text-slate-900 hover:text-[#EF6C33]">{r.run_name}</a>
-                    <div className="text-[10px] text-slate-500">Run #{r.job_id}</div>
+                    {runLabel(r.tenant_run_no) && runLabel(r.tenant_run_no) !== r.run_name && (
+                      <div className="text-[10px] text-slate-500">{runLabel(r.tenant_run_no)}</div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">{new Date(r.completed_at || r.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-xs text-slate-700 text-right tabular-nums">{r.target_count}</td>

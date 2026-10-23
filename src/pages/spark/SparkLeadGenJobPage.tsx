@@ -30,6 +30,8 @@ import { searchExtrasLines } from "../../lib/leadgenEngines";
 import { LeadQualityTrend } from "../../components/spark/LeadQualityTrend";
 import { type SearchFunnel } from "../../lib/leadgenFunnel";
 import { runNotes } from "../../lib/leadgenRunNotes";
+import { runLabelOr, founderJobTag } from "../../lib/leadgenRunLabel";
+import { useIsFounder } from "../../hooks/useIsFounder";
 import {
   CheckCircle2, Circle, Loader2, AlertTriangle, ExternalLink, Mail, Phone,
   ArrowLeft, ThumbsUp, ThumbsDown, Sparkles, RefreshCw, Receipt, Lock,
@@ -50,6 +52,8 @@ type JobStatus = "queued" | "running" | "complete" | "failed" | "cancelled";
 
 interface JobStatusResponse {
   job_id: string;
+  /** The business's own run number ("Run #3"); job_id is for links and the founder's tag only. */
+  tenant_run_no?: number | null;
   status: JobStatus;
   phase: JobPhase;
   progress_pct?: number;
@@ -85,6 +89,7 @@ interface JobStatusResponse {
 // JobStatusResponse so the UI stays unchanged.
 interface RawJobRow {
   id: number;
+  tenant_run_no?: number | null;
   tenant_id: string;
   profile_id: number | null;
   target_count: number | null;
@@ -125,6 +130,7 @@ function adaptRow(row: RawJobRow): JobStatusResponse {
         : STEP_TO_PHASE[row.progress_step || ""] || "queued";
   return {
     job_id: String(row.id),
+    tenant_run_no: row.tenant_run_no ?? null,
     status: pageStatus,
     phase,
     progress_pct: row.progress_pct ?? 0,
@@ -166,6 +172,8 @@ export function SparkLeadGenJobPage() {
   // The Lead Inbox links here when someone asks "where did this one come from?".
   const [searchParams] = useSearchParams();
   const focusedLeadId = searchParams.get("lead");
+  // The run is named by the business's own number; the job id is the founder's.
+  const isFounder = useIsFounder();
 
   const [status, setStatus] = useState<JobStatusResponse | null>(null);
   const [leads, setLeads] = useState<LeadRow[]>([]);
@@ -354,7 +362,10 @@ export function SparkLeadGenJobPage() {
           <div className="rounded-xl bg-white border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Job {jobId}</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500" data-testid="job-run-label">
+                  {runLabelOr(status.tenant_run_no, "Lead search")}
+                  {isFounder && founderJobTag(jobId) && <span className="ml-2 font-normal normal-case text-slate-400">{founderJobTag(jobId)}</span>}
+                </div>
                 <div className="text-base font-semibold text-slate-900 mt-0.5">
                   {isComplete ? "Search complete" : isFailed ? "Search failed" : "Running your search"}
                 </div>

@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type QualityHistory, trendWords, barHeight } from "../../lib/leadgenQuality";
+import { runLabelOr } from "../../lib/leadgenRunLabel";
 
 export function LeadQualityTrend() {
   const { get, ready } = useSparkApi();
@@ -29,7 +30,7 @@ export function LeadQualityTrend() {
       </div>
       <div className="mt-2 flex items-end gap-1.5 h-16" aria-label={words}>
         {runs.map((r) => (
-          <div key={r.job_id} className="flex flex-col items-center justify-end h-full" title={`Run ${r.job_id}: ${Math.round((r.cold_share || 0) * 100)}% cold (${r.cold} of ${r.delivered})`}>
+          <div key={r.job_id} className="flex flex-col items-center justify-end h-full" title={`${runLabelOr(r.tenant_run_no, "A run")}: ${Math.round((r.cold_share || 0) * 100)}% cold (${r.cold} of ${r.delivered})`}>
             <div
               className={`w-4 rounded-t ${r.band === "on_target" ? "bg-emerald-500" : "bg-amber-500"}`}
               style={{ height: `${barHeight(r.cold_share)}%` }}

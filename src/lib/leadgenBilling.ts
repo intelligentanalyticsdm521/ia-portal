@@ -83,6 +83,8 @@ export interface LeadGenForecast {
 export interface LeadGenBillingRow {
   id: number;
   job_id: number;
+  /** The business's own run number ("Run #3"); job_id is for links only. */
+  tenant_run_no?: number | null;
   run_name: string;
   created_at: string;
   completed_at: string | null;

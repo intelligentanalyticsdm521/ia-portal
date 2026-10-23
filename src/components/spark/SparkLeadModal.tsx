@@ -62,6 +62,7 @@ import { LeadRuleChip } from "./LeadRuleChip";
 // direct-mail list may only be posted to; the badge says so where the empty
 // email field would otherwise look like a bug.
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
+import { runLabel } from "../../lib/leadgenRunLabel";
 
 export interface LeadContactRow {
   id: number;
@@ -127,6 +128,8 @@ export interface LeadDetail {
   verification_status: string | null;
   created_at: string;
   search_job_id: number | null;
+  /** The run's number for this business ("Run #3"), from LUMEN; never shown as the job id. */
+  search_job_run_no?: number | null;
   contact_id: number | null;
   account_id: number | null;
   locked?: boolean | number | null;
@@ -494,7 +497,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                 <Field label="Lifecycle status">{stageLabel(leadStageOf(lead.lifecycle_stage))}{lead.contact_id ? " (in your contacts)" : ""}</Field>
                 <Field label="Source">{rowSourceAndChannel(lead)}</Field>
                 <Field label="Found">{new Date(lead.created_at).toLocaleDateString()}</Field>
-                <Field label="Run">{lead.search_job_id ? `#${lead.search_job_id}` : "—"}</Field>
+                <Field label="Run">{runLabel(lead.search_job_run_no) ?? "—"}</Field>
               </div>
 
               {/* 21 Oct 2026: tags on a person still in the Lead Inbox (a lead in

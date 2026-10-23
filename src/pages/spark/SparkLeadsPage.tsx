@@ -25,11 +25,14 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { FilterChip, FilterChipRow } from "../../components/spark/FilterChip";
 import { scoreTip as scoreTipFor } from "../../lib/leadScoreParts";
+import { runLabelOr } from "../../lib/leadgenRunLabel";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 
 interface RecentRun {
   run_id: number;
+  /** The business's own run number ("Run #3"); run_id is the job id, for links only. */
+  tenant_run_no?: number | null;
   target_count: number | null;
   leads_found: number | null;
   cache_hits: number | null;
@@ -341,7 +344,7 @@ export function SparkLeadsPage() {
                 <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-emerald-900 text-sm">
-                    Run #{recentRun.run_id} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
+                    {runLabelOr(recentRun.tenant_run_no, "Your lead search")} complete — {recentRun.summary?.delivered ?? recentRun.leads_found ?? 0} of {recentRun.summary?.target_count ?? recentRun.target_count ?? 0} delivered
                     {(recentRun.summary?.from_cache ?? 0) > 0 && (
                       <span className="ml-2 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">{recentRun.summary?.from_cache} cached</span>
                     )}

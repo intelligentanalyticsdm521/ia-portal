@@ -5,6 +5,8 @@
 
 export interface QualityRun {
   job_id: number;
+  /** The business's own run number ("Run #3"); job_id is for keys and links only. */
+  tenant_run_no?: number | null;
   completed_at: string | null;
   delivered: number;
   hot: number;
