@@ -45,6 +45,8 @@ interface RecentRun {
     skipped: { no_email: number; already_in_inbox: number; insert_failed: number };
     target_count: number;
     raw_qualified: number;
+    /** A run stopped for diminishing returns: the one sentence to show (LUMEN runMessages.js). */
+    diminishing_returns_message?: string;
   };
 }
 
@@ -366,7 +368,10 @@ export function SparkLeadsPage() {
                       )}
                     </div>
                   )}
-                  {(recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
+                  {/* 23 Oct 2026 — stopped for diminishing returns: the server's sentence (runMessages.js). */}
+                  {recentRun.summary?.diminishing_returns_message ? (
+                    <div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">{recentRun.summary.diminishing_returns_message}</div>
+                  ) : (recentRun.summary?.delivered ?? 0) < (recentRun.summary?.target_count ?? 0) && (
                     <div className="mt-1 text-xs text-emerald-800">
                       Under-delivered — try expanding your search (broader radius, more terms, or Search Mode = Broad).
                     </div>

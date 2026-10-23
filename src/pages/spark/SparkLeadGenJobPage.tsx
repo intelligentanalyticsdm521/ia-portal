@@ -79,6 +79,8 @@ interface JobStatusResponse {
   // cannot drift apart.
   pool_strain?: "none" | "tight" | "exhausted" | null;
   pool_strain_message?: string | null;
+  /** A stop with its own sentence from the server (diminishing returns, 23 Oct 2026). */
+  stop_message?: string | null;
   /** Plain sentences the run left for the customer (cold included, not checked, search budget). */
   notes?: string[];
   search_funnel?: SearchFunnel | null;
@@ -110,6 +112,7 @@ interface RawJobRow {
   // in the database for the monthly review.
   pool_strain?: "none" | "tight" | "exhausted" | null;
   pool_strain_message?: string | null;
+  stop_message?: string | null;
   // The run's summary as the server lets a customer see it (no internal counts).
   summary_json?: string | null;
   // The founder only: how the searches were spent (LUMEN searchFunnel.js).
@@ -143,6 +146,7 @@ function adaptRow(row: RawJobRow): JobStatusResponse {
     budget_stop_reason: row.budget_stop_reason,
     pool_strain: row.pool_strain ?? null,
     pool_strain_message: row.pool_strain_message ?? null,
+    stop_message: row.stop_message ?? null,
     notes: runNotes(row.summary_json),
     search_funnel: row.search_funnel ?? null,
   };
@@ -503,7 +507,8 @@ export function SparkLeadGenJobPage() {
                 Run stopped early — {stopReasonWords(status.budget_stop_reason).title}
               </div>
               <p className="text-[12px] text-rose-800 mt-0.5" data-testid="run-stop-body">
-                {stopReasonWords(status.budget_stop_reason).body}
+                {/* 23 Oct 2026 — a stop with its own sentence from the server (diminishing returns). */}
+                {status.stop_message || stopReasonWords(status.budget_stop_reason).body}
               </p>
             </div>
           </div>

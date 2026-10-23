@@ -78,6 +78,12 @@ const WORDS: Record<string, StopReasonWords> = {
     title: "the website check is not set up on our side",
     body: `Every lead is checked against its own website before it reaches you, and that check is not set up on our side, so we did not search or spend anything. ${NOTHING_MORE} We have been told; try again once it is fixed.`,
   },
+  // 23 Oct 2026 — the tail of a run kept costing more per lead (or found none) two batches in a row.
+  // The run page shows the server's own sentence with the counts (stop_message); this is the fallback.
+  diminishing_returns: {
+    title: "most matching businesses are found",
+    body: "The businesses that match this search's area and topics are mostly found. To find more, widen the location or add related services or business types.",
+  },
   verification_unavailable: {
     title: "the final checks were not answering",
     body: `The last checks we run on each lead before it is saved stopped answering, so we stopped. ${NOTHING_MORE} Try again later.`,
