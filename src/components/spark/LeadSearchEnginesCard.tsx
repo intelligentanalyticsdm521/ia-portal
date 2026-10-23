@@ -16,12 +16,13 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type EngineAllocation, type EngineRow, COLOR_WORDS, COLOR_CLASS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS,
   lpsLine, lprLine, cplPairLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, qualifiedLine,
+  metricsCells, ownRequestsLine,
 } from "../../lib/leadgenEngines";
 
 // 23 Oct 2026: the "how local businesses describe themselves" style is gone (LUMEN queryStyles.js); the web engines use the standard search.
 const STYLES_BY_ENGINE: Record<string, string[]> = {
   brave_search: ["default"], you_search: ["default"], mojeek_search: ["default"],
-  exa_search: ["default", "find_similar"], hunter_discover: ["default", "structured"], pdl_search: ["structured"],
+  exa_search: ["default", "find_similar"], hunter_discover: ["default", "structured"],
 };
 
 export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocation: EngineAllocation; extraLines?: string[] }) {
@@ -139,6 +140,43 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
               </tbody>
             </table>
           </div>
+          {/* The lead metrics (Brandon, 23 Oct 2026): searches → records → new records → prospects → leads. */}
+          {rows.some((e) => e.metrics) && (
+            <div className="overflow-x-auto" data-testid="engine-metrics">
+              <div className="text-[12px] font-semibold text-slate-800">Lead metrics</div>
+              {ownRequestsLine(rows) && <p className="text-[11px] text-slate-600" data-testid="engine-own-requests">{ownRequestsLine(rows)}</p>}
+              <table className="min-w-full text-[12px]">
+                <thead>
+                  <tr className="text-left text-slate-500">
+                    {["Engine", "Searches → records → new → prospects → leads", "Cost per search", "Cost per prospect", "mCpL", "tCpL", "Prospects per search", "Leads per search", "Shares", "Lead quality", "PLR", "New-record rate", "Exclusive", "Known", "Out of area", "Own requests", "At equal chances"].map((h) => (
+                      <th key={h} className="py-1 pr-3 font-medium whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.filter((e) => e.metrics).map((e) => {
+                    const c = metricsCells(e.metrics)!;
+                    return (
+                      <tr key={e.key} className="border-t border-slate-100 align-top" data-testid={`engine-metrics-${e.key}`}>
+                        <td className="py-1.5 pr-3 whitespace-nowrap text-slate-900">
+                          {e.label}
+                          {e.too_few_to_judge && <div className="text-[11px] text-slate-500">{e.held ? "Too few to judge: kept at its last color and share" : "Too few to judge"}</div>}
+                        </td>
+                        {[c.stages, c.cps, c.cpp, c.mcpl, c.tcpl, c.pps, c.lps, c.shares, c.quality, c.plr, c.new_rate, c.exclusive, c.known, c.out_of_area, c.own, c.equal].map((v, i) => (
+                          <td key={i} className="py-1.5 pr-3 whitespace-nowrap tabular-nums">{v}</td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {rows.some((e) => (e.review_flags || []).length) && (
+                <ul className="text-[12px] text-slate-800 list-disc pl-5 mt-1" data-testid="engine-review-flags">
+                  {rows.flatMap((e) => (e.review_flags || []).map((f) => <li key={`${e.key}-${f.code}`}>For the quarterly review, {e.label}: {f.words}.</li>))}
+                </ul>
+              )}
+            </div>
+          )}
           {saying && <p className="text-[12px] text-slate-800" role="status" data-testid="engines-saying">{saying}</p>}
           {sources.length > 0 && (
             <div data-testid="email-sources">

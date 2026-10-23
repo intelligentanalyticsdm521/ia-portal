@@ -40,8 +40,14 @@ export interface EngineRow {
   qualified_per_record?: number | null;
   /** tCpL: everything its leads cost, over its warm-or-hot leads. */
   cpl: number | null;
-  /** mCpL (23 Oct 2026): the engine's own search cost, over the same leads. */
+  /** mCpL (23 Oct 2026): its searches and finding the prospects, over the same leads. */
   mcpl?: number | null;
+  /** The lead metrics (LUMEN engineMetrics.js, 23 Oct 2026). */
+  metrics?: EngineMetrics | null;
+  /** Under 5 leads OR 100 new records: not judged; held at its previous color and share when it had one. */
+  too_few_to_judge?: boolean;
+  held?: boolean;
+  review_flags?: Array<{ code: string; words: string }>;
   lps_color?: EngineColor | null;
   /** The worse of the tCpL and mCpL colors. */
   cpl_color?: EngineColor | null;
@@ -247,4 +253,54 @@ export function searchExtrasLines(f: SearchExtras | null | undefined): string[] 
     out.push(`People Data Labs was not asked about ${n(f.pdl_topics.unmapped.length, "topic", "topics")} with no industry mapping yet: ${f.pdl_topics.unmapped.join(", ")}.`);
   }
   return out;
+}
+
+
+/**
+ * The per-engine lead metrics (Brandon, 23 Oct 2026; LUMEN engineMetrics.js).
+ * STAGES: searches -> records -> new records -> prospects -> leads.
+ */
+export interface EngineMetrics {
+  searches: number; records: number; new_records: number; prospects: number; leads: number;
+  cps: number | null; cpp: number | null; mcpl: number | null; tcpl: number | null;
+  pps: number | null; lps: number | null;
+  lead_share?: number | null; weighted_share?: number | null;
+  avg_lead_score: number | null; hot_share: number | null;
+  plr: number | null; new_record_rate: number | null;
+  exclusive_records: number | null; exclusive_leads: number | null; exclusive_quality_leads: number | null;
+  known_businesses: number; out_of_area_share: number | null;
+  own_requests?: number | null; own_requests_usd?: number | null; ai_check_usd?: number | null; prospect_usd?: number | null;
+  too_few_to_judge: boolean;
+  projected_searches?: number | null; projected_cost_usd?: number | null; projected_leads?: number | null;
+  review?: Array<{ code: string; words: string }>;
+}
+
+const usd4 = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? "—" : `$${Number(v).toFixed(Number(v) < 0.1 ? 4 : 2)}`);
+const n3 = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? "—" : String(Math.round(Number(v) * 1000) / 1000));
+const pct1 = (v: number | null | undefined) => (v == null || !Number.isFinite(Number(v)) ? "—" : `${Math.round(Number(v) * 1000) / 10}%`);
+
+/** One engine's metrics as the table's cells, in words. */
+export function metricsCells(m: EngineMetrics | null | undefined): Record<string, string> | null {
+  if (!m) return null;
+  return {
+    stages: `${m.searches} → ${m.records} → ${m.new_records} → ${m.prospects} → ${m.leads}`,
+    cps: usd4(m.cps), cpp: usd4(m.cpp), mcpl: usd4(m.mcpl), tcpl: usd4(m.tcpl),
+    pps: n3(m.pps), lps: n3(m.lps),
+    shares: `${pct1(m.lead_share)} of leads · ${pct1(m.weighted_share)} weighted`,
+    quality: `${m.avg_lead_score == null ? "—" : Math.round(m.avg_lead_score)} average · ${pct1(m.hot_share)} hot`,
+    plr: n3(m.plr), new_rate: pct1(m.new_record_rate),
+    exclusive: m.exclusive_records == null ? "not counted" : `${m.exclusive_records} records · ${m.exclusive_leads} leads (${m.exclusive_quality_leads} warm or hot)`,
+    known: String(m.known_businesses ?? 0), out_of_area: pct1(m.out_of_area_share),
+    own: m.own_requests == null ? "—" : `${m.own_requests} (${usd4(m.own_requests_usd)})`,
+    equal: m.projected_searches == null ? "—" : `${usd4(m.projected_cost_usd)} for ${n3(m.projected_leads)} leads at ${m.projected_searches} searches`,
+  };
+}
+
+/** "own requests this run: N, allocated $X" from the engines' metrics (null when not counted). */
+export function ownRequestsLine(engines: EngineRow[] | null | undefined): string | null {
+  const ms = (engines || []).map((e) => e.metrics).filter((m): m is EngineMetrics => !!m && m.own_requests != null);
+  if (!ms.length) return null;
+  const n = ms.reduce((a, m) => a + (m.own_requests || 0), 0);
+  const usd = ms.reduce((a, m) => a + (m.own_requests_usd || 0), 0);
+  return `own requests this run: ${n}, allocated $${usd.toFixed(4)}`;
 }

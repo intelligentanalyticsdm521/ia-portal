@@ -113,7 +113,7 @@ test("the run's list pages, member directories, Brave Goggle and People Data Lab
   assert.deepEqual(searchExtrasLines(null), []);
   const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
   assert.match(card, /Leads per result/);
-  assert.match(card, /pdl_search: \["structured"\]/, "PDL's one style");
+  assert.doesNotMatch(card, /pdl_search/, "People Data Labs is gone (23 Oct 2026)");
   const page = readFileSync(path.join(ROOT, "src/pages/spark/SparkLeadGenJobPage.tsx"), "utf8");
   assert.match(page, /searchExtrasLines\(status\.search_funnel\)/);
 });
@@ -145,4 +145,29 @@ test("mCpL and tCpL read together, in the table, the window and the run line", (
   const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
   assert.match(card, /\{cplPairLine\(e\.mcpl, e\.cpl\)\}/);
   assert.match(card, /\{cplPairLine\(e\.window\.mcpl, e\.window\.cpl\)\}/);
+});
+
+// 23 Oct 2026 (Brandon): the lead metrics per engine on the run page, our own
+// requests' allocated cost, "too few to judge", and the quarterly review flags.
+test("lead metrics: the stages, CpS / CpP / mCpL / tCpL, shares, quality, PLR, new-record rate, exclusive, own requests, equal chances", async () => {
+  const { metricsCells, ownRequestsLine } = await import("../src/lib/leadgenEngines.ts");
+  const m = { searches: 40, records: 800, new_records: 400, prospects: 50, leads: 20, cps: 0.005, cpp: 0.005, mcpl: 0.0225, tcpl: 0.0725, pps: 1.25, lps: 0.5,
+    lead_share: 0.5, weighted_share: 0.7143, avg_lead_score: 65, hot_share: 0.25, plr: 0.4, new_record_rate: 0.5,
+    exclusive_records: 120, exclusive_leads: 6, exclusive_quality_leads: 4, known_businesses: 7, out_of_area_share: 0.1,
+    own_requests: 900, own_requests_usd: 0.018, too_few_to_judge: false, projected_searches: 20, projected_cost_usd: 0.1, projected_leads: 10 };
+  const c = metricsCells(m);
+  assert.equal(c.stages, "40 → 800 → 400 → 50 → 20");
+  assert.deepEqual([c.cps, c.cpp, c.mcpl, c.tcpl], ["$0.0050", "$0.0050", "$0.0225", "$0.0725"]);
+  assert.equal(c.shares, "50% of leads · 71.4% weighted");
+  assert.equal(c.quality, "65 average · 25% hot");
+  assert.equal(c.exclusive, "120 records · 6 leads (4 warm or hot)");
+  assert.equal(c.equal, "$0.10 for 10 leads at 20 searches");
+  assert.equal(metricsCells({ ...m, exclusive_records: null }).exclusive, "not counted");
+  assert.equal(ownRequestsLine([{ metrics: m }, { metrics: { ...m, own_requests: 100, own_requests_usd: 0.002 } }]), "own requests this run: 1000, allocated $0.0200");
+  assert.equal(ownRequestsLine([{ metrics: { ...m, own_requests: null } }]), null);
+  const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
+  assert.match(card, /data-testid="engine-metrics"/);
+  assert.match(card, /Too few to judge: kept at its last color and share/);
+  assert.match(card, /For the quarterly review, \{e\.label\}: \{f\.words\}\./);
+  assert.doesNotMatch(card, /pdl_search/, "People Data Labs is gone");
 });
