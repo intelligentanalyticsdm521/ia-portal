@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, searchExtrasLines, COLOR_WORDS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS, pct,
+  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, searchExtrasLines, qualifiedLine, COLOR_WORDS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS, pct,
 } from "../src/lib/leadgenEngines.ts";
 import { funnelAddsUp } from "../src/lib/leadgenFunnel.ts";
 import { stopReasonWords } from "../src/lib/leadgenStopReason.ts";
@@ -116,4 +116,17 @@ test("the run's list pages, member directories, Brave Goggle and People Data Lab
   assert.match(card, /pdl_search: \["structured"\]/, "PDL's one style");
   const page = readFileSync(path.join(ROOT, "src/pages/spark/SparkLeadGenJobPage.tsx"), "utf8");
   assert.match(page, /searchExtrasLines\(status\.search_funnel\)/);
+});
+
+// 23 Oct 2026 (after production calibration tests 19 and 20): the "self_description" style is gone; each
+// engine's qualified businesses, new and already yours, both shown.
+test("no self_description style on the run page; each engine's qualified businesses, new and already yours, in plain words", () => {
+  assert.equal(STYLE_WORDS.self_description, undefined);
+  const card = readFileSync(path.join(ROOT, "src/components/spark/LeadSearchEnginesCard.tsx"), "utf8");
+  assert.doesNotMatch(card, /self_description/);
+  assert.match(card, /data-testid=\{`engine-qualified-\$\{e\.key\}`\}>\{qualifiedLine\(e\)\}/);
+  assert.equal(qualifiedLine({ qualified: 3, qualified_new: 2, qualified_already_yours: 1 }), "3 qualified (2 new, 1 already yours)");
+  assert.equal(qualifiedLine({}), "—");
+  const a = { mode: "calibration_test", compare: "per_record", settings, engines: [], run: { searches: 68, records: 1200, leads: 10, cost_usd: 0.72, lps: 0.147, lpr: 0.0083, cpl: 0.072, lps_color: "orange", cpl_color: "green", qualified: 14, qualified_new: 9, qualified_already_yours: 5 } };
+  assert.match(runLine(a), /1200 results, 0\.008 leads per result \(1 in 120\), 14 qualified \(9 new, 5 already yours\), \$0\.07 a lead/);
 });

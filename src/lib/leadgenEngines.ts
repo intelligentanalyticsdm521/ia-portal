@@ -9,6 +9,10 @@
  * beside leads per search (a calibration run compares the engines per record
  * and per lead; a daily run keeps leads per search), and the run's list pages,
  * member directories, Brave Goggle and People Data Labs mapping in words.
+ * Since 23 Oct 2026 also each engine's QUALIFIED businesses (passed every check
+ * before the email lookup), new and already yours (a calibration run checks a
+ * business already in the inbox or contacts and credits the engine; it is
+ * never delivered), both numbers shown.
  *
  * Pure on purpose, so a test can import it. American spelling; never the word tenant;
  * no vendor names beyond the engines' own.
@@ -29,6 +33,11 @@ export interface EngineRow {
   /** The records (results) the engine returned, and warm-or-hot leads per record (22 Oct 2026). */
   records?: number;
   lpr?: number | null;
+  /** 23 Oct 2026: qualified businesses, new and already yours, and qualified per record. */
+  qualified?: number;
+  qualified_new?: number;
+  qualified_already_yours?: number;
+  qualified_per_record?: number | null;
   cpl: number | null;
   lps_color?: EngineColor | null;
   cpl_color?: EngineColor | null;
@@ -66,7 +75,8 @@ export interface EngineAllocation {
   /** "per_record" in a calibration run (the engines compared per record and per lead), "per_search" in a daily one. */
   compare?: "per_search" | "per_record";
   engines: EngineRow[];
-  run: { searches: number; records?: number; leads: number; cost_usd: number; lps: number | null; lpr?: number | null; cpl: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null };
+  run: { searches: number; records?: number; leads: number; cost_usd: number; lps: number | null; lpr?: number | null; cpl: number | null; lps_color: EngineColor | null; cpl_color: EngineColor | null;
+    qualified?: number; qualified_new?: number; qualified_already_yours?: number; qualified_per_record?: number | null };
   guard?: { at_search: number; spent_usd: number; warm_hot: number; engines: string[] } | null;
   switched_off?: string[];
   budget_usd?: number | null;
@@ -100,7 +110,6 @@ export const ACTION_WORDS: Record<string, string> = {
 
 export const STYLE_WORDS: Record<string, string> = {
   default: "Standard search",
-  self_description: "How local businesses describe themselves",
   find_similar: "Businesses like our best leads",
   structured: "Filters (industry, area, size)",
 };
@@ -131,6 +140,13 @@ export function lprLine(lpr: number | null | undefined): string {
   return `${Math.round(v * 1000) / 1000} leads per result (1 in ${Math.round(1 / v)})`;
 }
 
+/** "3 qualified (2 new, 1 already yours)" / "—": the businesses that passed every check (23 Oct 2026). */
+export function qualifiedLine(e: Pick<EngineRow, "qualified" | "qualified_new" | "qualified_already_yours"> | null | undefined): string {
+  if (!e || e.qualified == null) return "—";
+  const yours = Number(e.qualified_already_yours || 0);
+  return `${e.qualified} qualified (${Number(e.qualified_new || 0)} new, ${yours} already yours)`;
+}
+
 /** "$0.05 a lead" / "no lead yet". */
 export function cplLine(cpl: number | null | undefined): string {
   if (cpl == null || !Number.isFinite(Number(cpl))) return "no lead yet";
@@ -152,7 +168,8 @@ export function runLine(a: EngineAllocation | null | undefined): string | null {
   const r = a.run;
   const s = a.settings;
   const records = r.records != null ? `, ${r.records} results, ${lprLine(r.lpr)}` : "";
-  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}, ${cplLine(r.cpl)} (green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)})`;
+  const qualified = r.qualified != null ? `, ${qualifiedLine(r)}` : "";
+  return `This run: ${r.searches} searches, ${r.leads} warm or hot ${r.leads === 1 ? "lead" : "leads"}, ${lpsLine(r.lps)} (goal 1, green from ${s.lps.green})${records}${qualified}, ${cplLine(r.cpl)} (green under $${s.cpl.green.toFixed(2)}, red over $${s.cpl.orange.toFixed(2)})`;
 }
 
 /** "Planned 33% · actual 30%". */

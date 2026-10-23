@@ -15,12 +15,13 @@ import { Gauge, ChevronDown, ChevronRight } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type EngineAllocation, type EngineRow, COLOR_WORDS, COLOR_CLASS, ACTION_WORDS, STYLE_WORDS, MODE_WORDS,
-  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines,
+  lpsLine, lprLine, cplLine, scoreLine, runLine, shareLine, guardLine, emailSourceLines, qualifiedLine,
 } from "../../lib/leadgenEngines";
 
+// 23 Oct 2026: the "how local businesses describe themselves" style is gone (LUMEN queryStyles.js); the web engines use the standard search.
 const STYLES_BY_ENGINE: Record<string, string[]> = {
-  brave_search: ["default", "self_description"], you_search: ["default", "self_description"], mojeek_search: ["default", "self_description"],
-  exa_search: ["default", "self_description", "find_similar"], hunter_discover: ["default", "structured"], pdl_search: ["structured"],
+  brave_search: ["default"], you_search: ["default"], mojeek_search: ["default"],
+  exa_search: ["default", "find_similar"], hunter_discover: ["default", "structured"], pdl_search: ["structured"],
 };
 
 export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocation: EngineAllocation; extraLines?: string[] }) {
@@ -81,6 +82,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                   <th className="py-1 pr-3 font-medium">Leads per search</th>
                   <th className="py-1 pr-3 font-medium">Results</th>
                   <th className={`py-1 pr-3 font-medium ${allocation.compare === "per_record" ? "text-slate-900" : ""}`}>Leads per result</th>
+                  <th className="py-1 pr-3 font-medium">Qualified</th>
                   <th className="py-1 pr-3 font-medium">Cost per lead</th>
                   <th className="py-1 pr-3 font-medium">Standing</th>
                   <th className="py-1 pr-3 font-medium">Search style</th>
@@ -100,6 +102,7 @@ export function LeadSearchEnginesCard({ allocation, extraLines = [] }: { allocat
                     <td className="py-1.5 pr-3 whitespace-nowrap">{lpsLine(e.lps)}</td>
                     <td className="py-1.5 pr-3 tabular-nums">{e.records ?? "—"}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-lpr-${e.key}`}>{lprLine(e.lpr)}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap" data-testid={`engine-qualified-${e.key}`}>{qualifiedLine(e)}</td>
                     <td className="py-1.5 pr-3 whitespace-nowrap">{cplLine(e.cpl)}</td>
                     <td className="py-1.5 pr-3 min-w-[16rem]">
                       <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${COLOR_CLASS[e.state] || COLOR_CLASS.not_enough_data}`} data-testid={`engine-state-${e.key}`}>
