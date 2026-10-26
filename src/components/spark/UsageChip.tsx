@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Inbox, Mail, MessageSquare, Target, Users } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import {
   LEAD_GEN_LABEL, LEAD_INBOX_LABEL, leadGenHover, leadInboxHover, showLeadGen,
   type LeadGenMeter, type LeadInboxMeter,
@@ -65,6 +66,10 @@ function MetricPill({ label, used, limit, icon: Icon, hover, meter }: MetricProp
 export function UsageChip() {
   const { get, ready } = useSparkApi();
   const [usage, setUsage] = useState<UsageResponse["data"] | null>(null);
+  // Phone (mobile app scope, Phase 2): five meters were five rows above every
+  // SPARK page. A phone shows one "Plan and usage" link, plus any meter that
+  // is 70% used or more, so a warning is never hidden.
+  const { isPhone } = useBreakpoint();
 
   useEffect(() => {
     if (!ready) return;
@@ -83,6 +88,21 @@ export function UsageChip() {
   }, [get, ready]);
 
   if (!usage) return null;
+
+  if (isPhone) {
+    const pct = (used: number, limit: number | null | undefined) => (limit ? used / limit : 0);
+    const hot: Array<{ label: string; used: number; limit: number | null | undefined; icon: typeof Mail }> = [
+      { label: "Emails", used: usage.usage.emails_sent, limit: usage.limits.emails_per_month, icon: Mail },
+      { label: "SMS", used: usage.usage.sms_sent, limit: usage.limits.sms_per_month, icon: MessageSquare },
+      { label: "Contacts", used: usage.usage.contacts_count, limit: usage.limits.contacts_max, icon: Users },
+    ].filter((m) => pct(m.used, m.limit) >= 0.7);
+    return (
+      <Link to="/app/services/spark_usage" className="spark-usage-strip hover:opacity-90 transition" data-usage-strip="phone">
+        {hot.map((m) => <MetricPill key={m.label} label={m.label} used={m.used} limit={m.limit ?? null} icon={m.icon} />)}
+        <span className="spark-usage-strip__plan inline-flex min-h-[44px] items-center text-[13px] text-[#EF6C33] font-semibold">Plan and usage →</span>
+      </Link>
+    );
+  }
 
   return (
     // ONE group (Brandon, 21 Oct 2026): every meter and "View plan" on one

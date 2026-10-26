@@ -52,6 +52,7 @@ import {
   type Platform,
 } from "../../components/myBrand/SocialComposerModal";
 import { SocialPostDoor } from "../../design/ui/SocialPostDoor";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -230,10 +231,14 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
   // switch default to calendar. Standard stays on list. Don't override if the
   // user manually toggled.
   const [userToggled, setUserToggled] = useState(false);
+  // A phone opens on the list (mobile app scope, Phase 2: "social posts:
+  // composer and calendar list"): a month grid of 50px days with drag is not
+  // a phone screen. Calendar stays one tap away.
+  const { isPhone } = useBreakpoint();
   useEffect(() => {
     if (!tierReady || userToggled) return;
-    setView(hasCalendar ? "calendar" : "list");
-  }, [tierReady, hasCalendar, userToggled]);
+    setView(hasCalendar && !isPhone ? "calendar" : "list");
+  }, [tierReady, hasCalendar, userToggled, isPhone]);
 
   // Window of posts to fetch. For calendar = grid window. For list = wide
   // 90-day window centered on today (paginated client-side, with intent
