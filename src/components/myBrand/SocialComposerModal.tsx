@@ -487,29 +487,49 @@ export function SocialComposerModal({
     });
   }
 
-  // Native-file upload — Wave 2 stub. Once the brand_asset upload endpoint
-  // ships we'll POST the file here; for now we attach a transient local
-  // preview so the user can still see the file in the destination preview.
+  // Upload a picture from the computer (26 Oct 2026). This was a stub that
+  // showed a local preview and then left the file out of the post (the old
+  // `local:` ids were filtered from the payload), so a picture uploaded here
+  // never reached Facebook or Instagram. It now stores the picture in the
+  // Asset Library (the same upload every media picker uses) and attaches the
+  // real asset.
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   function onUploadClick() { fileInputRef.current?.click(); }
-  function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    setAttachedAssets((prev) => {
-      if (prev.length >= maxAttachments) return prev;
-      const previewUrl = URL.createObjectURL(file);
-      const placeholder: BrandAsset = {
-        asset_id: `local:${file.name}:${file.size}:${Date.now()}`,
+    if (!/^image\//.test(file.type)) { setError("Upload a picture (PNG, JPG or WebP)."); return; }
+    setUploading(true);
+    setError(null);
+    try {
+      const data = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ""));
+        fr.onerror = () => reject(new Error("The picture could not be read."));
+        fr.readAsDataURL(file);
+      });
+      type Up = { assetId?: string; url?: string; width?: number | null; height?: number | null };
+      const r = await spark.post("/api/v1/my-brand/assets/upload", { data, filename: file.name });
+      const up = (unwrap<Up>(r) || {}) as Up;
+      if (!up.assetId) throw new Error("The picture was not stored. Please try again.");
+      const asset: BrandAsset = {
+        asset_id: String(up.assetId),
         kind: "image",
-        url: previewUrl,
-        mime_type: file.type || null,
-        width_px: null,
-        height_px: null,
+        url: up.url || null,
+        mime_type: "image/png",
+        width_px: up.width ?? null,
+        height_px: up.height ?? null,
         created_at: new Date().toISOString(),
       };
-      return [...prev, placeholder];
-    });
-    e.target.value = "";
+      setAttachedAssets((prev) => (prev.length >= maxAttachments ? prev : [...prev, asset]));
+      setPickerAssets([]);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "The picture was not stored. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   // ── URL preview ────────────────────────────────────────────────────────
@@ -588,12 +608,7 @@ export function SocialComposerModal({
     if (!canSubmit || submitting) return;
     setSubmitting(true);
     setError(null);
-    // Local previews use a synthetic `local:...` id we filter out of the
-    // payload — those would 404 server-side. The backend gets only the
-    // real asset_ids; uploads will be wired in a follow-up wave.
-    const realAssetIds = attachedAssets
-      .map((a) => a.asset_id)
-      .filter((id) => !id.startsWith("local:"));
+    const realAssetIds = attachedAssets.map((a) => a.asset_id);
     const perPlatformBody: Partial<Record<Platform, string>> = {};
     if (customizePerPlatform) {
       for (const p of destinations) {
@@ -878,13 +893,13 @@ export function SocialComposerModal({
                   <button
                     type="button"
                     onClick={onUploadClick}
-                    disabled={attachedAssets.length >= maxAttachments}
+                    disabled={uploading || attachedAssets.length >= maxAttachments}
                     className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                   >
                     <Upload className="h-3.5 w-3.5" />
-                    Upload
+                    {uploading ? "Uploading…" : "Upload"}
                   </button>
-                  <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={onFileSelected} />
+                  <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFileSelected} />
                 </div>
               </div>
 
