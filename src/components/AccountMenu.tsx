@@ -68,20 +68,21 @@ export function AccountMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        className="iadm-btn-ghost flex min-h-[40px] items-center gap-2 max-md:min-h-[44px] max-md:min-w-[44px] max-md:justify-center max-md:px-1"
+        className="iadm-btn-ghost flex min-h-[40px] items-center gap-2 max-desk:min-h-[44px] max-desk:min-w-[44px] max-desk:justify-center max-desk:px-1"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         data-tour="account-menu"
         aria-label={`Account: ${userLabel}`}
       >
-        <span className="max-w-[14rem] truncate max-md:hidden">{userLabel}</span>
-        <span className="text-lg leading-none max-md:hidden" aria-hidden="true">
+        <span className="max-w-[14rem] truncate max-desk:hidden">{userLabel}</span>
+        <span className="text-lg leading-none max-desk:hidden" aria-hidden="true">
           ☰
         </span>
-        {/* Phone (mobile app scope): ONE menu icon on screen, the tab bar's.
-            The account menu is the person's initials, not a second ☰. */}
-        <span aria-hidden="true" className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white max-md:flex">
+        {/* Phone and tablet (mobile app scope): ONE menu icon on screen. The
+            account menu is the person's initials, not a second ☰, below the
+            desktop breakpoint (desk = 1181px, config/breakpoints.json). */}
+        <span aria-hidden="true" className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white max-desk:flex">
           {initialsOf(userLabel)}
         </span>
       </button>

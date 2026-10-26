@@ -696,7 +696,7 @@ function BookingPageCard({
 }) {
   const n = page.services_count ?? 0;
   const booked = page.bookings_last_month ?? 0;
-  const btn = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  const btn = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 max-md:min-h-[44px] max-md:px-3 max-md:text-sm";
   return (
     <div
       role="button"

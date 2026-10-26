@@ -52,7 +52,7 @@ export function HeaderBar() {
   return (
     <header className="iadm-header">
       <div className="iadm-header-inner">
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
         {canGoBack && (
           <button
             type="button"
@@ -65,12 +65,12 @@ export function HeaderBar() {
             <ChevronLeft className="h-6 w-6" />
           </button>
         )}
-        <Link to="/app/overview" className="flex items-center gap-3">
-          <img src="/ia-lockup-horiz-blue.svg" alt="Intelligent Analytics" className="h-8 w-auto max-md:h-7" />
+        <Link to="/app/overview" className="flex shrink-0 items-center gap-3">
+          <img src="/ia-lockup-horiz-blue.svg" alt="Intelligent Analytics" className="h-8 w-auto max-w-none max-md:h-7" />
         </Link>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3 max-desk:gap-2">
           {/* F-117 — search trigger */}
           <button
             type="button"
@@ -98,11 +98,15 @@ export function HeaderBar() {
               role). Replaces the static "Welcome, X" tenant greeting so the
               founder can switch context without leaving their auth session. */}
           {isSuperUser ? (
-            <div className="hidden md:block">
+            // Below the desktop breakpoint the picker gets a fixed share of the
+            // header (it truncates) so the logo and account menu keep theirs.
+            <div className="hidden min-w-0 overflow-hidden md:block max-desk:max-w-[170px]">
               <FounderTenantPicker />
             </div>
           ) : (
-            <div className="hidden md:block iadm-header-tenant" aria-label="Business greeting">
+            // The greeting needs a desktop's width; on a tablet it wrapped to
+            // four lines and pushed the account menu off the screen.
+            <div className="hidden desk:block iadm-header-tenant" aria-label="Business greeting">
               <span className="text-white/70">Welcome,</span> <span className="font-medium text-white">{tenantLabel}</span>
             </div>
           )}
@@ -119,7 +123,7 @@ export function HeaderBar() {
               folds this to `false && …` and rollup drops the component.
               See components/DevBusinessPicker.tsx. */}
           {DEV_AUTH && !isSuperUser && (
-            <div className="hidden md:block">
+            <div className="hidden min-w-0 overflow-hidden md:block max-desk:max-w-[170px]">
               <DevBusinessPicker />
             </div>
           )}

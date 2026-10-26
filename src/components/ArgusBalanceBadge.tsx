@@ -60,7 +60,7 @@ export function ArgusBalanceBadge() {
       console.warn('[ArgusBalanceBadge] AI usage unavailable, showing placeholder.', error ?? '(no data)');
     }
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400" title="AI usage unavailable">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400" title="AI usage unavailable">
         {icon}
         <span>AI usage: —</span>
       </span>
@@ -79,7 +79,7 @@ export function ArgusBalanceBadge() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${pillCls} hover:opacity-90`}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${pillCls} hover:opacity-90`}
         title={usedWords(data)}
         data-usage-pill
       >
