@@ -60,6 +60,9 @@ import { fitSkipPhrases, fitSkipCount, notCheckedLine } from "../../lib/leadRunF
 import { parsePlace, cityLine } from "../../lib/leadScoreWhy";
 import { scoreTip as scoreTipFor, SCORE_PARTS_SENTENCE } from "../../lib/leadScoreParts";
 import { runLabel, runLabelOr } from "../../lib/leadgenRunLabel";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { ContactActions } from "../../components/mobile/ContactActions";
+import { RowActions } from "../../components/mobile/Sheet";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab plumbing
@@ -604,6 +607,7 @@ const TIER_BADGE: Record<Tier, string> = {
 };
 
 function LeadInboxTab() {
+  const { isPhone } = useBreakpoint();
   // SPARK Sales (21 Oct 2026): "Make a deal" opens the Sales board's new deal for this person.
   const navigateToDeal = useNavigate();
   const { get, post, download, ready } = useSparkApi();
@@ -1101,7 +1105,7 @@ function LeadInboxTab() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {/* THE CHIP ROW (October pull-forward P4.1, 2026-09-07).
               FilterChipRow is `display: contents` on desktop — invisible to
               layout, so this container behaves exactly as it did before — and
@@ -1265,6 +1269,64 @@ function LeadInboxTab() {
         </div>
       )}
 
+      {isPhone ? (
+        // PHONE (mobile app scope, Phase 2; the audit: this table was 1,313px
+        // wide). One card per lead: name, score, lifecycle status and town;
+        // Call / Text / Email from the card; every row action in the ⋯ sheet;
+        // tapping the card opens the lead, exactly as a row click does.
+        <div className="space-y-2" data-phone-cards>
+          {filteredLeads.map((l) => {
+            const tier = l.hot_warm_cold;
+            const name = l.business_name || l.domain || l.email || "Unnamed";
+            return (
+              <div key={l.id} data-card-row className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex gap-3 px-3 py-3">
+                  <span className="-ml-1 flex h-11 w-9 shrink-0 items-start justify-center pt-1">
+                    <input type="checkbox" className="h-5 w-5" aria-label={`Pick ${name}`} checked={picked.has(l.id)} onChange={() => togglePick(l.id)} />
+                  </span>
+                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { dismissVisitPill(); setOpenLeadId(l.id); }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{name}</span>
+                      {showIntel && (
+                        <span title={scoreTipFor(l)} className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
+                          {l.composite_score ?? 0}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <StageChip lead={asStageLead(l)} />
+                      {cityLine(parsePlace(l.relevance_json)) && <span>{cityLine(parsePlace(l.relevance_json))}</span>}
+                      <span className="text-slate-400">{rowSourceLabel(l)}</span>
+                      {!!l.locked && <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Lock className="h-3 w-3" /> Locked until the run's invoice is paid</span>}
+                    </div>
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2">
+                  {!l.locked && <ContactActions phone={l.phone} email={l.email} compact />}
+                  <span className="ml-auto">
+                    <RowActions
+                      title={name}
+                      actions={[
+                        { label: l.contact_id ? "In your contacts" : "Move to contacts", disabled: !!l.contact_id || !!l.locked, onSelect: () => void startMove([l]) },
+                        { label: "Make a deal", onSelect: () => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`) },
+                        { label: "Add to call list", onSelect: () => void addToCallList([l]) },
+                        { label: "Modify lifecycle", onSelect: () => startSetStage([l]) },
+                        { label: "Suppress domain", danger: true, onSelect: () => onSuppress(l) },
+                        { label: "Dismiss", onSelect: () => onDismiss(l) },
+                      ]}
+                    />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+          {!loading && filteredLeads.length === 0 && (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
+              {leads.length === 0 ? "Nobody in your Lead Inbox matches these filters." : `No leads match "${search}".`}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="rounded-xl bg-white ring-1 ring-slate-200 overflow-y-hidden overflow-x-auto">
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
@@ -1516,6 +1578,7 @@ function LeadInboxTab() {
           </tbody>
         </table>
       </div>
+      )}
 
       {meta && meta.total_pages > 1 && (
         <div className="flex items-center justify-between text-xs text-slate-600">

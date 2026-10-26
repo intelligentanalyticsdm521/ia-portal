@@ -225,17 +225,20 @@ export function SparkCampaignsPage() {
           </div>
         </div>
 
-        <div className="rounded-xl bg-white ring-1 ring-gray-200 overflow-hidden">
+        {/* Phone (mobile app scope, Phase 2): Name, Status and Open rate fit a
+            phone; Sent to and Last sent hide below 768px, and anything wider
+            scrolls inside the card rather than pushing the page. */}
+        <div className="rounded-xl bg-white ring-1 ring-gray-200 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs text-slate-500 uppercase tracking-wide">
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Used by</th>
-                <th className="px-4 py-3">Sent to</th>
+                <th className="px-4 py-3 max-md:hidden">Sent to</th>
                 <th className="px-4 py-3">Open rate</th>
                 <th className="px-4 py-3">Click rate</th>
-                <th className="px-4 py-3">Last sent</th>
+                <th className="px-4 py-3 max-md:hidden">Last sent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -306,7 +309,7 @@ export function SparkCampaignsPage() {
                   <td className="px-4 py-3 text-slate-600 text-xs" data-tour="campaign-in-journey" title={c.journeys?.length ? "A journey sends this campaign one person at a time" : undefined}>
                     {usedByText(c.journeys)}
                   </td>
-                  <td className="px-4 py-3 text-slate-600" data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-slate-600 max-md:hidden" data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</td>
                   <td
                     className="px-4 py-3 text-slate-600"
                     data-tour="campaign-open-rate"
@@ -315,7 +318,7 @@ export function SparkCampaignsPage() {
                     {openRateText(nums)}
                   </td>
                   <td className="px-4 py-3 text-slate-600" data-tour="campaign-click-rate">{clickRateText(nums)}</td>
-                  <td className="px-4 py-3 text-slate-400 text-xs">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</td>
+                  <td className="px-4 py-3 text-slate-400 text-xs max-md:hidden">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</td>
                 </tr>
                 );
               })}

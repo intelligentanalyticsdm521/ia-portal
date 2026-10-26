@@ -1039,3 +1039,19 @@ body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
   }
   .oliver-form-actions > * { flex: 1 1 auto; }
 }
+
+@media (max-width: 767px) {
+  /* SPARK pages on a phone (mobile app scope, Phase 2): the title block takes
+     the full first line and its subtitle wraps instead of holding the header
+     open at the sentence's full length; nothing inside the page card may be
+     wider than the card. */
+  .spark-page, .spark-page > * { min-width: 0; }
+  .spark-page-header > .min-w-0 { flex-basis: 100%; max-width: 100%; }
+  .spark-page-header h1 { white-space: normal; }
+  .spark-page-header p > .truncate { white-space: normal; min-width: 0; }
+  .spark-filter-row { overflow-x: auto; }
+}
+@media (max-width: 767px) {
+  /* SparkTable's phone cards: a row's action icons are thumb targets. */
+  .spark-card-actions button, .spark-card-actions a { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}

@@ -52,7 +52,9 @@ const SIZES = [
   { name: "tablet-landscape", width: 1180, height: 820 },
 ];
 
-const routes = PHASE_ROUTES.filter((r) => r.phase <= PHASE && (!ONLY || r.path.includes(ONLY)));
+// --phase-only N runs one phase alone (a builder's quick loop); default is every phase up to --phase.
+const PHASE_ONLY = Number(arg("phase-only", "0"));
+const routes = PHASE_ROUTES.filter((r) => (PHASE_ONLY ? r.phase === PHASE_ONLY : r.phase <= PHASE) && (!ONLY || r.path.includes(ONLY)));
 
 /** Runs in the page. Returns a list of problems, empty when the page fits. */
 function measure(sizeName) {

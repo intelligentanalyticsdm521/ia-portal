@@ -70,7 +70,7 @@ export const CHIP_ON_EMERALD = "bg-emerald-700 text-white";
  * tab's underline sits on — so only the `max-md:` half applies.
  */
 export const TAB_STRIP_ROW =
-  "max-md:flex-nowrap max-md:overflow-x-auto max-md:overflow-y-hidden max-md:-mx-1 max-md:px-1";
+  "max-desk:flex-nowrap max-desk:overflow-x-auto max-desk:overflow-y-hidden max-desk:-mx-1 max-desk:px-1";
 
 /** A tab inside TAB_STRIP_ROW. `shrink-0` for the same reason as CHIP_BASE:
  *  inside a nowrap scrolling row a flex child is squeezed narrower than its

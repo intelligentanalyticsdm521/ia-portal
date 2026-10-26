@@ -25,4 +25,20 @@ export const PHASE_ROUTES = [
   { phase: 1, path: "/app/services/stella_ledger_transactions" },
   { phase: 1, path: "/app/services/stella_bills" },
   { phase: 1, path: "/app/services/stella_ledger_reports" },
+  // Phase 2 — SPARK daily use (Brandon: SPARK first)
+  { phase: 2, path: "/app/services/spark_overview" },
+  { phase: 2, path: "/app/services/spark_contacts" },
+  { phase: 2, path: "/app/services/spark_lead_inbox" },
+  { phase: 2, path: "/app/services/spark_call_list" },
+  { phase: 2, path: "/app/services/spark_conversations" },
+  { phase: 2, path: "/app/services/spark_deals" },
+  { phase: 2, path: "/app/services/spark_newsletter" },
+  { phase: 2, path: "/app/services/spark_campaigns" },
+  // Phase 2 — ARION daily use
+  { phase: 2, path: "/app/services/arion_dashboard" },
+  { phase: 2, path: "/app/services/arion_business_reviews" },
+  { phase: 2, path: "/app/services/arion_seo_overview" },
+  { phase: 2, path: "/app/services/arion_website_posts" },
+  { phase: 2, path: "/app/services/arion_website_pages" },
+  { phase: 2, path: "/app/services/my_brand_calendar" },
 ];

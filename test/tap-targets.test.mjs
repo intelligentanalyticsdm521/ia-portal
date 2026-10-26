@@ -159,9 +159,11 @@ test("no OTHER page grew an inline 24px filter chip while this was being fixed",
 test("the tab strip scrolls on a phone instead of clipping a tab", () => {
   const row = CHIP.match(/export const TAB_STRIP_ROW =([\s\S]*?);\n/);
   assert.ok(row, "TAB_STRIP_ROW is gone from FilterChip.tsx");
-  assert.match(row[1], /max-md:flex-nowrap/,
+  // Mobile app scope (26 Oct 2026): phone AND tablet (below desk, 1181px):
+  // at 768 the strip ran 69px past the screen.
+  assert.match(row[1], /max-desk:flex-nowrap/,
     "without flex-nowrap the strip wraps instead of scrolling and the fix is invisible");
-  assert.match(row[1], /max-md:overflow-x-auto/,
+  assert.match(row[1], /max-desk:overflow-x-auto/,
     "overflow-x-auto is the whole fix: the strip must be its own scroll container, "
     + "because its ancestor .spark-page is overflow-x:hidden and will clip it silently");
 
@@ -169,8 +171,8 @@ test("the tab strip scrolls on a phone instead of clipping a tab", () => {
   // would put a scrollbar under the tabs on every desktop too.
   for (const cls of row[1].match(/[a-z0-9:[\]#.\-/]+/gi) || []) {
     if (cls === "max" || !cls.includes("-")) continue;
-    assert.ok(cls.startsWith("max-md:"),
-      `TAB_STRIP_ROW must be mobile-only; "${cls}" applies at every width`);
+    assert.ok(cls.startsWith("max-desk:"),
+      `TAB_STRIP_ROW must be phone/tablet-only; "${cls}" applies at every width`);
   }
 
   const item = CHIP.match(/export const TAB_STRIP_ITEM =([\s\S]*?);\n/);

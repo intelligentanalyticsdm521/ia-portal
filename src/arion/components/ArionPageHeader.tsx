@@ -72,20 +72,25 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   };
 
   return (
-    <div style={{
+    // Wraps (the phone-width audit, 23 Oct 2026: "the ARION site-switcher /
+    // breadcrumb bar doesn't wrap", about 30 ARION pages pushed sideways at
+    // 375px). On a narrow screen the breadcrumb and WP Admin drop to their own
+    // line and the site name truncates instead of widening the page.
+    <div data-arion-site-bar style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      flexWrap: 'wrap', gap: '8px 16px',
       background: '#fff', border: '1px solid rgba(45,156,219,0.12)',
       borderRadius: 10, padding: '14px 18px', marginBottom: 16,
     }}>
       {/* LEFT: Site info + selector (only render selector when more than one site) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 260px' }}>
         <div style={{
           width: 32, height: 32, borderRadius: 7, background: '#F1F5F9',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 14, fontWeight: 700, color: '#464646',
         }}>W</div>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
             {showLoading ? (
               <span style={{ fontSize: 14, fontWeight: 500, color: '#5A7A8A' }}>Loading site…</span>
             ) : showEmpty ? (
@@ -97,7 +102,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                 style={{
                   fontSize: 14, fontWeight: 600, color: '#0B1C24',
                   background: '#fff', border: '1px solid #D1D5DB',
-                  borderRadius: 6, padding: '2px 6px', cursor: 'pointer',
+                  borderRadius: 6, padding: '2px 6px', cursor: 'pointer', maxWidth: '100%',
                 }}
               >
                 {sites.map((s) => (
@@ -107,7 +112,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
             ) : domain ? (
               <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer"
                 data-tour="site-domain"
-                style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', textDecoration: 'none' }}>
+                style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', textDecoration: 'none', minWidth: 0, overflowWrap: 'anywhere' }}>
                 {domain}
               </a>
             ) : (
@@ -126,7 +131,7 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
       </div>
 
       {/* CENTER: Breadcrumb */}
-      <div style={{ fontSize: 13, color: '#5A7A8A' }}>
+      <div style={{ fontSize: 13, color: '#5A7A8A', minWidth: 0, overflowWrap: 'anywhere' }}>
         <span style={{ color: '#0B1C24', fontWeight: 500 }}>ARION</span>
         <span style={{ margin: '0 6px', color: '#ccc' }}>&rsaquo;</span>
         <span>{section}</span>

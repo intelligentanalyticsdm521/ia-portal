@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 export interface SparkTableColumn<T> {
   key: string;
@@ -11,6 +12,12 @@ export interface SparkTableColumn<T> {
   align?: "left" | "right" | "center";
   /** If true, this column is hidden on small screens */
   hideOnMobile?: boolean;
+  /**
+   * Phone card placement (mobile app scope, Phase 2). Omitted: the first
+   * column is the card's title and the rest are label / value lines. "full"
+   * sits across the foot of the card (a row's controls); "hide" leaves it off.
+   */
+  phone?: "title" | "full" | "hide";
 }
 
 export interface SparkTableProps<T> {
@@ -64,6 +71,84 @@ export function SparkTable<T>({
   };
   const alignClass = (a?: "left" | "right" | "center") =>
     a === "right" ? "text-right" : a === "center" ? "text-center" : "text-left";
+
+  // ON A PHONE IT IS A CARD LIST (mobile app scope, Phase 2; the audit: the
+  // Lead Inbox's tables were 1,313 and 2,782px wide). One card per row: the
+  // title column large, the other columns as label / value lines (a column
+  // marked hideOnMobile stays off), the row's actions always visible in the
+  // card's foot instead of on hover. Tablet and desktop: the table as before.
+  const { isPhone } = useBreakpoint();
+  if (isPhone) {
+    const visible = columns.filter((c) => !c.hideOnMobile && c.phone !== "hide");
+    const title = visible.find((c) => c.phone === "title") ?? visible.find((c) => !c.phone) ?? null;
+    const full = visible.filter((c) => c.phone === "full");
+    const lines = visible.filter((c) => c !== title && c.phone !== "full");
+    return (
+      <div className="spark-table-wrap" data-phone-cards>
+        {rows.length === 0 ? (
+          <div className="py-12 text-center">{emptyState ?? <span className="text-sm text-slate-400">No results</span>}</div>
+        ) : (
+          <div className="space-y-2 p-2">
+            {rows.map((row, index) => {
+              const group = groupHeader ? groupHeader(row, index > 0 ? rows[index - 1] : null, index) : null;
+              return (
+                <Fragment key={getRowKey(row)}>
+                  {group && <div className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group}</div>}
+                  <div data-card-row className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div
+                      role={onRowClick ? "button" : undefined}
+                      tabIndex={onRowClick ? 0 : undefined}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onKeyDown={onRowClick ? (e) => { if (e.key === "Enter") onRowClick(row); } : undefined}
+                      className={`min-w-0 px-3 py-3 ${onRowClick ? "cursor-pointer active:bg-slate-50" : ""}`}
+                    >
+                      {title && <div className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{title.cell(row)}</div>}
+                      {lines.length > 0 && (
+                        <dl className="mt-2 space-y-1">
+                          {lines.map((c) => (
+                            <div key={c.key} className="flex items-baseline justify-between gap-3 text-[13px]">
+                              <dt className="shrink-0 text-slate-500">{c.header}</dt>
+                              <dd className="min-w-0 text-right text-slate-800 [overflow-wrap:anywhere]">{c.cell(row)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    </div>
+                    {(full.length > 0 || rowActions) && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                        {full.map((c) => <div key={c.key} className="min-w-0">{c.cell(row)}</div>)}
+                        {rowActions && <div className="spark-card-actions ml-auto flex items-center gap-1">{rowActions(row)}</div>}
+                      </div>
+                    )}
+                  </div>
+                </Fragment>
+              );
+            })}
+          </div>
+        )}
+        {(totalCount !== undefined || pagination) && (
+          <div className="spark-table-footer flex-wrap gap-2">
+            {totalCount !== undefined && (
+              <span className="text-xs text-slate-500">
+                {pagination
+                  ? <>Showing {(pagination.page - 1) * pagination.pageSize + 1}–{Math.min(pagination.page * pagination.pageSize, totalCount)} of {totalCount.toLocaleString()}</>
+                  : <>{totalCount.toLocaleString()} {totalCount === 1 ? "result" : "results"}</>}
+              </span>
+            )}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center gap-1 text-sm">
+                <button onClick={() => pagination.onPageChange(Math.max(1, pagination.page - 1))} disabled={pagination.page === 1}
+                  className="min-h-[44px] rounded border border-slate-200 px-3 disabled:opacity-40">Prev</button>
+                <span className="px-2">Page {pagination.page} / {pagination.totalPages}</span>
+                <button onClick={() => pagination.onPageChange(Math.min(pagination.totalPages, pagination.page + 1))} disabled={pagination.page >= pagination.totalPages}
+                  className="min-h-[44px] rounded border border-slate-200 px-3 disabled:opacity-40">Next</button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="spark-table-wrap">
