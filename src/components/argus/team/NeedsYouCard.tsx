@@ -26,6 +26,36 @@ import {
   localToIso, skipPrompt, tomorrowAtTen, type NeedsYouRow,
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
+import { channelWords, formatInZone, isoToZoneInput, plannedDraftOf, type PlannedDraftView } from "../../../lib/agentKnowledge";
+
+/**
+ * A draft written from the month plan (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
+ * §3.3): its date and time, type, channels, website category and tags, and the
+ * featured image. Each line only when the row carries it, so a draft from
+ * before the plan looks as it always did.
+ */
+export function PlannedDraftLines({ plan }: { plan: PlannedDraftView }) {
+  return (
+    <div className="mt-1 space-y-1" data-planned-draft>
+      {(plan.plannedAt || plan.label) && (
+        <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-700">
+          {plan.plannedAt && <span className="font-semibold" data-planned-when>Planned for {formatInZone(plan.plannedAt, plan.timeZone)}</span>}
+          {plan.label && <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-200" data-planned-label>{plan.label}</span>}
+        </p>
+      )}
+      {plan.channels.length > 0 && <p className="text-[11px] text-slate-600" data-planned-channels>Goes on {plan.channels.map(channelWords).join(", ")}</p>}
+      {(plan.category || plan.tags.length > 0) && (
+        <p className="text-[11px] text-slate-600" data-planned-website>
+          {plan.category && <>Website category: {plan.category}</>}
+          {plan.tags.length > 0 && <>{plan.category ? " · " : ""}Tags: {plan.tags.join(", ")}</>}
+        </p>
+      )}
+      {plan.imageUrl && (
+        <img src={plan.imageUrl} alt={plan.imageAlt || "The featured image"} className="mt-1 max-h-40 rounded ring-1 ring-slate-200" loading="lazy" data-planned-image />
+      )}
+    </div>
+  );
+}
 
 interface Props {
   row: NeedsYouRow;
@@ -38,7 +68,9 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
   const d = row.decide || {};
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
-  const [when, setWhen] = useState(() => tomorrowAtTen());
+  const plan = plannedDraftOf(row);
+  // A planned draft goes out at its planned time unless the owner moves it.
+  const [when, setWhen] = useState(() => (plan?.plannedAt ? isoToZoneInput(plan.plannedAt, null) : "") || tomorrowAtTen());
   const [skipping, setSkipping] = useState(false);
   const [reason, setReason] = useState("");
   const cited = briefCitedLine(row.brief_cited);
@@ -53,11 +85,12 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
   };
 
   const shown = cardRow(row, jobName);
-  const note = cited ? (
+  const citedLine = cited ? (
     <p className="text-[11px] text-slate-600">
       {cited.link ? <Link to={YOUR_BUSINESS_ROUTE} className="underline">{cited.words}</Link> : cited.words}
     </p>
   ) : null;
+  const note = citedLine || plan ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} />}</> : null;
   const saidLine = said && (
     <p className={`mt-1 text-xs ${said.ok ? "text-emerald-800" : "text-rose-700"}`} role={said.ok ? "status" : "alert"}>{said.words}</p>
   );

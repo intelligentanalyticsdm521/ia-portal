@@ -1,6 +1,7 @@
 import { emergencyActAsHeaders } from './emergencyActAs';
 import { getCurrentTenantOverride } from './tenantContext';
 import { decidePathOk } from './team';
+import { ARION_PLAN_PATHS, ARION_SCOPE_PREFIX, SLOW_MODEL_MS } from './agentKnowledge';
 import type {
   AgentActivityPayload, AgentRunsPayload, AgentSettingsResponse,
 } from '../components/agents/types';
@@ -4164,4 +4165,61 @@ export async function decideArionCodeProposal(params: {
     ...params, path: `/arion/content-agent/proposals/${params.proposalId}/${params.decision}`,
     method: 'POST', body: {},
   });
+}
+
+// ─── Agents that know the business: ARION's setup read and month plan ─────
+//
+// Scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.2. The scope names the
+// routes /api/v1/arion/…; this app's tenant routes live at /arion/… (index.js
+// mounts no /api/v1). Each call asks /arion/… first and, only when that route
+// is not there (404), the scope's /api/v1 spelling. Answers are returned as
+// sent ({ data } or bare): lib/agentKnowledge.ts reads both.
+
+type ArionCallParams = { baseUrl: string; bearerToken: string; tenantId: string };
+
+async function arionPlanRequest<T>(params: ArionCallParams & { path: string; method?: string; body?: unknown; timeoutMs?: number }): Promise<T> {
+  try {
+    return await requestJson<T>(params);
+  } catch (err) {
+    if (!(err instanceof ArionApiError) || err.status !== 404) throw err;
+    const notThere = (err.body as { error?: unknown } | null)?.error === 'not_found';
+    if (!notThere) throw err;
+    try {
+      return await requestJson<T>({ ...params, path: `${ARION_SCOPE_PREFIX}${params.path}` });
+    } catch (second) {
+      // Neither spelling is there: the first answer is the one to say.
+      if (second instanceof ArionApiError && second.status === 404) throw err;
+      throw second;
+    }
+  }
+}
+
+/** The model reads the document (or the answers) and proposes; nothing is written. */
+export function postArionAgentSetupRead(params: ArionCallParams & {
+  text: string; filename?: string | null; answers?: Array<{ key: string; question: string; answer: string }> | null;
+}) {
+  const body: Record<string, unknown> = { text: params.text };
+  if (params.filename) body.filename = params.filename;
+  if (params.answers && params.answers.length) body.answers = params.answers;
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS });
+}
+
+export function postArionContentPlanPropose(params: ArionCallParams & { roleKey: string; month: string }) {
+  return arionPlanRequest<unknown>({
+    ...params, path: ARION_PLAN_PATHS.propose, method: 'POST', body: { roleKey: params.roleKey, month: params.month }, timeoutMs: SLOW_MODEL_MS,
+  });
+}
+
+export function getArionContentPlan(params: ArionCallParams & { month: string; roleKey?: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.list(params.month, params.roleKey) });
+}
+
+export function patchArionContentPlanItem(params: ArionCallParams & {
+  itemId: string; patch: { topic?: string; keyword?: string; planned_at?: string; label?: string; brief?: string; remove?: boolean };
+}) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.item(params.itemId), method: 'PATCH', body: params.patch });
+}
+
+export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[] }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds }, timeoutMs: 60_000 });
 }

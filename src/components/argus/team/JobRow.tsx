@@ -20,7 +20,7 @@
 // A held role (its agent is not switched on, or the plan could not be read:
 // lib/team.ts roleHold) offers no Run it now, and the card says why in the
 // warn tone, with the contact line when it is a switch-on to ask for.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ListTree, Lock, Play, Settings2 } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
@@ -301,9 +301,11 @@ interface RowProps {
   showChanges?: boolean;
   /** The live run's line: a skipped weekly start, or today's share used (lib/roleCard.ts roleRunNote). */
   runNote?: string | null;
+  /** The role's own buttons under the card (ARION's Blog Posts and Social Media: Playbook, Learnings, Plan next month). */
+  extra?: ReactNode;
 }
 
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges, runNote }: RowProps) {
+export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges, runNote, extra }: RowProps) {
   const st = jobRowState(job);
   const last = lastDidWords(lastDidIso || null);
   const need = needCountWords(needCount || 0);
@@ -404,6 +406,8 @@ export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount
           )}
         </div>
       )}
+
+      {extra && <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3" data-role-extra>{extra}</div>}
 
       {showChanges && showsRoleChanges(st.control) && <RoleChanges job={job} onChanged={onChanged} onNotice={onNotice} />}
 

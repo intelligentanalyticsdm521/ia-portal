@@ -16,6 +16,7 @@ import { emergencyActAsHeaders } from "./emergencyActAs";
 import type { JobView, TeamEmployee, TeamJobChange } from "./team";
 import { ROLE_CHANGE_PATHS, normalizeRoleChanges, type RoleChangesAnswer } from "./roleCard";
 import { CHATS_PATH } from "./askArgus";
+import { KNOWLEDGE_PATHS } from "./agentKnowledge";
 
 export interface SessionVerifyResponse {
   surface: 'iadm_portal' | 'employee_portal' | 'customer_portal';
@@ -1019,7 +1020,7 @@ interface TeamCallParams {
 async function teamRequest<T>(
   params: TeamCallParams,
   path: string,
-  init: { method: string; body?: unknown } = { method: 'GET' },
+  init: { method: string; body?: unknown; timeoutMs?: number } = { method: 'GET' },
 ): Promise<T> {
   const res = await fetchWithTimeout(`${normalizeBaseUrl(params.baseUrl)}${path}`, {
     method: init.method,
@@ -1030,7 +1031,7 @@ async function teamRequest<T>(
       ...emergencyActAsHeaders(),
     },
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
+  }, init.timeoutMs);
   const text = await res.text();
   const body = text ? safeJsonParse(text) : null;
   if (!res.ok) {
@@ -1098,6 +1099,31 @@ export async function getRoleChanges(params: TeamCallParams & { role: string; jo
 /** Undo one change: the server writes the old value back and answers the role's new view. */
 export function postRoleUndo(params: TeamCallParams & { path: string }) {
   return teamRequest<JobView & { changed?: boolean }>(params, params.path, { method: 'POST', body: {} });
+}
+
+/* Agents that know the business (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
+   2026-10-26 §3.1): a role's playbook and learnings, the owner's edit, the
+   decision on a proposed change, and an agent's setup (its interview
+   questions and the confirm that writes what the owner approved). Answers
+   are returned as sent; lib/agentKnowledge.ts reads them, { data } or bare. */
+export function getRoleKnowledge(params: TeamCallParams & { role: string }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.knowledge(params.role));
+}
+
+export function putRolePlaybook(params: TeamCallParams & { role: string; bodyMd: string }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.playbook(params.role), { method: 'PUT', body: { body_md: params.bodyMd } });
+}
+
+export function postKnowledgeDecision(params: TeamCallParams & { role: string; documentId: string; which: 'approve' | 'reject' }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.decide(params.role, params.documentId, params.which), { method: 'POST', body: {} });
+}
+
+export function getAgentSetupQuestions(params: TeamCallParams & { agentKey: string }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.questions(params.agentKey));
+}
+
+export function postAgentSetupConfirm(params: TeamCallParams & { agentKey: string; body: unknown }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.confirm(params.agentKey), { method: 'POST', body: params.body, timeoutMs: 90_000 });
 }
 
 /* ARGUS -> Ask ARGUS: the business's chats and projects on the server (agents

@@ -58,7 +58,7 @@
 // tab and the open role are in the URL, so the browser's Back does the same.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, MessageSquare, X } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, Clock, Lightbulb, MessageSquare, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -77,6 +77,10 @@ import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords, roleRunNote } from "../../lib/roleCard";
 import { ARGUS_AI_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
+import { ArionSetupPanel } from "../../components/argus/knowledge/ArionSetupPanel";
+import { RoleKnowledgeModal, type KnowledgeTab } from "../../components/argus/knowledge/RoleKnowledgeModal";
+import { ContentPlanModal } from "../../components/argus/knowledge/ContentPlanModal";
+import { hasKnowledge, knowledgeRoleName } from "../../lib/agentKnowledge";
 // The one builder, for a role's steps (loaded when a card opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -151,6 +155,9 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   // The role flow open in the builder ("Open the steps"), by its flow id.
   const [stepsFlow, setStepsFlow] = useState<string | null>(null);
   const [stepsBusy, setStepsBusy] = useState<string | null>(null);
+  // ARION's Blog Posts and Social Media: the Playbook / Learnings panel and the month plan, by role key.
+  const [knowledgeOpen, setKnowledgeOpen] = useState<{ role: string; tab: KnowledgeTab } | null>(null);
+  const [planOpen, setPlanOpen] = useState<string | null>(null);
   // This agent's flows on the engine (Needs you, History): stable, so the lists read once.
   const onlyMine = useCallback((tags: string[]) => isAgentFlow(tags, agent), [agent]);
 
@@ -496,6 +503,24 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     .sort((a, b) => Date.parse(b.change.at) - Date.parse(a.change.at));
   const accent = productColor(agent);
 
+  /** Playbook, Learnings and Plan next month (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING §3.3). */
+  const knowledgeButtons = (job: JobView) => {
+    const btn = "inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50";
+    return (
+      <>
+        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "playbook" })} className={btn} data-open-playbook={job.job_key}>
+          <BookOpen className="h-3 w-3" />Playbook
+        </button>
+        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "learnings" })} className={btn} data-open-learnings={job.job_key}>
+          <Lightbulb className="h-3 w-3" />Learnings
+        </button>
+        <button type="button" onClick={() => setPlanOpen(job.job_key)} className={btn} data-open-plan={job.job_key}>
+          <CalendarDays className="h-3 w-3" />Plan next month
+        </button>
+      </>
+    );
+  };
+
   const roleRow = (job: JobView) => {
     const call = runNowCall(job.job_key);
     const ch = changes[job.job_key];
@@ -518,6 +543,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         onOpenSteps={offersSteps(job) && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
         showChanges={job.state === "live"}
         runNote={runNotes[job.job_key] || null}
+        extra={agent === "arion" && hasKnowledge(job.job_key) ? knowledgeButtons(job) : null}
       />
     );
   };
@@ -600,6 +626,11 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <span className="flex-1">{loadError}</span>
           <button type="button" onClick={() => void load()} className="rounded border border-rose-300 px-2 py-0.5 text-xs font-semibold">Try again</button>
         </div>
+      )}
+
+      {/* Set up ARION: from the owner's process document or a few questions (scope §3.3). */}
+      {agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && (
+        <ArionSetupPanel onSaved={() => void load()} onNotice={setNotice} />
       )}
 
       {/* The role cards: what each role is, whether it is on, and how it runs. */}
@@ -831,6 +862,25 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         <Suspense fallback={null}>
           <FlowBuilderModal open flowId={stepsFlow} eyebrow={`ARGUS · ${name}`} product="argus" noun="workflow" onClose={() => setStepsFlow(null)} />
         </Suspense>
+      )}
+
+      {knowledgeOpen && (
+        <RoleKnowledgeModal
+          role={knowledgeOpen.role}
+          roleName={jobNames[knowledgeOpen.role] || knowledgeRoleName(knowledgeOpen.role)}
+          initialTab={knowledgeOpen.tab}
+          onClose={() => setKnowledgeOpen(null)}
+          onNotice={setNotice}
+        />
+      )}
+
+      {planOpen && (
+        <ContentPlanModal
+          role={planOpen}
+          roleName={jobNames[planOpen] || knowledgeRoleName(planOpen)}
+          onClose={() => setPlanOpen(null)}
+          onOpenNeedsYou={() => { setPlanOpen(null); setTab("needs-you"); void needs.reload(); }}
+        />
       )}
 
       {askingBrief && (

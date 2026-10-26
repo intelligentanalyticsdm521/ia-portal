@@ -1,0 +1,259 @@
+// Agents that know the business and learn: the Portal (scope
+// SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3). Set up ARION, a role's
+// Playbook and Learnings, Plan next month, and a planned draft in Needs you.
+// The pure readers are driven; the screens are source checks (the repo's way).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  ARION_PLAN_PATHS, KNOWLEDGE_PATHS, confirmBody, evidenceLines, formatInZone, hasKnowledge, interviewAnswers, interviewText,
+  isoToZoneInput, markdownBlocks, markdownInline, nextMonth, normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems,
+  normalizeProposal, normalizeQuestions, plannedDraftOf, planProgress, settingsLines, unwrap, writableIds, zoneInputToIso, acceptsSourceFile,
+} from "../src/lib/agentKnowledge.ts";
+
+const read = (p) => fs.readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+const platformApi = read("lib/platformApi.ts");
+const arionApi = read("lib/arionApi.ts");
+const setup = read("components/argus/knowledge/ArionSetupPanel.tsx");
+const knowledgeModal = read("components/argus/knowledge/RoleKnowledgeModal.tsx");
+const planModal = read("components/argus/knowledge/ContentPlanModal.tsx");
+const page = read("pages/argus/ArgusAgentPage.tsx");
+const card = read("components/argus/team/NeedsYouCard.tsx");
+const jobRow = read("components/argus/team/JobRow.tsx");
+
+// ── the routes ──────────────────────────────────────────────────────────────
+
+test("platform routes are the scope's §3.1 paths, by role key (an old job key reads as its role)", () => {
+  assert.equal(KNOWLEDGE_PATHS.knowledge("arion.blog_posts"), "/me/team/arion.blog/knowledge");
+  assert.equal(KNOWLEDGE_PATHS.playbook("arion.social"), "/me/team/arion.social/playbook");
+  assert.equal(KNOWLEDGE_PATHS.decide("arion.blog", "D1", "approve"), "/me/team/arion.blog/knowledge/D1/approve");
+  assert.equal(KNOWLEDGE_PATHS.decide("arion.blog", "D1", "reject"), "/me/team/arion.blog/knowledge/D1/reject");
+  assert.equal(KNOWLEDGE_PATHS.questions("arion"), "/me/agents/arion/setup/questions");
+  assert.equal(KNOWLEDGE_PATHS.confirm("arion"), "/me/agents/arion/setup/confirm");
+});
+
+test("platform calls: PUT playbook { body_md }, POST decision, POST confirm with a long wait", () => {
+  assert.match(platformApi, /KNOWLEDGE_PATHS\.playbook\(params\.role\), \{ method: 'PUT', body: \{ body_md: params\.bodyMd \} \}/);
+  assert.match(platformApi, /KNOWLEDGE_PATHS\.decide\(params\.role, params\.documentId, params\.which\), \{ method: 'POST'/);
+  assert.match(platformApi, /KNOWLEDGE_PATHS\.confirm\(params\.agentKey\), \{ method: 'POST', body: params\.body, timeoutMs: 90_000 \}/);
+});
+
+test("ARION routes: /arion/… first, the scope's /api/v1 spelling only when the route is not there", () => {
+  assert.equal(ARION_PLAN_PATHS.setupRead, "/arion/agent-setup/read");
+  assert.equal(ARION_PLAN_PATHS.propose, "/arion/content-plan/propose");
+  assert.equal(ARION_PLAN_PATHS.list("2026-11", "arion.social"), "/arion/content-plan?month=2026-11&roleKey=arion.social");
+  assert.equal(ARION_PLAN_PATHS.item("a b"), "/arion/content-plan/a%20b");
+  assert.equal(ARION_PLAN_PATHS.write, "/arion/content-plan/write");
+  assert.match(arionApi, /err\.status !== 404\) throw err/);
+  assert.match(arionApi, /error === 'not_found'/);
+  assert.match(arionApi, /path: `\$\{ARION_SCOPE_PREFIX\}\$\{params\.path\}`/);
+  assert.match(arionApi, /body: \{ roleKey: params\.roleKey, month: params\.month \}, timeoutMs: SLOW_MODEL_MS/);
+  assert.match(arionApi, /method: 'PATCH', body: params\.patch/);
+  assert.match(arionApi, /body: \{ itemIds: params\.itemIds \}/);
+  assert.match(arionApi, /ARION_PLAN_PATHS\.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS/);
+});
+
+test("only Blog Posts and Social Media carry a playbook, learnings and a plan", () => {
+  assert.equal(hasKnowledge("arion.blog"), true);
+  assert.equal(hasKnowledge("arion.social_posts"), true);
+  assert.equal(hasKnowledge("arion.reviews"), false);
+  assert.equal(hasKnowledge("spark.bulk"), false);
+});
+
+// ── envelopes ───────────────────────────────────────────────────────────────
+
+test("every reader takes { data } or the bare answer", () => {
+  assert.deepEqual(unwrap({ data: [1] }), [1]);
+  assert.deepEqual(unwrap([1]), [1]);
+  const bare = normalizeQuestions({ questions: ["What do you write?"] });
+  const wrapped = normalizeQuestions({ data: { questions: [{ key: "what", question: "What do you write?", hint: "e.g. how-tos" }] } });
+  assert.equal(bare[0].text, "What do you write?");
+  assert.equal(wrapped[0].key, "what");
+  assert.equal(wrapped[0].hint, "e.g. how-tos");
+  const plan = [{ item_id: "1", role_key: "arion.blog", planned_at: "2026-11-03T16:00:00Z", topic: "T" }];
+  assert.equal(normalizePlanItems({ data: { items: plan } }).length, 1);
+  assert.equal(normalizePlanItems({ data: plan }).length, 1);
+  assert.equal(normalizePlanItems(plan).length, 1);
+});
+
+// ── a role's knowledge ──────────────────────────────────────────────────────
+
+test("knowledge: active, proposed (with settings and evidence parsed from JSON) and history", () => {
+  const k = normalizeKnowledge({
+    playbook: {
+      active: { document_id: "A", version: 2, status: "active", body_md: "# Blog", source: "document" },
+      proposed: [{ document_id: "P", version: 3, status: "proposed", body_md: "# Blog v3", source: "agent", reason: "Tuesdays did better",
+        settings_json: '{"run_day":"tue","posts_per_week":2}', evidence_json: '{"sample_size":12,"period":"Aug to Oct"}' }],
+    },
+    learnings: { active: null, proposed: [] },
+    history: [{ version: 2, status: "active", source: "document", created_at: "2026-10-26T00:00:00Z" }],
+  });
+  assert.equal(k.playbook.active.version, 2);
+  assert.equal(k.playbook.proposed[0].settings.run_day, "tue");
+  assert.deepEqual(settingsLines(k.playbook.proposed[0].settings), ["Post day: Tuesday", "Posts a week: 2"]);
+  assert.deepEqual(evidenceLines(k.playbook.proposed[0].evidence), ["Based on 12 posts", "Period: Aug to Oct"]);
+  assert.equal(k.learnings.active, null);
+  assert.equal(k.history.length, 1);
+});
+
+test("Playbook panel: edit saves, proposed changes show reason and evidence with Approve / Not now", () => {
+  assert.match(knowledgeModal, /api\.savePlaybook\(role, draft\)/);
+  assert.match(knowledgeModal, /api\.decide\(role, doc\.document_id, which\)/);
+  assert.match(knowledgeModal, /onDecide\("approve"\)[^]*>Approve</);
+  assert.match(knowledgeModal, /onDecide\("reject"\)[^]*>Not now</);
+  assert.match(knowledgeModal, /\{doc\.reason && <p[^>]*data-proposed-reason/);
+  assert.match(knowledgeModal, /\{evidence\.length > 0 && \(/);
+  assert.match(knowledgeModal, /data-playbook-versions/);
+  assert.match(knowledgeModal, /<MarkdownView markdown=\{active\?\.body_md\}/);
+});
+
+// ── Set up ARION ────────────────────────────────────────────────────────────
+
+test("setup: .md and .txt are read in the browser; anything else is refused before reading", () => {
+  assert.equal(acceptsSourceFile("IA_Content_Agent_Process_v1.md"), true);
+  assert.equal(acceptsSourceFile("notes.TXT"), true);
+  assert.equal(acceptsSourceFile("plan.docx"), false);
+  assert.match(setup, /accept="\.md,\.markdown,\.txt,text\/markdown,text\/plain"/);
+  assert.match(setup, /setText\(await file\.text\(\)\)/);
+});
+
+test("setup: the interview's answers go as text and as answers; blank answers are left out", () => {
+  const qs = [{ key: "a", text: "What do you write?", hint: null }, { key: "b", text: "How often?", hint: null }];
+  const ans = { a: "How-tos for homeowners", b: "  " };
+  assert.equal(interviewText(qs, ans), "What do you write?\nHow-tos for homeowners");
+  assert.deepEqual(interviewAnswers(qs, ans), [{ key: "a", question: "What do you write?", answer: "How-tos for homeowners" }]);
+  assert.match(setup, /api\.questions\(AGENT_KEY\)/);
+  assert.match(setup, /api\.readSetup\(body\)/);
+});
+
+test("setup: the proposal is read; a blanked business detail is not sent; the confirm carries the edited roles", () => {
+  const p = normalizeProposal({ data: {
+    profile: { description: "Lawn care in Tulsa", targetAudience: "Homeowners" },
+    roles: { "arion.blog": { playbook_md: "# Blog\n- 2 a week", settings: { posts_per_week: 2, run_day: "tue", run_time: "09:00", mode: "review" } } },
+    understood: ["You post twice a week"], missing: [{ question: "Which categories?" }],
+  } });
+  assert.equal(p.roles["arion.blog"].settings.posts_per_week, 2);
+  assert.deepEqual(p.missing, ["Which categories?"]);
+  p.profile.targetAudience = "  ";
+  p.roles["arion.blog"].playbook_md = "# Blog (edited)";
+  const body = confirmBody({ sourceText: "doc", filename: "x.md", source: "document", proposal: p });
+  assert.deepEqual(body.profile, { description: "Lawn care in Tulsa" });
+  assert.equal(body.roles["arion.blog"].playbook_md, "# Blog (edited)");
+  assert.equal(body.sourceText, "doc");
+  assert.equal(body.filename, "x.md");
+});
+
+test("setup: the confirm's answer is shown as what was written and what was left", () => {
+  const a = normalizeConfirmAnswer({ data: { written: ["description", { field: "arion.blog", words: "Blog Posts playbook" }], left: [{ field: "targetAudience", reason: "already saved" }] } }, (k) => (k === "description" ? "About the business" : k === "targetAudience" ? "Who you serve" : k));
+  assert.deepEqual(a.written, ["About the business", "Blog Posts playbook"]);
+  assert.deepEqual(a.left, ["Who you serve (already saved)"]);
+  assert.match(setup, /What I wrote/);
+  assert.match(setup, /What I left as it was/);
+  assert.match(setup, /Save and switch on/);
+});
+
+test("setup: a working state while the model reads, and the note that only blank details are filled", () => {
+  assert.match(setup, /\{step === "reading" && \(/);
+  assert.match(setup, /30 to 90 seconds/);
+  assert.match(setup, /Only details that are blank on Your business are filled in/);
+  assert.match(setup, /data-setup-mode=\{v\}/);
+  assert.match(setup, /Ask me first/);
+});
+
+// ── the month plan ──────────────────────────────────────────────────────────
+
+test("next month is YYYY-MM, across the year end", () => {
+  assert.equal(nextMonth(new Date(2026, 9, 26)), "2026-11");
+  assert.equal(nextMonth(new Date(2026, 11, 5)), "2027-01");
+});
+
+test("plan dates read and write in the business's time zone", () => {
+  // 16:00Z on 3 Nov 2026 is 10:00 in Chicago (CST, after the clocks change).
+  assert.equal(isoToZoneInput("2026-11-03T16:00:00Z", "America/Chicago"), "2026-11-03T10:00");
+  assert.equal(zoneInputToIso("2026-11-03T10:00", "America/Chicago"), "2026-11-03T16:00:00.000Z");
+  assert.equal(zoneInputToIso("2026-10-27T10:00", "America/Chicago"), "2026-10-27T15:00:00.000Z");
+  assert.match(formatInZone("2026-11-03T16:00:00Z", "America/Chicago"), /Tue, Nov 3, 10:00/);
+});
+
+test("plan rows: channels and website settings parsed; removed rows drop out of what is written", () => {
+  const items = normalizePlanItems({ items: [
+    { item_id: "2", role_key: "arion.blog", planned_at: "2026-11-10T16:00:00Z", topic: "B", status: "proposed", channels_json: '["website"]', website_json: '{"category":"How-To","tags":["lawn","spring"]}' },
+    { item_id: "1", role_key: "arion.blog", planned_at: "2026-11-03T16:00:00Z", topic: "A", status: "removed" },
+    { item_id: "3", role_key: "arion.social", planned_at: "2026-11-04T16:00:00Z", topic: "S", status: "proposed" },
+  ] }, "arion.blog");
+  assert.deepEqual(items.map((i) => i.item_id), ["1", "2"]);
+  assert.deepEqual(items[1].channels, ["website"]);
+  assert.equal(items[1].website.category, "How-To");
+  assert.deepEqual(items[1].website.tags, ["lawn", "spring"]);
+  assert.deepEqual(writableIds(items), ["2"]);
+});
+
+test("progress is done only when every row sent is drafted or failed", () => {
+  const rows = (s) => s.map((status, i) => ({ item_id: String(i), status }));
+  assert.equal(planProgress(rows(["drafted", "drafting"]), ["0", "1"]).done, false);
+  const done = planProgress(rows(["drafted", "drafted"]), ["0", "1"]);
+  assert.equal(done.done, true);
+  assert.match(done.words, /waiting for you in Needs you/);
+  assert.match(planProgress(rows(["drafted", "failed"]), ["0", "1"]).words, /1 couldn't be written/);
+});
+
+test("Plan next month: propose, edit / remove by PATCH, write the kept ids, poll until done", () => {
+  assert.match(planModal, /api\.propose\(role, month\)/);
+  assert.match(planModal, /api\.patchItem\(item\.item_id, change\)/);
+  assert.match(planModal, /onRemove=\{\(\) => void patch\(i, \{ remove: true \}\)\}/);
+  assert.match(planModal, /const ids = writableIds\(items\);[^]*api\.write\(ids\)/);
+  assert.match(planModal, /setInterval\(\(\) => \{[^]*read\(\)/);
+  assert.match(planModal, /if \(!writing \|\| pollDone\) return;/);
+  assert.match(planModal, /zoneInputToIso\(when, tz\)/);
+  assert.match(planModal, /const blog = roleIsBlog\(role\);/);
+  assert.match(planModal, /\{blog && \(item\.website\.category \|\| item\.website\.tags\.length > 0\) && \(/);
+});
+
+// ── the page and the cards ──────────────────────────────────────────────────
+
+test("ARION's page: the setup panel at the top, the three buttons on Blog Posts and Social Media only", () => {
+  assert.match(page, /agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && \(\s*<ArionSetupPanel/);
+  assert.ok(page.indexOf("<ArionSetupPanel") < page.indexOf('aria-label="Roles"'), "the setup panel sits above the role cards");
+  assert.match(page, /extra=\{agent === "arion" && hasKnowledge\(job\.job_key\) \? knowledgeButtons\(job\) : null\}/);
+  assert.match(page, /Playbook[^]*Learnings[^]*Plan next month/);
+  assert.match(jobRow, /\{extra && <div[^>]*data-role-extra>\{extra\}<\/div>\}/);
+});
+
+// ── Needs you: a planned draft ──────────────────────────────────────────────
+
+test("a planned draft's fields are read where the row carries them; an older draft reads as none", () => {
+  assert.equal(plannedDraftOf({ detail: { subject: "Old draft", body: "…" } }), null);
+  const p = plannedDraftOf({ detail: { plan: { planned_at: "2026-11-03T16:00:00Z", label: "How-To", channels: ["facebook", "instagram"], website: { category: "Lawn", tags: ["spring"] } }, featured_image_url: "https://x.blob.core.windows.net/a.png" } });
+  assert.equal(p.plannedAt, "2026-11-03T16:00:00Z");
+  assert.equal(p.label, "How-To");
+  assert.deepEqual(p.channels, ["facebook", "instagram"]);
+  assert.equal(p.category, "Lawn");
+  assert.deepEqual(p.tags, ["spring"]);
+  assert.equal(p.imageUrl, "https://x.blob.core.windows.net/a.png");
+  // Only ARION's rows are read as planned drafts.
+  assert.equal(plannedDraftOf({ source: "spark", detail: { plan: { planned_at: "2026-11-03T16:00:00Z" } } }), null);
+  assert.notEqual(plannedDraftOf({ source: "arion", detail: { plan: { planned_at: "2026-11-03T16:00:00Z" } } }), null);
+  // An image address that is not a web or data picture is not drawn.
+  assert.equal(plannedDraftOf({ featured_image_url: "javascript:alert(1)", planned_at: "2026-11-03T16:00:00Z" }).imageUrl, null);
+});
+
+test("Needs you card: each planned line renders only when present; the go-out time defaults to the planned time", () => {
+  assert.match(card, /const plan = plannedDraftOf\(row\);/);
+  assert.match(card, /\{plan\.plannedAt && <span[^>]*data-planned-when/);
+  assert.match(card, /\{plan\.channels\.length > 0 && <p[^>]*data-planned-channels/);
+  assert.match(card, /\{\(plan\.category \|\| plan\.tags\.length > 0\) && \(/);
+  assert.match(card, /\{plan\.imageUrl && \(/);
+  assert.match(card, /plan\?\.plannedAt \? isoToZoneInput\(plan\.plannedAt, null\) : ""\) \|\| tomorrowAtTen\(\)/);
+  assert.match(card, /\{plan && <PlannedDraftLines plan=\{plan\} \/>\}/);
+});
+
+// ── markdown, safely ────────────────────────────────────────────────────────
+
+test("markdown: headings, lists, tables; a javascript: link stays words", () => {
+  const b = markdownBlocks("# Title\n\nSome **bold** words.\n\n- one\n- two\n\n| A | B |\n|---|---|\n| 1 | 2 |");
+  assert.deepEqual(b.map((x) => x.type), ["heading", "para", "list", "table"]);
+  assert.deepEqual(b[3].rows, [["A", "B"], ["1", "2"]]);
+  assert.ok(!markdownInline("[x](javascript:alert(1))").some((t) => t.type === "link"));
+  assert.equal(markdownInline("[site](https://a.com)")[0].type, "link");
+  assert.doesNotMatch(read("components/argus/knowledge/MarkdownView.tsx"), /dangerouslySetInnerHTML/);
+});
