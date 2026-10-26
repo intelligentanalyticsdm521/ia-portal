@@ -215,7 +215,7 @@ test("ARION's page: the setup panel at the top, the three buttons on Blog Posts 
   assert.match(page, /agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && \(\s*<ArionSetupPanel/);
   assert.ok(page.indexOf("<ArionSetupPanel") < page.indexOf('aria-label="Roles"'), "the setup panel sits above the role cards");
   assert.match(page, /extra=\{agent === "arion" && hasKnowledge\(job\.job_key\) \? knowledgeButtons\(job\) : null\}/);
-  assert.match(page, /Playbook[^]*Learnings[^]*Plan next month/);
+  assert.match(page, /How I work[^]*What I&rsquo;ve learned[^]*Plan next month/);
   assert.match(jobRow, /\{extra && <div[^>]*data-role-extra>\{extra\}<\/div>\}/);
 });
 

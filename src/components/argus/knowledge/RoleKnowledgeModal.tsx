@@ -102,7 +102,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
       await api.savePlaybook(role, draft);
       setEditing(false);
       setSaid("Saved as a new version. ARION uses it from its next piece of work.");
-      onNotice?.(`${roleName}: playbook saved.`);
+      onNotice?.(`${roleName}: how I work is saved.`);
       await load();
     } catch (err) {
       setError(`Not saved. ${apiErrorMessage(err)}`);
@@ -128,7 +128,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
   const active = kind?.active || null;
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "Learnings"}`} size="info">
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "How I work" : "What I've learned"}`} size="info">
       <div className="space-y-4 p-1">
         <div className="flex gap-2" role="tablist">
           {(["playbook", "learnings"] as const).map((t) => (
@@ -136,7 +136,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
               key={t} type="button" role="tab" aria-selected={tab === t}
               onClick={() => { setTab(t); setEditing(false); setSaid(null); setError(null); }}
               className={`rounded-lg border px-3 py-1 text-[13px] font-semibold ${tab === t ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
-            >{t === "playbook" ? "Playbook" : "Learnings"}</button>
+            >{t === "playbook" ? "How I work" : "What I've learned"}</button>
           ))}
         </div>
 
@@ -183,7 +183,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
             <div className="mt-2">
               {editing ? (
                 <div className="space-y-2">
-                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={18} className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]" aria-label="Playbook" />
+                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={18} className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]" aria-label="How I work" />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => void saveEdit()} disabled={busy || !draft.trim()} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Saving…" : "Save"}</button>
                     <button type="button" onClick={() => setEditing(false)} disabled={busy} className="rounded border border-slate-300 px-3 py-1.5 text-xs">Cancel</button>
@@ -191,7 +191,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
                 </div>
               ) : (
                 <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
-                  <MarkdownView markdown={active?.body_md} empty="No playbook yet. Set up ARION at the top of the page, or write one here." />
+                  <MarkdownView markdown={active?.body_md} empty="Nothing written yet. Set up ARION at the top of the page, or write it here." />
                 </div>
               )}
             </div>

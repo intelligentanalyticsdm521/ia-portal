@@ -502,9 +502,9 @@ test("the words checklist: no jargon, no account-record word, no vendor or model
   assert.ok(words.some((w) => w.includes("What your agents may use")));
   assert.ok(words.some((w) => w.includes("Tell your agents about the business")));
   // "Agents" is Brandon's word for the menu and the pages now (13 and 15 Oct); the rest stay banned.
-  // "Playbook" is his word for a role's own document since 26 Oct (scope
-  // SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 3.3: the card's Playbook button).
-  const BANNED = /\b(tenant|skills?|guardrails?|JSON|toggle|queue|runner|escalated)\b|web person|the marketer|office administrator|anthropic|claude|openai|gpt-|gemini|sonnet|haiku|opus|llama/i;
+  // The role's own document shows as "How I work" (scope
+  // SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 3.3); the word playbook stays banned on screen.
+  const BANNED = /\b(tenant|playbooks?|skills?|guardrails?|JSON|toggle|queue|runner|escalated)\b|web person|the marketer|office administrator|anthropic|claude|openai|gpt-|gemini|sonnet|haiku|opus|llama/i;
   assert.deepEqual(words.filter((w) => BANNED.test(w)), []);
 });
 

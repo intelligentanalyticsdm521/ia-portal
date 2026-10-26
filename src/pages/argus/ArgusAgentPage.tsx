@@ -509,10 +509,10 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     return (
       <>
         <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "playbook" })} className={btn} data-open-playbook={job.job_key}>
-          <BookOpen className="h-3 w-3" />Playbook
+          <BookOpen className="h-3 w-3" />How I work
         </button>
         <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "learnings" })} className={btn} data-open-learnings={job.job_key}>
-          <Lightbulb className="h-3 w-3" />Learnings
+          <Lightbulb className="h-3 w-3" />What I&rsquo;ve learned
         </button>
         <button type="button" onClick={() => setPlanOpen(job.job_key)} className={btn} data-open-plan={job.job_key}>
           <CalendarDays className="h-3 w-3" />Plan next month
