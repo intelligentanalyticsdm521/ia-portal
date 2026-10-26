@@ -38,6 +38,7 @@ import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type M
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
+import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { openBuilder } from "../../builder/builderOpen";
 import { field, label, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
@@ -143,6 +144,27 @@ const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: numb
 const bar: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#0F1F2A", color: "#fff", flexWrap: "wrap" };
 const ghost: React.CSSProperties = { border: "1px solid rgba(255,255,255,.35)", background: "transparent", color: "#fff", borderRadius: 6, padding: "6px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const gold: React.CSSProperties = { ...ghost, background: "#FEC82C", color: "#1A1A1A", border: "none" };
+/** A pane as a full-screen drawer over the canvas (narrow layout). */
+const drawerStyle: React.CSSProperties = {
+  position: "absolute", inset: 0, zIndex: 30, width: "100%", padding: "0 14px calc(80px + env(safe-area-inset-bottom))", borderWidth: 0,
+};
+const bottomBar: React.CSSProperties = {
+  display: "flex", gap: 8, padding: "8px 12px calc(8px + env(safe-area-inset-bottom))", background: "#0F1F2A", flex: "none",
+};
+const barBtn: React.CSSProperties = {
+  flex: 1, minHeight: 44, borderRadius: 8, border: "1px solid rgba(255,255,255,.3)", background: "rgba(255,255,255,.08)",
+  color: "#fff", fontSize: 15, fontWeight: 600, cursor: "pointer",
+};
+
+function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", padding: "8px 0", borderBottom: "1px solid #E2E8F0", marginBottom: 8 }}>
+      <strong style={{ fontSize: 16 }}>{title}</strong>
+      <button type="button" onClick={onClose} style={{ minHeight: 44, minWidth: 44, border: 0, background: "transparent", fontSize: 15, fontWeight: 600, color: "#0F1F2A", cursor: "pointer" }}>Done</button>
+    </div>
+  );
+}
+
 const pane: React.CSSProperties = { width: 300, flex: "none", overflowY: "auto", background: "#fff", borderColor: "#E2E8F0", borderStyle: "solid", borderWidth: 0 };
 
 function readSaved(key: string): DesignSite | null {
@@ -189,6 +211,22 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [future, setFuture] = useState<DesignSite[]>([]);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  // NARROW (phone and small tablet; mobile app scope Phase 2, the audit:
+  // "the shared Design Builder needs a phone layout like the proposal
+  // builder's"). The same number the proposal builder switches at
+  // (builder/responsive.ts CHROME_DRAWER_MAX, 900px): the canvas takes the
+  // whole width, the widget pane and the settings pane become full-screen
+  // drawers opened from a bottom bar, tapping a widget adds it and opens its
+  // settings, and the bar carries Move up / Move down for the selection.
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(NARROW_MEDIA_QUERY).matches);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(NARROW_MEDIA_QUERY);
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  const [drawer, setDrawer] = useState<null | "widgets" | "settings">(null);
   const [device, setDevice] = useState<"desktop" | "tablet" | "phone">("desktop");
   const [styleDevice, setStyleDevice] = useState<"base" | "tablet" | "phone">("base");
   const [themeOpen, setThemeOpen] = useState(false);
@@ -606,21 +644,31 @@ export function DesignBuilder(props: DesignBuilderProps) {
       )}
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
-        <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets" data-tour="ds-widgets">
+        <aside
+          style={narrow
+            ? (drawer === "widgets" ? { ...pane, ...drawerStyle } : { display: "none" })
+            : { ...pane, borderRightWidth: 1, padding: "8px 12px" }}
+          aria-label="Widgets"
+          data-tour="ds-widgets"
+          data-ds-drawer={narrow ? "widgets" : undefined}
+        >
+          {narrow && <DrawerHead title="Add" onClose={() => setDrawer(null)} />}
           {!isCanvas && <h4 style={h4}>Add a section</h4>}
           {!isCanvas && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {(isEmail ? [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"]] : [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]]).map(([c, per, l]) => (
-              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? (isEmail ? aboveFooter(doc) : null), Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
+              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? (isEmail ? aboveFooter(doc) : null), Number(per) || undefined); commit(r.site); setSelected(r.id); if (narrow) setDrawer(null); }}>{l}</button>
             ))}
+            {/* Narrow: the page is scaled to fit, so the canvas's own "+ Add section | Add template" is small; the drawer offers the templates too (after the selected section, else where the canvas would add). */}
+            {narrow && <button type="button" style={smallBtn} data-ds-drawer-templates onClick={() => { const i = hit ? doc?.sections.findIndex((x) => x.id === hit.section.id) ?? -1 : -1; const end = chromeApi.addAreaIndex(); setDrawer(null); setTemplatesAt(i >= 0 ? Math.min(i + 1, end) : end); }}>Add template</button>}
           </div>}
-          {!isCanvas && <p style={{ fontSize: 11, color: "#64748B", margin: "10px 0 0" }}>Drag a widget onto the page, into any section, column or container. A click adds it after what is selected.</p>}
+          {!isCanvas && <p style={{ fontSize: 11, color: "#64748B", margin: "10px 0 0" }}>{narrow ? "Tap a widget to add it after what is selected." : "Drag a widget onto the page, into any section, column or container. A click adds it after what is selected."}</p>}
           {groups.map((g) => (
             <div key={g}>
               <h4 style={h4}>{g}</h4>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 {panel.filter((d) => d.group === g).map((d) => (
                   <button key={d.type} type="button" title={d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
-                    draggable={!isCanvas}
+                    draggable={!isCanvas && !narrow}
                     onDragStart={(e) => {
                       // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
                       payloadRef.current = { kind: "new", type: d.type };
@@ -634,6 +682,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       const r = addWidget(site, page, d.type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(doc) : null), f);
                       const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
                       commit(placed); if (r.id) setSelected(r.id);
+                      if (narrow) { setDrawer(r.id ? "settings" : null); if (r.id) setTab("content"); }
                     }}>
                     {d.label}
                   </button>
@@ -673,7 +722,14 @@ export function DesignBuilder(props: DesignBuilderProps) {
         </main>
 
         {/* ── Inspector ── */}
-        <aside style={{ ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }} aria-label="Settings">
+        <aside
+          style={narrow
+            ? (drawer === "settings" ? { ...pane, ...drawerStyle, color: "#0F1F2A" } : { display: "none" })
+            : { ...pane, borderLeftWidth: 1, padding: "8px 14px 30px", color: "#0F1F2A" }}
+          aria-label="Settings"
+          data-ds-drawer={narrow ? "settings" : undefined}
+        >
+          {narrow && <DrawerHead title="Settings" onClose={() => setDrawer(null)} />}
           {!hit && isCanvas && (
             <>
               <h4 style={h4}>This design</h4>
@@ -948,6 +1004,20 @@ export function DesignBuilder(props: DesignBuilderProps) {
           })()}
         </aside>
       </div>
+      {narrow && (
+        <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
+          {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
+          <button type="button" style={barBtn} onClick={() => setDrawer("settings")}>{hit ? "Edit" : "Settings"}</button>
+          {hit && !isCanvas && (
+            <>
+              <button type="button" aria-label="Move up" title="Move up" style={barBtn}
+                onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, -1))}>↑</button>
+              <button type="button" aria-label="Move down" title="Move down" style={barBtn}
+                onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>↓</button>
+            </>
+          )}
+        </div>
+      )}
       {message && (
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>

@@ -12,6 +12,8 @@
 // Words and sums: src/lib/salesBoard.ts (pure; test/sales-board.test.mjs).
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useLocation } from "react-router-dom";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { RowActions } from "../../components/mobile/Sheet";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -49,6 +51,7 @@ function errorWords(err: unknown): string {
 
 export function SparkDealsPage() {
   const { get, post, put, ready } = useSparkApi();
+  const { isPhone } = useBreakpoint();
   const oliver = useOliverApi();
   const { search } = useLocation();
   const askedLead = useMemo(() => Number(new URLSearchParams(search).get("lead_id")) || null, [search]);
@@ -263,12 +266,15 @@ export function SparkDealsPage() {
           <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Add its stages →</a>
         </div>
       ) : (
+        // On a phone the board IS a stage list (mobile app scope, Phase 2):
+        // one stage under another, empty stages one line, and each deal's move
+        // is a Move to picker with Won / Lost; the rest is in its ⋯ sheet.
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3" data-sales-board>
           {columns.map((stage) => {
             const open = dealsIn(deals, stage.id);
             const totalVal = open.reduce((a, d) => a + Number(d.value || 0), 0);
             return (
-              <div key={stage.id} className="bg-white border border-slate-200 rounded-lg flex flex-col min-h-[300px]" data-stage={stage.name}>
+              <div key={stage.id} className={`bg-white border border-slate-200 rounded-lg flex flex-col ${isPhone ? "" : "min-h-[300px]"}`} data-stage={stage.name}>
                 <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
                   <span className="text-xs uppercase font-semibold text-slate-700 tracking-wide">{stage.name}</span>
                   <span className="text-[10px] text-slate-500 font-mono">{open.length} · {money(totalVal)}</span>
@@ -285,6 +291,27 @@ export function SparkDealsPage() {
                         <span className="text-slate-500" data-deal-win>{winChanceOf(d, stages)}% win chance</span>
                       </div>
                       {d.owner_user_id && <div className="text-[11px] text-slate-500 truncate">Owner: {d.owner_user_id}</div>}
+                      {isPhone ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-2" data-deal-phone-actions={d.id}>
+                          <select
+                            aria-label={`Move ${d.title} to another stage`}
+                            value={d.stage_id}
+                            onChange={(e) => { const to = Number(e.target.value); if (to !== d.stage_id) moveDeal(d.id, to); }}
+                            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                          >
+                            {columns.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                          </select>
+                          <button onClick={() => closeDeal(d, "won")} className="min-h-[44px] rounded-md bg-emerald-50 px-3 text-sm font-semibold text-emerald-700">Won</button>
+                          <button onClick={() => closeDeal(d, "lost")} className="min-h-[44px] rounded-md bg-rose-50 px-3 text-sm font-semibold text-rose-700">Lost</button>
+                          <RowActions
+                            title={d.title}
+                            actions={[
+                              { label: proposalButtonLabel(d), onSelect: () => void makeProposal(d) },
+                              { label: "Measure the property", onSelect: () => setMeasureFor(d) },
+                            ]}
+                          />
+                        </div>
+                      ) : (
                       <div className="flex gap-1 mt-2 flex-wrap">
                         {columns.filter((s) => s.id !== d.stage_id).slice(0, 2).map((s) => (
                           <button key={s.id} onClick={() => moveDeal(d.id, s.id)}
@@ -302,6 +329,7 @@ export function SparkDealsPage() {
                           <Ruler className="h-2.5 w-2.5" /> Measure
                         </button>
                       </div>
+                      )}
                     </div>
                   ))}
                 </div>

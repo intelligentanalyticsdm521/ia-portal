@@ -14,6 +14,7 @@
 // the screen most likely to end up in a screenshot.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { useNavigate } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -107,6 +108,11 @@ export function SparkConversationsPage() {
   const [search, setSearch] = useState("");
 
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // List / thread toggle (mobile app scope, Phase 2; the audit). Below the
+  // two-column width (lg, 1024px) the list and the open conversation are one
+  // screen each: tap a row to read it, "All conversations" to go back.
+  const { width: screenWidth } = useBreakpoint();
+  const oneAtATime = screenWidth < 1024;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [reply, setReply] = useState("");
@@ -266,7 +272,7 @@ export function SparkConversationsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
           {/* ── the list ─────────────────────────────────────────────── */}
-          <div>
+          <div className={oneAtATime && openKey ? "hidden" : undefined} data-conversation-list>
             <ul className="space-y-1">
               {rows.map((row) => {
                 const Icon = CHANNEL_ICON[row.channel] || MessageSquare;
@@ -275,7 +281,7 @@ export function SparkConversationsPage() {
                   <li key={row.key}>
                     <button
                       onClick={() => openOne(row)}
-                      className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
+                      className={`min-h-[56px] w-full rounded-lg border px-3 py-2 text-left transition-colors ${
                         active ? "border-[#EF6C33] bg-orange-50" : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
@@ -327,7 +333,16 @@ export function SparkConversationsPage() {
           </div>
 
           {/* ── the conversation ─────────────────────────────────────── */}
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <div className={`rounded-lg border border-slate-200 bg-white p-4 ${oneAtATime && !openKey ? "hidden" : ""}`} data-conversation-thread>
+            {oneAtATime && openKey && (
+              <button
+                type="button"
+                onClick={() => setOpenKey(null)}
+                className="-ml-1 mb-2 inline-flex min-h-[44px] items-center gap-1 px-1 text-sm font-semibold text-slate-700"
+              >
+                ← All conversations
+              </button>
+            )}
             {!openKey && (
               <div className="py-16 text-center text-sm text-slate-500">
                 Pick a conversation on the left to read it.

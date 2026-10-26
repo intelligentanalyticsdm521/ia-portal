@@ -31,6 +31,8 @@ import {
   filterCallTasks, normalizeCallTask, outcomeWords, priorityWords, readFilters, sortBy, sortCallTasks, telHref, whyNowWords,
   writeFilters, type CallFilters, type CallOutcome, type CallSort, type CallTask, type FacetOption,
 } from "../../lib/callList";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { Phone } from "lucide-react";
 
 const HEAT_CLASS: Record<string, string> = {
   hot: "bg-rose-100 text-rose-800",
@@ -63,6 +65,7 @@ function FilterSelect({ label, value, all, options, onChange, testId }: {
 
 export function SparkCallListPage() {
   const { get, post, ready } = useSparkApi();
+  const { isPhone } = useBreakpoint();
   const location = useLocation();
   const navigate = useNavigate();
   const [rows, setRows] = useState<CallTask[]>([]);
@@ -177,6 +180,53 @@ export function SparkCallListPage() {
           <button type="button" className="text-sky-700 underline" onClick={() => setFilters({ ...NO_FILTERS })}>Clear filters</button>
         </div>
       ) : (
+        isPhone ? (
+          // PHONE (mobile app scope, Phase 2: "the call list, tap to call, log
+          // an outcome"). One card per call: who and why now, a big Call
+          // button (tel:), and the five outcomes as 44px buttons. Tapping the
+          // name opens the person, as a row click does.
+          <ul className="space-y-2" data-call-list data-phone-cards>
+            {shown.map((t) => {
+              const heat = bandOfRow(t);
+              const tel = telHref(t.phone);
+              return (
+                <li key={t.task_id} data-call-task={t.task_id} data-call-kind={t.kind || "contact"} className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <button type="button" onClick={() => openRow(t)} className="block w-full px-3 pt-3 text-left">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                        {t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`)}
+                      </span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${HEAT_CLASS[heat.key]}`}>{heat.label}</span>
+                    </div>
+                    {t.business && <div className="text-xs text-slate-500">{t.business}</div>}
+                    <div className="mt-1 text-xs text-slate-600" data-call-why>{whyNowWords(t.why_now, now)} · {dueWords(t.due_at, now)}</div>
+                    {t.last_note && <div className="mt-1 text-[12px] italic text-slate-600" data-call-note>Note: {t.last_note.text}</div>}
+                  </button>
+                  <div className="px-3 pb-3 pt-2">
+                    {tel ? (
+                      <a href={tel} data-call-phone className="spark-btn spark-btn-accent flex min-h-[48px] w-full items-center justify-center gap-2 text-[15px]">
+                        <Phone className="h-4 w-4" aria-hidden /> Call {t.phone}
+                      </a>
+                    ) : (
+                      <div className="text-xs text-slate-400">{t.locked ? "Phone hidden until the run is paid" : "No phone on file"}</div>
+                    )}
+                    <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">How did it go?</div>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {CALL_OUTCOMES.map((o) => (
+                        <button key={o.key} type="button" title={o.title} disabled={busy === t.task_id} onClick={() => void record(t, o.key)}
+                          data-call-outcome={o.key}
+                          className={`spark-btn min-h-[44px] ${o.key === "booked" ? "spark-btn-accent" : "spark-btn-secondary"}`}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                    {rowError[t.task_id] && <div role="alert" className="mt-1 text-[11px] text-rose-700">{rowError[t.task_id]}</div>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <div className="overflow-x-auto rounded border border-slate-200 bg-white">
           <table className="w-full text-left text-sm" data-call-list>
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
@@ -258,6 +308,7 @@ export function SparkCallListPage() {
             </tbody>
           </table>
         </div>
+        )
       )}
 
       <SparkContactModal
