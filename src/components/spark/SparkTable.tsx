@@ -80,9 +80,13 @@ export function SparkTable<T>({
   const { isPhone } = useBreakpoint();
   if (isPhone) {
     const visible = columns.filter((c) => !c.hideOnMobile && c.phone !== "hide");
-    const title = visible.find((c) => c.phone === "title") ?? visible.find((c) => !c.phone) ?? null;
+    // A selection checkbox column (key "select", no header) sits at the card's
+    // left edge, never in its title.
+    const isPick = (c: SparkTableColumn<T>) => c.key === "select" || c.header === "";
+    const pick = visible.filter(isPick);
+    const title = visible.find((c) => c.phone === "title") ?? visible.find((c) => !c.phone && !isPick(c)) ?? null;
     const full = visible.filter((c) => c.phone === "full");
-    const lines = visible.filter((c) => c !== title && c.phone !== "full");
+    const lines = visible.filter((c) => c !== title && c.phone !== "full" && !isPick(c));
     return (
       <div className="spark-table-wrap" data-phone-cards>
         {rows.length === 0 ? (
@@ -94,7 +98,13 @@ export function SparkTable<T>({
               return (
                 <Fragment key={getRowKey(row)}>
                   {group && <div className="px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group}</div>}
-                  <div data-card-row className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div data-card-row className="flex rounded-xl border border-slate-200 bg-white shadow-sm">
+                    {pick.length > 0 && (
+                      <div className="flex shrink-0 items-start pl-3 pt-3" onClick={(e) => e.stopPropagation()}>
+                        {pick.map((c) => <span key={c.key} className="flex min-h-[44px] min-w-[32px] items-start">{c.cell(row)}</span>)}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
                     <div
                       role={onRowClick ? "button" : undefined}
                       tabIndex={onRowClick ? 0 : undefined}
@@ -120,6 +130,7 @@ export function SparkTable<T>({
                         {rowActions && <div className="spark-card-actions ml-auto flex items-center gap-1">{rowActions(row)}</div>}
                       </div>
                     )}
+                    </div>
                   </div>
                 </Fragment>
               );

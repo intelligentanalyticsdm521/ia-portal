@@ -222,7 +222,7 @@ export function SparkConversationsPage() {
       loading={loading}
       error={error}
       filters={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <FilterChipRow>
             {(["text", "chat", "call"] as Kind[]).map((k) => (
               <FilterChip key={k} active={kinds.includes(k)} onClick={() => toggleKind(k)}>
@@ -238,16 +238,16 @@ export function SparkConversationsPage() {
             </FilterChip>
           </FilterChipRow>
           <form
-            className="ml-auto flex items-center gap-1"
+            className="ml-auto flex min-w-0 items-center gap-1 max-md:ml-0 max-md:w-full"
             onSubmit={(e) => { e.preventDefault(); setSearch(q); }}
           >
-            <div className="relative">
+            <div className="relative min-w-0 max-md:flex-1">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="A number, a name, or words they said"
-                className="w-64 rounded border border-slate-300 py-1 pl-7 pr-2 text-xs focus:border-[#EF6C33]"
+                className="w-64 max-md:w-full rounded border border-slate-300 py-1 pl-7 pr-2 text-xs focus:border-[#EF6C33]"
               />
             </div>
             <button type="submit" className="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white">
