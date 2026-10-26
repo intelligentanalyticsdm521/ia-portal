@@ -24,6 +24,7 @@ import { Building2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { ContactActions } from "../../components/mobile/ContactActions";
 
 // The pills are the FINANCIAL half of the one filter vocabulary
 // (lib/customerViews.js FINANCIAL_FILTERS). They are sent to the server now
@@ -364,7 +365,7 @@ export function OliverContactsPage() {
 
   const columns: Column<Contact>[] = [
     {
-      key: "name", header: "Name", sortable: true,
+      key: "name", header: "Name", sortable: true, phone: "title",
       sortAccessor: (c) => contactName(c).toLowerCase(),
       render: (c) => (
         <div>
@@ -380,8 +381,9 @@ export function OliverContactsPage() {
         </div>
       ),
     },
-    { key: "email",   header: "Email",   render: (c) => c.email || "—" },
-    { key: "phone",   header: "Phone",   render: (c) => c.phone ? formatPhone(c.phone) : "—" },
+    // On a phone the card's Call / Text / Email buttons carry these two.
+    { key: "email",   header: "Email",   phone: "hide", render: (c) => c.email || "—" },
+    { key: "phone",   header: "Phone",   phone: "hide", render: (c) => c.phone ? formatPhone(c.phone) : "—" },
     {
       // From the mixed list, joined on the OLIVER contact id. A person whose
       // row is not on this page of the mixed list shows "—", not 0: the count
@@ -397,7 +399,7 @@ export function OliverContactsPage() {
       },
     },
     {
-      key: "outstanding_balance", header: "Outstanding", align: "right", sortable: true,
+      key: "outstanding_balance", header: "Outstanding", align: "right", sortable: true, phone: "amount",
       sortAccessor: (c) => Number(c.outstanding_balance ?? 0),
       render: (c) => (c.outstanding_balance ?? 0) > 0
         ? <span style={{ fontFamily: "monospace", color: (c.overdue_count ?? 0) > 0 ? "#DC2626" : "#0B1C24", fontWeight: 600 }}>
@@ -424,7 +426,7 @@ export function OliverContactsPage() {
     {
       // OLIVER pack 2. "Never invited" and "we have no idea" used to be the
       // same blank space; they are different facts and the owner needs both.
-      key: "portal_status", header: "Portal", sortable: true,
+      key: "portal_status", header: "Portal", sortable: true, phone: "hide",
       sortAccessor: (c) => c.portal_status ?? "never_invited",
       render: (c) => {
         const st = c.portal_status ?? "never_invited";
@@ -437,6 +439,11 @@ export function OliverContactsPage() {
           </span>
         );
       },
+    },
+    // Phone (mobile app scope): tap to call, text or email from the card.
+    {
+      key: "reach", header: "Reach", phone: "full", phoneOnly: true,
+      render: (c) => <ContactActions phone={c.phone} email={c.email} compact />,
     },
   ];
 

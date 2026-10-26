@@ -36,6 +36,7 @@ import { useOliverRole } from "../../hooks/useOliverRole";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { StellaShell, STELLA_INDIGO, STELLA_LAVENDER } from "./StellaShell";
 import { StellaDashboardView } from "./StellaDashboardView";
+import { StellaGlanceCards, type GlanceOverview } from "./StellaGlanceCards";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import type { StellaSetupStep } from "./stellaSetupSteps";
 import { browserStorage, loadStellaSetup } from "./stellaSetupLoad";
@@ -64,6 +65,8 @@ export function StellaDashboardPage() {
   const [unreachable, setUnreachable] = useState(false);
   const [access, setAccess] = useState<DashboardAccess | null>(null);
   const [loading, setLoading] = useState(true);
+  // The P&L and cash cards (mobile app scope) read the same overview answer.
+  const [glance, setGlance] = useState<GlanceOverview | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -95,6 +98,7 @@ export function StellaDashboardPage() {
     setUnreachable(none);
     setAccess(none ? accessFromFailures(failures) : null);
     setSetupSteps(setup.steps);
+    setGlance((overview as GlanceOverview | null) ?? null);
     setNeeds(
       stellaNeedsYou({
         overview,
@@ -143,7 +147,10 @@ export function StellaDashboardPage() {
           </button>
         </div>
       ) : needs ? (
+        <>
+        <StellaGlanceCards overview={glance} />
         <StellaDashboardView setupSteps={setupSteps} needs={needs} allowedServiceKeys={roleInfo.allowedServiceKeys} features={featureGate.features} />
+        </>
       ) : null}
     </StellaShell>
   );

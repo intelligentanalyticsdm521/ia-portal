@@ -8,6 +8,7 @@ import {
   PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState,
   StatusBadge, Button, type Column,
 } from "../../components/oliver/ui";
+import { ContactActions } from "../../components/mobile/ContactActions";
 
 interface ServiceRequest {
   id: string;
@@ -283,6 +284,7 @@ export function OliverServiceRequestsPage() {
     {
       key: "title",
       header: "Request",
+      phone: "title",
       sortable: true,
       sortAccessor: (r) => r.title?.toLowerCase() ?? "",
       render: (r) => (
@@ -355,7 +357,20 @@ export function OliverServiceRequestsPage() {
         );
       },
     },
-    { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+    { key: "status", header: "Status", phone: "status", render: (r) => <StatusBadge status={r.status} /> },
+    // Phone (mobile app scope): call, text, email and directions to the visit,
+    // straight from the request's card.
+    {
+      key: "reach", header: "Reach", phone: "full", phoneOnly: true,
+      render: (r) => (
+        <ContactActions
+          phone={r.customerPhone}
+          email={r.customerEmail}
+          address={r.service_address_line || r.service_address || null}
+          compact
+        />
+      ),
+    },
   ];
 
   // Decided views: the request, who, what happened and when, and — for a

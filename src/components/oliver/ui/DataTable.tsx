@@ -36,6 +36,8 @@ export interface Column<T> {
   sortAccessor?: (row: T) => string | number | null | undefined;
   /** Phone card placement; omitted = a label / value line. */
   phone?: PhoneRole;
+  /** Only on the phone card (Call / Directions buttons); never a table column. */
+  phoneOnly?: boolean;
 }
 
 /** Split columns into a phone card's slots. Pure, so a test can ask it. */
@@ -236,6 +238,8 @@ export function DataTable<T>({
     );
   }
 
+  const tableColumns = columns.filter((c) => !c.phoneOnly);
+
   return (
     // overflowX: a table wider than its card (a tablet held upright) scrolls
     // inside the card instead of pushing the page sideways.
@@ -255,7 +259,7 @@ export function DataTable<T>({
                 />
               </th>
             )}
-            {columns.map((c) => {
+            {tableColumns.map((c) => {
               const isSorting = sort?.key === c.key;
               const align = c.align === "right" ? "right" : c.align === "center" ? "center" : "left";
               return (
@@ -310,7 +314,7 @@ export function DataTable<T>({
                     ) : null}
                   </td>
                 )}
-                {columns.map((c) => {
+                {tableColumns.map((c) => {
                   const align = c.align === "right" ? "right" : c.align === "center" ? "center" : "left";
                   return (
                     <td key={c.key} style={{ textAlign: align }}>

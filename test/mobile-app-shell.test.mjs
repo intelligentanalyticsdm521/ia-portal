@@ -216,3 +216,45 @@ describe("E. the shell", () => {
     assert.match(modal, /height: "100dvh"/);
   });
 });
+
+describe("F. cards on a phone (DataTable) and the STELLA glance cards", async () => {
+  const { phoneCardSlots } = await import("../src/components/oliver/ui/DataTable.tsx");
+  const { businessCash } = await import("../src/pages/stella/StellaGlanceCards.tsx");
+  const { telHref, directionsHref, addressLine } = await import("../src/components/mobile/contactLinks.ts");
+  test("a table's columns land in the card's slots", () => {
+    const s = phoneCardSlots([
+      { key: "date", phone: "hide" }, { key: "desc", phone: "title" }, { key: "amt", align: "right" },
+      { key: "status", phone: "status" }, { key: "memo" }, { key: "act", phone: "full" },
+    ]);
+    assert.equal(s.title.key, "desc");
+    assert.equal(s.amount.key, "amt");
+    assert.deepEqual(s.status.map((c) => c.key), ["status"]);
+    assert.deepEqual(s.lines.map((c) => c.key), ["memo"]);
+    assert.deepEqual(s.full.map((c) => c.key), ["act"]);
+  });
+  test("no hints: first column is the title, first right-aligned is the amount", () => {
+    const s = phoneCardSlots([{ key: "a" }, { key: "b" }, { key: "c", align: "right" }]);
+    assert.equal(s.title.key, "a");
+    assert.equal(s.amount.key, "c");
+    assert.deepEqual(s.lines.map((c) => c.key), ["b"]);
+  });
+  test("phone-only columns never reach the desktop table", () => {
+    assert.match(read("src/components/oliver/ui/DataTable.tsx"), /const tableColumns = columns\.filter\(\(c\) => !c\.phoneOnly\)/);
+  });
+  test("cash is the business's bank accounts, not cards or personal ones", () => {
+    const c = businessCash([
+      { type: "depository", current: 100, is_personal_card: false },
+      { type: "depository", current: 50, is_personal_card: true },
+      { type: "credit", current: 400 },
+    ]);
+    assert.deepEqual(c, { total: 100, count: 1, leftOut: 2 });
+    assert.deepEqual(businessCash(null), { total: 0, count: 0, leftOut: 0 });
+  });
+  test("tap to call and directions", () => {
+    assert.equal(telHref("(515) 344-7126"), "tel:5153447126");
+    assert.equal(telHref("12"), null);
+    assert.equal(addressLine({ address_line_1: "3 Test Way", city: "Springfield", state: "IA", postal_code: "50001" }), "3 Test Way, Springfield, IA 50001");
+    assert.match(directionsHref("3 Test Way, Springfield, IA"), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=3%20Test%20Way/);
+    assert.equal(directionsHref(null), null);
+  });
+});
