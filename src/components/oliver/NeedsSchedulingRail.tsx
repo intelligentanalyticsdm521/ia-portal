@@ -17,7 +17,9 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 const PAGE_SIZE = 50;
 
 export interface UnscheduledJob {
-  job_id: string;
+  /** GET /jobs answers `id` (camelCase rows); `job_id` is the older name. */
+  id?: string;
+  job_id?: string;
   job_number?: string | null;
   title?: string | null;
   status: string;
@@ -57,7 +59,12 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
       // the true total — is discarded by that unwrap, which is why the count
       // below is capped rather than exact.
       const rows = await get<UnscheduledJob[]>(`/jobs?${qs}`);
-      const list = Array.isArray(rows) ? rows : [];
+      // Pane walk 26 Oct 2026: GET /jobs sends `id`, never `job_id`, so every
+      // drag and every pick from this rail PATCHed /jobs/undefined ("Invalid
+      // GUID"). One id, read once, here.
+      const list = (Array.isArray(rows) ? rows : [])
+        .map((j) => ({ ...j, job_id: j.job_id || j.id || "" }))
+        .filter((j) => j.job_id);
       setJobs(list);
       onCount?.(list.length);
     } catch (e) {
@@ -111,12 +118,12 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
 
         {jobs.map((j) => (
           <div
-            key={j.job_id}
+            key={j.job_id!}
             draggable
             onDragStart={(e) => {
               // A private type, so dropping anything else on the calendar is
               // ignored rather than half-handled.
-              e.dataTransfer.setData("application/x-oliver-job-id", j.job_id);
+              e.dataTransfer.setData("application/x-oliver-job-id", j.job_id!);
               e.dataTransfer.effectAllowed = "move";
             }}
             className="mb-1.5 min-w-0 cursor-grab rounded border border-slate-200 bg-white p-2 hover:border-[#1A7DB5] active:cursor-grabbing"
@@ -143,7 +150,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
                   type="date"
                   className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-2"
                   aria-label={`Schedule ${j.title || "this job"} for a day`}
-                  onChange={(e) => { if (e.target.value) onPickDate(j.job_id, e.target.value); }}
+                  onChange={(e) => { if (e.target.value) onPickDate(j.job_id!, e.target.value); }}
                 />
               </label>
             )}

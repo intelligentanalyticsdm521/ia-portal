@@ -45,7 +45,7 @@ export function MobileTabBar({
       data-app-chrome
       data-tabbar
       aria-label="App"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-slate-200 bg-white/95 backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-[45] border-t border-slate-200 bg-white/95 backdrop-blur"
       style={{ paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <div className="flex items-stretch" style={{ height: TABBAR_HEIGHT }}>

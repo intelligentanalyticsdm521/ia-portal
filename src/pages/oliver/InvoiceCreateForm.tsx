@@ -350,7 +350,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       )}
 
       <div data-tour="oliver-invoice-lines" style={{ marginTop: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
+        <div className="oliver-line-head" style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
           <div>Description</div>
           <div style={{ textAlign: "right" }}>Qty</div>
           <div style={{ textAlign: "right" }}>Unit price</div>
@@ -363,7 +363,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
             const lineDisc = discountAmount(it.discount, lt, coupons);
             return (
             <div key={i} style={{ padding: "8px 10px", borderBottom: i < items.length - 1 ? "1px solid #f0f4f6" : "none" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, alignItems: "center" }}>
+              <div className="oliver-line-row" style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, alignItems: "center" }}>
                 <input
                   data-tour={i === 0 ? "invoice-line-description" : undefined}
                   type="text" placeholder="Description"
@@ -372,14 +372,14 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
                   style={inputStyle}
                 />
                 <input
-                  type="number" step="0.001" min="0"
+                  type="number" step="0.001" min="0" aria-label="Quantity" placeholder="Qty"
                   value={it.quantity}
                   onChange={(e) => updateItem(i, { quantity: Number(e.target.value) })}
                   style={{ ...inputStyle, textAlign: "right" }}
                 />
                 <input
                   data-tour={i === 0 ? "invoice-line-price" : undefined}
-                  type="number" step="0.01" min="0"
+                  type="number" step="0.01" min="0" aria-label="Unit price" placeholder="Unit price"
                   value={it.unit_price}
                   onChange={(e) => updateItem(i, { unit_price: Number(e.target.value) })}
                   style={{ ...inputStyle, textAlign: "right" }}
@@ -388,7 +388,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
                   ${lt.toFixed(2)}
                 </div>
                 <button
-                  type="button" onClick={() => removeItem(i)} title="Remove"
+                  type="button" onClick={() => removeItem(i)} title="Remove" aria-label="Remove this line"
                   style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", fontSize: 18, padding: 0 }}
                 >×</button>
               </div>
@@ -455,7 +455,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
         </div>
       </div>
 
-      <div data-tour="oliver-invoice-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+      <div data-tour="oliver-invoice-actions" className="oliver-form-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
         <Button
           variant="primary"

@@ -386,7 +386,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       )}
 
       <div data-tour="oliver-quote-lines" style={{ marginTop: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
+        <div className="oliver-line-head" style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
           <div>Description</div><div style={{ textAlign: "right" }}>Qty</div><div style={{ textAlign: "right" }}>Unit price</div><div style={{ textAlign: "right" }}>Amount</div><div />
         </div>
         <div style={{ border: "1px solid #eef2f4", borderRadius: 6 }}>
@@ -395,15 +395,15 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
             const ld = discountAmount(it.discount, lt, coupons);
             return (
             <div key={i} style={{ padding: "8px 10px", borderBottom: i < items.length - 1 ? "1px solid #f0f4f6" : "none" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, alignItems: "center" }}>
+              <div className="oliver-line-row" style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, alignItems: "center" }}>
                 <input type="text" placeholder="Description" value={it.description}
                   onChange={(e) => updateItem(i, { description: e.target.value })} style={inputStyle} />
-                <input type="number" step="0.001" min="0" value={it.quantity}
+                <input type="number" step="0.001" min="0" aria-label="Quantity" placeholder="Qty" value={it.quantity}
                   onChange={(e) => updateItem(i, { quantity: Number(e.target.value) })} style={{ ...inputStyle, textAlign: "right" }} />
-                <input type="number" step="0.01" min="0" value={it.unit_price}
+                <input type="number" step="0.01" min="0" aria-label="Unit price" placeholder="Unit price" value={it.unit_price}
                   onChange={(e) => updateItem(i, { unit_price: Number(e.target.value) })} style={{ ...inputStyle, textAlign: "right" }} />
                 <div style={{ textAlign: "right", fontSize: 12, fontFamily: "monospace", color: "#0B1C24" }}>${lt.toFixed(2)}</div>
-                <button type="button" onClick={() => removeItem(i)} title="Remove"
+                <button type="button" onClick={() => removeItem(i)} title="Remove" aria-label="Remove this line"
                   style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer", fontSize: 18, padding: 0 }}>×</button>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
@@ -464,7 +464,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         </div>
       </div>
 
-      <div data-tour="oliver-quote-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+      <div data-tour="oliver-quote-actions" className="oliver-form-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
         <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         {/* 2026-09-02 — "Create & send" was missing entirely. Creating a quote
             left you with a draft and no way to send it from here: you closed the

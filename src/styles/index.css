@@ -982,6 +982,11 @@ body {
 /* While the phone menu sheet or a sheet is open, Ask ARGUS steps aside. */
 .iadm-shell:has([data-menu-sheet]) [data-ask-argus-bubble],
 body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
+@media (max-width: 767px) {
+  /* A full-screen modal sheet owns the phone: Ask ARGUS does not sit on its
+     pinned Save button. */
+  body:has([data-iadm-modal-sheet]) [data-ask-argus-bubble] { display: none; }
+}
 
 @media (max-width: 767px) {
   /* Segmented filters (FilterBar's .ptabs) on every product, not only inside
@@ -1009,4 +1014,28 @@ body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
     min-height: 44px;
   }
   select { max-width: 100%; }
+}
+
+@media (max-width: 767px) {
+  /* Invoice and quote line items (InvoiceCreateForm, QuoteCreateForm): one
+     column on a phone. Description across the top, then quantity and price,
+     then the line's amount with Remove. The column heads hide; the fields
+     carry their own names. !important because the desktop grid is inline. */
+  .oliver-line-head { display: none !important; }
+  .oliver-line-row { grid-template-columns: 1fr 1fr !important; }
+  .oliver-line-row > :first-child { grid-column: 1 / -1; }
+  .oliver-line-row > :nth-child(4) { text-align: left !important; font-size: 14px !important; align-self: center; }
+  .oliver-line-row > :nth-child(5) { justify-self: end; min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 767px) {
+  /* "Forms are one column with the save button pinned" (mobile app scope):
+     a create form's action row sticks to the bottom of its sheet, so Save is
+     always under the thumb however long the form is. */
+  .oliver-form-actions {
+    position: sticky; bottom: 0; z-index: 5; flex-wrap: wrap;
+    margin: 16px -16px 0 !important; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid #E2E8F0; box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+  }
+  .oliver-form-actions > * { flex: 1 1 auto; }
 }
