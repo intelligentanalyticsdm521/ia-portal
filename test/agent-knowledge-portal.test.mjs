@@ -304,3 +304,8 @@ test("a draft's check notes show on the card before the buttons", () => {
   const card = fs.readFileSync(new URL("../src/components/agents/AgentApprovalCard.tsx", import.meta.url), "utf8");
   assert.match(card, /row\.detail\.check_notes\.length > 0[\s\S]*Look at this before you approve: [\s\S]*check_notes\.join\(" "\)/);
 });
+
+test("a plan with rows not written yet can be planned again", () => {
+  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url), "utf8");
+  assert.match(modal, /items\.some\(\(i\) => i\.status === "proposed"\) && !planning[\s\S]*onClick=\{\(\) => void propose\(\)\}[\s\S]*data-plan-again>Plan again</);
+});

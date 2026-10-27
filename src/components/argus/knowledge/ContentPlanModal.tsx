@@ -286,6 +286,15 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
             <span className="text-[11px] text-slate-500">They are written one at a time, a minute or two each.</span>
           </div>
         )}
+
+        {/* Plan again: replaces the rows not written yet; written drafts stay (26 Oct 2026: a plan that
+            came out wrong had no way back but removing every row by hand). */}
+        {items !== null && items.some((i) => i.status === "proposed") && !planning && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+            <button type="button" onClick={() => void propose()} disabled={busy !== null} className="rounded border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 disabled:opacity-40" data-plan-again>Plan again</button>
+            <span>Replaces the planned rows above. Drafts already written stay.</span>
+          </div>
+        )}
       </div>
     </IadmModal>
   );
