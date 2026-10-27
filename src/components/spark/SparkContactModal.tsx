@@ -40,6 +40,7 @@ import { CallListPanel } from "./CallListPanel";
 import { useNavigate } from "react-router-dom";
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../customers/CompanyTypeahead";
 import { ROLE_LABEL, ROLE_HELP, ROLE_ORDER, type CustomerRole } from "../../lib/customerModel";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   type ContactCompanyCard, type CompanyAnswers,
   marketingIsOn, marketingAfterRoleChange, companyEditPayload, companyPageHref, companyAddressLine,
@@ -318,7 +319,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       await reload();
       onChanged?.();
     } catch (err) {
-      alert(`Lifecycle change failed: ${(err as Error)?.message || "unknown"}`);
+      alert(`Lifecycle change failed: ${apiErrorMessage(err)}`);
     } finally {
       setLifecycleBusy(false);
     }
@@ -505,7 +506,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       await post("/api/v1/contacts/bulk/tag", { contact_ids: [contactId], tag_id: tagId });
       setTagPickerOpen(false);
       await reload();
-    } catch (err) { alert(`Add tag failed: ${(err as Error)?.message || "unknown"}`); }
+    } catch (err) { alert(`Add tag failed: ${apiErrorMessage(err)}`); }
     finally { setTagBusy(null); }
   }
 
@@ -522,7 +523,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       await post("/api/v1/contacts/bulk/tag", { contact_ids: [contactId], tag_id: tagId });
       setTagPickerOpen(false);
       await reload();
-    } catch (err) { alert(`Create tag failed: ${(err as Error)?.message || "unknown"}`); }
+    } catch (err) { alert(`Create tag failed: ${apiErrorMessage(err)}`); }
     finally { setTagBusy(null); }
   }
 
@@ -532,7 +533,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
     try {
       await post("/api/v1/contacts/bulk/untag", { contact_ids: [contactId], tag_id: tagId });
       await reload();
-    } catch (err) { alert(`Remove tag failed: ${(err as Error)?.message || "unknown"}`); }
+    } catch (err) { alert(`Remove tag failed: ${apiErrorMessage(err)}`); }
     finally { setTagBusy(null); }
   }
 
@@ -556,7 +557,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
         await post("/api/v1/contacts/bulk/tag", { contact_ids: [contactId], tag_id: tag.id });
         await reload();
       }
-    } catch (err) { alert(`Mark inactive failed: ${(err as Error)?.message || "unknown"}`); }
+    } catch (err) { alert(`Mark inactive failed: ${apiErrorMessage(err)}`); }
     finally { setTagBusy(null); }
   }
 
@@ -624,7 +625,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
         <div className="flex-1 overflow-y-auto p-5">
           {Boolean(error) && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
-              {String((error as Error)?.message || error)}
+              {apiErrorMessage(error)}
             </div>
           )}
 

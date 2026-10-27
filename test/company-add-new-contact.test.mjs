@@ -29,3 +29,11 @@ test("a new contact is posted, then picked; the role files it at this company", 
 test("the new contact is created with company_guess: false", () => {
   assert.match(src, /\{ \.\.\.draft, company_guess: false \}/);
 });
+
+// 27 Oct 2026: a refused contact save printed `SPARK API 403: {"error":...}`
+// in the contact window. Its errors go through apiErrorMessage.
+test("the contact window shows refusals as sentences, never the API envelope", () => {
+  const modal = readFileSync(new URL("../src/components/spark/SparkContactModal.tsx", import.meta.url), "utf8");
+  assert.match(modal, /\{apiErrorMessage\(error\)\}/);
+  assert.doesNotMatch(modal, /String\(\(error as Error\)\?\.message \|\| error\)/);
+});
