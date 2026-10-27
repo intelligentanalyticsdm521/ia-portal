@@ -468,6 +468,8 @@ export function AskArgusPage() {
           text: answer.text, sources: answer.sources, links: answer.links, by: answer.by, credits: answer.credits, note: answer.note, callId: answer.callId,
           action: answer.action ? { ...answer.action, state: answer.action.done ? "done" : "asking" } : undefined,
           draft: answer.draft && answer.action ? answer.draft : undefined,
+          // "Which one?" and "Ask me your questions": buttons that send their words (D-CHAT-CANT-SEE-DRAFTS).
+          suggestions: answer.suggestions.length ? answer.suggestions : undefined,
         });
       }
     } catch (err) {

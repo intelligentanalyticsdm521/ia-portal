@@ -1101,11 +1101,18 @@ export function researchBody(question: string, chat: Chat | null, project: Proje
  * draft carries the product's ids, while its action has not been said yes to
  * (asking, Not now, or a yes that did not go through). A newer draft that was
  * saved ends it: an older one is never picked up again. null when there is none.
+ *
+ * A chat BOUND to a draft it did not write (D-CHAT-CANT-SEE-DRAFTS: a draft
+ * from Needs you or the month plan, opened into a chat with no offer yet)
+ * carries the draft's ids and role with no action: it is sent with action_id
+ * null, so the owner's answers change THAT draft and LUMEN offers its yes.
  */
-export function waitingDraft(chat: Chat | null): { role_key: string; output_id: string; action_id: string } | null {
-  const m = [...(chat?.messages || [])].reverse().find((x) => x.from === "argus" && x.action && x.draft?.refs?.length);
-  const a = m?.action;
-  if (!m || !a || a.done || a.state === "done" || a.state === "sending") return null;
+export function waitingDraft(chat: Chat | null): { role_key: string; output_id: string; action_id: string | null } | null {
+  const m = [...(chat?.messages || [])].reverse().find((x) => x.from === "argus" && x.draft?.refs?.length && (x.action || x.draft?.role_key));
+  if (!m) return null;
+  const a = m.action;
+  if (!a) return m.draft!.role_key ? { role_key: m.draft!.role_key, output_id: m.draft!.refs![0], action_id: null } : null;
+  if (a.done || a.state === "done" || a.state === "sending") return null;
   const roleKey = m.draft!.role_key || a.role;
   return roleKey ? { role_key: roleKey, output_id: m.draft!.refs![0], action_id: a.id } : null;
 }
@@ -1125,7 +1132,13 @@ export interface ResearchAnswer {
   draft: Draft | null;
   /** The answer's logged AI call, for the thumbs (null when no model answered). */
   callId: string | null;
+  /** Buttons that send their words as the next message ("Open \"<title>\"", "Ask me your questions..."). */
+  suggestions: string[];
 }
+
+/** The most suggestion buttons an answer shows, and the longest one's words. */
+export const ANSWER_SUGGESTIONS_MAX = 6;
+const SUGGESTION_MAX = 200;
 
 const CALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
@@ -1279,6 +1292,7 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
     note: str(o.note) || str(o.notice) || (o.web && typeof o.web === "object" ? str((o.web as Record<string, unknown>).note) || str((o.web as Record<string, unknown>).message) || str((o.web as Record<string, unknown>).reason) : null),
     draft,
     callId: ratingPath(str(o.call_id)) ? str(o.call_id) : null,
+    suggestions: (Array.isArray(o.suggestions) ? o.suggestions : []).map((x) => (typeof x === "string" ? str(x) : null)).filter((x): x is string => !!x && x.length <= SUGGESTION_MAX).slice(0, ANSWER_SUGGESTIONS_MAX),
   };
 }
 
