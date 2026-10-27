@@ -73,7 +73,10 @@ async function j<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers as Record<string, string>) },
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.message || body?.error || `HTTP ${res.status}`);
+  // 27 Oct 2026: the error carries which field it is about (failed_field
+  // "coupon_code": an expired, used-up or wrong promo code), so the page can
+  // say it beside that field.
+  if (!res.ok) throw Object.assign(new Error(body?.message || body?.error || `HTTP ${res.status}`), { code: body?.error ?? null, field: body?.failed_field ?? null });
   return (body?.data ?? body) as T;
 }
 

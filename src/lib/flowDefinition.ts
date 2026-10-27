@@ -61,6 +61,8 @@ export interface FormField {
   max?: number;
   /** A line under the field in plain words (the catalog's help). */
   help?: string;
+  /** What an empty choice means (27 Oct 2026: Repeat's "weekly"): a select shows that choice's words for empty. */
+  default?: string;
   /** sample_json only: how the sample's fields become outputs (platform-api lib/flows/sampleOutputs.js). */
   sample?: { prefix: string; flatten: boolean; labelPrefix: string };
 }
@@ -134,6 +136,10 @@ const VALUE_WORDS: Record<string, string> = {
   new_leads_days: "New leads from the last few days",
   on_list: "People on a list",
   has_tag: "People with a tag",
+  // 27 Oct 2026: the lifecycle rules and Just your business (platform-api catalogSeed WHO_ENTERS).
+  stage_is: "People in a lifecycle status",
+  stage_for_days: "People in a lifecycle status for at least a number of days",
+  just_business: "Just your business, once each time",
   lead_promoted: "A lead becomes a contact",
   list_added: "Someone is added to a list",
   tag_added: "A tag is added to someone",
@@ -151,6 +157,13 @@ const VALUE_WORDS: Record<string, string> = {
   next: "Next",
 };
 
+/** A select's choice in the catalog's own words ("active_customer" -> "Customer"), else valueWords. PURE. */
+export function optionLabel(step: Pick<CatalogStep, "form"> | undefined, key: string, value: unknown): string {
+  const v = String(value ?? "");
+  const f = (step?.form || []).find((x) => x.key === key && (x.options || []).some((o) => o.value === v));
+  return f?.options?.find((o) => o.value === v)?.label || valueWords(v);
+}
+
 /** "not_opened" -> "Did not open"; an unknown value -> its words with spaces. */
 export function valueWords(v: string): string {
   if (VALUE_WORDS[v]) return VALUE_WORDS[v];
@@ -159,6 +172,31 @@ export function valueWords(v: string): string {
 }
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "Monthly on the [first ... last]" (27 Oct 2026, platform-api catalogSeed NTH_CHOICES). */
+const NTH_WORDS: Record<string, string> = { "1": "first", "2": "second", "3": "third", "4": "fourth", last: "last" };
+
+/**
+ * The On a schedule start's Repeat in words (27 Oct 2026): "Every Tuesday at
+ * 9:00 AM", "Every day at 9:00 AM", "Monthly on the last Thursday at 10:00 AM",
+ * "Monthly on day 15 at 10:00 AM". No Repeat stored is weekly (every start
+ * before Repeat existed). PURE.
+ */
+export function scheduleWords(c: Record<string, unknown>): string {
+  const at = timeWords(c.time || "09:00");
+  const repeat = String(c.repeat ?? "").trim() || "weekly";
+  const day = WEEKDAYS[Number(c.weekday)];
+  if (repeat === "daily") return `Every day at ${at}`;
+  if (repeat === "monthly_weekday") {
+    const nth = NTH_WORDS[String(c.nth ?? "")];
+    return `Monthly on the ${nth || "(pick which)"} ${c.weekday === undefined || c.weekday === "" || !day ? "day" : day} at ${at}`;
+  }
+  if (repeat === "monthly_day") {
+    const d = Number(c.day_of_month);
+    return `Monthly on day ${Number.isInteger(d) && d >= 1 && d <= 28 ? d : "(pick 1 to 28)"} at ${at}`;
+  }
+  return `Every ${c.weekday === undefined || c.weekday === "" || !day ? "a day" : day} at ${at}`;
+}
 
 /** "09:30" -> "9:30 AM". Anything else comes back as given. */
 export function timeWords(t: unknown): string {
@@ -236,6 +274,7 @@ export function parseForm(formJson: unknown): FormField[] {
       if (max !== null) extra.max = max;
     }
     if (typeof o.help === "string" && o.help.trim()) extra.help = o.help.trim();
+    if (o.default !== undefined && o.default !== null && String(o.default).trim() !== "") extra.default = String(o.default);
     if (type === "sample_json") {
       extra.sample = { prefix: typeof o.prefix === "string" ? o.prefix : "", flatten: o.flatten === true, labelPrefix: typeof o.label_prefix === "string" ? o.label_prefix : "" };
     }
@@ -792,9 +831,18 @@ export function stepSummary(
   if (!step) return "This step is not in the list any more";
   const c = config || {};
   const k = step.step_key;
-  if (k.endsWith("start_schedule")) {
-    const day = WEEKDAYS[Number(c.weekday)] ?? "a day";
-    return `Every ${day} at ${timeWords(c.time || "09:00")}`;
+  if (k.endsWith("start_schedule")) return scheduleWords(c);
+  // 27 Oct 2026 (SCOPE_NEWSLETTER_AND_WINBACK): the newsletter and win-back steps.
+  if (k.endsWith("send_newsletter")) {
+    const n = names.list?.(c.list_id);
+    return c.list_id ? `Sends your newest newsletter to ${n || `list ${c.list_id}`}, once per issue` : "Pick the list";
+  }
+  if (k.endsWith("split_stage_days")) {
+    const label = optionLabel(step, "stage", c.stage);
+    return c.stage && c.days ? `In ${label} for at least ${String(c.days)} days?` : "Pick a lifecycle status and the days";
+  }
+  if (k.endsWith("give_coupon")) {
+    return c.percent_off && c.days ? `${String(c.percent_off)}% off the first month, one use, good for ${String(c.days)} days` : "Set the percent off and the days";
   }
   if (k.endsWith("start_event")) return c.event ? valueWords(String(c.event)) : "Pick what starts it";
   if (k.endsWith("start_manual")) return "You add people yourself";

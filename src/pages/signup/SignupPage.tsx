@@ -258,6 +258,10 @@ export function SignupPage() {
   // can issue any custom Stripe coupon.
   const [couponCode, setCouponCode] = useState('');
   const [showCoupon, setShowCoupon] = useState(false);
+  // 27 Oct 2026: what the server said about the promo code ("This code has
+  // expired. Contact Intelligent Analytics and we'll send you a fresh one." /
+  // "This code has already been used." / not valid), shown under the field.
+  const [couponError, setCouponError] = useState<string | null>(null);
   const [cycle, setCycle] = useState<BillingCycle>(() => {
     const stored = cartReadCycle();
     return stored || params.billing;
@@ -514,7 +518,9 @@ export function SignupPage() {
       });
       window.location.href = s.checkout_url;
     } catch (e) {
-      setError((e as Error).message);
+      const err = e as Error & { field?: string | null };
+      setError(err.message);
+      if (err.field === 'coupon_code') { setCouponError(err.message); setShowCoupon(true); }
       setSubmitting(false);
     }
   }
@@ -741,15 +747,17 @@ export function SignupPage() {
                   Promotion codes are also case-sensitive at the Stripe
                   Checkout page. Let the user type whatever they were sent. */}
               <input type="text" value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
+                onChange={(e) => { setCouponCode(e.target.value); setCouponError(null); }}
                 placeholder="Promo code"
+                aria-invalid={couponError ? true : undefined}
                 className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm shadow-sm focus:border-[#EF6C33] focus:ring-1 focus:ring-[#EF6C33] tracking-wide" />
-              <button type="button" onClick={() => { setShowCoupon(false); setCouponCode(''); }}
+              <button type="button" onClick={() => { setShowCoupon(false); setCouponCode(''); setCouponError(null); }}
                 className="text-xs text-gray-500 hover:text-gray-700 px-2">
                 Remove
               </button>
             </div>
           )}
+          {showCoupon && couponError && <p className="text-sm text-red-600" data-signup-coupon-error role="alert">{couponError}</p>}
         </div>
 
         <div className="flex justify-center mb-8">

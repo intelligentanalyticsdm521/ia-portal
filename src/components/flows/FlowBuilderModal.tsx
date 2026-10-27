@@ -1194,10 +1194,12 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
     );
   }
   if (field.type === "select") {
+    // 27 Oct 2026: a field that says what empty means (Repeat: Weekly) shows that choice picked, with no empty one.
+    const hasDefault = !!field.default && (field.options || []).some((o) => o.value === field.default);
     return (
       <label className="block">{label}
-        <select className="spark-field-select w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Pick one</option>
+        <select className="spark-field-select w-full" value={value || (hasDefault ? field.default : "")} onChange={(e) => onChange(e.target.value)}>
+          {!hasDefault && <option value="">Pick one</option>}
           {(field.options || []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
