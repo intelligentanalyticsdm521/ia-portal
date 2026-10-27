@@ -17,6 +17,8 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 // the same components, so "does this location pay for itself?" has one answer.
 import { BillingCard, LocationsCard, NotesCard, ActivityCard, type LocationRow } from "../../components/customers/CustomerCards";
 import { RolesCard } from "../../components/customers/RolesCard";
+import { CompanyLifecycleCard } from "../../components/customers/CompanyLifecycleCard";
+import { stageLabel } from "../../lib/lifecycleStages";
 import type { PersonRole } from "../../lib/customerModel";
 interface Account {
   id: number;
@@ -28,6 +30,8 @@ interface Account {
   domain: string | null;
   /** lumen.account.phone (LUMEN migration 226): the company's own number. */
   phone?: string | null;
+  /** lumen.account.lifecycle_stage (migration 226): the status last set on the company. */
+  lifecycle_stage?: string | null;
   health_score: number | null;
   health_band: string | null;
   last_engagement_at: string | null;
@@ -501,6 +505,11 @@ export function SparkAccountsPage() {
         {/* The five cards (spec section 7 point 2). The same components
             OLIVER's customer record uses, so the two screens cannot come to
             disagree about a company's billing, its people or its sites. */}
+        {/* 27 Oct 2026 (Brandon): "if I set it for a company then everyone in
+            that contact is also set." */}
+        <div className="mb-3">
+          <CompanyLifecycleCard accountId={selected.id} stage={selected.lifecycle_stage} onChanged={() => { load(); }} />
+        </div>
         <div className="grid gap-3 lg:grid-cols-2">
           <BillingCard
             customerKind="company"
@@ -602,6 +611,7 @@ export function SparkAccountsPage() {
     },
     { key: "domain", header: "Domain", cell: a => <span className="text-xs text-slate-500 font-mono">{a.domain || "—"}</span>, hideOnMobile: true },
     { key: "industry", header: "Industry", cell: a => a.industry || "—", hideOnMobile: true },
+    { key: "lifecycle_stage", header: "Lifecycle status", cell: a => a.lifecycle_stage ? stageLabel(a.lifecycle_stage) : "—", hideOnMobile: true },
     {
       key: "contacts", header: "Contacts",
       cell: a => (

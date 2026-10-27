@@ -76,3 +76,22 @@ export function companyAddressLine(b: ContactCompanyCard["billing"] | null | und
   const cityLine = [b.city, [b.state, b.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   return [b.address_line1, b.address_line2, cityLine].filter((x) => x && String(x).trim()).join(", ");
 }
+
+/**
+ * The sentence after a company's Lifecycle status is set (LUMEN
+ * POST /customers/company/:id/lifecycle-stage → { people, failed }).
+ */
+export function companyStageResultText(
+  out: { people: Array<{ changed?: boolean }>; failed: Array<unknown> },
+  label: string,
+): string {
+  const n = out.people.length;
+  const failed = out.failed.length;
+  if (!n && !failed) return `${label} saved for the company. Nobody is linked to it yet; people you add later keep their own status.`;
+  const moved = out.people.filter((p) => p.changed).length;
+  const already = n - moved;
+  let s = `${label} set for ${n} ${n === 1 ? "person" : "people"} at this company`;
+  s += already && moved ? ` (${moved} moved, ${already} already there).` : ".";
+  if (failed) s += ` ${failed} could not be moved: open them and set it on their own record.`;
+  return s;
+}
