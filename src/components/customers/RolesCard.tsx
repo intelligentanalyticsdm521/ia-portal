@@ -250,8 +250,10 @@ function AddPersonRole({
       // person, and "Add role" below files them at this company - the role IS
       // the link (LUMEN writes the account_id copy with it). Sending
       // account_id here as well would file them a second time, as Working,
-      // beside the role picked.
-      const body: Record<string, unknown> = { ...draft };
+      // beside the role picked. company_guess: false stops LUMEN guessing a
+      // company from the email domain too (it made a billing contact Primary
+      // at a new "Intelligentanalyticsdm" company, 27 Oct 2026).
+      const body: Record<string, unknown> = { ...draft, company_guess: false };
       const r = await post<{ data?: { id?: number } }>("/api/v1/contacts", body);
       const id = r?.data?.id;
       if (!id) throw new Error("The contact was not saved.");

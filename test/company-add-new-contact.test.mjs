@@ -22,3 +22,10 @@ test("a new contact is posted, then picked; the role files it at this company", 
   assert.doesNotMatch(src, /body\.account_id = Number\(companyAccountId\)/);
   assert.match(src, /setPicked\(\{ id,/);
 });
+
+// 27 Oct 2026, click-check on Warhammer Test Co: a company-domain email made
+// the new billing contact Primary at a guessed "Intelligentanalyticsdm"
+// company too. The create tells LUMEN not to guess a company.
+test("the new contact is created with company_guess: false", () => {
+  assert.match(src, /\{ \.\.\.draft, company_guess: false \}/);
+});
