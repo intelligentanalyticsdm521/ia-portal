@@ -87,6 +87,7 @@ import { approvalPersonWords, runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import { nodeSummary } from "../../lib/flowDefinition";
+import { WEEKDAY_BOXES, weekdayList } from "../../lib/flowDefinition";
 import {
   CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
   sampleOutputs, outputOptionWords, defaultConditionConfig, defaultSwitchConfig, readLastSendInstead,
@@ -1163,6 +1164,25 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
           {WEEKDAYS.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
         </select>
       </label>
+    );
+  }
+  if (field.type === "weekdays") {
+    // 27 Oct 2026: "Every week on these days", Mon..Sun ticked (Tue, Wed, Thu at 9:00).
+    const on = weekdayList(value);
+    return (
+      <div className="space-y-1" data-flow-field="weekdays">
+        <div>{label}</div>
+        <div className="flex flex-wrap gap-3">
+          {WEEKDAY_BOXES.map((b) => (
+            <label key={b.value} className="inline-flex items-center gap-1 text-xs text-slate-700">
+              <input type="checkbox" checked={on.includes(b.value)} data-weekday={b.value} aria-label={WEEKDAYS[b.value]}
+                onChange={(e) => onChange((e.target.checked ? [...on, b.value] : on.filter((d) => d !== b.value)).join(","))} />
+              {b.short}
+            </label>
+          ))}
+        </div>
+        {on.length === 0 && <span className={`block text-[11px] ${TONE.warn.text}`}>Tick at least one day.</span>}
+      </div>
     );
   }
   if (field.type === "time") {

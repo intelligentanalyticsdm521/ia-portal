@@ -39,7 +39,7 @@ export type StepKind = "start" | "action" | "split" | "wait" | "end";
 // The Power Automate model (19 Oct 2026): "condition" is a Condition's rules
 // (the Condition editor, lib/flowConditions.ts), "switch" a Switch's cases.
 export type FieldType =
-  | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
+  | "text" | "number" | "select" | "campaign" | "list" | "tag" | "weekday" | "weekdays" | "time" | "days" | "textarea" | "webhook" | "webhook_in" | "stella_report" | "tool"
   | "flow" | "playbook" | "channels" | "field" | "condition" | "switch"
   // Phase 2 of the Power Automate model (19 Oct 2026): "Paste a sample" (one JSON object; its fields become outputs).
   | "sample_json"
@@ -173,12 +173,31 @@ export function valueWords(v: string): string {
 
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+/** "Every week on these days" (27 Oct 2026): the boxes Mon..Sun, as getDay values (Sunday is 0, shown last). */
+export const WEEKDAY_BOXES: Array<{ value: number; short: string }> = [
+  { value: 1, short: "Mon" }, { value: 2, short: "Tue" }, { value: 3, short: "Wed" }, { value: 4, short: "Thu" },
+  { value: 5, short: "Fri" }, { value: 6, short: "Sat" }, { value: 0, short: "Sun" },
+];
+
+/** A weekdays value ([2, 3, 4] or "2,3,4") -> the days 0-6 ticked, Monday first, each once. PURE. */
+export function weekdayList(v: unknown): number[] {
+  const list = Array.isArray(v) ? v : String(v ?? "").split(",");
+  const on = new Set<number>();
+  for (const x of list) {
+    const s = String(x ?? "").trim();
+    const n = Number(s);
+    if (s !== "" && Number.isInteger(n) && n >= 0 && n <= 6) on.add(n);
+  }
+  return WEEKDAY_BOXES.map((b) => b.value).filter((d) => on.has(d));
+}
+
 /** "Monthly on the [first ... last]" (27 Oct 2026, platform-api catalogSeed NTH_CHOICES). */
 const NTH_WORDS: Record<string, string> = { "1": "first", "2": "second", "3": "third", "4": "fourth", last: "last" };
 
 /**
  * The On a schedule start's Repeat in words (27 Oct 2026): "Every Tuesday at
- * 9:00 AM", "Every day at 9:00 AM", "Monthly on the last Thursday at 10:00 AM",
+ * 9:00 AM", "Every Tuesday, Wednesday and Thursday at 9:00 AM", "Every day at
+ * 9:00 AM", "Monthly on the last Thursday at 10:00 AM",
  * "Monthly on day 15 at 10:00 AM". No Repeat stored is weekly (every start
  * before Repeat existed). PURE.
  */
@@ -187,6 +206,11 @@ export function scheduleWords(c: Record<string, unknown>): string {
   const repeat = String(c.repeat ?? "").trim() || "weekly";
   const day = WEEKDAYS[Number(c.weekday)];
   if (repeat === "daily") return `Every day at ${at}`;
+  // 27 Oct 2026: "Every Tuesday, Wednesday and Thursday at 9:00 AM".
+  if (repeat === "weekly_days") {
+    const days = weekdayList(c.weekdays).map((d) => WEEKDAYS[d]);
+    return days.length ? `Every ${listWords(days)} at ${at}` : `Every week on (pick the days) at ${at}`;
+  }
   if (repeat === "monthly_weekday") {
     const nth = NTH_WORDS[String(c.nth ?? "")];
     return `Monthly on the ${nth || "(pick which)"} ${c.weekday === undefined || c.weekday === "" || !day ? "day" : day} at ${at}`;
@@ -219,7 +243,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 }
 
 const FIELD_TYPES: FieldType[] = [
-  "text", "number", "select", "campaign", "list", "tag", "weekday", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
+  "text", "number", "select", "campaign", "list", "tag", "weekday", "weekdays", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
   "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle", "list_ref",
 ];
 
@@ -673,6 +697,7 @@ function fieldDefault(f: FormField): unknown {
   // A Condition starts with no rules; a Switch with no cases (their editors add them).
   if (f.type === "condition" || f.type === "switch") return [];
   if (f.type === "weekday") return 1;
+  if (f.type === "weekdays") return [];
   if (f.type === "time") return "09:00";
   if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
   if (f.type === "number") return f.key === "minutes" || f.key === "hours" ? 0 : "";
@@ -708,6 +733,7 @@ export function fromFormValue(f: FormField, s: string): unknown {
     try { const v = JSON.parse(s); return v && typeof v === "object" && !Array.isArray(v) ? v : ""; } catch { return ""; }
   }
   if (f.type === "channels") return channelList(s);
+  if (f.type === "weekdays") return weekdayList(s);
   if (f.type === "weekday" || f.type === "number" || f.type === "days") {
     if (s.trim() === "") return "";
     const n = Number(s);
@@ -1537,7 +1563,21 @@ export function perRunWords(c: Record<string, unknown>): string {
   // 20 Oct 2026: "Include leads still in the Lead Inbox" on New leads from the last N days.
   const inbox = c?.include_inbox_leads === true && String(c?.rule ?? "") === "new_leads_days" ? " · Lead Inbox leads too" : "";
   if (!Number.isInteger(n) || n <= 0) return inbox;
-  return ` · up to ${n} ${n === 1 ? "person" : "people"} each run${inbox}`;
+  return ` · up to ${n} ${n === 1 ? "person" : "people"} each run${orderWords(c)}${inbox}`;
+}
+
+/**
+ * "Who goes first" (27 Oct 2026, platform-api catalogSeed ORDER_DEFAULTS):
+ * what empty means per rule, and the words after the per-run limit.
+ */
+export const ORDER_DEFAULTS: Record<string, string> = { new_leads_days: "score_desc", on_list: "oldest_first", has_tag: "oldest_first" };
+const ORDER_WORDS: Record<string, string> = { score_desc: "highest score first", oldest_first: "oldest first" };
+/** ", highest score first" for a rule that has the order (empty = the rule's default), else nothing. PURE. */
+export function orderWords(c: Record<string, unknown>): string {
+  const dflt = ORDER_DEFAULTS[String(c?.rule ?? "")];
+  if (!dflt) return "";
+  const v = String(c?.order ?? "").trim();
+  return `, ${ORDER_WORDS[v] || ORDER_WORDS[dflt]}`;
 }
 
 /** A clock trigger (every week, every day): the ones Run now fires (20 Oct 2026). PURE. */

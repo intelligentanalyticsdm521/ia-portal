@@ -132,7 +132,7 @@ test("MUTATION guard: a toggle field stores true or false; the Trigger card says
   assert.equal(fromFormValue(f, "true"), true);
   assert.equal(fromFormValue(f, ""), false);
   assert.equal(perRunWords({ rule: "new_leads_days", include_inbox_leads: true }), " · Lead Inbox leads too");
-  assert.equal(perRunWords({ rule: "new_leads_days", include_inbox_leads: true, max_per_run: 10 }), " · up to 10 people each run · Lead Inbox leads too");
+  assert.equal(perRunWords({ rule: "new_leads_days", include_inbox_leads: true, max_per_run: 10 }), " · up to 10 people each run, highest score first · Lead Inbox leads too", "27 Oct 2026: Who goes first follows the limit");
   assert.equal(perRunWords({ rule: "on_list", include_inbox_leads: true }), "", "only on New leads");
   const builder = code("src/components/flows/FlowBuilderModal.tsx");
   assert.match(builder, /if \(field\.type === "toggle"\) \{/);
