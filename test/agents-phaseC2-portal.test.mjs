@@ -291,6 +291,60 @@ test("LUMEN's coming shape (draft: { text, title, where } with work: { kind }) i
   assert.equal(normalizeAnswer({ data: noAction }).draft, null);
 });
 
+/* -- (S3, 27 Oct 2026) "change xyz" revises the same draft ------------------------------------ */
+// The owner gets a draft, says "change xyz", and the same draft is revised: the
+// next question carries draft: { role_key, output_id, action_id } from the chat's
+// newest draft whose action has not been said yes to.
+
+/** A chat whose ARGUS answer is LUMEN's real work answer, as the page keeps it (AskArgusPage send). */
+function chatWithDraft(state = "asking", answer = LUMEN_WORK) {
+  const a = normalizeAnswer(answer);
+  return chatWith(["Write a post about irrigation tune-ups.", {
+    from: "argus", text: a.text, draft: a.draft, action: { ...a.action, state },
+  }]).chats[0];
+}
+
+test("MUTATION guard: a work answer keeps the product's draft ids and the role that wrote it", () => {
+  const a = normalizeAnswer(LUMEN_WORK);
+  assert.deepEqual(a.draft.refs, ["o-1"]);
+  assert.equal(a.draft.role_key, "arion.social", "from work.role_key");
+  const noWork = normalizeAnswer({ data: { ...LUMEN_WORK.data, work: { kind: "social_post" } } });
+  assert.equal(noWork.draft.role_key, "arion.social", "else the action's role");
+  const { draft_refs: _r, ...noRefs } = LUMEN_WORK.data;
+  const b = normalizeAnswer({ data: noRefs });
+  assert.equal("refs" in b.draft, false, "an answer with no ids keeps the draft as before");
+});
+
+test("MUTATION guard: the next question carries the waiting draft, so the engine revises it instead of writing a new one", () => {
+  const c = chatWithDraft("asking");
+  const body = researchBody("Change the second line to mention Saturdays", c, null);
+  assert.deepEqual(body.draft, { role_key: "arion.social", output_id: "o-1", action_id: LUMEN_WORK.data.proposed_action.id });
+  assert.ok(Array.isArray(body.turns), "the turns still travel");
+  // Not now, or a yes that did not go through: the draft still waits.
+  assert.deepEqual(researchBody("Shorter", chatWithDraft("declined"), null).draft.output_id, "o-1");
+  assert.deepEqual(researchBody("Shorter", chatWithDraft("failed"), null).draft.output_id, "o-1");
+});
+
+test("no waiting draft, no draft field: said yes to, being sent, no ids, or no draft at all", () => {
+  assert.equal(researchBody("Another one", chatWithDraft("done"), null).draft, undefined);
+  assert.equal(researchBody("Another one", chatWithDraft("sending"), null).draft, undefined);
+  const { draft_refs: _r, ...noRefs } = LUMEN_WORK.data;
+  assert.equal(researchBody("Shorter", chatWithDraft("asking", { data: noRefs }), null).draft, undefined);
+  assert.equal(researchBody("Make it shorter", chatWith(["q", "a"]).chats[0], null).draft, undefined);
+  assert.equal(researchBody("q", null, null).draft, undefined);
+});
+
+test("the newest draft decides: a newer draft that was saved ends the older one", () => {
+  const older = chatWithDraft("asking");
+  const newer = normalizeAnswer({ data: { ...LUMEN_WORK.data, draft_refs: ["o-2"] } });
+  const s = addMessage({ chats: [older], projects: [] }, older.id, {
+    id: "m9", at: at(30), from: "argus", text: newer.text, draft: newer.draft, action: { ...newer.action, state: "asking" },
+  });
+  assert.equal(researchBody("Shorter", s.chats[0], null).draft.output_id, "o-2", "the revised draft is the one revised next");
+  const saved = { ...s.chats[0], messages: s.chats[0].messages.map((m) => (m.id === "m9" ? { ...m, action: { ...m.action, state: "done" } } : m)) };
+  assert.equal(researchBody("Shorter", saved, null).draft, undefined, "the older draft is never picked up again");
+});
+
 /* -- (c) the chat document's cap -------------------------------------------------------------- */
 
 const big = (id, n, updated_at, project_id = null) => ({

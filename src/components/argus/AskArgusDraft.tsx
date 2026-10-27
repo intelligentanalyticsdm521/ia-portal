@@ -11,12 +11,38 @@
 //                 gone. The work never lives in the chat.
 //   ProjectOffer  the one line under the box: "Save this chat as a project?"
 //                 with Yes / Not now (lib/askArgus.ts offersProject).
+//   AnswerText    an answer's words, readable when they are long: a numbered or
+//                 bulleted line ("My questions for you:" then "1. ...") keeps
+//                 its number in a column and wraps under its own words.
 import { Link } from "react-router-dom";
 import { TONE } from "../../config/productTheme";
 import { PROJECT_OFFER_WORDS, type ActionState, type Draft, type ProposedAction, type WorkLink } from "../../lib/askArgus";
 
 export const DECLINED_WORDS = "You said no, so nothing was posted or sent.";
 export const FAILED_WORDS = "That didn't go through. Nothing was posted or sent.";
+
+/** A numbered or bulleted line: "1. ", "2) ", "- ", "* ", or a bullet dot. */
+const LIST_LINE = /^\s*(\d{1,3}[.)]|[-*•])\s+(.*)$/;
+
+export function AnswerText({ text, className = "" }: { text: string; className?: string }) {
+  const lines = text.split("\n");
+  // Plain words keep the chat's plain look; only a list is laid out line by line.
+  if (!lines.some((l) => LIST_LINE.test(l))) return <span className={`whitespace-pre-line break-words ${className}`}>{text}</span>;
+  return (
+    <span className={`block break-words ${className}`} data-answer-list>
+      {lines.map((l, i) => {
+        const item = LIST_LINE.exec(l);
+        if (!l.trim()) return <span key={i} className="block h-2" />;
+        return item ? (
+          <span key={i} className="mt-0.5 flex gap-1.5">
+            <span className="w-5 flex-shrink-0 text-right">{item[1]}</span>
+            <span className="min-w-0 flex-1">{item[2]}</span>
+          </span>
+        ) : <span key={i} className="block">{l}</span>;
+      })}
+    </span>
+  );
+}
 
 function WhereLink({ where }: { where: WorkLink }) {
   return where.to.startsWith("/")
@@ -41,7 +67,7 @@ export function DraftAnswer({ draft, action, waitsAt = null, onConfirm, onDeclin
     <div className="mt-2 space-y-2" data-chat-work-answer>
       <div className="rounded border border-slate-200 bg-slate-50 p-2" data-chat-draft>
         {draft.title && <p className="text-xs font-semibold text-slate-900">{draft.title}</p>}
-        <p className="whitespace-pre-line text-[13px] text-slate-800">{draft.text}</p>
+        <p className="text-[13px] text-slate-800"><AnswerText text={draft.text} /></p>
       </div>
       <div className={`rounded border p-2 text-xs ${a.state === "asking" ? `${TONE.warn.border} ${TONE.warn.box}` : "border-slate-200 bg-slate-50"}`} data-post-it={a.state}>
         {a.state === "asking" && (

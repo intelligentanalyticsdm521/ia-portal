@@ -18,7 +18,7 @@ import { useAccessToken } from '../auth/useAccessToken';
 import { useAppState } from '../app/AppState';
 import {
   getTeam, getTeamEmployee, getTeamJobs, getTeamJobsOn, putTeamJob, getTeamJobChanges, getRoleChanges, postRoleUndo,
-  getArgusChats, putArgusChats,
+  getArgusChats, putArgusChats, getArgusStorage, getProjectDocuments, postProjectDocument, deleteProjectDocument,
 } from '../lib/platformApi';
 import type { AskArgusState, ChatStoreApi } from '../lib/askArgus';
 import {
@@ -87,6 +87,33 @@ export function useArgusChatsApi(businessId: string | null): ChatStoreApi & { re
     };
   }, [businessId, getToken]);
 }
+
+/**
+ * ARGUS AI's project documents for one business (platform-api /me/argus/storage
+ * and /me/argus/projects/:projectId/documents), with the same sign-in and
+ * business as useArgusChatsApi. Answers are returned as sent; lib/askArgus.ts
+ * normalizeDocuments / normalizeAdded / usageOf read them.
+ */
+export function useArgusDocumentsApi(businessId: string | null) {
+  const { getToken } = useAccessToken();
+  return useMemo(() => {
+    const params = async () => {
+      if (!PLATFORM_API_BASE || !businessId) throw new Error('The documents store has no address.');
+      const t = await getToken();
+      return { baseUrl: PLATFORM_API_BASE, bearerToken: t.accessToken, tenantId: businessId };
+    };
+    return {
+      ready: !!businessId && !!PLATFORM_API_BASE,
+      storage: async () => getArgusStorage(await params()),
+      list: async (projectId: string) => getProjectDocuments({ ...(await params()), projectId }),
+      add: async (projectId: string, file: { filename: string; contentBase64: string; contentType: string }) =>
+        postProjectDocument({ ...(await params()), projectId, ...file }),
+      remove: async (projectId: string, documentId: string) => deleteProjectDocument({ ...(await params()), projectId, documentId }),
+    };
+  }, [businessId, getToken]);
+}
+
+export type ArgusDocumentsApi = ReturnType<typeof useArgusDocumentsApi>;
 
 export function useArionTeam() {
   const { params, ready } = useCallParams(ARION_API_BASE);

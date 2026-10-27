@@ -15,7 +15,7 @@
 import { emergencyActAsHeaders } from "./emergencyActAs";
 import type { JobView, TeamEmployee, TeamJobChange } from "./team";
 import { ROLE_CHANGE_PATHS, normalizeRoleChanges, type RoleChangesAnswer } from "./roleCard";
-import { CHATS_PATH } from "./askArgus";
+import { CHATS_PATH, STORAGE_PATH, projectDocPath, projectDocsPath } from "./askArgus";
 import { KNOWLEDGE_PATHS } from "./agentKnowledge";
 
 export interface SessionVerifyResponse {
@@ -1139,4 +1139,30 @@ export function getArgusChats(params: TeamCallParams) {
 
 export function putArgusChats(params: TeamCallParams & { state: unknown; version: number }) {
   return teamRequest<unknown>(params, CHATS_PATH, { method: 'PUT', body: { state: params.state, version: params.version } });
+}
+
+/* ARGUS AI -> a project's documents (27 Oct 2026; platform-api
+   routes/me/argusProjectDocs.js): the storage meter, a project's documents,
+   one added (the file as base64 in JSON: a 10 MB file is about 13.4 MB of
+   text, so the add waits up to two minutes), one removed. Every refusal is
+   { error, message } with a plain sentence, kept on the PlatformApiError's
+   body (lib/askArgus.ts docRefusal says it). */
+export function getArgusStorage(params: TeamCallParams) {
+  return teamRequest<unknown>(params, STORAGE_PATH);
+}
+
+export function getProjectDocuments(params: TeamCallParams & { projectId: string }) {
+  return teamRequest<unknown>(params, projectDocsPath(params.projectId));
+}
+
+export function postProjectDocument(params: TeamCallParams & { projectId: string; filename: string; contentBase64: string; contentType: string }) {
+  return teamRequest<unknown>(params, projectDocsPath(params.projectId), {
+    method: 'POST',
+    body: { filename: params.filename, content_base64: params.contentBase64, content_type: params.contentType },
+    timeoutMs: 120_000,
+  });
+}
+
+export function deleteProjectDocument(params: TeamCallParams & { projectId: string; documentId: string }) {
+  return teamRequest<unknown>(params, projectDocPath(params.projectId, params.documentId), { method: 'DELETE' });
 }

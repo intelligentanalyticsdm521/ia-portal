@@ -41,7 +41,7 @@ import {
   Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useArgusChatsApi } from "../../hooks/useTeam";
+import { useArgusChatsApi, useArgusDocumentsApi, type ArgusDocumentsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
 import { AGENT_FEATURE_KEY } from "../../lib/team";
@@ -49,7 +49,8 @@ import { useCredits } from "../../hooks/useCredits";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { TicketForm } from "../../components/argus/TicketForm";
-import { DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
+import { AnswerText, DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
+import { ProjectDocuments } from "../../components/argus/ProjectDocuments";
 // 21 Oct 2026 (Brandon: "I don't want it to call Claude or ChatGPT because that costs us money"):
 // "how do I / where is" from our own help index, the business's own setup from its own data,
 // the same free answerer as Ask ARGUS (the chat bubble).
@@ -59,7 +60,7 @@ import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
 import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
@@ -120,8 +121,12 @@ function Meter() {
   );
 }
 
-function ProjectEditor({ project, onSave, onDelete, onUnpin, onClose }: {
+function ProjectEditor({ project, docsApi, ensureSaved, onRequestStorage, onSave, onDelete, onUnpin, onClose }: {
   project: Project | null;
+  /** The project's documents (27 Oct 2026): a new project shows "Save the project first". */
+  docsApi: ArgusDocumentsApi;
+  ensureSaved: () => Promise<void>;
+  onRequestStorage: () => void;
   onSave: (name: string, instructions: string) => void;
   onDelete?: () => void;
   onUnpin?: (p: PinnedThing) => void;
@@ -131,12 +136,12 @@ function ProjectEditor({ project, onSave, onDelete, onUnpin, onClose }: {
   const [instructions, setInstructions] = useState(project?.instructions || "");
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={project ? "Edit the project" : "New project"}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={project ? "Edit the project" : "New project"}>
         <div className="flex items-start justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900">{project ? "Edit the project" : "New project"}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="text-slate-500"><X className="h-4 w-4" /></button>
         </div>
-        <p className="mt-1 text-xs text-slate-600">A folder for chats that belong together. Its instructions go with every question asked in it. Any chat can still reach every agent.</p>
+        <p className="mt-1 text-xs text-slate-600">A folder for chats that belong together. Its instructions and documents go with every question asked in it. Any chat can still reach every agent.</p>
         <label className="mt-3 block text-xs">
           <span className="font-semibold text-slate-800">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Spring promotion" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
@@ -159,6 +164,7 @@ function ProjectEditor({ project, onSave, onDelete, onUnpin, onClose }: {
             </ul>
           </div>
         )}
+        <ProjectDocuments projectId={project?.id || null} api={docsApi} ensureSaved={ensureSaved} onRequestStorage={onRequestStorage} />
         <div className="mt-4 flex items-center justify-between gap-2">
           {onDelete ? (
             <button type="button" onClick={onDelete} className={`inline-flex items-center gap-1 text-xs font-semibold ${TONE.bad.text}`}><Trash2 className="h-3 w-3" />Delete the project</button>
@@ -195,7 +201,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
   return (
     <div className="flex justify-start" data-chat-answer>
       <div className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
-        {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <span className="whitespace-pre-line">{m.text}</span>}
+        {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <AnswerText text={m.text} />}
         {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
@@ -281,6 +287,7 @@ export function AskArgusPage() {
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   const chatStore = useArgusChatsApi(businessId);
+  const docsApi = useArgusDocumentsApi(businessId);
   const [state, setState] = useState<AskArgusState>(EMPTY_STATE);
   const [loaded, setLoaded] = useState(false);
   // The server could not be read: the one-line notice above the chat.
@@ -295,6 +302,12 @@ export function AskArgusPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
+  // The ticket's words when a button fills them in ("Request more storage"); null: an empty ticket.
+  const [ticketPrefill, setTicketPrefill] = useState<{ subject: string; description: string } | null>(null);
+  const openTicket = (prefill: { subject: string; description: string } | null = null) => {
+    setTicketPrefill(prefill);
+    setTicketOpen(true);
+  };
   const localDeps = free.localDeps;
   const [tour, setTour] = useState<TourDef | null>(null);
   const [editing, setEditing] = useState<Project | "new" | null>(null);
@@ -422,7 +435,7 @@ export function AskArgusPage() {
     if (route.kind === "decline" && pending) { decline(chatId, pending); return; }
     if (route.kind === "ticket") {
       say(chatId, { text: "Tell us what's wrong and we'll get back to you at your account email.", ticket: true });
-      setTicketOpen(true);
+      openTicket();
       return;
     }
     if (route.kind === "answer") { say(chatId, route.message); return; }
@@ -629,7 +642,7 @@ export function AskArgusPage() {
                 onDecline={(x) => decline(chat.id, x)}
                 onPin={pin}
                 onTour={(id) => { const t = ALL_TOURS.find((x) => x.id === id); if (t) setTour(t); }}
-                onTicket={() => setTicketOpen(true)}
+                onTicket={() => openTicket()}
                 onAsk={(q) => void send(q)}
                 onRate={(x, r) => void rate(chat.id, x, r)}
               />
@@ -637,6 +650,8 @@ export function AskArgusPage() {
             {busy && <p className="text-xs text-slate-500" role="status">ARGUS is working on it...</p>}
             {ticketOpen && (
               <TicketForm
+                key={ticketPrefill ? "prefilled" : "plain"}
+                prefill={ticketPrefill}
                 onClose={() => setTicketOpen(false)}
                 onSubmitted={(ref) => { if (chat) say(chat.id, { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." }); }}
               />
@@ -673,15 +688,22 @@ export function AskArgusPage() {
       {editing && (
         <ProjectEditor
           project={editing === "new" ? null : editing}
+          docsApi={docsApi}
+          // The server takes documents only for a project it has: what is waiting is saved first.
+          ensureSaved={async () => { await saver.current?.flushNow(); }}
+          onRequestStorage={() => { setEditing(null); openTicket(MORE_STORAGE_TICKET); }}
           onClose={() => setEditing(null)}
           onSave={(name, instructions) => {
             if (editing === "new") {
               const id = newId("proj");
-              setState((s) => createProject(s, { id, now: nowIso(), name, instructions }));
+              const opts = { id, now: nowIso(), name, instructions };
+              setState((s) => createProject(s, opts));
               setOpenProjects((o) => ({ ...o, [id]: true }));
-            } else {
-              setState((s) => updateProject(s, editing.id, { name, instructions }));
+              // A new project stays open once saved, so its documents can be added straight away.
+              setEditing(createProject(EMPTY_STATE, opts).projects[0] || null);
+              return;
             }
+            setState((s) => updateProject(s, editing.id, { name, instructions }));
             setEditing(null);
           }}
           onDelete={editing === "new" ? undefined : () => {

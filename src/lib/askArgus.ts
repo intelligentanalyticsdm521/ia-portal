@@ -145,6 +145,13 @@ export interface Draft {
   title: string | null;
   /** Where the product keeps it ("Social Content"). */
   where: WorkLink | null;
+  /**
+   * The product's own ids for the draft (LUMEN's draft_refs) and the role that
+   * wrote it: the next question sends them (researchBody draft), so "change
+   * xyz" revises this draft instead of writing a new one. Only on an answer that sent them.
+   */
+  refs?: string[];
+  role_key?: string | null;
 }
 
 export interface HelpOffer { stepId: string; label: string; productLabel: string; hasDoIt: boolean }
@@ -1067,7 +1074,8 @@ function turnText(m: ChatMessage): string {
  * reads the chat store); the thing the chat is about; and `turns`: the last
  * TURNS_SENT messages of the open chat before this question, as
  * { from: "you" | "argus", text } with each text cut to TURN_TEXT_MAX
- * characters (a held or failed line is not part of the conversation).
+ * characters (a held or failed line is not part of the conversation); and
+ * `draft`: the chat's waiting draft (waitingDraft), so the engine revises it.
  */
 export function researchBody(question: string, chat: Chat | null, project: Project | null): Record<string, unknown> {
   const body: Record<string, unknown> = { question: question.trim() };
@@ -1082,7 +1090,24 @@ export function researchBody(question: string, chat: Chat | null, project: Proje
   if (chat?.context) body.context = { kind: chat.context.kind, id: chat.context.id, title: chat.context.title, text: chat.context.text || null };
   const turns = (chat?.messages || []).filter((m) => !m.tone && turnText(m)).slice(-TURNS_SENT);
   if (turns.length) body.turns = turns.map((m) => ({ from: m.from, text: turnText(m).slice(0, TURN_TEXT_MAX) }));
+  const waiting = waitingDraft(chat);
+  if (waiting) body.draft = waiting;
   return body;
+}
+
+/**
+ * The draft the chat is working on (27 Oct 2026: the owner gets a draft, says
+ * "change xyz", and the same draft is revised): the newest ARGUS answer whose
+ * draft carries the product's ids, while its action has not been said yes to
+ * (asking, Not now, or a yes that did not go through). A newer draft that was
+ * saved ends it: an older one is never picked up again. null when there is none.
+ */
+export function waitingDraft(chat: Chat | null): { role_key: string; output_id: string; action_id: string } | null {
+  const m = [...(chat?.messages || [])].reverse().find((x) => x.from === "argus" && x.action && x.draft?.refs?.length);
+  const a = m?.action;
+  if (!m || !a || a.done || a.state === "done" || a.state === "sending") return null;
+  const roleKey = m.draft!.role_key || a.role;
+  return roleKey ? { role_key: roleKey, output_id: m.draft!.refs![0], action_id: a.id } : null;
 }
 
 export interface ResearchAnswer {
@@ -1228,6 +1253,13 @@ export function normalizeAnswer(body: unknown): ResearchAnswer | null {
   const links = (Array.isArray(o.links) ? o.links : Array.isArray(o.work) ? o.work : []).map(toLink).filter((l): l is WorkLink => !!l);
   const found = heldWords ? null : toDraft(o, text, action, links);
   const draft: Draft | null = found ? { text: found.text, title: found.title, where: found.where } : null;
+  // The draft's ids in the product, and the role that wrote it, so a follow-up revises this draft.
+  const refs = (Array.isArray(o.draft_refs) ? o.draft_refs : []).map((r) => str(r)).filter((r): r is string => !!r);
+  if (draft && refs.length) {
+    const w = o.work && typeof o.work === "object" && !Array.isArray(o.work) ? (o.work as Record<string, unknown>) : null;
+    draft.refs = refs;
+    draft.role_key = str(w?.role_key) || action?.role || null;
+  }
   const meter = o.meter && typeof o.meter === "object" ? (o.meter as Record<string, unknown>) : null;
   const credits = Number(o.credits ?? o.credits_used ?? meter?.credits);
   // Research's own answer (it carries its routing tier) is ARGUS's Research role when it names no other.
@@ -1340,6 +1372,140 @@ export function actionDoneWords(body: unknown, action: Pick<ProposedAction, "wor
   const a = normalizeAnswer(body);
   if (a?.held) return { ok: false, words: a.held, links: [] };
   return { ok: true, words: a?.text || `Done: ${action.words}`, links: a?.links || [] };
+}
+
+// -- a project's documents ------------------------------------------------------------------------
+// (27 Oct 2026) A project can hold documents: platform-api keeps their text
+// (routes/me/argusProjectDocs.js) and ARGUS AI and its agents read them with
+// the project's instructions whenever work is done in it. Storage is capped per
+// business; near the cap the server sends its warning sentence, shown as is
+// with "Request more storage" (the support ticket, filled in).
+
+export const STORAGE_PATH = "/me/argus/storage";
+export const projectDocsPath = (projectId: string) => `/me/argus/projects/${encodeURIComponent(projectId)}/documents`;
+export const projectDocPath = (projectId: string, documentId: string) => `${projectDocsPath(projectId)}/${encodeURIComponent(documentId)}`;
+
+/** The largest file the server reads (platform-api lib/argus/projectDocs.js LIMITS.fileBytes). */
+export const DOC_MAX_BYTES = 10 * 1024 * 1024;
+/** The file picker's kinds. */
+export const DOC_ACCEPT = ".pdf,.docx,.txt,.md,.csv";
+/** The server's own sentences (its DOC_WORDS), said in the browser before anything is sent. */
+export const DOC_TOO_BIG_WORDS = "That file is over 10 MB. Add a smaller file, or split it into parts.";
+export const DOC_BAD_TYPE_WORDS = "That kind of file can't be read. Add a PDF, a Word document (.docx), or a text, Markdown or CSV file.";
+export const DOC_HELP_WORDS = "Documents you add here are read by ARGUS AI and its agents whenever you work in this project. Keep them current; remove old ones you no longer need.";
+export const DOC_SAVE_FIRST_WORDS = "Save the project first, then add documents.";
+export const DOC_FAILED_WORDS = "That didn't go through. Nothing was changed. Try again in a minute.";
+/** "Request more storage": the support ticket, filled in. */
+export const MORE_STORAGE_TICKET = Object.freeze({ subject: "More document storage", description: "Please add more document storage for our ARGUS AI projects." });
+
+const DOC_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  md: "text/markdown",
+  csv: "text/csv",
+};
+
+/** The type sent with a file, from its name (a browser often names none for .md); null for a kind the server can't read. */
+export function docContentType(filename: string): string | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(filename || "")?.[1]?.toLowerCase() || "";
+  return DOC_TYPES[ext] || null;
+}
+
+/** What is wrong with a file before it is sent, in the server's sentence; null when it can go. */
+export function docFileProblem(file: { name: string; size: number }): string | null {
+  if (!docContentType(file.name)) return DOC_BAD_TYPE_WORDS;
+  if (file.size > DOC_MAX_BYTES) return DOC_TOO_BIG_WORDS;
+  return null;
+}
+
+export interface StorageUsage {
+  used_chars: number;
+  limit_chars: number;
+  percent: number;
+  used_words: number;
+  limit_words: number;
+  state: "ok" | "near" | "full";
+  warning: string | null;
+}
+
+export interface ProjectDocument {
+  document_id: string;
+  filename: string;
+  content_type: string | null;
+  file_bytes: number;
+  text_chars: number;
+  size_words: number;
+  uploaded_by: string | null;
+  created_at: string;
+}
+
+const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+/** The storage meter's numbers, as sent; null when there are none. */
+export function normalizeUsage(raw: unknown): StorageUsage | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (o.limit_words === undefined && o.limit_chars === undefined) return null;
+  return {
+    used_chars: num(o.used_chars), limit_chars: num(o.limit_chars), percent: num(o.percent),
+    used_words: num(o.used_words), limit_words: num(o.limit_words),
+    state: o.state === "near" || o.state === "full" ? o.state : "ok", warning: str(o.warning),
+  };
+}
+
+function toDocument(raw: unknown): ProjectDocument | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const id = str(o.document_id);
+  if (!id) return null;
+  return {
+    document_id: id, filename: str(o.filename) || "Document", content_type: str(o.content_type),
+    file_bytes: num(o.file_bytes), text_chars: num(o.text_chars), size_words: num(o.size_words),
+    uploaded_by: str(o.uploaded_by), created_at: str(o.created_at) || "",
+  };
+}
+
+/** GET .../documents: the project's documents and the storage meter. */
+export function normalizeDocuments(body: unknown): { documents: ProjectDocument[]; usage: StorageUsage | null } {
+  const d = dataOf(body);
+  return {
+    documents: (Array.isArray(d.documents) ? d.documents : []).map(toDocument).filter((x): x is ProjectDocument => !!x),
+    usage: normalizeUsage(d.usage),
+  };
+}
+
+/** POST .../documents: the document added and the storage meter. */
+export function normalizeAdded(body: unknown): { document: ProjectDocument | null; usage: StorageUsage | null } {
+  const d = dataOf(body);
+  return { document: toDocument(d.document), usage: normalizeUsage(d.usage) };
+}
+
+/** GET /me/argus/storage ({ data: usage }), or the usage in a DELETE answer ({ data: { removed, usage } }). */
+export function usageOf(body: unknown): StorageUsage | null {
+  const d = dataOf(body);
+  return normalizeUsage(d.usage ?? d);
+}
+
+const count = (n: number) => Math.round(n).toLocaleString("en-US");
+
+/** The storage meter's line: "Documents: 12,400 of 2,000,000 words". */
+export function storageLine(u: StorageUsage): string {
+  return `Documents: ${count(u.used_words)} of ${count(u.limit_words)} words`;
+}
+
+/** A document's line under its name: "1,200 words · Oct 27, 2026". */
+export function documentLine(d: ProjectDocument): string {
+  const when = d.created_at ? new Date(d.created_at) : null;
+  const date = when && !Number.isNaN(when.getTime()) ? when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
+  return [`${count(d.size_words)} ${d.size_words === 1 ? "word" : "words"}`, date].filter(Boolean).join(" · ");
+}
+
+/** A refusal's sentence (the server's { error, message }, shown as is), else the plain failed line. */
+export function docRefusal(err: unknown): string {
+  const e = (err && typeof err === "object" ? err : {}) as { status?: unknown; body?: unknown };
+  const b = (e.body && typeof e.body === "object" ? e.body : {}) as Record<string, unknown>;
+  return (typeof e.status === "number" && e.status > 0 ? str(b.message) || str(b.words) : null) || DOC_FAILED_WORDS;
 }
 
 // -- the meter on the page ---------------------------------------------------------------------------
