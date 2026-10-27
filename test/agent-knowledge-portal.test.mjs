@@ -294,7 +294,7 @@ test("a row that could not be written can be tried again; a written one cannot",
 
 test("a planned blog draft with no picture offers Make the picture (ARION's own route, by the draft's id)", () => {
   const card = fs.readFileSync(new URL("../src/components/argus/team/NeedsYouCard.tsx", import.meta.url), "utf8");
-  assert.match(card, /!plan\.imageUrl && outputId && plan\.channels\.includes\("website"\) && <MakePicture outputId=\{outputId\} \/>/);
+  assert.match(card, /!plan\.imageUrl && outputId && plan\.channels\.length > 0 && <MakePicture outputId=\{outputId\} \/>/);
   assert.match(card, /<PlannedDraftLines plan=\{plan\} outputId=\{String\(row\.id\)\} \/>/);
   const paths = fs.readFileSync(new URL("../src/lib/agentKnowledge.ts", import.meta.url), "utf8");
   assert.match(paths, /image: \(outputId: string\) => `\/arion\/content-plan\/output\/\$\{enc\(outputId\)\}\/image`/);

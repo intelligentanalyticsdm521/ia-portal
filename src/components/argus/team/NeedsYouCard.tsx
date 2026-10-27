@@ -55,7 +55,7 @@ export function PlannedDraftLines({ plan, outputId = null }: { plan: PlannedDraf
       {plan.imageUrl && (
         <img src={plan.imageUrl} alt={plan.imageAlt || "The featured image"} className="mt-1 max-h-40 rounded ring-1 ring-slate-200" loading="lazy" data-planned-image />
       )}
-      {!plan.imageUrl && outputId && plan.channels.includes("website") && <MakePicture outputId={outputId} />}
+      {!plan.imageUrl && outputId && plan.channels.length > 0 && <MakePicture outputId={outputId} />}
     </div>
   );
 }
