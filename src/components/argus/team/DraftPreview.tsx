@@ -1,0 +1,314 @@
+// DraftPreview — a draft drawn the way it will look, on the Needs you card and
+// in the ARGUS AI chat's draft card (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT
+// 2026-10-27 §2). One component, chosen by the draft's kind:
+//
+//   blog    the page at Extra wide (1920) / Desktop (1280) / Tablet (768) /
+//           Phone (390), drawn at its true width and shrunk to fit. Until the
+//           owner presses "Show the preview" it is drawn here in a plain article
+//           style (nothing is called); then the website's own preview, asked for
+//           once and kept for the card.
+//   social  one mockup per channel the post goes to (Facebook, Instagram,
+//           LinkedIn; others a simple card), from our own components: name and
+//           avatar, that channel's caption with its "more" cut-off, the picture
+//           in its shape, the hashtag count.
+//   email   the inbox line, then Desktop / Phone with a dark switch, through
+//           the same inbox views Email Studio uses.
+//   reply   the reply as the customer sees it, in a bubble.
+//
+// A field the server does not send yet is simply not drawn (lib/draftPreview.ts
+// draftView), so an older row still shows.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ExternalLink, Globe2, Heart, MessageCircle, Moon, Repeat2, Send, Share2, Sun, ThumbsUp, Bookmark } from "lucide-react";
+import {
+  CHANNEL_NAME, PREVIEW_DEVICES, articleDocument, blogBodyHtml, captionFor, cutCaption, deviceScale, emailDocument,
+  hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
+} from "../../../lib/draftPreview";
+import { inboxPreview } from "../../../design/email/inboxPreview";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+
+export const CLOSE_PREVIEW_WORDS = "A close preview; each network's app draws it slightly differently.";
+
+const tab = (on: boolean) => `rounded-md px-2.5 py-1 text-[11px] font-medium ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`;
+
+function Tabs<K extends string>({ items, value, onChange, label }: { items: Array<{ key: K; label: string }>; value: K; onChange: (k: K) => void; label: string }) {
+  return (
+    <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="tablist" aria-label={label}>
+      {items.map((i) => (
+        <button key={i.key} type="button" role="tab" aria-selected={value === i.key} onClick={() => onChange(i.key)} className={tab(value === i.key)}>{i.label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** A page drawn at its true width in a frame, shrunk to the box it sits in (as the Design Builder draws its canvas). */
+export function ScaledFrame({ width, height = 460, srcDoc, src, title }: { width: number; height?: number; srcDoc?: string; src?: string; title: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(640);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setBoxW(el.clientWidth || 640);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const scale = deviceScale(boxW, width);
+  const frameH = Math.round(height / scale);
+  return (
+    <div ref={box} className="w-full overflow-hidden rounded-md bg-slate-200" style={{ height }} data-device-width={width} data-scale={scale.toFixed(3)}>
+      <div style={{ width: width * scale, height, margin: "0 auto" }}>
+        <iframe
+          title={title}
+          // Our own drawing gets no scripts at all; the website's preview runs as the website.
+          sandbox={src ? "allow-scripts allow-same-origin allow-popups" : ""}
+          {...(src ? { src } : { srcDoc })}
+          style={{ border: 0, background: "#fff", width, height: frameH, transform: `scale(${scale})`, transformOrigin: "0 0" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ── Blog ────────────────────────────────────────────────────────────────────
+
+function BlogPreview({ view, loadPreview, refreshKey }: { view: DraftView; loadPreview?: (path: string) => Promise<unknown>; refreshKey: number }) {
+  const [device, setDevice] = useState<PreviewDevice["key"]>("desktop");
+  const [answer, setAnswer] = useState<PreviewAnswer | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const asked = useRef(false);
+  const width = PREVIEW_DEVICES.find((d) => d.key === device)!.width;
+  const local = useMemo(() => articleDocument({ title: view.title, html: blogBodyHtml(view), imageUrl: view.imageUrl }), [view]);
+
+  const ask = async () => {
+    if (!loadPreview || !view.previewPath) return;
+    asked.current = true;
+    setBusy(true);
+    setFailed(null);
+    try {
+      setAnswer(previewAnswer(await loadPreview(view.previewPath)));
+    } catch (err) {
+      setFailed(apiErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // A saved edit makes the kept preview old: ask again, but only if it was asked for before.
+  useEffect(() => {
+    if (refreshKey > 0 && asked.current) void ask();
+  }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const real = answer?.kind === "url" ? answer.url : null;
+  const drawn = answer?.kind === "html" ? articleDocument({ title: view.title, html: answer.html, imageUrl: view.imageUrl }) : local;
+  return (
+    <div className="space-y-2" data-draft-preview="blog">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs label="Screen size" value={device} onChange={setDevice} items={PREVIEW_DEVICES.map((d) => ({ key: d.key, label: d.label }))} />
+        {view.previewPath && loadPreview && !real && (
+          <button type="button" onClick={() => void ask()} disabled={busy} className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50" data-show-preview>
+            {busy ? "Making the preview…" : answer ? "Try the preview again" : "Show the preview"}
+          </button>
+        )}
+        {real && (
+          <a href={real} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 underline">
+            <ExternalLink className="h-3 w-3" />Open it in a new tab
+          </a>
+        )}
+      </div>
+      {real ? <ScaledFrame key={`${device}-real`} width={width} src={real} title="Your website's preview of this post" />
+        : <ScaledFrame key={`${device}-${drawn.length}`} width={width} srcDoc={drawn} title="This post, drawn in a plain style" />}
+      <p className="text-[11px] text-slate-500" data-preview-note>
+        {real ? `Your website's own preview, at ${width} pixels wide.`
+          : answer?.kind === "html" ? (answer.words || "Drawn here in a plain style: your website's own preview isn't available for this site.")
+            : answer?.kind === "none" ? answer.words
+              : view.previewPath && loadPreview ? "Drawn here in a plain style. Show the preview to see it in your website's own design."
+                : "Drawn here in a plain style."}
+      </p>
+      {failed && <p className="text-[11px] text-rose-700" role="alert">{failed}</p>}
+    </div>
+  );
+}
+
+// ── Social ──────────────────────────────────────────────────────────────────
+
+export interface MockupBrand { name: string; logoUrl: string | null }
+
+function Avatar({ brand, size = 36, round = true }: { brand: MockupBrand; size?: number; round?: boolean }) {
+  const initial = (brand.name.trim()[0] || "?").toUpperCase();
+  return brand.logoUrl ? (
+    <img src={brand.logoUrl} alt="" className={`flex-shrink-0 object-cover ring-1 ring-slate-200 ${round ? "rounded-full" : "rounded"}`} style={{ width: size, height: size }} />
+  ) : (
+    <span className={`inline-flex flex-shrink-0 items-center justify-center bg-slate-700 font-semibold text-white ${round ? "rounded-full" : "rounded"}`} style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden>{initial}</span>
+  );
+}
+
+function Caption({ text, channel, className = "" }: { text: string; channel: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const c = cutCaption(text, channel);
+  return (
+    <p className={`whitespace-pre-wrap break-words ${className}`} data-caption={channel}>
+      {open || !c.cut ? text : c.shown}
+      {c.cut && !open && (
+        <>{channel === "facebook" ? "… " : " "}
+          <button type="button" onClick={() => setOpen(true)} className="font-semibold text-slate-500 hover:underline" data-see-more>{c.more}</button>
+        </>
+      )}
+    </p>
+  );
+}
+
+function Picture({ url, channel, view }: { url: string; channel: string; view: DraftView }) {
+  const ratio = pictureRatio(channel, view.imageWidth, view.imageHeight);
+  return (
+    <div className="w-full overflow-hidden bg-slate-100" style={{ aspectRatio: String(ratio) }} data-picture-ratio={ratio.toFixed(2)}>
+      <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" />
+    </div>
+  );
+}
+
+export function SocialMockup({ channel, text, view, brand }: { channel: string; text: string; view: DraftView; brand: MockupBrand }) {
+  const img = view.imageUrl;
+  if (channel === "instagram") {
+    return (
+      <div className="mx-auto max-w-[420px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900" data-mockup="instagram">
+        <div className="flex items-center gap-2 px-3 py-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{handle(brand.name)}</span></div>
+        {img ? <Picture url={img} channel="instagram" view={view} /> : <div className="flex aspect-square items-center justify-center bg-slate-100 text-xs text-slate-400">No picture yet: Instagram needs one.</div>}
+        <div className="flex items-center gap-3 px-3 pt-2 text-slate-800"><Heart className="h-5 w-5" /><MessageCircle className="h-5 w-5" /><Send className="h-5 w-5" /><Bookmark className="ml-auto h-5 w-5" /></div>
+        <div className="px-3 pb-3 pt-1.5 leading-snug">
+          <span className="mr-1 font-semibold">{handle(brand.name)}</span>
+          <Caption text={text} channel="instagram" className="inline" />
+        </div>
+      </div>
+    );
+  }
+  if (channel === "facebook") {
+    return (
+      <div className="mx-auto max-w-[500px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[14px] text-slate-900" data-mockup="facebook">
+        <div className="flex items-center gap-2 px-3 pt-3"><Avatar brand={brand} />
+          <div><div className="font-semibold leading-tight">{brand.name}</div><div className="flex items-center gap-1 text-[11px] text-slate-500">Just now · <Globe2 className="h-3 w-3" /></div></div>
+        </div>
+        <div className="px-3 py-2 leading-snug"><Caption text={text} channel="facebook" /></div>
+        {img && <Picture url={img} channel="facebook" view={view} />}
+        <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Share2 className="h-4 w-4" />Share</span></div>
+      </div>
+    );
+  }
+  if (channel === "linkedin") {
+    return (
+      <div className="mx-auto max-w-[520px] overflow-hidden rounded-lg border border-slate-200 bg-white text-[14px] text-slate-900" data-mockup="linkedin">
+        <div className="flex items-center gap-2 px-3 pt-3"><Avatar brand={brand} size={44} round={false} />
+          <div><div className="font-semibold leading-tight">{brand.name}</div><div className="text-[11px] text-slate-500">Now · <Globe2 className="inline h-3 w-3" /></div></div>
+        </div>
+        <div className="px-3 py-2 leading-snug"><Caption text={text} channel="linkedin" /></div>
+        {img && <Picture url={img} channel="linkedin" view={view} />}
+        <div className="flex justify-around border-t border-slate-200 py-1.5 text-[12px] font-semibold text-slate-600"><span className="inline-flex items-center gap-1"><ThumbsUp className="h-4 w-4" />Like</span><span className="inline-flex items-center gap-1"><MessageCircle className="h-4 w-4" />Comment</span><span className="inline-flex items-center gap-1"><Repeat2 className="h-4 w-4" />Repost</span><span className="inline-flex items-center gap-1"><Send className="h-4 w-4" />Send</span></div>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto max-w-[500px] rounded-lg border border-slate-200 bg-white p-3 text-[13px] text-slate-900" data-mockup="simple">
+      <div className="mb-2 flex items-center gap-2"><Avatar brand={brand} size={30} /><span className="font-semibold">{brand.name}</span><span className="ml-auto text-[11px] text-slate-500">{CHANNEL_NAME[channel] || channel}</span></div>
+      <p className="whitespace-pre-wrap break-words leading-snug">{text}</p>
+      {img && <div className="mt-2 overflow-hidden rounded"><Picture url={img} channel={channel} view={view} /></div>}
+    </div>
+  );
+}
+
+function handle(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 30) || "yourbusiness";
+}
+
+function SocialPreview({ view, brand }: { view: DraftView; brand: MockupBrand }) {
+  const channels = mockupChannels(view);
+  const [active, setActive] = useState(channels[0]);
+  const ch = channels.includes(active) ? active : channels[0];
+  const text = captionFor(view, ch);
+  const tags = hashtagCount(text);
+  return (
+    <div className="space-y-2" data-draft-preview="social">
+      {channels.length > 1 && <Tabs label="Channel" value={ch} onChange={setActive} items={channels.map((c) => ({ key: c, label: CHANNEL_NAME[c] || c }))} />}
+      <div className="rounded-md bg-slate-100 p-3">
+        <SocialMockup key={ch} channel={ch} text={text} view={view} brand={brand} />
+      </div>
+      <p className="text-[11px] text-slate-500" data-mockup-facts>
+        {CHANNEL_NAME[ch] || ch}: {text.length.toLocaleString()} characters{ch === "instagram" ? " of 2,200" : ""} · {tags} hashtag{tags === 1 ? "" : "s"}
+        {ch === "facebook" && view.imageUrl ? " · Facebook shows a picture with little or no writing on it to more people." : ""}
+      </p>
+      <p className="text-[11px] text-slate-400" data-close-preview>{CLOSE_PREVIEW_WORDS}</p>
+    </div>
+  );
+}
+
+// ── Email ───────────────────────────────────────────────────────────────────
+
+function EmailPreview({ view, brand }: { view: DraftView; brand: MockupBrand }) {
+  const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  const [dark, setDark] = useState(false);
+  const sent = useMemo(() => emailDocument(view.bodyHtml || view.body), [view.bodyHtml, view.body]);
+  const shown = useMemo(() => inboxPreview(sent, device === "phone" ? "mobile" : "apple", { dark }), [sent, device, dark]);
+  const from = view.fromName || brand.name;
+  return (
+    <div className="space-y-2" data-draft-preview="email">
+      <div className={`rounded-md border px-3 py-2 text-[12px] ${dark ? "border-slate-700 bg-slate-900 text-slate-100" : "border-slate-200 bg-white text-slate-900"}`} data-inbox-line>
+        <div className="flex items-baseline gap-2">
+          <span className="font-semibold">{from}</span>
+          <span className={`ml-auto text-[10px] ${dark ? "text-slate-400" : "text-slate-500"}`}>Now</span>
+        </div>
+        <div className="truncate"><span className="font-semibold">{view.subject || "(no subject yet)"}</span>
+          {view.preheader && <span className={dark ? "text-slate-400" : "text-slate-500"}> — {view.preheader}</span>}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Tabs label="Screen" value={device} onChange={setDevice} items={[{ key: "desktop", label: "Desktop" }, { key: "phone", label: "Phone" }]} />
+        <button type="button" onClick={() => setDark((v) => !v)} aria-pressed={dark} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50" data-dark-toggle>
+          {dark ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}{dark ? "Light" : "Dark"}
+        </button>
+      </div>
+      <ScaledFrame key={`${device}-${dark}`} width={shown.width} srcDoc={shown.html} title="This email, as an inbox shows it" />
+      {shown.notes.length > 0 && <p className="text-[11px] text-slate-500">{shown.notes.join(" ")}</p>}
+    </div>
+  );
+}
+
+// ── Reply ───────────────────────────────────────────────────────────────────
+
+function ReplyPreview({ view, brand }: { view: DraftView; brand: MockupBrand }) {
+  const text = plainCaption(view.body ? (/<[a-z][^>]*>/i.test(view.body) ? view.body.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>\s*<p[^>]*>/gi, "\n\n").replace(/<[^>]+>/g, "") : view.body) : "");
+  if (!text) return null;
+  return (
+    <div className="rounded-md bg-slate-100 p-3" data-draft-preview="reply">
+      {view.subject && <p className="mb-1 text-[11px] font-semibold text-slate-600">{view.subject}</p>}
+      <div className="flex items-end gap-2">
+        <Avatar brand={brand} size={26} />
+        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-bl-sm bg-white px-3 py-2 text-[13px] leading-snug text-slate-900 shadow-sm ring-1 ring-slate-200">{text}</div>
+      </div>
+      <p className="mt-1.5 text-[11px] text-slate-500">How {brand.name} answers, as the customer sees it.</p>
+    </div>
+  );
+}
+
+export function DraftPreview({ kind, view, brand, loadPreview, refreshKey = 0, header }: {
+  kind: DraftKind;
+  view: DraftView;
+  brand: MockupBrand;
+  /** POST the blog post's preview route (ARION); without it the blog is drawn here only. */
+  loadPreview?: (path: string) => Promise<unknown>;
+  /** Bumped after a saved edit, so a preview already asked for is asked for again. */
+  refreshKey?: number;
+  header?: ReactNode;
+}) {
+  const b: MockupBrand = { name: view.businessName || brand.name || "Your business", logoUrl: view.logoUrl || brand.logoUrl };
+  return (
+    <div className="space-y-1.5" data-draft-preview-kind={kind}>
+      {header}
+      {kind === "blog" && <BlogPreview view={view} loadPreview={loadPreview} refreshKey={refreshKey} />}
+      {kind === "social" && <SocialPreview view={view} brand={b} />}
+      {kind === "email" && <EmailPreview view={view} brand={b} />}
+      {kind === "reply" && <ReplyPreview view={view} brand={b} />}
+    </div>
+  );
+}
+
+export default DraftPreview;

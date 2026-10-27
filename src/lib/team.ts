@@ -1043,7 +1043,11 @@ export function decidePathOk(source: NeedsSource, path: string | null | undefine
   return !pathname.startsWith("/arion/") && !pathname.startsWith("/api/v1/");
 }
 
-export interface DecideEdits { title?: string; subject?: string; body?: string }
+export interface DecideEdits {
+  title?: string; subject?: string; body?: string;
+  /** From the builders (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT): a blog post's HTML, a social post's caption per channel. */
+  body_html?: string; captions?: Record<string, string>;
+}
 
 /**
  * The body an Approve sends, in each route's own field names (§F.1 table):
@@ -1059,6 +1063,9 @@ export function approveBody(
     if (source === "arion" && path.startsWith("/arion/content-agent/")) {
       if (allowed.has("title") && edits.title !== undefined) out.title = edits.title;
       if (allowed.has("body") && edits.body !== undefined) out.body_markdown = edits.body;
+      // The post editor's HTML and the composer's captions (ARION's approve takes both).
+      if (allowed.has("body") && edits.body_html !== undefined) out.body_html = edits.body_html;
+      if (allowed.has("body") && edits.captions !== undefined) out.captions = edits.captions;
     } else if (source === "arion") {
       if (allowed.has("body") && edits.body !== undefined) out.body = edits.body;
     } else if (source === "spark" && path.startsWith("/api/v1/campaign-agent/")) {

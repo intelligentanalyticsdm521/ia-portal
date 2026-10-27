@@ -92,6 +92,7 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
           row={r}
           jobName={r.job_key ? jobNames?.[r.job_key] ?? jobNames?.[roleKeyOf(r.job_key)] ?? null : null}
           onDecide={onDecide}
+          onChanged={onRetry}
         />
       ))}
     </div>

@@ -50,6 +50,8 @@ import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { TicketForm } from "../../components/argus/TicketForm";
 import { AnswerText, DraftAnswer, ProjectOffer } from "../../components/argus/AskArgusDraft";
+import { ChatDraftPreview } from "../../components/argus/ChatDraftPreview";
+import { chatPreviewKind } from "../../lib/draftPreview";
 import { ProjectDocuments } from "../../components/argus/ProjectDocuments";
 // 21 Oct 2026 (Brandon: "I don't want it to call Claude or ChatGPT because that costs us money"):
 // "how do I / where is" from our own help index, the business's own setup from its own data,
@@ -64,7 +66,7 @@ import {
   actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
-  type AskArgusState, type Chat, type ChatMessage, type ChatSaver, type PinnedThing, type Project, type StorageLike,
+  type AskArgusState, type Chat, type ChatMessage, type Draft, type ChatSaver, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
@@ -177,6 +179,11 @@ function ProjectEditor({ project, docsApi, ensureSaved, onRequestStorage, onSave
   );
 }
 
+/** The chat draft drawn as it will look, with "Open in the builder", when its role's work has a builder. */
+function chatPreviewOf(draft: Draft) {
+  return chatPreviewKind(draft) ? <ChatDraftPreview draft={draft} /> : null;
+}
+
 function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk, onRate }: {
   m: ChatMessage;
   onAsk?: (text: string) => void;
@@ -202,7 +209,7 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
     <div className="flex justify-start" data-chat-answer>
       <div className={`max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug ${toneBox}`} role={m.tone ? (m.tone === "bad" ? "alert" : "status") : undefined}>
         {m.tone && <AlertTriangle className="mb-1 inline h-3.5 w-3.5" />} {!(m.draft && m.draft.text === m.text) && <AnswerText text={m.text} />}
-        {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
+        {a && m.draft && <DraftAnswer draft={m.draft} action={a} waitsAt={(m.links || []).find((l) => /^Needs you/i.test(l.label)) ?? null} preview={chatPreviewOf(m.draft)} onConfirm={() => onConfirm(m)} onDecline={() => onDecline(m)} />}
         {m.links && m.links.length > 0 && (
           <ul className="mt-2 space-y-1" data-chat-work>
             {m.links.map((l) => (

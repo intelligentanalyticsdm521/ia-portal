@@ -4118,6 +4118,21 @@ export async function postArionTeam(params: {
   });
 }
 
+/**
+ * The owner's edit to a draft without approving it (PATCH
+ * /arion/content-agent/output/:id: title, body_markdown, body_html,
+ * meta_description, captions), from the builder Needs you opens. The same
+ * path check as every ARION button.
+ */
+export async function patchArionTeam(params: {
+  baseUrl: string; bearerToken: string; tenantId: string; path: string; body: unknown;
+}) {
+  if (!decidePathOk('arion', params.path)) {
+    throw new ArionApiError('That draft points somewhere ARION does not answer, so nothing was saved.', 400, null);
+  }
+  return requestJson<{ data?: unknown; words?: string }>({ ...params, method: 'PATCH', body: params.body ?? {}, timeoutMs: 60_000 });
+}
+
 /** What the agent has learned about this business's voice. */
 export interface ArionLearnedVoice {
   data: {

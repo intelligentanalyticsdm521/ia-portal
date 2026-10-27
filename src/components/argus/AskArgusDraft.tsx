@@ -9,11 +9,14 @@
 //                 the card says what the product did, in the product's words
 //                 (actionDoneWords) with the links it sent, and the button is
 //                 gone. The work never lives in the chat.
+//                 With `preview` (a draft with the product's id and a role that
+//                 has a builder) the words are drawn as they will look instead.
 //   ProjectOffer  the one line under the box: "Save this chat as a project?"
 //                 with Yes / Not now (lib/askArgus.ts offersProject).
 //   AnswerText    an answer's words, readable when they are long: a numbered or
 //                 bulleted line ("My questions for you:" then "1. ...") keeps
 //                 its number in a column and wraps under its own words.
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { TONE } from "../../config/productTheme";
 import { PROJECT_OFFER_WORDS, type ActionState, type Draft, type ProposedAction, type WorkLink } from "../../lib/askArgus";
@@ -50,13 +53,15 @@ function WhereLink({ where }: { where: WorkLink }) {
     : <a href={where.to} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{where.label}</a>;
 }
 
-export function DraftAnswer({ draft, action, waitsAt = null, onConfirm, onDecline }: {
+export function DraftAnswer({ draft, action, waitsAt = null, onConfirm, onDecline, preview = null }: {
   draft: Draft;
   action: ProposedAction & { state: ActionState; result?: string | null; resultLinks?: WorkLink[] };
   /** Where the draft waits when the owner says Not now (the answer's Needs you link); the card then points there, not at the door. */
   waitsAt?: WorkLink | null;
   onConfirm: () => void;
   onDecline: () => void;
+  /** The draft drawn as it will look, with "Open in the builder" (ChatDraftPreview); the page passes it so this card stays drawable in a test. */
+  preview?: ReactNode;
 }) {
   const a = action;
   // After the yes: the links the product's answer sent, less the one already under "Where it's kept".
@@ -67,7 +72,7 @@ export function DraftAnswer({ draft, action, waitsAt = null, onConfirm, onDeclin
     <div className="mt-2 space-y-2" data-chat-work-answer>
       <div className="rounded border border-slate-200 bg-slate-50 p-2" data-chat-draft>
         {draft.title && <p className="text-xs font-semibold text-slate-900">{draft.title}</p>}
-        <p className="text-[13px] text-slate-800"><AnswerText text={draft.text} /></p>
+        {preview || <p className="text-[13px] text-slate-800"><AnswerText text={draft.text} /></p>}
       </div>
       <div className={`rounded border p-2 text-xs ${a.state === "asking" ? `${TONE.warn.border} ${TONE.warn.box}` : "border-slate-200 bg-slate-50"}`} data-post-it={a.state}>
         {a.state === "asking" && (

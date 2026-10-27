@@ -23,7 +23,7 @@ import {
 import type { AskArgusState, ChatStoreApi } from '../lib/askArgus';
 import {
   getArionAgentActivity, getArionAgentRuns, getArionAgentSettings, putArionAgentSettings,
-  getArionLearnedVoice, postArionTeam,
+  getArionLearnedVoice, postArionTeam, patchArionTeam,
 } from '../lib/arionApi';
 import {
   jobWriteWords, sameRole, statusOfError, teamKeysFor, teamLoadWords, teamRefusal,
@@ -133,9 +133,14 @@ export function useArionTeam() {
     async (path: string, body?: unknown) => postArionTeam({ ...(await params()), path, body }),
     [params],
   );
+  /** The owner's edit to a draft, from its builder (lib/draftPreview.ts arionEditPath). */
+  const patch = useCallback(
+    async (path: string, body: unknown) => patchArionTeam({ ...(await params()), path, body }),
+    [params],
+  );
   return useMemo(
-    () => ({ ready, waiting, runs, settings, putSettings, voice, post }),
-    [ready, waiting, runs, settings, putSettings, voice, post],
+    () => ({ ready, waiting, runs, settings, putSettings, voice, post, patch }),
+    [ready, waiting, runs, settings, putSettings, voice, post, patch],
   );
 }
 

@@ -26,6 +26,10 @@
 //   · note                  a line under why it waited ("Written from your business details…")
 //   · canEdit               whether this item's route takes edits at all
 //   · onDecline omitted     no second button (a hand-off's Try again has nothing to skip)
+//   · preview               the draft drawn as it will look (Needs you's DraftPreview),
+//                           in place of its words read as plain text
+//   · onEditInBuilder       Edit opens the builder the draft belongs to instead of the
+//                           text box (kept for the kinds with no builder: replies)
 //
 // The engine is ARGUS AI. The model vendor is named nowhere.
 import { useState, type ReactNode } from "react";
@@ -54,6 +58,10 @@ interface Props {
   declinePrompt?: string;
   /** A control the approval needs, shown above the buttons. */
   extra?: ReactNode;
+  /** The draft as it will look, shown in place of its words. */
+  preview?: ReactNode;
+  /** Edit opens this draft's builder instead of the text box. */
+  onEditInBuilder?: () => void;
 }
 
 function when(ts: string | null | undefined) {
@@ -65,6 +73,7 @@ function when(ts: string | null | undefined) {
 export function AgentApprovalCard({
   row, approveLabel, busy, onApprove, onDecline,
   secondaryLabel, requireEditsToApprove, declineNoteOptional, declinePrompt, extra, note: noteLine, canEdit,
+  preview, onEditInBuilder,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [subject, setSubject] = useState(row.detail?.subject || "");
@@ -72,7 +81,7 @@ export function AgentApprovalCard({
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");
 
-  const editable = (canEdit ?? true) && typeof row.detail?.body === "string" && row.detail.body.length > 0;
+  const editable = (canEdit ?? true) && (!!onEditInBuilder || (typeof row.detail?.body === "string" && row.detail.body.length > 0));
   const primary = approveLabel || "Approve & send";
   const approveBusy = busy === `approve-${row.agent}-${row.id}`;
   const declineBusy = busy === `decline-${row.agent}-${row.id}`;
@@ -129,6 +138,8 @@ export function AgentApprovalCard({
               <button onClick={() => setEditing(false)} className="rounded border border-slate-300 px-2.5 py-1 text-xs">Cancel</button>
             </div>
           </div>
+        ) : preview ? (
+          <div data-approval-preview>{preview}</div>
         ) : (
           <>
             {row.detail?.subject && <div className="text-xs font-medium text-slate-800">{row.detail.subject}</div>}
@@ -215,7 +226,10 @@ export function AgentApprovalCard({
               </button>
               {editable && (
                 <button
-                  onClick={() => { setEditing(true); setSubject(row.detail?.subject || ""); setBody(row.detail?.body || ""); }}
+                  onClick={() => {
+                    if (onEditInBuilder) { onEditInBuilder(); return; }
+                    setEditing(true); setSubject(row.detail?.subject || ""); setBody(row.detail?.body || "");
+                  }}
                   className="flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50"
                 >
                   <Pencil className="h-3 w-3" />Edit

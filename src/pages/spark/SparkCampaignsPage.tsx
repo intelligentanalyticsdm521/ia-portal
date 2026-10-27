@@ -7,6 +7,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkUsageCapacityBanner } from "../../components/spark/SparkCapacityBanner";
 import { EmbeddedReportChart, type ReportSeriesResponse } from "../../components/reporting/EmbeddedReportChart";
 import { SparkCampaignComposerModal } from "../../components/spark/SparkCampaignComposerModal";
+import { campaignToOpen } from "../../lib/draftPreview";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
@@ -79,6 +80,18 @@ export function SparkCampaignsPage() {
     setComposerOpen(true);
     const next = new URLSearchParams(params);
     next.delete("new");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+  // ?campaign=<id>&open=1 (Needs you's "Open the draft campaign", 27 Oct 2026)
+  // opens the composer on that campaign once, then drops from the address.
+  useEffect(() => {
+    const id = campaignToOpen(params);
+    if (id == null) return;
+    setEditCampaignId(id);
+    setComposerOpen(true);
+    const next = new URLSearchParams(params);
+    next.delete("campaign");
+    next.delete("open");
     setParams(next, { replace: true });
   }, [params, setParams]);
   /**

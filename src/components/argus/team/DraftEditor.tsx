@@ -1,0 +1,183 @@
+// DraftEditor — Edit on an agent's draft opens the builder the draft belongs
+// to (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT 2026-10-27 §1.4, §2), the same
+// builder a person uses, with the draft loaded:
+//
+//   social  the Social Studio composer in draft mode (a caption per channel,
+//           the picture, the channels); Save -> ARION PATCH { body_markdown, captions }
+//   blog    the post editor (Website > Posts), with the title and the search
+//           description; Save -> ARION PATCH { title, body_html, meta_description }
+//   email   Email Studio, from the draft's design, else its HTML read into
+//           blocks; Save -> LUMEN PATCH {edit_path} { subject_line, preheader,
+//           body_html, body_text, document_json }
+//
+// Saving never approves: Approve stays on the card. A draft whose product has
+// no edit route yet (an older campaign row with no edit_path, or a server
+// answering 404) keeps the changes on the card, and they go with Approve.
+import { useState } from "react";
+import { Loader2, Save } from "lucide-react";
+import { IadmModal, IadmButton } from "../../IadmModal";
+import { SocialComposerModal, type Platform } from "../../myBrand/SocialComposerModal";
+import { PostBodyEditor } from "../../../arion/sites/PostBodyEditor";
+import { EmailStudio } from "../../../design/ui/EmailStudio";
+import { emailDesignFromDraft } from "../../../design/email/fromDraft";
+import { useArionTeam } from "../../../hooks/useTeam";
+import { useSparkApi } from "../../../hooks/useSparkApi";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { statusOfError, type DecideEdits } from "../../../lib/team";
+import {
+  arionEditPath, blogBodyHtml, blogPatchBody, emailPatchBody, plainCaption, socialPatchBody,
+  type DraftKind, type DraftView,
+} from "../../../lib/draftPreview";
+import type { MockupBrand } from "./DraftPreview";
+
+export interface DraftSaved {
+  /** The same changes in Approve's own field names, sent with Approve as well. */
+  edits: DecideEdits;
+  words: string;
+  /** False when the product had no edit route: the changes wait on the card for Approve. */
+  saved: boolean;
+}
+
+export const SAVED_WORDS = "Saved. The preview shows your changes; approve it when it's ready.";
+export const KEPT_FOR_APPROVE_WORDS = "Your changes are kept on this card and go with Approve.";
+
+/** True when the edit route is not there (an older server): the changes then go with Approve. */
+function noRoute(err: unknown): boolean {
+  const s = statusOfError(err);
+  return s === 404 || s === 405;
+}
+
+export function DraftEditor({ kind, view, brand, onClose, onSaved }: {
+  kind: DraftKind;
+  view: DraftView;
+  brand: MockupBrand;
+  onClose: () => void;
+  onSaved: (s: DraftSaved) => void;
+}) {
+  const arion = useArionTeam();
+  const spark = useSparkApi();
+
+  /** One save: the product's PATCH, or, with no route, the changes kept for Approve. */
+  const save = async (run: (() => Promise<unknown>) | null, edits: DecideEdits) => {
+    if (!run) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
+    try {
+      await run();
+      onSaved({ edits, words: SAVED_WORDS, saved: true });
+    } catch (err) {
+      if (noRoute(err)) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
+      throw new Error(`It wasn't saved. ${apiErrorMessage(err)}`);
+    }
+  };
+
+  if (kind === "social") {
+    return (
+      <SocialComposerModal
+        open
+        onClose={onClose}
+        draft={{
+          body: plainCaption(view.body),
+          captions: view.captions ? Object.fromEntries(Object.entries(view.captions).map(([k, v]) => [k, plainCaption(v)])) : null,
+          channels: view.channels,
+          imageUrl: view.imageUrl,
+          view,
+          brand,
+          onSave: async ({ body, perPlatform, channels }) => {
+            const list = channels.length ? channels : (view.channels as Platform[]);
+            const patch = socialPatchBody({ body, perPlatform, channels: list });
+            // A channel the composer has no tab for (a Google profile post) keeps its own caption.
+            const captions = { ...(view.captions || {}), ...patch.captions };
+            const body2 = { body_markdown: patch.body_markdown, captions };
+            await save(() => arion.patch(arionEditPath(view.id), body2), { body: patch.body_markdown, captions });
+          },
+        }}
+      />
+    );
+  }
+  if (kind === "blog") return <BlogDraftEditor view={view} onClose={onClose} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
+  if (kind === "email") {
+    return (
+      <EmailStudio
+        kind="email"
+        initial={emailDesignFromDraft(view, brand.name)}
+        subject={view.subject || ""}
+        draftKey={`agent-draft-${view.id}`}
+        applyLabel="Save the draft"
+        onClose={onClose}
+        onUse={async (f) => {
+          const body = emailPatchBody(f);
+          // EmailStudio says a refusal in its own notice line.
+          await save(view.editPath ? () => spark.patch(view.editPath!, body) : null, { subject: f.subject, body: f.html });
+          onClose();
+        }}
+      />
+    );
+  }
+  return null;
+}
+
+/** The post editor (the same TipTap editor as Website > Posts) in a modal, with the title and the search description. */
+function BlogDraftEditor({ view, onClose, onSave }: {
+  view: DraftView;
+  onClose: () => void;
+  onSave: (b: { title: string; body_html: string; meta_description: string }) => Promise<void>;
+}) {
+  const [title, setTitle] = useState(view.title || "");
+  const [html, setHtml] = useState(() => blogBodyHtml(view));
+  const [meta, setMeta] = useState(view.metaDescription || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave(blogPatchBody({ title, bodyHtml: html, metaDescription: meta }));
+      onClose();
+    } catch (err) {
+      setError((err as Error)?.message || "It wasn't saved. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <IadmModal
+      open
+      onClose={onClose}
+      product="arion"
+      eyebrow="BLOG POSTS · DRAFT"
+      title="Edit the draft"
+      subtitle="Saves the draft in Needs you. Approve it there when it's ready."
+      size="info"
+      footer={
+        <>
+          <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
+          <IadmButton variant="accent" product="arion" onClick={() => void go()} disabled={busy || !title.trim() || !html.trim()}
+            icon={busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+            title="Saves your changes to the draft. It is not approved or published.">
+            {busy ? "Saving…" : "Save the draft"}
+          </IadmButton>
+        </>
+      }
+    >
+      <div className="space-y-4 p-5" data-blog-draft-editor>
+        {error && <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>}
+        <label className="block text-xs font-semibold text-slate-700">Title
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" />
+        </label>
+        <label className="block text-xs font-semibold text-slate-700">Search description
+          <textarea value={meta} onChange={(e) => setMeta(e.target.value)} rows={2} maxLength={300}
+            placeholder="One or two sentences Google can show under the title."
+            className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-normal" />
+          <span className={`mt-0.5 block text-[11px] font-normal ${meta.length > 160 ? "text-amber-700" : "text-slate-500"}`}>
+            {meta.length} of about 160 characters Google shows
+          </span>
+        </label>
+        <div>
+          <div className="mb-1 text-xs font-semibold text-slate-700">The post</div>
+          <PostBodyEditor value={html} mediaBase="" onChange={setHtml} />
+        </div>
+      </div>
+    </IadmModal>
+  );
+}
+
+export default DraftEditor;

@@ -24,6 +24,14 @@
 // passes the already-loaded post via `initialPost` and saving POSTs a NEW
 // post — the original stays until cancelled (surfaced in the subtitle).
 //
+// Draft mode (27 Oct 2026, scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT §2):
+// Needs you opens an agent's social draft here with `draft`: the one body,
+// each channel's own caption ("Customize per platform"), the picture and the
+// channels it goes on. Save hands the words back to the caller (ARION's PATCH
+// of the draft); nothing is posted and no Social Studio post is made. The
+// channels, the picture and the time stay the plan's (Approve on the card
+// sets the time), so those are shown, not edited.
+//
 // Backend:
 //   - POST /api/v1/my-brand/social/posts  (compose post)        ← LUMEN-API
 //   - POST /api/v1/my-brand/voice/score   (brand-voice check)   ← LUMEN-API
@@ -52,6 +60,8 @@ import { isTierGateError, type TierGateError } from "../../hooks/useOliverApi";
 import { planRefusalSentence } from "../../lib/planRefusal";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { IadmModal, IadmButton } from "../IadmModal";
+import { SocialMockup, CLOSE_PREVIEW_WORDS, type MockupBrand } from "../argus/team/DraftPreview";
+import { captionFor, type DraftView } from "../../lib/draftPreview";
 
 export type Platform = "facebook" | "instagram" | "x" | "linkedin";
 
@@ -166,6 +176,21 @@ function scheduleSeed(sf: string | null | undefined): { date: string; time: stri
   };
 }
 
+/** An agent's draft opened from Needs you (draft mode). */
+export interface ComposerDraft {
+  /** The one body (the caption a channel without its own uses). */
+  body: string;
+  /** Each channel's own caption, where the draft has one. */
+  captions: Record<string, string> | null;
+  channels: string[];
+  imageUrl: string | null;
+  /** The draft as the previews read it (picture size, name, logo). */
+  view: DraftView;
+  brand: MockupBrand;
+  /** Save: the body, and each channel's caption when "Customize per platform" is on. */
+  onSave: (out: { body: string; perPlatform: Partial<Record<Platform, string>>; channels: Platform[] }) => Promise<void>;
+}
+
 interface SocialComposerModalProps {
   open: boolean;
   onClose: () => void;
@@ -178,10 +203,12 @@ interface SocialComposerModalProps {
   /** Prefill from an existing post ("Edit in composer"). See contract note
    *  in the file docblock — saving creates a NEW post. */
   initialPost?: ComposerPrefillPost | null;
+  /** Draft mode: an agent's draft from Needs you; Save calls `draft.onSave` instead of creating a post. */
+  draft?: ComposerDraft | null;
 }
 
 export function SocialComposerModal({
-  open, onClose, onChanged, initialDestinations, initialAssetIds, initialPost,
+  open, onClose, onChanged, initialDestinations, initialAssetIds, initialPost, draft = null,
 }: SocialComposerModalProps) {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
@@ -238,22 +265,25 @@ export function SocialComposerModal({
 
   // ── Destinations (seeded from initialPost > initialDestinations) ───────
   const [destinations, setDestinations] = useState<Set<Platform>>(() => {
-    const seed = initialPost
-      ? (initialPost.platforms || []).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
-      : (initialDestinations || []);
+    const seed = draft
+      ? draft.channels.filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
+      : initialPost
+        ? (initialPost.platforms || []).filter((p): p is Platform => VALID_PLATFORMS.includes(p as Platform))
+        : (initialDestinations || []);
     return new Set<Platform>(seed);
   });
 
   // Once connections load, drop any pre-selected destinations the tenant
   // isn't actually connected to — keeps the "Connect first" affordance honest.
   useEffect(() => {
-    if (!connectionsLoaded) return;
+    // A draft's channels are the plan's: kept as they are, connected yet or not.
+    if (!connectionsLoaded || draft) return;
     setDestinations((prev) => {
       const next = new Set<Platform>();
       for (const p of prev) if (connectedSet.has(p)) next.add(p);
       return next.size === prev.size ? prev : next;
     });
-  }, [connectionsLoaded, connectedSet]);
+  }, [connectionsLoaded, connectedSet, draft]);
 
   function toggleDestination(p: Platform) {
     if (!connectedSet.has(p)) return;
@@ -289,12 +319,17 @@ export function SocialComposerModal({
   }
 
   // ── Body composer ──────────────────────────────────────────────────────
-  const [bodyDefault, setBodyDefault] = useState(initialPost?.body || "");
-  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>({
-    facebook: "", instagram: "", x: "", linkedin: "",
+  const [bodyDefault, setBodyDefault] = useState(draft ? draft.body : initialPost?.body || "");
+  // A draft's own caption per channel opens in "Customize per platform", one tab each.
+  const [perPlatform, setPerPlatform] = useState<Record<Platform, string>>(() => ({
+    facebook: draft?.captions?.facebook || "", instagram: draft?.captions?.instagram || "",
+    x: draft?.captions?.x || "", linkedin: draft?.captions?.linkedin || "",
+  }));
+  const [customizePerPlatform, setCustomizePerPlatform] = useState(() => !!draft?.captions && Object.keys(draft.captions).length > 0);
+  const [activeTab, setActiveTab] = useState<Platform>(() => {
+    const first = draft?.channels.find((p): p is Platform => VALID_PLATFORMS.includes(p as Platform));
+    return first || "facebook";
   });
-  const [customizePerPlatform, setCustomizePerPlatform] = useState(false);
-  const [activeTab, setActiveTab] = useState<Platform>("facebook");
 
   // The text actually used for a platform — falls back to bodyDefault when
   // per-platform customization is off or the per-platform value is empty.
@@ -594,11 +629,12 @@ export function SocialComposerModal({
     return false;
   }, [destinations, overflowByPlatform]);
 
-  const canSubmit =
-    !!activeTenantId &&
-    destinations.size > 0 &&
-    !!bodyDefault.trim() &&
-    !anyOverflow;
+  const canSubmit = draft
+    ? !!bodyDefault.trim() && !anyOverflow
+    : !!activeTenantId &&
+      destinations.size > 0 &&
+      !!bodyDefault.trim() &&
+      !anyOverflow;
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const [submitting, setSubmitting] = useState(false);
@@ -608,6 +644,22 @@ export function SocialComposerModal({
     if (!canSubmit || submitting) return;
     setSubmitting(true);
     setError(null);
+    if (draft) {
+      // Draft mode: the words go back to the draft; nothing is posted.
+      try {
+        await draft.onSave({
+          body: bodyDefault,
+          perPlatform: customizePerPlatform ? perPlatform : {},
+          channels: Array.from(destinations),
+        });
+        onClose();
+      } catch (err: unknown) {
+        setError((err as Error)?.message || "The draft wasn't saved. Try again.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     const realAssetIds = attachedAssets.map((a) => a.asset_id);
     const perPlatformBody: Partial<Record<Platform, string>> = {};
     if (customizePerPlatform) {
@@ -659,20 +711,24 @@ export function SocialComposerModal({
     }
   }
 
-  const submitLabel = approvalRequired
-    ? "Submit for approval"
-    : scheduledIso ? "Schedule" : "Publish";
+  const submitLabel = draft
+    ? "Save the draft"
+    : approvalRequired
+      ? "Submit for approval"
+      : scheduledIso ? "Schedule" : "Publish";
 
   return (
     <IadmModal
       open={open}
       onClose={onClose}
       product="spark"
-      eyebrow="MY BRAND · SOCIAL POST"
-      title={initialPost ? "Edit post" : "New post"}
-      subtitle={initialPost
-        ? "Saves as a new post — the original stays on the calendar until you cancel it."
-        : "Compose once and publish to every connected channel."}
+      eyebrow={draft ? "SOCIAL MEDIA · DRAFT" : "MY BRAND · SOCIAL POST"}
+      title={draft ? "Edit the draft" : initialPost ? "Edit post" : "New post"}
+      subtitle={draft
+        ? "Saves the draft in Needs you. Approve it there when it's ready."
+        : initialPost
+          ? "Saves as a new post — the original stays on the calendar until you cancel it."
+          : "Compose once and publish to every connected channel."}
       size="info"
       footer={
         <>
@@ -684,7 +740,7 @@ export function SocialComposerModal({
             disabled={!canSubmit || submitting}
             icon={submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
           >
-            {submitting ? "Submitting…" : submitLabel}
+            {submitting ? (draft ? "Saving…" : "Submitting…") : submitLabel}
           </IadmButton>
         </>
       }
@@ -703,7 +759,7 @@ export function SocialComposerModal({
           <div className="flex flex-col gap-5">
             {/* Content type — Post / Story / Reel (re-cut §7). Stories +
                 reels are FB+IG only; switching drops feed-only platforms. */}
-            <section>
+            {!draft && <section>
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Content type</div>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
                 {(["post", "story", "reel"] as const).map((ct) => (
@@ -724,10 +780,22 @@ export function SocialComposerModal({
                   {contentType === "story" ? "Stories" : "Reels"} publish to Facebook and Instagram only — LinkedIn and X are feed-post platforms.
                 </div>
               )}
-            </section>
+            </section>}
+
+            {/* Draft mode: the channels are the plan's, said in words. */}
+            {draft && (
+              <section data-draft-channels>
+                <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Goes on</div>
+                <p className="text-sm text-slate-700">
+                  {draft.channels.length
+                    ? draft.channels.map((c) => PLATFORMS.find((p) => p.key === c)?.name || (c === "gbp" || c === "google" ? "Google profile" : c)).join(", ")
+                    : "The channels on its plan."}
+                </p>
+              </section>
+            )}
 
             {/* Destination selector */}
-            <section>
+            {!draft && <section>
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Destinations</div>
               {connectionsError && (
                 <div className="mb-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
@@ -797,7 +865,7 @@ export function SocialComposerModal({
                   No channels connected yet. <Link to="/app/services/my_brand_social_channels" className="font-semibold hover:underline">Connect a channel →</Link>
                 </div>
               )}
-            </section>
+            </section>}
 
             {/* Body composer */}
             <section>
@@ -874,8 +942,18 @@ export function SocialComposerModal({
               </div>
             </section>
 
+            {/* Draft mode: the draft's picture, as it is. */}
+            {draft && (
+              <section data-draft-picture>
+                <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Picture</div>
+                {draft.imageUrl
+                  ? <img src={draft.imageUrl} alt="" className="max-h-48 rounded-md border border-slate-200" />
+                  : <p className="text-xs text-slate-500">No picture yet. Make one from the card in Needs you.</p>}
+              </section>
+            )}
+
             {/* Attachments */}
-            <section>
+            {!draft && <section>
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                   Attachments ({attachedAssets.length} / {maxAttachments}{destinations.has("x") ? " — X limit" : ""})
@@ -928,7 +1006,7 @@ export function SocialComposerModal({
                   ))}
                 </div>
               )}
-            </section>
+            </section>}
 
             {/* URL preview */}
             {detectedUrl && (
@@ -949,8 +1027,10 @@ export function SocialComposerModal({
               </section>
             )}
 
+            {draft && <p className="text-xs text-slate-500">When it goes out is set on the card in Needs you, when you approve it.</p>}
+
             {/* Schedule */}
-            <section>
+            {!draft && <section>
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Schedule</div>
               <div className="flex flex-col gap-2 text-sm">
                 <label className="inline-flex items-center gap-2">
@@ -989,7 +1069,7 @@ export function SocialComposerModal({
                 {!anyOverflow && !approvalRequired && scheduledIso && <span>Will publish at {new Date(scheduledIso).toLocaleString()} ({tenantTimezone}).</span>}
                 {!anyOverflow && !approvalRequired && !scheduledIso && <span>Publishing immediately to {destinations.size} channel{destinations.size === 1 ? "" : "s"}.</span>}
               </div>
-            </section>
+            </section>}
           </div>
 
           {/* Right rail — live previews */}
@@ -1002,7 +1082,19 @@ export function SocialComposerModal({
                 </span>
               )}
             </div>
-            {PLATFORMS.map((def) => {
+            {/* Draft mode: the same mockups Needs you draws, one per channel it goes on. */}
+            {draft && (draft.channels.length ? draft.channels : ["facebook", "instagram", "linkedin"]).map((ch) => (
+              <div key={ch} data-draft-mockup={ch}>
+                <SocialMockup
+                  channel={ch}
+                  text={VALID_PLATFORMS.includes(ch as Platform) ? textFor(ch as Platform) : captionFor({ captions: draft.captions, body: bodyDefault }, ch)}
+                  view={draft.view}
+                  brand={draft.brand}
+                />
+              </div>
+            ))}
+            {draft && <p className="text-[11px] text-slate-400">{CLOSE_PREVIEW_WORDS}</p>}
+            {!draft && PLATFORMS.map((def) => {
               const active = destinations.has(def.key);
               return (
                 <PreviewCard

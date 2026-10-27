@@ -1,0 +1,362 @@
+// lib/draftPreview.ts — the pure half of "every draft previews as it will look,
+// and Edit opens its builder" (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT
+// 2026-10-27). No React, no MSAL, no import.meta, so test/draft-preview.test.mjs
+// imports it directly.
+//
+//   draftKindOf      which preview and which builder a Needs-you row gets
+//   draftView        the row's fields under one set of names, whatever the
+//                    product called them; a field the server does not send yet
+//                    is null and the preview draws without it
+//   PREVIEW_DEVICES  the four widths a blog post is drawn at
+//   cutCaption       each network's "more" cut-off
+//   *PatchBody       what the builders' Save sends, in each route's own names
+import { decidePathOk, roleKeyOf, type NeedsSource } from "./team";
+import { markdownBlocks, markdownInline, type MdInline } from "./agentKnowledge";
+
+export type DraftKind = "blog" | "social" | "email" | "reply";
+
+type Obj = Record<string, unknown>;
+const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
+function jsonish(v: unknown): unknown {
+  if (typeof v !== "string") return v;
+  const t = v.trim();
+  if (!t.startsWith("{") && !t.startsWith("[")) return v;
+  try { return JSON.parse(t); } catch { return v; }
+}
+
+/** The kind a role's work is, for a draft that names only its role (the chat's draft card). */
+export function draftKindOfRole(roleKey: string | null | undefined): DraftKind | null {
+  const r = roleKeyOf(roleKey || "");
+  if (r === "arion.blog") return "blog";
+  if (r === "arion.social") return "social";
+  if (r === "spark.bulk") return "email";
+  if (r === "arion.reviews" || r === "oliver.assistant" || r === "oliver.outreach") return "reply";
+  return null;
+}
+
+/**
+ * Which preview a row gets. The row's own content type first (ARION's
+ * blog_post / social_post / social_carousel), then the fields only one kind
+ * carries (a preview link is a blog post's, per-channel captions a social
+ * post's, a campaign route an email's), then the role it came from. Anything
+ * else is a reply (a review reply, an inquiry reply, a follow-up).
+ */
+export function draftKindOf(row: { source?: NeedsSource | string; agent?: string | null; job_key?: string | null; detail?: unknown; decide?: unknown }): DraftKind {
+  const d = obj(row.detail);
+  const type = str(d.content_type);
+  if (type === "blog_post") return "blog";
+  if (type === "social_post" || type === "social_carousel") return "social";
+  const approvePath = str(obj(obj(row.decide).approve).path) || "";
+  if (row.source === "spark" && (approvePath.startsWith("/api/v1/campaign-agent/") || row.agent === "campaign")) return "email";
+  if (str(d.preview_path)) return "blog";
+  if (d.captions && typeof d.captions === "object") return "social";
+  const byRole = draftKindOfRole(row.job_key);
+  if (byRole === "email" && row.source !== "spark") return "reply";
+  return byRole || "reply";
+}
+
+// ── Social ──────────────────────────────────────────────────────────────────
+
+export type SocialChannel = "facebook" | "instagram" | "linkedin" | "x" | "google";
+export const MOCKUP_CHANNELS: readonly SocialChannel[] = ["facebook", "instagram", "linkedin"];
+
+export const CHANNEL_NAME: Readonly<Record<string, string>> = Object.freeze({
+  facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", google: "Google profile", gbp: "Google profile",
+});
+
+/** Where each network folds a long caption, and what its "more" link says. */
+export const CUT_OFF: Readonly<Record<string, { chars: number; lines?: number; more: string }>> = Object.freeze({
+  instagram: { chars: 125, more: "... more" },
+  facebook: { chars: 480, lines: 5, more: "See more" },
+  linkedin: { chars: 210, more: "...see more" },
+});
+
+/** A caption as the network first shows it: cut at its point, on a word, with whether anything was cut. */
+export function cutCaption(text: string, channel: string): { shown: string; cut: boolean; more: string | null } {
+  const t = String(text || "");
+  const rule = CUT_OFF[channel];
+  if (!rule) return { shown: t, cut: false, more: null };
+  let end = t.length;
+  if (rule.lines) {
+    let at = -1;
+    for (let i = 0; i < rule.lines; i++) { at = t.indexOf("\n", at + 1); if (at < 0) break; }
+    if (at >= 0) end = Math.min(end, at);
+  }
+  if (t.length > rule.chars) end = Math.min(end, rule.chars);
+  if (end >= t.length) return { shown: t, cut: false, more: null };
+  let shown = t.slice(0, end);
+  // Never cut a word in half: back up to the last space when there is one close by.
+  if (end === rule.chars && /\S/.test(t[end] || "")) {
+    const sp = shown.lastIndexOf(" ");
+    if (sp > rule.chars * 0.6) shown = shown.slice(0, sp);
+  }
+  return { shown: shown.replace(/\s+$/, ""), cut: true, more: rule.more };
+}
+
+/** How many hashtags a caption carries. */
+export function hashtagCount(text: string | null | undefined): number {
+  return (String(text || "").match(/(^|[^\w&])#[\p{L}\p{N}_]+/gu) || []).length;
+}
+
+/** A markdown caption as the network shows it: words, with no markdown marks. */
+export function plainCaption(md: string | null | undefined): string {
+  const s = String(md || "");
+  if (!s.trim()) return "";
+  return s
+    .replace(/\r\n?/g, "\n")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, "$1$2")
+    .replace(/(^|\s)\*([^*\s][^*]*)\*/g, "$1$2")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "$1 $2")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+/** The channel's own caption, else the post's one body. */
+export function captionFor(view: Pick<DraftView, "captions" | "body">, channel: string): string {
+  const own = view.captions?.[channel];
+  return plainCaption(typeof own === "string" && own.trim() ? own : view.body || "");
+}
+
+/**
+ * The picture's shape on a channel, as width over height: Instagram's feed is
+ * square; Facebook and LinkedIn show the picture's own shape, no wider than
+ * the 1.91:1 link shape and no taller than 4:5. Unknown size: the link shape.
+ */
+export function pictureRatio(channel: string, width?: number | null, height?: number | null): number {
+  if (channel === "instagram") return 1;
+  if (!width || !height || width <= 0 || height <= 0) return 1.91;
+  return Math.min(1.91, Math.max(0.8, width / height));
+}
+
+// ── Blog ────────────────────────────────────────────────────────────────────
+
+export interface PreviewDevice { key: "wide" | "desktop" | "tablet" | "phone"; label: string; width: number }
+export const PREVIEW_DEVICES: readonly PreviewDevice[] = Object.freeze([
+  { key: "wide", label: "Extra wide", width: 1920 },
+  { key: "desktop", label: "Desktop", width: 1280 },
+  { key: "tablet", label: "Tablet", width: 768 },
+  { key: "phone", label: "Phone", width: 390 },
+]);
+
+/** How far a page drawn at its true width is shrunk to fit the box (never grown). */
+export function deviceScale(boxWidth: number, deviceWidth: number): number {
+  if (!boxWidth || !deviceWidth || boxWidth <= 0 || deviceWidth <= 0) return 1;
+  return Math.min(1, Math.max(0.1, boxWidth / deviceWidth));
+}
+
+export type PreviewAnswer =
+  | { kind: "url"; url: string; expiresAt: string | null }
+  | { kind: "html"; html: string; words: string | null; code: string | null }
+  | { kind: "none"; words: string };
+
+export const PREVIEW_FAILED_WORDS = "The preview couldn't be made just now. Try again in a minute.";
+
+/** What the preview route answered: WordPress's own preview link, or the page's HTML to draw ourselves. */
+export function previewAnswer(out: unknown): PreviewAnswer {
+  const o = obj(out);
+  const d = o.data && typeof o.data === "object" ? obj(o.data) : o;
+  const url = str(d.url);
+  if (d.ok !== false && url && /^https:\/\//i.test(url)) return { kind: "url", url, expiresAt: str(d.expires_at) };
+  const html = str(d.html);
+  if (html) return { kind: "html", html, words: str(d.words), code: str(d.code) };
+  return { kind: "none", words: str(d.words) || str(o.words) || PREVIEW_FAILED_WORDS };
+}
+
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function inlineHtml(parts: MdInline[]): string {
+  return parts.map((p) => {
+    if (p.type === "strong") return `<strong>${escHtml(p.text)}</strong>`;
+    if (p.type === "em") return `<em>${escHtml(p.text)}</em>`;
+    if (p.type === "code") return `<code>${escHtml(p.text)}</code>`;
+    if (p.type === "link") return `<a href="${escHtml(p.href)}">${escHtml(p.text)}</a>`;
+    return escHtml(p.text);
+  }).join("");
+}
+
+/** A draft's markdown as HTML (every word escaped; only web links become links). */
+export function markdownToHtml(md: string | null | undefined): string {
+  return markdownBlocks(md).map((b) => {
+    if (b.type === "heading") { const l = Math.min(6, Math.max(2, b.level)); return `<h${l}>${inlineHtml(markdownInline(b.text))}</h${l}>`; }
+    if (b.type === "para") return `<p>${inlineHtml(markdownInline(b.text))}</p>`;
+    if (b.type === "list") return `<${b.ordered ? "ol" : "ul"}>${b.items.map((i) => `<li>${inlineHtml(markdownInline(i))}</li>`).join("")}</${b.ordered ? "ol" : "ul"}>`;
+    if (b.type === "quote") return `<blockquote>${inlineHtml(markdownInline(b.text))}</blockquote>`;
+    if (b.type === "code") return `<pre><code>${escHtml(b.text)}</code></pre>`;
+    if (b.type === "table") return `<table>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${inlineHtml(markdownInline(c))}</td>`).join("")}</tr>`).join("")}</table>`;
+    return "<hr>";
+  }).join("\n");
+}
+
+const ARTICLE_CSS = "body{margin:0;background:#fff;color:#1f2937;font:18px/1.7 Georgia,'Times New Roman',serif}"
+  + "article{max-width:760px;margin:0 auto;padding:40px 24px 64px}"
+  + "h1,h2,h3,h4{font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.25;color:#111827}"
+  + "h1{font-size:2.2em;margin:.2em 0 .6em}h2{font-size:1.5em;margin:1.4em 0 .5em}h3{font-size:1.2em;margin:1.2em 0 .4em}"
+  + "img{max-width:100%;height:auto;border-radius:6px}figure{margin:1.2em 0}.hero{width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:24px}"
+  + "a{color:#1d4ed8}blockquote{border-left:3px solid #d1d5db;margin:1em 0;padding-left:1em;color:#4b5563;font-style:italic}"
+  + "table{border-collapse:collapse}td{border:1px solid #e5e7eb;padding:4px 8px}@media (max-width:600px){body{font-size:16px}article{padding:24px 16px}}";
+
+/**
+ * A blog post drawn in a plain article style, for when the website's own
+ * preview is not there (the plugin needs an update, or the site isn't
+ * WordPress). A whole page already (it has <html>) is drawn as it is.
+ */
+export function articleDocument(o: { title?: string | null; html: string; imageUrl?: string | null }): string {
+  const html = String(o.html || "");
+  if (/<html[\s>]/i.test(html)) return html;
+  const hero = o.imageUrl && /^(https?:|data:image\/)/i.test(o.imageUrl) ? `<img class="hero" src="${escHtml(o.imageUrl)}" alt="">` : "";
+  const title = o.title ? `<h1>${escHtml(o.title)}</h1>` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${ARTICLE_CSS}</style></head><body><article>${hero}${title}${html}</article></body></html>`;
+}
+
+/** The blog post's body as HTML: its HTML when the row has it, else its markdown made HTML. */
+export function blogBodyHtml(view: Pick<DraftView, "bodyHtml" | "body">): string {
+  return view.bodyHtml || markdownToHtml(view.body);
+}
+
+// ── Email ───────────────────────────────────────────────────────────────────
+
+/** An email body as a whole document, so the inbox views can treat it as one (a fragment gets a plain shell). */
+export function emailDocument(bodyHtml: string | null | undefined): string {
+  const s = String(bodyHtml || "");
+  if (/<html[\s>]/i.test(s)) return s;
+  const looksHtml = /<[a-z][^>]*>/i.test(s);
+  const inner = looksHtml ? s : s.split(/\n{2,}/).map((p) => `<p>${escHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style></style></head><body style="margin:0;background:#f3f4f6"><div style="max-width:600px;margin:0 auto;background:#fff;padding:24px;font:16px/1.6 Arial,sans-serif;color:#1f2937">${inner}</div></body></html>`;
+}
+
+/** A plain-text copy of an email body. */
+export function htmlToPlain(html: string | null | undefined): string {
+  return String(html || "")
+    .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// ── One view of the row ─────────────────────────────────────────────────────
+
+export interface DraftView {
+  id: string;
+  title: string | null;
+  /** The words as the draft keeps them (markdown for ARION, HTML or text for SPARK). */
+  body: string | null;
+  bodyHtml: string | null;
+  metaDescription: string | null;
+  captions: Record<string, string> | null;
+  channels: string[];
+  imageUrl: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  businessName: string | null;
+  logoUrl: string | null;
+  previewPath: string | null;
+  subject: string | null;
+  preheader: string | null;
+  fromName: string | null;
+  documentJson: unknown;
+  editPath: string | null;
+}
+
+function strList(v: unknown): string[] {
+  const x = jsonish(v);
+  if (Array.isArray(x)) return x.map((s) => (typeof s === "string" ? s.trim().toLowerCase() : "")).filter(Boolean);
+  if (typeof x === "string") return x.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return [];
+}
+
+function captionsOf(v: unknown): Record<string, string> | null {
+  const c = obj(jsonish(v));
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(c)) if (typeof val === "string" && val.trim()) out[k.toLowerCase()] = val;
+  return Object.keys(out).length ? out : null;
+}
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+
+/** Every field the previews and builders read, from wherever the row keeps it. */
+export function draftView(row: { id?: string | number; detail?: unknown; plan?: unknown }): DraftView {
+  const d = obj(row.detail);
+  const plan = obj(row.plan ?? d.plan);
+  const pick = (...keys: string[]): unknown => {
+    for (const src of [d, plan, obj(row)]) for (const k of keys) if (src[k] !== undefined && src[k] !== null && src[k] !== "") return src[k];
+    return null;
+  };
+  const image = pick("featured_image_url", "featured_image", "image_url", "asset_url");
+  const imageObj = obj(image);
+  const imageUrl = typeof image === "string" ? image : str(imageObj.url) || str(imageObj.src) || str(imageObj.uri);
+  const captions = captionsOf(d.captions);
+  const channels = strList(pick("channels", "channels_json"));
+  const previewPath = str(d.preview_path);
+  const editPath = str(d.edit_path);
+  return {
+    id: String(row.id ?? ""),
+    title: str(d.title) || str(d.subject),
+    body: str(d.body),
+    bodyHtml: str(d.body_html),
+    metaDescription: str(d.meta_description),
+    captions,
+    channels: channels.length ? channels : captions ? Object.keys(captions) : [],
+    imageUrl: imageUrl && /^(https?:|data:image\/|\/)/i.test(imageUrl) ? imageUrl : null,
+    imageWidth: num(imageObj.width) ?? num(d.featured_image_width),
+    imageHeight: num(imageObj.height) ?? num(d.featured_image_height),
+    businessName: str(d.business_name),
+    logoUrl: str(d.logo_url) || str(d.business_logo_url),
+    // Only a path on the product's own address is ever called.
+    previewPath: previewPath && decidePathOk("arion", previewPath) ? previewPath : null,
+    subject: str(d.subject),
+    preheader: str(d.preheader),
+    fromName: str(d.from_name),
+    documentJson: d.document_json ?? null,
+    editPath: editPath && decidePathOk("spark", editPath) ? editPath : null,
+  };
+}
+
+/** The channels a social post gets a mockup for: the ones it goes to, else the three main ones. */
+export function mockupChannels(view: Pick<DraftView, "channels">): string[] {
+  const list = view.channels.map((c) => (c === "gbp" ? "google" : c)).filter((c, i, a) => a.indexOf(c) === i);
+  return list.length ? list : [...MOCKUP_CHANNELS];
+}
+
+// ── What each builder's Save sends ──────────────────────────────────────────
+
+/** ARION's owner edit (no approval): PATCH /arion/content-agent/output/:id. */
+export function arionEditPath(id: string | number): string {
+  return `/arion/content-agent/output/${encodeURIComponent(String(id))}`;
+}
+
+/** The social composer's Save: the one body, and each channel's own caption where it differs. */
+export function socialPatchBody(o: { body: string; perPlatform: Partial<Record<string, string>>; channels: string[] }): { body_markdown: string; captions: Record<string, string> } {
+  const captions: Record<string, string> = {};
+  for (const ch of o.channels) {
+    const v = (o.perPlatform[ch] || "").trim();
+    captions[ch] = v || o.body;
+  }
+  return { body_markdown: o.body, captions };
+}
+
+/** The post editor's Save. */
+export function blogPatchBody(o: { title: string; bodyHtml: string; metaDescription: string }): { title: string; body_html: string; meta_description: string } {
+  return { title: o.title.trim(), body_html: o.bodyHtml, meta_description: o.metaDescription.trim() };
+}
+
+/** Email Studio's "Save the draft": LUMEN's PATCH {edit_path}. */
+export function emailPatchBody(f: { subject: string; preheader: string; html: string; text: string; document_json: unknown }): Record<string, unknown> {
+  return { subject_line: f.subject.trim(), preheader: f.preheader.trim(), body_html: f.html, body_text: f.text, document_json: f.document_json };
+}
+
+/** The SPARK campaign a Campaigns address asks to open (?campaign=<id>, with or without &open=1). */
+export function campaignToOpen(params: { get(name: string): string | null }): number | null {
+  const raw = params.get("campaign");
+  if (!raw || !/^\d+$/.test(raw.trim())) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** A chat draft gets the preview when it carries the product's id and its role's work has a builder. */
+export function chatPreviewKind(draft: { refs?: string[] | null; role_key?: string | null } | null | undefined): DraftKind | null {
+  if (!draft?.refs?.length) return null;
+  const k = draftKindOfRole(draft.role_key);
+  return k && k !== "reply" ? k : null;
+}

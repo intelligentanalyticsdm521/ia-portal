@@ -17,7 +17,15 @@
 // item counted in "{n} need you" always has a way out. The products' own
 // attribution line (it names the platform's company and says "Agent") is never
 // drawn here: the job line says who made it (lib/team.ts cardRow).
-import { useState } from "react";
+//
+// Every draft previews as it will look, and Edit opens its builder (scope
+// SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT 2026-10-27): DraftPreview above the
+// buttons (a blog post at four widths, a social post per channel, an email in
+// the inbox, a reply in a bubble), and Edit opens DraftEditor (the composer,
+// the post editor, Email Studio). A reply has no builder and keeps the text box.
+// A builder's Save changes the draft and the list is read again; the changes
+// also go with Approve, so an older server with no edit route still gets them.
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
 import { AgentApprovalCard } from "../../agents/AgentApprovalCard";
@@ -29,6 +37,11 @@ import type { DecideInput } from "../../../hooks/useNeedsYou";
 import { channelWords, formatInZone, isoToZoneInput, plannedDraftOf, type PlannedDraftView } from "../../../lib/agentKnowledge";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { draftKindOf, draftView } from "../../../lib/draftPreview";
+import { useArionTeam } from "../../../hooks/useTeam";
+import { useMockupBrand } from "../../../hooks/useMockupBrand";
+import { DraftPreview } from "./DraftPreview";
+import { DraftEditor, type DraftSaved } from "./DraftEditor";
 
 /**
  * A draft written from the month plan (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
@@ -96,9 +109,11 @@ interface Props {
   /** The job's name on screen ("Blog posts"), when the page knows it. */
   jobName?: string | null;
   onDecide: (row: NeedsYouRow, which: "approve" | "skip" | "publish", input?: DecideInput) => Promise<{ ok: boolean; words: string }>;
+  /** Read the list again (after a builder saved the draft). */
+  onChanged?: () => void;
 }
 
-export function NeedsYouCard({ row, jobName, onDecide }: Props) {
+export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
   const d = row.decide || {};
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
@@ -109,6 +124,14 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
   const [reason, setReason] = useState("");
   const cited = briefCitedLine(row.brief_cited);
   const kind = cardKind(d);
+  const arion = useArionTeam();
+  const brand = useMockupBrand();
+  const draftKind = draftKindOf(row);
+  const view = useMemo(() => draftView(row), [row]);
+  const [building, setBuilding] = useState(false);
+  // What a builder saved: sent with Approve too, and it lifts a held draft's "change a word first".
+  const [saved, setSaved] = useState<DraftSaved | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const run = async (which: "approve" | "skip" | "publish", input?: DecideInput) => {
     setBusy(`${which === "skip" ? "decline" : which}-${row.agent}-${row.id}`);
@@ -223,6 +246,36 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
 
   const approve = d.approve;
   const schedule = approve.when === "schedule";
+  const canEdit = (approve.edits || []).length > 0;
+  // A reply has no builder: it keeps the text box.
+  const hasBuilder = canEdit && draftKind !== "reply" && (draftKind !== "email" || !!(view.bodyHtml || view.body));
+  // The saved changes, drawn in the preview before the list is read again.
+  const shownView = saved
+    ? {
+      ...view,
+      ...(saved.edits.title !== undefined ? { title: saved.edits.title } : {}),
+      ...(saved.edits.subject !== undefined ? { subject: saved.edits.subject } : {}),
+      ...(saved.edits.body_html !== undefined ? { bodyHtml: saved.edits.body_html } : {}),
+      ...(saved.edits.captions !== undefined ? { captions: saved.edits.captions } : {}),
+      ...(saved.edits.body !== undefined ? (draftKind === "email" ? { bodyHtml: saved.edits.body } : { body: saved.edits.body }) : {}),
+    }
+    : view;
+  const preview = (
+    <DraftPreview
+      kind={draftKind}
+      view={shownView}
+      brand={brand}
+      refreshKey={refreshKey}
+      loadPreview={row.source === "arion" ? (path) => arion.post(path, {}) : undefined}
+    />
+  );
+  const onSaved = (s: DraftSaved) => {
+    setSaved(s);
+    setSaid({ ok: true, words: s.words });
+    setBuilding(false);
+    setRefreshKey((k) => k + 1);
+    if (s.saved) onChanged?.();
+  };
   const extra = schedule ? (
     <label className="flex items-center gap-1.5 text-[11px] text-slate-700">
       <span>Goes out</span>
@@ -243,23 +296,29 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
         approveLabel={approve.label}
         busy={busy}
         secondaryLabel="Skip"
-        requireEditsToApprove={!approveAllowed(approve, false)}
+        requireEditsToApprove={!approveAllowed(approve, !!saved)}
         declineNoteOptional={d.skip?.reason !== "required"}
         declinePrompt={skipPrompt(d.skip?.reason)}
-        canEdit={(approve.edits || []).length > 0}
+        canEdit={canEdit}
         note={note}
         extra={extra}
+        preview={preview}
+        onEditInBuilder={hasBuilder ? () => setBuilding(true) : undefined}
         onApprove={(_r, edits) => void run("approve", {
           // The card's one heading box is the title of a post and the subject of an
-          // email; a row with no heading sends none, so nothing is blanked.
+          // email; a row with no heading sends none, so nothing is blanked. What a
+          // builder saved goes with it.
           edits: edits
             ? { ...(row.detail?.subject != null ? { title: edits.subject, subject: edits.subject } : {}), body: edits.body }
-            : null,
+            : saved ? saved.edits : null,
           scheduledFor: schedule ? localToIso(when) : null,
         })}
         onDecline={d.skip ? (_r, reason) => void run("skip", { reason }) : undefined}
       />
       {saidLine}
+      {building && (
+        <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved} />
+      )}
     </div>
   );
 }
