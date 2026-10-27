@@ -225,15 +225,34 @@ export interface KnowledgeDoc {
   created_by: string | null;
 }
 
+/** One change a version made: the line as it was and as it is now ("" = none). */
+export interface KnowledgeChange { was: string; now: string }
+
 export interface KnowledgeHistoryRow {
   /** playbook | learnings, when the server says which. */
   kind: string | null;
+  document_id: string | null;
   version: number | null;
   status: string;
   source: string | null;
   created_at: string | null;
   created_by: string | null;
   reason: string | null;
+  /** What this version changed (a change asked for in the chat), [] when it does not say. */
+  changes: KnowledgeChange[];
+  /** Who approved it and when (a suggestion the owner said yes to). */
+  decided_by: string | null;
+  decided_at: string | null;
+}
+
+/** A history row's was/now pairs, read only when present. PURE. */
+export function changesOf(v: unknown): KnowledgeChange[] {
+  return list(v)
+    .map((c) => {
+      const o = obj(c);
+      return { was: typeof o.was === "string" ? o.was.trim() : "", now: typeof o.now === "string" ? o.now.trim() : "" };
+    })
+    .filter((c) => c.was || c.now);
 }
 
 export interface RoleKnowledge {
@@ -283,12 +302,16 @@ export function normalizeKnowledge(body: unknown): RoleKnowledge {
       const r = obj(h);
       return {
         kind: str(r.kind),
+        document_id: str(r.document_id ?? r.documentId),
         version: num(r.version),
         status: String(r.status || ""),
         source: str(r.source),
         created_at: str(r.created_at ?? r.createdAt),
         created_by: str(r.created_by ?? r.createdBy),
         reason: str(r.reason),
+        changes: changesOf(r.changes),
+        decided_by: str(r.decided_by ?? r.decidedBy),
+        decided_at: str(r.decided_at ?? r.decidedAt),
       };
     }),
   };
@@ -311,6 +334,13 @@ export const DOC_SOURCE_WORDS: Readonly<Record<string, string>> = Object.freeze(
 /** The versions of one kind (rows that don't say their kind are the playbook's). */
 export function historyOf(rows: KnowledgeHistoryRow[], kind: "playbook" | "learnings"): KnowledgeHistoryRow[] {
   return rows.filter((r) => (r.kind || "playbook") === kind);
+}
+
+/** "27 Oct 2026" for a history row's date, in the browser's own calendar; "" when it is not a date. PURE. */
+export function historyDate(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** "Version 3 · In use · edited by you" */

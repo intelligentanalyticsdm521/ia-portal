@@ -130,6 +130,10 @@ export interface ProposedAction {
   body: unknown;
   /** Already done by an Automatic role: no question is asked. */
   done: boolean;
+  /** "playbook": a role's Playbook change; the yes approves that version on platform-api. */
+  kind?: string | null;
+  /** The proposed Playbook version (kind playbook). */
+  documentId?: string | null;
 }
 
 export type ActionState = "asking" | "sending" | "done" | "declined" | "failed";
@@ -1194,8 +1198,35 @@ function toAction(raw: unknown): ProposedAction | null {
     path: path && path.startsWith("/api/v1/") ? path : null,
     body: o.body ?? null,
     done: o.done === true || o.status === "done" || o.status === "published" || o.status === "sent",
+    kind: str(o.kind),
+    documentId: str(o.document_id) || str(o.documentId),
   };
 }
+
+// -- a role's Playbook, changed in the chat (27 Oct 2026) -----------------------------------------
+// LUMEN answers a change to how one of ARION's roles does its job with what
+// changes (Was / Now) and ONE action of kind "playbook" naming the proposed
+// version. The yes approves that version on platform-api (POST
+// /me/team/:role/knowledge/:document_id/approve); Not now rejects it. Nothing
+// changes without the yes.
+
+/** The action is a Playbook change the yes can approve. PURE. */
+export function isPlaybookAction(a: Pick<ProposedAction, "kind" | "documentId" | "role"> | null | undefined): boolean {
+  return !!a && a.kind === "playbook" && !!a.documentId && !!a.role;
+}
+
+/** What the yes did, from platform-api's approve answer. PURE. */
+export function playbookUpdatedWords(body: unknown): string {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const o = (b.data && typeof b.data === "object" ? b.data : b) as Record<string, unknown>;
+  const approved = o.approved && typeof o.approved === "object" ? (o.approved as Record<string, unknown>) : null;
+  const active = (o.playbook as { active?: { version?: unknown } } | undefined)?.active;
+  const n = Number(approved?.version ?? active?.version);
+  return Number.isFinite(n) && n > 0 ? `Updated. Version ${n} is now the Playbook.` : "Updated. The new version is now the Playbook.";
+}
+
+export const PLAYBOOK_NOT_NOW_WORDS = "Not now: the Playbook stays as it was.";
+export const PLAYBOOK_OPEN_LABEL = "Open the Playbook";
 
 /** A link to where a product keeps a draft: an object { label, to }, or an address with a label beside it. */
 function toWhere(raw: unknown, label: string | null): WorkLink | null {
@@ -1240,7 +1271,8 @@ function toDraft(o: Record<string, unknown>, text: string | null, action: Propos
     title = str(d.title) || str(d.subject);
     const whereLabel = str(d.where_label) || str(d.place) || str(d.door_label);
     where = toWhere(d.where, whereLabel) || toWhere(d.link ?? d.route ?? d.to ?? d.url ?? null, whereLabel);
-  } else if (isWork && action) {
+  } else if (isWork && action && action.kind !== "playbook") {
+    // A Playbook change is not a draft: its card is the action's own.
     words = withoutLead(text);
   }
   if (!words || !action) return null;

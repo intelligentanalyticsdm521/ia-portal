@@ -6,7 +6,9 @@
 //              (PUT /me/team/:role/playbook); the changes ARION proposes, each
 //              with its reason, its evidence and the settings it would change,
 //              with Approve / Not now (POST …/knowledge/:id/approve | reject);
-//              and every version.
+//              and its History: every version with its date, who made it and
+//              who approved it, the reason, and each change as Was / Now (a
+//              change asked for in the chat, 27 Oct 2026).
 //   Learnings  the active learnings and the proposed ones, the same way.
 //
 // One read on open (GET /me/team/:role/knowledge) and again after each save
@@ -17,7 +19,7 @@ import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { relativeTime } from "../../../lib/team";
 import {
-  DOC_SOURCE_WORDS, evidenceLines, historyOf, settingsLines, versionLine,
+  DOC_SOURCE_WORDS, evidenceLines, historyDate, historyOf, settingsLines, versionLine,
   type KnowledgeDoc, type RoleKnowledge,
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
@@ -216,15 +218,29 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
 
         {data && historyOf(data.history, tab).length > 0 && (
           <section data-playbook-versions>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Versions</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">History</h3>
             <ul className="mt-1 divide-y divide-slate-100 text-xs">
               {historyOf(data.history, tab).map((h, i) => (
-                <li key={`${h.version}-${i}`} className="flex flex-wrap justify-between gap-2 py-1.5">
-                  <span className="text-slate-800">
-                    {versionLine(h)}{h.created_by ? ` · ${h.created_by}` : ""}
-                    {h.reason && <span className="block text-[11px] text-slate-500">{h.reason}</span>}
-                  </span>
-                  <span className="text-[11px] text-slate-500">{h.created_at ? relativeTime(h.created_at) || new Date(h.created_at).toLocaleDateString() : ""}</span>
+                <li key={`${h.document_id || h.version}-${i}`} className="py-1.5" data-history-version={h.version ?? ""}>
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold text-slate-800">{versionLine(h)}</span>
+                    <span className="text-[11px] text-slate-500" data-history-date>{historyDate(h.created_at)}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600" data-history-who>
+                    {h.created_by ? `Made by ${h.created_by}` : "Made"}
+                    {h.decided_by ? `, approved by ${h.decided_by}${h.decided_at && historyDate(h.decided_at) ? ` on ${historyDate(h.decided_at)}` : ""}` : ""}
+                  </p>
+                  {h.reason && <p className="mt-0.5 text-[11px] text-slate-700" data-history-reason>{h.reason}</p>}
+                  {h.changes.length > 0 && (
+                    <ul className="mt-1 space-y-1" data-history-changes>
+                      {h.changes.map((c, j) => (
+                        <li key={j} className="rounded bg-slate-50 px-2 py-1 text-[11px] ring-1 ring-slate-200">
+                          <span className="block text-slate-500"><span className="font-semibold">Was:</span> {c.was || "(not in the Playbook)"}</span>
+                          <span className="block text-slate-800"><span className="font-semibold">Now:</span> {c.now || "(taken out)"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>

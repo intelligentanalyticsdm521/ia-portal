@@ -41,6 +41,10 @@ import {
   Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
+import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
+import { RoleKnowledgeModal } from "../../components/argus/knowledge/RoleKnowledgeModal";
+import { knowledgeRoleName } from "../../lib/agentKnowledge";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { useArgusChatsApi, useArgusDocumentsApi, type ArgusDocumentsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
@@ -63,6 +67,7 @@ import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour
 import { TONE, productColor } from "../../config/productTheme";
 import {
   ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
@@ -184,8 +189,10 @@ function chatPreviewOf(draft: Draft) {
   return chatPreviewKind(draft) ? <ChatDraftPreview draft={draft} /> : null;
 }
 
-function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk, onRate }: {
+function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onAsk, onRate, onOpenPlaybook }: {
   m: ChatMessage;
+  /** A Playbook change's card: open the role's Playbook (its History shows the new version). */
+  onOpenPlaybook?: (role: string) => void;
   onAsk?: (text: string) => void;
   /** The person's thumbs on a model's answer (only an answer with a logged call has them). */
   onRate?: (m: ChatMessage, rating: "up" | "down") => void;
@@ -248,13 +255,16 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
                 <p className="mt-0.5">{a.words}</p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={() => onConfirm(m)} className="rounded bg-slate-900 px-2.5 py-1 font-semibold text-white">Yes, {a.label.toLowerCase()}</button>
-                  <button type="button" onClick={() => onDecline(m)} className="rounded border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700">No</button>
+                  <button type="button" onClick={() => onDecline(m)} className="rounded border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700">{isPlaybookAction(a) ? "Not now" : "No"}</button>
                 </div>
               </>
             )}
             {a.state === "sending" && <p>Working on it...</p>}
             {a.state === "done" && <p className={TONE.ok.text}>{a.result || `Done: ${a.words}`}</p>}
-            {a.state === "declined" && <p className="text-slate-600">You said no, so nothing was posted or sent.</p>}
+            {a.state === "done" && isPlaybookAction(a) && onOpenPlaybook && (
+              <button type="button" onClick={() => onOpenPlaybook(a.role!)} className="mt-1 font-semibold underline" data-open-playbook>{PLAYBOOK_OPEN_LABEL}</button>
+            )}
+            {a.state === "declined" && <p className="text-slate-600">{isPlaybookAction(a) ? (a.result || PLAYBOOK_NOT_NOW_WORDS) : "You said no, so nothing was posted or sent."}</p>}
             {a.state === "failed" && <p className={TONE.bad.text}>{a.result || "That didn't go through. Nothing was posted or sent."}</p>}
           </div>
         )}
@@ -290,6 +300,9 @@ export function AskArgusPage() {
   const argusOff = argusIsOff(payload?.agents?.argus || featuresOf(payload)?.[AGENT_FEATURE_KEY.argus] || null);
   const navigate = useNavigate();
   const spark = useSparkApi();
+  const knowledgeApi = useAgentKnowledge();
+  // The role whose Playbook is open (a Playbook change's "Open the Playbook").
+  const [playbookOpen, setPlaybookOpen] = useState<string | null>(null);
   const free = useFreeAnswers(payload);
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
@@ -403,8 +416,23 @@ export function AskArgusPage() {
     setState((s) => addMessage(s, chatId, { id: newId("m"), at: nowIso(), from: "argus", ...msg }));
   };
 
+  // A Playbook change (kind playbook): the yes approves that version on platform-api, Not now rejects it.
+  const decidePlaybook = async (chatId: string, m: ChatMessage, which: "approve" | "reject") => {
+    const a = m.action!;
+    setState((s) => updateMessage(s, chatId, m.id, { action: { ...a, state: "sending" } }));
+    try {
+      const out = await knowledgeApi.decide(a.role!, a.documentId!, which);
+      setState((s) => updateMessage(s, chatId, m.id, {
+        action: { ...a, state: which === "approve" ? "done" : "declined", result: which === "approve" ? playbookUpdatedWords(out) : PLAYBOOK_NOT_NOW_WORDS },
+      }));
+    } catch (err) {
+      setState((s) => updateMessage(s, chatId, m.id, { action: { ...a, state: "failed", result: `${apiErrorMessage(err)} The Playbook was not changed.` } }));
+    }
+  };
+
   const confirm = async (chatId: string, m: ChatMessage, question: string | null, projectId: string | null) => {
     if (!m.action || m.action.state !== "asking") return;
+    if (isPlaybookAction(m.action)) { await decidePlaybook(chatId, m, "approve"); return; }
     // THE GUARD: the call exists only for a yes (lib/askArgus.ts actionCall).
     const call = actionCall(m.action, true, { question, projectId });
     if (!call) return;
@@ -423,6 +451,7 @@ export function AskArgusPage() {
 
   const decline = (chatId: string, m: ChatMessage) => {
     if (!m.action || m.action.state !== "asking") return;
+    if (isPlaybookAction(m.action)) { void decidePlaybook(chatId, m, "reject"); return; }
     setState((s) => updateMessage(s, chatId, m.id, { action: { ...m.action!, state: "declined" } }));
   };
 
@@ -654,6 +683,7 @@ export function AskArgusPage() {
                 onTicket={() => openTicket()}
                 onAsk={(q) => void send(q)}
                 onRate={(x, r) => void rate(chat.id, x, r)}
+                onOpenPlaybook={(role) => setPlaybookOpen(role)}
               />
             ))}
             {busy && <p className="text-xs text-slate-500" role="status">ARGUS is working on it...</p>}
@@ -728,6 +758,9 @@ export function AskArgusPage() {
       )}
 
       {tour && <GuidedTour tour={tour} open onClose={() => setTour(null)} />}
+      {playbookOpen && (
+        <RoleKnowledgeModal role={playbookOpen} roleName={knowledgeRoleName(playbookOpen)} initialTab="playbook" onClose={() => setPlaybookOpen(null)} />
+      )}
     </OliverPageWrapper>
   );
 }
