@@ -228,7 +228,7 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
     <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${when}`} size="info">
       <div className="space-y-3 p-1">
         <p className="text-xs text-slate-600">
-          ARION plans the month from this role&rsquo;s playbook, what it already wrote, and what it learned. Times are your business&rsquo;s own
+          ARION plans the month from how this role works, what it already wrote, and what it learned. Times are your business&rsquo;s own
           {tz ? ` (${tz})` : ""}. Nothing is written or posted until you press Write these drafts, and each draft waits for you in Needs you.
         </p>
 

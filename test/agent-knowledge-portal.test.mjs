@@ -257,3 +257,14 @@ test("markdown: headings, lists, tables; a javascript: link stays words", () => 
   assert.equal(markdownInline("[site](https://a.com)")[0].type, "link");
   assert.doesNotMatch(read("components/argus/knowledge/MarkdownView.tsx"), /dangerouslySetInnerHTML/);
 });
+
+test("no screen word says playbook (a code word; the screens say How I work)", () => {
+  const dir = new URL("../src/components/argus/knowledge/", import.meta.url);
+  for (const f of fs.readdirSync(dir)) {
+    const src = fs.readFileSync(new URL(f, dir), "utf8")
+      .split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+    // Visible text: JSX text between > and <, and quoted sentences.
+    const visible = [...src.matchAll(/>([^<>{}]*)</g)].map((m) => m[1]).join(" ");
+    assert.doesNotMatch(visible, /\bplaybooks?\b/i, `${f} shows the word playbook`);
+  }
+});

@@ -211,7 +211,7 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
       {open && (
         <div className="mt-2 space-y-3">
           <p className="text-xs text-slate-600">
-            Tell ARION how you work and it fills in each role&rsquo;s playbook and schedule. It takes 5 to 10 minutes.
+            Tell ARION how you work and it writes down how each role should work, and its schedule. It takes 5 to 10 minutes.
             You read everything before anything is saved.
           </p>
 
