@@ -268,3 +268,12 @@ test("no screen word says playbook (a code word; the screens say How I work)", (
     assert.doesNotMatch(visible, /\bplaybooks?\b/i, `${f} shows the word playbook`);
   }
 });
+
+test("every setting the reader can propose has a label in words (no tone_linkedin on screen)", () => {
+  const lib = fs.readFileSync(new URL("../src/lib/agentKnowledge.ts", import.meta.url), "utf8");
+  for (const k of ["tone_blog", "tone_facebook", "tone_instagram", "tone_google", "tone_linkedin", "post_time"]) {
+    assert.match(lib, new RegExp(`${k}: "`), `${k} has a label`);
+  }
+  const panel = fs.readFileSync(new URL("../src/components/argus/knowledge/ArionSetupPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /FIELD_LABELS\[k\] \|\| settingLabel\(k\)/);
+});

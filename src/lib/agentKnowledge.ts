@@ -157,9 +157,15 @@ export const SETTING_LABELS: Readonly<Record<string, string>> = Object.freeze({
   days: "Post days",
   run_time: "Post time",
   seed_topics: "Topics to lean towards",
+  post_time: "Usual posting time",
+  tone_blog: "Tone on the blog",
+  tone_facebook: "Tone on Facebook",
+  tone_instagram: "Tone on Instagram",
+  tone_google: "Tone on your Google profile",
+  tone_linkedin: "Tone on LinkedIn",
 });
 
-function settingLabel(key: string): string {
+export function settingLabel(key: string): string {
   return SETTING_LABELS[key] || key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 

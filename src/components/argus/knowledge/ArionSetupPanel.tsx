@@ -22,7 +22,7 @@ import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { FIELD_LABELS } from "../../../lib/businessProfileForm";
 import {
   DAY_KEYS, DAY_NAMES, SETTING_LABELS, acceptsSourceFile, confirmBody, daysOf, interviewAnswers, interviewText, knowledgeRoleName,
-  proposalRoleKeys, settingValueWords,
+  proposalRoleKeys, settingValueWords, settingLabel,
   type ConfirmAnswer, type SetupProposal, type SetupQuestion,
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
@@ -30,7 +30,7 @@ import { MarkdownView } from "./MarkdownView";
 type Step = "choose" | "document" | "interview" | "reading" | "review" | "saving" | "saved";
 
 const AGENT_KEY = "arion";
-const fieldLabel = (k: string) => FIELD_LABELS[k] || SETTING_LABELS[k] || k;
+const fieldLabel = (k: string) => FIELD_LABELS[k] || settingLabel(k);
 
 /** The settings the panel edits directly; any other setting the reader proposed is shown as it is. */
 const EDITED_SETTINGS = ["mode", "posts_per_week", "run_day", "run_days", "days", "run_time"];
