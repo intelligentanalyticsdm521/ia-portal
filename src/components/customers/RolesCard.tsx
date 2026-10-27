@@ -149,6 +149,7 @@ export function RolesCard({
 
       {adding && (
         <AddPersonRole
+          companyAccountId={customerKind === "company" ? customerId : null}
           locations={locations}
           scopeLocationId={scopeLocationId}
           accent={accent}
@@ -212,8 +213,10 @@ export function RolesCard({
 
 /** Search a person, pick a role, pick where — the three answers a role needs. */
 function AddPersonRole({
-  locations, scopeLocationId, busy, accent, onAdd, onCancel,
+  companyAccountId, locations, scopeLocationId, busy, accent, onAdd, onCancel,
 }: {
+  /** A company's account id: a new contact made here is filed at it. */
+  companyAccountId: string | null;
   locations: readonly CustomerLocation[];
   scopeLocationId: string | null;
   busy: boolean;
@@ -221,8 +224,41 @@ function AddPersonRole({
   onAdd: (personId: number, role: CustomerRole, locationId: string | null) => void | Promise<void>;
   onCancel: () => void;
 }) {
-  const { get, ready } = useSparkApi();
+  const { get, post, ready } = useSparkApi();
   const [typed, setTyped] = useState("");
+  // 27 Oct 2026 (Brandon): "I should be able to just add a new contact here".
+  // The person box makes a new contact on the spot, filed at this company,
+  // and picks it; the full record is the contact modal from the card after.
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState({ first_name: "", last_name: "", email: "", phone: "" });
+  const [createErr, setCreateErr] = useState<string | null>(null);
+  const [createBusy, setCreateBusy] = useState(false);
+  const startCreate = () => {
+    const q = typed.trim();
+    const looksEmail = q.includes("@");
+    const [first, ...rest] = looksEmail ? [""] : q.split(/\s+/);
+    setDraft({ first_name: first || "", last_name: rest.join(" "), email: looksEmail ? q : "", phone: "" });
+    setCreateErr(null);
+    setCreating(true);
+  };
+  const saveNew = async () => {
+    if (!draft.first_name.trim() && !draft.email.trim()) { setCreateErr("Give a first name or an email."); return; }
+    setCreateBusy(true);
+    setCreateErr(null);
+    try {
+      const body: Record<string, unknown> = { ...draft };
+      if (companyAccountId && /^\d+$/.test(companyAccountId)) body.account_id = Number(companyAccountId);
+      const r = await post<{ data?: { id?: number } }>("/api/v1/contacts", body);
+      const id = r?.data?.id;
+      if (!id) throw new Error("The contact was not saved.");
+      setPicked({ id, first_name: draft.first_name || null, last_name: draft.last_name || null, display_name: null, email: draft.email || null });
+      setCreating(false);
+    } catch (e) {
+      setCreateErr((e as Error).message || "The contact was not saved.");
+    } finally {
+      setCreateBusy(false);
+    }
+  };
   const [hits, setHits] = useState<ContactSearchRow[]>([]);
   const [picked, setPicked] = useState<ContactSearchRow | null>(null);
   // A site contact is a site contact: when the card is scoped to a location
@@ -270,8 +306,8 @@ function AddPersonRole({
                 placeholder="Search your contacts…"
                 className="w-full rounded border border-slate-300 px-2 py-1.5 text-[13px]"
               />
-              {hits.length > 0 && (
-                <div className="mt-1 max-h-40 overflow-auto rounded border border-slate-200 bg-white">
+              {!creating && (hits.length > 0 || typed.trim().length >= 2) && (
+                <div className="mt-1 max-h-48 overflow-auto rounded border border-slate-200 bg-white">
                   {hits.map((h) => (
                     <button
                       key={h.id}
@@ -282,6 +318,36 @@ function AddPersonRole({
                       {personLabel(h)}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    data-testid="role-person-new"
+                    onClick={startCreate}
+                    className="flex w-full items-center gap-1 border-t border-slate-100 px-2 py-1.5 text-left text-[13px] font-medium text-[#0C4A60] hover:bg-slate-50"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" /> New contact{typed.trim() ? `: "${typed.trim()}"` : ""}
+                  </button>
+                </div>
+              )}
+              {!creating && typed.trim().length < 2 && (
+                <button type="button" data-testid="role-person-new-empty" onClick={startCreate} className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#0C4A60]">
+                  <UserPlus className="h-3 w-3" /> New contact
+                </button>
+              )}
+              {creating && (
+                <div data-testid="role-person-new-form" className="mt-1 space-y-1.5 rounded border border-slate-200 bg-white p-2">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input aria-label="First name" placeholder="First name" value={draft.first_name} onChange={(e) => setDraft({ ...draft, first_name: e.target.value })} className="rounded border border-slate-300 px-2 py-1 text-[13px]" />
+                    <input aria-label="Last name" placeholder="Last name" value={draft.last_name} onChange={(e) => setDraft({ ...draft, last_name: e.target.value })} className="rounded border border-slate-300 px-2 py-1 text-[13px]" />
+                  </div>
+                  <input aria-label="Email" type="email" placeholder="Email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="w-full rounded border border-slate-300 px-2 py-1 text-[13px]" />
+                  <input aria-label="Phone" placeholder="Phone" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="w-full rounded border border-slate-300 px-2 py-1 text-[13px]" />
+                  {createErr && <div className="text-[11px] text-rose-700">{createErr}</div>}
+                  <div className="flex justify-end gap-2">
+                    <button type="button" className="text-[11px] text-slate-600" onClick={() => setCreating(false)}>Cancel</button>
+                    <button type="button" data-testid="role-person-new-save" disabled={createBusy} onClick={saveNew} className="rounded bg-[#0C4A60] px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50">
+                      {createBusy ? "Saving…" : "Save contact"}
+                    </button>
+                  </div>
                 </div>
               )}
             </>
