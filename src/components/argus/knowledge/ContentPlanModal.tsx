@@ -221,6 +221,7 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
 
   const shown = items ? keptItems(items) : [];
   const toWrite = items ? writableIds(items) : [];
+  const onlyRetries = !!items && toWrite.length > 0 && toWrite.every((id) => items.find((i) => i.item_id === id)?.status === "failed");
   const progress = writing && items ? planProgress(items, writing) : null;
   const when = monthWords(month);
 
@@ -280,7 +281,7 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
         {toWrite.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => void write()} disabled={busy !== null} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40" data-plan-write>
-              {busy === "write" ? "Sending…" : `Write these drafts (${toWrite.length})`}
+              {busy === "write" ? "Sending…" : `${onlyRetries ? "Try these again" : "Write these drafts"} (${toWrite.length})`}
             </button>
             <span className="text-[11px] text-slate-500">They are written one at a time, a minute or two each.</span>
           </div>

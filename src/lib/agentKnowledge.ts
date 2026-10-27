@@ -600,9 +600,15 @@ export function keptItems(items: PlanItem[]): PlanItem[] {
   return items.filter((i) => !isRemoved(i));
 }
 
-/** The proposed rows "Write these drafts" sends. */
+/**
+ * The rows "Write these drafts" sends: the planned ones, and the ones that
+ * could not be written (once the reason is fixed, the owner tries them again;
+ * the server takes a failed row back while it has no draft). A failed row had
+ * no way back on screen (26 Oct 2026: all 13 of IA's failed on a missing
+ * "What you sell", fixed in Your business, and nothing could re-run them).
+ */
 export function writableIds(items: PlanItem[]): string[] {
-  return items.filter((i) => i.status === "proposed").map((i) => i.item_id);
+  return items.filter((i) => i.status === "proposed" || (i.status === "failed" && !i.output_id)).map((i) => i.item_id);
 }
 
 export interface PlanProgress { total: number; drafted: number; failed: number; working: number; done: boolean; words: string }

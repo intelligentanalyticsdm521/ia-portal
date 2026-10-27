@@ -277,3 +277,17 @@ test("every setting the reader can propose has a label in words (no tone_linkedi
   const panel = fs.readFileSync(new URL("../src/components/argus/knowledge/ArionSetupPanel.tsx", import.meta.url), "utf8");
   assert.match(panel, /FIELD_LABELS\[k\] \|\| settingLabel\(k\)/);
 });
+
+test("a row that could not be written can be tried again; a written one cannot", async () => {
+  const { writableIds } = await import("../src/lib/agentKnowledge.ts");
+  const rows = [
+    { item_id: "a", status: "proposed", output_id: null },
+    { item_id: "b", status: "failed", output_id: null },
+    { item_id: "c", status: "failed", output_id: "x" },
+    { item_id: "d", status: "drafted", output_id: "y" },
+    { item_id: "e", status: "removed", output_id: null },
+  ];
+  assert.deepEqual(writableIds(rows), ["a", "b"]);
+  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url), "utf8");
+  assert.match(modal, /onlyRetries \? "Try these again" : "Write these drafts"/);
+});
