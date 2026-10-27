@@ -11,6 +11,8 @@ import { campaignToOpen } from "../../lib/draftPreview";
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
+// 27 Oct 2026: system sends never list; a journey's campaign shows its real sends.
+import { isSystemCampaign, rowNumbers, openRateText, statusText, type CampaignListRowData } from "../../lib/campaignListRow";
 
 /** lumen.campaign_ab_test rows, as GET /api/v1/ab-tests returns them. */
 interface AbTestRow {
@@ -22,15 +24,7 @@ interface AbTestRow {
   winner_variant: string | null;
 }
 
-/** Open rate from the campaign's own counters. Shows "—" only when nothing
- *  has actually been sent yet, rather than for every row. */
-function openRate(c: { total_sent?: number; total_opened?: number }): string {
-  const sent = c.total_sent ?? 0;
-  if (!sent) return "—";
-  return `${Math.round(((c.total_opened ?? 0) / sent) * 100)}%`;
-}
-
-interface Campaign {
+interface Campaign extends CampaignListRowData {
   id: number;
   name: string;
   // DB column is `type`, not `channel` — V1 list page was filtering by a
@@ -149,7 +143,8 @@ export function SparkCampaignsPage() {
     }
     return { abByA, foldedB, bNote };
   }, [abTests, byId]);
-  const filtered = campaigns.filter((c) => c.type === tab && !foldedB.has(c.id));
+  // System sends (TRANSACTIONAL / Welcome rows) are not campaigns, whatever the API sends.
+  const filtered = campaigns.filter((c) => c.type === tab && !foldedB.has(c.id) && !isSystemCampaign(c));
 
   // v7.2 — Embedded campaign performance chart. Fetcher closes over the
   // current tab (email vs sms) so toggling the tab refreshes the chart.
@@ -245,13 +240,18 @@ export function SparkCampaignsPage() {
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Recipients</th>
+                <th className="px-4 py-3">Sent to</th>
                 <th className="px-4 py-3">Open Rate</th>
-                <th className="px-4 py-3">Sent</th>
+                <th className="px-4 py-3">Last sent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filtered.map((c) => (
+              {filtered.map((c) => {
+                // The A row of a folded A/B test counts both halves.
+                const t0 = abByA.get(c.id);
+                const nums = rowNumbers(c, !!t0 && foldedB.has(Number(t0.variant_b_campaign_id)));
+                const st = statusText(c);
+                return (
                 <tr
                   key={c.id}
                   // Walkthrough hook: ONLY the draft this session just created.
@@ -298,12 +298,30 @@ export function SparkCampaignsPage() {
                       );
                     })()}
                   </td>
-                  <td className="px-4 py-3">{statusBadge(c.status)}</td>
-                  <td className="px-4 py-3 text-slate-600">{(c.recipient_count ?? 0).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-slate-600" data-tour="campaign-open-rate">{openRate(c)}</td>
-                  <td className="px-4 py-3 text-slate-400 text-xs">{c.sent_at ? new Date(c.sent_at).toLocaleDateString() : "—"}</td>
+                  <td className="px-4 py-3">
+                    {st.kind === "journey" ? (
+                      <span
+                        data-tour="campaign-in-journey"
+                        className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                        style={{ color: PRODUCT_COLORS.spark, border: `1px solid ${PRODUCT_COLORS.spark}` }}
+                        title="A journey sends this campaign one person at a time"
+                      >
+                        {st.text}
+                      </span>
+                    ) : statusBadge(st.text)}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600" data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</td>
+                  <td
+                    className="px-4 py-3 text-slate-600"
+                    data-tour="campaign-open-rate"
+                    title={nums.tracked === 0 && nums.sent ? "These emails went out through a mailbox that gives no message id, so opens cannot be matched to them." : undefined}
+                  >
+                    {openRateText(nums)}
+                  </td>
+                  <td className="px-4 py-3 text-slate-400 text-xs">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</td>
                 </tr>
-              ))}
+                );
+              })}
               {filtered.length === 0 && !loading && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-400">

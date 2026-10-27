@@ -41,6 +41,7 @@ import type { BrandKit } from "../../lib/brandKit";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 // 23 Oct 2026 (Brandon): the AI Writer is in the composer, not a page of its own.
 import { AiWriteAssist } from "./AiWriteAssist";
+import { SparkCampaignSentPanel } from "./SparkCampaignSentPanel";
 import { textToParagraphs } from "../../lib/aiWriter";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
@@ -1097,6 +1098,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
 
           {step === "compose" && composeTab === "compose" && channel && (
             <div className="space-y-3">
+              {/* What went out, for a campaign a journey or a send already used
+                  (27 Oct 2026, D-CAMPAIGN-JOURNEY-VISIBILITY). Shows nothing
+                  for a campaign that has never been sent. */}
+              {editCampaignId && channel === "email" && <SparkCampaignSentPanel campaignId={editCampaignId} />}
               <div>
                 <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Campaign name</label>
                 <input
