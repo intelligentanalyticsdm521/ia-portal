@@ -102,7 +102,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
       await api.savePlaybook(role, draft);
       setEditing(false);
       setSaid("Saved as a new version. ARION uses it from its next piece of work.");
-      onNotice?.(`${roleName}: how I work is saved.`);
+      onNotice?.(`${roleName}: the Playbook is saved.`);
       await load();
     } catch (err) {
       setError(`Not saved. ${apiErrorMessage(err)}`);
@@ -128,7 +128,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
   const active = kind?.active || null;
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "How I work" : "What I've learned"}`} size="info">
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
       <div className="space-y-4 p-1">
         <div className="flex gap-2" role="tablist">
           {(["playbook", "learnings"] as const).map((t) => (
@@ -136,7 +136,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
               key={t} type="button" role="tab" aria-selected={tab === t}
               onClick={() => { setTab(t); setEditing(false); setSaid(null); setError(null); }}
               className={`rounded-lg border px-3 py-1 text-[13px] font-semibold ${tab === t ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
-            >{t === "playbook" ? "How I work" : "What I've learned"}</button>
+            >{t === "playbook" ? "Playbook" : "What I've learned"}</button>
           ))}
         </div>
 
@@ -162,7 +162,11 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
           <section data-playbook-active>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">How ARION does this job for you</h3>
+                <h3 className="text-sm font-bold text-slate-900">ARION&rsquo;s Playbook for this job</h3>
+                <p className="text-[11px] text-slate-600" data-playbook-about>
+                  This is ARION&rsquo;s knowledge base for {roleName}: the steps, rules and settings it follows every time it works for you.
+                  Change anything you like. ARION follows the new version from its next piece of work.
+                </p>
                 {active && (
                   <p className="text-[11px] text-slate-500">
                     {active.version != null ? `Version ${active.version}` : "In use"}
@@ -183,7 +187,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
             <div className="mt-2">
               {editing ? (
                 <div className="space-y-2">
-                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={18} className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]" aria-label="How I work" />
+                  <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={18} className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]" aria-label="Playbook" />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => void saveEdit()} disabled={busy || !draft.trim()} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Saving…" : "Save"}</button>
                     <button type="button" onClick={() => setEditing(false)} disabled={busy} className="rounded border border-slate-300 px-3 py-1.5 text-xs">Cancel</button>

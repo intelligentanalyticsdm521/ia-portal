@@ -334,7 +334,7 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
                 return (
                   <div key={key} className="rounded-lg p-3 ring-1 ring-slate-200" data-setup-role={key}>
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold text-slate-900">{name}: how I work</h4>
+                      <h4 className="text-xs font-bold text-slate-900">{name}: Playbook</h4>
                       <button
                         type="button"
                         onClick={() => setEditing((e) => ({ ...e, [key]: !e[key] }))}
@@ -349,7 +349,7 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
                           onChange={(e) => setRole(key, { playbook_md: e.target.value })}
                           rows={14}
                           className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]"
-                          aria-label={`${name}: how I work`}
+                          aria-label={`${name}: Playbook`}
                         />
                       ) : (
                         <div className="max-h-80 overflow-y-auto rounded bg-slate-50 p-3 ring-1 ring-slate-100">
@@ -369,7 +369,7 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
                 <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200" data-setup-missing>
                   <h4 className="font-bold">What I still need from you</h4>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5">{proposal.missing.map((l, i) => <li key={i}>{l}</li>)}</ul>
-                  <p className="mt-1 text-[11px]">You can save now and add these later under each role&rsquo;s How I work.</p>
+                  <p className="mt-1 text-[11px]">You can save now and add these later in each role&rsquo;s Playbook.</p>
                 </div>
               )}
 
