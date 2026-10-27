@@ -38,6 +38,8 @@ export interface AgentActivityRow {
     evidence?: string | null;
     recommend_call?: boolean;
     grounded_on?: unknown;
+    /** What a check found, in words, for the owner to look at before approving. */
+    check_notes?: string[];
     factors?: Record<string, unknown>;
     alternates?: unknown[];
     confidence?: number | null;

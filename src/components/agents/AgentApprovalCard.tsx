@@ -150,6 +150,12 @@ export function AgentApprovalCard({
           </p>
         )}
 
+        {Array.isArray(row.detail?.check_notes) && row.detail.check_notes.length > 0 && (
+          <p data-check-notes className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <span className="font-medium">Look at this before you approve: </span>{row.detail.check_notes.join(" ")}
+          </p>
+        )}
+
         {row.detail?.why && (
           <details className="text-[11px] text-slate-500">
             <summary className="cursor-pointer select-none hover:text-slate-700">

@@ -299,3 +299,8 @@ test("a planned blog draft with no picture offers Make the picture (ARION's own 
   const paths = fs.readFileSync(new URL("../src/lib/agentKnowledge.ts", import.meta.url), "utf8");
   assert.match(paths, /image: \(outputId: string\) => `\/arion\/content-plan\/output\/\$\{enc\(outputId\)\}\/image`/);
 });
+
+test("a draft's check notes show on the card before the buttons", () => {
+  const card = fs.readFileSync(new URL("../src/components/agents/AgentApprovalCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /row\.detail\.check_notes\.length > 0[\s\S]*Look at this before you approve: [\s\S]*check_notes\.join\(" "\)/);
+});
