@@ -59,3 +59,10 @@ test("the Senders page carries the card, and the card says what it buys and neve
   assert.match(card, /OK, buy/);
   assert.doesNotMatch(card.replace(/\/\/.*$/gm, ""), /tenant/i);
 });
+
+// 27 Oct 2026, first click on production: the card called "/sending-domain"
+// (no /api/v1), LUMEN never answered, and the card said "We couldn't load your
+// sending domain just now". Every call goes to LUMEN's /api/v1 mount.
+test("no call to the sending-domain routes leaves out /api/v1", () => {
+  assert.doesNotMatch(card, /\("\/sending-domain/);
+});

@@ -47,7 +47,7 @@ export function SendingDomainCard() {
   const load = useCallback(async () => {
     setLoadError(null);
     try {
-      setState(await get<SendingDomainState>("/sending-domain"));
+      setState(await get<SendingDomainState>("/api/v1/sending-domain"));
     } catch (e) {
       setLoadError(refusalMessage(e, "We couldn't load your sending domain just now. Try again in a minute."));
     }
@@ -59,7 +59,7 @@ export function SendingDomainCard() {
     setQuoting(true);
     setQuoteError(null);
     try {
-      setQuote(await post<QuoteAnswer>("/sending-domain/quote", {}));
+      setQuote(await post<QuoteAnswer>("/api/v1/sending-domain/quote", {}));
     } catch (e) {
       setQuoteError(refusalMessage(e));
     } finally {
@@ -77,7 +77,7 @@ export function SendingDomainCard() {
     setBuying(true);
     setQuoteError(null);
     try {
-      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/sending-domain/confirm", { domain: quote.quote.domain });
+      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/confirm", { domain: quote.quote.domain });
       setDone(r.message || `${r.domain} is yours. We're setting up its mailboxes.`);
       setQuote(null);
       await load();
@@ -96,7 +96,7 @@ export function SendingDomainCard() {
     setSearching(true);
     setPickMessage(null);
     try {
-      setFound(await post<SearchAnswer>("/sending-domain/search", { query: query.trim() }));
+      setFound(await post<SearchAnswer>("/api/v1/sending-domain/search", { query: query.trim() }));
     } catch (e) {
       setPickMessage(refusalMessage(e));
     } finally {
@@ -108,7 +108,7 @@ export function SendingDomainCard() {
     setPickMessage(null);
     setBuying(true);
     try {
-      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/sending-domain/choose", { domain });
+      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/choose", { domain });
       setDone(r.message || `${r.domain} is yours. We're setting up its mailboxes.`);
       setFound(null);
       await load();
