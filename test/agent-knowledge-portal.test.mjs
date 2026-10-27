@@ -215,7 +215,7 @@ test("ARION's page: the setup panel at the top, the three buttons on Blog Posts 
   assert.match(page, /agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && \(\s*<ArionSetupPanel/);
   assert.ok(page.indexOf("<ArionSetupPanel") < page.indexOf('aria-label="Roles"'), "the setup panel sits above the role cards");
   assert.match(page, /extra=\{agent === "arion" && hasKnowledge\(job\.job_key\) \? knowledgeButtons\(job\) : null\}/);
-  assert.match(page, /How I work[^]*What I&rsquo;ve learned[^]*Plan next month/);
+  assert.match(page, /Playbook[^]*What I&rsquo;ve learned[^]*Plan next month/);
   assert.match(jobRow, /\{extra && <div[^>]*data-role-extra>\{extra\}<\/div>\}/);
 });
 
@@ -258,14 +258,15 @@ test("markdown: headings, lists, tables; a javascript: link stays words", () => 
   assert.doesNotMatch(read("components/argus/knowledge/MarkdownView.tsx"), /dangerouslySetInnerHTML/);
 });
 
-test("no screen word says playbook (a code word; the screens say How I work)", () => {
+// 27 Oct 2026, Brandon: the screens call it the Playbook ("the agent's knowledge base"); "How I work" is gone.
+test("the screens say Playbook, never How I work", () => {
   const dir = new URL("../src/components/argus/knowledge/", import.meta.url);
   for (const f of fs.readdirSync(dir)) {
     const src = fs.readFileSync(new URL(f, dir), "utf8")
       .split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
     // Visible text: JSX text between > and <, and quoted sentences.
     const visible = [...src.matchAll(/>([^<>{}]*)</g)].map((m) => m[1]).join(" ");
-    assert.doesNotMatch(visible, /\bplaybooks?\b/i, `${f} shows the word playbook`);
+    assert.doesNotMatch(visible, /\bhow I work\b/i, `${f} still says How I work`);
   }
 });
 

@@ -1423,8 +1423,9 @@ export interface StorageUsage {
   used_chars: number;
   limit_chars: number;
   percent: number;
-  used_words: number;
-  limit_words: number;
+  /** The server's own size words ("340 KB", "5 MB"): kept text counted as storage. */
+  used_words: string;
+  limit_words: string;
   state: "ok" | "near" | "full";
   warning: string | null;
 }
@@ -1435,7 +1436,8 @@ export interface ProjectDocument {
   content_type: string | null;
   file_bytes: number;
   text_chars: number;
-  size_words: number;
+  /** The server's own size words ("12 KB"). */
+  size_words: string;
   uploaded_by: string | null;
   created_at: string;
 }
@@ -1449,7 +1451,7 @@ export function normalizeUsage(raw: unknown): StorageUsage | null {
   if (o.limit_words === undefined && o.limit_chars === undefined) return null;
   return {
     used_chars: num(o.used_chars), limit_chars: num(o.limit_chars), percent: num(o.percent),
-    used_words: num(o.used_words), limit_words: num(o.limit_words),
+    used_words: str(o.used_words) || "", limit_words: str(o.limit_words) || "",
     state: o.state === "near" || o.state === "full" ? o.state : "ok", warning: str(o.warning),
   };
 }
@@ -1461,7 +1463,7 @@ function toDocument(raw: unknown): ProjectDocument | null {
   if (!id) return null;
   return {
     document_id: id, filename: str(o.filename) || "Document", content_type: str(o.content_type),
-    file_bytes: num(o.file_bytes), text_chars: num(o.text_chars), size_words: num(o.size_words),
+    file_bytes: num(o.file_bytes), text_chars: num(o.text_chars), size_words: str(o.size_words) || "",
     uploaded_by: str(o.uploaded_by), created_at: str(o.created_at) || "",
   };
 }
@@ -1487,18 +1489,16 @@ export function usageOf(body: unknown): StorageUsage | null {
   return normalizeUsage(d.usage ?? d);
 }
 
-const count = (n: number) => Math.round(n).toLocaleString("en-US");
-
-/** The storage meter's line: "Documents: 12,400 of 2,000,000 words". */
+/** The storage meter's line: "Documents: 340 KB of 5 MB used". */
 export function storageLine(u: StorageUsage): string {
-  return `Documents: ${count(u.used_words)} of ${count(u.limit_words)} words`;
+  return `Documents: ${u.used_words || "0 KB"} of ${u.limit_words || "your allowance"} used`;
 }
 
-/** A document's line under its name: "1,200 words · Oct 27, 2026". */
+/** A document's line under its name: "12 KB · Oct 27, 2026". */
 export function documentLine(d: ProjectDocument): string {
   const when = d.created_at ? new Date(d.created_at) : null;
   const date = when && !Number.isNaN(when.getTime()) ? when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
-  return [`${count(d.size_words)} ${d.size_words === 1 ? "word" : "words"}`, date].filter(Boolean).join(" · ");
+  return [d.size_words || null, date].filter(Boolean).join(" · ");
 }
 
 /** A refusal's sentence (the server's { error, message }, shown as is), else the plain failed line. */

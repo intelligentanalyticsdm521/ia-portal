@@ -11,7 +11,7 @@
 //             sent as base64. The project is saved first (ensureSaved), since
 //             the server only takes documents for a project it has.
 //   Remove    asked inline ("Remove it?" Yes / Keep it), never a browser dialog.
-//   Meter     "Documents: <used> of <limit> words"; near or at the cap, the
+//   Meter     "Documents: <used> of <limit> used" (sizes, e.g. 340 KB of 5 MB); near or at the cap, the
 //             server's warning and "Request more storage" (the support ticket,
 //             filled in).
 //   New       a project not saved yet says "Save the project first, then add documents."

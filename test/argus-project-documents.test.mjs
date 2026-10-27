@@ -48,8 +48,8 @@ const built = await esbuild.build({
 });
 const ui = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text, "utf8").toString("base64")}`);
 
-const USAGE = { used_chars: 62000, limit_chars: 5000000, percent: 1, used_words: 12400, limit_words: 1000000, state: "ok", warning: null };
-const DOC = { document_id: "0b8f7a52-6c1e-4a7e-9d43-2f6f1c1e9a10", filename: "Spring menu.pdf", content_type: "application/pdf", file_bytes: 81234, text_chars: 6000, size_words: 1200, uploaded_by: "owner@example.com", created_at: "2026-10-27T15:00:00Z" };
+const USAGE = { used_chars: 62000, limit_chars: 5000000, percent: 1, used_words: "62 KB", limit_words: "5 MB", state: "ok", warning: null };
+const DOC = { document_id: "0b8f7a52-6c1e-4a7e-9d43-2f6f1c1e9a10", filename: "Spring menu.pdf", content_type: "application/pdf", file_bytes: 81234, text_chars: 6000, size_words: "6 KB", uploaded_by: "owner@example.com", created_at: "2026-10-27T15:00:00Z" };
 
 test("the addresses are platform-api's", () => {
   assert.equal(STORAGE_PATH, "/me/argus/storage");
@@ -78,16 +78,16 @@ test("the server's answers are read: the documents, the one added, the usage", (
   const added = normalizeAdded({ data: { document: DOC, usage: { ...USAGE, state: "near", warning: "Your document storage is 82% full." } } });
   assert.equal(added.document.document_id, DOC.document_id);
   assert.equal(added.usage.warning, "Your document storage is 82% full.");
-  assert.equal(usageOf({ data: USAGE }).used_words, 12400, "GET /me/argus/storage");
-  assert.equal(usageOf({ data: { removed: true, usage: { ...USAGE, used_words: 0 } } }).used_words, 0, "DELETE's usage");
+  assert.equal(usageOf({ data: USAGE }).used_words, "62 KB", "GET /me/argus/storage");
+  assert.equal(usageOf({ data: { removed: true, usage: { ...USAGE, used_words: "0 bytes" } } }).used_words, "0 bytes", "DELETE's usage");
   assert.equal(usageOf({ data: { removed: true } }), null);
   assert.equal(normalizeDocuments({ data: { documents: [], usage: { ...USAGE, state: "weird" } } }).usage.state, "ok");
 });
 
 test("the meter and a document's line say words and a date, never characters", () => {
-  assert.equal(storageLine(USAGE), "Documents: 12,400 of 1,000,000 words");
-  assert.equal(documentLine(DOC), "1,200 words · Oct 27, 2026");
-  assert.equal(documentLine({ ...DOC, size_words: 1, created_at: "" }), "1 word");
+  assert.equal(storageLine(USAGE), "Documents: 62 KB of 5 MB used");
+  assert.equal(documentLine(DOC), "6 KB · Oct 27, 2026");
+  assert.equal(documentLine({ ...DOC, created_at: "" }), "6 KB");
 });
 
 test("MUTATION guard: a refusal's sentence is shown as is; anything else is the plain failed line", () => {
