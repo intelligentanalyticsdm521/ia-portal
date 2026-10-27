@@ -33,6 +33,17 @@ import { PhoneInput } from "../PhoneInput";
 // because the database will not store what they would write (migration 164).
 import { MailOnlyBadge, MAIL_ONLY_SHORT, isMailOnly } from "./MailOnlyBadge";
 import { CallListPanel } from "./CallListPanel";
+// D-CRM-TWO-COMPANY-LINKS / D-CRM-CONTACT-BILLING-ONLY /
+// D-CRM-COMPANY-DETAILS-ON-CONTACT (27 Oct 2026): the person's company is a
+// ROLE, picked here with the Company typeahead; the company's own details show
+// read-only with a link to the company; Marketing emails is marketing_optin.
+import { useNavigate } from "react-router-dom";
+import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../customers/CompanyTypeahead";
+import { ROLE_LABEL, ROLE_HELP, ROLE_ORDER, type CustomerRole } from "../../lib/customerModel";
+import {
+  type ContactCompanyCard, type CompanyAnswers,
+  marketingIsOn, marketingAfterRoleChange, companyEditPayload, companyPageHref, companyAddressLine,
+} from "../../lib/contactCompany";
 
 export interface ContactLite {
   id: number;
@@ -74,6 +85,11 @@ interface ContactFull extends ContactLite {
   lifecycle_stage?: string | null;
   lifecycle_stage_version?: number;
   tags?: Array<{ id: number; name: string; color?: string | null }>;
+  /** lumen.contact.marketing_optin — NULL = never asked (sends allowed). */
+  marketing_optin?: boolean | null;
+  account_id?: number | null;
+  /** The company this person is at (from their company role), or null. */
+  company_card?: ContactCompanyCard | null;
   // API shape (verified against routes/contacts.js GET /:id):
   //   { id, content, author, created_at, ... }
   // (Previously I had wrong field names body/author_email — D-06/D-07.)
@@ -160,6 +176,12 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   // Custom field values staged while editing, committed by the same Save.
   const [customDraft, setCustomDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  // The company answers staged while editing: the company (typeahead), the
+  // person's role there, and the Marketing emails switch.
+  const [companyChoice, setCompanyChoice] = useState<CompanyChoice>(NO_COMPANY);
+  const [companyRole, setCompanyRole] = useState<CustomerRole | "">("");
+  const [marketing, setMarketing] = useState(true);
+  const navigate = useNavigate();
 
   // Notes
   const [newNote, setNewNote] = useState("");
@@ -199,9 +221,20 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
     setLoading(true);
     setError(null);
     try {
-      const r = await get<{ data: ContactFull }>(`/api/v1/contacts/${contactId}`);
-      setContact(r.data);
-      setDraft(r.data);
+      const r = await get<{ data: Omit<ContactFull, "company"> & { company?: unknown } }>(`/api/v1/contacts/${contactId}`);
+      // GET /contacts/:id sends the company CARD as `company` (LUMEN
+      // routes/contacts.js companyCard) over the contact's legacy `company`
+      // text column; the card is moved to company_card here.
+      const { company: card, ...rest } = r.data;
+      const isCard = !!card && typeof card === "object";
+      const row: ContactFull = {
+        ...rest,
+        company: isCard ? undefined : (card as string | undefined),
+        company_card: isCard ? (card as ContactCompanyCard) : null,
+      };
+      setContact(row);
+      setDraft(row);
+      resetCompanyAnswers(row);
     } catch (err) {
       setError(err);
     } finally {
@@ -323,6 +356,20 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  function answersOf(c: ContactFull | null): CompanyAnswers {
+    return {
+      accountId: c?.company_card?.account_id ?? null,
+      role: c?.company_card?.role ?? null,
+      marketing: marketingIsOn(c?.marketing_optin),
+    };
+  }
+  function resetCompanyAnswers(c: ContactFull | null) {
+    const card = c?.company_card;
+    setCompanyChoice(card ? { accountId: card.account_id, name: card.name, createNew: false } : NO_COMPANY);
+    setCompanyRole(card?.role ?? "");
+    setMarketing(marketingIsOn(c?.marketing_optin));
+  }
+
   const fullName = useMemo(() => {
     if (!contact) return "";
     return `${contact.first_name || ""} ${contact.last_name || ""}`.trim() || contact.email || `Contact #${contact.id}`;
@@ -334,12 +381,31 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
     try {
       const payload: Partial<ContactFull> = {};
       const fields: (keyof ContactFull)[] = [
-        "display_name", "first_name", "last_name", "email", "phone", "company", "title",
+        "display_name", "first_name", "last_name", "email", "phone", "title",
         "address_street", "address_city", "address_state", "address_zip", "address_country",
         "date_of_birth", "mobile_phone", "preferred_contact_method",
       ];
       for (const f of fields) {
         if (draft[f] !== contact?.[f]) payload[f] = draft[f] as never;
+      }
+      // The company: a typed new business is created first, then the person
+      // is linked to it with the role (LUMEN writes the role and account_id
+      // together). Only what changed is sent.
+      const typedNothing = !companyChoice.name.trim();
+      const pickedId = typedNothing ? null : await resolveCompanyChoice(companyChoice, post);
+      // Text typed but neither picked nor "Add as new": the company is left as
+      // it was, rather than unlinked by a half-finished search.
+      const before = answersOf(contact);
+      const companyFields = companyEditPayload(before, {
+        accountId: !typedNothing && pickedId === null ? before.accountId : pickedId,
+        role: (companyRole || null) as CustomerRole | null,
+        marketing,
+      });
+      const extra = payload as Record<string, unknown>;
+      Object.assign(extra, companyFields);
+      if ("account_id" in companyFields) {
+        // The contact's business-name text follows the company it is filed at.
+        extra.company = companyFields.account_id === null ? null : companyChoice.name.trim();
       }
       // B18 — a household from a licensed direct-mail list never sends a
       // contact channel back. The fields are not editable and the API refuses
@@ -589,7 +655,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                     </button>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <button onClick={() => { setDraft(contact); setEditing(false); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
+                      <button onClick={() => { setDraft(contact); resetCompanyAnswers(contact); setEditing(false); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
                       <button onClick={save} disabled={saving} className="text-xs px-2 py-0.5 rounded bg-[#EF6C33] text-white inline-flex items-center gap-1">
                         <Save className="h-3 w-3" /> {saving ? "Saving…" : "Save"}
                       </button>
@@ -600,10 +666,6 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                   <div className="col-span-2">
                     <Field label="Display name (invoice / billing)" value={contact.display_name} editing={editing}
                       onChange={(v) => setDraft({ ...draft, display_name: v })} draft={draft.display_name} />
-                  </div>
-                  <div className="col-span-2">
-                    <Field label="Business name" value={contact.account_name || contact.company} editing={editing} icon={Building2}
-                      onChange={(v) => setDraft({ ...draft, company: v })} draft={draft.company} />
                   </div>
                   <Field label="First name" value={contact.first_name} editing={editing}
                     onChange={(v) => setDraft({ ...draft, first_name: v })} draft={draft.first_name} />
@@ -620,11 +682,107 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                 </div>
               </div>
 
-              {/* Address (only show if editing or any value present) */}
-              {(editing || contact.address_street || contact.address_city) && (
+              {/* Company — a person is linked to a company with a role. The
+                  company's details are the company's: read-only here, edited
+                  on the company (D-CRM-COMPANY-DETAILS-ON-CONTACT). */}
+              <div data-testid="contact-company-card">
+                <h3 className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2 flex items-center gap-1">
+                  <Building2 className="h-3 w-3" /> Company
+                </h3>
+                {editing ? (
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                    <div className="col-span-2">
+                      <CompanyTypeahead
+                        value={companyChoice}
+                        onChange={setCompanyChoice}
+                        inputTestId="contact-company-input"
+                        help={<p className="mt-0.5 text-[11px] text-slate-500">Pick their company, or type a new business name and add it: that makes the company and links this person. Clear it for a person with no company.</p>}
+                      />
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase text-slate-500 font-semibold">Role at the company</div>
+                      <select
+                        data-testid="contact-company-role"
+                        value={companyRole}
+                        disabled={!companyChoice.name.trim()}
+                        onChange={(e) => {
+                          const next = e.target.value as CustomerRole | "";
+                          setCompanyRole(next);
+                          setMarketing((m) => marketingAfterRoleChange(next, m));
+                        }}
+                        className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-100"
+                      >
+                        <option value="">{companyChoice.name.trim() ? "Working (default)" : "No company"}</option>
+                        {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                      </select>
+                      <div className="mt-0.5 text-[11px] text-slate-500">{companyRole ? ROLE_HELP[companyRole] : "Primary, Billing, Working or Site. Billing is for OLIVER invoices."}</div>
+                    </div>
+                  </div>
+                ) : contact.company_card ? (
+                  <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="contact-company-link"
+                        onClick={() => { const id = contact.company_card!.account_id; onClose(); navigate(companyPageHref(id)); }}
+                        className="font-semibold text-[#0C4A60] hover:underline"
+                      >
+                        {contact.company_card.name}
+                      </button>
+                      {contact.company_card.roles.map((r) => (
+                        <span key={r.role_id} className="rounded-full bg-white px-2 py-px text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200">
+                          {ROLE_LABEL[r.role]}{r.location_id ? " · one location" : ""}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600">
+                      <div><span className="text-slate-400">Website </span>{contact.company_card.website || "—"}</div>
+                      <div><span className="text-slate-400">Phone </span>{contact.company_card.phone || "—"}</div>
+                      <div className="col-span-2"><span className="text-slate-400">Bill-to </span>{companyAddressLine(contact.company_card.billing) || "—"}</div>
+                    </div>
+                    <div className="mt-1 text-[11px] text-slate-500">Company details are edited on the company. Click its name to open it.</div>
+                  </div>
+                ) : (
+                  <div className="text-sm text-slate-500">
+                    Not at a company.{contact.company ? <> Business name on file: <span className="text-slate-700">{contact.company}</span> (not linked: Edit to pick or add the company).</> : null}
+                  </div>
+                )}
+              </div>
+
+              {/* Marketing emails — lumen.contact.marketing_optin, the switch the
+                  send gate's stage 2b reads. Off = no campaigns or newsletters;
+                  invoices and receipts still go (D-CRM-CONTACT-BILLING-ONLY). */}
+              <div className="flex items-center justify-between gap-3 rounded border border-slate-200 px-3 py-2">
+                <div>
+                  <div className="text-sm font-medium text-slate-900">Marketing emails</div>
+                  <div className="text-[11px] text-slate-500">
+                    {(editing ? marketing : marketingIsOn(contact.marketing_optin))
+                      ? "On: campaigns and newsletters can go to this person."
+                      : "Off: no campaigns or newsletters. Invoices and receipts still go."}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  data-testid="contact-marketing-switch"
+                  aria-checked={(editing ? marketing : marketingIsOn(contact.marketing_optin))}
+                  aria-label="Marketing emails"
+                  disabled={!editing}
+                  title={editing ? undefined : "Click Edit to change"}
+                  onClick={() => setMarketing((m) => !m)}
+                  className={`relative h-5 w-9 flex-shrink-0 rounded-full transition-colors disabled:cursor-default ${(editing ? marketing : marketingIsOn(contact.marketing_optin)) ? "bg-[#EF6C33]" : "bg-slate-300"} ${editing ? "" : "opacity-70"}`}
+                >
+                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${(editing ? marketing : marketingIsOn(contact.marketing_optin)) ? "left-[18px]" : "left-0.5"}`} />
+                </button>
+              </div>
+
+              {/* The PERSON's own address. A company's address is the company's
+                  bill-to (shown above, edited on the company); this is only for
+                  a person with no company, or an address already on file. */}
+              {((!contact.company_card && editing) || contact.address_street || contact.address_city) && (
                 <div>
                   <h3 className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2 flex items-center gap-1">
-                    <MapPin className="h-3 w-3" /> Address
+                    <MapPin className="h-3 w-3" /> {contact.company_card ? "This person's own address" : "Address"}
                   </h3>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-2">
                     <Field label="Street" value={contact.address_street} editing={editing}

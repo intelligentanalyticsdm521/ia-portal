@@ -36,6 +36,7 @@ import {
   type CustomerRole, ROLE_LABEL, ROLE_HELP,
 } from "../../lib/customerModel";
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
+import { marketingAfterRoleChange } from "../../lib/contactCompany";
 
 /** Initials for a person row on the mixed list. */
 function rowInitials(row: { name: string }): string {
@@ -124,6 +125,8 @@ export function SparkContactsPage() {
   const [company, setCompany] = useState<CompanyChoice>(NO_COMPANY);
   /** The person's role at that company (spec section 7 point 3). */
   const [role, setRole] = useState<CustomerRole | "">("");
+  /** "Marketing emails" (lumen.contact.marketing_optin). Billing turns it off. */
+  const [marketing, setMarketing] = useState(true);
   const [saving, setSaving] = useState(false);
   /**
    * Id of the contact created in this session — marks its row for the
@@ -394,32 +397,28 @@ export function SparkContactsPage() {
       // email-domain guess, which is the whole reason the field stopped being
       // free text.
       const accountId = await resolveCompanyChoice(company, post);
+      // D-CRM-TWO-COMPANY-LINKS (27 Oct 2026): the role goes WITH the contact.
+      // LUMEN files the person at the company through its one link writer
+      // (the role row and the account_id copy together), so there is no second
+      // call that can fail and leave a contact "at" a company with no role.
+      // No role picked = Primary if the company has none yet, else Working.
       const created = await post<{ data?: { id?: number } }>("/api/v1/contacts", {
         ...form,
         company: company.name.trim() || null,
         account_id: accountId,
+        company_role: role || undefined,
+        marketing_optin: marketing,
       });
       const newId = created?.data?.id;
       // Keep the new id so its row can carry the walkthrough hook — see
       // justCreatedId. If the response has no id we simply mark nothing,
       // which is the safe direction: no hook beats the wrong hook.
       if (newId) setJustCreatedId(newId);
-      // The role at the company, when both a company and a role were named.
-      // Best-effort AFTER the contact exists: a role that fails must not lose
-      // the person who was just saved, and the card says who has no role yet.
-      if (newId && accountId && role) {
-        try {
-          await post(`/api/v1/customers/company/${accountId}/people`, {
-            person_contact_id: newId, role,
-          });
-        } catch (e) {
-          alert(`Saved ${form.first_name || form.email}, but the role did not stick: ${(e as Error).message}`);
-        }
-      }
       setDrawer(null);
       setForm({ first_name: "", last_name: "", email: "", phone: "", title: "" });
       setCompany(NO_COMPANY);
       setRole("");
+      setMarketing(true);
       await load();
     } catch (err) { setError(err); }
     finally { setSaving(false); }
@@ -905,16 +904,20 @@ export function SparkContactsPage() {
               className="spark-field-input"
               value={role}
               disabled={!company.name.trim()}
-              onChange={e => setRole(e.target.value as CustomerRole | "")}
+              onChange={e => {
+                const next = e.target.value as CustomerRole | "";
+                setRole(next);
+                setMarketing(m => marketingAfterRoleChange(next, m));
+              }}
             >
-              <option value="">No role yet</option>
+              <option value="">{company.name.trim() ? "Primary if they have none, else Working" : "No company"}</option>
               <option value="primary">{ROLE_LABEL.primary} contact</option>
               <option value="working">{ROLE_LABEL.working} contact</option>
               <option value="billing">{ROLE_LABEL.billing} contact</option>
               <option value="site">{ROLE_LABEL.site} contact</option>
             </select>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {role ? ROLE_HELP[role] : "Roles decide who gets job updates and who gets invoices. You can set one later."}
+              {role ? ROLE_HELP[role] : "Roles decide who gets job updates and who gets invoices. Billing is for OLIVER invoices."}
             </p>
           </div>
           <div className="spark-field">
@@ -922,6 +925,22 @@ export function SparkContactsPage() {
             <input className="spark-field-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Facilities Manager" />
           </div>
         </div>
+        <label className="spark-field flex items-center justify-between gap-3">
+          <span>
+            <span className="spark-field-label">Marketing emails</span>
+            <span className="block text-[11px] text-slate-500">
+              {marketing ? "On: campaigns and newsletters can go to this person." : "Off: no campaigns or newsletters. Invoices and receipts still go."}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            data-testid="new-contact-marketing"
+            checked={marketing}
+            onChange={e => setMarketing(e.target.checked)}
+            className="h-4 w-4 accent-[#EF6C33]"
+          />
+        </label>
       </SparkDrawer>
 
       {/* Import drawer — replaces the standalone Import (CSV) nav page.

@@ -13,9 +13,12 @@ test("the person box offers New contact beside the search hits", () => {
   assert.match(src, /data-testid="role-person-new-form"/);
 });
 
-test("a new contact is posted with this company's account id and then picked", () => {
+// D-CRM-TWO-COMPANY-LINKS (27 Oct 2026): the new contact is made as a person
+// and then picked; the role "Add role" gives it is what files it at this
+// company (LUMEN writes account_id with the role). Sending account_id with the
+// contact as well filed them twice (Working + the role picked).
+test("a new contact is posted, then picked; the role files it at this company", () => {
   assert.match(src, /post<[^>]*>\("\/api\/v1\/contacts", body\)/);
-  assert.match(src, /body\.account_id = Number\(companyAccountId\)/);
-  assert.match(src, /companyAccountId=\{customerKind === "company" \? customerId : null\}/);
+  assert.doesNotMatch(src, /body\.account_id = Number\(companyAccountId\)/);
   assert.match(src, /setPicked\(\{ id,/);
 });

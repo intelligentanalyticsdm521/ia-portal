@@ -246,8 +246,12 @@ function AddPersonRole({
     setCreateBusy(true);
     setCreateErr(null);
     try {
+      // D-CRM-TWO-COMPANY-LINKS (27 Oct 2026): the contact is made as a
+      // person, and "Add role" below files them at this company - the role IS
+      // the link (LUMEN writes the account_id copy with it). Sending
+      // account_id here as well would file them a second time, as Working,
+      // beside the role picked.
       const body: Record<string, unknown> = { ...draft };
-      if (companyAccountId && /^\d+$/.test(companyAccountId)) body.account_id = Number(companyAccountId);
       const r = await post<{ data?: { id?: number } }>("/api/v1/contacts", body);
       const id = r?.data?.id;
       if (!id) throw new Error("The contact was not saved.");

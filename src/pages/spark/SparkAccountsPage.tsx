@@ -26,6 +26,8 @@ interface Account {
   annual_revenue: number | null;
   website: string | null;
   domain: string | null;
+  /** lumen.account.phone (LUMEN migration 226): the company's own number. */
+  phone?: string | null;
   health_score: number | null;
   health_band: string | null;
   last_engagement_at: string | null;
@@ -183,7 +185,7 @@ export function SparkAccountsPage() {
   // reported.
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({
-    name: "", domain: "", industry: "", website: "",
+    name: "", domain: "", industry: "", website: "", phone: "",
     employee_count: "", annual_revenue: "",
   });
   const [savingEdit, setSavingEdit] = useState(false);
@@ -297,6 +299,7 @@ export function SparkAccountsPage() {
       domain: selected.domain || "",
       industry: selected.industry || "",
       website: selected.website || "",
+      phone: selected.phone || "",
       employee_count: selected.employee_count || "",
       annual_revenue: selected.annual_revenue != null ? String(selected.annual_revenue) : "",
     });
@@ -316,6 +319,12 @@ export function SparkAccountsPage() {
         website: editForm.website.trim() || null,
         employee_count: editForm.employee_count.trim() || null,
       };
+      // The company's phone (D-CRM-COMPANY-DETAILS-ON-CONTACT): shown read-only
+      // on every contact at it. Sent only when changed, so a save before LUMEN
+      // migration 226 has run still saves everything else.
+      if (editForm.phone.trim() !== (selected.phone || "")) {
+        payload.phone = editForm.phone.trim() || null;
+      }
       if (editForm.annual_revenue.trim()) {
         const n = Number(editForm.annual_revenue.replace(/[,\s$]/g, ""));
         if (!Number.isFinite(n)) { setDetailErr("Annual revenue must be a number."); setSavingEdit(false); return; }
@@ -392,6 +401,7 @@ export function SparkAccountsPage() {
           <SparkStatStrip stats={[
             { label: "Contacts", value: selected.contact_count, icon: Users, accent: "blue" },
             { label: "Industry", value: selected.industry || "—" },
+            { label: "Phone", value: selected.phone || "—" },
             { label: "Annual revenue", value: selected.annual_revenue ? `$${Number(selected.annual_revenue).toLocaleString()}` : "—" },
             { label: "Health", value: selected.health_band ? selected.health_band.replace("_", " ") : "—",
               accent: selected.health_band === "thriving" || selected.health_band === "healthy" ? "emerald" :
@@ -455,6 +465,15 @@ export function SparkAccountsPage() {
                   value={editForm.website}
                   onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
                   placeholder="https://acme.com"
+                />
+              </div>
+              <div className="spark-field">
+                <label className="spark-field-label">Phone</label>
+                <input
+                  className="spark-field-input"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  placeholder="The company's main number"
                 />
               </div>
               <div className="spark-field">
