@@ -50,11 +50,11 @@ test("the Senders page carries the card, and the card says what it buys and neve
   assert.match(page, /import \{ SendingDomainCard \} from "\.\.\/\.\.\/components\/spark\/SendingDomainCard";/);
   assert.match(page, /<SendingDomainCard \/>/);
   const card = read("src/components/spark/SendingDomainCard.tsx");
-  assert.match(card, /"\/sending-domain"/);
-  assert.match(card, /"\/sending-domain\/quote"/);
-  assert.match(card, /"\/sending-domain\/confirm", \{ domain: quote\.quote\.domain \}/, "OK buys exactly the domain on screen");
-  assert.match(card, /"\/sending-domain\/search"/);
-  assert.match(card, /"\/sending-domain\/choose"/);
+  assert.match(card, /"\/api\/v1\/sending-domain"/);
+  assert.match(card, /"\/api\/v1\/sending-domain\/quote"/);
+  assert.match(card, /"\/api\/v1\/sending-domain\/confirm", \{ domain: quote\.quote\.domain \}/, "OK buys exactly the domain on screen");
+  assert.match(card, /"\/api\/v1\/sending-domain\/search"/);
+  assert.match(card, /"\/api\/v1\/sending-domain\/choose"/);
   assert.match(card, /Pick your own sending domain/);
   assert.match(card, /OK, buy/);
   assert.doesNotMatch(card.replace(/\/\/.*$/gm, ""), /tenant/i);
@@ -64,5 +64,6 @@ test("the Senders page carries the card, and the card says what it buys and neve
 // (no /api/v1), LUMEN never answered, and the card said "We couldn't load your
 // sending domain just now". Every call goes to LUMEN's /api/v1 mount.
 test("no call to the sending-domain routes leaves out /api/v1", () => {
+  const card = read("src/components/spark/SendingDomainCard.tsx");
   assert.doesNotMatch(card, /\("\/sending-domain/);
 });
