@@ -62,6 +62,7 @@ export const ARION_PLAN_PATHS = Object.freeze({
     `/arion/content-plan?month=${enc(month)}${roleKey ? `&roleKey=${enc(roleKeyOf(roleKey))}` : ""}`,
   item: (id: string) => `/arion/content-plan/${enc(id)}`,
   write: "/arion/content-plan/write",
+  image: (outputId: string) => `/arion/content-plan/output/${enc(outputId)}/image`,
 });
 export const ARION_SCOPE_PREFIX = "/api/v1";
 

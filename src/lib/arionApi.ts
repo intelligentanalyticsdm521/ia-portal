@@ -4223,3 +4223,8 @@ export function patchArionContentPlanItem(params: ArionCallParams & {
 export function postArionContentPlanWrite(params: ArionCallParams & { itemIds: string[] }) {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.write, method: 'POST', body: { itemIds: params.itemIds }, timeoutMs: 60_000 });
 }
+
+/** Make a planned blog draft's picture again (it can take a minute). */
+export function postArionPlannedDraftImage(params: ArionCallParams & { outputId: string }) {
+  return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.image(params.outputId), method: 'POST', body: {}, timeoutMs: 180_000 });
+}

@@ -244,7 +244,7 @@ test("Needs you card: each planned line renders only when present; the go-out ti
   assert.match(card, /\{\(plan\.category \|\| plan\.tags\.length > 0\) && \(/);
   assert.match(card, /\{plan\.imageUrl && \(/);
   assert.match(card, /plan\?\.plannedAt \? isoToZoneInput\(plan\.plannedAt, null\) : ""\) \|\| tomorrowAtTen\(\)/);
-  assert.match(card, /\{plan && <PlannedDraftLines plan=\{plan\} \/>\}/);
+  assert.match(card, /\{plan && <PlannedDraftLines plan=\{plan\} outputId=\{String\(row\.id\)\} \/>\}/);
 });
 
 // ── markdown, safely ────────────────────────────────────────────────────────
@@ -290,4 +290,12 @@ test("a row that could not be written can be tried again; a written one cannot",
   assert.deepEqual(writableIds(rows), ["a", "b"]);
   const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url), "utf8");
   assert.match(modal, /onlyRetries \? "Try these again" : "Write these drafts"/);
+});
+
+test("a planned blog draft with no picture offers Make the picture (ARION's own route, by the draft's id)", () => {
+  const card = fs.readFileSync(new URL("../src/components/argus/team/NeedsYouCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /!plan\.imageUrl && outputId && plan\.channels\.includes\("website"\) && <MakePicture outputId=\{outputId\} \/>/);
+  assert.match(card, /<PlannedDraftLines plan=\{plan\} outputId=\{String\(row\.id\)\} \/>/);
+  const paths = fs.readFileSync(new URL("../src/lib/agentKnowledge.ts", import.meta.url), "utf8");
+  assert.match(paths, /image: \(outputId: string\) => `\/arion\/content-plan\/output\/\$\{enc\(outputId\)\}\/image`/);
 });

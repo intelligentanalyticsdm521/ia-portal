@@ -12,7 +12,7 @@ import {
   getAgentSetupQuestions, getBusinessProfile, getRoleKnowledge, postAgentSetupConfirm, postKnowledgeDecision, putRolePlaybook,
 } from '../lib/platformApi';
 import {
-  getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite,
+  getArionContentPlan, patchArionContentPlanItem, postArionAgentSetupRead, postArionContentPlanPropose, postArionContentPlanWrite, postArionPlannedDraftImage,
 } from '../lib/arionApi';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
@@ -72,11 +72,12 @@ export function useAgentKnowledge() {
     [arion],
   );
   const write = useCallback(async (itemIds: string[]) => postArionContentPlanWrite({ ...(await arion()), itemIds }), [arion]);
+  const makeImage = useCallback(async (outputId: string) => postArionPlannedDraftImage({ ...(await arion()), outputId }), [arion]);
 
   const ready = !!activeTenantId && !!PLATFORM_API_BASE && !!ARION_API_BASE;
   return useMemo(
-    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write }),
-    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write],
+    () => ({ ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage }),
+    [ready, knowledge, savePlaybook, decide, questions, confirm, timeZone, readSetup, propose, plan, patchItem, write, makeImage],
   );
 }
 

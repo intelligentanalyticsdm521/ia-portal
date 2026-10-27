@@ -27,6 +27,8 @@ import {
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
 import { channelWords, formatInZone, isoToZoneInput, plannedDraftOf, type PlannedDraftView } from "../../../lib/agentKnowledge";
+import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 
 /**
  * A draft written from the month plan (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
@@ -34,7 +36,7 @@ import { channelWords, formatInZone, isoToZoneInput, plannedDraftOf, type Planne
  * featured image. Each line only when the row carries it, so a draft from
  * before the plan looks as it always did.
  */
-export function PlannedDraftLines({ plan }: { plan: PlannedDraftView }) {
+export function PlannedDraftLines({ plan, outputId = null }: { plan: PlannedDraftView; outputId?: string | null }) {
   return (
     <div className="mt-1 space-y-1" data-planned-draft>
       {(plan.plannedAt || plan.label) && (
@@ -53,7 +55,39 @@ export function PlannedDraftLines({ plan }: { plan: PlannedDraftView }) {
       {plan.imageUrl && (
         <img src={plan.imageUrl} alt={plan.imageAlt || "The featured image"} className="mt-1 max-h-40 rounded ring-1 ring-slate-200" loading="lazy" data-planned-image />
       )}
+      {!plan.imageUrl && outputId && plan.channels.includes("website") && <MakePicture outputId={outputId} />}
     </div>
+  );
+}
+
+/**
+ * A planned blog post with no picture (the first try failed) gets one more
+ * try from here; the card shows it after a reload of Needs you.
+ */
+function MakePicture({ outputId }: { outputId: string }) {
+  const api = useAgentKnowledge();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setSaid(null);
+    try {
+      await api.makeImage(outputId);
+      setSaid({ ok: true, words: "The picture is made. Open Needs you again to see it." });
+    } catch (err) {
+      setSaid({ ok: false, words: `No picture was made. ${apiErrorMessage(err)}` });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <p className="text-[11px] text-slate-600" data-planned-no-image>
+      No picture yet.{" "}
+      <button type="button" onClick={() => void go()} disabled={busy} className="font-semibold underline disabled:opacity-50" data-make-picture>
+        {busy ? "Making it (up to a minute)…" : "Make the picture"}
+      </button>
+      {said && <span className={`ml-1 ${said.ok ? "text-emerald-800" : "text-rose-700"}`} role={said.ok ? "status" : "alert"}>{said.words}</span>}
+    </p>
   );
 }
 
@@ -90,7 +124,7 @@ export function NeedsYouCard({ row, jobName, onDecide }: Props) {
       {cited.link ? <Link to={YOUR_BUSINESS_ROUTE} className="underline">{cited.words}</Link> : cited.words}
     </p>
   ) : null;
-  const note = citedLine || plan ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} />}</> : null;
+  const note = citedLine || plan ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} outputId={String(row.id)} />}</> : null;
   const saidLine = said && (
     <p className={`mt-1 text-xs ${said.ok ? "text-emerald-800" : "text-rose-700"}`} role={said.ok ? "status" : "alert"}>{said.words}</p>
   );
