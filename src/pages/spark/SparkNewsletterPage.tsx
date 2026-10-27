@@ -52,6 +52,14 @@ import { PullFromWebsiteModal, ReformatForWebModal } from "../../design/ui/Newsl
 import { readStudioDesign, type FinishedEmail } from "../../design/email/finish";
 import type { DesignSite } from "../../design/schema";
 import { useAppState } from "../../app/AppState";
+// 27 Oct 2026 (Brandon's walk before the 29 Oct send): the start screen every
+// time, drafts kept on the account, the business's real details, a past issue
+// or a saved template as the next issue.
+import { NewsletterStart } from "../../design/ui/NewsletterStart";
+import { newsletterStarter } from "../../design/email/samples";
+import { asNextIssue, browserDraft, missingNotice, withBusiness, DRAFT_SOURCE, type BusinessDetails } from "../../design/email/newsletterStart";
+
+interface NewsletterTemplate { id: number; name: string; subject?: string | null; document_json?: unknown }
 
 interface NewsletterIssue {
   id: number; issue_number: number; edition_date: string; title: string; summary: string | null;
@@ -112,11 +120,22 @@ export function SparkNewsletterPage() {
   const [toWeb, setToWeb] = useState<NewsletterIssue | null>(null);
   const [pulling, setPulling] = useState(false);
   const { active } = useAppState();
-  const businessName = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
-    ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "Your Business";
+  /** D-NEWSLETTER-REAL-BUSINESS-DATA: the business's own details (Business Profile, Brand kit). */
+  const [business, setBusiness] = useState<BusinessDetails | null>(null);
+  const tenantName = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
+    ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "";
+  const businessName = business?.business_name || tenantName || "Your Business";
+  const tenantId = (active?.tenant as { tenantId?: string } | undefined)?.tenantId ?? "business";
+  /** Where Email Studio keeps a new issue in this browser (EmailStudio's storageKey for "newsletter-new"). */
+  const newDraftKey = `ia.design.email.v1:${tenantId}:newsletter-new`;
+  /** D-NEWSLETTER-START-SCREEN: "New issue" opens the start screen, every time. */
+  const [starting, setStarting] = useState(false);
+  const [templates, setTemplates] = useState<NewsletterTemplate[] | null>(null);
+  const nextIssue = list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1;
+  const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   /** Opens an issue where it was built: Newsletter Studio, or the older builder for one made there. */
   const openIssue = (n: NewsletterIssue | "new") => {
-    if (n === "new") { setStudio({ issue: null, initial: null, notice: null, post: null }); return; }
+    if (n === "new") { setStarting(true); void loadTemplates(); return; }
     const design = readStudioDesign(n.document_json);
     if (design) setStudio({ issue: n, initial: design, notice: null, post: null });
     else setEditing(n);
@@ -131,6 +150,29 @@ export function SparkNewsletterPage() {
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!ready) return;
+    void (async () => {
+      try {
+        const r = await get<{ data?: BusinessDetails }>("/api/v1/newsletters/business");
+        setBusiness(((r as any)?.data ?? r) || null);
+      } catch { /* the issue shows the account name; the footer's tags still fill at send */ }
+    })();
+  }, [get, ready]);
+  const loadTemplates = useCallback(async () => {
+    setTemplates(null);
+    try {
+      const r = await get<{ data?: NewsletterTemplate[] }>("/api/v1/newsletters/templates");
+      setTemplates((r as any)?.data ?? []);
+    } catch { setTemplates([]); }
+  }, [get]);
+
+  /** Start the studio on a design chosen on the start screen. */
+  const startWith = (initial: DesignSite, notice: string | null = null) => {
+    setStarting(false);
+    setStudio({ issue: null, initial, notice, post: null });
+  };
+  const readBrowserDraft = () => { try { return browserDraft(localStorage, newDraftKey); } catch { return null; } };
 
   /**
    * Save what the builder built.
@@ -213,9 +255,13 @@ export function SparkNewsletterPage() {
     catch (err) { throw new Error(`Could not ${again ? "update" : "publish"} it: ${plainError(err)}`); } finally { setPublishing(null); }
   }
 
-  /** Save what Newsletter Studio made: the email, its text, the design, and the post it came from. */
-  async function saveStudio(f: FinishedEmail) {
-    if (!studio) return;
+  /**
+   * Store what Newsletter Studio made: the email, its text, the design, and the
+   * post it came from. `draft` keeps it as unfinished work on the ACCOUNT
+   * (D-NEWSLETTER-EXIT-ASKS-TO-SAVE), not only in this browser.
+   */
+  async function storeStudio(f: FinishedEmail, draft: boolean): Promise<NewsletterIssue | null> {
+    if (!studio) return null;
     const doc = f.document_json.pages[0];
     const payload: Record<string, unknown> = {
       title: (f.subject || doc?.title || "Newsletter").trim(),
@@ -223,17 +269,43 @@ export function SparkNewsletterPage() {
       content_html: f.html,
       content_text: f.text,
       document_json: f.document_json,
-      content_source: "studio",
+      content_source: draft ? DRAFT_SOURCE : "studio",
     };
+    let row: NewsletterIssue | null = studio.issue;
     if (studio.issue) {
-      await put(`/api/v1/newsletters/${studio.issue.id}`, payload);
+      const r = await put<{ data?: NewsletterIssue }>(`/api/v1/newsletters/${studio.issue.id}`, payload);
+      row = ((r as any)?.data ?? studio.issue) as NewsletterIssue;
     } else {
       if (studio.post) { payload.wp_post_id = studio.post.id; payload.wp_post_url = studio.post.url; }
-      await post("/api/v1/newsletters", payload);
+      const r = await post<{ data?: NewsletterIssue }>("/api/v1/newsletters", payload);
+      row = ((r as any)?.data ?? r) as NewsletterIssue;
+      // The builder stays open on the row that now exists, so the next save updates it.
+      if (row?.id) setStudio((s) => (s ? { ...s, issue: row, post: null } : s));
     }
     await load();
+    return row;
+  }
+
+  async function saveStudio(f: FinishedEmail) {
+    if (!studio) return;
+    const was = studio.issue;
+    await storeStudio(f, false);
     setStudio(null);
-    setFlash(studio.issue ? `Saved issue #${studio.issue.issue_number}.` : "Saved the new issue. Publish it to your website or create a send when you are ready.");
+    setFlash(was ? `Saved issue #${was.issue_number}.` : "Saved the new issue. Publish it to your website or create a send when you are ready.");
+  }
+
+  async function saveDraft(f: FinishedEmail): Promise<string> {
+    const row = await storeStudio(f, true);
+    if (!row?.id) throw new Error("The draft did not save.");
+    setFlash(`Issue #${row.issue_number} is saved as a draft. Open it from the list (or New issue, Continue your draft) to finish it.`);
+    return `Saved as a draft on your account: issue #${row.issue_number}.`;
+  }
+
+  async function saveTemplate(f: FinishedEmail, name: string): Promise<string> {
+    await post("/api/v1/newsletters/templates", {
+      name, subject: f.subject, preheader: f.preheader, content_html: f.html, content_text: f.text, document_json: f.document_json,
+    });
+    return `Kept as the template “${name}”. Next month: New issue, From a saved template.`;
   }
 
   /**
@@ -363,7 +435,9 @@ export function SparkNewsletterPage() {
           { key: "status", header: "Status", width: "compact",
             cell: n => n.published_at
               ? <span className="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Published</span>
-              : <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">Draft</span>,
+              : n.content_source === DRAFT_SOURCE
+                ? <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800" title="Kept with Save as draft. Open it and press Save issue when it is finished.">Draft (not finished)</span>
+                : <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">Draft</span>,
           },
           { key: "wp", header: "Website", width: "compact",
             cell: n => n.wp_post_url
@@ -377,7 +451,7 @@ export function SparkNewsletterPage() {
         rowActions={n => (
           <div className="flex items-center gap-1.5">
             {!n.published_at ? (
-              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id}
+              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id || n.content_source === DRAFT_SOURCE}
                       title="Re-format this issue as a website post, check it, then publish"
                       className="spark-btn spark-btn-sm spark-btn-secondary">
                 <ExternalLink className="h-3 w-3" /> {publishing === n.id ? "Publishing…" : "Publish to site"}
@@ -395,8 +469,8 @@ export function SparkNewsletterPage() {
             )}
             <button
               onClick={(e) => { e.stopPropagation(); createSend(n); }}
-              disabled={publishing === n.id || !n.content_html}
-              title={n.content_html ? "Build the email campaign for this issue" : "Build the issue first"}
+              disabled={publishing === n.id || !n.content_html || n.content_source === DRAFT_SOURCE}
+              title={n.content_source === DRAFT_SOURCE ? "Finish the issue first: open it and press Save issue" : n.content_html ? "Build the email campaign for this issue" : "Build the issue first"}
               className="spark-btn spark-btn-sm spark-btn-primary"
             >
               <Send className="h-3 w-3" /> {n.campaign_id ? "New send" : "Create send"}
@@ -451,16 +525,51 @@ export function SparkNewsletterPage() {
         }
       />
 
+      {starting && (() => {
+        const designed = list.filter((n) => readStudioDesign(n.document_json));
+        return (
+          <NewsletterStart
+            nextIssue={nextIssue}
+            dateLabel={todayLabel}
+            businessName={businessName}
+            missing={missingNotice(business)}
+            browserDraft={readBrowserDraft()}
+            drafts={designed.filter((n) => n.content_source === DRAFT_SOURCE && !n.published_at)}
+            pastIssues={designed.filter((n) => n.content_source !== DRAFT_SOURCE).sort((a, b) => (b.issue_number || 0) - (a.issue_number || 0))}
+            templates={templates ? templates.filter((t) => readStudioDesign(t.document_json)) : null}
+            onContinueBrowser={() => { const d = readBrowserDraft(); if (d) startWith(d, "Your draft, as you left it in this browser."); }}
+            onOpenDraft={(id) => { const n = list.find((x) => x.id === id); if (n) { setStarting(false); openIssue(n); } }}
+            onFresh={() => startWith(withBusiness(newsletterStarter(businessName, nextIssue, todayLabel), business))}
+            onFromPast={(id) => {
+              const n = list.find((x) => x.id === id);
+              const d = n ? readStudioDesign(n.document_json) : null;
+              if (n && d) startWith(asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business }), `Started from issue #${n.issue_number}. It is a copy: issue #${n.issue_number} stays as it was.`);
+            }}
+            onFromPost={() => { setStarting(false); setPulling(true); }}
+            onFromTemplate={(id) => {
+              const t = templates?.find((x) => x.id === id);
+              const d = t ? readStudioDesign(t.document_json) : null;
+              if (t && d) startWith(asNextIssue(d, { issue: nextIssue, dateLabel: todayLabel, business }), `Started from the template “${t.name}”.`);
+            }}
+            onClose={() => setStarting(false)}
+          />
+        );
+      })()}
+
       {studio && (
         <EmailStudio
           kind="newsletter"
           initial={studio.initial}
-          issue={studio.issue?.issue_number ?? (list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1)}
+          issue={studio.issue?.issue_number ?? nextIssue}
           draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id}` : "newsletter-new"}
           applyLabel="Save issue"
           notice={studio.notice}
+          restoreSaved={false}
+          business={business}
           onClose={() => setStudio(null)}
           onUse={saveStudio}
+          onSaveDraft={saveDraft}
+          onSaveTemplate={saveTemplate}
         />
       )}
       {toWeb && (
@@ -470,7 +579,7 @@ export function SparkNewsletterPage() {
         <PullFromWebsiteModal
           api={spark}
           businessName={businessName}
-          nextIssue={list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1}
+          nextIssue={nextIssue}
           onClose={() => setPulling(false)}
           onPulled={({ site, changes, post: from }) => {
             setPulling(false);

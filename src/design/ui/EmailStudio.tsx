@@ -13,7 +13,7 @@
  * Stops (no footer on a marketing email, a picture inboxes cannot reach, no
  * subject) block both; the builder lists them.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -22,6 +22,7 @@ import type { DesignSite } from "../schema";
 import { finishEmail, type FinishedEmail } from "../email/finish";
 import { blockingGuards } from "../email/guards";
 import { blankEmail, emailStarter, newsletterStarter } from "../email/samples";
+import { businessSample, isSvgLogo, withBusiness, type BusinessDetails } from "../email/newsletterStart";
 import { DesignBuilder } from "./DesignBuilder";
 import type { TextAssist } from "./SlotEditors";
 // 23 Oct 2026 (Brandon): "SPARK's email campaigns and new Email Studio should
@@ -59,6 +60,14 @@ export interface EmailStudioProps {
   marketing?: boolean;
   /** A subject already typed on the screen that opened it; a new design starts with it. */
   subject?: string;
+  /** Open a draft kept in this browser by itself (default true). Newsletter Studio's start screen offers it instead. */
+  restoreSaved?: boolean;
+  /** Keep the unfinished email on the account (Save draft, and "Save as draft" when leaving). Answers what to say. */
+  onSaveDraft?: (email: FinishedEmail) => Promise<string>;
+  /** Keep the design as a reusable start ("Save as template"). Answers what to say. */
+  onSaveTemplate?: (email: FinishedEmail, name: string) => Promise<string>;
+  /** The business's own details (GET /newsletters/business); read here when not given. */
+  business?: BusinessDetails | null;
 }
 
 function withSubject(site: DesignSite, subject?: string): DesignSite {
@@ -74,7 +83,49 @@ export function EmailStudio(props: EmailStudioProps) {
   const [notice, setNotice] = useState<string | null>(props.notice ?? null);
   const tenant = active?.tenant as { tenantId?: string; name?: string; tenantName?: string } | undefined;
   const business = tenant?.tenantId ?? "business";
-  const name = tenant?.name ?? tenant?.tenantName ?? "Your Business";
+
+  // D-NEWSLETTER-REAL-BUSINESS-DATA: the business's own name, address and
+  // website, for the starter and for the preview's sender tags.
+  const [biz, setBiz] = useState<BusinessDetails | null>(props.business ?? null);
+  useEffect(() => { if (props.business) setBiz(props.business); }, [props.business]);
+  useEffect(() => {
+    if (props.business || !lumen.ready) return;
+    let live = true;
+    void (async () => {
+      try {
+        const r = await lumen.get<{ data?: BusinessDetails } & BusinessDetails>("/api/v1/newsletters/business");
+        if (live) setBiz((r?.data ?? r) || null);
+      } catch { /* the preview keeps its sample values */ }
+    })();
+    return () => { live = false; };
+  }, [props.business, lumen]);
+  const name = biz?.business_name || tenant?.name || tenant?.tenantName || "Your Business";
+  const sample = useMemo(() => businessSample(biz), [biz]);
+
+  // D-NEWSLETTER-SVG-LOGO: inboxes do not show SVG. An SVG Brand kit logo is
+  // turned into a PNG by LUMEN (code, never a model), and the email uses it.
+  const [pngLogo, setPngLogo] = useState<string | null>(null);
+  const asking = useRef<Promise<string | null> | null>(null);
+  const logoPng = useCallback(async (): Promise<string | null> => {
+    if (!isSvgLogo(kit.logo_url)) return null;
+    if (pngLogo) return pngLogo;
+    if (!asking.current) {
+      asking.current = (async () => {
+        type R = { url?: string; converted?: boolean };
+        const r = await lumen.post<{ data?: R } & R>("/api/v1/email-studio/logo-png", {});
+        const url = r?.data?.url ?? r?.url ?? null;
+        if (url) setPngLogo(url);
+        return url;
+      })().catch((e) => { asking.current = null; throw e; });
+    }
+    return asking.current;
+  }, [kit.logo_url, pngLogo, lumen]);
+  useEffect(() => {
+    if (!lumen.ready || !isSvgLogo(kit.logo_url)) return;
+    logoPng().catch(() => setNotice("Your logo is an SVG, which inboxes do not show, and it could not be turned into a PNG yet. Save and try again in a minute."));
+  }, [lumen.ready, kit.logo_url, logoPng]);
+  /** The Brand kit as an email uses it: the PNG of an SVG logo. */
+  const emailKit = useMemo(() => (pngLogo ? { ...kit, logo_url: pngLogo } : kit), [kit, pngLogo]);
   const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   const resolve = useCallback(async (ids: string[]) => {
@@ -85,11 +136,45 @@ export function EmailStudio(props: EmailStudioProps) {
 
   /** Finished at the lasting picture addresses; a stop that only shows once finished (a picture with no lasting address) refuses. */
   const finish = useCallback(async (site: DesignSite) => {
-    const f = await finishEmail(site, kit, resolve, { marketing: props.marketing });
+    let k = emailKit;
+    if (isSvgLogo(k.logo_url)) {
+      const png = await logoPng().catch((e) => { throw new Error(`Your logo is an SVG, which inboxes do not show, and it could not be turned into a PNG: ${apiErrorMessage(e)}`); });
+      if (png) k = { ...kit, logo_url: png };
+    }
+    const f = await finishEmail(site, k, resolve, { marketing: props.marketing });
     const stops = blockingGuards(f.guards);
     if (stops.length) throw new Error(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`);
     return f;
-  }, [kit, resolve, props.marketing]);
+  }, [emailKit, kit, logoPng, resolve, props.marketing]);
+
+  /**
+   * An unfinished email, for a draft: the checks do not stop it (it is not
+   * being sent), and a picture whose lasting address cannot be had yet keeps
+   * the address it has.
+   */
+  const finishDraft = useCallback(async (site: DesignSite) => {
+    let k = emailKit;
+    if (isSvgLogo(k.logo_url)) { const png = await logoPng().catch(() => null); if (png) k = { ...kit, logo_url: png }; }
+    try { return await finishEmail(site, k, resolve, { marketing: props.marketing }); }
+    catch { return finishEmail(site, k, undefined, { marketing: props.marketing }); }
+  }, [emailKit, kit, logoPng, resolve, props.marketing]);
+
+  const saveDraft = useMemo(() => (props.onSaveDraft
+    ? async (site: DesignSite) => {
+      const f = await finishDraft(site);
+      let said: string;
+      try { said = await props.onSaveDraft!(f); } catch (e) { throw new Error(apiErrorMessage(e)); }
+      // It is on the account now: the browser's copy is not offered as a second draft.
+      try { localStorage.removeItem(`ia.design.email.v1:${business}:${props.draftKey}`); } catch { /* private window */ }
+      return said;
+    }
+    : undefined), [props.onSaveDraft, props.draftKey, business, finishDraft]);
+  const saveTemplate = useMemo(() => (props.onSaveTemplate
+    ? async (site: DesignSite, nm: string) => {
+      const f = await finishDraft(site);
+      try { return await props.onSaveTemplate!(f, nm); } catch (e) { throw new Error(apiErrorMessage(e)); }
+    }
+    : undefined), [props.onSaveTemplate, finishDraft]);
 
   const sendTest = useCallback(async (site: DesignSite) => {
     const f = await finish(site);
@@ -116,11 +201,15 @@ export function EmailStudio(props: EmailStudioProps) {
   return (
     <DesignBuilder
       mode="email"
-      kit={kit}
+      kit={emailKit}
+      restoreSaved={props.restoreSaved}
+      onSaveDraft={saveDraft}
+      onSaveTemplate={saveTemplate}
+      previewSample={sample}
       storageKey={`ia.design.email.v1:${business}:${props.draftKey}`}
       initial={props.initial}
-      starter={() => withSubject(props.kind === "newsletter" ? newsletterStarter(name, props.issue ?? 1, today) : emailStarter(name), props.subject)}
-      blank={() => withSubject(blankEmail(name, props.kind), props.subject)}
+      starter={() => withSubject(withBusiness(props.kind === "newsletter" ? newsletterStarter(name, props.issue ?? 1, today) : emailStarter(name), biz), props.subject)}
+      blank={() => withSubject(withBusiness(blankEmail(name, props.kind), biz), props.subject)}
       applyLabel={props.applyLabel}
       onApply={(s) => { void use(s); }}
       onSendTest={sendTest}

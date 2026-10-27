@@ -37,7 +37,7 @@ import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
 import { compileEmail } from "../email/compileEmail";
 import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/guards";
 import { INBOX_VIEWS, inboxPreview, type InboxView } from "../email/inboxPreview";
-import { fillPreview } from "../email/mergeTags";
+import { fillPreview, type MergeSample } from "../email/mergeTags";
 import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
 
 export interface DesignMediaApi {
@@ -88,6 +88,23 @@ export interface DesignBuilderProps {
   textAssist?: TextAssist;
   /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
   studioName?: string;
+  /**
+   * Open a design kept in this browser when no `initial` is given (default
+   * true). Newsletter Studio passes false: its start screen offers the draft
+   * as "Continue your draft" instead of it opening by itself
+   * (D-NEWSLETTER-START-SCREEN, 27 Oct 2026).
+   */
+  restoreSaved?: boolean;
+  /**
+   * Keep the work on the ACCOUNT as a draft; answers what to say. When given,
+   * Save keeps a draft there, and leaving with unsaved changes asks: Save as
+   * draft / Exit without saving / Keep editing (D-NEWSLETTER-EXIT-ASKS-TO-SAVE).
+   */
+  onSaveDraft?: (site: DesignSite) => Promise<string>;
+  /** Keep this design as a reusable start ("Save as template"); answers what to say. */
+  onSaveTemplate?: (site: DesignSite, name: string) => Promise<string>;
+  /** Email: the values the preview fills the sender's own tags with (the business's real ones). */
+  previewSample?: MergeSample;
   onClose: () => void;
 }
 
@@ -131,7 +148,14 @@ function naturalSize(src: string): Promise<{ width?: number; height?: number }> 
 
 export function DesignBuilder(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
-  const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? readSaved(props.storageKey));
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? (props.restoreSaved === false ? null : readSaved(props.storageKey)));
+  // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
+  const [edits, setEdits] = useState(0);
+  const [savedEdits, setSavedEdits] = useState(0);
+  const dirty = edits !== savedEdits;
+  const [leaving, setLeaving] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [naming, setNaming] = useState<string | null>(null);
   const isPage = MODES[mode].page === "print";
   const isCanvas = MODES[mode].page === "canvas";
   // Email Studio: the email compiler, inbox previews and the deliverability checks.
@@ -167,9 +191,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
       setFuture([]);
       return next;
     });
+    setEdits((e) => e + 1);
   }, []);
-  const undo = () => { if (!past.length || !site) return; setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
-  const redo = () => { if (!future.length || !site) return; setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
+  const undo = () => { if (!past.length || !site) return; setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
+  const redo = () => { if (!future.length || !site) return; setEdits((e) => e + 1); setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
   // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
   const lumen = useLumenApi();
@@ -191,13 +216,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
   }, [site, lumen]);
 
   // Work is kept as it is made: a reload (or a dev server restart) never loses it.
+  // With a draft kept on the account (Newsletter Studio), only UNSAVED changes
+  // are kept here: an issue opened and left untouched never comes back as
+  // "Continue your draft" (D-NEWSLETTER-START-SCREEN).
+  const keepInBrowser = !props.onSaveDraft || dirty;
   useEffect(() => {
-    if (!site) return;
+    if (!site || !keepInBrowser) return;
     const t = setTimeout(() => {
       try { localStorage.setItem(props.storageKey, JSON.stringify(site)); } catch { /* private window: Save says so */ }
     }, 400);
     return () => clearTimeout(t);
-  }, [site, props.storageKey]);
+  }, [site, props.storageKey, keepInBrowser]);
 
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
@@ -220,12 +249,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
   const srcDoc = useMemo(() => {
     if (email) {
-      if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${fillPreview(email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
-      return inboxPreview(email.html, inbox, { dark: darkPreview }).html;
+      if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${fillPreview(email.text, props.previewSample).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+      return inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).html;
     }
     return compiled ? previewHtml(compiled) : "";
-  }, [compiled, email, inbox, darkPreview, plainView]);
-  const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview }).notes : [];
+  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample]);
+  const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).notes : [];
 
   /* The canvas: clicks select, the selection is outlined. Neither is in the published bytes. */
   const paintSelection = useCallback(() => {
@@ -311,7 +340,44 @@ export function DesignBuilder(props: DesignBuilderProps) {
     setTimeout(() => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 1000); }, 300);
   };
 
+  /** Keep a draft on the account. Leaving: close once it is kept; a refusal keeps the builder open and says why. */
+  const saveDraft = async (thenClose: boolean) => {
+    if (!props.onSaveDraft || savingDraft) return;
+    setSavingDraft(true);
+    setMessage("Saving your draft…");
+    const at = edits;
+    try {
+      const said = await props.onSaveDraft(site);
+      setSavedEdits(at);
+      if (thenClose) { setLeaving(false); props.onClose(); return; }
+      setMessage(said);
+    } catch (e) {
+      setLeaving(false);
+      setMessage(`The draft did not save: ${(e as Error).message || "try again"}. Your work is still here.`);
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+  /** Back: with unsaved changes (and a place to keep a draft), ask first. */
+  const back = () => {
+    if (props.onSaveDraft && dirty) { setLeaving(true); return; }
+    props.onClose();
+  };
+  /** Exit without saving: the copy kept in this browser goes too, so it is not offered again. */
+  const discard = () => {
+    try { localStorage.removeItem(props.storageKey); } catch { /* private window */ }
+    setLeaving(false);
+    props.onClose();
+  };
+  const saveTemplate = async (name: string) => {
+    if (!props.onSaveTemplate) return;
+    setNaming(null);
+    setMessage("Keeping it as a template…");
+    try { setMessage(await props.onSaveTemplate(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
+  };
+
   const save = () => {
+    if (props.onSaveDraft) { void saveDraft(false); return; }
     try {
       localStorage.setItem(props.storageKey, JSON.stringify(site));
       setMessage("Saved in this browser.");
@@ -341,7 +407,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
 
   return (
-    <Shell onClose={props.onClose} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
+    <Shell onClose={back} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
       <>
         {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
@@ -391,7 +457,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {findings.length ? `${findings.length} brand check${findings.length > 1 ? "s" : ""}` : "On brand"}
         </span>
         <span style={{ flex: 1 }} />
-        <button type="button" style={ghost} onClick={save}>Save</button>
+        <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>
+        {props.onSaveTemplate && <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button>}
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {isEmail && props.onSendTest && <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button>}
         {props.onApply && <button type="button" style={gold} onClick={apply}>{props.applyLabel ?? "Use these changes"}</button>}
@@ -671,6 +738,34 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+        </div>
+      )}
+      {leaving && (
+        <div role="alertdialog" aria-modal="true" aria-label="Leave with unsaved changes?" data-testid="ds-leave" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+            <strong style={{ fontSize: 16 }}>You have changes that are not saved</strong>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 16px" }}>Save it as a draft to finish later (it stays on your account, on any computer), or leave without saving.</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" style={{ ...gold, fontSize: 13, padding: "8px 14px" }} disabled={savingDraft} onClick={() => { void saveDraft(true); }}>{savingDraft ? "Saving…" : "Save as draft"}</button>
+              <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px", color: "#B91C1C" }} disabled={savingDraft} onClick={discard}>Exit without saving</button>
+              <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px" }} disabled={savingDraft} onClick={() => setLeaving(false)}>Keep editing</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {naming !== null && (
+        <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+            <strong style={{ fontSize: 16 }}>Save as template</strong>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.</p>
+            <label style={label}>Template name
+              <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
+            </label>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              <button type="submit" style={{ ...gold, fontSize: 13, padding: "8px 14px" }} disabled={!naming.trim()}>Save template</button>
+              <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px" }} onClick={() => setNaming(null)}>Cancel</button>
+            </div>
+          </form>
         </div>
       )}
       {picking && (
