@@ -42,6 +42,7 @@ import { PRODUCT_COLORS } from "../../config/productTheme";
 // 23 Oct 2026 (Brandon): the AI Writer is in the composer, not a page of its own.
 import { AiWriteAssist } from "./AiWriteAssist";
 import { SparkCampaignSentPanel } from "./SparkCampaignSentPanel";
+import { SparkCampaignStatusStrip } from "./SparkCampaignWindow";
 import { textToParagraphs } from "../../lib/aiWriter";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
@@ -1102,6 +1103,10 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                   (27 Oct 2026, D-CAMPAIGN-JOURNEY-VISIBILITY). Shows nothing
                   for a campaign that has never been sent. */}
               {editCampaignId && channel === "email" && <SparkCampaignSentPanel campaignId={editCampaignId} />}
+              {/* Draft / Ready / Archived (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN):
+                  a journey picks Ready campaigns only, so a finished draft is
+                  marked Ready here. */}
+              {editCampaignId && channel === "email" && <SparkCampaignStatusStrip campaignId={editCampaignId} />}
               <div>
                 <label className="block text-[10px] uppercase font-semibold text-slate-500 mb-1">Campaign name</label>
                 <input

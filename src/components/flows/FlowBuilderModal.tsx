@@ -1242,7 +1242,7 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
           <option value="">{pickWords}</option>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">Only marketing email campaigns are listed. If the campaign is an A/B test, each person gets A or B, picked for them.</span>}
+        {field.type === "campaign" && <span className="mt-0.5 block text-[11px] text-slate-500">Only Ready email campaigns are listed (mark a campaign Ready in Campaigns). If the campaign is an A/B test, each person gets A or B, picked for them.</span>}
         {field.type === "webhook" && <span className="mt-0.5 block text-[11px] text-slate-500">Add or change web addresses in Integrations, Webhook connections.</span>}
       </label>
     );

@@ -7,9 +7,14 @@
 //
 // D-CAMPAIGN-JOURNEY-VISIBILITY: a journey sends a campaign one person at a time
 // and leaves it a draft, so "New Leads - Email 1" read draft / 39 / — / — after
-// the journey sent it to 50 (39 A + 11 B). A row now says which journey sends
-// it, its real sends (both halves when its A/B test is folded into it), the
-// open rate from those sends, and the last send.
+// the journey sent it to 50 (39 A + 11 B). A row now says its real sends (both
+// halves when its A/B test is folded into it), the open and click rates from
+// those sends, and the last send.
+//
+// D-CAMPAIGN-SENDS-DESIGN (27 Oct 2026): the Status column is Draft / Ready /
+// Archived (lib/campaignWindow.ts lifecycleOf: a campaign that went out is never
+// Draft), and the journeys that send it have their own "Used by" column
+// (usedByText), so "In use by" no longer stands in for the status.
 
 export interface CampaignJourney { flow_id: string; name: string; status: string | null }
 
@@ -26,12 +31,16 @@ export interface CampaignListRowData extends CampaignCounts {
   id: number;
   name: string;
   status: string;
+  /** Draft / Ready / Archived (LUMEN migration 224); absent from an older LUMEN. */
+  lifecycle_status?: string | null;
+  scheduled_at?: string | null;
   sent_at?: string | null;
   recipient_list_id?: number | null;
   recipient_segment_id?: number | null;
   recipient_count?: number;
   total_sent?: number;
   total_opened?: number;
+  total_clicked?: number;
   journeys?: CampaignJourney[];
   pair_totals?: CampaignCounts;
 }
@@ -44,7 +53,7 @@ export function isSystemCampaign(c: Pick<CampaignListRowData, "name" | "status" 
     && c.recipient_list_id == null && c.recipient_segment_id == null;
 }
 
-export interface RowNumbers { sent: number; opened: number; tracked: number | null; lastSentAt: string | null }
+export interface RowNumbers { sent: number; opened: number; clicked: number; tracked: number | null; lastSentAt: string | null }
 
 /**
  * The numbers the row shows. `folded` = this is the A row with its B half
@@ -54,29 +63,27 @@ export function rowNumbers(c: CampaignListRowData, folded: boolean): RowNumbers 
   const src: CampaignCounts | undefined = folded && c.pair_totals ? c.pair_totals : (c.sent_count != null ? c : undefined);
   if (!src) {
     // A list from before 27 Oct: the campaign's own counters.
-    return { sent: c.total_sent ?? 0, opened: c.total_opened ?? 0, tracked: null, lastSentAt: c.sent_at ?? null };
+    return { sent: c.total_sent ?? 0, opened: c.total_opened ?? 0, clicked: c.total_clicked ?? 0, tracked: null, lastSentAt: c.sent_at ?? null };
   }
   return {
     sent: Number(src.sent_count || 0),
     opened: Number(src.opened_count || 0),
+    clicked: Number(src.clicked_count || 0),
     tracked: src.tracked_count == null ? null : Number(src.tracked_count),
     lastSentAt: src.last_sent_at || c.sent_at || null,
   };
 }
 
-/** "—" before anything is sent; "Not tracked" when no send carried a message id to hang opens on. */
+/** "—" before anything is sent; "Not tracked" when no send carried tracking to hang opens on. */
 export function openRateText(n: RowNumbers): string {
   if (!n.sent) return "—";
   if (n.tracked === 0) return "Not tracked";
   return `${Math.round((n.opened / n.sent) * 100)}%`;
 }
 
-/** The status cell: a campaign a journey sends says so, by name. */
-export function statusText(c: CampaignListRowData): { kind: "journey" | "status"; text: string } {
-  const js = c.journeys || [];
-  if (js.length) {
-    const names = js.map((j) => (j.status && j.status !== "active" ? `${j.name} (${j.status})` : j.name)).join(", ");
-    return { kind: "journey", text: `In use by ${names}` };
-  }
-  return { kind: "status", text: c.status };
+/** The click rate, by the same rule as the open rate. */
+export function clickRateText(n: RowNumbers): string {
+  if (!n.sent) return "—";
+  if (n.tracked === 0) return "Not tracked";
+  return `${Math.round((n.clicked / n.sent) * 100)}%`;
 }

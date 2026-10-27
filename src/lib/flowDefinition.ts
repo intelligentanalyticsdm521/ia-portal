@@ -1029,6 +1029,8 @@ export interface CampaignChoiceRow {
   category?: string | null;
   campaign_type?: string | null;
   is_transactional?: boolean | number | null;
+  /** Draft / Ready / Archived (LUMEN migration 224); absent from an older LUMEN. */
+  lifecycle_status?: string | null;
 }
 
 /** A row of GET /api/v1/ab-tests (lumen.campaign_ab_test). */
@@ -1055,6 +1057,12 @@ export function journeyCampaignChoices(campaigns: CampaignChoiceRow[], abTests: 
     if (!c || c.id == null) continue;
     if (isTransactionalCampaign(c)) continue;
     if (String(c.type || "email").toLowerCase() === "sms") continue;
+    // Ready campaigns only (D-CAMPAIGN-SENDS-DESIGN, 27 Oct 2026): a Draft is
+    // still being written and an Archived one is put away. A row with no status
+    // (an older LUMEN) is kept. The campaign a step already names stays on the
+    // step's list (FlowBuilderModal adds it back).
+    const life = String(c.lifecycle_status || "").toLowerCase();
+    if (life && life !== "ready") continue;
     const name = String(c.name || "");
     if (bIds.has(String(c.id)) || /\(B\)\s*$/.test(name)) continue;
     const ab = aIds.has(String(c.id)) || /\(A\)\s*$/.test(name);

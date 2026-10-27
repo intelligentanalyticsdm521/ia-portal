@@ -10,7 +10,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { isSystemCampaign, rowNumbers, openRateText, statusText } from "../src/lib/campaignListRow.ts";
+import { isSystemCampaign, rowNumbers, openRateText } from "../src/lib/campaignListRow.ts";
+import { lifecycleOf, usedByText } from "../src/lib/campaignWindow.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
@@ -31,14 +32,16 @@ test("system sends never list as campaigns; the business's own campaigns do", ()
   assert.match(page, /!isSystemCampaign\(c\)/, "the Campaigns list filters system rows out");
 });
 
-test("a journey's A/B campaign reads in use by the journey, sent to 50, last sent today", () => {
+test("a journey's A/B campaign reads Ready, used by the journey, sent to 50, last sent today", () => {
   const folded = rowNumbers(EMAIL_1, true);
   assert.equal(folded.sent, 50, "both halves: 39 to A + 11 to B");
   assert.equal(folded.lastSentAt, "2026-10-27T15:33:49.700Z");
   assert.equal(rowNumbers(EMAIL_1, false).sent, 39, "A on its own row counts only A");
-  assert.deepEqual(statusText(EMAIL_1), { kind: "journey", text: "In use by Leads Marketing (paused)" });
-  assert.deepEqual(statusText({ ...EMAIL_1, journeys: [{ flow_id: "f", name: "Leads Marketing", status: "active" }] }).text, "In use by Leads Marketing");
-  assert.deepEqual(statusText({ ...EMAIL_1, journeys: [] }), { kind: "status", text: "draft" });
+  // 27 Oct 2026 (D-CAMPAIGN-SENDS-DESIGN): the status is Ready (it went out, never
+  // Draft) and the journeys have their own Used by column.
+  assert.equal(lifecycleOf(EMAIL_1), "ready");
+  assert.equal(usedByText(EMAIL_1.journeys), "Leads Marketing (paused)");
+  assert.equal(usedByText([{ flow_id: "f", name: "Leads Marketing", status: "active" }]), "Leads Marketing");
 });
 
 test("the open rate comes from the sends, and says when opens cannot be known", () => {
@@ -47,13 +50,13 @@ test("the open rate comes from the sends, and says when opens cannot be known", 
   assert.equal(openRateText({ sent: 40, opened: 10, tracked: 40, lastSentAt: null }), "25%");
   // a list from an older LUMEN still reads the campaign's own counters
   assert.deepEqual(rowNumbers({ id: 1, name: "x", status: "sent", total_sent: 4, total_opened: 1, sent_at: "2026-01-01" }, false),
-    { sent: 4, opened: 1, tracked: null, lastSentAt: "2026-01-01" });
+    { sent: 4, opened: 1, clicked: 0, tracked: null, lastSentAt: "2026-01-01" });
 });
 
 test("the list row is wired to the real sends, not recipient_count and status", () => {
   const page = read("src/pages/spark/SparkCampaignsPage.tsx");
   assert.match(page, /rowNumbers\(c, !!t0 && foldedB\.has\(Number\(t0\.variant_b_campaign_id\)\)\)/, "the A row of a folded test counts both halves");
-  assert.match(page, /statusText\(c\)/, "the status cell names the journey");
+  assert.match(page, /usedByText\(c\.journeys\)/, "the Used by cell names the journey");
   assert.match(page, /data-tour="campaign-in-journey"/);
   assert.match(page, /openRateText\(nums\)/);
   assert.doesNotMatch(page, /c\.recipient_count \?\? 0/, "the old recipients cell is gone");

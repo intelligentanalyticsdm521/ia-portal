@@ -12,7 +12,10 @@ import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
 import { PRODUCT_COLORS } from "../../config/productTheme";
 // 27 Oct 2026: system sends never list; a journey's campaign shows its real sends.
-import { isSystemCampaign, rowNumbers, openRateText, statusText, type CampaignListRowData } from "../../lib/campaignListRow";
+import { isSystemCampaign, rowNumbers, openRateText, clickRateText, type CampaignListRowData } from "../../lib/campaignListRow";
+// Draft / Ready / Archived, Used by, and the campaign window (27 Oct 2026, D-CAMPAIGN-SENDS-DESIGN).
+import { lifecycleOf, lifecycleBadgeClass, LIFECYCLE_WORDS, sendStateNote, usedByText } from "../../lib/campaignWindow";
+import { SparkCampaignWindow } from "../../components/spark/SparkCampaignWindow";
 
 /** lumen.campaign_ab_test rows, as GET /api/v1/ab-tests returns them. */
 interface AbTestRow {
@@ -99,6 +102,9 @@ export function SparkCampaignsPage() {
    * point at a record they didn't just make.
    */
   const [justCreatedId, setJustCreatedId] = useState<number | null>(null);
+  // A campaign that is Ready or Archived opens its window (Totals, Sends, What
+  // went out, Revisions); a Draft opens the composer, as before.
+  const [windowId, setWindowId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -160,21 +166,6 @@ export function SparkCampaignsPage() {
     { key: "clicks",  label: "Clicks",  color: "#EAB308" },
     { key: "bounces", label: "Bounces", color: "#DC2626", bars: true },
   ]), []);
-
-  function statusBadge(status: string) {
-    const colors: Record<string, string> = {
-      draft: "bg-gray-100 text-gray-600",
-      scheduled: "bg-blue-100 text-blue-700",
-      sending: "bg-amber-100 text-amber-700",
-      sent: "bg-green-100 text-green-700",
-      failed: "bg-red-100 text-red-700",
-    };
-    return (
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colors[status.toLowerCase()] || "bg-gray-100 text-gray-600"}`}>
-        {status}
-      </span>
-    );
-  }
 
   return (
     <SparkPageShell title="Campaigns" subtitle="Email and SMS campaign management" error={error} loading={loading}>
@@ -240,8 +231,10 @@ export function SparkCampaignsPage() {
               <tr>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Used by</th>
                 <th className="px-4 py-3">Sent to</th>
-                <th className="px-4 py-3">Open Rate</th>
+                <th className="px-4 py-3">Open rate</th>
+                <th className="px-4 py-3">Click rate</th>
                 <th className="px-4 py-3">Last sent</th>
               </tr>
             </thead>
@@ -250,7 +243,10 @@ export function SparkCampaignsPage() {
                 // The A row of a folded A/B test counts both halves.
                 const t0 = abByA.get(c.id);
                 const nums = rowNumbers(c, !!t0 && foldedB.has(Number(t0.variant_b_campaign_id)));
-                const st = statusText(c);
+                // Draft / Ready / Archived: a campaign that went out (either
+                // half of its A/B test) is never Draft.
+                const life = lifecycleOf({ ...c, sent_count: nums.sent });
+                const note = sendStateNote(c);
                 return (
                 <tr
                   key={c.id}
@@ -260,9 +256,12 @@ export function SparkCampaignsPage() {
                   // own name). If the save failed there's no marked row, so the
                   // runner stops rather than pointing at the wrong campaign.
                   data-tour={c.status === "draft" && c.id === justCreatedId ? "campaign-open" : undefined}
-                  onClick={() => { setEditCampaignId(c.id); setComposerOpen(true); }}
+                  onClick={() => {
+                    if (life === "draft") { setEditCampaignId(c.id); setComposerOpen(true); }
+                    else setWindowId(c.id);
+                  }}
                   className="hover:bg-gray-50 cursor-pointer"
-                  title={c.status === "draft" ? "Open to edit + send" : "Open to view"}
+                  title={life === "draft" ? "Open to edit + send" : "Open to see its sends, what went out and its revisions"}
                 >
                   <td className="px-4 py-3 font-medium text-slate-900">
                     {c.name}
@@ -298,33 +297,31 @@ export function SparkCampaignsPage() {
                       );
                     })()}
                   </td>
-                  <td className="px-4 py-3">
-                    {st.kind === "journey" ? (
-                      <span
-                        data-tour="campaign-in-journey"
-                        className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
-                        style={{ color: PRODUCT_COLORS.spark, border: `1px solid ${PRODUCT_COLORS.spark}` }}
-                        title="A journey sends this campaign one person at a time"
-                      >
-                        {st.text}
-                      </span>
-                    ) : statusBadge(st.text)}
+                  <td className="px-4 py-3" data-tour="campaign-status">
+                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${lifecycleBadgeClass(life)}`}>
+                      {LIFECYCLE_WORDS[life]}
+                    </span>
+                    {note && <div className="mt-0.5 text-[11px] text-slate-500">{note}</div>}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600 text-xs" data-tour="campaign-in-journey" title={c.journeys?.length ? "A journey sends this campaign one person at a time" : undefined}>
+                    {usedByText(c.journeys)}
                   </td>
                   <td className="px-4 py-3 text-slate-600" data-tour="campaign-sent-count">{nums.sent.toLocaleString()}</td>
                   <td
                     className="px-4 py-3 text-slate-600"
                     data-tour="campaign-open-rate"
-                    title={nums.tracked === 0 && nums.sent ? "These emails went out through a mailbox that gives no message id, so opens cannot be matched to them." : undefined}
+                    title={nums.tracked === 0 && nums.sent ? "These emails carried no open or click tracking, so opens cannot be known for them." : undefined}
                   >
                     {openRateText(nums)}
                   </td>
+                  <td className="px-4 py-3 text-slate-600" data-tour="campaign-click-rate">{clickRateText(nums)}</td>
                   <td className="px-4 py-3 text-slate-400 text-xs">{nums.lastSentAt ? new Date(nums.lastSentAt).toLocaleDateString() : "—"}</td>
                 </tr>
                 );
               })}
               {filtered.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-400">
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">
                     No {tab} campaigns yet.
                   </td>
                 </tr>
@@ -347,6 +344,14 @@ export function SparkCampaignsPage() {
           load();
         }}
         editCampaignId={editCampaignId}
+      />
+
+      <SparkCampaignWindow
+        open={windowId != null}
+        campaignId={windowId}
+        onClose={() => setWindowId(null)}
+        onEdit={(id) => { setWindowId(null); setEditCampaignId(id); setComposerOpen(true); }}
+        onChanged={load}
       />
     </SparkPageShell>
   );
