@@ -37,3 +37,10 @@ test("the contact window shows refusals as sentences, never the API envelope", (
   assert.match(modal, /\{apiErrorMessage\(error\)\}/);
   assert.doesNotMatch(modal, /String\(\(error as Error\)\?\.message \|\| error\)/);
 });
+
+// 27 Oct 2026, re-click: Walk Working was given Billing, the bill-to moved in
+// the database, but the Billing card kept "Nobody set" until a reload.
+test("the Billing card reads the bill-to again when the people change", () => {
+  const cards = readFileSync(new URL("../src/components/customers/CustomerCards.tsx", import.meta.url), "utf8");
+  assert.match(cards, /useEffect\(\(\) => \{ load\(\); \}, \[load, peopleKey\]\)/);
+});

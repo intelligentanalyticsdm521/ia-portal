@@ -70,7 +70,11 @@ export function BillingCard({
     } catch (e) { setErr((e as Error).message); }
     finally { setLoading(false); }
   }, [get, ready, base, customerId]);
-  useEffect(() => { load(); }, [load]);
+  // The bill-to follows the Billing role (LUMEN companyLink, 27 Oct 2026), so
+  // when the people here change the card reads it again - else it kept
+  // "Nobody set" beside a person just given Billing.
+  const peopleKey = people.map((p) => `${p.person_contact_id}:${p.role}:${p.location_id ?? ""}`).join(",");
+  useEffect(() => { load(); }, [load, peopleKey]);
 
   function startEdit() {
     setForm({
