@@ -76,6 +76,11 @@ interface NewsletterIssue {
 
 /** The business's newsletter cadence (LUMEN lumen.newsletter_cadence). */
 interface Cadence { enabled: boolean; week: string; weekday: number; send_time: string; recipient_list_id: number | null; web_enabled: boolean; web_time: string }
+/** The list a newsletter goes to by default: one named exactly "Newsletter" first, then any newsletter list that is not a test one. */
+const isNewsletterList = (l: { name: string }, _i?: number, all?: Array<{ name: string }>) =>
+  /^newsletter$/i.test(l.name.trim()) || (!(all || []).some((x) => /^newsletter$/i.test(x.name.trim())) && /newsletter/i.test(l.name) && !/test/i.test(l.name));
+/** A list's member count, whatever shape the list query hands back (it can repeat the column). */
+const memberCount = (l: { contact_count?: unknown; member_count?: unknown }) => { const v = Array.isArray(l.contact_count) ? l.contact_count[l.contact_count.length - 1] : (l.contact_count ?? l.member_count); return v == null ? null : Number(v); };
 const WEEK_WORDS: Record<string, string> = { first: "First", second: "Second", third: "Third", fourth: "Fourth", last: "Last" };
 const DAY_WORDS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const clock = (hm: string) => { const [h, m] = hm.split(":").map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
@@ -305,7 +310,7 @@ export function SparkNewsletterPage() {
       const r = await get<{ data: Array<{ id: number; name: string; contact_count?: number; member_count?: number }> }>("/api/v1/lists");
       const all = r?.data || [];
       setLists(all);
-      const pick = issue.email_list_id ?? all.find((l) => /newsletter/i.test(l.name))?.id ?? all[0]?.id;
+      const pick = issue.email_list_id ?? all.find(isNewsletterList)?.id ?? all[0]?.id;
       setSendList(pick ? String(pick) : "");
     } catch { setLists([]); }
   }
@@ -345,7 +350,7 @@ export function SparkNewsletterPage() {
 
   async function saveCadence() {
     if (!cadenceDraft) return;
-    const pick = cadenceDraft.recipient_list_id ?? lists.find((l) => /newsletter/i.test(l.name))?.id ?? null;
+    const pick = cadenceDraft.recipient_list_id ?? lists.find(isNewsletterList)?.id ?? null;
     if (cadenceDraft.enabled && !pick) { setCadenceError("Pick who gets the newsletter."); return; }
     try {
       const r = await put<{ data: Cadence }>("/api/v1/newsletter-cadence", { ...cadenceDraft, recipient_list_id: pick });
@@ -488,7 +493,8 @@ export function SparkNewsletterPage() {
     } catch (err) { setActionError(`Could not build the send for “${issue.title}”: ${plainError(err)}`); } finally { setPublishing(null); }
   }
 
-  const draftCount = list.filter(n => !n.published_at).length;
+  // Unfinished work only: a finished issue not sent yet is Saved, not a draft.
+  const draftCount = list.filter(n => n.content_source === DRAFT_SOURCE).length;
   const publishedCount = list.filter(n => n.published_at).length;
   const thisYear = list.filter(n => new Date(n.edition_date).getFullYear() === new Date().getFullYear()).length;
 
@@ -592,7 +598,9 @@ export function SparkNewsletterPage() {
             ),
           },
           { key: "wp", header: "Website", width: "compact",
-            cell: n => n.wp_post_url
+            cell: n => n.wp_post_url && !n.published_at && n.web_state !== "published"
+              ? <span className="text-xs text-slate-500" title={`A draft on your website. It goes live at this address: ${n.wp_post_url}`}>Draft on site</span>
+              : n.wp_post_url
               ? <a href={n.wp_post_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="text-xs text-blue-600 inline-flex items-center gap-1">
                   View <ExternalLink className="h-3 w-3" />
                 </a>
@@ -760,7 +768,7 @@ export function SparkNewsletterPage() {
               <label className="block text-xs font-semibold text-slate-600">Who gets it
                 <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={sendList} onChange={(e) => setSendList(e.target.value)} data-testid="newsletter-schedule-list">
                   {!lists.length && <option value="">No lists yet</option>}
-                  {lists.map((l) => <option key={l.id} value={l.id}>{l.name}{(l.contact_count ?? l.member_count) != null ? ` (${l.contact_count ?? l.member_count})` : ""}</option>)}
+                  {lists.map((l) => <option key={l.id} value={l.id}>{l.name}{memberCount(l) != null ? ` (${memberCount(l)})` : ""}</option>)}
                 </select>
               </label>
               <label className="block text-xs font-semibold text-slate-600">When it goes
@@ -800,7 +808,7 @@ export function SparkNewsletterPage() {
                 </label>
               </div>
               <label className="block text-xs font-semibold text-slate-600">Who gets the email
-                <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.recipient_list_id ?? (lists.find((l) => /newsletter/i.test(l.name))?.id ?? "")} onChange={(e) => setCadenceDraft({ ...cadenceDraft, recipient_list_id: Number(e.target.value) || null })} data-testid="cadence-list">
+                <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.recipient_list_id ?? (lists.find(isNewsletterList)?.id ?? "")} onChange={(e) => setCadenceDraft({ ...cadenceDraft, recipient_list_id: Number(e.target.value) || null })} data-testid="cadence-list">
                   {!lists.length && <option value="">No lists yet</option>}
                   {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
