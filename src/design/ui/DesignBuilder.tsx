@@ -406,6 +406,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
   };
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
 
+  /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
+     SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
+     Send me a test · Save as template · Save draft · Publish (accent). */
+  const newsletterBar = props.studioName === "Newsletter Studio";
+  const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
+  const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
+  const saveTemplateButton = props.onSaveTemplate ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
+  const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
+
   return (
     <Shell onClose={back} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
       <>
@@ -445,9 +454,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
         {!isPage && !isCanvas && !isEmail && <div role="group" aria-label="Preview width" style={{ display: "flex", gap: 4 }}>
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
+        {newsletterBar && themeButton}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
-        <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>
+        {!newsletterBar && themeButton}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
@@ -457,11 +467,21 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {findings.length ? `${findings.length} brand check${findings.length > 1 ? "s" : ""}` : "On brand"}
         </span>
         <span style={{ flex: 1 }} />
-        <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>
-        {props.onSaveTemplate && <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button>}
-        {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
-        {isEmail && props.onSendTest && <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button>}
-        {props.onApply && <button type="button" style={gold} onClick={apply}>{props.applyLabel ?? "Use these changes"}</button>}
+        {newsletterBar ? (
+          <>
+            {sendTestButton}
+            {saveTemplateButton}
+            {saveButton}
+          </>
+        ) : (
+          <>
+            {saveButton}
+            {saveTemplateButton}
+            {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
+            {sendTestButton}
+          </>
+        )}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>

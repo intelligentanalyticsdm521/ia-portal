@@ -119,7 +119,8 @@ test("Back with unsaved changes asks: Save as draft / Exit without saving / Keep
 
 test("Save as draft stores the issue on the account as unfinished work, not only in the browser", () => {
   const page = read("src/pages/spark/SparkNewsletterPage.tsx");
-  assert.match(page, /content_source: draft \? DRAFT_SOURCE : "studio"/);
+  // 28 Oct 2026: Save draft keeps it a Draft, Publish approves it (the status rides with the save).
+  assert.match(page, /content_source: status === "draft" \? DRAFT_SOURCE : "studio",\s*status,/);
   assert.match(page, /onSaveDraft=\{saveDraft\}/);
   assert.match(page, /onSaveTemplate=\{saveTemplate\}/);
   assert.match(page, /post\("\/api\/v1\/newsletters\/templates"/);

@@ -1,34 +1,27 @@
 /**
  * SparkNewsletterPage — the Newsletter Studio.
  *
+ * ── 28 OCT 2026: THE SCHEDULER AND SETTINGS BRANDON APPROVED ──────────────
+ * Knowledge-base scopes-and-research/SCOPE_NEWSLETTER_SCHEDULER_2026-10-28.md
+ * ("Otherwise everything is approved"):
+ *   · the header, ONE line: Newsletter settings | Schedule: <summary> |
+ *     + Website post | + New issue;
+ *   · the list: #, Title, Status (Draft -> Published -> Sent), Goes out (the
+ *     website time and the email time of the slot it will take, "Not
+ *     published", or "Sent <date> · on site"), and a ⋯ menu per row: Open;
+ *     Send me a test; Send now; Post to my website now; Back to draft; Delete;
+ *   · the builder: Save draft keeps it a draft, Publish approves it into the
+ *     schedule's queue; every save keeps a draft post on the website when
+ *     Where it goes includes the website.
+ * LUMEN runs the schedule (lib/newsletterSchedule.js): each slot takes the
+ * oldest published issue that hasn't been sent.
+ *
  * ── 22 OCT 2026: NEWSLETTER STUDIO IS EMAIL STUDIO WITH THE NEWSLETTER TYPE ──
  * "New issue" opens the Design Builder's email mode (design/ui/EmailStudio)
- * on the newsletter starter, laid out like the IA Posts newsletter page in its
- * Archive skin. An issue already built in the older builder opens there, so
- * nothing made before is stranded. The website both ways is a RE-FORMAT step,
- * never a silent copy (design/ui/NewsletterReformat):
- *   · Publish to site   the issue as a web post (blocks the author can leave
- *                       out, title, excerpt, what changed, a preview), then
- *                       LUMEN publishes THAT version;
- *   · From a website post  a post re-formatted for email, opened in Newsletter
- *                       Studio to check before it is saved as an issue.
- *
- * BUILDER_PLATFORM_SCOPE_2026-09-15 §7: "Newsletter Studio — full widget
- * drag-and-drop for a beautiful newsletter … the email widget subset …
- * pre-made newsletter templates first."
- *
- * ── WHAT CHANGED, AND WHAT DELIBERATELY DID NOT ───────────────────────────
- * Same route, same list, same stats, same Publish-to-site and Create-send
- * buttons. What is gone is the drawer of form fields with a TipTap box in it:
- * "New issue" and a row click now open the builder, on the same canvas the
- * proposal builder uses, with the email widget set.
- *
- * "Import from ARION" has moved INTO the builder, which is where it belongs.
- * It used to create one whole ISSUE per website post — so a monthly newsletter
- * of five stories meant five issues, each with one story in it. Now the posts
- * are a source for the ARTICLES widget: pick three, they land in the three
- * slots you asked for, in the issue you are writing. §7's exact words: "import
- * from the website keeps working as a widget source".
+ * on the newsletter starter. An issue already built in the older builder opens
+ * there, so nothing made before is stranded. "+ Website post" re-formats a post
+ * on the site for email (design/ui/NewsletterReformat), opened in Newsletter
+ * Studio to check before it is saved as an issue.
  *
  * A test send goes through the REAL send path (POST /newsletters/:id/test-send
  * → emailSender → the webhooks function), not a preview renderer, so what
@@ -40,15 +33,13 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkTable } from "../../components/spark/SparkTable";
-import { Plus, Newspaper, ExternalLink, Send, FileText, Trash2 } from "lucide-react";
+import { Plus, Newspaper, FileText, Trash2, MoreHorizontal, FolderOpen, Mail, Send, Globe, Undo2 } from "lucide-react";
 import { EmailBuilder } from "../../builder/adapters/email/EmailBuilder";
 import type { EmailWire } from "../../builder/adapters/email/emailDoc";
-import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
-// D-32: ONE formatter for every date a person reads. See lib/plainValue.ts.
-import { editionLabel } from "../../lib/plainValue";
 import { EmailStudio } from "../../design/ui/EmailStudio";
-import { PullFromWebsiteModal, ReformatForWebModal, tomorrowAt, webVersionOf } from "../../design/ui/NewsletterReformat";
+import { PullFromWebsiteModal, webVersionOf } from "../../design/ui/NewsletterReformat";
+import { NewsletterScheduleWindow, NewsletterSettingsWindow, type ScheduleBody, type SettingsBody } from "../../design/ui/NewsletterSchedule";
 import { webHtml } from "../../design/email/webFormat";
 import { readStudioDesign, type FinishedEmail } from "../../design/email/finish";
 import type { DesignSite } from "../../design/schema";
@@ -59,6 +50,9 @@ import { useAppState } from "../../app/AppState";
 import { NewsletterStart } from "../../design/ui/NewsletterStart";
 import { newsletterStarter } from "../../design/email/samples";
 import { asNextIssue, browserDraft, missingNotice, withBusiness, DRAFT_SOURCE, type BusinessDetails } from "../../design/email/newsletterStart";
+import {
+  DEFAULT_NEWSLETTER_SETTINGS, STATUS_WORDS, goesOutWords, scheduleSummary, type NewsletterSettings,
+} from "../../lib/newsletterSchedule";
 
 interface NewsletterTemplate { id: number; name: string; subject?: string | null; document_json?: unknown }
 
@@ -68,26 +62,17 @@ interface NewsletterIssue {
   content_html?: string | null; content_text?: string | null; content_source?: string | null;
   document_json?: unknown;
   campaign_id?: number | null;
-  /** The newsletter scheduler (28 Oct 2026, LUMEN migration 228 + the list's campaign join). */
-  web_publish_at?: string | null; web_state?: string | null; web_error?: string | null;
-  email_status?: string | null; email_scheduled_at?: string | null; email_list_id?: number | null; email_sent_at?: string | null;
-  ready_at?: string | null;
+  email_status?: string | null; email_sent_at?: string | null;
+  /** Draft -> Published -> Sent, and the slot it will take (LUMEN GET /newsletters, migration 229). */
+  status?: "draft" | "published" | "sent";
+  goes_out?: { web_at: string | null; email_at: string | null } | null;
 }
 
-/** The business's newsletter cadence (LUMEN lumen.newsletter_cadence). */
-interface Cadence { enabled: boolean; week: string; weekday: number; send_time: string; recipient_list_id: number | null; web_enabled: boolean; web_time: string }
-/** The list a newsletter goes to by default: one named exactly "Newsletter" first, then any newsletter list that is not a test one. */
-const isNewsletterList = (l: { name: string }, _i?: number, all?: Array<{ name: string }>) =>
-  /^newsletter$/i.test(l.name.trim()) || (!(all || []).some((x) => /^newsletter$/i.test(x.name.trim())) && /newsletter/i.test(l.name) && !/test/i.test(l.name));
-/** A list's member count, whatever shape the list query hands back (it can repeat the column). */
-const memberCount = (l: { contact_count?: unknown; member_count?: unknown }) => { const v = Array.isArray(l.contact_count) ? l.contact_count[l.contact_count.length - 1] : (l.contact_count ?? l.member_count); return v == null ? null : Number(v); };
-const WEEK_WORDS: Record<string, string> = { first: "First", second: "Second", third: "Third", fourth: "Fourth", last: "Last" };
-const DAY_WORDS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const clock = (hm: string) => { const [h, m] = hm.split(":").map(Number); const d = new Date(2000, 0, 1, h, m); return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); };
-
-/** "Thu, Oct 29, 8:30 AM" in this browser's clock. */
-const localValue = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-const whenWords = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const STATUS_PILL: Record<"draft" | "published" | "sent", string> = {
+  draft: "bg-slate-100 text-slate-700",
+  published: "bg-sky-100 text-sky-800",
+  sent: "bg-emerald-100 text-emerald-700",
+};
 
 export function SparkNewsletterPage() {
   const spark = useSparkApi();
@@ -96,14 +81,11 @@ export function SparkNewsletterPage() {
   const [list, setList] = useState<NewsletterIssue[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
-  const [publishing, setPublishing] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   // 2026-09-25 (register spark-newsletter-list-crashes-on-a-row-action-error):
-  // a failed row action (publish, send, delete) used to go to setError, which
-  // the page wrapper renders as "Something went wrong loading this page" and
-  // the six issues vanished behind raw JSON. A row action that fails says so
-  // in a red line above the table and the list stays on screen; setError is
-  // for the LOAD only.
+  // a failed row action says so in a red line above the table and the list
+  // stays on screen; setError is for the LOAD only.
   const [actionError, setActionError] = useState<string | null>(null);
   const PLAIN_CODES: Record<string, string> = {
     publish_failed: "your website did not answer",
@@ -131,27 +113,18 @@ export function SparkNewsletterPage() {
 
   /** The pending "are you sure?", or null. One home for every question. */
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
+  /** The row whose ⋯ menu is open. */
+  const [menuFor, setMenuFor] = useState<number | null>(null);
 
-  /** The issue open in the builder. `"new"` means one that does not exist yet. */
+  /** The issue open in the older builder. `"new"` means one that does not exist yet. */
   const [editing, setEditing] = useState<NewsletterIssue | "new" | null>(null);
   /** The issue open in Newsletter Studio (Email Studio, newsletter type). */
   const [studio, setStudio] = useState<{ issue: NewsletterIssue | null; initial: DesignSite | null; notice: string | null; post: { id: number; url: string | null } | null } | null>(null);
-  /** The issue in the re-format-for-the-web step. */
-  const [toWeb, setToWeb] = useState<NewsletterIssue | null>(null);
-  // The issue whose email is being scheduled, and the lists to pick from.
-  const [toSchedule, setToSchedule] = useState<NewsletterIssue | null>(null);
-  const [lists, setLists] = useState<Array<{ id: number; name: string; contact_count?: number; member_count?: number }>>([]);
-  const [sendList, setSendList] = useState<string>("");
-  const [sendAt, setSendAt] = useState<string>(() => tomorrowAt(8, 30));
-  const [scheduleError, setScheduleError] = useState<string | null>(null);
-  const [scheduling, setScheduling] = useState(false);
-  // Automatic sending (the cadence) and its window.
-  const [cadence, setCadence] = useState<Cadence | null>(null);
-  const [cadenceOpen, setCadenceOpen] = useState(false);
-  const [cadenceDraft, setCadenceDraft] = useState<Cadence | null>(null);
-  const [cadenceError, setCadenceError] = useState<string | null>(null);
-  // The web address a scheduled post will have, shown with Copy.
-  const [webLink, setWebLink] = useState<{ url: string; when: string } | null>(null);
+  const [lists, setLists] = useState<Array<{ id: number; name: string }>>([]);
+  /** Newsletter settings and the schedule (LUMEN GET /newsletter-settings). */
+  const [settings, setSettings] = useState<NewsletterSettings | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [pulling, setPulling] = useState(false);
   const { active } = useAppState();
   /** D-NEWSLETTER-REAL-BUSINESS-DATA: the business's own details (Business Profile, Brand kit). */
@@ -167,6 +140,7 @@ export function SparkNewsletterPage() {
   const [templates, setTemplates] = useState<NewsletterTemplate[] | null>(null);
   const nextIssue = list.reduce((m, n) => Math.max(m, n.issue_number || 0), 0) + 1;
   const todayLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const statusOf = (n: NewsletterIssue) => n.status ?? "draft";
   /** Opens an issue where it was built: Newsletter Studio, or the older builder for one made there. */
   const openIssue = (n: NewsletterIssue | "new") => {
     if (n === "new") { setStarting(true); void loadTemplates(); return; }
@@ -184,6 +158,13 @@ export function SparkNewsletterPage() {
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready]);
   useEffect(() => { load(); }, [load]);
+  const loadSettings = useCallback(async () => {
+    try {
+      const r = await get<{ data: NewsletterSettings }>("/api/v1/newsletter-settings");
+      setSettings(r?.data || null);
+    } catch { setSettings(null); }
+  }, [get]);
+  useEffect(() => { if (ready) void loadSettings(); }, [ready, loadSettings]);
   useEffect(() => {
     if (!ready) return;
     void (async () => {
@@ -200,6 +181,9 @@ export function SparkNewsletterPage() {
       setTemplates((r as any)?.data ?? []);
     } catch { setTemplates([]); }
   }, [get]);
+  const loadLists = useCallback(async () => {
+    try { const r = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/lists"); setLists(r?.data || []); } catch { setLists([]); }
+  }, [get]);
 
   /** Start the studio on a design chosen on the start screen. */
   const startWith = (initial: DesignSite, notice: string | null = null) => {
@@ -209,7 +193,7 @@ export function SparkNewsletterPage() {
   const readBrowserDraft = () => { try { return browserDraft(localStorage, newDraftKey); } catch { return null; } };
 
   /**
-   * Save what the builder built.
+   * Save what the older builder built.
    *
    * The MODEL and the rendered body are written together, from one render, so
    * the row can never hold a body and a model that disagree — which was the
@@ -232,29 +216,20 @@ export function SparkNewsletterPage() {
       await load();
       return editing.id;
     }
-    /* D-25: the SERVER numbers the issue. This used to send
-     * `list[0].issue_number + 1`, and the list is ordered by edition date, not
-     * by number — so two issues written the same afternoon both came out "#3".
-     * The walk finished with three rows all called "#3 Monthly update". */
+    /* D-25: the SERVER numbers the issue. */
     const r = await post<{ data: NewsletterIssue }>("/api/v1/newsletters", payload);
     // Keep the builder open on the row that now exists, so a second Save
     // updates it instead of creating issue after issue.
     const saved = (r as any)?.data ?? r;
     if (saved?.id) setEditing(saved as NewsletterIssue);
     await load();
-    // RETURNED, not read back off state. setEditing does not take effect until
-    // the next render, so a caller that saved and then looked at `editing` got
-    // the value from BEFORE the save — which on the 2026-09-16 walk meant the
-    // test send mailed the top row of the list instead of the issue on screen.
+    // RETURNED, not read back off state (the 2026-09-16 walk mailed the wrong row).
     return saved?.id ?? null;
   }, [editing, load, post, put]);
 
   /**
    * Send yourself this exact email, through the path a real send uses.
-   *
-   * It saves FIRST, on purpose: the server sends what is stored, so a test of
-   * something that was never stored would be a test of nothing. That also means
-   * the address that receives it gets byte-for-byte what a subscriber would.
+   * It saves FIRST, on purpose: the server sends what is stored.
    */
   const testSend = useCallback(async (
     wire: EmailWire,
@@ -267,128 +242,27 @@ export function SparkNewsletterPage() {
     const r = await post<{ data?: { message?: string } }>(`/api/v1/newsletters/${target}/test-send`, {
       to,
       subject: meta.subject,
-      // WHOSE details the test should fill in. Without it the tester receives
-      // {{first name}} and learns nothing about whether the merge tags work.
       preview_contact_id: previewContactId || null,
     });
     return (r as any)?.data?.message || `Sent to ${to}. It went out exactly as a real send would.`;
   }, [post, saveIssue]);
 
-  /**
-   * Publish (or update) the issue on the website, as the web version the
-   * author checked in the re-format step. A refusal stays in the step, in
-   * plain words, so it can be tried again.
-   */
-  async function publish(id: number, again: boolean, body: { content_html: string; title: string; excerpt: string }) {
-    setPublishing(id); setFlash(null); setActionError(null);
-    try {
-      await post(`/api/v1/newsletters/${id}/publish`, body); await load();
-      setFlash(again ? "Updated on your website." : "Published to your website.");
-      setToWeb(null);
-    }
-    catch (err) { throw new Error(`Could not ${again ? "update" : "publish"} it: ${plainError(err)}`); } finally { setPublishing(null); }
-  }
-
-  /** Schedule the web post: made on the site now (draft, with its address), live at the time picked. */
-  async function scheduleWeb(issue: NewsletterIssue, body: { content_html: string; title: string; excerpt: string; publish_at: string }) {
-    setFlash(null); setActionError(null);
-    try {
-      const r = await post<{ data?: NewsletterIssue }>(`/api/v1/newsletters/${issue.id}/schedule-web`, body);
-      const row = ((r as any)?.data ?? r) as NewsletterIssue;
-      await load();
-      setToWeb(null);
-      if (row?.wp_post_url) setWebLink({ url: row.wp_post_url, when: whenWords(row.web_publish_at || body.publish_at) });
-      setFlash(`The post goes live on your website ${whenWords(body.publish_at)}, with the Newsletter category and tag.`);
-    } catch (err) { throw new Error(`Could not schedule it: ${plainError(err)}`); }
-  }
-
-  async function openScheduleSend(issue: NewsletterIssue) {
-    setScheduleError(null);
-    setToSchedule(issue);
-    if (issue.email_scheduled_at) setSendAt(localValue(issue.email_scheduled_at));
-    try {
-      const r = await get<{ data: Array<{ id: number; name: string; contact_count?: number; member_count?: number }> }>("/api/v1/lists");
-      const all = r?.data || [];
-      setLists(all);
-      const pick = issue.email_list_id ?? all.find(isNewsletterList)?.id ?? all[0]?.id;
-      setSendList(pick ? String(pick) : "");
-    } catch { setLists([]); }
-  }
-
-  async function scheduleSend() {
-    if (!toSchedule) return;
-    const at = new Date(sendAt);
-    if (!sendList) { setScheduleError("Pick who gets it."); return; }
-    if (Number.isNaN(at.getTime()) || at.getTime() < Date.now()) { setScheduleError("Pick a time that has not passed yet."); return; }
-    setScheduling(true); setScheduleError(null);
-    try {
-      await post(`/api/v1/newsletters/${toSchedule.id}/schedule-send`, { recipient_list_id: Number(sendList), send_at: at.toISOString() });
-      await load();
-      const list = lists.find((l) => String(l.id) === sendList)?.name || "your list";
-      setFlash(`Issue #${toSchedule.issue_number} goes to ${list} ${whenWords(at.toISOString())}.`);
-      setToSchedule(null);
-    } catch (err) { setScheduleError(plainError(err)); } finally { setScheduling(false); }
-  }
-
-  async function loadCadence() {
-    try {
-      const r = await get<{ data: Cadence }>("/api/v1/newsletter-cadence");
-      setCadence(r?.data || null);
-    } catch { setCadence(null); }
-  }
-  useEffect(() => { if (ready) void loadCadence(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
-
-  async function openCadence() {
-    setCadenceError(null);
-    setCadenceDraft(cadence ? { ...cadence } : { enabled: true, week: "last", weekday: 4, send_time: "08:30", recipient_list_id: null, web_enabled: true, web_time: "08:00" });
-    if (!lists.length) {
-      try { const r = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/lists"); setLists(r?.data || []); } catch { /* the select says so */ }
-    }
-    setCadenceOpen(true);
-  }
-
-  async function saveCadence() {
-    if (!cadenceDraft) return;
-    const pick = cadenceDraft.recipient_list_id ?? lists.find(isNewsletterList)?.id ?? null;
-    if (cadenceDraft.enabled && !pick) { setCadenceError("Pick who gets the newsletter."); return; }
-    try {
-      const r = await put<{ data: Cadence }>("/api/v1/newsletter-cadence", { ...cadenceDraft, recipient_list_id: pick });
-      setCadence(r?.data || null);
-      setCadenceOpen(false);
-      setFlash(cadenceDraft.enabled ? "Automatic sending is on. Mark an issue Ready and it goes into the next slot." : "Automatic sending is off.");
-    } catch (err) { setCadenceError(plainError(err)); }
-  }
-
-  async function markReady(issue: NewsletterIssue, isReady: boolean) {
-    setActionError(null); setFlash(null);
-    try {
-      const r = await post<{ data: { slot?: { send_at: string; web_at: string } | null; web?: { ok: boolean; message?: string } | null; send?: { ok: boolean; message?: string } | null; note?: string } }>(`/api/v1/newsletters/${issue.id}/ready`, { ready: isReady });
-      const d = (r as any)?.data ?? r;
-      await load();
-      if (!isReady) { setFlash(`Issue #${issue.issue_number} is no longer ready. Its schedule is cleared.`); return; }
-      const problems = [d?.web && !d.web.ok ? `web post: ${d.web.message}` : null, d?.send && !d.send.ok ? `email: ${d.send.message}` : null].filter(Boolean);
-      if (problems.length) setActionError(`Ready, but not scheduled: ${problems.join("; ")}`);
-      else if (d?.slot) setFlash(`Ready. The web post goes live ${whenWords(d.slot.web_at)} and the email goes ${whenWords(d.slot.send_at)}.`);
-      else setFlash(`Ready. Automatic sending is off, so schedule it from its row or turn on Automatic sending.`);
-    } catch (err) { setActionError(plainError(err)); }
-  }
-
-  async function unschedule(issue: NewsletterIssue, which: "web" | "send") {
-    setActionError(null);
-    try {
-      await post(`/api/v1/newsletters/${issue.id}/unschedule-${which}`, {});
-      await load();
-      setFlash(which === "web" ? "The web post is no longer scheduled." : "The email is no longer scheduled.");
-    } catch (err) { setActionError(plainError(err)); }
-  }
+  /** The web version of an issue, as a website post (design/email/webFormat, the re-format the website gets). */
+  const webBodyOf = (n: NewsletterIssue, f?: FinishedEmail) => {
+    const v = webVersionOf({ ...n, ...(f ? { document_json: f.document_json, content_html: f.html } : {}) } as any);
+    // The re-format's own proposal: the masthead stays out (the post has its own title and date).
+    const left = new Set(v.blocks.filter((b) => b.off).map((b) => b.id));
+    return { title: v.title || n.title, content_html: webHtml(v, (id) => !left.has(id)), excerpt: v.excerpt || f?.preheader || n.summary || "" };
+  };
 
   /**
    * Store what Newsletter Studio made: the email, its text, the design, and the
-   * post it came from. `draft` keeps it as unfinished work on the ACCOUNT
-   * (D-NEWSLETTER-EXIT-ASKS-TO-SAVE), not only in this browser.
+   * post it came from, as a Draft (Save draft) or Published (Publish). Every
+   * save keeps a DRAFT post on the website when Where it goes includes the
+   * website (LUMEN decides; it answers skipped for Email only), so the web
+   * address exists from the start. The website never blocks the save.
    */
-  async function storeStudio(f: FinishedEmail, draft: boolean): Promise<NewsletterIssue | null> {
+  async function storeStudio(f: FinishedEmail, status: "draft" | "published"): Promise<NewsletterIssue | null> {
     if (!studio) return null;
     const doc = f.document_json.pages[0];
     const payload: Record<string, unknown> = {
@@ -397,7 +271,8 @@ export function SparkNewsletterPage() {
       content_html: f.html,
       content_text: f.text,
       document_json: f.document_json,
-      content_source: draft ? DRAFT_SOURCE : "studio",
+      content_source: status === "draft" ? DRAFT_SOURCE : "studio",
+      status,
     };
     let row: NewsletterIssue | null = studio.issue;
     if (studio.issue) {
@@ -410,15 +285,11 @@ export function SparkNewsletterPage() {
       // The builder stays open on the row that now exists, so the next save updates it.
       if (row?.id) setStudio((s) => (s ? { ...s, issue: row, post: null } : s));
     }
-    // SAVE = our copy AND a draft on the website (Brandon 28 Oct 2026), so the
-    // post's address exists from the first save. A finished save only; a draft
-    // kept with Save as draft stays off the website. Never blocks the save.
-    if (!draft && row?.id) {
+    if (row?.id) {
       try {
-        const v = webVersionOf({ ...row, document_json: f.document_json, content_html: f.html } as any);
-        const html = webHtml(v);
-        if (html.trim()) {
-          const r = await post<{ data?: NewsletterIssue; warning?: string | null }>(`/api/v1/newsletters/${row.id}/web-draft`, { title: v.title || row.title, content_html: html, excerpt: v.excerpt || f.preheader || "" });
+        const body = webBodyOf(row, f);
+        if (body.content_html.trim()) {
+          const r = await post<{ data?: NewsletterIssue; warning?: string | null }>(`/api/v1/newsletters/${row.id}/web-draft`, body);
           if ((r as any)?.warning) setActionError(`Saved. The website draft did not save: ${(r as any).warning}`);
         }
       } catch (err) { setActionError(`Saved. The website draft did not save: ${plainError(err)}`); }
@@ -427,19 +298,20 @@ export function SparkNewsletterPage() {
     return row;
   }
 
-  async function saveStudio(f: FinishedEmail) {
+  /** Publish: approved, into the schedule's queue. */
+  async function publishStudio(f: FinishedEmail) {
     if (!studio) return;
-    const was = studio.issue;
-    await storeStudio(f, false);
+    const row = await storeStudio(f, "published");
     setStudio(null);
-    setFlash(was ? `Saved issue #${was.issue_number}.` : "Saved the new issue. Publish it to your website or create a send when you are ready.");
+    setFlash(row ? `Issue #${row.issue_number} is published.` : "Published.");
   }
 
+  /** Save draft: it stays a draft. */
   async function saveDraft(f: FinishedEmail): Promise<string> {
-    const row = await storeStudio(f, true);
+    const row = await storeStudio(f, "draft");
     if (!row?.id) throw new Error("The draft did not save.");
-    setFlash(`Issue #${row.issue_number} is saved as a draft. Open it from the list (or New issue, Continue your draft) to finish it.`);
-    return `Saved as a draft on your account: issue #${row.issue_number}.`;
+    setFlash(`Issue #${row.issue_number} is saved as a draft.`);
+    return `Saved as a draft: issue #${row.issue_number}.`;
   }
 
   async function saveTemplate(f: FinishedEmail, name: string): Promise<string> {
@@ -449,24 +321,50 @@ export function SparkNewsletterPage() {
     return `Kept as the template “${name}”. Next month: New issue, From a saved template.`;
   }
 
+  // ── The ⋯ menu ────────────────────────────────────────────────────────────
+  async function rowAction(issue: NewsletterIssue, what: string, run: () => Promise<string>) {
+    setMenuFor(null); setBusyId(issue.id); setFlash(null); setActionError(null);
+    try { setFlash(await run()); await load(); }
+    catch (err) { setActionError(`Could not ${what} issue #${issue.issue_number}: ${plainError(err)}`); }
+    finally { setBusyId(null); }
+  }
+
+  const sendTestOf = (n: NewsletterIssue) => rowAction(n, "send a test of", async () => {
+    const r = await post<{ data?: { message?: string } }>(`/api/v1/newsletters/${n.id}/test-send`, { subject: n.title });
+    return (r as any)?.data?.message || "Sent to your inbox.";
+  });
+
+  const listName = settings?.list?.name || "your Newsletter list";
+  const askSendNow = (n: NewsletterIssue) => {
+    setMenuFor(null);
+    setConfirmAsk({
+      title: `Send issue #${n.issue_number} “${n.title}” now?`,
+      body: `It goes to ${listName} now, whatever the schedule. An email cannot be taken back.`,
+      confirmLabel: "Yes, send it now",
+      onConfirm: () => { void rowAction(n, "send", async () => { await post(`/api/v1/newsletters/${n.id}/send-now`, {}); return `Issue #${n.issue_number} is going to ${listName}.`; }); },
+    });
+  };
+  const askPostNow = (n: NewsletterIssue) => {
+    setMenuFor(null);
+    setConfirmAsk({
+      title: `Post issue #${n.issue_number} “${n.title}” on your website now?`,
+      body: `It goes live on your website now, with the ${settings?.web_category || "Newsletter"} category and the ${settings?.web_tag || "Newsletter"} tag.`,
+      confirmLabel: "Yes, post it now",
+      onConfirm: () => { void rowAction(n, "post", async () => { await post(`/api/v1/newsletters/${n.id}/publish`, webBodyOf(n)); return `Issue #${n.issue_number} is live on your website.`; }); },
+    });
+  };
+  const backToDraft = (n: NewsletterIssue) => rowAction(n, "put back to draft", async () => {
+    await post(`/api/v1/newsletters/${n.id}/status`, { status: "draft" });
+    return `Issue #${n.issue_number} is a draft again.`;
+  });
+
   /**
-   * D-14: nothing a user creates could be deleted. Three of the walk's own
-   * junk rows are still in this list because there was no control to remove
-   * them by clicking.
-   *
-   * The refusals — an issue already on the website, an issue a send was built
-   * from — come from LUMEN and are shown in its own words, because the reason
-   * is the useful part.
-   */
-  /**
-   * The question, in the app's own dialog.
-   *
-   * It was a `window.confirm`: the browser's grey box, with the dev
-   * server's hostname above it and an "OK" button for deleting somebody's
-   * work. Same question, same refusals behind it, asked the way the rest of
-   * the product asks.
+   * D-14: delete asks first, in the app's own dialog. The refusals — an issue
+   * already on the website, an issue a send was built from — come from LUMEN
+   * and are shown in its own words, because the reason is the useful part.
    */
   function askRemove(issue: NewsletterIssue) {
+    setMenuFor(null);
     setConfirmAsk({
       title: `Delete issue #${issue.issue_number} “${issue.title}”?`,
       body: "It goes from this list for good. This cannot be undone. An issue already on your website, or one a send was built from, is refused — and your newsletter says why.",
@@ -476,27 +374,35 @@ export function SparkNewsletterPage() {
   }
 
   async function remove(issue: NewsletterIssue) {
-    setPublishing(issue.id); setFlash(null); setActionError(null);
+    setBusyId(issue.id); setFlash(null); setActionError(null);
     try {
       await del(`/api/v1/newsletters/${issue.id}`);
       await load();
       setFlash(`Deleted issue #${issue.issue_number}.`);
-    } catch (err) { setActionError(`Could not delete issue #${issue.issue_number}: ${plainError(err)}`); } finally { setPublishing(null); }
+    } catch (err) { setActionError(`Could not delete issue #${issue.issue_number}: ${plainError(err)}`); } finally { setBusyId(null); }
   }
 
-  async function createSend(issue: NewsletterIssue) {
-    setPublishing(issue.id); setFlash(null); setActionError(null);
-    try {
-      await post(`/api/v1/newsletters/${issue.id}/campaign`, {});
-      await load();
-      setFlash(`A draft campaign is ready for “${issue.title}”. Open Campaigns to choose who gets it and when.`);
-    } catch (err) { setActionError(`Could not build the send for “${issue.title}”: ${plainError(err)}`); } finally { setPublishing(null); }
+  // ── The header windows ────────────────────────────────────────────────────
+  async function openSettings() { if (!lists.length) await loadLists(); setSettingsOpen(true); }
+  async function saveSettings(body: SettingsBody) {
+    const r = await put<{ data: NewsletterSettings }>("/api/v1/newsletter-settings", body);
+    setSettings(r?.data || null);
+    setSettingsOpen(false);
+    setFlash("Newsletter settings saved.");
+    await load();
+  }
+  async function saveSchedule(body: ScheduleBody) {
+    const r = await put<{ data: NewsletterSettings }>("/api/v1/newsletter-schedule", body);
+    setSettings(r?.data || null);
+    setScheduleOpen(false);
+    setFlash(`Schedule: ${scheduleSummary(r?.data)}.`);
+    await load();
   }
 
-  // Unfinished work only: a finished issue not sent yet is Saved, not a draft.
-  const draftCount = list.filter(n => n.content_source === DRAFT_SOURCE).length;
-  const publishedCount = list.filter(n => n.published_at).length;
+  const draftCount = list.filter((n) => statusOf(n) === "draft").length;
+  const publishedCount = list.filter((n) => statusOf(n) === "published").length;
   const thisYear = list.filter(n => new Date(n.edition_date).getFullYear() === new Date().getFullYear()).length;
+  const item = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-transparent";
 
   return (
     <SparkPageShell
@@ -505,27 +411,30 @@ export function SparkNewsletterPage() {
       help={
         <>
           <strong className="block mb-1">How this works:</strong>
-          Press <em>New issue</em> and Newsletter Studio opens on an issue in your brand: your logo and the issue number at
-          the top, the stories, and your unsubscribe footer at the bottom. Click anything to change it. <em>View as</em> shows
-          it the way Gmail, Outlook, Apple Mail and a phone draw it, and <em>Send me a test</em> mails it to you.
+          Press <em>New issue</em> and Newsletter Studio opens on an issue in your brand. <em>Save draft</em> keeps it a
+          draft. <em>Publish</em> approves it: it goes into your schedule's queue.
           <br /><br />
-          <strong>From a website post</strong> turns a post on your site into an issue: it is re-formatted for email and
-          opens for you to check before it is saved.
+          <strong>Schedule</strong> sets when issues go out by themselves (None means you send them yourself). Each time,
+          the oldest published issue that hasn't been sent goes. <strong>Newsletter settings</strong> says where it goes
+          (email, your website, or both), the email list, the website category and tag, and the reminders you get when
+          nothing is published.
           <br /><br />
-          <strong>Publish to site</strong> re-formats the issue as a web page first: you see what goes up, leave out what
-          belongs only in the email, then publish. <strong>Create send</strong> builds the email campaign. They are separate
-          on purpose, so an issue can go to one, the other, or both.
+          <strong>+ Website post</strong> starts a new issue from a post on your website. Each issue's ⋯ menu can send it
+          now or post it on your website now, whatever the schedule.
         </>
       }
       actions={
-        <div className="flex items-center gap-2">
-          <button onClick={() => { void openCadence(); }} className="spark-btn spark-btn-secondary" title="When ready issues go out by themselves" data-testid="newsletter-cadence-open">
-            {cadence?.enabled ? `Automatic: ${WEEK_WORDS[cadence.week] || "Last"} ${DAY_WORDS[cadence.weekday] || "Thursday"}, ${clock(cadence.send_time)}` : "Automatic sending: off"}
+        <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap" data-testid="newsletter-header">
+          <button onClick={() => { void openSettings(); }} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Where it goes, the email list, the website category and tag, and reminders" data-testid="newsletter-settings-open">
+            Newsletter settings
           </button>
-          <button onClick={() => setPulling(true)} className="spark-btn spark-btn-secondary" title="Make an issue from a post on your website" data-tour="newsletter-from-post">
-            <FileText className="h-3.5 w-3.5" /> From a website post
+          <button onClick={() => setScheduleOpen(true)} disabled={!settings} className="spark-btn spark-btn-secondary whitespace-nowrap" title="When issues go out by themselves" data-testid="newsletter-schedule-open">
+            Schedule: {scheduleSummary(settings)}
           </button>
-          <button onClick={() => openIssue("new")} className="spark-btn spark-btn-accent" title="Design a new issue in Newsletter Studio" data-tour="newsletter-new-issue">
+          <button onClick={() => setPulling(true)} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Start a new issue from a post on your website" data-tour="newsletter-from-post">
+            <Plus className="h-3.5 w-3.5" /> Website post
+          </button>
+          <button onClick={() => openIssue("new")} className="spark-btn spark-btn-accent whitespace-nowrap" title="Design a new issue in Newsletter Studio" data-tour="newsletter-new-issue">
             <Plus className="h-3.5 w-3.5" /> New issue
           </button>
         </div>
@@ -561,116 +470,61 @@ export function SparkNewsletterPage() {
           { key: "num", header: "#", width: "narrow",
             cell: n => <span className="font-mono text-xs text-slate-500">#{n.issue_number}</span>,
           },
-          { key: "date", header: "Edition", width: "compact",
-            /* D-32: this printed `2026-09-16T00:00:00.000Z` — a raw database
-               value on a screen a business owner reads. One formatter, and it
-               never shows a bare ISO string even when the value is unreadable. */
-            cell: n => <span className="text-xs text-slate-600">{editionLabel(n.edition_date)}</span>,
-          },
           { key: "title", header: "Title", width: "wide",
             cell: n => <span className="font-medium">{n.title}</span>,
           },
-          { key: "built", header: "Built in", width: "compact",
-            cell: n => readStudioDesign(n.document_json)
-              ? <span className="text-xs text-slate-600">Newsletter Studio</span>
-              : n.document_json
-                ? <span className="text-xs text-slate-600" title="Built before Newsletter Studio. It opens in the builder it was made in.">The older builder</span>
-                : <span className="text-xs text-amber-700" title="Written in the old editor. Open it and it will be read back into the builder.">The old editor</span>,
-          },
           { key: "status", header: "Status", width: "compact",
-            cell: n => n.published_at
-              ? <span className="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Published</span>
-              : n.content_source === DRAFT_SOURCE
-                ? <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800" title="Kept with Save as draft. Open it and press Save issue when it is finished.">Draft (not finished)</span>
-                : n.ready_at
-                  ? <span className="text-xs px-2 py-0.5 rounded bg-sky-100 text-sky-800" title="OK to send">Ready</span>
-                  : <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600" title="Finished and saved, not sent yet. Mark it ready when it is OK to send.">Saved</span>,
+            cell: n => <span className={`text-xs px-2 py-0.5 rounded ${STATUS_PILL[statusOf(n)]}`} data-testid="newsletter-status">{STATUS_WORDS[statusOf(n)]}</span>,
           },
-          { key: "schedule", header: "Scheduled", width: "compact",
-            cell: n => (
-              <div className="flex flex-col gap-0.5 text-xs">
-                {n.web_state === "scheduled" && <span className="text-slate-700" title="Goes live on your website at this time">Web: {whenWords(n.web_publish_at)}</span>}
-                {n.web_state === "failed" && <span className="text-red-700" title={n.web_error || ""}>Web post failed</span>}
-                {n.email_status === "scheduled" && <span className="text-slate-700" title="The email goes to the list at this time">Email: {whenWords(n.email_scheduled_at)}</span>}
-                {n.email_status === "sent" && <span className="text-emerald-700">Email sent</span>}
-                {!n.web_state && n.email_status !== "scheduled" && n.email_status !== "sent" && <span className="text-slate-400">—</span>}
-              </div>
-            ),
-          },
-          { key: "wp", header: "Website", width: "compact",
-            cell: n => n.wp_post_url && !n.published_at && n.web_state !== "published"
-              ? <span className="text-xs text-slate-500" title={`A draft on your website. It goes live at this address: ${n.wp_post_url}`}>Draft on site</span>
-              : n.wp_post_url
-              ? <a href={n.wp_post_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="text-xs text-blue-600 inline-flex items-center gap-1">
-                  View <ExternalLink className="h-3 w-3" />
-                </a>
-              : <span className="text-xs text-slate-400">—</span>,
+          { key: "goes", header: "Goes out", width: "wide",
+            cell: n => <span className="text-xs text-slate-700" data-testid="newsletter-goes-out">{goesOutWords(n, settings?.time_zone)}</span>,
           },
         ]}
         onRowClick={n => openIssue(n)}
-        rowActions={n => (
-          <div className="flex items-center gap-1.5">
-            {!n.published_at ? (
-              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id || n.content_source === DRAFT_SOURCE}
-                      title="Re-format this issue as a website post, check it, then publish"
-                      className="spark-btn spark-btn-sm spark-btn-secondary">
-                <ExternalLink className="h-3 w-3" /> {publishing === n.id ? "Publishing…" : "Publish to site"}
+        rowActions={n => {
+          const st = statusOf(n);
+          const open = menuFor === n.id;
+          return (
+            <div className="relative" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="spark-btn-icon" title="Options" aria-haspopup="menu" aria-expanded={open}
+                disabled={busyId === n.id} onClick={() => setMenuFor(open ? null : n.id)} data-testid="newsletter-row-menu">
+                <MoreHorizontal className="h-4 w-4" />
               </button>
-            ) : (
-              /* 2026-09-25 (register spark-newsletter-republish-creates-a-second-post):
-                 an issue edited after it went to the website had no way back
-                 there. Same route; LUMEN sends the post id, so the post on the
-                 site is rewritten, never duplicated. */
-              <button onClick={(e) => { e.stopPropagation(); setToWeb(n); }} disabled={publishing === n.id}
-                      title="Re-format this issue's latest version for the web and write it over the post already on your website"
-                      className="spark-btn spark-btn-sm spark-btn-secondary">
-                <ExternalLink className="h-3 w-3" /> {publishing === n.id ? "Updating…" : "Update on website"}
-              </button>
-            )}
-            {!n.published_at && n.content_source !== DRAFT_SOURCE && n.email_status !== "sent" && (
-              n.ready_at
-                ? <button onClick={(e) => { e.stopPropagation(); void markReady(n, false); }} title="Take it back to draft; its schedule is cleared" className="spark-btn spark-btn-sm spark-btn-ghost">Not ready</button>
-                : <button onClick={(e) => { e.stopPropagation(); void markReady(n, true); }} title="OK to send. With Automatic sending on, it goes into the next slot." className="spark-btn spark-btn-sm spark-btn-secondary" data-testid="newsletter-mark-ready">Mark ready</button>
-            )}
-            {n.web_state === "scheduled" && (
-              <button onClick={(e) => { e.stopPropagation(); void unschedule(n, "web"); }} title="Stop the scheduled web post (the draft stays on your website)" className="spark-btn spark-btn-sm spark-btn-ghost">Unschedule web</button>
-            )}
-            {n.email_status === "scheduled" ? (
-              <button onClick={(e) => { e.stopPropagation(); void unschedule(n, "send"); }} title="Stop the scheduled email" className="spark-btn spark-btn-sm spark-btn-ghost">Unschedule email</button>
-            ) : (
-              <button
-                onClick={(e) => { e.stopPropagation(); void openScheduleSend(n); }}
-                disabled={!n.content_html || n.content_source === DRAFT_SOURCE || n.email_status === "sent"}
-                title={n.content_source === DRAFT_SOURCE ? "Finish the issue first: open it and press Save issue" : n.email_status === "sent" ? "This issue's email already went out" : "Pick who gets it and when"}
-                className="spark-btn spark-btn-sm spark-btn-primary"
-                data-testid="newsletter-schedule-send"
-              >
-                <Send className="h-3 w-3" /> Schedule email
-              </button>
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); createSend(n); }}
-              disabled={publishing === n.id || !n.content_html || n.content_source === DRAFT_SOURCE}
-              title={n.content_source === DRAFT_SOURCE ? "Finish the issue first: open it and press Save issue" : n.content_html ? "Build the email campaign for this issue" : "Build the issue first"}
-              className="spark-btn spark-btn-sm spark-btn-primary"
-            >
-              <Send className="h-3 w-3" /> {n.campaign_id ? "New send" : "Create send"}
-            </button>
-            {/* D-14. Asks first; an issue already on the website or already
-                sent is refused by LUMEN, in its own words. */}
-            <button
-              onClick={(e) => { e.stopPropagation(); askRemove(n); }}
-              disabled={publishing === n.id}
-              title="Delete this issue"
-              className="spark-btn spark-btn-sm spark-btn-ghost"
-            >
-              <Trash2 className="h-3 w-3" /> Delete
-            </button>
-          </div>
-        )}
+              {open && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                  <div role="menu" className="absolute right-0 z-50 mt-1 w-56 rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+                    <button role="menuitem" type="button" className={item} onClick={() => { setMenuFor(null); openIssue(n); }}>
+                      <FolderOpen className="h-3.5 w-3.5" /> Open
+                    </button>
+                    <button role="menuitem" type="button" className={item} disabled={!n.content_html} onClick={() => { void sendTestOf(n); }}>
+                      <Mail className="h-3.5 w-3.5" /> Send me a test
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button role="menuitem" type="button" className={item} disabled={st === "sent" || !n.content_html}
+                      title={st === "sent" ? "Its email already went" : `Send it to ${listName} now`} onClick={() => askSendNow(n)}>
+                      <Send className="h-3.5 w-3.5" /> Send now
+                    </button>
+                    <button role="menuitem" type="button" className={item} disabled={!n.content_html} onClick={() => askPostNow(n)}>
+                      <Globe className="h-3.5 w-3.5" /> Post to my website now
+                    </button>
+                    <button role="menuitem" type="button" className={item} disabled={st !== "published"}
+                      title={st === "sent" ? "Its email already went" : st === "draft" ? "It is a draft" : "Take it out of the queue"} onClick={() => { void backToDraft(n); }}>
+                      <Undo2 className="h-3.5 w-3.5" /> Back to draft
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button role="menuitem" type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs font-semibold text-red-600 hover:bg-red-50" onClick={() => askRemove(n)}>
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        }}
       />
 
-      {/* THE builder. Same canvas as the proposal builder, email widget set. */}
+      {/* The older builder, for an issue built there. Same canvas as the proposal builder, email widget set. */}
       <EmailBuilder
         open={!!editing}
         onClose={() => setEditing(null)}
@@ -685,25 +539,6 @@ export function SparkNewsletterPage() {
         saveLabel="Save issue"
         onSave={saveIssue}
         onTestSend={testSend}
-        extraActions={
-          editing && editing !== "new" && editing.content_html ? (
-            <button
-              type="button"
-              onClick={async () => {
-                try { await createSend(editing); }
-                catch (e) { setError(apiErrorMessage(e)); }
-              }}
-              title="Build the email campaign for this issue, then choose who gets it in Campaigns"
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 5,
-                border: "1px solid rgba(255,255,255,0.3)", background: "transparent", color: "#fff",
-                borderRadius: 4, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer",
-              }}
-            >
-              <Send size={13} /> Create send
-            </button>
-          ) : null
-        }
       />
 
       {starting && (() => {
@@ -743,108 +578,21 @@ export function SparkNewsletterPage() {
           initial={studio.initial}
           issue={studio.issue?.issue_number ?? nextIssue}
           draftKey={studio.issue ? `newsletter-${studio.issue.id}` : studio.post ? `newsletter-post-${studio.post.id}` : "newsletter-new"}
-          applyLabel="Save issue"
+          applyLabel="Publish"
           notice={studio.notice}
           restoreSaved={false}
           business={business}
           onClose={() => setStudio(null)}
-          onUse={saveStudio}
+          onUse={publishStudio}
           onSaveDraft={saveDraft}
           onSaveTemplate={saveTemplate}
         />
       )}
-      {toWeb && (
-        <ReformatForWebModal issue={toWeb} onClose={() => setToWeb(null)} onPublish={(body) => publish(toWeb.id, !!toWeb.published_at, body)}
-          onSchedule={(body) => scheduleWeb(toWeb, body)} />
+      {settingsOpen && (
+        <NewsletterSettingsWindow settings={settings ?? DEFAULT_NEWSLETTER_SETTINGS} lists={lists} onSave={saveSettings} onClose={() => setSettingsOpen(false)} />
       )}
-      {toSchedule && (
-        <div role="dialog" aria-modal="true" aria-label="Schedule the email" data-testid="newsletter-schedule-dialog" className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <h3 className="text-sm font-semibold text-slate-900">Schedule issue #{toSchedule.issue_number}'s email</h3>
-              <p className="text-xs text-slate-500">{toSchedule.title}</p>
-            </div>
-            <div className="space-y-3 px-4 py-4 text-sm">
-              <label className="block text-xs font-semibold text-slate-600">Who gets it
-                <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={sendList} onChange={(e) => setSendList(e.target.value)} data-testid="newsletter-schedule-list">
-                  {!lists.length && <option value="">No lists yet</option>}
-                  {lists.map((l) => <option key={l.id} value={l.id}>{l.name}{memberCount(l) != null ? ` (${memberCount(l)})` : ""}</option>)}
-                </select>
-              </label>
-              <label className="block text-xs font-semibold text-slate-600">When it goes
-                <input type="datetime-local" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={sendAt} onChange={(e) => setSendAt(e.target.value)} data-testid="newsletter-schedule-at" />
-              </label>
-              {toSchedule.web_state === "scheduled" && <p className="text-xs text-slate-500">The web post goes live {whenWords(toSchedule.web_publish_at)}.</p>}
-              {scheduleError && <p role="alert" className="text-xs text-red-700">{scheduleError}</p>}
-            </div>
-            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-              <button type="button" onClick={() => setToSchedule(null)} disabled={scheduling} className="spark-btn spark-btn-sm spark-btn-ghost">Cancel</button>
-              <button type="button" onClick={() => { void scheduleSend(); }} disabled={scheduling} className="spark-btn spark-btn-sm spark-btn-primary" data-testid="newsletter-schedule-go">{scheduling ? "Scheduling…" : "Schedule the email"}</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {cadenceOpen && cadenceDraft && (
-        <div role="dialog" aria-modal="true" aria-label="Automatic sending" data-testid="newsletter-cadence-dialog" className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <h3 className="text-sm font-semibold text-slate-900">Automatic sending</h3>
-              <p className="text-xs text-slate-500">An issue you mark Ready goes out at the next slot: the web post first, then the email. Times are your business's own clock.</p>
-            </div>
-            <div className="space-y-3 px-4 py-4 text-sm">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={cadenceDraft.enabled} onChange={(e) => setCadenceDraft({ ...cadenceDraft, enabled: e.target.checked })} /> On
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="text-xs font-semibold text-slate-600">Which
-                  <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.week} onChange={(e) => setCadenceDraft({ ...cadenceDraft, week: e.target.value })} data-testid="cadence-week">
-                    {Object.entries(WEEK_WORDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                </label>
-                <label className="text-xs font-semibold text-slate-600">Day of the month's week
-                  <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.weekday} onChange={(e) => setCadenceDraft({ ...cadenceDraft, weekday: Number(e.target.value) })} data-testid="cadence-weekday">
-                    {DAY_WORDS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-                  </select>
-                </label>
-              </div>
-              <label className="block text-xs font-semibold text-slate-600">Who gets the email
-                <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.recipient_list_id ?? (lists.find(isNewsletterList)?.id ?? "")} onChange={(e) => setCadenceDraft({ ...cadenceDraft, recipient_list_id: Number(e.target.value) || null })} data-testid="cadence-list">
-                  {!lists.length && <option value="">No lists yet</option>}
-                  {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                </select>
-              </label>
-              <label className="block text-xs font-semibold text-slate-600">The email goes at
-                <input type="time" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.send_time} onChange={(e) => setCadenceDraft({ ...cadenceDraft, send_time: e.target.value })} data-testid="cadence-send-time" />
-              </label>
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={cadenceDraft.web_enabled} onChange={(e) => setCadenceDraft({ ...cadenceDraft, web_enabled: e.target.checked })} /> Also post it on my website
-              </label>
-              {cadenceDraft.web_enabled && (
-                <label className="block text-xs font-semibold text-slate-600">The web post goes live at
-                  <input type="time" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm" value={cadenceDraft.web_time} onChange={(e) => setCadenceDraft({ ...cadenceDraft, web_time: e.target.value })} data-testid="cadence-web-time" />
-                </label>
-              )}
-              {cadenceError && <p role="alert" className="text-xs text-red-700">{cadenceError}</p>}
-            </div>
-            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-              <button type="button" onClick={() => setCadenceOpen(false)} className="spark-btn spark-btn-sm spark-btn-ghost">Cancel</button>
-              <button type="button" onClick={() => { void saveCadence(); }} className="spark-btn spark-btn-sm spark-btn-primary" data-testid="cadence-save">Save</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {webLink && (
-        <div role="dialog" aria-modal="true" aria-label="The post's web address" className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl ring-1 ring-slate-200">
-            <h3 className="text-sm font-semibold text-slate-900">The post's web address</h3>
-            <p className="mt-1 text-xs text-slate-600">It goes live {webLink.when}. Put it on the email's title or a "Read it on the web" line, then Save issue before the email is scheduled.</p>
-            <div className="mt-3 flex items-center gap-2">
-              <input readOnly className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-xs" value={webLink.url} data-testid="newsletter-web-link" onFocus={(e) => e.currentTarget.select()} />
-              <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" onClick={() => { void navigator.clipboard?.writeText(webLink.url); }}>Copy</button>
-            </div>
-            <div className="mt-3 flex justify-end"><button type="button" className="spark-btn spark-btn-sm spark-btn-primary" onClick={() => setWebLink(null)}>Done</button></div>
-          </div>
-        </div>
+      {scheduleOpen && settings && (
+        <NewsletterScheduleWindow settings={settings} onSave={saveSchedule} onClose={() => setScheduleOpen(false)} />
       )}
       {pulling && (
         <PullFromWebsiteModal
@@ -854,7 +602,7 @@ export function SparkNewsletterPage() {
           onClose={() => setPulling(false)}
           onPulled={({ site, changes, post: from }) => {
             setPulling(false);
-            setStudio({ issue: null, initial: site, notice: `Re-formatted for email from your website post. ${changes.join(" ")} Check it, then Save issue.`, post: from });
+            setStudio({ issue: null, initial: site, notice: `Re-formatted for email from your website post. ${changes.join(" ")} Check it, then Save draft or Publish.`, post: from });
           }}
         />
       )}

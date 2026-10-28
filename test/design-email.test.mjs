@@ -454,12 +454,17 @@ describe("the screens", () => {
     assert.match(composer, /if \(t === "email" && readStudioDesign\(/);
   });
 
-  test("Newsletter Studio opens Email Studio with the newsletter type; push and pull go through the re-format steps", () => {
+  // 28 Oct 2026 (Brandon's approved scheduler): the row's Publish to site and
+  // its re-format window are gone; the website gets the re-format's own
+  // version (webVersionOf, the masthead left out) on every save and on the ⋯
+  // menu's Post to my website now. The pull (+ Website post) keeps its step.
+  test("Newsletter Studio opens Email Studio with the newsletter type; the website gets the re-formatted version, the pull keeps its step", () => {
     assert.match(newsletter, /<EmailStudio\s+kind="newsletter"/);
-    assert.match(newsletter, /<ReformatForWebModal issue=\{toWeb\}/);
+    assert.doesNotMatch(newsletter, /ReformatForWebModal/);
     assert.match(newsletter, /<PullFromWebsiteModal/);
-    assert.match(newsletter, /onClick=\{\(e\) => \{ e\.stopPropagation\(\); setToWeb\(n\); \}\}/);
-    assert.doesNotMatch(newsletter, /publish\(n\.id\)/, "no publish without the re-format step");
+    assert.match(newsletter, /const v = webVersionOf\(/);
+    assert.match(newsletter, /webHtml\(v, \(id\) => !left\.has\(id\)\)/);
+    assert.match(newsletter, /newsletters\/\$\{n\.id\}\/publish`, webBodyOf\(n\)\)/);
     assert.match(newsletter, /payload\.wp_post_id = studio\.post\.id;/);
   });
 
