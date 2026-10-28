@@ -121,9 +121,9 @@ export { HOLIDAYS, holidayList, holidayLabel } from "./flowDefinition";
 // -- the journey in words --------------------------------------------------------
 
 /** "a", "a and b", "a, b and c". */
-export function listWords(words: string[]): string {
+export function listWords(words: string[], last = "and"): string {
   if (words.length <= 1) return words[0] || "";
-  return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+  return `${words.slice(0, -1).join(", ")} ${last} ${words[words.length - 1]}`;
 }
 
 export interface JourneyDay { day: number; lines: string[] }
@@ -183,7 +183,8 @@ export function scheduleLines(c: Record<string, unknown>): string[] {
   }
   const max = num(c.max_per_run);
   if (c.batch_from_cold_mailboxes === true) {
-    out.push(`How many: the sends your cold mailboxes have left that day${max ? `, up to ${max}` : ""} (50 for each ready mailbox, so 50, 100 or 150 by your plan).`);
+    // max_per_run only applies when the cold mailboxes cannot say (none ready yet): the engine's coldBatchLimit.
+    out.push(`How many: the sends your cold mailboxes have left that day (50 for each ready mailbox, so 50, 100 or 150 by your plan), never more than your plan's daily batch${max ? `; up to ${max} until your cold mailboxes are ready` : ""}.`);
   } else if (max) {
     out.push(`How many: up to ${max} each send day.`);
   }
@@ -321,7 +322,7 @@ export function leavesWords(def: { exit_tags?: unknown; exit_when?: unknown }): 
   if (tags.includes("not_interested")) when.add("not_interested");
   const parts = EXIT_ORDER.filter((k) => when.has(k)).map((k) => (k === "not_interested" ? "are tagged not interested" : EXIT_WORDS[k]));
   if (!parts.length) return "Someone leaves the journey when they reach its end.";
-  return `Someone leaves the journey the moment they ${listWords(parts)}.`;
+  return `Someone leaves the journey the moment they ${listWords(parts, "or")}.`;
 }
 
 /** "Day 0", "Day 2" ... with the send time on a send day. */

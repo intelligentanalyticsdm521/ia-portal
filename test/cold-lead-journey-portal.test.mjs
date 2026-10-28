@@ -215,7 +215,7 @@ test("J: when it sends, who and how many, in the saved words", () => {
     "Never on a weekend.",
     "It skips holidays (New Year's Day, Thanksgiving, Christmas Day and the rest).",
     "Who: new leads from the last 30 days that were never emailed and passed the email check, including leads still in your Lead Inbox.",
-    "How many: the sends your cold mailboxes have left that day, up to 50 (50 for each ready mailbox, so 50, 100 or 150 by your plan).",
+    "How many: the sends your cold mailboxes have left that day (50 for each ready mailbox, so 50, 100 or 150 by your plan), never more than your plan's daily batch; up to 50 until your cold mailboxes are ready.",
   ]);
   const changed = scheduleLines({ ...START.config, weekdays: [1, 2, 3, 4, 6], time: "10:30", send_on_holidays: ["christmas", "juneteenth"] });
   assert.equal(changed[0], "It sends on Monday, Tuesday, Wednesday, Thursday and Saturday at 10:30 AM, in your business time zone.");
@@ -226,7 +226,7 @@ test("J: when it sends, who and how many, in the saved words", () => {
 });
 
 test("J: when someone leaves the journey", () => {
-  assert.equal(leavesWords(journey()), "Someone leaves the journey the moment they book, are tagged not interested, unsubscribe, bounce, reply and become a customer.");
+  assert.equal(leavesWords(journey()), "Someone leaves the journey the moment they book, are tagged not interested, unsubscribe, bounce, reply or become a customer.");
   assert.equal(leavesWords({ exit_tags: [], exit_when: [] }), "Someone leaves the journey when they reach its end.");
 });
 
