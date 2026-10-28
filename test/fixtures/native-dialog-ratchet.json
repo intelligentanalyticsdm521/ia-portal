@@ -2,11 +2,10 @@
   "$comment": "Native browser dialogs still living under src/pages/spark. A RATCHET, not a claim that they are gone: the sweep of these is tracked work. The guard in test/builder-usability-cleanup.test.mjs fails if the total grows or any file gains one. Regenerate with `npm run ratchet:native-dialogs` AFTER removing some.",
   "tree": "src/pages/spark",
   "generatedBy": "scripts/dev/regen-native-dialog-ratchet.mjs",
-  "total": 191,
-  "fileCount": 44,
+  "total": 190,
+  "fileCount": 43,
   "files": {
     "pages/spark/SparkAbTestsPage.tsx": 6,
-    "pages/spark/SparkAccountsPage.tsx": 1,
     "pages/spark/SparkAnalyticsReportsPage.tsx": 4,
     "pages/spark/SparkAnomalyAlertsPage.tsx": 8,
     "pages/spark/SparkApiKeysPage.tsx": 4,

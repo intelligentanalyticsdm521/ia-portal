@@ -8,6 +8,7 @@ import { SparkTable, type SparkTableColumn } from "../../components/spark/SparkT
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { SparkSearchBox } from "../../components/spark/SparkSearchBox";
 import { SparkContactModal } from "../../components/spark/SparkContactModal";
+import { CompanyDeleteDialog } from "../../components/customers/CompanyDeleteDialog";
 import { Building2, Users, ExternalLink, Plus, ArrowLeft, Edit3, Save, Trash2, X } from "lucide-react";
 
 import { ReportBar } from '../../components/insights/ReportBar';
@@ -112,6 +113,7 @@ export function BackBar({ onBack }: { onBack: () => void }) {
 export function SparkAccountsPage() {
   const insightsPayload = useProductInsightsPayload('spark').payload;
   const { get, post, put, del, ready } = useSparkApi();
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // List state
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -347,22 +349,22 @@ export function SparkAccountsPage() {
       setSavingEdit(false);
     }
   }
-  async function deleteAccount() {
+  // Delete opens CompanyDeleteDialog: the company and everyone at it, or the
+  // company only (Brandon 28 Oct 2026).
+  function deleteAccount() {
     if (!selected) return;
-    if (!confirm(`Delete "${selected.name}"? Contacts stay in your CRM — only the company grouping is removed.`)) return;
     setDetailErr(null);
-    try {
-      await del(`/api/v1/lumen-accounts/${selected.id}`);
-      setEditing(false);
-      // Deleted — drop ?company so the deleted company is not a place the
-      // Back button can land on.
-      const params = new URLSearchParams(searchParams);
-      params.delete("company");
-      setSearchParams(params, { replace: true });
-      await load();
-    } catch (err) {
-      setDetailErr((err as Error).message || "Delete failed");
-    }
+    setDeleteOpen(true);
+  }
+  async function afterDelete() {
+    setDeleteOpen(false);
+    setEditing(false);
+    // Deleted — drop ?company so the deleted company is not a place the
+    // Back button can land on.
+    const params = new URLSearchParams(searchParams);
+    params.delete("company");
+    setSearchParams(params, { replace: true });
+    await load();
   }
 
   // Deep link / refresh on ?company=<id>: hold the detail frame while the
@@ -584,6 +586,17 @@ export function SparkAccountsPage() {
             full detail + inline edit. Closing or changing reloads this
             company's contacts; a change also reloads the list so the
             company's contact count stays honest. */}
+        {deleteOpen && selected && (
+          <CompanyDeleteDialog
+            companyId={selected.id}
+            companyName={selected.name}
+            get={get}
+            post={post}
+            del={del}
+            onClose={() => setDeleteOpen(false)}
+            onDeleted={afterDelete}
+          />
+        )}
         <SparkContactModal
           contactId={contactModalId}
           open={contactModalId !== null}

@@ -36,6 +36,7 @@ import {
   type CustomerRole, ROLE_LABEL, ROLE_HELP, type PersonRole, personName,
 } from "../../lib/customerModel";
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
+import { CompanyDeleteDialog } from "../../components/customers/CompanyDeleteDialog";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
 
 /** Initials for a person row on the mixed list. */
@@ -122,6 +123,8 @@ export function SparkContactsPage() {
   const [detailId, setDetailId] = useState<number | null>(null);
   // Which row's "..." menu is open (customerKey), if any.
   const [menuKey, setMenuKey] = useState<string | null>(null);
+  // The company whose delete dialog is open (Delete company and its people).
+  const [deleteCompany, setDeleteCompany] = useState<{ id: string; name: string } | null>(null);
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", title: "" });
   /** The Company field's answer: an existing company, a new one, or none. */
   const [company, setCompany] = useState<CompanyChoice>(NO_COMPANY);
@@ -842,7 +845,11 @@ export function SparkContactsPage() {
               tourHook={c.customer_kind !== "company" && Number(c.customer_id) === justCreatedId}
               onOpen={() => { setMenuKey(null); openRow(c); }}
               onOpenPerson={(id) => { setMenuKey(null); setDetailId(id); setDrawer("detail"); }}
-              onDelete={() => { setMenuKey(null); confirmAndBulkDelete([Number(c.customer_id)]); }}
+              onDelete={() => {
+                setMenuKey(null);
+                if (c.customer_kind === "company") setDeleteCompany({ id: c.customer_id, name: c.name });
+                else confirmAndBulkDelete([Number(c.customer_id)]);
+              }}
               loadPeople={() => get<{ data: PersonRole[] }>(`/api/v1/customers/company/${c.customer_id}/people`).then(r => r?.data || [])}
             />
           )}
@@ -1059,6 +1066,18 @@ export function SparkContactsPage() {
            single-contact confirm in SparkContactModal, but aggregates counts
            across all selected ids. If nothing links back to OLIVER (empty
            totals), we show plain-copy confirmation. */}
+      {deleteCompany && (
+        <CompanyDeleteDialog
+          companyId={deleteCompany.id}
+          companyName={deleteCompany.name}
+          get={get}
+          post={post}
+          del={del}
+          onClose={() => setDeleteCompany(null)}
+          onDeleted={() => { setDeleteCompany(null); load(); }}
+        />
+      )}
+
       {bulkCascadeOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
@@ -1262,6 +1281,9 @@ function RowMenu({ row, open, onToggle, onClose, tourHook, onOpen, onOpenPerson,
                   <Building2 className="h-3.5 w-3.5" /> Open company
                 </button>
                 <div className="mt-1 border-t border-slate-100 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">People here</div>
+                <button role="menuitem" type="button" className={`${item} text-rose-700 hover:bg-rose-50`} onClick={onDelete}>
+                  <Trash2 className="h-3.5 w-3.5" /> Delete company and its people
+                </button>
                 {peopleErr ? (
                   <div className="px-2 py-1 text-xs text-slate-500">We couldn't load the people just now.</div>
                 ) : people == null ? (
