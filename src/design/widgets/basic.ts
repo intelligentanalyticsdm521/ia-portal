@@ -226,7 +226,7 @@ export const MAP: WidgetDef = {
  * `container`. Boxes nest (MAX_BOX_DEPTH).
  */
 export const GROUP: WidgetDef = {
-  type: "group", label: "Box", group: "Layout", modes: ["website", "document", "designhub", "social", "logo"], elementor: ["container", "section", "column", "inner-section", "container:grid"],
+  type: "group", label: "Container", group: "Layout", modes: ["website", "document", "designhub", "social", "logo", "email"], elementor: ["container", "section", "column", "inner-section", "container:grid"],
   hint: "Holds widgets: under each other, side by side or in a grid.",
   slots: {},
   options: {
@@ -234,7 +234,9 @@ export const GROUP: WidgetDef = {
     columns: { label: "Grid columns", type: "number", default: 2, min: 1, max: 6 },
     gap: { label: "Space between (px)", type: "number", default: 16, min: 0, max: 120 },
     align: { label: "Line up", type: "select", default: "stretch", choices: [{ value: "stretch", label: "Fill" }, { value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" }] },
-    justify: { label: "Spread", type: "select", default: "start", choices: [{ value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" }, { value: "between", label: "Space between" }] },
+    justify: { label: "Spread", type: "select", default: "start", choices: [{ value: "start", label: "Start" }, { value: "center", label: "Center" }, { value: "end", label: "End" }, { value: "between", label: "Space between" }, { value: "around", label: "Space around" }, { value: "evenly", label: "Space evenly" }] },
+    reverse: { label: "Reverse the order (right to left, bottom to top)", type: "bool", default: false },
+    wrap: { label: "Wrap onto the next line when full", type: "bool", default: true },
   },
   css: ".ds-box{display:flex;flex-direction:column;gap:var(--ds-box-gap,16px);min-width:0}.ds-box.ds-row{flex-direction:row;flex-wrap:wrap}.ds-box.ds-row>*{flex:1 1 0;min-width:min(100%,12rem)}.ds-box.ds-row>.ds-empty{flex:0 1 0;min-width:0}.ds-box.ds-grid{display:grid;grid-template-columns:repeat(var(--ds-box-cols,2),minmax(0,1fr))}@media (max-width:767px){.ds-box.ds-grid{grid-template-columns:1fr}}.ds-note{flex-basis:100%;grid-column:1/-1;margin:0;font-size:.8rem;color:var(--ds-muted)}",
   render(w, ctx) {
@@ -248,7 +250,10 @@ export const GROUP: WidgetDef = {
     if (dir === "grid" && cols !== 2) rules.push(`--ds-box-cols:${cols}`);
     const flexAlign: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end" };
     if (align !== "stretch" && flexAlign[align]) rules.push(`align-items:${flexAlign[align]}`);
-    if (justify !== "start") rules.push(`justify-content:${justify === "between" ? "space-between" : flexAlign[justify] ?? "flex-start"}`);
+    if (justify !== "start") rules.push(`justify-content:${justify === "between" ? "space-between" : justify === "around" ? "space-around" : justify === "evenly" ? "space-evenly" : flexAlign[justify] ?? "flex-start"}`);
+    // Elementor's direction arrows: reversed rows and columns; and "no wrap" for a row that must stay on one line.
+    if (opt(w, GROUP, "reverse") === true && dir !== "grid") rules.push(`flex-direction:${dir === "row" ? "row" : "column"}-reverse`);
+    if (opt(w, GROUP, "wrap") === false && dir === "row") rules.push("flex-wrap:nowrap");
     if (rules.length) ctx.rule(rules.join(";"));
     const share = dir === "row" ? 1 / Math.max(1, (w.children ?? []).length) : dir === "grid" ? 1 / cols : 1;
     const cls = `ds-box${dir === "row" ? " ds-row" : dir === "grid" ? " ds-grid" : ""}`;
@@ -261,4 +266,34 @@ export const GROUP: WidgetDef = {
   },
 };
 
-export const BASIC_WIDGETS: WidgetDef[] = [GROUP, HEADING, TEXT, BUTTON, BUTTONS, IMAGE, HTML, SPACER, DIVIDER, ICON, ANCHOR, VIDEO, MAP];
+/** Elementor Pro's Code Highlight: code shown as written (no highlighting script). */
+export const CODE: WidgetDef = {
+  type: "code", label: "Code", group: "Basic", modes: ["website", "document"], elementor: ["code-highlight"],
+  hint: "Code shown as written, in a monospace box. Nothing runs.",
+  slots: { code: { type: "text", label: "Code", default: "npm install", multiline: true }, language: { type: "text", label: "Language (for screen readers)", default: "" } },
+  parts: { box: { label: "Box", selector: "pre", kind: "box" } },
+  css: ".ds-code{margin:0}.ds-code pre{margin:0;padding:1em 1.2em;overflow-x:auto;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);font:0.9rem/1.5 ui-monospace,Consolas,monospace;white-space:pre}",
+  render(w, ctx) {
+    const lang = str(w.content.language);
+    return `<figure${ctx.root("ds-code")}${lang ? ` aria-label="${esc(lang)} code"` : ""}><pre><code>${esc(str(slot(w, CODE, "code")))}</code></pre></figure>`;
+  },
+};
+
+/** Elementor's SoundCloud (and an audio file): the player loads only when it reaches the screen. */
+export const AUDIO: WidgetDef = {
+  type: "audio", label: "Audio", group: "Media", modes: ["website"], elementor: ["audio", "soundcloud"],
+  slots: { url: { type: "text", label: "SoundCloud address or an .mp3 file", default: "" }, title: { type: "text", label: "Title (for screen readers)", default: "Audio" } },
+  css: ".ds-audio{width:100%;border:0;display:block}audio.ds-audio{height:54px}",
+  render(w, ctx) {
+    const url = str(w.content.url).trim();
+    const title = str(slot(w, AUDIO, "title"));
+    if (!url) return `<div${ctx.root("ds-audio ds-empty")}></div>`;
+    if (/soundcloud\.com\//i.test(url)) {
+      ctx.note("embed", `${w.id}: SoundCloud player loads when it reaches the screen`);
+      return `<iframe${ctx.root("ds-audio")} height="166" title="${esc(title)}" loading="lazy" allow="autoplay" src="https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&amp;visual=false"></iframe>`;
+    }
+    return `<audio${ctx.root("ds-audio")} controls preload="none" src="${esc(safeHref(url))}" aria-label="${esc(title)}"></audio>`;
+  },
+};
+
+export const BASIC_WIDGETS: WidgetDef[] = [GROUP, HEADING, TEXT, BUTTON, BUTTONS, IMAGE, HTML, SPACER, DIVIDER, ICON, ANCHOR, VIDEO, MAP, CODE, AUDIO];

@@ -18,7 +18,7 @@ const WEB: WidgetDef["modes"] = ["website"];
 const PAGES: WidgetDef["modes"] = ["website", "document", "designhub", "social", "email"];
 
 export const ICON_LIST: WidgetDef = {
-  type: "icon-list", label: "Icon list", group: "General", modes: ["website", "document", "designhub"], elementor: ["icon-list", "post-info"],
+  type: "icon-list", label: "Icon list", group: "General", modes: ["website", "document", "designhub", "email"], elementor: ["icon-list", "post-info"],
   slots: {
     items: {
       type: "list", label: "Lines",
@@ -27,6 +27,7 @@ export const ICON_LIST: WidgetDef = {
     },
   },
   options: { inline: { label: "In a row", type: "bool", default: false } },
+  parts: { icon: { label: "Icons", selector: ".ds-ic", kind: "picture" }, text: { label: "Words", selector: "li>span", kind: "text" } },
   css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il.ds-row{display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
   render(w, ctx) {
     const rows = list(slot(w, ICON_LIST, "items")).map((r) => {
@@ -47,6 +48,7 @@ export const ICON_BOX: WidgetDef = {
     link: { type: "link", label: "Link" },
   },
   options: { layout: { label: "Icon", type: "select", default: "top", choices: [{ value: "top", label: "Above" }, { value: "left", label: "Beside" }] } },
+  parts: { icon: { label: "Icon", selector: ".ds-ic", kind: "picture" }, title: { label: "Title", selector: "h3", kind: "text" }, text: { label: "Text", selector: ".ds-t", kind: "text" } },
   css: ".ds-ib{display:grid;gap:.6em;align-content:start}.ds-ib.ds-left{grid-template-columns:auto 1fr;column-gap:1em}.ds-ib.ds-left>.ds-ic{grid-row:span 2}.ds-ib>.ds-ic{color:var(--ds-action)}.ds-ib h3{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);font-size:1.2rem;margin:0}.ds-ib h3 a{color:inherit;text-decoration:none}.ds-ib .ds-t{color:var(--ds-muted)}",
   render(w, ctx) {
     const link = linkOf(w.content.link);
@@ -57,13 +59,19 @@ export const ICON_BOX: WidgetDef = {
 };
 
 export const IMAGE_BOX: WidgetDef = {
-  type: "image-box", label: "Image box", group: "General", modes: PAGES, elementor: ["image-box", "call-to-action"],
+  type: "image-box", label: "Image box", group: "General", modes: PAGES, elementor: ["image-box"],
   slots: {
     image: { type: "image", label: "Picture" },
     title: { type: "text", label: "Title", default: "A card title" },
     body: { type: "richtext", label: "Text", default: "<p>What the reader gets.</p>", multiline: true },
     link: { type: "link", label: "Link" },
     linkLabel: { type: "text", label: "Link words", default: "" },
+  },
+  parts: {
+    picture: { label: "Picture", selector: "img", kind: "picture" },
+    title: { label: "Title", selector: "h3", kind: "text" },
+    text: { label: "Text", selector: ".ds-t", kind: "text" },
+    link: { label: "Link", selector: ".ds-more", kind: "text" },
   },
   css: ".ds-card{display:flex;flex-direction:column;gap:.75em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius-lg);padding:1.25em;box-shadow:var(--ds-shadow);height:100%}.ds-card img{width:100%;height:auto;border-radius:var(--ds-radius);display:block}.ds-card h3{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);font-size:1.2rem;margin:0}.ds-card .ds-t{color:var(--ds-muted)}.ds-card .ds-more{margin-top:auto;color:var(--ds-action);font-weight:600;text-decoration:none}",
   render(w, ctx) {
@@ -106,6 +114,13 @@ export const TESTIMONIAL: WidgetDef = {
     photo: { type: "image", label: "Photo" },
     stars: { type: "number", label: "Stars (0–5)", default: 5 },
   },
+  parts: {
+    stars: { label: "Stars", selector: ".ds-stars", kind: "text" },
+    quote: { label: "Quote", selector: "blockquote", kind: "text" },
+    photo: { label: "Photo", selector: "figcaption img", kind: "picture" },
+    name: { label: "Name", selector: "figcaption b", kind: "text" },
+    details: { label: "Who they are", selector: "figcaption", kind: "text" },
+  },
   css: ".ds-quote{margin:0;display:grid;gap:.8em}.ds-quote blockquote{margin:0;font-size:1.15rem;line-height:1.55}.ds-quote figcaption{display:flex;align-items:center;gap:.75em;color:var(--ds-muted)}.ds-quote figcaption img{width:48px;height:48px;border-radius:50%;object-fit:cover}.ds-quote b{color:var(--ds-text)}.ds-stars{color:#e8a317;letter-spacing:.1em}",
   render(w, ctx) {
     const photo = asImage(w.content.photo);
@@ -116,9 +131,10 @@ export const TESTIMONIAL: WidgetDef = {
 };
 
 export const COUNTER: WidgetDef = {
-  type: "counter", label: "Number", group: "General", modes: PAGES, elementor: ["counter", "progress"],
+  type: "counter", label: "Number", group: "General", modes: PAGES, elementor: ["counter"],
   hint: "A big number with a label. Drawn as text: no counting script.",
   slots: { value: { type: "text", label: "Number", default: "6" }, label: { type: "text", label: "What it counts", default: "Things we do" } },
+  parts: { number: { label: "Number", selector: "b", kind: "text" }, label: { label: "Label", selector: "span", kind: "text" } },
   css: ".ds-num{display:grid;gap:.2em}.ds-num b{font-family:var(--ds-font-heading);font-size:clamp(2rem,4vw,3rem);font-weight:var(--ds-heading-weight);line-height:1;color:var(--ds-action)}.ds-num span{color:var(--ds-muted)}",
   render(w, ctx) {
     return `<div${ctx.root("ds-num")}><b>${esc(str(slot(w, COUNTER, "value")))}</b><span>${esc(str(slot(w, COUNTER, "label")))}</span></div>`;
@@ -147,6 +163,13 @@ export const PRICE_TABLE: WidgetDef = {
     button: { type: "text", label: "Button words", default: "Choose" },
     link: { type: "link", label: "Button link", default: { href: "#" } },
     ribbon: { type: "text", label: "Ribbon", default: "" },
+  },
+  parts: {
+    name: { label: "Plan name", selector: "h3", kind: "text" },
+    price: { label: "Price", selector: ".ds-amt", kind: "text" },
+    features: { label: "What is included", selector: "ul", kind: "text" },
+    button: { label: "Button", selector: ".ds-btn", kind: "box" },
+    ribbon: { label: "Ribbon", selector: ".ds-ribbon", kind: "box" },
   },
   css: ".ds-price{position:relative;display:flex;flex-direction:column;gap:1em;padding:1.75em;border:1px solid var(--ds-border);border-radius:var(--ds-radius-lg);background:var(--ds-surface);height:100%}.ds-price h3{margin:0;font-family:var(--ds-font-heading);font-size:1.15rem}.ds-price .ds-amt{font-size:2.4rem;font-weight:800;line-height:1}.ds-price .ds-amt small{font-size:.9rem;font-weight:400;color:var(--ds-muted);margin-left:.3em}.ds-price ul{list-style:none;margin:0;padding:0;display:grid;gap:.45em}.ds-price li::before{content:'✓';color:var(--ds-action);margin-right:.5em}.ds-price .ds-btn{margin-top:auto;justify-content:center}.ds-ribbon{position:absolute;top:-.8em;right:1em;background:var(--ds-accent);color:#fff;font-size:.75rem;font-weight:700;padding:.25em .7em;border-radius:999px}",
   render(w, ctx) {
@@ -260,4 +283,82 @@ export const FLIP_BOX: WidgetDef = {
   },
 };
 
-export const GENERAL_WIDGETS: WidgetDef[] = [ICON_LIST, ICON_BOX, IMAGE_BOX, SOCIAL, TESTIMONIAL, COUNTER, RATING, PRICE_TABLE, ACCORDION, TABS, GALLERY, CAROUSEL, FLIP_BOX];
+/** Elementor's Progress Bar: a labelled bar, CSS only. */
+export const PROGRESS: WidgetDef = {
+  type: "progress-bar", label: "Progress bar", group: "General", modes: PAGES, elementor: ["progress", "progress-tracker"],
+  slots: { label: { type: "text", label: "Words", default: "Project done" }, value: { type: "number", label: "Percent (0–100)", default: 70 }, showValue: { type: "bool", label: "Show the percent", default: true } },
+  parts: { label: { label: "Words", selector: ".ds-pb-l", kind: "text" }, bar: { label: "Bar", selector: ".ds-pb-f", kind: "box" }, track: { label: "Track", selector: ".ds-pb-t", kind: "box" } },
+  css: ".ds-pb{display:grid;gap:.4em}.ds-pb-l{display:flex;justify-content:space-between;font-weight:600;font-size:.95rem}.ds-pb-t{height:.75em;border-radius:999px;background:var(--ds-border);overflow:hidden}.ds-pb-f{display:block;height:100%;width:var(--ds-pb,0%);background:var(--ds-action);border-radius:inherit}",
+  render(w, ctx) {
+    const v = Math.max(0, Math.min(100, Math.round(Number(slot(w, PROGRESS, "value")) || 0)));
+    const show = slot(w, PROGRESS, "showValue") !== false;
+    ctx.rule(`--ds-pb:${v}%`);
+    const label = str(slot(w, PROGRESS, "label"));
+    return `<div${ctx.root("ds-pb")} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"${label ? ` aria-label="${esc(label)}"` : ""}><span class="ds-pb-l"><span>${esc(label)}</span>${show ? `<span>${v}%</span>` : ""}</span><span class="ds-pb-t"><span class="ds-pb-f"></span></span></div>`;
+  },
+};
+
+/** Elementor's Alert: a colored notice with a title and words. */
+export const ALERT: WidgetDef = {
+  type: "alert", label: "Alert", group: "General", modes: PAGES, elementor: ["alert"],
+  slots: { title: { type: "text", label: "Title", default: "Good to know" }, body: { type: "richtext", label: "Words", default: "<p>One line the reader should not miss.</p>", multiline: true } },
+  options: { kind: { label: "Kind", type: "select", default: "info", choices: [{ value: "info", label: "Information" }, { value: "success", label: "Success" }, { value: "warning", label: "Warning" }, { value: "danger", label: "Danger" }] } },
+  parts: { title: { label: "Title", selector: "strong", kind: "text" }, text: { label: "Words", selector: ".ds-t", kind: "text" } },
+  css: ".ds-alert{display:grid;gap:.35em;padding:1em 1.2em;border-radius:var(--ds-radius);border-left:4px solid var(--ds-action);background:var(--ds-surface)}.ds-alert strong{font-weight:700}.ds-alert.ds-success{border-color:#15803d}.ds-alert.ds-warning{border-color:#b45309}.ds-alert.ds-danger{border-color:#b91c1c}",
+  render(w, ctx) {
+    const kind = String(opt(w, ALERT, "kind"));
+    const title = str(slot(w, ALERT, "title"));
+    return `<div${ctx.root(`ds-alert${kind !== "info" ? ` ds-${kind}` : ""}`)} role="note">${title ? `<strong>${esc(title)}</strong>` : ""}<div class="ds-t">${sanitizeRich(str(slot(w, ALERT, "body")))}</div></div>`;
+  },
+};
+
+/** Elementor Pro's Call to Action: a picture band with a title, words and a button. */
+export const CTA: WidgetDef = {
+  type: "cta", label: "Call to action", group: "General", modes: PAGES, elementor: ["call-to-action"],
+  slots: {
+    image: { type: "image", label: "Background picture" },
+    title: { type: "text", label: "Title", default: "Ready when you are" },
+    body: { type: "richtext", label: "Words", default: "<p>One line on what happens next.</p>", multiline: true },
+    button: { type: "text", label: "Button words", default: "Get in touch" },
+    link: { type: "link", label: "Button link", default: { href: "#" } },
+  },
+  parts: { title: { label: "Title", selector: "h3", kind: "text" }, text: { label: "Words", selector: ".ds-t", kind: "text" }, button: { label: "Button", selector: ".ds-btn", kind: "box" } },
+  css: ".ds-cta{position:relative;display:grid;gap:.75em;justify-items:center;text-align:center;padding:2.5em 1.5em;border-radius:var(--ds-radius-lg);overflow:hidden;background:var(--ds-action);color:var(--ds-on-action)}.ds-cta>picture,.ds-cta>img{position:absolute;inset:0;z-index:0}.ds-cta>picture img,.ds-cta>img{width:100%;height:100%;object-fit:cover;opacity:.35}.ds-cta>:not(picture):not(img){position:relative;z-index:1}.ds-cta h3{margin:0;font-family:var(--ds-font-heading);font-size:1.6rem}.ds-cta .ds-btn{background:var(--ds-on-action);color:var(--ds-action);border-color:var(--ds-on-action)}",
+  render(w, ctx) {
+    const img = asImage(w.content.image);
+    const link = linkOf(slot(w, CTA, "link")) ?? { href: "#" };
+    const btn = str(slot(w, CTA, "button"));
+    return `<div${ctx.root("ds-cta")}>${img ? pictureHtml({ ...img, alt: "" }, ctx) : ""}<h3>${esc(str(slot(w, CTA, "title")))}</h3><div class="ds-t">${sanitizeRich(str(slot(w, CTA, "body")))}</div>${btn ? `<a class="ds-btn"${linkAttrs(link)}>${esc(btn)}</a>` : ""}</div>`;
+  },
+};
+
+/**
+ * Elementor Pro's Countdown: days, hours, minutes to a date. A 0.3 KB script
+ * ticks it; without the script it reads the date itself.
+ */
+export const COUNTDOWN: WidgetDef = {
+  type: "countdown", label: "Countdown", group: "General", modes: WEB, elementor: ["countdown"],
+  hint: "Counts down to a date and time. Shows the date where scripts do not run.",
+  slots: { until: { type: "text", label: "Ends (YYYY-MM-DD HH:MM)", default: "2026-12-31 17:00" }, done: { type: "text", label: "Words when it ends", default: "It has started." } },
+  parts: { number: { label: "Numbers", selector: "b", kind: "text" }, label: { label: "Labels", selector: "small", kind: "text" } },
+  css: ".ds-cd{display:flex;gap:1em;flex-wrap:wrap}.ds-cd>span{display:grid;justify-items:center;min-width:4em;padding:.6em .8em;border-radius:var(--ds-radius);background:var(--ds-surface);border:1px solid var(--ds-border)}.ds-cd b{font-family:var(--ds-font-heading);font-size:1.8rem;line-height:1}.ds-cd small{color:var(--ds-muted)}",
+  js: {
+    id: "countdown",
+    code: `document.querySelectorAll(".ds-cd[data-until]").forEach(function(c){
+var end=Date.parse(c.getAttribute("data-until").replace(" ","T"));if(!end)return;
+var b=c.querySelectorAll("b");
+function tick(){var s=Math.max(0,Math.floor((end-Date.now())/1000));
+if(!s){c.textContent=c.getAttribute("data-done")||"";return;}
+var v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+for(var i=0;i<b.length;i++)b[i].textContent=String(v[i]);setTimeout(tick,1000);}
+tick();
+});`,
+  },
+  render(w, ctx) {
+    const until = str(slot(w, COUNTDOWN, "until")).trim();
+    const parts = ["days", "hours", "minutes", "seconds"].map((k) => `<span><b>–</b><small>${k}</small></span>`).join("");
+    return `<div${ctx.root("ds-cd")} data-until="${esc(until)}" data-done="${esc(str(slot(w, COUNTDOWN, "done")))}" aria-label="Until ${esc(until)}">${parts}</div>`;
+  },
+};
+
+export const GENERAL_WIDGETS: WidgetDef[] = [ICON_LIST, ICON_BOX, IMAGE_BOX, SOCIAL, TESTIMONIAL, COUNTER, RATING, PRICE_TABLE, ACCORDION, TABS, GALLERY, CAROUSEL, FLIP_BOX, PROGRESS, ALERT, CTA, COUNTDOWN];

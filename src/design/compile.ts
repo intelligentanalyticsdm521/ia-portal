@@ -21,7 +21,7 @@ import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
-import { animationCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { animationCss, declarations, flexDeclarations, hideOnCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { fill } from "../builder/merge";
 import type { RenderCtx } from "./widgets/types";
@@ -130,6 +130,8 @@ interface Collected {
   phone: string;
   anim: string;
   keyframe: string;
+  /** Hide on desktop / tablet / phone bands (their own media queries). */
+  raw: string;
 }
 
 function annotateAttr(on: boolean | undefined, id: string): string {
@@ -139,7 +141,15 @@ function annotateAttr(on: boolean | undefined, id: string): string {
 function hasLook(s: StyleSet | undefined): boolean {
   if (!s) return false;
   return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
-    || !!(s.phone && Object.keys(s.phone).length) || !!s.animation;
+    || !!(s.phone && Object.keys(s.phone).length) || !!s.animation
+    || !!(s.hideOn && (s.hideOn.desktop || s.hideOn.tablet || s.hideOn.phone))
+    || !!(s.parts && Object.values(s.parts).some((p) => p && Object.keys(p).length));
+}
+
+/** An author's CSS id: letters, digits, dashes and underscores, starting with a letter. */
+export function cleanCssId(v: string | undefined): string {
+  const s = String(v ?? "").trim();
+  return /^[A-Za-z][\w-]{0,63}$/.test(s) ? s : "";
 }
 
 function cleanClasses(c: string | undefined): string {
@@ -199,8 +209,9 @@ export class PageCompiler {
       phone: r.phone + (extra?.phone ?? ""),
       anim: anim ? animationCss(selector, anim) : "",
       keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
+      raw: hideOnCss(selector, style?.hideOn),
     };
-    if (c.base || c.tablet || c.phone || c.anim) this.collected.push(c);
+    if (c.base || c.tablet || c.phone || c.anim || c.raw) this.collected.push(c);
   }
 
   private widget(w: WidgetNode, fold: boolean, colShare: number, depth = 0): string {
@@ -242,7 +253,7 @@ export class PageCompiler {
         rootCalled = true;
         const needId = hasLook(w.style) || !!ownRule;
         const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
-        return `${attrs([["class", cls]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
+        return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
       },
     };
     const html = def.render(w, ctx);
@@ -250,7 +261,15 @@ export class PageCompiler {
       // A widget whose markup has no root of ours (Menu anchor): still selectable.
       return `<span${annotateAttr(true, w.id)} data-ds-rootless></span>${html}`;
     }
-    this.collect(sel, w.style, fold, ownRule ? { base: `${sel}{${ownRule}}` } : undefined);
+    // Style per part (Image box: picture, title, text, link), each its own rule under the widget.
+    let partRules = "";
+    for (const [key, props] of Object.entries(w.style?.parts ?? {})) {
+      const part = def.parts?.[key];
+      const d = part ? declarations(props) : [];
+      if (part && d.length) partRules += part.selector.split(",").map((x) => `${sel} ${x.trim()}`).join(",") + `{${d.join(";")}}`;
+    }
+    const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
+    this.collect(sel, w.style, fold, baseExtra ? { base: baseExtra } : undefined);
     return html;
   }
 
@@ -261,16 +280,19 @@ export class PageCompiler {
     if (base?.alignItems) own.push(`justify-content:${JUSTIFY[base.alignItems] ?? "flex-start"}`);
     if (base?.align && c.layout !== "row") own.push(`align-items:${ALIGN_X[base.align]}`);
     if (base?.align && c.layout === "row") own.push(`justify-content:${ALIGN_X[base.align]}`);
+    // The column as a flex container (Elementor's Container): its settings win (it is display:flex already).
+    if (c.flex) own.push(...flexDeclarations(c.flex, c.layout === "row" ? "row" : "column").filter((x) => x !== "display:flex"));
     const sel = `.d-${c.id}`;
     if (own.length) extra.base = `${sel}{${own.join(";")}}`;
     const phoneAlign = c.style?.phone?.align;
     if (phoneAlign) extra.phone = `${sel}{${c.layout === "row" ? "justify-content" : "align-items"}:${ALIGN_X[phoneAlign]}}`;
     const needId = hasLook(c.style) || own.length > 0 || !!phoneAlign;
     if (needId) this.collect(sel, c.style, fold, extra);
-    const cls = ["ds-col", c.layout === "row" ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
+    const rowish = c.flex ? (c.flex.direction ?? (c.layout === "row" ? "row" : "column")) === "row" : c.layout === "row";
+    const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
     const inner = c.widgets.map((w) => this.widget(w, fold, share)).join("");
     void s;
-    return `<div${attrs([["class", cls]])}${annotateAttr(this.o.annotate, c.id)}>${inner}</div>`;
+    return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id)}>${inner}</div>`;
   }
 
   section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
@@ -278,7 +300,8 @@ export class PageCompiler {
     if (s.audience === "internal" && !this.o.annotate) return "";
     const tag = region === "header" ? "header" : region === "footer" ? "footer" : (s.tag && s.tag !== "header" && s.tag !== "footer" ? s.tag : "section");
     const sel = `.d-${s.id}`;
-    const g = gridTemplate(s);
+    // A section with flex settings lays its columns out as a flex row or column (Elementor's Container); otherwise the grid.
+    const g = s.flex ? { desk: "", tablet: "", phone: "" } : gridTemplate(s);
     const extra: Partial<Collected> = {};
     const base: string[] = [];
     if (g.desk) base.push(`${sel}>.ds-in{grid-template-columns:${g.desk}}`);
@@ -287,9 +310,21 @@ export class PageCompiler {
     const ov = s.style?.base?.overlay;
     const ovColor = ov ? cssColor(ov.color) : "";
     if (ov && ovColor) base.push(`${sel} .ds-ov{background:${ovColor};opacity:${Math.max(0, Math.min(1, Number(ov.opacity) || 0))}}`);
+    let flexPhone = "";
+    if (s.flex) {
+      const row = (s.flex.direction ?? "row") === "row";
+      base.push(`${sel}>.ds-in{${flexDeclarations(s.flex, "row").join(";")}}`);
+      if (row) {
+        base.push(`${sel}>.ds-in>.ds-col{flex:1 1 0}`);
+        s.columns.forEach((c, i) => { if (typeof c.span === "number" && c.span > 1) base.push(`${sel}>.ds-in>div:nth-of-type(${i + 1}){flex-grow:${Math.min(12, c.span)}}`); });
+        // A phone stacks side-by-side columns, as Elementor's columns do.
+        if (s.columns.length > 1) flexPhone = `${sel}>.ds-in{flex-direction:column${s.flex.reverse ? "-reverse" : ""}}${sel}>.ds-in>.ds-col{flex:none}`;
+      }
+    }
     if (base.length) extra.base = base.join("");
     if (g.tablet) extra.tablet = `${sel}>.ds-in{grid-template-columns:${g.tablet}}`;
     if (g.phone) extra.phone = `${sel}>.ds-in{grid-template-columns:${g.phone}}`;
+    if (flexPhone) extra.phone = flexPhone;
     const styleNoGap: StyleSet | undefined = s.style ? { ...s.style, base: s.style.base ? { ...s.style.base, gap: undefined, alignItems: undefined } : undefined } : undefined;
     const needId = hasLook(s.style) || !!(extra.base || extra.tablet || extra.phone);
     if (needId) this.collect(sel, styleNoGap, fold, extra);
@@ -308,8 +343,9 @@ export class PageCompiler {
     const eyebrow = s.numbered && (number || s.label) ? `<p class="ds-eyebrow">${esc([number, s.label].filter(Boolean).join(" · "))}</p>` : "";
     const share = s.perRow ? 1 / s.perRow : 1 / Math.max(1, s.columns.length);
     const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
-    const cols = s.columns.map((c) => this.column(c, s, fold, s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
-    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
+    const stacked = !!s.flex && s.flex.direction === "column";
+    const cols = s.columns.map((c) => this.column(c, s, fold, stacked ? 1 : s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
   }
 
   private overlay(s: Section): string {
@@ -346,7 +382,8 @@ export class PageCompiler {
       const tab = items.map((c) => c.tablet).join("");
       const ph = items.map((c) => c.phone).join("");
       const anim = items.map((c) => c.anim).join("");
-      return kf + base + (tab ? `${MQ_TABLET}{${tab}}` : "") + (ph ? `${MQ_PHONE}{${ph}}` : "") + anim;
+      const raw = items.map((c) => c.raw).join("");
+      return kf + base + (tab ? `${MQ_TABLET}{${tab}}` : "") + (ph ? `${MQ_PHONE}{${ph}}` : "") + anim + raw;
     };
     const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + part(true));
     const restCss = minCss(typeCss(restTypes) + part(false));

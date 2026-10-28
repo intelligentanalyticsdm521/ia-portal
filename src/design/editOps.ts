@@ -9,7 +9,7 @@
  * operation finds a node by id at any depth. The list a widget sits in is
  * its OWNER's list: the column's `widgets` or the Box's `children`.
  */
-import type { Column, DesignDoc, DesignSite, Frame, PageSize, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
+import type { Column, DesignDoc, DesignSite, FlexSpec, Frame, PageSize, Section, SlotValue, StyleProps, StyleSet, ThemeRef, WidgetNode } from "./schema";
 import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
@@ -187,7 +187,80 @@ export function setTheme(site: DesignSite, theme: ThemeRef): DesignSite {
 }
 
 export function patchSection(site: DesignSite, page: number, id: string, patch: Partial<Omit<Section, "id" | "columns">>): DesignSite {
-  return mapSection(site, page, id, (s) => ({ ...s, ...patch }));
+  return mapSection(site, page, id, (s) => {
+    const next = { ...s, ...patch } as Section & Record<string, unknown>;
+    // An emptied setting is taken off, so the section compiles as it did before it was set.
+    for (const [k, v] of Object.entries(patch)) if (v === undefined) delete next[k];
+    return next;
+  });
+}
+
+/** A column's own settings (share of the row, flex). An undefined value takes the setting off. */
+export function patchColumn(site: DesignSite, page: number, columnId: string, patch: Partial<Omit<Column, "id" | "widgets">>): DesignSite {
+  const hit = findInSite(site, page, columnId);
+  if (!hit || hit.kind !== "column") return site;
+  return mapSection(site, page, hit.section.id, (s) => ({
+    ...s,
+    columns: s.columns.map((c) => {
+      if (c.id !== columnId) return c;
+      const next = { ...c, ...patch } as Column & Record<string, unknown>;
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete next[k];
+      return next;
+    }),
+  }));
+}
+
+/**
+ * Flex settings on a section (how its columns sit) or a column (how its
+ * widgets sit): Elementor's Container direction, reverse, justify, align,
+ * wrap and gap. A key set to undefined is taken off; null takes all off.
+ */
+export function setFlex(site: DesignSite, page: number, id: string, patch: Partial<FlexSpec> | null): DesignSite {
+  const hit = findInSite(site, page, id);
+  if (!hit || (hit.kind !== "section" && hit.kind !== "column")) return site;
+  const cur = (hit.kind === "section" ? hit.section.flex : hit.column!.flex) ?? {};
+  let next: FlexSpec | undefined;
+  if (patch) {
+    const f = { ...cur, ...patch } as Record<string, unknown>;
+    for (const [k, v] of Object.entries(f)) if (v === undefined || v === "") delete f[k];
+    next = Object.keys(f).length ? (f as FlexSpec) : undefined;
+  }
+  return hit.kind === "section" ? patchSection(site, page, id, { flex: next }) : patchColumn(site, page, id, { flex: next });
+}
+
+/** The look of one part of a compound widget (Image box title, Testimonial quote). Content is never touched. */
+export function setPartStyle(site: DesignSite, page: number, widgetId: string, part: string, patch: Partial<StyleProps>): DesignSite {
+  return mapWidget(site, page, widgetId, (w) => {
+    const parts = { ...(w.style?.parts ?? {}) };
+    const cur = { ...(parts[part] ?? {}) } as Record<string, unknown>;
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined || v === "" || v === null) delete cur[k];
+      else cur[k] = v;
+    }
+    if (Object.keys(cur).length) parts[part] = cur as StyleProps; else delete parts[part];
+    const style: StyleSet = { ...(w.style ?? {}) };
+    if (Object.keys(parts).length) style.parts = parts; else delete style.parts;
+    return withStyle(w, Object.keys(style).length ? style : undefined);
+  });
+}
+
+/** Advanced: hide on desktop / tablet / phone, the CSS id and the CSS classes, on a section, column or widget. */
+export function setStyleMeta(site: DesignSite, page: number, id: string, patch: { hideOn?: StyleSet["hideOn"] | null; cssId?: string; className?: string }): DesignSite {
+  const apply = <T extends { style?: StyleSet }>(o: T): T => {
+    const s: StyleSet = { ...(o.style ?? {}) };
+    if ("hideOn" in patch) {
+      const h = { ...(s.hideOn ?? {}), ...(patch.hideOn ?? {}) } as Record<string, boolean | undefined>;
+      for (const k of Object.keys(h)) if (!h[k]) delete h[k];
+      if (patch.hideOn && Object.keys(h).length) s.hideOn = h; else delete s.hideOn;
+    }
+    if ("cssId" in patch) { if (patch.cssId) s.cssId = patch.cssId; else delete s.cssId; }
+    if ("className" in patch) { if (patch.className) s.className = patch.className; else delete s.className; }
+    return withStyle(o, Object.keys(s).length ? s : undefined);
+  };
+  const hit = findInSite(site, page, id);
+  if (!hit) return site;
+  if (hit.kind === "widget") return mapWidget(site, page, id, apply);
+  return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? apply(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? apply(c) : c)) }));
 }
 
 /* ── Structure ───────────────────────────────────────────────────────────── */
@@ -270,6 +343,150 @@ export function moveNode(site: DesignSite, page: number, id: string, delta: -1 |
   return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => swap(l, hit.widgetIndex!, delta));
 }
 
+/* ── Drag and drop ───────────────────────────────────────────────────────── */
+
+/** Where a dragged widget lands: the list of a column or of a Container (Box), at a position. */
+export interface DropTarget {
+  /** A column id or a Container (`group`) widget id. */
+  ownerId: string;
+  index: number;
+}
+
+function heightOf(w: WidgetNode): number {
+  return w.children && w.children.length ? 1 + Math.max(...w.children.map(heightOf)) : 0;
+}
+
+function containsId(w: WidgetNode, id: string): boolean {
+  return !!w.children?.some((c) => c.id === id || containsId(c, id));
+}
+
+/** The depth a widget would have as a child of this owner (0 = straight in a column), or null when the owner is no list. */
+function ownerDepth(site: DesignSite, page: number, ownerId: string): { depth: number; sectionId: string } | null {
+  const o = findInSite(site, page, ownerId);
+  if (!o) return null;
+  if (o.kind === "column") return { depth: 0, sectionId: o.section.id };
+  if (o.kind === "widget" && o.widget!.type === "group") return { depth: (o.depth ?? 0) + 1, sectionId: o.section.id };
+  return null;
+}
+
+/**
+ * Can this widget (or a new one, `id` null) go into that owner? Never into
+ * itself or a Container inside it, never past MAX_BOX_DEPTH.
+ */
+export function canDrop(site: DesignSite, page: number, id: string | null, ownerId: string): boolean {
+  const o = ownerDepth(site, page, ownerId);
+  if (!o) return false;
+  if (!id) return o.depth <= MAX_BOX_DEPTH - 1;
+  const hit = findInSite(site, page, id);
+  if (!hit || hit.kind !== "widget") return false;
+  const w = hit.widget!;
+  if (w.id === ownerId || containsId(w, ownerId)) return false;
+  return o.depth + heightOf(w) <= MAX_BOX_DEPTH - 1;
+}
+
+/** A new widget of `type` dropped at a place (Elementor: drag from the panel onto the page). */
+export function insertWidgetAt(site: DesignSite, page: number, type: string, to: DropTarget): { site: DesignSite; id: string } {
+  const def = WIDGETS[type];
+  if (!def || !canDrop(site, page, null, to.ownerId)) return { site, id: "" };
+  const id = freshId(site, type);
+  const w = blankWidget(def, id);
+  if (type === "group") w.children = [];
+  const o = ownerDepth(site, page, to.ownerId)!;
+  return { id, site: mapOwner(site, page, o.sectionId, to.ownerId, (l) => { const i = Math.max(0, Math.min(l.length, to.index)); return [...l.slice(0, i), w, ...l.slice(i)]; }) };
+}
+
+/**
+ * Move a widget to a place in any column or Container, in any section: the
+ * drag on the canvas. Index is the position in the target list as it is
+ * BEFORE the move (the drop indicator's position).
+ */
+export function moveWidgetTo(site: DesignSite, page: number, id: string, to: DropTarget): DesignSite {
+  const hit = findInSite(site, page, id);
+  if (!hit || hit.kind !== "widget" || !canDrop(site, page, id, to.ownerId)) return site;
+  let index = to.index;
+  if (hit.ownerId === to.ownerId) {
+    if (index === hit.widgetIndex || index === hit.widgetIndex! + 1) return site;
+    if (hit.widgetIndex! < index) index -= 1;
+  }
+  const w = hit.widget!;
+  const without = mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => l.filter((x) => x.id !== id));
+  const o = ownerDepth(without, page, to.ownerId);
+  if (!o) return site;
+  return mapOwner(without, page, o.sectionId, to.ownerId, (l) => { const i = Math.max(0, Math.min(l.length, index)); return [...l.slice(0, i), w, ...l.slice(i)]; });
+}
+
+/** Move a section to a position among its region's sections (the index as it is before the move). */
+export function moveSectionTo(site: DesignSite, page: number, id: string, index: number): DesignSite {
+  const hit = findInSite(site, page, id);
+  if (!hit || hit.kind !== "section") return site;
+  const from = hit.sectionIndex;
+  if (index === from || index === from + 1) return site;
+  return mapRegion(site, page, hit.region, (list) => {
+    const out = list.filter((s) => s.id !== id);
+    const to = Math.max(0, Math.min(out.length, from < index ? index - 1 : index));
+    out.splice(to, 0, hit.section);
+    return out;
+  });
+}
+
+/**
+ * Elementor's "+ Add section" → "Select your structure": a new section with
+ * one column per share (e.g. [1, 2] is a third and two thirds), at a position
+ * among the page's sections.
+ */
+export function addSectionAt(site: DesignSite, page: number, spans: number[], index: number, region: Region = "page"): { site: DesignSite; id: string } {
+  const sid = freshId(site, "section");
+  const shares = spans.length ? spans : [1];
+  const same = shares.every((x) => x === shares[0]);
+  const s: Section = { id: sid, columns: shares.map((x, i) => ({ id: `${sid}-c${i + 1}`, widgets: [], ...(same ? {} : { span: Math.max(1, Math.min(12, Math.round(x))) }) })) };
+  return { id: sid, site: mapRegion(site, page, region, (list) => { const out = [...list]; out.splice(Math.max(0, Math.min(out.length, index)), 0, s); return out; }) };
+}
+
+/**
+ * The section's structure (how many columns, what share each): columns are
+ * added empty; a column taken away hands its widgets to the last one kept,
+ * so nothing is lost.
+ */
+export function setStructure(site: DesignSite, page: number, sectionId: string, spans: number[]): DesignSite {
+  const hit = findInSite(site, page, sectionId);
+  if (!hit || hit.kind !== "section" || !spans.length) return site;
+  const same = spans.every((x) => x === spans[0]);
+  const taken = new Set<string>();
+  return mapSection(site, page, sectionId, (s) => {
+    const kept = s.columns.slice(0, spans.length);
+    const spill = s.columns.slice(spans.length).flatMap((c) => c.widgets);
+    const cols: Column[] = spans.map((x, i) => {
+      const base: Column = kept[i] ? { ...kept[i] } : { id: freshId(site, `${s.id}-c`, taken), widgets: [] };
+      taken.add(base.id);
+      if (same) delete base.span; else base.span = Math.max(1, Math.min(12, Math.round(x)));
+      return base;
+    });
+    if (spill.length) cols[cols.length - 1] = { ...cols[cols.length - 1], widgets: [...cols[cols.length - 1].widgets, ...spill] };
+    const next = { ...s, columns: cols };
+    if (s.perRow && spans.length !== s.columns.length) delete next.perRow;
+    return next;
+  });
+}
+
+/** Saved sections (a template) put on the page at a position, with fresh ids so nothing clashes. */
+export function insertSections(site: DesignSite, page: number, sections: Section[], index: number): { site: DesignSite; ids: string[] } {
+  const taken = new Set<string>();
+  const copies = sections.map((sec) => copySection(site, sec, taken));
+  return {
+    ids: copies.map((c) => c.id),
+    site: mapRegion(site, page, "page", (list) => { const out = [...list]; out.splice(Math.max(0, Math.min(out.length, index)), 0, ...copies); return out; }),
+  };
+}
+
+function copySection(site: DesignSite, sec: Section, taken: Set<string>): Section {
+  const sid = freshId(site, "section", taken);
+  taken.add(sid);
+  const src: Section = JSON.parse(JSON.stringify(sec));
+  delete src.ext;
+  const copy: Section = { ...src, id: sid, columns: src.columns.map((c, ci) => { const col: Column = { ...c, id: `${sid}-c${ci + 1}`, widgets: c.widgets.map((w) => copyWithIds(site, w, taken)) }; taken.add(col.id); delete col.ext; return col; }) };
+  return copy;
+}
+
 /** A deep copy of a widget with fresh ids for it and everything inside it. */
 function copyWithIds(site: DesignSite, w: WidgetNode, taken: Set<string>): WidgetNode {
   const id = freshId(site, w.type.replace(/[^a-z]/g, "") || "w", taken);
@@ -289,15 +506,9 @@ export function duplicateNode(site: DesignSite, page: number, id: string): { sit
     const idx = hit.widgetIndex! + 1;
     return { id: copy.id, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), copy, ...l.slice(idx)]) };
   }
-  const taken = new Set<string>();
-  const sid = freshId(site, "section");
-  taken.add(sid);
-  const src: Section = JSON.parse(JSON.stringify(hit.section));
-  delete src.ext;
-  const copy: Section = { ...src, id: sid, columns: src.columns.map((c, ci) => ({ ...c, id: `${sid}-c${ci + 1}`, widgets: c.widgets.map((w) => copyWithIds(site, w, taken)) })) };
-  copy.columns.forEach((c) => delete c.ext);
+  const copy = copySection(site, hit.section, new Set<string>());
   const next = mapRegion(site, page, hit.region, (list) => [...list.slice(0, hit.sectionIndex + 1), copy, ...list.slice(hit.sectionIndex + 1)]);
-  return { site: next, id: sid };
+  return { site: next, id: copy.id };
 }
 
 export function addPage(site: DesignSite, title: string, mode: DesignDoc["mode"] = "website"): { site: DesignSite; index: number } {

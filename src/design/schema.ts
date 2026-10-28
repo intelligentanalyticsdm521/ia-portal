@@ -127,6 +127,32 @@ export interface StyleProps {
   /** Columns: how children sit vertically. */
   alignItems?: "start" | "center" | "end" | "stretch";
   hidden?: boolean;
+  /* Added 28 Oct 2026 (Elementor's Style and Advanced tabs). Absent = no CSS, so older designs compile byte for byte. */
+  fontStyle?: "normal" | "italic";
+  textDecoration?: "none" | "underline" | "line-through";
+  /** Advanced: a fixed width in px (Elementor's Custom width). */
+  width?: number;
+  /** Advanced: stacking order (website and documents). */
+  zIndex?: number;
+  /** Advanced: "relative" lets a z-index apply; "absolute" takes it out of the flow (website only). */
+  position?: "relative" | "absolute";
+  /** Advanced: offsets for an absolute position, in px. */
+  offset?: Sides;
+}
+
+/**
+ * Elementor's Flexbox Container settings, for a section's columns, a column's
+ * widgets, and (as options) a Box. Absent = the layout as it always was.
+ */
+export interface FlexSpec {
+  direction?: "row" | "column";
+  /** Right-to-left / bottom-to-top. */
+  reverse?: boolean;
+  justify?: "start" | "center" | "end" | "between" | "around" | "evenly";
+  align?: "start" | "center" | "end" | "stretch";
+  wrap?: boolean;
+  /** px */
+  gap?: number;
 }
 
 export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right";
@@ -148,6 +174,20 @@ export interface StyleSet {
   animation?: AnimationSpec;
   /** Extra class names for the author's own CSS (sanitized). */
   className?: string;
+  /** Advanced: the element's id for the author's own CSS or links (sanitized). */
+  cssId?: string;
+  /**
+   * Advanced, Responsive: hide on these screens only (Elementor's Hide on
+   * Desktop / Tablet / Mobile). Each is its own band: desktop above 1024px,
+   * tablet 768-1024px, phone up to 767px.
+   */
+  hideOn?: { desktop?: boolean; tablet?: boolean; phone?: boolean };
+  /**
+   * Style, per part of a compound widget (Image box: picture, title, text,
+   * link): each part styled on its own. Keys are the widget definition's
+   * `parts`; all screens.
+   */
+  parts?: Record<string, StyleProps>;
 }
 
 /* ── The tree ────────────────────────────────────────────────────────────── */
@@ -190,6 +230,8 @@ export interface Column {
   span?: number;
   /** "stack" (default) puts widgets under each other; "row" side by side, wrapping. */
   layout?: "stack" | "row";
+  /** The column as a flex container (direction, reverse, justify, align, wrap, gap). Wins over `layout`. */
+  flex?: FlexSpec;
   style?: StyleSet;
   widgets: WidgetNode[];
   ext?: Record<string, unknown>;
@@ -217,6 +259,11 @@ export interface Section {
   audience?: "customer" | "internal";
   /** Documents: start a new printed page before this section. */
   pageBreakBefore?: boolean;
+  /**
+   * The section as a flex container of its columns (Elementor's Container):
+   * direction, reverse, justify, align, wrap, gap. Absent = the column grid.
+   */
+  flex?: FlexSpec;
   style?: StyleSet;
   columns: Column[];
   ext?: Record<string, unknown>;

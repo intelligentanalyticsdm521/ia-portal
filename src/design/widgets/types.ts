@@ -86,6 +86,12 @@ export interface WidgetDef {
   render: (w: WidgetNode, ctx: RenderCtx) => string;
   /** Short help shown under the panel tile. */
   hint?: string;
+  /**
+   * A compound widget's parts, each styled on its own under the Style tab
+   * (Image box: picture, title, text, link). `selector` is CSS under the
+   * widget's root; the email compiler reads the same keys.
+   */
+  parts?: Record<string, { label: string; selector: string; kind?: "text" | "picture" | "box" }>;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */

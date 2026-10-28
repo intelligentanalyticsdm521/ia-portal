@@ -9,6 +9,13 @@
  *
  * The iframe is sandboxed WITHOUT scripts: a raw HTML widget's code cannot
  * run inside the Portal. The builder reads clicks from the parent.
+ *
+ * Editing works the way Elementor's editor does (28 Oct 2026, Brandon's
+ * newsletter walk): the canvas layer (CanvasChrome.ts) gives each section its
+ * handle, a widget is selected with one click, widgets and sections drag, a
+ * panel tile drags onto the page at the drop point, and "+ Add section |
+ * Add template" sit on the page. The right panel is Content | Style |
+ * Advanced for every widget, column and section.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,11 +27,14 @@ import { effectCosts, weightReadout } from "../effects";
 import {
   addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
-  refreshAssetUrls, assetIdsOf,
+  refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
+  moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
 } from "../editOps";
+import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
+import { Alignment, BorderFields, Check, Choice, ColorPick, FlexFields, Group, HideOnFields, NumberIn, PanelTabs, PartFields, SidesIn, Typography, h4 } from "./StyleControls";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode, plannedForMode } from "../modes";
-import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type SlotValue, type StyleProps } from "../schema";
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
@@ -105,8 +115,24 @@ export interface DesignBuilderProps {
   onSaveTemplate?: (site: DesignSite, name: string) => Promise<string>;
   /** Email: the values the preview fills the sender's own tags with (the business's real ones). */
   previewSample?: MergeSample;
+  /**
+   * Saved templates for this mode ("Add template" on the canvas): a whole
+   * template or one of its sections goes onto the page. The mode's own sample
+   * is always offered first.
+   */
+  templates?: { id: string; name: string; site: DesignSite }[] | null;
   onClose: () => void;
 }
+
+/** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
+const STRUCTURES: Structure[] = [
+  { label: "One column", spans: [1] }, { label: "Two columns", spans: [1, 1] }, { label: "A third and two thirds", spans: [1, 2] },
+  { label: "Two thirds and a third", spans: [2, 1] }, { label: "Three columns", spans: [1, 1, 1] }, { label: "Quarter, quarter, half", spans: [1, 1, 2] },
+  { label: "Half, quarter, quarter", spans: [2, 1, 1] }, { label: "Quarter, half, quarter", spans: [1, 2, 1] }, { label: "Four columns", spans: [1, 1, 1, 1] },
+];
+const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
+/** Widgets whose words have a typeface (the Style tab's Typography group). */
+const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
 
 const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
   { key: "desktop", label: "Desktop (1280px)", width: 1280 },
@@ -114,19 +140,10 @@ const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: numb
   { key: "phone", label: `Phone (up to ${BP_PHONE}px)`, width: 390 },
 ];
 
-const COLOR_TOKENS: { value: string; label: string }[] = [
-  { value: "", label: "As the theme" },
-  { value: "@action", label: "Button color" }, { value: "@primary", label: "Brand primary" }, { value: "@secondary", label: "Brand secondary" },
-  { value: "@brand-accent", label: "Brand accent" }, { value: "@accent", label: "Theme accent" }, { value: "@text", label: "Text" },
-  { value: "@muted", label: "Quiet text" }, { value: "@bg", label: "Page background" }, { value: "@surface", label: "Card background" },
-  { value: "@border", label: "Line" }, { value: "@white", label: "White" },
-];
-
 const bar: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#0F1F2A", color: "#fff", flexWrap: "wrap" };
 const ghost: React.CSSProperties = { border: "1px solid rgba(255,255,255,.35)", background: "transparent", color: "#fff", borderRadius: 6, padding: "6px 11px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const gold: React.CSSProperties = { ...ghost, background: "#FEC82C", color: "#1A1A1A", border: "none" };
 const pane: React.CSSProperties = { width: 300, flex: "none", overflowY: "auto", background: "#fff", borderColor: "#E2E8F0", borderStyle: "solid", borderWidth: 0 };
-const h4: React.CSSProperties = { margin: "14px 0 6px", fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "#64748B" };
 
 function readSaved(key: string): DesignSite | null {
   try {
@@ -163,6 +180,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [inbox, setInbox] = useState<InboxView>("gmail");
   const [darkPreview, setDarkPreview] = useState(false);
   const [plainView, setPlainView] = useState(false);
+  // D-NL-TAGS-NOT-SAMPLES: the canvas shows merge tags as written ({{first name|reader}}); "Sample names" shows them filled.
+  const [sampleNames, setSampleNames] = useState(false);
+  const [tab, setTab] = useState<"content" | "style" | "advanced">("content");
+  const [templatesAt, setTemplatesAt] = useState<number | null>(null);
   const [testing, setTesting] = useState(false);
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
@@ -184,6 +205,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
     return () => ro.disconnect();
   });
   const scrollY = useRef(0);
+  // What the canvas layer reads: the latest work, never a stale copy from the load that installed it.
+  const siteRef = useRef<DesignSite | null>(site);
+  siteRef.current = site;
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const selectedRef = useRef<string | null>(selected);
+  selectedRef.current = selected;
+  const payloadRef = useRef<DragPayload | null>(null);
+  const addAtRef = useRef<number | null>(null);
+  const pickingRef = useRef<number | null>(null);
+  const chromeRef = useRef<{ repaint: () => void } | null>(null);
 
   const commit = useCallback((next: DesignSite) => {
     setSiteRaw((cur) => {
@@ -249,26 +281,86 @@ export function DesignBuilder(props: DesignBuilderProps) {
   useEffect(() => { if (props.notice) setMessage(props.notice); }, [props.notice]);
   const srcDoc = useMemo(() => {
     if (email) {
-      if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${fillPreview(email.text, props.previewSample).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
-      return inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).html;
+      if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
+      return inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample, fill: sampleNames }).html;
     }
     return compiled ? previewHtml(compiled) : "";
-  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample]);
+  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames]);
   const inboxNotes = email && !plainView ? inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample }).notes : [];
 
-  /* The canvas: clicks select, the selection is outlined. Neither is in the published bytes. */
-  const paintSelection = useCallback(() => {
-    const d = frame.current?.contentDocument;
-    if (!d) return;
-    let st = d.getElementById("ds-builder-chrome");
-    if (!st) {
-      st = d.createElement("style");
-      st.id = "ds-builder-chrome";
-      d.head.appendChild(st);
-    }
-    st.textContent = `[data-ds-id]{cursor:pointer}[data-ds-id]:hover{outline:1px dashed rgba(56,189,248,.8);outline-offset:2px}`
-      + (selected ? `[data-ds-id="${selected}"]{outline:2px solid #38BDF8!important;outline-offset:2px}` : "");
-  }, [selected]);
+  /*
+   * The canvas layer (CanvasChrome.ts): section handles, one-click widget
+   * selection, the selection box, drag and drop, "+ Add section | Add
+   * template". None of it is in the published bytes. Its callbacks read the
+   * refs, so a layer installed on an earlier load still edits the latest work.
+   */
+  const chromeApi = useMemo<ChromeApi>(() => {
+    const cur = () => siteRef.current!;
+    const pg = () => pageRef.current;
+    const sections = () => cur().pages[pg()]?.sections ?? [];
+    const footerAt = () => sections().findIndex((s) => s.columns.some((c) => c.widgets.some((w) => w.type === "email-footer")));
+    const place = (to: DropTarget | { newSectionAt: number }, then: (s: DesignSite, t: DropTarget) => { site: DesignSite; id?: string }) => {
+      let s = cur();
+      let t: DropTarget;
+      if ("newSectionAt" in to) {
+        const r = addSectionAt(s, pg(), [1], to.newSectionAt);
+        s = r.site;
+        t = { ownerId: `${r.id}-c1`, index: 0 };
+      } else t = to;
+      return then(s, t);
+    };
+    return {
+      kindOf: (id) => {
+        const h = findInSite(cur(), pg(), id);
+        return !h ? null : h.kind === "widget" ? (h.widget!.type === "group" ? "box" : "widget") : h.kind;
+      },
+      sectionIds: () => sections().map((s) => s.id),
+      addAreaIndex: () => { const f = footerAt(); return MODES[mode].page === "email" && f >= 0 ? f : sections().length; },
+      sectionOf: (id) => findInSite(cur(), pg(), id)?.section.id ?? null,
+      columnsOf: (sid) => findInSite(cur(), pg(), sid)?.section.columns.map((c) => c.id) ?? [],
+      childrenOf: (owner) => {
+        const h = findInSite(cur(), pg(), owner);
+        if (h?.kind === "column") return h.column!.widgets.map((w) => w.id);
+        if (h?.kind === "widget") return (h.widget!.children ?? []).map((w) => w.id);
+        return [];
+      },
+      ownerIsRow: (owner) => {
+        const h = findInSite(cur(), pg(), owner);
+        if (h?.kind === "column") { const c = h.column!; return (c.flex?.direction ?? (c.layout === "row" ? "row" : "column")) === "row"; }
+        if (h?.kind === "widget") { const d = String(h.widget!.options?.direction ?? "column"); return d === "row" || d === "grid"; }
+        return false;
+      },
+      ownerOf: (id) => { const h = findInSite(cur(), pg(), id); return h?.kind === "widget" ? { ownerId: h.ownerId!, index: h.widgetIndex! } : null; },
+      canDrop: (id, owner) => canDrop(cur(), pg(), id, owner),
+      label: (id) => { const h = findInSite(cur(), pg(), id); return h?.widget ? WIDGETS[h.widget.type]?.label ?? h.widget.type : ""; },
+      structures: MODES[mode].page === "email" ? EMAIL_STRUCTURES : STRUCTURES,
+      selected: () => selectedRef.current,
+      openAddAt: () => addAtRef.current,
+      setOpenAddAt: (i) => { addAtRef.current = i; },
+      picking: () => pickingRef.current,
+      setPicking: (i) => { pickingRef.current = i; },
+      payload: () => payloadRef.current,
+      setPayload: (p) => { payloadRef.current = p; },
+      onSelect: (id) => { setSelected(id); setTab("content"); },
+      onAddSection: (index, spans) => {
+        const r = addSectionAt(cur(), pg(), spans, index);
+        addAtRef.current = null; pickingRef.current = null;
+        commit(r.site); setSelected(r.id); setTab("content");
+      },
+      onOpenTemplates: (index) => setTemplatesAt(index),
+      onDuplicate: (id) => { const r = duplicateNode(cur(), pg(), id); commit(r.site); setSelected(r.id); },
+      onDelete: (id) => { commit(removeNode(cur(), pg(), id)); setSelected(null); },
+      onDropNew: (type, to) => {
+        const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
+        if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
+      },
+      onDropMove: (id, to) => {
+        const r = place(to, (s, t) => ({ site: moveWidgetTo(s, pg(), id, t) }));
+        if (r.site !== cur() && findInSite(r.site, pg(), id)) { commit(r.site); setSelected(id); }
+      },
+      onDropSection: (id, index) => { const next = moveSectionTo(cur(), pg(), id, index); if (next !== cur()) { commit(next); setSelected(id); } },
+    };
+  }, [commit, mode]);
 
   const onFrameLoad = useCallback(() => {
     const win = frame.current?.contentWindow;
@@ -276,18 +368,14 @@ export function DesignBuilder(props: DesignBuilderProps) {
     if (!d || !win) return;
     win.scrollTo(0, scrollY.current);
     win.addEventListener("scroll", () => { scrollY.current = win.scrollY; });
-    d.addEventListener("click", (e) => {
-      e.preventDefault();
-      const t = (e.target as Element | null)?.closest?.("[data-ds-id]");
-      if (t) setSelected(t.getAttribute("data-ds-id"));
-    }, true);
     d.addEventListener("submit", (e) => e.preventDefault(), true);
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
     d.querySelectorAll(".ds-nav,.ds-tabs").forEach((el) => el.classList.add("ds-js"));
-    paintSelection();
-  }, [paintSelection]);
-  useEffect(() => { paintSelection(); }, [paintSelection]);
+    // The plain-text view has nothing to select.
+    chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
+  }, [chromeApi]);
+  useEffect(() => { chromeRef.current?.repaint(); }, [selected]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
@@ -399,11 +487,6 @@ export function DesignBuilder(props: DesignBuilderProps) {
     }
   };
 
-  const setStyleProp = (patch: Partial<StyleProps>) => selected && commit(setStyle(site, page, selected, styleDevice, patch));
-  const styleNow = (): StyleProps => {
-    const s = hit?.kind === "widget" ? hit.widget!.style : hit?.kind === "column" ? hit.column!.style : hit?.section.style;
-    return (s?.[styleDevice] ?? {}) as StyleProps;
-  };
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
 
   /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
@@ -431,6 +514,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
               </select>
             </label>
             {!plainView && <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}><input type="checkbox" checked={darkPreview} onChange={(e) => setDarkPreview(e.target.checked)} />Dark mode</label>}
+            <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }} title="Off: merge tags show as written ({{first name|reader}}). On: filled with sample names, the way a contact reads them.">
+              <input type="checkbox" data-testid="email-sample-names" checked={sampleNames} onChange={(e) => setSampleNames(e.target.checked)} />Sample names
+            </label>
             {meter && (
               <span data-testid="email-size" title="Gmail clips an email past about 102 KB" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: meter.level === "ok" ? "#14532D" : meter.level === "warn" ? "#713F12" : "#7F1D1D", display: "inline-flex", alignItems: "center", gap: 6 }}>
                 {meter.kb} KB
@@ -527,13 +613,21 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? (isEmail ? aboveFooter(doc) : null), Number(per) || undefined); commit(r.site); setSelected(r.id); }}>{l}</button>
             ))}
           </div>}
+          {!isCanvas && <p style={{ fontSize: 11, color: "#64748B", margin: "10px 0 0" }}>Drag a widget onto the page, into any section, column or container. A click adds it after what is selected.</p>}
           {groups.map((g) => (
             <div key={g}>
               <h4 style={h4}>{g}</h4>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 {panel.filter((d) => d.group === g).map((d) => (
                   <button key={d.type} type="button" title={d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
-                    style={{ ...smallBtn, padding: "9px 6px", textAlign: "left" }}
+                    draggable={!isCanvas}
+                    onDragStart={(e) => {
+                      // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
+                      payloadRef.current = { kind: "new", type: d.type };
+                      try { e.dataTransfer.setData("text/plain", `ds-widget:${d.type}`); e.dataTransfer.effectAllowed = "copy"; } catch { /* the payload is kept in the ref */ }
+                    }}
+                    onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
+                    style={{ ...smallBtn, padding: "9px 6px", textAlign: "left", cursor: isCanvas ? "pointer" : "grab" }}
                     onClick={() => {
                       const f = isCanvas ? newFrame(doc, d.type) : undefined;
                       // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
@@ -643,45 +737,58 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it.</p>
             </>
           )}
-          {hit && (
-            <>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-                <strong style={{ flex: 1 }}>{hit.kind === "widget" ? WIDGETS[hit.widget!.type]?.label ?? hit.widget!.type : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
-                <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
+          {hit && (() => {
+            // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
+            const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
+            const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;
+            const st = (nodeStyle?.[styleDevice] ?? {}) as StyleProps;
+            const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, styleDevice, patch));
+            const fonts = { heading: props.kit.fonts.heading, body: props.kit.fonts.body };
+            const web = !isEmail && !isCanvas;
+            const structures = isEmail ? EMAIL_STRUCTURES : STRUCTURES;
+            const deviceSwitch = !isCanvas && !isEmail && (
+              <div role="group" aria-label="Device for the look" style={{ display: "flex", gap: 4, margin: "6px 0" }}>
+                {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
               </div>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
-                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, -1))}>{isCanvas ? "Send back" : "Move up"}</button>
-                <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id, 1))}>{isCanvas ? "Bring forward" : "Move down"}</button>
-                {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
-                {hit.kind !== "widget" && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Section</button>}
-                {hit.kind === "widget" && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its box" : "Its column"}</button>}
-                <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
-              </div>
+            );
+            const w = hit.kind === "widget" ? hit.widget! : null;
+            const def = w ? WIDGETS[w.type] : null;
+            return (
+              <>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                  <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
+                  <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
+                </div>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
+                  <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, -1))}>{isCanvas ? "Send back" : "Move up"}</button>
+                  <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, 1))}>{isCanvas ? "Bring forward" : "Move down"}</button>
+                  {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
+                  {hit.kind !== "section" && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Its section</button>}
+                  {w && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its container" : "Its column"}</button>}
+                  <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
+                </div>
+                <PanelTabs tab={tab} setTab={setTab} />
 
-              {hit.kind === "widget" && (() => {
-                const w = hit.widget!;
-                const def = WIDGETS[w.type];
-                if (!def) return <p>This widget type is not known to the builder.</p>;
-                return (
-                  <>
-                    {isCanvas && (
-                      <>
-                        <h4 style={h4}>Position and size</h4>
-                        <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} />
-                      </>
-                    )}
-                    <h4 style={h4}>Content</h4>
-                    <div style={{ display: "grid", gap: 10 }}>
-                      {Object.entries(def.slots).map(([k, spec]) => (
-                        <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage}
-                          onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
-                          assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
-                      ))}
-                    </div>
-                    {def.options && (
-                      <>
-                        <h4 style={h4}>Layout</h4>
-                        <div style={{ display: "grid", gap: 10 }}>
+                {/* ── Content ── */}
+                {tab === "content" && w && (
+                  !def ? <p>This widget type is not known to the builder.</p> : (
+                    <>
+                      {isCanvas && (
+                        <Group title="Position and size">
+                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} />
+                        </Group>
+                      )}
+                      {Object.keys(def.slots).length > 0 && (
+                        <Group title="Content" testId="ds-content-slots">
+                          {Object.entries(def.slots).map(([k, spec]) => (
+                            <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
+                              onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
+                              assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
+                          ))}
+                        </Group>
+                      )}
+                      {def.options && (
+                        <Group title={w.type === "group" ? "Container layout" : "Layout"}>
                           {Object.entries(def.options).map(([k, o]) => {
                             const v = w.options?.[k] ?? o.default;
                             if (o.type === "select") return <label key={k} style={label}>{o.label}<select style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
@@ -689,69 +796,156 @@ export function DesignBuilder(props: DesignBuilderProps) {
                             if (o.type === "number") return <label key={k} style={label}>{o.label}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => commit(setOption(site, page, w.id, k, Number(e.target.value)))} /></label>;
                             return <label key={k} style={label}>{o.label}<input style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))} /></label>;
                           })}
+                          {w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>Drag widgets into the container on the page, or select it and click a widget in the panel.</span>}
+                        </Group>
+                      )}
+                    </>
+                  )
+                )}
+                {tab === "content" && hit.kind === "section" && (() => {
+                  const s = hit.section;
+                  const spans = s.columns.map((c) => c.span ?? 1);
+                  const one = s.columns.length === 1 ? s.columns[0] : null;
+                  return (
+                    <>
+                      <Group title="Structure" testId="ds-section-structure">
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+                          {structures.map((x) => {
+                            const on = x.spans.length === spans.length && x.spans.every((v, i) => v / x.spans[0] === spans[i] / spans[0]);
+                            return (
+                              <button key={x.label} type="button" title={x.label} aria-label={x.label} aria-pressed={on}
+                                onClick={() => commit(setStructure(site, page, s.id, x.spans))}
+                                style={{ display: "flex", gap: 2, height: 30, padding: 3, border: `1px solid ${on ? "#2563EB" : "#CBD5E1"}`, borderRadius: 4, background: "#fff", cursor: "pointer" }}>
+                                {x.spans.map((v, i) => <span key={i} style={{ flex: v, background: on ? "#93C5FD" : "#CBD5E1", borderRadius: 2 }} />)}
+                              </button>
+                            );
+                          })}
                         </div>
-                      </>
+                        <span style={{ fontSize: 11, color: "#64748B" }}>Fewer columns: the widgets of the ones taken away move into the last column.</span>
+                        {!isEmail && <button type="button" style={{ ...smallBtn, justifySelf: "start" }} onClick={() => commit(addColumn(site, page, s.id))}>+ Add a column</button>}
+                      </Group>
+                      <Group title="Layout">
+                        <label style={label}>Content width<select style={field} value={s.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, s.id, { width: e.target.value === "contained" ? undefined : e.target.value as "full" | "narrow" }))}><option value="contained">Boxed (contained)</option><option value="narrow">Narrow (reading)</option><option value="full">Full width (edge to edge)</option></select></label>
+                        {!isEmail && !s.flex && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={s.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, s.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
+                      </Group>
+                      {s.columns.length > 1 && (
+                        <Group title="Container: the columns" testId="ds-section-flex">
+                          <FlexFields value={s.flex} what="the columns" onChange={(p) => commit(setFlex(site, page, s.id, p))} />
+                        </Group>
+                      )}
+                      {one && (
+                        <Group title="Container: the widgets" testId="ds-column-flex">
+                          <FlexFields value={one.flex} what="the widgets in this section" onChange={(p) => commit(setFlex(site, page, one.id, p))} />
+                        </Group>
+                      )}
+                      <Group title="Section" open={false}>
+                        <label style={label}>Name (only you see it)<input style={field} value={s.label ?? ""} onChange={(e) => commit(patchSection(site, page, s.id, { label: e.target.value || undefined }))} /></label>
+                        <Check label="Use the theme's other scheme (a dark band on a light page)" checked={!!s.invert} onChange={(v) => commit(patchSection(site, page, s.id, { invert: v || undefined }))} />
+                        {!isEmail && <label style={label}>Anchor name (for menu links)<input style={field} value={s.anchor ?? ""} onChange={(e) => commit(patchSection(site, page, s.id, { anchor: e.target.value || undefined }))} /></label>}
+                      </Group>
+                    </>
+                  );
+                })()}
+                {tab === "content" && hit.kind === "column" && (
+                  <>
+                    <Group title="Layout">
+                      <NumberIn label="Share of the row (1-12)" value={hit.column!.span} min={1} max={12} onChange={(v) => commit(patchColumn(site, page, hit.column!.id, { span: v }))} />
+                    </Group>
+                    <Group title="Container: the widgets" testId="ds-column-flex">
+                      <FlexFields value={hit.column!.flex} what="the widgets in this column" onChange={(p) => commit(setFlex(site, page, hit.column!.id, p))} />
+                    </Group>
+                  </>
+                )}
+
+                {/* ── Style ── */}
+                {tab === "style" && (
+                  <>
+                    {deviceSwitch}
+                    {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
+                      <Group title="Typography" testId="ds-style-typography">
+                        <Typography st={st} set={set} fonts={fonts} />
+                      </Group>
+                    )}
+                    <Group title="Colors">
+                      <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />
+                      {hit.kind === "section" && web && styleDevice === "base" && (
+                        <>
+                          <ImageSlotLike label="Background picture" value={st.backgroundImage} pick={pickImage} onChange={(img) => set({ backgroundImage: img ?? undefined })} />
+                          {st.backgroundImage && <ColorPick label="Overlay color" value={st.overlay?.color} onChange={(v) => set({ overlay: v ? { color: v, opacity: st.overlay?.opacity ?? 0.5 } : undefined })} />}
+                          {st.overlay && <NumberIn label="Overlay strength (0-1)" value={st.overlay.opacity} min={0} max={1} step={0.05} onChange={(v) => set({ overlay: { ...st.overlay!, opacity: v ?? 0.5 } })} />}
+                        </>
+                      )}
+                    </Group>
+                    <Group title="Alignment">
+                      <Alignment value={st.align} onChange={(v) => set({ align: v })} />
+                      {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
+                    </Group>
+                    <Group title="Border and shadow" open={false}>
+                      <BorderFields st={st} set={set} shadow={!isEmail} />
+                    </Group>
+                    {w && def?.parts && Object.entries(def.parts).map(([key, part]) => (
+                      <Group key={key} title={part.label} open={false} testId={`ds-part-${key}`}>
+                        <PartFields kind={part.kind ?? "text"} st={w.style?.parts?.[key] ?? {}} fonts={fonts} set={(p) => commit(setPartStyle(site, page, w.id, key, p))} />
+                      </Group>
+                    ))}
+                  </>
+                )}
+
+                {/* ── Advanced ── */}
+                {tab === "advanced" && (
+                  <>
+                    {deviceSwitch}
+                    <Group title="Spacing" testId="ds-adv-spacing">
+                      <SidesIn label="Margin" value={st.margin} onChange={(v) => set({ margin: v })} />
+                      <SidesIn label="Padding" value={st.padding} onChange={(v) => set({ padding: v })} />
+                    </Group>
+                    <Group title="Size">
+                      {w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}
+                      <NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} />
+                      {!isEmail && <NumberIn label="Min height (px)" value={st.minHeight} min={0} max={4000} onChange={(v) => set({ minHeight: v })} />}
+                    </Group>
+                    {web && w && (
+                      <Group title="Position" open={false}>
+                        <Choice<"relative" | "absolute"> label="Position" value={st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
+                        {st.position === "absolute" && <SidesIn label="Offset" value={st.offset} onChange={(v) => set({ offset: v })} />}
+                        <NumberIn label="Stacking order (z-index)" value={st.zIndex} min={-10} max={9999} onChange={(v) => set({ zIndex: v })} />
+                      </Group>
+                    )}
+                    {!isCanvas && (
+                      <Group title="Responsive" testId="ds-adv-responsive">
+                        <HideOnFields value={nodeStyle?.hideOn} email={isEmail} onChange={(h) => commit(setStyleMeta(site, page, nodeId, { hideOn: h }))} />
+                        <Check label={`Hide on ${styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets and phones" : "phones"} (hidden from this screen size down)`} checked={!!st.hidden} onChange={(v) => set({ hidden: v || undefined })} />
+                      </Group>
+                    )}
+                    {web && (
+                      <Group title="Motion effects" open={false}>
+                        <label style={label}>Entrance effect
+                          <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
+                            <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
+                          </select>
+                        </label>
+                        {anim && (
+                          <label style={label}>When
+                            <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
+                              <option value="scroll">As it scrolls into view (no load cost)</option><option value="load">When the page loads</option>
+                            </select>
+                          </label>
+                        )}
+                        {anim && costs.filter((c) => c.id === selected).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: c.lcpMs ? "#B45309" : "#166534" }}>{c.advice}</p>)}
+                      </Group>
+                    )}
+                    {web && (
+                      <Group title="Attributes" open={false}>
+                        <label style={label}>CSS ID<input style={field} data-testid="ds-css-id" value={nodeStyle?.cssId ?? ""} placeholder="my-section" onChange={(e) => commit(setStyleMeta(site, page, nodeId, { cssId: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") }))} /></label>
+                        <label style={label}>CSS classes<input style={field} data-testid="ds-css-classes" value={nodeStyle?.className ?? ""} placeholder="my-class another" onChange={(e) => commit(setStyleMeta(site, page, nodeId, { className: e.target.value }))} /></label>
+                      </Group>
                     )}
                   </>
-                );
-              })()}
-
-              {hit.kind === "section" && (
-                <>
-                  <h4 style={h4}>Section</h4>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    <label style={label}>Name (only you see it)<input style={field} value={hit.section.label ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { label: e.target.value }))} /></label>
-                    <label style={label}>Width<select style={field} value={hit.section.width ?? "contained"} onChange={(e) => commit(patchSection(site, page, hit.section.id, { width: e.target.value as "contained" | "full" | "narrow" }))}><option value="contained">Contained</option><option value="narrow">Narrow (reading)</option><option value="full">Edge to edge</option></select></label>
-                    {!isEmail && <label style={label}>Columns in a row (0 = all in one row)<input type="number" min={0} max={6} style={field} value={hit.section.perRow ?? 0} onChange={(e) => commit(patchSection(site, page, hit.section.id, { perRow: Number(e.target.value) || undefined }))} /></label>}
-                    <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!hit.section.invert} onChange={(e) => commit(patchSection(site, page, hit.section.id, { invert: e.target.checked || undefined }))} />Use the theme's other scheme (a dark band on a light page)</label>
-                    <label style={label}>Anchor name (for menu links)<input style={field} value={hit.section.anchor ?? ""} onChange={(e) => commit(patchSection(site, page, hit.section.id, { anchor: e.target.value || undefined }))} /></label>
-                    <button type="button" style={smallBtn} onClick={() => commit(addColumn(site, page, hit.section.id))}>+ Add a column</button>
-                  </div>
-                </>
-              )}
-
-              {hit.kind === "column" && (
-                <>
-                  <h4 style={h4}>Column</h4>
-                  <div style={{ display: "grid", gap: 10 }}>
-                    <label style={label}>Share of the row (1–12)<input type="number" min={1} max={12} style={field} value={hit.column!.span ?? 1} onChange={(e) => commit(patchColumn(site, page, hit.section.id, hit.column!.id, { span: Number(e.target.value) || undefined }))} /></label>
-                    <label style={label}>Widgets<select style={field} value={hit.column!.layout ?? "stack"} onChange={(e) => commit(patchColumn(site, page, hit.section.id, hit.column!.id, { layout: e.target.value === "row" ? "row" : undefined }))}><option value="stack">Under each other</option><option value="row">Side by side</option></select></label>
-                  </div>
-                </>
-              )}
-
-              {/* ── Look: per device ── */}
-              <h4 style={h4}>Look</h4>
-              <div role="group" aria-label="Device for the look" style={{ display: isCanvas || isEmail ? "none" : "flex", gap: 4, marginBottom: 8 }}>
-                {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
-              </div>
-              <div style={{ display: "grid", gap: 10 }}>
-                <ColorPick label="Text color" value={styleNow().color} onChange={(v) => setStyleProp({ color: v })} />
-                <ColorPick label="Background" value={styleNow().background} onChange={(v) => setStyleProp({ background: v })} />
-                <label style={label}>Line up<select style={field} value={styleNow().align ?? ""} onChange={(e) => setStyleProp({ align: (e.target.value || undefined) as StyleProps["align"] })}><option value="">As the theme</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
-                {hit.kind === "widget" && <label style={label}>Text size (px)<input type="number" style={field} value={styleNow().fontSize ?? ""} onChange={(e) => setStyleProp({ fontSize: e.target.value ? Number(e.target.value) : undefined })} /></label>}
-                {hit.kind === "widget" && <label style={label}>Font<select style={field} value={styleNow().fontFamily ?? ""} onChange={(e) => setStyleProp({ fontFamily: e.target.value || undefined })}><option value="">As the theme</option><option value="heading">Brand heading font ({props.kit.fonts.heading})</option><option value="body">Brand body font ({props.kit.fonts.body})</option></select></label>}
-                <div style={{ display: "flex", gap: 6 }}>
-                  <label style={label}>Space above<input type="number" style={field} value={styleNow().padding?.top ?? ""} onChange={(e) => setStyleProp({ padding: { ...styleNow().padding, top: e.target.value === "" ? undefined : Number(e.target.value) } })} /></label>
-                  <label style={label}>Space below<input type="number" style={field} value={styleNow().padding?.bottom ?? ""} onChange={(e) => setStyleProp({ padding: { ...styleNow().padding, bottom: e.target.value === "" ? undefined : Number(e.target.value) } })} /></label>
-                </div>
-                <label style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={!!styleNow().hidden} onChange={(e) => setStyleProp({ hidden: e.target.checked || undefined })} />Hide on {styleDevice === "base" ? "all screens" : styleDevice === "tablet" ? "tablets" : "phones"}</label>
-                {!isEmail && <label style={label}>Effect
-                  <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
-                    <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
-                  </select>
-                </label>}
-                {anim && !isEmail && (
-                  <label style={label}>When
-                    <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
-                      <option value="scroll">As it scrolls into view (no load cost)</option><option value="load">When the page loads</option>
-                    </select>
-                  </label>
                 )}
-                {anim && costs.filter((c) => c.id === selected).map((c, i) => <p key={i} style={{ fontSize: 12, margin: 0, color: c.lcpMs ? "#B45309" : "#166534" }}>{c.advice}</p>)}
-              </div>
-            </>
-          )}
+              </>
+            );
+          })()}
         </aside>
       </div>
       {message && (
@@ -788,6 +982,23 @@ export function DesignBuilder(props: DesignBuilderProps) {
           </form>
         </div>
       )}
+      {templatesAt !== null && (
+        <TemplatesDialog
+          title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
+          templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? [])]}
+          onClose={() => setTemplatesAt(null)}
+          onInsert={(sections) => {
+            // An email keeps ONE footer: a template's footer section is left out when this email has one.
+            const hasFooter = !!doc?.sections.some((s) => s.columns.some((c) => c.widgets.some((x) => x.type === "email-footer")));
+            const list = isEmail && hasFooter ? sections.filter((s) => !s.columns.some((c) => c.widgets.some((x) => x.type === "email-footer"))) : sections;
+            if (!list.length) { setTemplatesAt(null); setMessage("That template holds only a footer, and this email has one already."); return; }
+            const r = insertSections(site, page, list, templatesAt);
+            commit(r.site);
+            setSelected(r.ids[0] ?? null);
+            addAtRef.current = null; pickingRef.current = null;
+            setTemplatesAt(null);
+          }} />
+      )}
       {picking && (
         <DesignMediaPicker current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}
@@ -798,36 +1009,60 @@ export function DesignBuilder(props: DesignBuilderProps) {
   );
 }
 
-function patchColumn(site: DesignSite, page: number, sectionId: string, columnId: string, patch: { span?: number; layout?: "row" }): DesignSite {
-  const s = findInSite(site, page, sectionId)?.section;
-  if (!s) return site;
-  const columns = s.columns.map((c) => {
-    if (c.id !== columnId) return c;
-    const next = { ...c, ...patch };
-    if (patch.span === undefined && "span" in patch) delete next.span;
-    if ("layout" in patch && !patch.layout) delete next.layout;
-    return next;
-  });
-  return patchSectionColumns(site, page, sectionId, columns);
-}
-
-function patchSectionColumns(site: DesignSite, page: number, sectionId: string, columns: DesignSite["header"][number]["columns"]): DesignSite {
-  const fix = (list: DesignSite["header"]) => list.map((s) => (s.id === sectionId ? { ...s, columns } : s));
-  return { ...site, header: fix(site.header), footer: fix(site.footer), pages: site.pages.map((p, i) => (i === page ? { ...p, sections: fix(p.sections) } : p)) };
-}
-
-function ColorPick({ label: l, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
-  const isToken = !value || value.startsWith("@");
+/**
+ * "Add template" (D-BUILDER-ADD-SECTION-ON-CANVAS): the saved templates for
+ * this mode, the whole template or one of its sections, put on the page where
+ * the button was pressed.
+ */
+function TemplatesDialog({ title, templates, onInsert, onClose }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; onInsert: (sections: Section[]) => void; onClose: () => void }) {
+  const [open, setOpen] = useState<string | null>(templates[0]?.id ?? null);
   return (
-    <label style={label}>{l}
-      <div style={{ display: "flex", gap: 6 }}>
-        <select style={field} value={isToken ? value ?? "" : "custom"} onChange={(e) => onChange(e.target.value === "custom" ? "#000000" : e.target.value || undefined)}>
-          {COLOR_TOKENS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          <option value="custom">Other color…</option>
-        </select>
-        {!isToken && <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${l}: other color`} style={{ width: 40, height: 32, padding: 0, border: "1px solid #CBD5E1", borderRadius: 6 }} />}
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="ds-templates" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 560, maxWidth: "94%", maxHeight: "82%", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <strong style={{ fontSize: 16, flex: 1 }}>{title}</strong>
+          <button type="button" style={smallBtn} onClick={onClose}>Close</button>
+        </div>
+        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.</p>}
+        <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+          {templates.map((t) => {
+            const secs = t.site.pages[0]?.sections ?? [];
+            return (
+              <div key={t.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
+                  <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} style={{ all: "unset", cursor: "pointer", flex: 1, fontWeight: 700, fontSize: 13 }}>{open === t.id ? "▾" : "▸"} {t.name} <span style={{ fontWeight: 400, color: "#64748B" }}>· {secs.length} section{secs.length === 1 ? "" : "s"}</span></button>
+                  <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>Insert all</button>
+                </div>
+                {open === t.id && (
+                  <div style={{ display: "grid", gap: 4, padding: "0 12px 10px" }}>
+                    {secs.map((s, i) => (
+                      <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+                        <span style={{ flex: 1 }}>{s.label || `Section ${i + 1}`} <span style={{ color: "#64748B" }}>({s.columns.length} column{s.columns.length === 1 ? "" : "s"}, {s.columns.reduce((a, c) => a + c.widgets.length, 0)} widgets)</span></span>
+                        <button type="button" style={smallBtn} onClick={() => onInsert([s])}>Insert this section</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
-    </label>
+    </div>
+  );
+}
+
+/** A section's background picture: choose (the one media picker), or remove. */
+function ImageSlotLike({ label: l, value, pick, onChange }: { label: string; value: ImageValue | undefined; pick: PickImage; onChange: (v: ImageValue | null) => void }) {
+  return (
+    <div style={{ ...label }}>
+      <span>{l}</span>
+      {value?.src && <img src={value.src} alt="" style={{ maxWidth: "100%", maxHeight: 90, objectFit: "cover", borderRadius: 6 }} />}
+      <div style={{ display: "flex", gap: 6 }}>
+        <button type="button" style={smallBtn} onClick={async () => { const got = await pick(value ?? null); if (got) onChange(got); }}>{value?.src ? "Change picture" : "Choose picture"}</button>
+        {value && <button type="button" style={smallBtn} onClick={() => onChange(null)}>Remove</button>}
+      </div>
+    </div>
   );
 }
 

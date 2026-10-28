@@ -68,7 +68,14 @@ export function emailToWeb(doc: DesignDoc): WebVersion {
         // The post's title is the page's one h1; email headings step down one.
         const level = String(w.options?.level ?? "h2");
         const tag = level === "h1" || level === "h2" ? "h2" : "h3";
-        if (t) blocks.push({ id: w.id, label: `Heading: ${short(t)}`, html: `<${tag}>${esc(t)}</${tag}>` });
+        if (t) blocks.push({ id: w.id, label: `Heading: ${short(t)}`, html: `<${tag}>${href ? `<a href="${esc(href)}">${esc(t)}</a>` : esc(t)}</${tag}>` });
+        return;
+      }
+      case "group": {
+        // A Container (a story: picture, title, text, button) reads as its widgets in order.
+        const kids = [...(w.children ?? [])];
+        if (w.options?.reverse === true) kids.reverse();
+        kids.forEach(visit);
         return;
       }
       case "text": {

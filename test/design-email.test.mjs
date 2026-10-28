@@ -344,7 +344,11 @@ describe("View as: inbox previews by our own rules", () => {
 describe("Newsletter Studio: the re-format steps both ways", () => {
   test("to the web: the footer and the logo are left out and said; the stories become headings, figures and links", () => {
     const s = newsletterStarter("Summit", 3);
-    s.pages[0].sections.find((x) => x.id === "lead").columns[0].widgets[0].content.link = { href: "https://summit.example/a" };
+    // D-NL-STARTER-SEPARATE-WIDGETS: a story is a Container of Image, Heading, Text and Button; the title's link is the Heading's.
+    const lead = s.pages[0].sections.find((x) => x.id === "lead").columns[0].widgets[0];
+    assert.equal(lead.type, "group");
+    assert.deepEqual(lead.children.map((w) => w.type), ["image", "heading", "text", "button"]);
+    lead.children[1].content.link = { href: "https://summit.example/a" };
     const v = emailToWeb(docOf(s));
     assert.ok(v.changes.some((c) => /unsubscribe footer is left out/.test(c)));
     assert.ok(v.changes.some((c) => /logo is left out/.test(c)));
@@ -386,7 +390,7 @@ describe("Newsletter Studio: the re-format steps both ways", () => {
     const off = v.blocks.filter((b) => b.off).map((b) => b.label);
     assert.deepEqual(off, ["Heading: Summit Newsletter", "Text: Issue #3 · Oct 22, 2026", "Line"]);
     assert.ok(v.changes[0].startsWith("The masthead"));
-    assert.match(v.excerpt, /^Hi \{\{first name\|there\}\}, Here is what happened/);
+    assert.match(v.excerpt, /^Hi \{\{first name\|reader\}\}, Here is what happened/);
   });
 
   test("website titles and excerpts arrive as words (entities decoded)", () => {

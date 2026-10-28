@@ -9,7 +9,7 @@
  * page read the same rules.
  */
 import { fontStack, type BrandKit } from "../lib/brandKit";
-import type { ColorValue, Sides, StyleProps, StyleSet, ThemeRef } from "./schema";
+import type { ColorValue, FlexSpec, Sides, StyleProps, StyleSet, ThemeRef } from "./schema";
 import { otherScheme, paletteFor, PRESET_SHAPE, type Palette } from "./themes";
 
 export const BP_TABLET = 1024;
@@ -179,7 +179,44 @@ export function declarations(p: StyleProps | undefined): string[] {
   if (num(p.minHeight)) d.push(`min-height:${p.minHeight}px`);
   if (num(p.gap)) d.push(`gap:${p.gap}px`);
   if (p.hidden) d.push("display:none");
+  // Added 28 Oct 2026 (Style and Advanced tabs); appended so older designs keep their bytes.
+  if (p.fontStyle === "italic" || p.fontStyle === "normal") d.push(`font-style:${p.fontStyle}`);
+  if (p.textDecoration === "none" || p.textDecoration === "underline" || p.textDecoration === "line-through") d.push(`text-decoration:${p.textDecoration}`);
+  if (num(p.width)) d.push(`width:${p.width}px`, "max-width:100%");
+  if (p.position === "relative" || p.position === "absolute") {
+    d.push(`position:${p.position}`);
+    if (p.position === "absolute") d.push(...(["top", "right", "bottom", "left"] as const).filter((k) => num(p.offset?.[k])).map((k) => `${k}:${p.offset![k]}px`));
+  }
+  if (num(p.zIndex)) d.push(`z-index:${Math.round(p.zIndex)}`);
   return d;
+}
+
+/** Flex container settings as declarations (sections, columns, Boxes). Absent props add nothing. */
+export function flexDeclarations(f: FlexSpec | undefined, fallback: "row" | "column" = "column"): string[] {
+  if (!f) return [];
+  const J: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", between: "space-between", around: "space-around", evenly: "space-evenly" };
+  const A: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
+  const d: string[] = ["display:flex"];
+  const dir = f.direction ?? fallback;
+  d.push(`flex-direction:${dir}${f.reverse ? "-reverse" : ""}`);
+  if (f.wrap !== undefined) d.push(`flex-wrap:${f.wrap ? "wrap" : "nowrap"}`);
+  if (f.justify && J[f.justify]) d.push(`justify-content:${J[f.justify]}`);
+  if (f.align && A[f.align]) d.push(`align-items:${A[f.align]}`);
+  if (num(f.gap)) d.push(`gap:${Math.max(0, Math.min(200, f.gap))}px`);
+  return d;
+}
+
+/**
+ * Elementor's Hide on Desktop / Tablet / Mobile: each its own band, so hiding
+ * on a tablet leaves the phone alone. "" when none is set.
+ */
+export function hideOnCss(selector: string, h: StyleSet["hideOn"]): string {
+  if (!h) return "";
+  let out = "";
+  if (h.desktop) out += `@media (min-width:${BP_TABLET + 1}px){${selector}{display:none!important}}`;
+  if (h.tablet) out += `@media (min-width:${BP_PHONE + 1}px) and (max-width:${BP_TABLET}px){${selector}{display:none!important}}`;
+  if (h.phone) out += `${MQ_PHONE}{${selector}{display:none!important}}`;
+  return out;
 }
 
 export interface RuleSet {

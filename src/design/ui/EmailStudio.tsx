@@ -68,6 +68,8 @@ export interface EmailStudioProps {
   onSaveTemplate?: (email: FinishedEmail, name: string) => Promise<string>;
   /** The business's own details (GET /newsletters/business); read here when not given. */
   business?: BusinessDetails | null;
+  /** Saved templates, for "Add template" on the canvas (a whole template or one of its sections). */
+  templates?: { id: string; name: string; site: DesignSite }[] | null;
 }
 
 function withSubject(site: DesignSite, subject?: string): DesignSite {
@@ -206,6 +208,7 @@ export function EmailStudio(props: EmailStudioProps) {
       onSaveDraft={saveDraft}
       onSaveTemplate={saveTemplate}
       previewSample={sample}
+      templates={props.templates ?? null}
       storageKey={`ia.design.email.v1:${business}:${props.draftKey}`}
       initial={props.initial}
       starter={() => withSubject(withBusiness(props.kind === "newsletter" ? newsletterStarter(name, props.issue ?? 1, today) : emailStarter(name), biz), props.subject)}

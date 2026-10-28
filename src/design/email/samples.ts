@@ -7,12 +7,16 @@
  *                      newsletter page (plugin render_newsletter_template: the
  *                      name, "Issue #N · date", a rule, the stories, then the
  *                      ask), in the Archive skin the plugin gives newsletters.
+ *                      Each story is a Container of separate widgets (Image,
+ *                      Heading, Text, Button), each with its own spacing and
+ *                      its own Style tab (D-NL-STARTER-SEPARATE-WIDGETS, 28 Oct
+ *                      2026), never one Image box.
  *   blankEmail         a heading, a line and the footer.
  *
  * The words are placeholders in the business's voice; merge tags carry their
  * fallbacks ({{first name|there}}).
  */
-import { DEFAULT_THEME, type DesignDoc, type DesignSite, type EmailMeta, type Section, type ThemeRef } from "../schema";
+import { DEFAULT_THEME, type DesignDoc, type DesignSite, type EmailMeta, type Section, type ThemeRef, type WidgetNode } from "../schema";
 
 function site(name: string, doc: DesignDoc): DesignSite {
   return { schema: "ia-design-site", version: 1, id: "email", name: name || "Your Business", lang: "en-US", theme: doc.theme, header: [], footer: [], pages: [doc] };
@@ -53,9 +57,14 @@ export function emailStarter(name: string): DesignSite {
 
 export function newsletterStarter(name: string, issue = 1, dateLabel = ""): DesignSite {
   const theme: ThemeRef = { skin: "archive", scheme: "light", preset: "classic", useBrandColors: true };
-  const story = (n: number) => ({
-    id: `story-${n}`, type: "image-box",
-    content: { title: n === 1 ? "The main story" : `Story ${n}`, body: "<p>Two or three sentences that make people want the rest.</p>", link: { href: "https://" }, linkLabel: "Read more" },
+  const story = (n: number): WidgetNode => ({
+    id: `story-${n}`, type: "group", content: {}, options: { direction: "column", gap: 12 },
+    children: [
+      { id: `story-${n}-image`, type: "image", content: {} },
+      { id: `story-${n}-title`, type: "heading", content: { text: n === 1 ? "The main story" : `Story ${n}`, link: { href: "https://" } }, options: { level: "h3", size: "m" } },
+      { id: `story-${n}-text`, type: "text", content: { body: "<p>Two or three sentences that make people want the rest.</p>" } },
+      { id: `story-${n}-button`, type: "button", content: { label: "Read more", link: { href: "https://" } }, options: { variant: "outline", size: "s" } },
+    ],
   });
   return site(name, emailDoc(`Issue ${issue}`, theme, { kind: "newsletter", subject: `${name || "Our"} newsletter: issue ${issue}`, preheader: "", issue }, [
     {
@@ -70,7 +79,7 @@ export function newsletterStarter(name: string, issue = 1, dateLabel = ""): Desi
     {
       id: "intro", label: "Hello",
       columns: [{ id: "intro-c1", widgets: [
-        { id: "text-hello", type: "text", content: { body: "<p>Hi {{first name|there}},</p><p>Here is what happened this month and what is coming up.</p>" } },
+        { id: "text-hello", type: "text", content: { body: "<p>Hi {{first name|reader}},</p><p>Here is what happened this month and what is coming up.</p>" } },
       ] }],
     },
     { id: "lead", label: "Main story", columns: [{ id: "lead-c1", widgets: [story(1)] }] },

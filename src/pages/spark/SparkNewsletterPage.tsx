@@ -185,6 +185,10 @@ export function SparkNewsletterPage() {
     try { const r = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/lists"); setLists(r?.data || []); } catch { setLists([]); }
   }, [get]);
 
+  // The studio's "Add template" lists the saved templates: read them when it opens without the start screen.
+  const studioOpen = !!studio;
+  useEffect(() => { if (studioOpen && templates === null) void loadTemplates(); }, [studioOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Start the studio on a design chosen on the start screen. */
   const startWith = (initial: DesignSite, notice: string | null = null) => {
     setStarting(false);
@@ -586,6 +590,7 @@ export function SparkNewsletterPage() {
           onUse={publishStudio}
           onSaveDraft={saveDraft}
           onSaveTemplate={saveTemplate}
+          templates={(templates ?? []).map((t) => ({ id: String(t.id), name: t.name, site: readStudioDesign(t.document_json)! })).filter((t) => t.site)}
         />
       )}
       {settingsOpen && (

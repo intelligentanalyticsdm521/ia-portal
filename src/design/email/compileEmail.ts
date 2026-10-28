@@ -223,6 +223,9 @@ export class EmailCompiler {
   private bodyChars = 0;
   private hasFooter = false;
   private multiColumn = false;
+  /** Hide on phone / on desktop was asked somewhere: the media queries go in the head. */
+  private hidePhone = false;
+  private hideDesktop = false;
   private ink: Ink;
   private headFont: string;
   private bodyFont: string;
@@ -282,13 +285,70 @@ export class EmailCompiler {
     return w.style?.base ?? {};
   }
 
+  /** A part's own look (Image box title, Testimonial quote, …) as inline declarations, or "". */
+  private part(w: WidgetNode, key: string, ctx: Ctx): string {
+    const p = w.style?.parts?.[key];
+    return p ? this.inline(p, ctx) : "";
+  }
+
+  /** Style props an inbox can take, inline. The first eight keep the order they always had. */
+  private inline(st: StyleProps, ctx: Ctx): string {
+    const b = st.border;
+    return decl([
+      st.color ? `color:${darkSafe(ctx.ink.color(st.color, ctx.sectionText))}` : "",
+      st.background ? `background:${darkSafe(ctx.ink.color(st.background, "transparent"))}` : "",
+      st.align ? `text-align:${st.align}` : "",
+      num(st.fontSize) ? `font-size:${st.fontSize}px` : "",
+      num(st.fontWeight) ? `font-weight:${st.fontWeight}` : "",
+      st.fontFamily === "heading" ? `font-family:${esc(ctx.headFont)}` : st.fontFamily === "body" ? `font-family:${esc(ctx.bodyFont)}` : "",
+      num(st.padding?.top) ? `padding-top:${st.padding!.top}px` : "",
+      num(st.padding?.bottom) ? `padding-bottom:${st.padding!.bottom}px` : "",
+      // Added 28 Oct 2026 (Style and Advanced tabs), after the original eight so older emails keep their bytes.
+      num(st.padding?.left) ? `padding-left:${st.padding!.left}px` : "",
+      num(st.padding?.right) ? `padding-right:${st.padding!.right}px` : "",
+      num(st.margin?.top) ? `margin-top:${st.margin!.top}px` : "",
+      num(st.margin?.bottom) ? `margin-bottom:${st.margin!.bottom}px` : "",
+      num(st.lineHeight) ? `line-height:${st.lineHeight}` : "",
+      num(st.letterSpacing) ? `letter-spacing:${st.letterSpacing}px` : "",
+      st.textTransform ? `text-transform:${st.textTransform}` : "",
+      st.fontStyle === "italic" ? "font-style:italic" : "",
+      st.textDecoration === "underline" || st.textDecoration === "line-through" ? `text-decoration:${st.textDecoration}` : st.textDecoration === "none" ? "text-decoration:none" : "",
+      b && num(b.width) ? `border:${b.width}px ${b.style ?? "solid"} ${darkSafe(ctx.ink.color(b.color, ctx.ink.line))}` : "",
+      num(st.radius) ? `border-radius:${st.radius}px` : "",
+      num(st.width) ? `width:${Math.min(st.width, ctx.colW)}px;max-width:100%` : "",
+    ]);
+  }
+
+  /** Hide on phone / desktop (Advanced, Responsive): a class the head's media query reads; "" when not asked. */
+  private hideClass(s: { hideOn?: { desktop?: boolean; tablet?: boolean; phone?: boolean } } | undefined): string {
+    const h = s?.hideOn;
+    const out: string[] = [];
+    if (h?.phone) { this.hidePhone = true; out.push("ehp"); }
+    if (h?.desktop) { this.hideDesktop = true; out.push("ehd"); }
+    return out.join(" ");
+  }
+
+  /** Put the preview's id on EVERY top-level element of a run of blocks, so the selection covers all of them. */
+  private annotateAll(html: string, id: string): string {
+    if (!this.o.annotate) return html;
+    let depth = 0;
+    return html.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (m, close: string, tag: string, rest: string) => {
+      if (tag.toLowerCase() === "br") return m;
+      if (close) { depth = Math.max(0, depth - 1); return m; }
+      const top = depth === 0;
+      depth++;
+      return top ? `<${tag}${rest}${this.a(id)}>` : m;
+    });
+  }
+
   /** Inline the few rules rich text needs; the cell's font and color cascade. */
-  private rich(html: string, ctx: Ctx, id: string): string {
+  private rich(html: string, ctx: Ctx, id: string, extra = ""): string {
     let s = sanitizeRich(html).trim();
     if (!s) return "";
     if (!/^<(p|ul|ol|h[2-6]|blockquote)\b/i.test(s)) s = `<p>${s}</p>`;
-    s = s.replace(/<p>/g, '<p style="margin:0 0 16px">')
-      .replace(/<(ul|ol)>/g, '<$1 style="margin:0 0 16px;padding-left:24px">')
+    const x = extra ? `;${extra}` : "";
+    s = s.replace(/<p>/g, `<p style="margin:0 0 16px${x}">`)
+      .replace(/<(ul|ol)>/g, `<$1 style="margin:0 0 16px;padding-left:24px${x}">`)
       .replace(/<li>/g, '<li style="margin:0 0 6px">')
       .replace(/<blockquote>/g, `<blockquote style="margin:0 0 16px;padding-left:14px;border-left:3px solid ${ctx.ink.line}">`)
       .replace(/<(h[2-6])>/g, `<$1 style="margin:0 0 10px;font-family:${esc(ctx.headFont)};font-size:18px;line-height:1.3">`);
@@ -348,21 +408,20 @@ export class EmailCompiler {
     }
     const st = this.styleOf(w);
     if (st.hidden) return "";
+    const hide = this.hideClass(w.style);
+    const html = this.widgetBody(w, def, st, ctx);
+    // Hide on phone / desktop: one wrapper carrying the class, only when asked.
+    return hide && html ? `<div class="${hide}">${html}</div>` : html;
+  }
+
+  private widgetBody(w: WidgetNode, def: NonNullable<(typeof WIDGETS)[string]>, st: StyleProps, ctx: Ctx): string {
     if (w.style?.animation) this.note("effect", w.id, "Effects do not play in email; it shows still.");
     this.used.add(w.type);
     const c = w.content ?? {};
-    const own = decl([
-      st.color ? `color:${darkSafe(ctx.ink.color(st.color, ctx.sectionText))}` : "",
-      st.background ? `background:${darkSafe(ctx.ink.color(st.background, "transparent"))}` : "",
-      st.align ? `text-align:${st.align}` : "",
-      num(st.fontSize) ? `font-size:${st.fontSize}px` : "",
-      num(st.fontWeight) ? `font-weight:${st.fontWeight}` : "",
-      st.fontFamily === "heading" ? `font-family:${esc(ctx.headFont)}` : st.fontFamily === "body" ? `font-family:${esc(ctx.bodyFont)}` : "",
-      num(st.padding?.top) ? `padding-top:${st.padding!.top}px` : "",
-      num(st.padding?.bottom) ? `padding-bottom:${st.padding!.bottom}px` : "",
-    ]);
+    const own = this.inline(st, ctx);
     const opt = (k: string) => w.options?.[k] ?? def.options?.[k]?.default ?? "";
     switch (w.type) {
+      case "group": return this.box(w, ctx, own, opt);
       case "heading": {
         const level = String(opt("level"));
         const tag = /^h[1-3]$/.test(level) ? level : level === "p" ? "p" : "h3";
@@ -383,8 +442,8 @@ export class EmailCompiler {
         this.say(this.plainRich(body));
         this.say("");
         if (!html) return "";
-        // No wrapper unless the author styled it; the preview's id rides on the first paragraph.
-        return own ? `<div style="${own}"${this.a(w.id)}>${html}</div>` : html.replace(/^<(\w+)/, `<$1${this.a(w.id)}`);
+        // No wrapper unless the author styled it; the preview's id rides on every paragraph, so the selection covers all of the text.
+        return own ? `<div style="${own}"${this.a(w.id)}>${html}</div>` : this.annotateAll(html, w.id);
       }
       case "button": {
         const label = str(c.label ?? def.slots.label?.default) || "Learn more";
@@ -444,11 +503,15 @@ export class EmailCompiler {
         const more = str(c.linkLabel) || "Read more";
         this.say(title);
         let out = img ? this.img(img, w.id, ctx, { link, annotate: false }) : "";
+        const pic = this.part(w, "picture", ctx);
+        if (pic && out) out = out.replace(/(<img [^>]*style="[^"]*)"/, `$1;${pic}"`);
         const href = link ? this.href(link, w.id, title) : "";
-        out += `<h3 style="margin:0 0 8px;font-family:${esc(ctx.headFont)};font-size:20px;line-height:1.3;font-weight:${ctx.headWeight}">${href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(title)}</a>` : esc(title)}</h3>`;
-        out += this.rich(body, ctx, w.id);
+        const tSt = this.part(w, "title", ctx);
+        out += `<h3 style="margin:0 0 8px;font-family:${esc(ctx.headFont)};font-size:20px;line-height:1.3;font-weight:${ctx.headWeight}${tSt ? `;${tSt}` : ""}">${href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(title)}</a>` : esc(title)}</h3>`;
+        out += this.rich(body, ctx, w.id, this.part(w, "text", ctx));
         this.say(this.plainRich(body));
-        if (href) { out += `<p style="margin:0 0 16px"><a href="${esc(href)}" style="color:${ctx.ink.action};font-weight:700;text-decoration:none">${esc(more)} &rarr;</a></p>`; this.say(`${more}: ${href}`); }
+        const lSt = this.part(w, "link", ctx);
+        if (href) { out += `<p style="margin:0 0 16px"><a href="${esc(href)}" style="color:${ctx.ink.action};font-weight:700;text-decoration:none${lSt ? `;${lSt}` : ""}">${esc(more)} &rarr;</a></p>`; this.say(`${more}: ${href}`); }
         this.say("");
         return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${out}</div>`;
       }
@@ -459,7 +522,72 @@ export class EmailCompiler {
         const role = str(c.role);
         this.say(`"${quote}" (${[name, role].filter(Boolean).join(", ")})`);
         this.say("");
-        return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${stars ? `<p style="margin:0 0 6px;color:#c98a0b;font-size:18px;letter-spacing:2px">${"&#9733;".repeat(stars)}</p>` : ""}<p style="margin:0 0 8px;font-size:18px;line-height:1.5;font-style:italic">&ldquo;${esc(quote)}&rdquo;</p><p style="margin:0 0 16px;color:${ctx.ink.muted}"><b style="color:${ctx.sectionText}">${esc(name)}</b>${role ? `, ${esc(role)}` : ""}</p></div>`;
+        const pp = (k: string) => { const d = this.part(w, k, ctx); return d ? `;${d}` : ""; };
+        return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${stars ? `<p style="margin:0 0 6px;color:#c98a0b;font-size:18px;letter-spacing:2px${pp("stars")}">${"&#9733;".repeat(stars)}</p>` : ""}<p style="margin:0 0 8px;font-size:18px;line-height:1.5;font-style:italic${pp("quote")}">&ldquo;${esc(quote)}&rdquo;</p><p style="margin:0 0 16px;color:${ctx.ink.muted}${pp("details")}"><b style="color:${ctx.sectionText}${pp("name")}">${esc(name)}</b>${role ? `, ${esc(role)}` : ""}</p></div>`;
+      }
+      case "counter": {
+        const value = str(c.value ?? def.slots.value?.default);
+        const label = str(c.label ?? def.slots.label?.default);
+        this.say(`${value} ${label}`.trim());
+        this.say("");
+        const pp = (k: string) => { const d = this.part(w, k, ctx); return d ? `;${d}` : ""; };
+        return `<div style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}><p style="margin:0;font-family:${esc(ctx.headFont)};font-size:40px;line-height:1.1;font-weight:${ctx.headWeight};color:${ctx.ink.action}${pp("number")}">${esc(value)}</p><p style="margin:0;color:${ctx.ink.muted}${pp("label")}">${esc(label)}</p></div>`;
+      }
+      case "rating": {
+        const v = Math.max(0, Math.min(5, Number(c.value ?? def.slots.value?.default) || 0));
+        const full = Math.round(v);
+        const label = str(c.label);
+        this.say(`${v} out of 5 stars${label ? ` ${label}` : ""}`);
+        return `<p style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}><span style="color:#c98a0b;font-size:18px;letter-spacing:2px">${"&#9733;".repeat(full)}${"&#9734;".repeat(5 - full)}</span>${label ? ` ${esc(label)}` : ""}</p>`;
+      }
+      case "progress-bar": {
+        const v = Math.max(0, Math.min(100, Math.round(Number(c.value ?? def.slots.value?.default) || 0)));
+        const label = str(c.label ?? def.slots.label?.default);
+        const show = c.showValue !== false;
+        this.say(`${label}: ${v}%`);
+        const bar = this.part(w, "bar", ctx);
+        const track = this.part(w, "track", ctx);
+        // A two-cell table: Outlook draws the filled share without CSS widths on divs.
+        const filled = v ? `<td width="${v}%" bgcolor="${ctx.ink.action}" style="${decl([`background:${ctx.ink.action}`, "height:10px", "font-size:1px", "line-height:1px", bar])}">&nbsp;</td>` : "";
+        const rest = v < 100 ? `<td style="height:10px;font-size:1px;line-height:1px">&nbsp;</td>` : "";
+        return `<div style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}><p style="margin:0 0 6px;font-weight:700${(() => { const d = this.part(w, "label", ctx); return d ? `;${d}` : ""; })()}">${esc(label)}${show ? ` &middot; ${v}%` : ""}</p><table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${decl([`background:${ctx.ink.line}`, "border-radius:6px", track])}"><tr>${filled}${rest}</tr></table></div>`;
+      }
+      case "alert": {
+        const title = str(c.title ?? def.slots.title?.default);
+        const body = str(c.body ?? def.slots.body?.default);
+        const kind = String(opt("kind"));
+        const edge = kind === "success" ? "#15803d" : kind === "warning" ? "#b45309" : kind === "danger" ? "#b91c1c" : ctx.ink.action;
+        this.say(title);
+        this.say(this.plainRich(body));
+        this.say("");
+        const tSt = this.part(w, "title", ctx);
+        return `<div style="${decl(["margin:0 0 16px", "padding:14px 16px", `border-left:4px solid ${edge}`, `background:${mixHex(ctx.ink.card, ctx.ink.text, 0.05)}`, own])}"${this.a(w.id)}>${title ? `<p style="margin:0 0 6px;font-weight:700${tSt ? `;${tSt}` : ""}">${esc(title)}</p>` : ""}${this.rich(body, ctx, w.id, this.part(w, "text", ctx)).replace(/margin:0 0 16px/g, "margin:0 0 6px")}</div>`;
+      }
+      case "cta": {
+        const title = str(c.title ?? def.slots.title?.default);
+        const body = str(c.body ?? def.slots.body?.default);
+        const label = str(c.button ?? def.slots.button?.default);
+        this.say(title);
+        this.say(this.plainRich(body));
+        const tSt = this.part(w, "title", ctx);
+        const inner = `<h3 style="margin:0 0 8px;font-family:${esc(ctx.headFont)};font-size:24px;line-height:1.3;font-weight:${ctx.headWeight};color:${ctx.ink.onAction}${tSt ? `;${tSt}` : ""}">${esc(title)}</h3>${this.rich(body, ctx, w.id, decl([`color:${ctx.ink.onAction}`, this.part(w, "text", ctx)]))}`
+          + (label ? this.button(label, linkOf(c.link ?? def.slots.link?.default), "outline", "m", "center", w.id, ctx, false).replace(new RegExp(ctx.ink.action, "g"), ctx.ink.onAction) : "");
+        this.say("");
+        return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 16px"${this.a(w.id)}><tr><td align="center" bgcolor="${ctx.ink.action}" style="${decl([`background:${ctx.ink.action}`, "padding:28px 20px", "text-align:center", `border-radius:${ctx.radius}px`, own])}">${inner}</td></tr></table>`;
+      }
+      case "icon-list": {
+        const rows = Array.isArray(c.items) ? (c.items as Record<string, unknown>[]) : (def.slots.items?.default as Record<string, unknown>[]) ?? [];
+        const iSt = this.part(w, "icon", ctx);
+        const tSt = this.part(w, "text", ctx);
+        // Icons are SVG, which Gmail and Outlook do not show: a check mark in the action color instead.
+        const lis = rows.map((r) => {
+          const t = str(r.text);
+          const h = this.href(linkOf(r.link), w.id, t);
+          this.say(`- ${t}${h ? ` (${h})` : ""}`);
+          return `<tr><td valign="top" style="${decl(["padding:0 8px 6px 0", `color:${ctx.ink.action}`, "font-weight:700", iSt])}">&#10003;</td><td valign="top" style="${decl(["padding:0 0 6px", tSt])}">${h ? `<a href="${esc(h)}" style="color:inherit">${esc(t)}</a>` : esc(t)}</td></tr>`;
+        }).join("");
+        this.say("");
+        return `<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}>${lis}</table>`;
       }
       case "social-icons": {
         const NAMES: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", "x-social": "X", youtube: "YouTube", tiktok: "TikTok", google: "Google", website: "Website" };
@@ -502,8 +630,49 @@ export class EmailCompiler {
     }
   }
 
+  /**
+   * Children side by side (a Box or a column set to a row), as a one-row
+   * table: Outlook has no flex. The cells stack on a phone (.ecol).
+   */
+  private rowTable(items: WidgetNode[], ctx: Ctx, o: { gap: number; valign: string; perRow?: number; style?: string; id?: string }): string {
+    const per = Math.max(1, o.perRow ?? items.length);
+    const avail = ctx.colW - o.gap * (per - 1);
+    const w = Math.floor(avail / per);
+    const rows: WidgetNode[][] = [];
+    for (let i = 0; i < items.length; i += per) rows.push(items.slice(i, i + per));
+    this.multiColumn = true;
+    const trs = rows.map((r) => `<tr>${r.map((x, i) => {
+      const last = i === per - 1 || i === r.length - 1;
+      return `<td class="ecol" width="${w + (last ? 0 : o.gap)}" valign="${o.valign}" style="${decl([`width:${w + (last ? 0 : o.gap)}px`, last ? "" : `padding-right:${o.gap}px`])}">${this.widget(x, { ...ctx, colW: w })}</td>`;
+    }).join("")}</tr>`).join("");
+    return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"${o.style ? ` style="${o.style}"` : ""}${o.id ? this.a(o.id) : ""}>${trs}</table>`;
+  }
+
+  /** A Box (Elementor's Container) in an inbox: a row is a table, a grid is rows of cells, a column is its children in order. */
+  private box(w: WidgetNode, ctx: Ctx, own: string, opt: (k: string) => string | number | boolean): string {
+    const dir = String(opt("direction"));
+    const kids = [...(w.children ?? [])];
+    if (opt("reverse") === true && dir !== "grid") kids.reverse();
+    const gap = Math.max(0, Math.min(120, Number(opt("gap")) || 0));
+    const valign = ({ start: "top", center: "middle", end: "bottom", stretch: "top" } as Record<string, string>)[String(opt("align"))] ?? "top";
+    if (!kids.length) return this.o.annotate ? `<p style="margin:0 0 16px;padding:16px;border:1px dashed ${ctx.ink.line};text-align:center;color:${ctx.ink.muted};font-size:13px"${this.a(w.id)}>Drop widgets in this box</p>` : "";
+    if (dir === "row" || dir === "grid") {
+      const per = dir === "grid" ? Math.max(1, Math.min(6, Number(opt("columns")) || 2)) : kids.length;
+      return this.rowTable(kids, ctx, { gap, valign, perRow: per, style: decl(["margin:0 0 16px", own]) || undefined, id: w.id });
+    }
+    const inner = kids.map((k) => this.widget(k, ctx)).join("");
+    return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${inner}</div>`;
+  }
+
   private column(c: Column, ctx: Ctx): string {
-    return c.widgets.map((w) => this.widget(w, ctx)).join("");
+    // A column set to lay its widgets side by side (Container direction row) draws them as a row of cells.
+    const row = c.flex ? (c.flex.direction ?? (c.layout === "row" ? "row" : "column")) === "row" : false;
+    const list = c.flex?.reverse ? [...c.widgets].reverse() : c.widgets;
+    if (row && list.length > 1) {
+      const valign = ({ start: "top", center: "middle", end: "bottom", stretch: "top" } as Record<string, string>)[c.flex?.align ?? "start"] ?? "top";
+      return this.rowTable(list, ctx, { gap: typeof c.flex?.gap === "number" ? c.flex.gap : GAP, valign });
+    }
+    return list.map((w) => this.widget(w, ctx)).join("");
   }
 
   section(s: Section): string {
@@ -523,9 +692,13 @@ export class EmailCompiler {
       radius: parseInt(shape.radius, 10) || 0, headWeight: Math.min(800, parseInt(shape["heading-weight"], 10) || 700),
       colW: EMAIL_INNER, sectionText: text || ink.text,
     };
-    const cols = s.columns.filter((c) => c.widgets.length || this.o.annotate);
+    const cols0 = s.columns.filter((c) => c.widgets.length || this.o.annotate);
+    const cols = s.flex?.reverse ? [...cols0].reverse() : cols0;
     let inner: string;
-    if (cols.length <= 1) {
+    if (s.flex?.direction === "column" && cols.length > 1) {
+      // Columns set to sit under each other: each column in turn, full width.
+      inner = cols.map((c) => `<div${this.a(c.id)}>${this.column(c, ctx)}</div>`).join("");
+    } else if (cols.length <= 1) {
       inner = cols.length ? this.column(cols[0], ctx) : "";
       // The builder's hint in an empty section (never sent).
       if (this.o.annotate && !inner && cols[0]) inner = `<p style="margin:0;color:${ctx.ink.muted};font-size:13px"${this.a(cols[0].id)}>Add a widget here</p>`;
@@ -537,12 +710,15 @@ export class EmailCompiler {
       const widths = spans.map((x) => Math.floor((avail * x) / total));
       inner = `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>${cols.map((c, i) => {
         const pad = i < cols.length - 1 ? `padding-right:${GAP}px` : "";
-        const html = this.column(c, { ...ctx, colW: widths[i] });
+        // The builder's hint in an empty column (never sent): somewhere to drop a widget.
+        const html = this.column(c, { ...ctx, colW: widths[i] }) || (this.o.annotate ? `<p style="margin:0;padding:16px 8px;border:1px dashed ${ctx.ink.line};text-align:center;color:${ctx.ink.muted};font-size:13px">Drop a widget here</p>` : "");
         return `<td class="ecol" width="${widths[i] + (i < cols.length - 1 ? GAP : 0)}" valign="top" style="${decl([`width:${widths[i] + (i < cols.length - 1 ? GAP : 0)}px`, pad])}"${this.a(c.id)}>${html}</td>`;
       }).join("")}</tr></table>`;
     }
     this.say("");
-    return `<tr><td${own ? "" : ' class="et"'}${bg ? ` bgcolor="${bg}"` : ""} style="${tdStyle}"${this.a(s.id)}>${inner}</td></tr>`;
+    const hide = this.hideClass(s.style);
+    const cls = [own ? "" : "et", hide].filter(Boolean).join(" ");
+    return `<tr><td${cls ? ` class="${cls}"` : ""}${bg ? ` bgcolor="${bg}"` : ""} style="${tdStyle}"${this.a(s.id)}>${inner}</td></tr>`;
   }
 
   compile(): CompiledEmail {
@@ -559,6 +735,8 @@ export class EmailCompiler {
     // The only CSS that cannot be inline: phones stack columns; dark mode swaps the base colors.
     let css = "";
     if (this.multiColumn) css += `@media (max-width:620px){.ecol{display:block!important;width:100%!important;padding:0 0 8px!important}}`;
+    if (this.hidePhone) css += `@media (max-width:620px){.ehp{display:none!important;max-height:0!important;overflow:hidden!important}}`;
+    if (this.hideDesktop) css += `@media (min-width:621px){.ehd{display:none!important}}`;
     if (dark) {
       const d = `.eb{background:${dark.bg}!important}.ec{background:${dark.card}!important}.et{color:${dark.text}!important}.em{color:${dark.muted}!important}`;
       css += `@media (prefers-color-scheme:dark){${d}}`;

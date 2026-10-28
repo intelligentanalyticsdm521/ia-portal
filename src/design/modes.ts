@@ -32,9 +32,10 @@ export const MODES: Record<ModeId, ModeConfig> = {
   website: {
     id: "website", label: "Website", page: "web", status: "built", phase: 1,
     widgets: [
-      "group", "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor",
-      "icon-list", "icon-box", "image-box", "testimonial", "counter", "rating", "price-table", "accordion", "tabs", "flip-box", "social-icons",
-      "gallery", "carousel", "video", "map",
+      "group", "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor", "code",
+      "icon-list", "icon-box", "image-box", "testimonial", "counter", "progress-bar", "rating", "price-table", "alert", "cta", "countdown",
+      "accordion", "tabs", "flip-box", "social-icons",
+      "gallery", "carousel", "video", "audio", "map",
       "site-logo", "site-title", "nav-menu", "breadcrumbs",
       "form", "posts",
       // The Shop (step 6): shop and category page, product page, cart, donate. Sold through OLIVER.
@@ -44,7 +45,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
   },
   document: {
     id: "document", label: "Documents", page: "print", status: "built", phase: 2,
-    widgets: ["group", "heading", "text", "data-field", "line-items", "totals", "price-table", "signature", "page-break", "image", "icon-list", "spacer", "divider", "site-logo", "testimonial", "button", "proposal-block"],
+    widgets: ["group", "heading", "text", "data-field", "line-items", "totals", "price-table", "signature", "page-break", "image", "icon-list", "spacer", "divider", "site-logo", "testimonial", "button", "proposal-block", "alert", "progress-bar", "code"],
     exports: ["pdf", "html"],
     sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
   },
@@ -72,8 +73,9 @@ export const MODES: Record<ModeId, ModeConfig> = {
   email: {
     id: "email", label: "Email Studio", page: "email", status: "built", phase: 5,
     widgets: [
-      "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",
-      "image-box", "testimonial", "social-icons", "video", "email-footer",
+      // The Box is Elementor's Container: side by side it compiles to a table row (28 Oct 2026).
+      "group", "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",
+      "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "cta", "social-icons", "video", "email-footer",
     ],
     exports: ["email"],
   },

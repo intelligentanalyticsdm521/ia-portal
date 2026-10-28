@@ -52,9 +52,10 @@ function noDark(html: string): string {
   return html.replace(/@media \(prefers-color-scheme:dark\)\{(?:[^{}]*\{[^{}]*\})*\}/, "").replace(/\[data-og[sb][cb]\][^{]*\{[^{}]*\}/g, "").replace("<style></style>", "");
 }
 
-export function inboxPreview(sent: string, view: InboxView, o: { dark?: boolean; sample?: MergeSample } = {}): InboxPreview {
+export function inboxPreview(sent: string, view: InboxView, o: { dark?: boolean; sample?: MergeSample; fill?: boolean } = {}): InboxPreview {
   const notes: string[] = [];
-  let html = fillPreview(sent, o.sample).split(UNSUBSCRIBE_TOKEN).join("#unsubscribe");
+  // fill: false shows every merge tag as written ({{first name|reader}}), the builder canvas default (D-NL-TAGS-NOT-SAMPLES).
+  let html = (o.fill === false ? sent : fillPreview(sent, o.sample)).split(UNSUBSCRIBE_TOKEN).join("#unsubscribe");
   let clipped = false;
   const width = INBOX_VIEWS.find((v) => v.key === view)?.width ?? 760;
   if (view === "gmail") {

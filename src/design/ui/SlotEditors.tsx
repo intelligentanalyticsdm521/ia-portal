@@ -2,10 +2,11 @@
  * design/ui/SlotEditors.tsx — one editor per slot type. Content only: nothing
  * here can write a color, a size or a font.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ImageValue, LinkValue, SlotRecord, SlotValue } from "../schema";
 import type { SlotSpec } from "../widgets/types";
 import { ICON_NAMES } from "../icons";
+import { EMAIL_MERGE_TAGS } from "../email/mergeTags";
 
 export const field: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", padding: "7px 9px", border: "1px solid #CBD5E1", borderRadius: 6,
@@ -27,7 +28,174 @@ export interface PickImage {
   (current: ImageValue | null): Promise<ImageValue | null>;
 }
 
-export function SlotEditor({ name, spec, value, onChange, pickImage, assist }: {
+/** A merge tag as the send path reads it: {{first name|reader}} (the words after the bar print when the contact has none). */
+export function mergeTag(name: string, fallback: string): string {
+  const f = fallback.replace(/[{}|]/g, "").trim();
+  return f ? `{{${name}|${f}}}` : `{{${name}}}`;
+}
+
+/** What a personal tag prints for a contact with no value, unless the author changes it. */
+const DEFAULT_FALLBACK: Record<string, string> = { "first name": "reader", "full name": "reader", "last name": "", "business name": "your business", company: "your business", city: "your area" };
+
+/**
+ * "Insert dynamic tag" (D-BUILDER-DYNAMIC-TAGS): pick a tag, say what it
+ * prints when the contact has no value, insert. Nobody types {{...}} by hand.
+ */
+export function DynamicTagPicker({ onInsert }: { onInsert: (tag: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("first name");
+  const [fallback, setFallback] = useState(DEFAULT_FALLBACK["first name"]);
+  const personal = EMAIL_MERGE_TAGS[name]?.personal;
+  if (!open) return <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-dynamic-tag" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>Insert dynamic tag</button>;
+  return (
+    <div style={{ display: "grid", gap: 6, padding: 8, border: "1px solid #CBD5E1", borderRadius: 6, background: "#F8FAFC" }} data-testid="ds-dynamic-tag-picker">
+      <label style={label}>Dynamic tag
+        <select style={field} value={name} onChange={(e) => { setName(e.target.value); setFallback(DEFAULT_FALLBACK[e.target.value] ?? ""); }}>
+          {Object.keys(EMAIL_MERGE_TAGS).map((k) => <option key={k} value={k}>{k}{EMAIL_MERGE_TAGS[k].personal ? "" : " (yours)"}</option>)}
+        </select>
+      </label>
+      {personal && (
+        <label style={label}>When a contact has none, show
+          <input style={field} value={fallback} onChange={(e) => setFallback(e.target.value)} placeholder="reader" />
+        </label>
+      )}
+      <span style={{ fontSize: 11, color: "#64748B" }}>Inserts <code>{mergeTag(name, personal ? fallback : "")}</code></span>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} onMouseDown={(e) => e.preventDefault()} onClick={() => { onInsert(mergeTag(name, personal ? fallback : "")); setOpen(false); }}>Insert</button>
+        <button type="button" style={smallBtn} onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/** Insert text at the cursor of an input or a text area, answering the new value. */
+function insertAtCursor(el: HTMLInputElement | HTMLTextAreaElement | null, current: string, text: string): string {
+  if (!el) return current + text;
+  const a = el.selectionStart ?? current.length;
+  const b = el.selectionEnd ?? a;
+  const next = current.slice(0, a) + text + current.slice(b);
+  requestAnimationFrame(() => { try { el.focus(); el.setSelectionRange(a + text.length, a + text.length); } catch { /* detached */ } });
+  return next;
+}
+
+function TextSlot({ id, spec, value, onChange, tags, assist }: { id: string; spec: SlotSpec; value: string; onChange: (v: string) => void; tags?: boolean; assist?: React.ReactNode }) {
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  return (
+    <div style={{ display: "grid", gap: 4 }}>
+      <label style={label} htmlFor={id}>{spec.label}
+        {spec.multiline
+          ? <textarea ref={ref} id={id} style={{ ...field, minHeight: 70 }} value={value} onChange={(e) => onChange(e.target.value)} />
+          : <input ref={ref} id={id} style={field} value={value} onChange={(e) => onChange(e.target.value)} />}
+      </label>
+      {tags && <DynamicTagPicker onInsert={(t) => onChange(insertAtCursor(ref.current, value, t))} />}
+      {assist}
+    </div>
+  );
+}
+
+/**
+ * The rich-text editor (D-BUILDER-TEXT-EDITOR): Visual | HTML. Visual is
+ * typed like a document: Enter starts a new paragraph, the buttons make bold,
+ * italic, underline, a link and bulleted or numbered lists. The HTML stays
+ * the stored value (the compiler's allow-list cleans it either way).
+ */
+export function RichTextEditor({ id, value, onChange, tags }: { id: string; value: string; onChange: (v: string) => void; tags?: boolean }) {
+  const [mode, setMode] = useState<"visual" | "html">("visual");
+  const box = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const emitted = useRef<string | null>(null);
+  const saved = useRef<Range | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
+  // Only a change from outside (undo, AI, another widget) rewrites the editor; typing never jumps the cursor.
+  useEffect(() => {
+    if (mode !== "visual" || !box.current) return;
+    if (emitted.current === value) return;
+    box.current.innerHTML = value || "<p><br></p>";
+    emitted.current = value;
+  }, [value, mode]);
+  const read = () => {
+    if (!box.current) return;
+    const html = cleanEditorHtml(box.current.innerHTML);
+    emitted.current = html;
+    onChange(html);
+  };
+  const keep = () => {
+    const sel = box.current?.ownerDocument.getSelection();
+    if (sel && sel.rangeCount && box.current?.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+  };
+  const back = () => {
+    const sel = box.current?.ownerDocument.getSelection();
+    box.current?.focus();
+    if (sel && saved.current) { sel.removeAllRanges(); sel.addRange(saved.current); }
+  };
+  const run = (cmd: string, arg?: string) => {
+    back();
+    document.execCommand(cmd, false, arg);
+    read();
+  };
+  const tool = (lbl: string, title: string, on: () => void, style?: React.CSSProperties) => (
+    <button type="button" title={title} aria-label={title} style={{ ...smallBtn, minWidth: 28, padding: "3px 7px", ...style }} onMouseDown={(e) => { e.preventDefault(); keep(); }} onClick={on}>{lbl}</button>
+  );
+  return (
+    <div style={{ display: "grid", gap: 6 }} data-testid="ds-rich-editor">
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+        <div role="tablist" aria-label="Editor" style={{ display: "flex", border: "1px solid #CBD5E1", borderRadius: 6, overflow: "hidden", marginRight: 6 }}>
+          {(["visual", "html"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} style={{ border: 0, padding: "4px 10px", fontSize: 12, cursor: "pointer", background: mode === m ? "#0F1F2A" : "#fff", color: mode === m ? "#fff" : "#0F1F2A" }}
+              onClick={() => { if (m === "visual") emitted.current = null; setMode(m); }}>{m === "visual" ? "Visual" : "HTML"}</button>
+          ))}
+        </div>
+        {mode === "visual" && (
+          <>
+            {tool("B", "Bold", () => run("bold"), { fontWeight: 800 })}
+            {tool("I", "Italic", () => run("italic"), { fontStyle: "italic" })}
+            {tool("U", "Underline", () => run("underline"), { textDecoration: "underline" })}
+            {tool("Link", "Link", () => { keep(); setLinking("https://"); })}
+            {tool("•", "Bulleted list", () => run("insertUnorderedList"))}
+            {tool("1.", "Numbered list", () => run("insertOrderedList"))}
+          </>
+        )}
+      </div>
+      {linking !== null && mode === "visual" && (
+        <div style={{ display: "flex", gap: 4 }}>
+          <input style={field} aria-label="Link address" value={linking} onChange={(e) => setLinking(e.target.value)} placeholder="https://… or /contact/" />
+          <button type="button" style={smallBtn} onClick={() => { const href = linking.trim(); setLinking(null); if (href) run("createLink", href); }}>Apply</button>
+          <button type="button" style={smallBtn} onClick={() => { setLinking(null); run("unlink"); }}>Remove</button>
+        </div>
+      )}
+      {mode === "visual" ? (
+        <div ref={box} id={id} role="textbox" aria-multiline="true" aria-label="Text" contentEditable suppressContentEditableWarning
+          style={{ ...field, minHeight: 120, lineHeight: 1.5, outline: "none", overflowWrap: "anywhere" }}
+          onFocus={() => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* old browser */ } }}
+          onInput={read} onBlur={read} onKeyUp={keep} onMouseUp={keep}
+          onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, t); read(); }} />
+      ) : (
+        <textarea ref={area} id={id} style={{ ...field, minHeight: 140, fontFamily: "Consolas, monospace", fontSize: 12 }} value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {tags && <DynamicTagPicker onInsert={(t) => {
+        if (mode === "html") { onChange(insertAtCursor(area.current, value, t)); return; }
+        back();
+        document.execCommand("insertText", false, t);
+        read();
+      }} />}
+    </div>
+  );
+}
+
+/** What the visual editor holds, as the stored HTML: paragraphs, not the browser's divs. */
+export function cleanEditorHtml(html: string): string {
+  let s = String(html || "")
+    .replace(/<div>/gi, "<p>").replace(/<\/div>/gi, "</p>")
+    .replace(/<p><br><\/p>$/i, "")
+    .replace(/\sstyle="[^"]*"/gi, "")
+    .replace(/<b>/gi, "<strong>").replace(/<\/b>/gi, "</strong>")
+    .replace(/<i>/gi, "<em>").replace(/<\/i>/gi, "</em>")
+    .trim();
+  if (s && !/^<(p|ul|ol|h[2-6]|blockquote)\b/i.test(s)) s = `<p>${s}</p>`;
+  return s;
+}
+
+export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tags }: {
   name: string;
   spec: SlotSpec;
   value: SlotValue | undefined;
@@ -35,26 +203,24 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist }: {
   pickImage?: PickImage;
   /** Email Studio's "Write with AI" for a text or rich-text block. */
   assist?: (value: string, onChange: (v: string) => void, rich: boolean) => React.ReactNode;
+  /** Email: "Insert dynamic tag" beside words (merge tags with a fallback). */
+  tags?: boolean;
 }) {
   const id = `slot-${name}`;
   switch (spec.type) {
     case "text":
     case "data":
       return (
-        <label style={label} htmlFor={id}>{spec.label}
-          {spec.multiline
-            ? <textarea id={id} style={{ ...field, minHeight: 70 }} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
-            : <input id={id} style={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />}
-          {assist && spec.type === "text" && spec.multiline && assist(String(value ?? ""), (v) => onChange(v), false)}
-        </label>
+        <TextSlot id={id} spec={spec} value={String(value ?? "")} onChange={(v) => onChange(v)} tags={tags && spec.type === "text"}
+          assist={assist && spec.type === "text" && spec.multiline ? assist(String(value ?? ""), (v) => onChange(v), false) : undefined} />
       );
     case "richtext":
       return (
-        <label style={label} htmlFor={id}>{spec.label}
-          <textarea id={id} style={{ ...field, minHeight: 110 }} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} />
-          <span style={{ fontWeight: 400, color: "#64748B" }}>Paragraphs, bold, italic, links and lists are kept.</span>
+        <div style={{ ...label }}>
+          <span>{spec.label}</span>
+          <RichTextEditor id={id} value={String(value ?? "")} onChange={(v) => onChange(v)} tags={tags} />
           {assist && assist(String(value ?? ""), (v) => onChange(v), true)}
-        </label>
+        </div>
       );
     case "html":
       return (
@@ -88,7 +254,7 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist }: {
     case "image":
       return <ImageEditor spec={spec} value={value} onChange={onChange} pickImage={pickImage} />;
     case "list":
-      return <ListEditor name={name} spec={spec} value={value} onChange={onChange} pickImage={pickImage} />;
+      return <ListEditor name={name} spec={spec} value={value} onChange={onChange} pickImage={pickImage} tags={tags} />;
     default:
       return null;
   }
@@ -133,7 +299,7 @@ function ImageEditor({ spec, value, onChange, pickImage }: { spec: SlotSpec; val
   );
 }
 
-function ListEditor({ name, spec, value, onChange, pickImage }: { name: string; spec: SlotSpec; value: SlotValue | undefined; onChange: (v: SlotValue) => void; pickImage?: PickImage }) {
+function ListEditor({ name, spec, value, onChange, pickImage, tags }: { name: string; spec: SlotSpec; value: SlotValue | undefined; onChange: (v: SlotValue) => void; pickImage?: PickImage; tags?: boolean }) {
   const rows: SlotRecord[] = Array.isArray(value) ? (value as SlotRecord[]) : [];
   const [open, setOpen] = useState<number | null>(rows.length ? 0 : null);
   const item = spec.item ?? {};
@@ -158,7 +324,7 @@ function ListEditor({ name, spec, value, onChange, pickImage }: { name: string; 
           {open === i && (
             <div style={{ display: "grid", gap: 8, padding: "4px 8px 10px" }}>
               {Object.entries(item).map(([k, s]) => (
-                <SlotEditor key={k} name={`${name}-${i}-${k}`} spec={s} value={r[k] ?? null} pickImage={pickImage}
+                <SlotEditor key={k} name={`${name}-${i}-${k}`} spec={s} value={r[k] ?? null} pickImage={pickImage} tags={tags}
                   onChange={(v) => set(rows.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} />
               ))}
             </div>
