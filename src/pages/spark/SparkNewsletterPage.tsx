@@ -759,7 +759,7 @@ export function SparkNewsletterPage() {
       )}
       {toSchedule && (
         <div role="dialog" aria-modal="true" aria-label="Schedule the email" data-testid="newsletter-schedule-dialog" className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
             <div className="border-b border-slate-200 px-4 py-3">
               <h3 className="text-sm font-semibold text-slate-900">Schedule issue #{toSchedule.issue_number}'s email</h3>
               <p className="text-xs text-slate-500">{toSchedule.title}</p>
@@ -786,7 +786,7 @@ export function SparkNewsletterPage() {
       )}
       {cadenceOpen && cadenceDraft && (
         <div role="dialog" aria-modal="true" aria-label="Automatic sending" data-testid="newsletter-cadence-dialog" className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
             <div className="border-b border-slate-200 px-4 py-3">
               <h3 className="text-sm font-semibold text-slate-900">Automatic sending</h3>
               <p className="text-xs text-slate-500">An issue you mark Ready goes out at the next slot: the web post first, then the email. Times are your business's own clock.</p>
