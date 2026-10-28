@@ -48,9 +48,26 @@ function forReader(s: string, business: string): string {
 
 const WEB_PREVIEW_CSS = "body{font:17px/1.65 Georgia,serif;color:#1f2937;max-width:720px;margin:24px auto;padding:0 20px}h1,h2,h3{font-family:Arial,sans-serif;line-height:1.25}figure{margin:1.2em 0}img{max-width:100%;height:auto}.ia-button{display:inline-block;background:#1f2937;color:#fff;padding:.6em 1.2em;border-radius:6px;text-decoration:none;font-family:Arial,sans-serif}blockquote{border-left:3px solid #d1d5db;margin:1em 0;padding-left:1em;font-style:italic}";
 
-export function ReformatForWebModal({ issue, onPublish, onClose }: {
+/** "2026-10-29T08:00" for a datetime-local box, in this browser's own clock. */
+export function localInputValue(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Tomorrow at the given hour, this browser's clock: the box's starting time. */
+export function tomorrowAt(hour: number, minute = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(hour, minute, 0, 0);
+  return localInputValue(d);
+}
+
+export function ReformatForWebModal({ issue, onPublish, onSchedule, onClose }: {
   issue: IssueLike;
   onPublish: (body: { content_html: string; title: string; excerpt: string }) => Promise<void>;
+  /** The newsletter scheduler (28 Oct 2026): the post is made on the site now
+   *  as a draft, so its address exists, and goes live at publish_at. */
+  onSchedule?: (body: { content_html: string; title: string; excerpt: string; publish_at: string }) => Promise<void>;
   onClose: () => void;
 }) {
   const version = useMemo(() => webVersionOf(issue), [issue]);
@@ -64,6 +81,14 @@ export function ReformatForWebModal({ issue, onPublish, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const html = webHtml(version, (id) => !left.has(id));
   const again = !!issue.wp_post_url;
+  const [when, setWhen] = useState(() => tomorrowAt(8));
+  const schedule = async () => {
+    if (!onSchedule) return;
+    const at = new Date(when);
+    if (Number.isNaN(at.getTime()) || at.getTime() < Date.now()) { setError("Pick a time that has not passed yet."); return; }
+    setBusy(true); setError(null);
+    try { await onSchedule({ content_html: html, title: title.trim() || issue.title, excerpt, publish_at: at.toISOString() }); } catch (e) { setError(apiErrorMessage(e)); } finally { setBusy(false); }
+  };
   const go = async () => {
     setBusy(true); setError(null);
     try { await onPublish({ content_html: html, title: title.trim() || issue.title, excerpt }); } catch (e) { setError(apiErrorMessage(e)); } finally { setBusy(false); }
@@ -73,7 +98,14 @@ export function ReformatForWebModal({ issue, onPublish, onClose }: {
       subtitle="Re-formatted for a web page. Check it, leave out anything that belongs only in the email, then publish." size="lg" z={60}
       footer={<>
         <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
-        <IadmButton variant="accent" product="spark" onClick={() => { void go(); }} disabled={busy || !html.trim()} data-tour="newsletter-publish-web">{busy ? "Publishing…" : again ? "Update the post" : "Publish to my website"}</IadmButton>
+        {onSchedule && (
+          <span className="flex items-center gap-2">
+            <label className="text-xs font-semibold text-slate-600" htmlFor="web-publish-at">Goes live</label>
+            <input id="web-publish-at" data-testid="web-publish-at" type="datetime-local" className="rounded border border-slate-300 px-2 py-1 text-sm" value={when} onChange={(e) => setWhen(e.target.value)} />
+            <IadmButton variant="primary" product="spark" onClick={() => { void schedule(); }} disabled={busy || !html.trim()} data-testid="web-schedule">{busy ? "Scheduling…" : "Schedule the post"}</IadmButton>
+          </span>
+        )}
+        <IadmButton variant="accent" product="spark" onClick={() => { void go(); }} disabled={busy || !html.trim()} data-tour="newsletter-publish-web">{busy ? "Publishing…" : again ? "Update the post now" : "Publish now"}</IadmButton>
       </>}>
       <div className="grid gap-4 p-5 md:grid-cols-2" data-testid="reformat-for-web">
         <div className="space-y-3">
