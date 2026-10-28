@@ -79,11 +79,19 @@ export const SPARK_PAGES: PageContentMap = {
         // resolves whatever they typed. If the create failed there's no marked
         // row and the runner stops — it never opens a stranger's record and
         // walks them into deleting it.
-        targetSelector: 'button[data-tour="contact-open"]',
+        targetSelector: 'button[data-tour="contact-menu"]',
         advance: "click",
         waitForMs: 2500,
         title: "Now open it back up",
-        body: "Every contact opens into a full record — activity, notes, lists, tags. Your new row is highlighted; click the view button to go in.",
+        body: "Every row has a ... menu: open the record, see everything about the person, or delete them. Click ... on your new row.",
+        placement: "left",
+      },
+      {
+        targetSelector: 'button[data-tour="contact-open"]',
+        advance: "click",
+        waitForMs: 1500,
+        title: "Open the record",
+        body: "Every contact opens into a full record — activity, notes, lists, tags.",
         placement: "left",
       },
       {

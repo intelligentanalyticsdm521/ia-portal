@@ -33,7 +33,7 @@ import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload
 // its two decisions live: which rows are a group, and what "People only" means.
 import {
   type MixedCustomerRow, groupMixedList, peopleOnly, customerKey, hasMoney,
-  type CustomerRole, ROLE_LABEL, ROLE_HELP,
+  type CustomerRole, ROLE_LABEL, ROLE_HELP, type PersonRole, personName,
 } from "../../lib/customerModel";
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
@@ -120,6 +120,8 @@ export function SparkContactsPage() {
   // stub row built to satisfy the modal's props is a record that looks loaded
   // and is not — the modal fetches by id anyway.
   const [detailId, setDetailId] = useState<number | null>(null);
+  // Which row's "..." menu is open (customerKey), if any.
+  const [menuKey, setMenuKey] = useState<string | null>(null);
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", title: "" });
   /** The Company field's answer: an existing company, a new one, or none. */
   const [company, setCompany] = useState<CompanyChoice>(NO_COMPANY);
@@ -346,14 +348,19 @@ export function SparkContactsPage() {
   const [bulkCascadeOpen, setBulkCascadeOpen] = useState(false);
   const [bulkCascadeLoading, setBulkCascadeLoading] = useState(false);
   const [bulkCascadeTotals, setBulkCascadeTotals] = useState<CascadePreview | null>(null);
+  // The contacts the confirmation is about: the checked rows (bulk bar) or the
+  // one person a row's "..." menu named (Brandon 28 Oct: "..." loads options
+  // like delete).
+  const [deleteIds, setDeleteIds] = useState<number[]>([]);
 
-  const confirmAndBulkDelete = useCallback(async () => {
-    if (selected.size === 0) return;
+  const confirmAndBulkDelete = useCallback(async (only?: number[]) => {
+    const ids = only && only.length ? only : Array.from(selected);
+    if (ids.length === 0) return;
+    setDeleteIds(ids);
     setBulkCascadeLoading(true);
     setBulkCascadeTotals(null);
     setBulkCascadeOpen(true);
     try {
-      const ids = Array.from(selected);
       const results = await Promise.all(ids.map(async (id) => {
         try { return await get<CascadePreview>(`/api/v1/contacts/${id}/archive-cascade/preview`); }
         catch { return {} as CascadePreview; }
@@ -374,18 +381,19 @@ export function SparkContactsPage() {
   }, [selected, get]);
 
   const performBulkDelete = useCallback(async () => {
-    if (selected.size === 0) return;
+    if (deleteIds.length === 0) return;
     setBulkBusy("delete");
     try {
-      await post("/api/v1/contacts/bulk/delete", { contact_ids: Array.from(selected) });
+      await post("/api/v1/contacts/bulk/delete", { contact_ids: deleteIds });
       setBulkCascadeOpen(false);
-      clearSelection();
+      setSelected(prev => { const next = new Set(prev); deleteIds.forEach(id => next.delete(id)); return next; });
+      setDeleteIds([]);
       await load();
     } catch (e) {
       alert(`Delete failed: ${(e as Error)?.message || "unknown"}`);
     } finally { setBulkBusy(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, post]);
+  }, [deleteIds, post]);
 
   async function handleAdd() {
     if (!form.first_name && !form.email) return;
@@ -788,7 +796,7 @@ export function SparkContactsPage() {
             <button onClick={() => navigate("/app/services/spark_campaigns")} className="px-2 py-1 rounded hover:bg-white/10 text-xs flex items-center gap-1">
               <Send className="h-3 w-3" /> Send campaign
             </button>
-            <button onClick={confirmAndBulkDelete} disabled={bulkBusy !== null}
+            <button onClick={() => confirmAndBulkDelete()} disabled={bulkBusy !== null}
               className="px-2 py-1 rounded text-xs flex items-center gap-1 text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
               title="Soft-delete all selected contacts">
               <Trash2 className="h-3 w-3" /> Delete
@@ -825,36 +833,18 @@ export function SparkContactsPage() {
               </span>
             </>
           ) : null}
-          rowActions={c => c.customer_kind === "company" ? (
-            <button
-              onClick={() => openRow(c)}
-              className="spark-btn-icon"
-              title="Open this company"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </button>
-          ) : (
-            <div className="flex items-center gap-1">
-              {/* The hook goes ONLY on the contact created in this session, so the
-                  walkthrough opens the record it just made — never "whatever is in
-                  the first row", which would walk the user into deleting a real
-                  customer if the create had failed. */}
-              <button data-tour={Number(c.customer_id) === justCreatedId ? "contact-open" : undefined} onClick={() => openRow(c)} className="spark-btn-icon" title="View details">
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-              {/* Contact 360 deep link (SPARK pack 1, 2026-09-08). The 360 page's
-                  only way in used to be typing a database id into a box; this row
-                  already knows the id. `stopPropagation` because the row itself
-                  opens the drawer. */}
-              <Link
-                to={`/app/services/spark_contact_360?id=${c.customer_id}`}
-                onClick={(e) => e.stopPropagation()}
-                className="spark-btn-icon"
-                title="See everything about this person"
-              >
-                <UserSearch className="h-4 w-4" />
-              </Link>
-            </div>
+          rowActions={c => (
+            <RowMenu
+              row={c}
+              open={menuKey === customerKey(c)}
+              onToggle={() => setMenuKey(k => k === customerKey(c) ? null : customerKey(c))}
+              onClose={() => setMenuKey(null)}
+              tourHook={c.customer_kind !== "company" && Number(c.customer_id) === justCreatedId}
+              onOpen={() => { setMenuKey(null); openRow(c); }}
+              onOpenPerson={(id) => { setMenuKey(null); setDetailId(id); setDrawer("detail"); }}
+              onDelete={() => { setMenuKey(null); confirmAndBulkDelete([Number(c.customer_id)]); }}
+              loadPeople={() => get<{ data: PersonRole[] }>(`/api/v1/customers/company/${c.customer_id}/people`).then(r => r?.data || [])}
+            />
           )}
           emptyState={search ? <span>No customers match "{search}".</span> : "Nothing in this filter."}
         />
@@ -1076,7 +1066,7 @@ export function SparkContactsPage() {
               <div className="flex items-center gap-2 text-rose-700">
                 <AlertTriangle className="h-4 w-4" />
                 <h3 className="text-sm font-semibold">
-                  Delete {selected.size} contact{selected.size === 1 ? "" : "s"}?
+                  Delete {deleteIds.length} contact{deleteIds.length === 1 ? "" : "s"}?
                 </h3>
               </div>
             </div>
@@ -1102,7 +1092,7 @@ export function SparkContactsPage() {
                   <p className="text-xs text-slate-500">Reversible from trash for 30 days.</p>
                 </div>
               ) : (
-                <p>Soft-delete {selected.size} contact{selected.size === 1 ? "" : "s"}? Reversible from trash for 30 days.</p>
+                <p>Soft-delete {deleteIds.length} contact{deleteIds.length === 1 ? "" : "s"}? Reversible from trash for 30 days.</p>
               )}
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
@@ -1218,3 +1208,88 @@ function EmptyContactsState({ onAdd, onImport }: { onAdd: () => void; onImport: 
 // by the centered SparkContactModal (full tabbed UI) imported above.
 
 export default SparkContactsPage;
+
+/** A row's "..." menu (Brandon 28 Oct 2026: clicking "..." should load options
+ *  like delete, not walk into the record). A person: Open, See everything,
+ *  Delete. A company: Open company, and the people at it, each opening their
+ *  own window (which has Delete); people at a company are not rows of their own
+ *  in this list, so this is how you reach them from here. */
+function RowMenu({ row, open, onToggle, onClose, tourHook, onOpen, onOpenPerson, onDelete, loadPeople }: {
+  row: MixedCustomerRow;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  tourHook: boolean;
+  onOpen: () => void;
+  onOpenPerson: (id: number) => void;
+  onDelete: () => void;
+  loadPeople: () => Promise<PersonRole[]>;
+}) {
+  const c = row;
+  const isCompany = c.customer_kind === "company";
+  const [people, setPeople] = useState<PersonRole[] | null>(null);
+  const [peopleErr, setPeopleErr] = useState(false);
+  useEffect(() => {
+    if (!open || !isCompany || people) return;
+    let cancelled = false;
+    loadPeople().then(p => { if (!cancelled) setPeople(p); }).catch(() => { if (!cancelled) setPeopleErr(true); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isCompany]);
+  // One entry per person (a person can hold several roles at the company).
+  const uniquePeople = (people || []).filter((p, i, all) => all.findIndex(q => q.person_contact_id === p.person_contact_id) === i);
+  const item = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100";
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        data-tour={tourHook ? "contact-menu" : undefined}
+        onClick={onToggle}
+        className="spark-btn-icon"
+        title="Options"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={onClose} />
+          <div role="menu" className="absolute right-0 z-50 mt-1 w-56 rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+            {isCompany ? (
+              <>
+                <button role="menuitem" type="button" className={item} onClick={onOpen}>
+                  <Building2 className="h-3.5 w-3.5" /> Open company
+                </button>
+                <div className="mt-1 border-t border-slate-100 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">People here</div>
+                {peopleErr ? (
+                  <div className="px-2 py-1 text-xs text-slate-500">We couldn't load the people just now.</div>
+                ) : people == null ? (
+                  <div className="px-2 py-1 text-xs text-slate-500">Loading…</div>
+                ) : uniquePeople.length === 0 ? (
+                  <div className="px-2 py-1 text-xs text-slate-500">Nobody yet.</div>
+                ) : uniquePeople.map(p => (
+                  <button key={p.person_contact_id} role="menuitem" type="button" className={item} onClick={() => onOpenPerson(Number(p.person_contact_id))}>
+                    <Users className="h-3.5 w-3.5" /> {personName(p)}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                <button role="menuitem" type="button" data-tour={tourHook ? "contact-open" : undefined} className={item} onClick={onOpen}>
+                  <Users className="h-3.5 w-3.5" /> Open
+                </button>
+                <Link role="menuitem" to={`/app/services/spark_contact_360?id=${c.customer_id}`} className={item} onClick={onClose}>
+                  <UserSearch className="h-3.5 w-3.5" /> See everything about this person
+                </Link>
+                <button role="menuitem" type="button" className={`${item} text-rose-700 hover:bg-rose-50`} onClick={onDelete}>
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
