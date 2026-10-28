@@ -52,11 +52,15 @@ test("the Senders page carries the card, and the card says what it buys and neve
   const card = read("src/components/spark/SendingDomainCard.tsx");
   assert.match(card, /"\/api\/v1\/sending-domain"/);
   assert.match(card, /"\/api\/v1\/sending-domain\/quote"/);
-  assert.match(card, /"\/api\/v1\/sending-domain\/confirm", \{ domain: quote\.quote\.domain \}/, "OK buys exactly the domain on screen");
+  assert.match(card, /"\/api\/v1\/sending-domain\/confirm", \{ domain: quote\.quote\.domain, \.\.\.namesBody \}/, "OK sets up exactly the domain on screen, with the mailbox names on screen");
   assert.match(card, /"\/api\/v1\/sending-domain\/search"/);
   assert.match(card, /"\/api\/v1\/sending-domain\/choose"/);
   assert.match(card, /Pick your own sending domain/);
-  assert.match(card, /OK, buy/);
+  assert.match(card, /OK, set up/);
+  // 28 Oct 2026 approved mockup: Cold Emails; no prices; the mailbox names can be changed.
+  assert.match(card, /Sending domain for Cold Emails/);
+  assert.doesNotMatch(card, /priceLine\(|freeEmailLine\(|first year|19\.99/);
+  assert.match(card, /change any of them/);
   assert.doesNotMatch(card.replace(/\/\/.*$/gm, ""), /tenant/i);
 });
 

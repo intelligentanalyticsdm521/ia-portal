@@ -1,4 +1,10 @@
-// SendingDomainCard — "Sending domain" on Settings -> SPARK -> Senders.
+// SendingDomainCard — "Sending domain for Cold Emails" on Settings -> SPARK -> Senders.
+//
+// 28 Oct 2026, Brandon's approved mockup (cold_email_sending_domain_card_v1):
+// "Cold Emails", not "Lead Gen"; no prices and no free-email line; the button
+// reads "OK, set up <domain>"; the sending mailboxes are suggested from the
+// owner's name and the owner can change any of them; "Pick your own" results
+// say only "Use this one ($5.00 a month)".
 //
 // Every Lead Gen business sends its cold email from its own sending domain and
 // mailboxes, never from its everyday address (Brandon 27 Oct 2026; scope
@@ -15,7 +21,7 @@ import { Globe, Mail, Loader2, Search, Check, AlertTriangle } from "lucide-react
 import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type SendingDomainState, type SendingQuote, type FreeEmail,
-  dollars, priceLine, freeEmailLine, statusLabel, mailboxLine, refusalBody, refusalMessage, RAMP_SENTENCE,
+  dollars, statusLabel, mailboxLine, refusalBody, refusalMessage,
 } from "../../lib/sendingDomain";
 
 interface QuoteAnswer {
@@ -43,6 +49,13 @@ export function SendingDomainCard() {
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<SearchAnswer | null>(null);
   const [pickMessage, setPickMessage] = useState<string | null>(null);
+  // The sending mailbox names (the part before the @): suggested from the
+  // owner's name by the quote; the owner can change any of them.
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    if (quote?.mailboxes?.length) setNames(quote.mailboxes.map((m) => String(m).split("@")[0]));
+  }, [quote]);
+  const namesBody = names.length ? { mailbox_names: names.map((n) => n.trim().toLowerCase()) } : {};
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -77,7 +90,7 @@ export function SendingDomainCard() {
     setBuying(true);
     setQuoteError(null);
     try {
-      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/confirm", { domain: quote.quote.domain });
+      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/confirm", { domain: quote.quote.domain, ...namesBody });
       setDone(r.message || `${r.domain} is yours. We're setting up its mailboxes.`);
       setQuote(null);
       await load();
@@ -108,7 +121,7 @@ export function SendingDomainCard() {
     setPickMessage(null);
     setBuying(true);
     try {
-      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/choose", { domain });
+      const r = await post<{ ok: boolean; domain: string; message: string | null }>("/api/v1/sending-domain/choose", { domain, ...namesBody });
       setDone(r.message || `${r.domain} is yours. We're setting up its mailboxes.`);
       setFound(null);
       await load();
@@ -134,7 +147,7 @@ export function SendingDomainCard() {
       <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-[#EF6C33]" />
-          <h2 className="text-sm font-semibold text-slate-900">Sending domain for Lead Gen</h2>
+          <h2 className="text-sm font-semibold text-slate-900">Sending domain for Cold Emails</h2>
         </div>
         {state?.plan_label && (
           <span className="text-xs text-slate-500">
@@ -145,8 +158,8 @@ export function SendingDomainCard() {
 
       <div className="p-4 space-y-3 text-sm text-slate-700">
         <p className="text-slate-600">
-          Your cold emails to new leads go out from a separate domain and its own mailboxes, never from your everyday
-          address. Replies come to your inbox. {RAMP_SENTENCE}
+          Your cold emails go out from a separate domain and its own mailboxes, never from your everyday
+          address. Replies come to your inbox.
         </p>
 
         {loadError && <Notice tone="warn">{loadError}</Notice>}
@@ -161,8 +174,6 @@ export function SendingDomainCard() {
               <div className="text-xs text-slate-600">{statusLabel(state.domain.status)}</div>
             </div>
             <div className="px-3 py-2 text-xs text-slate-600 space-y-1">
-              {priceLine(state.domain) && <div>Domain: {priceLine(state.domain)}.</div>}
-              <div>{freeEmailLine({ mailboxes: state.domain.free_mailboxes, free_until: state.domain.mail_free_until })}</div>
               {state.send_capacity != null && <div>Sends left today across your mailboxes: {state.send_capacity}.</div>}
             </div>
             {state.mailboxes.length > 0 && (
@@ -186,25 +197,34 @@ export function SendingDomainCard() {
             )}
             {quote?.quote && (
               <>
-                <div className="text-xs uppercase tracking-wide text-slate-500">We'll buy</div>
+                <div className="text-xs text-slate-500">We'll set up</div>
                 <div className="text-base font-semibold text-slate-900">{quote.quote.domain}</div>
-                <div>{priceLine(quote.quote)}. We buy it and set it up for you; it's included in your Leads plan.</div>
-                <div className="text-xs text-slate-600">{freeEmailLine(quote.free_email)}</div>
-                {quote.mailboxes.length > 0 && (
-                  <div className="text-xs text-slate-600">
-                    Your sending mailboxes: {quote.mailboxes.join(", ")}
+                {names.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-xs text-slate-500">Your sending mailboxes (change any of them)</div>
+                    {names.map((n, i) => (
+                      <div key={i} className="flex items-center gap-1">
+                        <input
+                          value={n}
+                          onChange={(e) => setNames((cur) => cur.map((x, j) => (j === i ? e.target.value.replace(/[^A-Za-z0-9._-]/g, "") : x)))}
+                          aria-label={`Sending mailbox ${i + 1}`}
+                          className="w-40 rounded border border-slate-300 px-2 py-1 text-sm bg-white"
+                        />
+                        <span className="text-sm text-slate-600">@{quote.quote!.domain}</span>
+                      </div>
+                    ))}
                   </div>
                 )}
                 <div className="pt-1">
                   <button
                     type="button"
                     onClick={buy}
-                    disabled={buying}
-                    title={`Buys ${quote.quote.domain} and sets up its mailboxes`}
+                    disabled={buying || names.some((n) => !n.trim())}
+                    title={`Sets up ${quote.quote.domain} and its mailboxes`}
                     className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1 disabled:opacity-60"
                   >
                     {buying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                    OK, buy {quote.quote.domain}
+                    OK, set up {quote.quote.domain}
                   </button>
                 </div>
               </>
@@ -228,13 +248,11 @@ export function SendingDomainCard() {
               aria-expanded={pickOpen}
             >
               <span className="font-medium text-slate-900">Pick your own sending domain</span>
-              <span className="text-xs text-slate-600">{pickPrice} a month{state.pick_own?.active ? " (on your plan)" : ""}</span>
             </button>
             {pickOpen && (
               <div className="px-3 pb-3 space-y-2">
                 <p className="text-xs text-slate-600">
-                  Rather choose the name? Search for one; we only show .com and .net names under $19.99 a year.
-                  {!state.pick_own?.active && ` Picking your own adds ${pickPrice} a month to your plan.`}
+                  Rather choose the name? Search for one; we show .com and .net names that are free to use.
                 </p>
                 <div className="flex gap-2">
                   <input
@@ -249,15 +267,12 @@ export function SendingDomainCard() {
                     {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Search
                   </button>
                 </div>
-                {found && found.results.length === 0 && <div className="text-xs text-slate-600">{found.message || "Nothing available under $19.99 a year. Try another name."}</div>}
+                {found && found.results.length === 0 && <div className="text-xs text-slate-600">Nothing available with that name. Try another one.</div>}
                 {found && found.results.length > 0 && (
                   <ul className="rounded border border-slate-100">
                     {found.results.map((r) => (
                       <li key={r.domain} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 last:border-0">
-                        <span>
-                          <span className="font-medium text-slate-900">{r.domain}</span>
-                          <span className="ml-2 text-xs text-slate-600">{priceLine(r)}</span>
-                        </span>
+                        <span className="font-medium text-slate-900">{r.domain}</span>
                         <button type="button" onClick={() => choose(r.domain)} disabled={buying} className="text-xs px-2 py-1 rounded border border-[#EF6C33] text-[#EF6C33] hover:bg-[#FFF6F0] disabled:opacity-60">
                           Use this one ({pickPrice} a month)
                         </button>
