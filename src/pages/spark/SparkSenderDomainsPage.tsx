@@ -44,6 +44,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 // 27 Oct 2026: the Lead Gen cold sending domain and its mailboxes (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES).
 import { SendingDomainCard } from "../../components/spark/SendingDomainCard";
+import { LeadJourneyWalkthrough } from "../../components/spark/LeadJourneyWalkthrough";
 import {
   Globe, Check, X, Plus, Copy, RefreshCw, Star, Trash2, Mail, Sparkles, Wand2,
   Send, AlertTriangle, Inbox, ShieldCheck, Loader2,
@@ -737,6 +738,8 @@ export function SparkSenderDomainsPage() {
 
       {/* Lead Gen's cold email goes from its own sending domain, never these addresses. */}
       <SendingDomainCard />
+      {/* Then the Lead Gen setup walkthrough (D9, 28 Oct 2026): emails, journey, Call list, first run. */}
+      <LeadJourneyWalkthrough />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {/* List */}

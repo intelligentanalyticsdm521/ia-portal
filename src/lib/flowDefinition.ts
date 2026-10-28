@@ -46,7 +46,9 @@ export type FieldType =
   // 20 Oct 2026: an on/off switch ("Include leads still in the Lead Inbox", "Hold the rest until the test is decided").
   | "toggle"
   // Phase 3 (20 Oct 2026): Apply to each's list, picked from the trigger or a step above (lib/flowLoops.ts).
-  | "list_ref";
+  | "list_ref"
+  // 28 Oct 2026 (the default cold Lead Journey): holidays a send day still sends on, ticked from HOLIDAYS.
+  | "holidays";
 
 export interface FormField {
   key: string;
@@ -119,6 +121,13 @@ export interface FlowDefinition {
   entry: string | null;
   exit_tags: string[];
   goal: { field: string; equals: string } | null;
+  /**
+   * 28 Oct 2026 (the default cold Lead Journey): the template it was made from
+   * and the events that end a run (booked, replied, unsubscribed, bounced,
+   * became_customer). Kept as they came, so a save from the builder never drops them.
+   */
+  template?: { key: string; version?: number; options?: Record<string, unknown> } | null;
+  exit_when?: string[];
 }
 
 /** A one-button fix Check offers with a warning (21 Oct 2026: read The last email sent instead of a send not on every path). */
@@ -191,6 +200,36 @@ export function weekdayList(v: unknown): number[] {
   return WEEKDAY_BOXES.map((b) => b.value).filter((d) => on.has(d));
 }
 
+/**
+ * The holidays a send day skips (28 Oct 2026, the default cold Lead Journey;
+ * platform-api lib/flows/coldLeadJourney.js), in the year's order. The
+ * "holidays" field ticks the ones the business still sends on (send_on_holidays).
+ */
+export const HOLIDAYS: ReadonlyArray<{ key: string; label: string }> = Object.freeze([
+  { key: "new_years_day", label: "New Year's Day" },
+  { key: "mlk_day", label: "Martin Luther King Jr. Day" },
+  { key: "presidents_day", label: "Presidents' Day" },
+  { key: "memorial_day", label: "Memorial Day" },
+  { key: "juneteenth", label: "Juneteenth" },
+  { key: "independence_day", label: "Independence Day" },
+  { key: "labor_day", label: "Labor Day" },
+  { key: "columbus_day", label: "Columbus Day" },
+  { key: "veterans_day", label: "Veterans Day" },
+  { key: "thanksgiving", label: "Thanksgiving" },
+  { key: "christmas", label: "Christmas Day" },
+]);
+
+/** A holidays value (["juneteenth"] or "juneteenth,labor_day") -> the known keys, each once, in the year's order. PURE. */
+export function holidayList(v: unknown): string[] {
+  const list = Array.isArray(v) ? v : String(v ?? "").split(",");
+  const on = new Set(list.map((x) => String(x ?? "").trim()).filter(Boolean));
+  return HOLIDAYS.map((h) => h.key).filter((k) => on.has(k));
+}
+
+export function holidayLabel(key: string): string {
+  return HOLIDAYS.find((h) => h.key === key)?.label || key;
+}
+
 /** "Monthly on the [first ... last]" (27 Oct 2026, platform-api catalogSeed NTH_CHOICES). */
 const NTH_WORDS: Record<string, string> = { "1": "first", "2": "second", "3": "third", "4": "fourth", last: "last" };
 
@@ -244,7 +283,7 @@ function parseJsonish<T>(v: unknown, fallback: T): T {
 
 const FIELD_TYPES: FieldType[] = [
   "text", "number", "select", "campaign", "list", "tag", "weekday", "weekdays", "time", "days", "textarea", "webhook", "webhook_in", "stella_report", "tool",
-  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle", "list_ref",
+  "flow", "playbook", "channels", "field", "condition", "switch", "sample_json", "toggle", "list_ref", "holidays",
 ];
 
 /** Other names a catalog row may give the phase-4 pickers; read as the picker they mean. */
@@ -697,7 +736,7 @@ function fieldDefault(f: FormField): unknown {
   // A Condition starts with no rules; a Switch with no cases (their editors add them).
   if (f.type === "condition" || f.type === "switch") return [];
   if (f.type === "weekday") return 1;
-  if (f.type === "weekdays") return [];
+  if (f.type === "weekdays" || f.type === "holidays") return [];
   if (f.type === "time") return "09:00";
   if (f.type === "days") return f.key === "minutes" || f.key === "hours" ? 0 : 7;
   if (f.type === "number") return f.key === "minutes" || f.key === "hours" ? 0 : "";
@@ -734,6 +773,7 @@ export function fromFormValue(f: FormField, s: string): unknown {
   }
   if (f.type === "channels") return channelList(s);
   if (f.type === "weekdays") return weekdayList(s);
+  if (f.type === "holidays") return holidayList(s);
   if (f.type === "weekday" || f.type === "number" || f.type === "days") {
     if (s.trim() === "") return "";
     const n = Number(s);
@@ -755,7 +795,20 @@ export function fromFormValue(f: FormField, s: string): unknown {
 export function visibleFields(form: FormField[], config: Record<string, unknown>): FormField[] {
   // A field that says when it shows (the catalog's `when`) follows that; the
   // rule/event list below is for catalog rows that do not say.
-  form = form.filter((f) => !f.when || Object.entries(f.when).every(([k, v]) => String(config[k] ?? "") === v));
+  // 28 Oct 2026: a chooser left empty counts as its own default (a call task's
+  // Due reads "A day of the week" when nothing is stored, so its day shows).
+  const valueOf = (k: string): string => {
+    const v = String(config[k] ?? "");
+    if (v !== "") return v;
+    return form.find((x) => x.key === k && x.default !== undefined)?.default ?? "";
+  };
+  const all = form;
+  form = form.filter((f) => !f.when || Object.entries(f.when).every(([k, v]) => {
+    const raw = String(config[k] ?? "");
+    // A row written for the empty value ({ repeat: "" }) still shows for empty.
+    if (raw === "" && v === "") return !all.some((x) => x !== f && x.key === f.key && x.when && x.when[k] === valueOf(k));
+    return valueOf(k) === v;
+  }));
   const rule = String(config.rule ?? config.event ?? "");
   const hasChooser = form.some((f) => f.key === "rule" || f.key === "event");
   if (!hasChooser) return form;
@@ -872,6 +925,12 @@ export function stepSummary(
   }
   if (k.endsWith("start_event")) return c.event ? valueWords(String(c.event)) : "Pick what starts it";
   if (k.endsWith("start_manual")) return "You add people yourself";
+  // 28 Oct 2026 (the default cold Lead Journey).
+  if (k.endsWith("wait_same_time")) {
+    const w = Math.max(1, Math.floor(Number(c.weeks) || 1));
+    return `Until the same day and time, ${w} week${w === 1 ? "" : "s"} after they started`;
+  }
+  if (k.endsWith("flag_for_review")) return "Flags them for review in your Lead Inbox";
   if (k.endsWith("wait_until")) return `Until ${WEEKDAYS[Number(c.weekday)] ?? "a day"} at ${timeWords(c.time || "09:00")}`;
   if (k.endsWith(".wait")) {
     const parts: string[] = [];
@@ -1182,6 +1241,9 @@ export function parseDefinition(raw: unknown): FlowDefinition {
     goal: d.goal && typeof d.goal === "object" && (d.goal as Record<string, unknown>).field
       ? { field: String((d.goal as Record<string, unknown>).field), equals: String((d.goal as Record<string, unknown>).equals ?? "") }
       : null,
+    ...(d.template && typeof d.template === "object" && !Array.isArray(d.template)
+      ? { template: JSON.parse(JSON.stringify(d.template)) as FlowDefinition["template"] } : {}),
+    ...(Array.isArray(d.exit_when) ? { exit_when: (d.exit_when as unknown[]).map(String) } : {}),
   };
 }
 

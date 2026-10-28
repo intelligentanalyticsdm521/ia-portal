@@ -87,7 +87,7 @@ import { approvalPersonWords, runDecisionWords } from "../../lib/flowsApi";
 import { CHAT_AS_FLOW, hasOwnOutcomes, isAddable, localCheck, normalizeChatFlow, setNodeOutcomes, sparkErrorBody } from "../../lib/chatFlow";
 import { CHAT_WF, type ChatPlaybookRow } from "../../lib/chatWorkflows";
 import { nodeSummary } from "../../lib/flowDefinition";
-import { WEEKDAY_BOXES, weekdayList } from "../../lib/flowDefinition";
+import { WEEKDAY_BOXES, weekdayList, HOLIDAYS, holidayList } from "../../lib/flowDefinition";
 import {
   CONDITION_STEP, SWITCH_STEP, conditionPresets, presetConfig, producesWords, exitWords, dynamicGroups, outputLines, legacyAsCondition, legacyNodeAsCondition,
   sampleOutputs, outputOptionWords, defaultConditionConfig, defaultSwitchConfig, readLastSendInstead,
@@ -1182,6 +1182,26 @@ function FieldInput({ field, value, lookups, connectorKey, onChange, dynamic }: 
           ))}
         </div>
         {on.length === 0 && <span className={`block text-[11px] ${TONE.warn.text}`}>Tick at least one day.</span>}
+      </div>
+    );
+  }
+  if (field.type === "holidays") {
+    // 28 Oct 2026 (the default cold Lead Journey): the holidays it still sends on.
+    // Ticking none is fine (every holiday is skipped), so there is no "tick at least one".
+    const on = holidayList(value);
+    return (
+      <div className="space-y-1" data-flow-field="holidays">
+        <div>{label}</div>
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+          {HOLIDAYS.map((h) => (
+            <label key={h.key} className="inline-flex items-center gap-1 text-xs text-slate-700">
+              <input type="checkbox" checked={on.includes(h.key)} data-holiday={h.key}
+                onChange={(e) => onChange((e.target.checked ? [...on, h.key] : on.filter((k) => k !== h.key)).join(","))} />
+              {h.label}
+            </label>
+          ))}
+        </div>
+        {field.help && <span className="block text-[11px] text-slate-500">{field.help}</span>}
       </div>
     );
   }

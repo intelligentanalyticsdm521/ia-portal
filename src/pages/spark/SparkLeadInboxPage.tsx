@@ -35,7 +35,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
   ShieldAlert, ArrowUpDown, Plus, ShieldOff, Trash2, Pencil, MapPin, HelpCircle,
-  Lock, ExternalLink, Receipt, Download,
+  Lock, ExternalLink, Receipt, Download, Flag,
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -522,6 +522,10 @@ interface Lead {
   first_name?: string | null;
   last_name?: string | null;
   review_flag: string | null;
+  // 28 Oct 2026 (the default cold Lead Journey, D5): flagged for review at day 21
+  // by the journey's "Flag for review" step; never deleted, never emailed again.
+  review_flagged_at?: string | null;
+  review_flag_reason?: string | null;
   is_from_cache: boolean | null;
   cache_age_days: number | null;
   contact_id: number | null;
@@ -626,6 +630,8 @@ function LeadInboxTab() {
   // two actions on a lead: Move to contacts and Set the stage, on a row or on
   // the rows picked with the checkboxes.
   const [stageFilter, setStageFilter] = useState<string>("all");
+  // 28 Oct 2026 (D5): only the leads a journey flagged for review (flagged=1).
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const ladder = useLifecycleLadder();
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [moveFor, setMoveFor] = useState<StageLead[] | null>(null);
@@ -699,8 +705,9 @@ function LeadInboxTab() {
       qs.set("source", sourceKeysByLabel[sourceFilter].join(","));
     }
     if (stageFilter !== "all") qs.set("stage", stageFilter);
+    if (flaggedOnly) qs.set("flagged", "1");
     return qs;
-  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter]);
+  }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly]);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -1175,6 +1182,16 @@ function LeadInboxTab() {
                 {stageLabel(st)}{meta?.stage_counts ? ` (${meta.stage_counts[st] ?? 0})` : ""}
               </FilterChip>
             ))}
+            {/* 28 Oct 2026 (D5): the leads your Lead Journey flagged for review (never opened any email). */}
+            <div className="mx-2 h-5 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+            <FilterChip
+              active={flaggedOnly}
+              onClick={() => { setFlaggedOnly((v) => !v); setPage(1); }}
+              title="Only the leads your Lead Journey flagged for review. Remove the ones you do not want; nobody is removed for you."
+            >
+              <Flag className="h-3 w-3" />
+              Flagged for review
+            </FilterChip>
           </FilterChipRow>
           <div className="relative ml-2 max-md:ml-0 max-md:w-full">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -1332,6 +1349,13 @@ function LeadInboxTab() {
                         <span title="Same email matched at another business — review and decide: legit new business, update existing, or merge."
                               className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800">
                           Review
+                        </span>
+                      )}
+                      {l.review_flagged_at && (
+                        <span title={l.review_flag_reason || "Flagged for review by your Lead Journey"}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800"
+                              data-lead-flagged>
+                          <Flag className="h-3 w-3" /> Flagged for review
                         </span>
                       )}
                       {l.is_from_cache && (
