@@ -229,6 +229,7 @@ describe("Style and Advanced tabs (D-BUILDER-PANEL-TABS, D-BUILDER-COMPOUND-PART
     const out = compilePage({ ...s.pages[0], theme: s.theme }, { kit: NEUTRAL_BRAND_KIT });
     assert.match(out.criticalCss, /\.d-ib h3\{color:#123456;font-size:28px\}/);
     assert.match(out.criticalCss, /\.d-ib \.ds-more\{text-decoration:underline\}/);
+    assert.match(out.html, /<article class="ds-card d-ib"/, "the widget carries the class its part rules hang on");
     const off = ops.setPartStyle(ops.setPartStyle(s, 0, "ib", "title", { color: undefined, fontSize: undefined }), 0, "ib", "link", { textDecoration: undefined });
     assert.equal(col(off, "s1", "c1")[0].style, undefined, "an emptied part leaves no style behind");
   });
