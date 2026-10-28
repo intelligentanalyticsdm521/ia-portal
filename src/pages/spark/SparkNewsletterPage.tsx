@@ -578,7 +578,7 @@ export function SparkNewsletterPage() {
                 ? <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800" title="Kept with Save as draft. Open it and press Save issue when it is finished.">Draft (not finished)</span>
                 : n.ready_at
                   ? <span className="text-xs px-2 py-0.5 rounded bg-sky-100 text-sky-800" title="OK to send">Ready</span>
-                  : <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">Draft</span>,
+                  : <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600" title="Finished and saved, not sent yet. Mark it ready when it is OK to send.">Saved</span>,
           },
           { key: "schedule", header: "Scheduled", width: "compact",
             cell: n => (
