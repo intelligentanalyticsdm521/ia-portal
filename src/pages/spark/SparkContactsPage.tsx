@@ -1280,10 +1280,10 @@ function RowMenu({ row, open, onToggle, onClose, tourHook, onOpen, onOpenPerson,
                 <button role="menuitem" type="button" className={item} onClick={onOpen}>
                   <Building2 className="h-3.5 w-3.5" /> Open company
                 </button>
-                <div className="mt-1 border-t border-slate-100 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">People here</div>
                 <button role="menuitem" type="button" className={`${item} text-rose-700 hover:bg-rose-50`} onClick={onDelete}>
                   <Trash2 className="h-3.5 w-3.5" /> Delete company and its people
                 </button>
+                <div className="mt-1 border-t border-slate-100 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">People here</div>
                 {peopleErr ? (
                   <div className="px-2 py-1 text-xs text-slate-500">We couldn't load the people just now.</div>
                 ) : people == null ? (
