@@ -15,7 +15,7 @@
 //      note in this browser — the exact defect this replaced.
 //   2. TICKING THE BOX WRITES FALSE, AND NOTHING ELSE WRITES ANYTHING.
 //      Skip and "Start building" are not requests to stop being taught.
-//   3. THE SWITCHES ARE THE ONLY SURFACE. One page, one set of keys, shared
+//   3. THE SWITCHES ARE THE ONLY SURFACE. One page (Help, since 31 Oct 2026), one set of keys, shared
 //      letter for letter with platform-api — a key spelt differently on one
 //      side saves nothing, quietly, forever.
 //
@@ -203,11 +203,11 @@ describe("the welcome box shows while the tips are on", () => {
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   3. Settings > Tutorials — one page, two switches, one way back into setup
+   3. Help (was Settings > Tutorials) — one page, two switches, one way back into setup
    ══════════════════════════════════════════════════════════════════════════ */
 
-describe("Settings > Tutorials is ONE page", () => {
-  const page = () => withoutComments(readSrc("pages/settings/SettingsTutorialsPage.tsx"));
+describe("Help (was Settings > Tutorials) is ONE page", () => {
+  const page = () => withoutComments(readSrc("pages/help/HelpPage.tsx"));
 
   test("both switches are wired to the two real keys", () => {
     const src = page();
@@ -220,7 +220,7 @@ describe("Settings > Tutorials is ONE page", () => {
   });
 
   test("each switch says in plain words what it does", () => {
-    const src = readSrc("pages/settings/SettingsTutorialsPage.tsx");
+    const src = readSrc("pages/help/HelpPage.tsx");
     assert.match(src, /label="Welcome walk-through"/);
     assert.match(src, /help="The tour that plays by itself once you finish setup\./);
     assert.match(src, /label="Builder tips"/);
@@ -258,7 +258,7 @@ describe("Settings > Tutorials is ONE page", () => {
   });
 
   test("it says Business, never 'tenant'", () => {
-    const src = readSrc("pages/settings/SettingsTutorialsPage.tsx");
+    const src = readSrc("pages/help/HelpPage.tsx");
     // Comments and prop names may say tenantId or tenantName; what reaches a screen may not.
     const rendered = withoutComments(src)
       .replace(/\b(activeTenantId|tenantId|tenantName|tenant_id|ClientTenant)\b/g, "")
@@ -267,30 +267,35 @@ describe("Settings > Tutorials is ONE page", () => {
   });
 });
 
-describe("the two pages it replaced are GONE", () => {
+describe("the pages it replaced are GONE", () => {
   test("WalkthroughsPage.tsx is deleted, not left behind", () => {
     assert.throws(() => readSrc("pages/settings/WalkthroughsPage.tsx"),
       "replace means delete — a second walkthroughs page would drift from this one");
   });
 
-  test("both old addresses land on the new page", () => {
+  test("SettingsTutorialsPage.tsx is moved to Help, not left behind", () => {
+    assert.throws(() => readSrc("pages/settings/SettingsTutorialsPage.tsx"));
+  });
+
+  test("every old address lands on Help", () => {
     const app = withoutComments(readSrc("App.tsx"));
-    assert.match(app, /path="settings\/tutorials" element=\{<SettingsTutorialsPage \/>\}/);
-    for (const old of ["settings/tours", "settings/walkthroughs"]) {
+    assert.match(app, /path="help" element=\{<HelpPage \/>\}/);
+    assert.match(app, /path="help\/:topicId" element=\{<HowToPage \/>\}/);
+    for (const old of ["settings/tutorials", "settings/tours", "settings/walkthroughs"]) {
       assert.ok(
-        new RegExp(`path="${old.replace("/", "\\/")}" element=\\{<Navigate to="\\/app\\/settings\\/tutorials" replace \\/>\\}`).test(app),
+        new RegExp(`path="${old.replace("/", "\\/")}" element=\\{<Navigate to="\\/app\\/help" replace \\/>\\}`).test(app),
         `${old} does not redirect`);
     }
-    assert.ok(!/WalkthroughsPage/.test(app));
+    assert.ok(!/WalkthroughsPage|SettingsTutorialsPage/.test(app));
   });
 
   test("the settings hub offers one tile and the account menu one item", () => {
     const tiles = withoutComments(readSrc("pages/settings/SettingsRoutes.tsx"));
-    assert.match(tiles, /to: '\/app\/settings\/tutorials', label: 'Tutorials'/);
+    assert.match(tiles, /to: '\/app\/help', label: 'Help'/);
     assert.ok(!/All Walkthroughs/.test(tiles));
     assert.ok(!/Tours & Walkthroughs/.test(tiles));
     const menu = withoutComments(readSrc("components/AccountMenu.tsx"));
-    assert.match(menu, /to="\/app\/settings\/tutorials"[\s\S]{0,200}?label="Tutorials"/);
+    assert.match(menu, /to="\/app\/help"[\s\S]{0,200}?label="Help"/);
   });
 });
 

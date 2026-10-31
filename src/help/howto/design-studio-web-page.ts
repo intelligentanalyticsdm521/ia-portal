@@ -1,0 +1,92 @@
+import type { HelpTopic } from "./types";
+
+// Words read 31 Oct 2026 from src/arion/pages/website/WebsitePages.tsx, src/design/ui/DesignBuilderDoor.tsx,
+// src/design/ui/DesignBuilder.tsx, src/arion/sites/SitePublishBar.tsx, src/arion/sites/PlatformPages.tsx
+// and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
+//
+// NAMES ON SCREEN TODAY: pages are built in the "Design Builder" (the button on Pages
+// reads "Open the Design Builder"). "Design Studio" is the Creative Studio row for
+// flyers, social posts and logos. Brandon decided 27 Oct that Design Studio becomes
+// "Canvas Studio" once the screen changes; it has not changed yet, so this says what
+// the screen says.
+export const TOPIC: HelpTopic = {
+  id: "design-studio-web-page",
+  group: "arion",
+  title: "Build a web page in the Design Builder",
+  short: "Build a web page",
+  answer:
+    "Your website's pages are built and changed in the Design Builder, opened from {path}. That page lists every page on your website, has Open the Design Builder at the top, and Publish now, which sends your changes live. (Design Studio, under Creative Studio, is for flyers, social posts and logos.)",
+  learn: "To learn how to build or change a page:",
+  path: ["Digital Presence", "Website", "Pages"],
+  open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
+  tour: [
+    "arion.arion_website_pages",
+    "arion.arion_website_menus",
+    "arion.arion_website_design",
+    "arion.arion_website_staging",
+  ],
+  selfGuided: ["arion.arion_website_pages"],
+  asks: [
+    "how do I build a web page",
+    "where is design studio",
+    "how do I edit a page on my website",
+    "add a page to my website",
+    "change my homepage",
+    "where is the page builder",
+    "how do I publish my website",
+    "update the words on my website",
+    "where is the design builder",
+    "make a new page",
+  ],
+  minutes: 6,
+  updated: "2026-10-31",
+  sections: [
+    {
+      heading: "What the Design Builder is",
+      text: [
+        "The Design Builder is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. It lives on Digital Presence → Website → Pages, at the top: Design Builder (new, preview), with the button Open the Design Builder.",
+        "Changing a page never touches your live website by itself. Your website only changes when you press Publish now.",
+      ],
+    },
+    {
+      heading: "Steps: build or change a page",
+      steps: [
+        "Open Digital Presence → Website → Pages.",
+        "Press Open the Design Builder.",
+        "The first time, you see Start a website: press Start from the sample home page, or Start blank.",
+        "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… and type the new page's name.",
+        "To add a new part of the page, use Add a section on the left: 1 column, 2 columns, 3 columns, Grid of 3 or Grid of 4.",
+        "Under it are the parts that go inside a section, like a heading, text, a picture or a button. Click one to add it to the section you picked.",
+        "Click anything on the page to change it. Its settings show on the right.",
+        "Press Desktop, Tablet or Phone at the top to see the page at each size.",
+        "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
+        "Made a mistake? Press Undo (and Redo to bring it back).",
+        "Press Save. It keeps your work in this browser.",
+        "Press ← Back to close the builder.",
+        "When the page is ready, press Publish now on the Publish card. It says which version is live on your website, with Open it to see it.",
+      ],
+    },
+    {
+      heading: "On a WordPress website",
+      text: [
+        "If your website is on WordPress, the list under the Publish card works like WordPress's own Pages screen: All, Published, Drafts and Trash, a search box, and Title, Author and Date.",
+      ],
+      steps: [
+        "Press Add New Page and pick a start in Start your page. Each opens as a draft filled in from your own business details, or start from an empty page.",
+        "Type straight onto the page. Name the page in the builder.",
+        "Press Save draft. Visitors do not see it yet.",
+        "Press Publish, then Yes, publish it. It goes live straight away.",
+        "Undo last change puts back the version from before your last save. Take it off the internet takes a page off your website until you publish it again.",
+        "Page settings holds the page's address, its layout and what search engines show.",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "Your colors, fonts and logo come from Digital Presence → Creative Studio → Brand kit. Change them there and every page follows.",
+        "A new page needs a way in: add it to Digital Presence → Website → Menus, so people can find it.",
+        "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
+      ],
+    },
+  ],
+};

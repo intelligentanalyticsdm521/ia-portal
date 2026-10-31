@@ -12,10 +12,12 @@
 // SUB_NAV_CONFIGS.stella. It's still core curriculum (connect + the
 // personal-card switch), so it's appended here with the same step shape.
 //
-// The interactive mode carries exactly one exercise — "Record your first
-// expense with me" (Transactions doIt): record a small test expense, mark it
-// paid personally, find it in the ledger, mark it reimbursed. Reversible via
-// Void; it never touches bank connections or real payment rails.
+// The interactive mode (31 Oct 2026) carries four exercises, in menu order:
+// Import a statement up to the file (Dashboard, stopped before Import), open a
+// report's tabs (Insights, read-only), categorize one Inbox line, and "Record
+// your first expense with me" (Transactions: record a small test expense, mark
+// it paid personally, mark it reimbursed, delete it). None touches bank
+// connections or real payment rails.
 import type { Journey, JourneyStep } from "./types";
 import { buildPageSteps } from "./pageGuide";
 import { STELLA_PAGES } from "./content/stellaPages";
@@ -39,7 +41,7 @@ const BANK_STEP: JourneyStep = {
     {
       title: "Connect a bank or card",
       body:
-        "One button opens your bank's own secure sign-in — your credentials go to your bank, never to STELLA. If the button is greyed out, bank connections aren't switched on yet, and the line under it shows how to bring transactions in with a bank statement instead.",
+        "Connect a bank or card opens your bank's own secure sign-in: your credentials go to your bank, never to STELLA, and connecting is yours to do there. If the button is grayed out, bank connections aren't switched on for your account yet; bring transactions in with + Record, Import a statement on the Inbox instead.",
       targetSelector: '[data-tour="stella-bank-connect"]',
       placement: "left",
     },
@@ -48,6 +50,13 @@ const BANK_STEP: JourneyStep = {
       body:
         "For the card you personally own but sometimes use for the business: flip its switch and new charges arrive flagged 'needs reimbursement', rolling into Owed to you until you pay yourself back. Purely personal charges can be excluded from the books entirely.",
       targetSelector: '[data-tour="stella-bank-personal"]',
+      placement: "top",
+    },
+    {
+      title: "Each connection's accounts",
+      body:
+        "Under Connected accounts, each bank login lists the accounts behind it. In your books switches one on or off, Sync now pulls the latest lines, and Disconnect stops new lines coming in. New lines wait in the Inbox for you to categorize.",
+      targetSelector: '[data-tour="stella-bank-accounts"]',
       placement: "top",
     },
   ],
@@ -61,7 +70,7 @@ export const STELLA_JOURNEY: Journey = {
   tourId: "journey_stella_tour_v1",
   interactiveId: "journey_stella_interactive_v1",
   tourTitle: "STELLA Ledger — guided by your consultant",
-  interactiveTitle: "Record your first expense with me",
-  oneLiner: "Your ledger top to bottom — then record and reimburse your first expense",
+  interactiveTitle: "Do your books with me",
+  oneLiner: "Bring a statement in, read a report, clear an Inbox line, then record and reimburse your first expense",
   steps: [...buildPageSteps("stella", STELLA_PAGES), BANK_STEP],
 };

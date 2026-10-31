@@ -203,7 +203,7 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
   const fields = proposal ? Object.keys(proposal.profile) : [];
 
   return (
-    <section className="mb-5 rounded-xl bg-white p-4 ring-1 ring-sky-200" aria-label="Set up ARION" data-arion-setup>
+    <section className="mb-5 rounded-xl bg-white p-4 ring-1 ring-sky-200" aria-label="Set up ARION" data-arion-setup data-tour="arion-setup">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-1.5 text-left">
         {open ? <ChevronDown className="h-4 w-4 text-slate-500" /> : <ChevronRight className="h-4 w-4 text-slate-500" />}
         <h2 className="text-sm font-bold text-slate-900">Set up ARION</h2>

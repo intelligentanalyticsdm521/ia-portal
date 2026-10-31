@@ -51,6 +51,11 @@ export interface PageContent {
 
 export type PageContentMap = Record<string, PageContent>;
 
+/** A product's menu; Getting started ("platform") has none. */
+function menuFor(product: JourneyProduct) {
+  return product === "platform" ? null : SUB_NAV_CONFIGS[product];
+}
+
 /**
  * Build the page-by-page steps for a product, in nav order, top to bottom.
  * Group headers become the section label, so the tooltip always says which
@@ -60,7 +65,7 @@ export function buildPageSteps(
   product: JourneyProduct,
   content: PageContentMap,
 ): JourneyStep[] {
-  const config = SUB_NAV_CONFIGS[product];
+  const config = menuFor(product);
   if (!config) return [];
   const steps: JourneyStep[] = [];
 
@@ -110,7 +115,7 @@ export function missingPageContent(
   product: JourneyProduct,
   content: PageContentMap,
 ): Array<{ key: string; label: string; section: string }> {
-  const config = SUB_NAV_CONFIGS[product];
+  const config = menuFor(product);
   if (!config) return [];
   const out: Array<{ key: string; label: string; section: string }> = [];
   for (const group of config.groups) {
@@ -125,7 +130,7 @@ export function missingPageContent(
 
 /** Coverage summary — used by the dev audit script. */
 export function pageCoverage(product: JourneyProduct, content: PageContentMap) {
-  const config = SUB_NAV_CONFIGS[product];
+  const config = menuFor(product);
   const total = config ? config.groups.reduce((n, g) => n + g.items.length, 0) : 0;
   const missing = missingPageContent(product, content).length;
   return { total, authored: total - missing, missing };

@@ -145,7 +145,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
 
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>
-        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setEditing('new')}>New post</button>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} data-tour="posts-new" title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setEditing('new')}>New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
         {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
       </div>
@@ -196,7 +196,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
               {landings.map((l) => <option key={l.landingId} value={String(l.landingId).toLowerCase()}>{l.name}</option>)}
             </select>
             <label className="wpp-sr" htmlFor="posts-search">Search posts</label>
-            <input id="posts-search" type="search" placeholder="Search posts" value={typed} onChange={(e) => setTyped(e.target.value)} style={{ ...field, width: 200 }} />
+            <input id="posts-search" type="search" data-tour="posts-search" placeholder="Search posts" value={typed} onChange={(e) => setTyped(e.target.value)} style={{ ...field, width: 200 }} />
           </div>
         </div>
         {shown.length === 0 ? (

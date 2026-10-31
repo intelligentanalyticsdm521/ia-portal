@@ -1,0 +1,80 @@
+import type { HelpTopic } from "./types";
+
+// Words read 31 Oct 2026 from src/components/IconRail.tsx (the rail's labels,
+// Home at the top, the Settings gear at the bottom, the lock on a product you
+// don't have), src/components/SubNav.tsx (Dashboard and Insights on top, then
+// the groups), src/components/AccountMenu.tsx (My account: Your account &
+// sign-in, Help; Business settings; Platform: Data & Privacy; All settings),
+// src/components/GuidedTourLauncher.tsx (Help, the ? at the top) and
+// src/components/argus/ArgusChatbot.tsx (Ask ARGUS, bottom right).
+export const TOPIC: HelpTopic = {
+  id: "find-your-way-around",
+  group: "start",
+  title: "Your first login: find your way around",
+  short: "Find your way around",
+  answer:
+    "Everything starts from {path}: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask ARGUS is the bubble at the bottom right.",
+  learn: "To see each one in turn:",
+  path: ["Home"],
+  open: { label: "Open Home", route: "/app/overview" },
+  tour: [
+    "platform.find_welcome",
+    "platform.find_rail",
+    "platform.find_menu",
+    "platform.find_account",
+    "platform.find_gear",
+    "platform.find_help",
+    "platform.find_ask_argus",
+    "platform.find_next",
+  ],
+  selfGuided: [
+    "platform.find_rail",
+    "platform.find_account",
+    "platform.find_gear",
+    "platform.find_help",
+    "platform.find_ask_argus",
+  ],
+  asks: [
+    "how do I find my way around",
+    "find my way around",
+    "where do I start",
+    "I just logged in what do I do",
+    "first login",
+    "take a tour of the platform",
+    "take a tour",
+    "what is the left rail",
+    "where is the account menu",
+    "where is help",
+    "how do I get around the portal",
+  ],
+  minutes: 3,
+  updated: "2026-10-31",
+  sections: [
+    {
+      heading: "What you see",
+      text: [
+        "Every screen has the same frame: the left rail, the open product's menu beside it, the header across the top (Search, Help, and your name), and Ask ARGUS at the bottom right.",
+      ],
+    },
+    {
+      heading: "Steps",
+      steps: [
+        "Look at the left rail. Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Integrations & Software and Agents & Automations. Home is at the top.",
+        "Click a product. Its menu opens beside the rail: Dashboard and Insights at the top, then its groups. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
+        "A product with a lock is one you don't have yet. You can still open it and look around; each page says which plan has it.",
+        "Click your name at the top right. The account menu has Your account & sign-in and Help, then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts and Email Sender Domain. Data & Privacy and All settings are at the bottom.",
+        "Click the gear at the bottom of the rail. Settings opens with one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
+        "Click Help (the ? at the top). Every topic is listed by product, each with Tour, Self Guided and How To.",
+        "Click Ask ARGUS at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, How To and a button to open the page. It is free.",
+        "To go back to where you started, click Home at the top of the rail.",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "Most pages also have Explain this page at the top: it tours just that screen.",
+        "A tour never changes anything. Self Guided waits for you to click and type; it stops before anything is sent or paid.",
+      ],
+    },
+  ],
+};

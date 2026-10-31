@@ -74,7 +74,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
 
   const where = env === 'staging' ? 'staging' : 'your live website';
   return (
-    <div data-testid={`site-publish-${env}`} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: 10, padding: '10px 14px', margin: '0 0 14px' }}>
+    <div data-testid={`site-publish-${env}`} data-tour="site-publish-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: 10, padding: '10px 14px', margin: '0 0 14px' }}>
       <div style={{ flex: 1, minWidth: 220 }}>
         <strong>{env === 'staging' ? 'Publish to staging' : 'Publish'}</strong>
         <div style={{ fontSize: 13, opacity: 0.8 }}>

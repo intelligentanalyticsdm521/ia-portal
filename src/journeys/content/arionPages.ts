@@ -34,10 +34,51 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
+        title: "Your scores, one click away",
+        body: "ARION IA Insights at a glance: your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
+        targetSelector: '[data-tour="arion-insights-glance"]',
+        placement: "bottom",
+      },
+      {
         title: "Workflows for your website",
         body: "Steps that run on their own when something happens on your website: a form is sent, a review comes in, a page is published. They are built in the one Workflow Builder, and this opens it showing ARION's. A step your plan does not include shows the plan it needs.",
         targetSelector: '[data-tour="arion-dashboard-workflows"]',
         placement: "top",
+      },
+    ],
+    // Self Guided for "ARION basics" (Help, 31 Oct 2026): look, then walk to Pages. Nothing is changed.
+    doIt: [
+      {
+        targetSelector: '[data-tour="site-domain"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "This is the website you are working on",
+        body: "Its address, when it was made and when it last changed. If you have more than one website, switch here first: every page in Digital Presence then shows that one.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="arion-insights-glance"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "How your website is doing",
+        body: "Your ARION Trend Score. Below it are your visitors, search clicks and the Hosting, Console and SEO cards. Website Analytics in the menu has the detail on your traffic.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "a[href='/app/services/arion_website_pages']",
+        advance: "click",
+        waitForMs: 4000,
+        title: "Now open Pages",
+        body: "Click Pages under Website in the menu. That is where your website's pages are built and changed.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="design-builder-open"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where pages are built",
+        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. The How To \"Build a web page in Design Studio\" walks you through it. You can stop here.",
+        placement: "bottom",
       },
     ],
   },
@@ -49,7 +90,73 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your site, and the one place to change what they say. Open a page and you get the builder: the page as a visitor sees it, a panel of sections and parts beside it, and an inspector for the pictures, links and how-many. Type straight onto the page. Preview shows it on your own site, Publish puts it live, Undo puts the last version straight back. Anything built by hand on the site itself is shown but left alone — and offered as \"make it editable\" where we can recognize it.",
+      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: Add a section on the left, the page in the middle, its settings on the right. Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+    onPage: [
+      {
+        title: "The Design Builder",
+        body: "Builds your pages in your brand: pick a page at the top (or + New page…), Add a section on the left, click anything on the page to change it, Undo and Redo, Theme for the look of every page. Save keeps your work in this browser.",
+        targetSelector: '[data-tour="design-builder-open"]',
+        placement: "bottom",
+      },
+      {
+        title: "Publish",
+        body: "Sends your website, the pages built in the Design Builder and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
+        targetSelector: '[data-tour="site-publish-bar"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Build a web page" (Help, 31 Oct 2026). Adds a section and
+    // takes it back out; never presses Publish now.
+    doIt: [
+      {
+        targetSelector: '[data-tour="design-builder-open"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open the Design Builder",
+        body: "Press Open the Design Builder. Your pages open in the builder, already in your brand colors and fonts.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-shell"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "The first time: Start a website",
+        body: "If you see Start a website, press Start from the sample home page (or Start blank). If your pages are already there, carry on. Then press Next.",
+        placement: "auto",
+      },
+      {
+        targetSelector: '[data-tour="ds-widgets"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Add a section",
+        body: "Under Add a section, press 1 column. An empty section appears on the page; the parts below it (a heading, text, a picture, a button) go into a section the same way.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-undo"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Take it back out",
+        body: "Press Undo. The section goes away. Undo and Redo work for every change you make here.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-back"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Close the builder",
+        body: "Press Back. Nothing went to your website: your website only changes when you press Publish now.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="site-publish-bar"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Publish is your step",
+        body: "When your pages are ready, Publish now sends them live. This practice stops here and does not press it.",
+        placement: "bottom",
+      },
+    ],
   },
   arion_website_staging: {
     body:
@@ -151,6 +258,33 @@ export const ARION_PAGES: PageContentMap = {
   arion_seo_site_audit: {
     body:
       "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
+    // Self Guided for "SEO basics" (Help, 31 Oct 2026): the tabs only; never presses Fix it.
+    doIt: [
+      {
+        targetSelector: '[data-tour="tab-indexing"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Indexing",
+        body: "Press the Indexing tab. It says which of your pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="tab-issues"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Back to Issues",
+        body: "Press Issues. Each finding has a button: Fix it changes what is safe to change (Undo puts it back), Approve shows new words for you to accept, How to says what to do yourself.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="tab-content-gap"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Competitor content gap",
+        body: "Services you sell that your competitors have a page for and you do not: each one is a page worth writing. This practice changes nothing; Fix it and Approve are yours to press.",
+        placement: "bottom",
+      },
+    ],
   },
   arion_seo_redirects: {
     title: "Redirects & 404s — keep old addresses working",
@@ -206,27 +340,164 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_voice: {
     title: "Brand kit — your brand, in one place",
     body:
-      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. The Voice tab checks your copy against how you said you sound.",
+      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
+    onPage: [
+      {
+        title: "Logo, colors & text",
+        body: "Your logo, your Primary, Secondary and Accent colors, your fonts, your voice and your tagline. Each part has its own Save button.",
+        targetSelector: '[data-tour="tab-identity"]',
+        placement: "bottom",
+      },
+      {
+        title: "Voice & brand checks",
+        body: "How you sound, and the checks that hold every draft to it. A lock means it is not in your plan yet.",
+        targetSelector: '[data-tour="tab-voice"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Business profile and brand kit" (Help, 31 Oct 2026): types a
+    // color and stops before Save colors.
+    doIt: [
+      {
+        targetSelector: '[data-tour="tab-identity"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Logo, colors & text",
+        body: "Press Logo, colors & text. These are the logo, colors and fonts every builder, page and email uses.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="brand-color-primary"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Type your main color",
+        body: "Under Colors, type your Primary color's code, like #1F6FB2, or click the swatch beside it to pick one. Nothing changes anywhere until you save.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="brand-colors-save"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Save colors is your step",
+        body: "Save colors puts the new color on every builder, page and email. To keep your colors as they were, don't press it: leave the page and nothing changes.",
+        placement: "top",
+      },
+    ],
   },
   my_brand_templates: {
     title: "Design Studio — designs already in your brand",
     body:
-      "Reusable designs in your brand colors and fonts. Build a layout once and every future post starts at eighty percent done, which is the difference between posting regularly and posting once.",
+      "Social posts, flyers, infographics, logos and icons, already in your brand colors and fonts. New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+    onPage: [
+      {
+        title: "New design",
+        body: "Opens the studio with templates already in your colors, fonts and logo. Change the words, then download it or send it straight to a post.",
+        targetSelector: '[data-tour="design-studio-new"]',
+        placement: "bottom",
+      },
+      {
+        title: "The Design Builder (new, preview)",
+        body: "Design a flyer (with print bleed), Design a social post, or Make or edit your logo, on a canvas in your brand. A design downloads as PNG, JPG, PDF or SVG.",
+        targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
   },
   my_brand_calendar: {
     title: "Social Studio — the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. Below the calendar is every post with how it did, and the Google Business posts. The calendar is what turns \"we should post more\" into an actual plan.",
+      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it.",
+    onPage: [
+      {
+        title: "New post",
+        body: "Write once and post to every channel you connected. Publish now, or Schedule for later with a day and time.",
+        targetSelector: '[data-tour="social-new-post"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): writes a post
+    // and presses Cancel; never Publish or Schedule.
+    doIt: [
+      {
+        targetSelector: '[data-tour="social-new-post"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start a post",
+        body: "Press New post. The composer opens.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="social-post-body"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Write it",
+        body: "Type a line in What do you want to share today?. The preview shows how it looks on each channel you picked under Destinations.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="social-schedule"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Now, or later",
+        body: "Publish now sends it as soon as you press the button. Schedule for later lets you pick the day and time, and it waits on the calendar until then.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="social-cancel"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Cancel this practice post",
+        body: "Press Cancel. Nothing is posted. When you write a real one, press Publish or Schedule instead.",
+        placement: "top",
+      },
+    ],
   },
 
   // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
   arion_ia_insights_health: {
     title: "Insights — your scores, then straight to the reports",
     body:
-      "The Business Pulse and your ARION score first, each with one plain sentence on what moved it, then one card per area: Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health, Social, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
+      "The Business Pulse and your ARION Score first, each with one plain sentence on what moved it, then one card per area: Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health, Social, and the modeled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
     onPage: [
-      { title: "Two clicks to a report", body: "Open an area, then press a report's button on its section card. Or open the area, its section tab, then the report tab: three clicks at most." },
-      { title: "All reports", body: "Every report in one list, searchable by name, question or area. Your SEO report opens from here too." },
+      { title: "Your scores", body: "The Business Pulse, then ARION's own scores. Each shows the change since last month and one sentence on what moved it.", targetSelector: '[data-tour="insights-scores"]', placement: "bottom" },
+      { title: "Two clicks to a report", body: "Open an area, then press a report's button on its section card. Or open the area, its section tab, then the report tab: three clicks at most.", targetSelector: '[data-tour="insights-area-card"]', placement: "bottom" },
+      { title: "All reports", body: "Every report in one list, searchable by name, question or area. Your SEO report opens from here too.", targetSelector: '[data-tour="insights-all-reports"]', placement: "top" },
+    ],
+    // Self Guided for "Insights basics" and "Reading your Insights" (Help, 31 Oct 2026): look and open only.
+    doIt: [
+      {
+        targetSelector: '[data-tour="insights-scores"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Read your scores",
+        body: "Each score is out of 100, with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-area-card"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open an area",
+        body: "Click an area card, Search Visibility for example. It opens on its Summary.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-area-tabs"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "The area's tabs",
+        body: "Summary first: the score, the one sentence, its sections and the top priorities. Each section is a tab, and each report is a tab under it. A link or a refresh keeps the tab you are on.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-report-search"]',
+        route: "/app/services/arion_ia_insights_reports",
+        advance: "input",
+        waitForMs: 8000,
+        title: "Find any report",
+        body: "This is All reports. Type a name, a question or an area, like traffic or reviews, to find a report. Click a row to open it in its area's tab.",
+        placement: "bottom",
+      },
     ],
   },
   // Standing convention: a feature build updates its own walkthrough in the
@@ -242,7 +513,7 @@ export const ARION_PAGES: PageContentMap = {
       "Each area opens on its Summary. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
   },
   arion_ia_insights_intelligence: {
-    title: "An Intelligence area — the same data, modelled",
+    title: "An Intelligence area — the same data, modeled",
     body:
       "Where things are heading, what's unusual, and where effort pays off most, in the same Summary-and-tabs shape as Trends. Start with the opportunities; they're ranked by what they're actually worth.",
   },
@@ -272,7 +543,34 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first, the way WordPress lists them. Add New Post opens the editor on a headline and a paragraph; an approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in the Design Builder, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+    onPage: [
+      {
+        title: "Start a post here",
+        body: "New post (Add New Post on a WordPress website) starts a blog post. Nothing is on your website until you press Publish.",
+        targetSelector: '[data-tour="posts-new"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): looks and searches; creates nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="posts-new"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where a blog post starts",
+        body: "New post opens the editor: Add a title, write the post, add a picture, fill Search engines, then Save draft or Publish. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="posts-search"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Find a post",
+        body: "Type a word from a post's title: the list narrows to the posts that match (on a WordPress website, press Search posts beside the box). Then press Next. Clear the box to see every post again.",
+        placement: "bottom",
+      },
+    ],
   },
   arion_website_menus: {
     title: "Menus — how people get around your website",

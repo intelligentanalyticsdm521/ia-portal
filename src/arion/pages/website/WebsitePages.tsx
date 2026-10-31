@@ -377,6 +377,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
         <button
           type="button" className="abtn abtn-sky" style={{ minHeight: 44 }}
           disabled={busy}
+          data-tour={kind === "post" ? "posts-new" : "pages-add-new"}
           onClick={() => { if (kind === 'post') void createFrom(null); else setBrowsing(true); }}
         >
           {busy ? 'Creating…' : words.add}
@@ -420,6 +421,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
           <input
             id="wpp-search"
             type="search"
+            data-tour={kind === "post" ? "posts-search" : "pages-search"}
             value={typed}
             onChange={(e) => {
               setTyped(e.target.value);

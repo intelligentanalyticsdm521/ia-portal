@@ -63,7 +63,9 @@ import { ProjectDocuments } from "../../components/argus/ProjectDocuments";
 import { answerData } from "../../lib/askArgusData";
 import { HELP_INDEX, useFreeAnswers } from "../../hooks/useFreeAnswers";
 import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
-import { ALL_TOURS, GuidedTour, type TourDef } from "../../components/GuidedTour";
+// 31 Oct 2026: a chat's tour is a Help topic's Tour, run by the header's runner (walkthroughLaunchBus).
+import { launchHelpTopic } from "../../components/walkthroughs/walkthroughLaunchBus";
+import { topicForTourId } from "../../help/topics";
 import { TONE, productColor } from "../../config/productTheme";
 import {
   ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
@@ -151,11 +153,11 @@ function ProjectEditor({ project, docsApi, ensureSaved, onRequestStorage, onSave
         <p className="mt-1 text-xs text-slate-600">A folder for chats that belong together. Its instructions and documents go with every question asked in it. Any chat can still reach every agent.</p>
         <label className="mt-3 block text-xs">
           <span className="font-semibold text-slate-800">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Spring promotion" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
+          <input value={name} onChange={(e) => setName(e.target.value)} data-tour="argus-project-name" placeholder="Spring promotion" className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
         </label>
         <label className="mt-3 block text-xs">
           <span className="font-semibold text-slate-800">Instructions</span>
-          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={4} placeholder="Keep it friendly. Mention the 10% off until April 30." className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
+          <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} data-tour="argus-project-instructions" rows={4} placeholder="Keep it friendly. Mention the 10% off until April 30." className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs" />
         </label>
         {project && (
           <div className="mt-3 text-xs">
@@ -176,7 +178,7 @@ function ProjectEditor({ project, docsApi, ensureSaved, onRequestStorage, onSave
           {onDelete ? (
             <button type="button" onClick={onDelete} className={`inline-flex items-center gap-1 text-xs font-semibold ${TONE.bad.text}`}><Trash2 className="h-3 w-3" />Delete the project</button>
           ) : <span />}
-          <button type="button" disabled={!name.trim()} onClick={() => onSave(name, instructions)} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">Save</button>
+          <button type="button" data-tour="argus-project-save" disabled={!name.trim()} onClick={() => onSave(name, instructions)} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">Save</button>
         </div>
         {onDelete && <p className="mt-2 text-[11px] text-slate-500">Deleting a project keeps its chats; they move to Chats.</p>}
       </div>
@@ -329,7 +331,6 @@ export function AskArgusPage() {
     setTicketOpen(true);
   };
   const localDeps = free.localDeps;
-  const [tour, setTour] = useState<TourDef | null>(null);
   const [editing, setEditing] = useState<Project | "new" | null>(null);
   const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
   const scroller = useRef<HTMLDivElement>(null);
@@ -579,14 +580,14 @@ export function AskArgusPage() {
 
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-label="Your chats">
-          <button type="button" onClick={() => startChat()} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat>
+          <button type="button" onClick={() => startChat()} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat data-tour="argus-new-chat">
             <Plus className="h-3.5 w-3.5" />New chat
           </button>
 
           <div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Projects</span>
-              <button type="button" onClick={() => setEditing("new")} className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-700 underline" data-new-project>
+              <button type="button" onClick={() => setEditing("new")} className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-700 underline" data-new-project data-tour="argus-new-project">
                 <FolderPlus className="h-3 w-3" />New project
               </button>
             </div>
@@ -679,7 +680,7 @@ export function AskArgusPage() {
                 onConfirm={(x) => void confirm(chat.id, x, [...chat.messages].reverse().find((y) => y.from === "you")?.text || null, project?.id || null)}
                 onDecline={(x) => decline(chat.id, x)}
                 onPin={pin}
-                onTour={(id) => { const t = ALL_TOURS.find((x) => x.id === id); if (t) setTour(t); }}
+                onTour={(id) => { const t = topicForTourId(id); if (t) launchHelpTopic(t.id, "tour"); }}
                 onTicket={() => openTicket()}
                 onAsk={(q) => void send(q)}
                 onRate={(x, r) => void rate(chat.id, x, r)}
@@ -706,6 +707,7 @@ export function AskArgusPage() {
               placeholder={pendingInChat ? "Say yes to post it, or no" : "Ask ARGUS AI anything about your business"}
               className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm"
               aria-label="Message ARGUS"
+              data-tour="argus-message"
             />
             <button type="submit" disabled={busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
               <Send className="h-3.5 w-3.5" />Send
@@ -757,7 +759,6 @@ export function AskArgusPage() {
         />
       )}
 
-      {tour && <GuidedTour tour={tour} open onClose={() => setTour(null)} />}
       {playbookOpen && (
         <RoleKnowledgeModal role={playbookOpen} roleName={knowledgeRoleName(playbookOpen)} initialTab="playbook" onClose={() => setPlaybookOpen(null)} />
       )}

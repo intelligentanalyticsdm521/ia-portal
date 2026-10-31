@@ -119,7 +119,8 @@ function RecordSplitButton({ onRecorded }: { onRecorded?: (msg: string, transact
   const item = (label: string, onClick?: () => void, disabledTag?: string, tourId?: string) => (
     <button
       key={label}
-      data-tour={tourId}
+      // The three hooks the menu renders, named here so check-tour-hooks can see them.
+      data-tour={tourId as "stella-record-income" | "stella-record-expense" | "stella-import-statement" | undefined}
       onClick={onClick}
       disabled={!onClick}
       title={disabledTag ? `Lands in ${disabledTag} with mileage & materials capture` : undefined}

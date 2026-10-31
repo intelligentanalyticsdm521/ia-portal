@@ -168,7 +168,7 @@ export function SendingDomainCard() {
 
         {/* Set up: the domain and each mailbox's day. */}
         {state?.domain && (
-          <div className="rounded border border-slate-200">
+          <div className="rounded border border-slate-200" data-tour="sending-domain-ready">
             <div className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
               <div className="font-semibold text-slate-900">{state.domain.domain}</div>
               <div className="text-xs text-slate-600">{statusLabel(state.domain.status)}</div>
@@ -200,7 +200,7 @@ export function SendingDomainCard() {
                 <div className="text-xs text-slate-500">We'll set up</div>
                 <div className="text-base font-semibold text-slate-900">{quote.quote.domain}</div>
                 {names.length > 0 && (
-                  <div className="space-y-1">
+                  <div className="space-y-1" data-tour="sending-domain-mailboxes">
                     <div className="text-xs text-slate-500">Your sending mailboxes (change any of them)</div>
                     {names.map((n, i) => (
                       <div key={i} className="flex items-center gap-1">
@@ -219,6 +219,7 @@ export function SendingDomainCard() {
                   <button
                     type="button"
                     onClick={buy}
+                    data-tour="sending-domain-ok"
                     disabled={buying || names.some((n) => !n.trim())}
                     title={`Sets up ${quote.quote.domain} and its mailboxes`}
                     className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1 disabled:opacity-60"
@@ -244,6 +245,7 @@ export function SendingDomainCard() {
             <button
               type="button"
               onClick={() => setPickOpen((v) => !v)}
+              data-tour="sending-domain-pick"
               className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-slate-50"
               aria-expanded={pickOpen}
             >

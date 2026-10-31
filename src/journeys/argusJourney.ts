@@ -9,12 +9,12 @@ import { ARGUS_PAGES } from "./content/argusPages";
 
 export const ARGUS_JOURNEY: Journey = {
   product: "argus",
-  productLabel: "Intelligence",
+  productLabel: "Agents & Automations",
   accent: "#7C3AED",
   tourId: "journey_argus_tour_v1",
   interactiveId: "journey_argus_interactive_v1",
-  tourTitle: "Intelligence — guided by your consultant",
-  interactiveTitle: "Intelligence — do it with me",
-  oneLiner: "How your products behave together",
+  tourTitle: "Agents & Automations — guided by your consultant",
+  interactiveTitle: "Agents & Automations — do it with me",
+  oneLiner: "Your agents, ARGUS AI, Insights and Workflows",
   steps: buildPageSteps("argus", ARGUS_PAGES),
 };

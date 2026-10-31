@@ -57,7 +57,7 @@ export function NewsletterStart(p: NewsletterStartProps) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Start a new issue" data-testid="newsletter-start"
          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-slate-50 p-5 shadow-2xl">
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-slate-50 p-5 shadow-2xl" data-tour="newsletter-start">
         <div className="flex items-start gap-3 mb-3">
           <div className="flex-1">
             <h2 className="text-lg font-semibold text-slate-900">Start issue #{p.nextIssue}</h2>

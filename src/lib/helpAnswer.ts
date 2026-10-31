@@ -18,6 +18,10 @@
 //   the answer   one entry: its answer, its path, a button that opens it and
 //                Show me (its tour); two close entries: both; nothing good: say
 //                so plainly and offer the walkthroughs and Ask the team.
+//   a topic      (31 Oct 2026, scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31) a Help
+//                topic (help/topics.ts) answers at a high level: what it is, where
+//                it lives, what the page holds, then Tour | Self Guided | How To |
+//                Open <page>. A topic and the page it opens are one answer.
 //
 // PURE: no React, no fetch, no import.meta. test/ask-argus-help-answer.test.mjs
 // runs it with fetch replaced by a thrower: it never makes a network call.
@@ -26,7 +30,7 @@ export interface HelpFeature { key: string; product: string | null; min_tier: st
 
 export interface HelpEntry {
   id: string;
-  kind: "page" | "setting" | "control" | "feature";
+  kind: "page" | "setting" | "control" | "feature" | "topic";
   name: string;
   product: string | null;
   area: string | null;
@@ -48,6 +52,8 @@ export interface HelpEntry {
   inMenu: boolean;
   parent: string | null;
   selector?: string | null;
+  /** A Help topic's id (kind "topic"): its Tour, Self Guided and How To. */
+  topic?: string | null;
 }
 
 export interface HelpIndex { entries: HelpEntry[] }
@@ -228,13 +234,15 @@ export function prepareIndex(index: HelpIndex): PreparedIndex {
     for (const a of entry.asks || []) addField(a, FIELD_WEIGHT.asks / Math.max(1, Math.sqrt((entry.asks || []).length)));
     for (const s of entry.synonyms || []) addField(s, FIELD_WEIGHT.synonyms);
     addField((entry.path || []).join(" "), FIELD_WEIGHT.path);
-    addField(entry.answer, FIELD_WEIGHT.answer);
+    // A Help topic is found by how people ask for it, not by its long answer.
+    if (entry.kind !== "topic") addField(entry.answer, FIELD_WEIGHT.answer);
     let len = 0;
     for (const v of tf.values()) len += v;
     // The ways people ask, as word sets: a question asked exactly that way wins its page.
     // (Not the plain "open <name>" asks: those are the name again, already counted.)
     const nameKey = [...new Set(tokenize(entry.name))].sort().join(" ");
-    const asked = new Set((entry.asks || []).map((a) => [...new Set(tokenize(a))].sort().join(" ")).filter((k) => k && k !== nameKey));
+    // (A Help topic keeps them all: "where is my call list" is the Call list topic's own way in.)
+    const asked = new Set((entry.asks || []).map((a) => [...new Set(tokenize(a))].sort().join(" ")).filter((k) => k && (entry.kind === "topic" || k !== nameKey)));
     docs.push({ entry, tf, len, asked });
     for (const t of tf.keys()) df.set(t, (df.get(t) || 0) + 1);
   }
@@ -274,7 +282,8 @@ export function searchHelp(question: string, index: HelpIndex, limit = 5): { hit
     const coverage = totalIdf > 0 ? covered / totalIdf : 0;
     // A control is the answer only when it is asked for; a page wins a tie.
     const kindBias = d.entry.kind === "control" ? 0.92 : d.entry.kind === "feature" ? 0.85 : 1;
-    const askedThatWay = d.asked.has(askKey) ? 1.6 : 1;
+    // A question asked exactly one of a Help topic's ways is that topic (its asks are many, so each weighs little in BM25).
+    const askedThatWay = d.asked.has(askKey) ? (d.entry.kind === "topic" ? 3 : 1.6) : 1;
     hits.push({ entry: d.entry, score: score * (0.35 + 0.65 * coverage) * kindBias * askedThatWay, coverage });
   }
   hits.sort((a, b) => b.score - a.score || a.entry.id.localeCompare(b.entry.id));
@@ -298,6 +307,8 @@ export interface HelpCard {
   /** The plan that has it, when this business's plan does not ("SPARK Pro"). */
   needs: string | null;
   steps?: string[];
+  /** A Help topic's id: the answer offers its Tour, Self Guided and How To, and Open goes to its page. */
+  topic?: string;
 }
 
 export type HelpResult =
@@ -337,6 +348,7 @@ export function toCard(e: HelpEntry, features?: Record<string, FeatureAnswerLike
     stepId: e.tourStep || parent?.tourStep || null,
     needs: needsFor(e, features),
     steps: e.steps && e.steps.length ? e.steps : undefined,
+    ...(e.kind === "topic" && e.topic ? { topic: e.topic } : {}),
   };
 }
 
@@ -361,6 +373,8 @@ export function answerHelp(question: string, index: HelpIndex, features?: Record
   const family = (e: HelpEntry) => e.parent || e.id;
   const second = hits.slice(1).find((h) => family(h.entry) !== family(top.entry) && h.entry.id !== top.entry.parent);
   const one = toCard(top.entry, features, p.byId);
+  // A topic is the whole answer (its page is one of its buttons).
+  if (top.entry.kind === "topic") return { kind: "one", cards: [one] };
   if (second && goodHit(second) && second.score >= top.score * CLOSE_RATIO) return { kind: "two", cards: [one, toCard(second.entry, features, p.byId)] };
   return { kind: "one", cards: [one] };
 }
@@ -369,6 +383,8 @@ export function answerHelp(question: string, index: HelpIndex, features?: Record
 export function helpWords(result: HelpResult, wantsSteps = false): string {
   if (result.kind === "none") return NO_MATCH_WORDS;
   const line = (c: HelpCard) => {
+    // A topic's answer already says where it lives; its three ways in are the buttons.
+    if (c.topic) return [c.answer, ...(c.needs ? [`Your plan doesn't include this yet. It comes with ${c.needs}.`] : [])].join("\n");
     const parts = [`${c.name}: ${c.answer}`.trim(), `Where: ${c.path}`];
     if (wantsSteps && c.steps?.length) parts.push(c.steps.map((s, i) => `${i + 1}. ${s}`).join("\n"));
     if (c.needs) parts.push(`Your plan doesn't include this yet. It comes with ${c.needs}.`);

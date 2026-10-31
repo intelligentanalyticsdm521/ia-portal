@@ -61,7 +61,7 @@ export function NewsletterSettingsWindow({ settings, lists, onSave, onClose }: {
         <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
         <IadmButton variant="accent" product="spark" onClick={() => { void save(); }} disabled={busy}>{busy ? "Saving…" : "Save"}</IadmButton>
       </>}>
-      <div className="space-y-4 p-5 text-sm" data-testid="newsletter-settings">
+      <div className="space-y-4 p-5 text-sm" data-testid="newsletter-settings" data-tour="newsletter-settings-window">
         <div>
           <div className={label}>Where it goes</div>
           <div role="radiogroup" aria-label="Where it goes" className="mt-1 inline-flex overflow-hidden rounded border border-slate-300">
@@ -165,7 +165,7 @@ export function NewsletterScheduleWindow({ settings, onSave, onClose }: {
         <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
         <IadmButton variant="accent" product="spark" onClick={() => { void save(); }} disabled={busy}>{busy ? "Saving…" : "Save"}</IadmButton>
       </>}>
-      <div className="space-y-3 p-5 text-sm" data-testid="newsletter-schedule">
+      <div className="space-y-3 p-5 text-sm" data-testid="newsletter-schedule" data-tour="newsletter-schedule-window">
         {radio("none")}
         {radio("weekly")}
         {mode === "weekly" && (

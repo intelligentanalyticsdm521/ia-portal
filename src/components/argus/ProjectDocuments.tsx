@@ -113,7 +113,7 @@ export function ProjectDocuments({ projectId, api, ensureSaved, onRequestStorage
   };
 
   return (
-    <div className="mt-3 text-xs" data-project-documents>
+    <div className="mt-3 text-xs" data-project-documents data-tour="argus-project-documents">
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold text-slate-800">Documents</p>
         {projectId && api.ready && (

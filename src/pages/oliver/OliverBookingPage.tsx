@@ -533,7 +533,7 @@ export function OliverBookingPage() {
         title="Booking"
         subtitle="Your public booking pages — branded to you, served by OLIVER. Customers don't need an account to book."
         actions={canCreate ? (
-          <Button variant="primary" onClick={() => { setNotice(null); setEditing({ pageId: null }); }}>
+          <Button variant="primary" data-tour="oliver-booking-create" onClick={() => { setNotice(null); setEditing({ pageId: null }); }}>
             + Create new
           </Button>
         ) : undefined}
@@ -1205,6 +1205,7 @@ function BookingPageEditor({
             </span>
             <button
               type="button"
+              data-tour="oliver-booking-close"
               onClick={requestClose}
               className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
@@ -1417,6 +1418,7 @@ function BookingPageEditor({
                   <Field label="Title">
                     <input
                       type="text"
+                      data-tour="oliver-booking-title"
                       value={draft?.title || ""}
                       onChange={(e) => setTitle(e.target.value)}
                       className={inputCls}

@@ -732,7 +732,7 @@ export function SocialComposerModal({
       size="info"
       footer={
         <>
-          <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
+          <IadmButton variant="ghost" onClick={onClose} data-tour="social-cancel">Cancel</IadmButton>
           <IadmButton
             variant="accent"
             product="spark"
@@ -1030,7 +1030,7 @@ export function SocialComposerModal({
             {draft && <p className="text-xs text-slate-500">When it goes out is set on the card in Needs you, when you approve it.</p>}
 
             {/* Schedule */}
-            {!draft && <section>
+            {!draft && <section data-tour="social-schedule">
               <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Schedule</div>
               <div className="flex flex-col gap-2 text-sm">
                 <label className="inline-flex items-center gap-2">
@@ -1187,6 +1187,7 @@ function BodyEditor({ value, onChange, placeholder, charLimit, charLimitForMostS
   return (
     <div>
       <textarea
+        data-tour="social-post-body"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

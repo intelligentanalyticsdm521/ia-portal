@@ -14,11 +14,14 @@ import { Sparkles } from "lucide-react";
 import { useAppState } from "../../app/AppState";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OnboardingWizardModal } from "../consulting/OnboardingWizardModal";
-import { WalkthroughRunner } from "../walkthroughs/WalkthroughRunner";
-import { findWalkthrough, Walkthrough } from "../walkthroughs/walkthroughRegistry";
+// 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, fix 1): the welcome
+// walk-through plays the current journeys (Help topics' Tours), not the retired
+// walkthroughRegistry library.
+import { launchHelpQueue } from "../walkthroughs/walkthroughLaunchBus";
+import { BASICS_FOR_PRODUCT, FIRST_LOGIN_TOPIC } from "../../help/topics";
 // D-154 — the welcome walk-through is a PERSON's switch. This queue is the one
 // thing on the platform that starts a tour on its own, so this is what
-// Settings > Tutorials > "Welcome walk-through" turns off.
+// Help > "Welcome walk-through" (was Settings > Tutorials) turns off.
 import { usePreference } from "../../prefs/preferencesContext";
 
 interface OnboardingProgress {
@@ -39,10 +42,6 @@ export function UnifiedSetupCard() {
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [reachable, setReachable] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
-  // After Finish, auto-fire a queue of walkthroughs the user just unlocked
-  // (one per product they bought). Plays them in order; user can skip any.
-  const [walkthroughQueue, setWalkthroughQueue] = useState<Walkthrough[]>([]);
-  const [activeWalkthrough, setActiveWalkthrough] = useState<Walkthrough | null>(null);
 
   // Auto-open the modal when we just landed from /welcome (post-CIAM activation)
   // OR when ?welcome=1 / ?onboarding=1 is in the URL. Self-serve buyers see
@@ -157,49 +156,17 @@ export function UnifiedSetupCard() {
         onFinished={() => {
           setOpen(false);
           reload();
-          // Build a walkthrough queue based on what the tenant has access to.
-          // We use the same prefill.cart that drove the modal sections, so
-          // the user sees walkthroughs for every product they actually bought.
+          // The welcome walk-through: find your way around first, then the
+          // basics Tour of every product they bought (the same prefill.cart that
+          // drove the modal's sections), one after another. Skip tour on any
+          // of them ends the rest; each is on the Help page to run again.
           // D-154: they asked not to be walked through anything. Setup still
-          // finishes; nothing starts by itself. Every one of these is still on
-          // Settings > Tutorials to run when they want it.
+          // finishes; nothing starts by itself.
           if (!welcomeWalkthroughOn) return;
           const cart: string[] = Array.isArray(progress?.prefill?.cart) ? (progress!.prefill!.cart as string[]) : [];
-          const queue: Walkthrough[] = [];
-          if (cart.includes("arion")) {
-            ["arion-site", "arion-integrations", "arion-insights"].forEach((id) => {
-              const w = findWalkthrough(id); if (w) queue.push(w);
-            });
-          }
-          if (cart.includes("spark")) {
-            // G4-S6: SPARK in cart → fire only spark-basics umbrella walkthrough (per DEFECT_PLAN 2026-06-30). Individual spark-* walkthroughs remain in registry for advanced manual re-trigger.
-            ["spark-basics"].forEach((id) => {
-              const w = findWalkthrough(id); if (w) queue.push(w);
-            });
-          }
-          if (cart.includes("oliver")) {
-            ["oliver-customers", "oliver-jobs", "oliver-invoicing", "oliver-subscriptions"].forEach((id) => {
-              const w = findWalkthrough(id); if (w) queue.push(w);
-            });
-          }
-          if (queue.length) {
-            setWalkthroughQueue(queue.slice(1));
-            setActiveWalkthrough(queue[0]);
-          }
-        }}
-      />
-      <WalkthroughRunner
-        open={!!activeWalkthrough}
-        walkthrough={activeWalkthrough}
-        onClose={() => {
-          setActiveWalkthrough(null);
-          setWalkthroughQueue([]);
-        }}
-        onComplete={() => {
-          // Pop the next walkthrough off the queue (if any) or end.
-          const next = walkthroughQueue[0] || null;
-          setWalkthroughQueue((q) => q.slice(1));
-          setActiveWalkthrough(next);
+          const queue = [FIRST_LOGIN_TOPIC, ...["arion", "spark", "oliver", "stella"].filter((p) => cart.includes(p)).map((p) => BASICS_FOR_PRODUCT[p])];
+          // The wizard closes first, so the first stop finds the page it points at.
+          window.setTimeout(() => launchHelpQueue(queue), 300);
         }}
       />
     </>

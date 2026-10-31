@@ -12,9 +12,15 @@
 //   - We need step-driven routing (jumping between pages mid-tour), which
 //     react-joyride doesn't do cleanly without custom callbacks anyway.
 //
-// Persistence: localStorage["tour:completed:${tourId}"] = "1". A tour that
-// has been completed (or skipped) won't auto-launch again, but the user can
-// re-launch from the header "?" menu.
+// Persistence: localStorage["tour:completed:${tourId}"] = "1" when a tour is
+// finished or skipped; the Help page shows it as Done.
+//
+// 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, fix 1): this file
+// holds the runner only. The three hand-written tours that lived here (OLIVER,
+// SPARK, ARION "Full Tour", pointing at menu rows that no longer exist) and the
+// nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
+// (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
+// welcome walk-through.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronRight, ChevronLeft, Play } from "lucide-react";
@@ -58,7 +64,8 @@ export function resetTour(id: string) {
 interface GuidedTourProps {
   tour: TourDef;
   open: boolean;
-  onClose: () => void;
+  /** "finish": the last stop's Finish; "skip": Skip tour or the x. */
+  onClose: (how?: "finish" | "skip") => void;
   // When true, completing/skipping marks the tour completed so it doesn't
   // auto-replay. Default true; pass false for "preview" re-runs.
   persistOnFinish?: boolean;
@@ -202,7 +209,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     if (open) setStepIdx(0);
   }, [open, tour.id]);
 
-  const finish = () => {
+  const finish = (how: "finish" | "skip" = "finish") => {
     if (persistOnFinish) {
       markTourCompleted(tour.id);
       // Walkthrough hook (Onboarding V3 Phase 3, Batch 14+) — close the
@@ -216,11 +223,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
           .catch(() => { /* best-effort */ });
       }
     }
-    onClose();
+    onClose(how);
   };
+  const skip = () => finish("skip");
 
   const next = () => {
-    if (stepIdx + 1 >= tour.steps.length) finish();
+    if (stepIdx + 1 >= tour.steps.length) finish("finish");
     else setStepIdx((i) => i + 1);
   };
   const prev = () => setStepIdx((i) => Math.max(0, i - 1));
@@ -300,7 +308,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
                   <div className="text-[10px] opacity-80 mt-0.5 truncate">{step.sectionLabel}</div>
                 )}
               </div>
-              <button onClick={finish} className="rounded p-0.5 hover:bg-black/10 flex-shrink-0" aria-label="Skip tour">
+              <button onClick={skip} className="rounded p-0.5 hover:bg-black/10 flex-shrink-0" aria-label="Skip tour">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -329,7 +337,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
             )}
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
-            <button onClick={finish} className="text-[11px] text-slate-500 hover:text-slate-700">
+            <button onClick={skip} className="text-[11px] text-slate-500 hover:text-slate-700">
               Skip tour
             </button>
             <div className="flex items-center gap-1.5">
@@ -354,587 +362,6 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       )}
     </div>
   );
-}
-
-// ── Tour content registry ────────────────────────────────────────────────────
-//
-// Per-product tours. Add a tour here and surface it from the GuidedTourLauncher
-// or wherever you want it auto-launched.
-
-// ─────────────────────────────────────────────────────────────────────────────
-// OLIVER tour — walks the dashboard + every left-nav section. Each step
-// either highlights a nav item OR navigates to a sub-page (route field) and
-// highlights its main heading. Total ~20 steps, ~2-3 minutes.
-// ─────────────────────────────────────────────────────────────────────────────
-export const OLIVER_QUICK_TOUR: TourDef = {
-  id: "oliver_full_v1",
-  title: "OLIVER — Full Tour",
-  accent: "#FEC82C",
-  steps: [
-    {
-      title: "Welcome to OLIVER",
-      body: "Your field-service command center. We'll walk every section in OLIVER so you know where each tool lives. ~2 minutes; skip anytime.",
-      placement: "center",
-      route: "/app/services/oliver_dashboard",
-    },
-    {
-      title: "Dashboard headline",
-      body: "The top of the dashboard always summarizes the most urgent thing — overdue invoices, missing workers, jobs that need attention.",
-      targetSelector: "h1, [data-tour='oliver-headline']",
-      placement: "bottom",
-    },
-    // ── Customers ───────────────────────────────────────────────────────────
-    {
-      title: "Customers — Contacts",
-      body: "Your customer list. The unified Customer Modal opens from here for full job/quote/invoice history per person.",
-      targetSelector: "a[href='/app/services/oliver_contacts']",
-      placement: "right",
-    },
-    {
-      title: "Customers — Service Requests",
-      body: "Inbound requests from your customer portal land here. Convert them into quotes or jobs with one click.",
-      targetSelector: "a[href='/app/services/oliver_service_requests']",
-      placement: "right",
-    },
-    {
-      title: "Customers — Booking",
-      body: "Your public-facing booking page — services offered, slot configuration, and the URL customers visit to book themselves.",
-      targetSelector: "a[href='/app/services/oliver_booking']",
-      placement: "right",
-    },
-    {
-      title: "Customers — Customer & Crew Portals",
-      body: "Both portals live in one hub: design, signup form, custom domain, and workflow rules — all per-portal.",
-      targetSelector: "a[href='/app/services/oliver_portals_hub']",
-      placement: "right",
-    },
-    // ── Jobs ────────────────────────────────────────────────────────────────
-    {
-      title: "Jobs — Job Board",
-      body: "Five buckets: Quotes → Scheduled → In Progress → Completed → Closed. Drag jobs between buckets to advance them.",
-      targetSelector: "a[href='/app/services/oliver_job_board']",
-      placement: "right",
-    },
-    {
-      title: "Jobs — Schedule",
-      body: "Calendar view of every scheduled job + worker availability. Click a day for the day view.",
-      targetSelector: "a[href='/app/services/oliver_schedule']",
-      placement: "right",
-    },
-    {
-      title: "Jobs — Archive",
-      body: "Closed jobs older than 7 days move here. Searchable for record-keeping; doesn't clutter the active board.",
-      targetSelector: "a[href='/app/services/oliver_jobs_archive']",
-      placement: "right",
-    },
-    // ── Products & Services ────────────────────────────────────────────────
-    {
-      title: "Products & Services — Catalog",
-      body: "Define what you sell — name, duration, default price, category. Catalog items drive job creation and pricing.",
-      targetSelector: "a[href='/app/services/oliver_catalog']",
-      placement: "right",
-    },
-    {
-      title: "Service Categories",
-      body: "Worker skill taxonomy (Plumbing, Electrical, etc.) — drives auto-assign and customer worker preferences.",
-      targetSelector: "a[href='/app/services/oliver_service_categories']",
-      placement: "right",
-    },
-    {
-      title: "Coupons",
-      body: "Discount codes you can apply to invoices, quotes, and the booking flow.",
-      targetSelector: "a[href='/app/services/oliver_coupons']",
-      placement: "right",
-    },
-    // ── Billing ─────────────────────────────────────────────────────────────
-    {
-      title: "Billing — Invoices",
-      body: "Every invoice, with one-click charge-saved-card and send-pay-link actions. Stripe-backed.",
-      targetSelector: "a[href='/app/services/oliver_invoices']",
-      placement: "right",
-    },
-    {
-      title: "Billing — Subscriptions",
-      body: "Recurring jobs that auto-bill. Picks the right Stripe schedule and auto-creates the first job.",
-      targetSelector: "a[href='/app/services/oliver_recurring']",
-      placement: "right",
-    },
-    {
-      title: "Billing — Payments",
-      body: "Every Stripe charge — successful, refunded, disputed. The audit trail of money in.",
-      targetSelector: "a[href='/app/services/oliver_payments']",
-      placement: "right",
-    },
-    {
-      title: "Billing — Templates",
-      body: "Reusable invoice, quote, and proposal templates with your branding baked in.",
-      targetSelector: "a[href='/app/services/oliver_templates']",
-      placement: "right",
-    },
-    // ── Team ────────────────────────────────────────────────────────────────
-    {
-      title: "Team — Workers",
-      body: "Your crew. Invite via email, set roles, regions, skills, and Stripe payout details.",
-      targetSelector: "a[href='/app/services/oliver_workers']",
-      placement: "right",
-    },
-    // 23 Oct 2026: the Workflow & Automations group is gone. OLIVER's Workflows
-    // are the OLIVER Dashboard's "Workflows for your office"; Customer & Crew
-    // Portals is under Customers (step above); Add-ons is in Plan & Pricing.
-    {
-      title: "Workflow — Settings",
-      body: "Reschedule policy, post-booking actions, and the customer signup form builder.",
-      targetSelector: "a[href='/app/services/oliver_workflow_settings']",
-      placement: "right",
-    },
-    // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
-    {
-      title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: Revenue & Cash, Jobs, Sales Pipeline, Crew, Customers, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. All reports lists every one.",
-      targetSelector: "a[href='/app/services/oliver_ia_insights_health']",
-      placement: "right",
-    },
-    // ── Activity ────────────────────────────────────────────────────────────
-    // 2026-07-25: the old "Reports" nav item was removed (dead navigation —
-    // the page never had a working backend). Reporting lives in IA Insights.
-    {
-      title: "Activity Log",
-      body: "Every meaningful action by every user — audit trail for compliance and troubleshooting.",
-      targetSelector: "a[href='/app/services/oliver_activity_log']",
-      placement: "right",
-    },
-    {
-      title: "Settings hub — the gear",
-      body: "Pure-config surfaces (Business Setup, Team Access, Service Categories, Workflow Settings) live behind the gear in the left IconRail.",
-      placement: "center",
-    },
-  ],
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SPARK tour — walks every section. ~22 steps.
-// ─────────────────────────────────────────────────────────────────────────────
-export const SPARK_QUICK_TOUR: TourDef = {
-  id: "spark_full_v1",
-  title: "SPARK — Full Tour",
-  accent: "#EF6C33",
-  steps: [
-    {
-      title: "Welcome to SPARK",
-      body: "Marketing + CRM in one. We'll walk every section of SPARK. ~2 minutes; skip anytime.",
-      placement: "center",
-      route: "/app/services/spark_overview",
-    },
-    // ── CRM ────────────────────────────────────────────────────────────────
-    {
-      title: "CRM — Contacts",
-      body: "Your CRM core. Import from CSV, search, segment, and open the unified contact modal for full history.",
-      targetSelector: "a[href='/app/services/spark_contacts']",
-      placement: "right",
-    },
-    {
-      title: "CRM — Import",
-      body: "CSV upload with field mapping, dedupe, and per-row error reporting.",
-      targetSelector: "a[href='/app/services/spark_contact_import']",
-      placement: "right",
-    },
-    {
-      title: "CRM — Companies",
-      body: "B2B accounts that group contacts. Roll-up reporting per company.",
-      targetSelector: "a[href='/app/services/spark_accounts']",
-      placement: "right",
-    },
-    {
-      title: "CRM — Lists, Segments, Tags",
-      body: "Three ways to slice your contacts — static lists, dynamic segments, free-form tags. Used by every campaign and automation.",
-      targetSelector: "a[href='/app/services/spark_lists']",
-      placement: "right",
-    },
-    {
-      title: "CRM — Health Score",
-      body: "Per-contact churn / engagement score driven by activity, recency, and email behaviour.",
-      targetSelector: "a[href='/app/services/spark_health_score']",
-      placement: "right",
-    },
-    // ── Outreach ────────────────────────────────────────────────────────────
-    {
-      title: "Outreach — Campaigns",
-      body: "One-off broadcasts: Email Basic (quick text emails), Email Studio (designed, branded emails, Pro) or SMS. Pick a list, write or design it, schedule the send.",
-      targetSelector: "a[href='/app/services/spark_campaigns']",
-      placement: "right",
-    },
-    {
-      title: "Outreach — Newsletter Studio",
-      body: "Your recurring newsletter, designed in Newsletter Studio (Email Studio for newsletters). An issue goes to your website as a post, and a website post becomes an issue, each through a re-format step you check.",
-      targetSelector: "a[href='/app/services/spark_newsletter']",
-      placement: "right",
-    },
-    {
-      title: "Outreach — Deliverability",
-      body: "Sender reputation, bounce rates, complaint feedback. Catches problems before they tank your domain.",
-      targetSelector: "a[href='/app/services/spark_deliverability']",
-      placement: "right",
-    },
-    // ── Capture ─────────────────────────────────────────────────────────────
-    {
-      title: "Capture — Forms",
-      body: "Lead-capture forms library. Each form has an embed snippet and feeds the contacts table.",
-      targetSelector: "a[href='/app/services/spark_forms']",
-      placement: "right",
-    },
-    {
-      title: "Capture — Landing Pages",
-      body: "Single-page campaigns with branded design + a form. Great for paid traffic.",
-      targetSelector: "a[href='/app/services/spark_landing_pages']",
-      placement: "right",
-    },
-    {
-      title: "Capture — QR Codes",
-      body: "Trackable QR codes for print, vehicle wraps, signage. Each scan creates a touchpoint.",
-      targetSelector: "a[href='/app/services/spark_qr_codes']",
-      placement: "right",
-    },
-    // ── Workflow & Automations ─────────────────────────────────────────────
-    {
-      title: "Workflow — Customer Lifecycle Flow",
-      body: "Pick the customer journey your business follows — Quick Sale, Service Pipeline (recommended default), Quote-Driven, Subscription, or Enterprise B2B. Stages drive scoring, automations, and reporting. Stage labels are renameable.",
-      targetSelector: "a[href='/app/spark/customer-flow']",
-      placement: "right",
-    },
-    {
-      title: "Journeys & Automations — Journeys",
-      body: "Journeys run steps for each person on their own: emails, waits, splits on what they opened, tags and calls. Start one from a template (welcome, nudge quiet contacts, win back, birthday) or from scratch.",
-      targetSelector: "a[href='/app/services/spark_journey_builder']",
-      placement: "right",
-    },
-    {
-      title: "Journeys & Automations — Rules",
-      body: "Always-on rules: scoring, routing, auto-tag. Configured once; runs forever on every new contact.",
-      targetSelector: "a[href='/app/services/spark_rules']",
-      placement: "right",
-    },
-    {
-      title: "Journeys & Automations — Templates",
-      body: "Reusable email + SMS message library. Used by campaigns AND automations.",
-      targetSelector: "a[href='/app/services/spark_templates']",
-      placement: "right",
-    },
-    // ── Sales ───────────────────────────────────────────────────────────────
-    {
-      title: "Sales — Lead Inbox",
-      body: "B2B leads from forms, ARION, and the new SPARK Lead Generator. Review, accept, or reject — accepted leads become contacts with their lead score seeded into the new contact intelligence score.",
-      targetSelector: "a[href='/app/services/spark_leads']",
-      placement: "right",
-    },
-    {
-      title: "Sales — Lead Generator (NEW)",
-      body: "Search for B2B prospects by category + location + radius. Picks expanded keywords from the IA taxonomy, hits Google Custom Search + Hunter enrichment, scores each lead 4-dimensional, and lands them in your Lead Inbox for review.",
-      targetSelector: "a[href='/app/spark/leadgen/b2b_new']",
-      placement: "right",
-    },
-    {
-      title: "Sales — Pipelines & Deals",
-      body: "Drag opportunities through stages. Pipelines is the config; Deals is the day-to-day view.",
-      targetSelector: "a[href='/app/services/spark_pipelines']",
-      placement: "right",
-    },
-    // ── Customer Success ────────────────────────────────────────────────────
-    {
-      title: "Customer Success — NPS",
-      body: "Scheduled NPS surveys with scoring and qualitative feedback drill-down.",
-      targetSelector: "a[href='/app/services/spark_nps']",
-      placement: "right",
-    },
-    {
-      title: "Customer Success — Reputation Hub",
-      body: "Aggregates reviews across channels with AI-assisted response drafts.",
-      targetSelector: "a[href='/app/services/spark_reviews']",
-      placement: "right",
-    },
-    // ── IA Insights ─────────────────────────────────────────────────────────
-    {
-      title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: contacts, leads, campaigns, deliverability, automation, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Alerts, Contact scoring and the Activity stream open from here too.",
-      targetSelector: "a[href='/app/services/spark_ia_insights_health']",
-      placement: "right",
-    },
-    // ── Reporting ───────────────────────────────────────────────────────────
-    {
-      title: "Reporting",
-      body: "Dashboards, Analytics Reports, Real-Time Activity, Usage, and the Audit Log — all here.",
-      targetSelector: "a[href='/app/services/spark_dashboards']",
-      placement: "right",
-    },
-  ],
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ARION tour — walks every section of the ARION navigation of 22 Oct 2026
-// (SCOPE_ARION_REDESIGN_ONE_BUILDER_STATIC_SITES_2026-10-22). Each step points
-// at a menu row that exists; the old rows (Security & Performance, Search,
-// Market Monitor, Bing Places, My Brand) are gone and their addresses redirect.
-// ─────────────────────────────────────────────────────────────────────────────
-export const ARION_QUICK_TOUR: TourDef = {
-  id: "arion_full_v1",
-  title: "ARION — Full Tour",
-  accent: "#38BDF8",
-  steps: [
-    {
-      title: "Welcome to ARION",
-      body: "Your website's home base: the website itself, hosting, analytics, SEO, your business listings and Creative Studio. We'll walk every section. About 2 minutes.",
-      placement: "center",
-      route: "/app/services/arion_dashboard",
-    },
-    // ── Website ─────────────────────────────────────────────────────────────
-    {
-      title: "Website — Overview",
-      body: "Is the site up, is the certificate valid, is the plugin talking to us, and what changed lately.",
-      targetSelector: "a[href='/app/services/arion_website_overview']",
-      placement: "right",
-    },
-    {
-      title: "Website — Pages and Posts",
-      body: "Every page and every blog post. Open one to change it on the page itself, then Publish.",
-      targetSelector: "a[href='/app/services/arion_website_pages']",
-      placement: "right",
-    },
-    {
-      title: "Website — Media",
-      body: "The pictures on your website and how much lighter they can be made.",
-      targetSelector: "a[href='/app/services/arion_website_performance_images']",
-      placement: "right",
-    },
-    {
-      title: "Website — Brand & Layout",
-      body: "Your site's name and tagline on top, then tabs for Colors, Text, and Header & footer (with the Book now button and the chat bubble).",
-      targetSelector: "a[href='/app/services/arion_website_design']",
-      placement: "right",
-    },
-    {
-      title: "Website — Shop",
-      body: "Sell products and take donations on your website, paid through OLIVER Payments: Products, Orders and Storefront design.",
-      targetSelector: "a[href='/app/services/arion_website_shop']",
-      placement: "right",
-    },
-    {
-      title: "Website — Staging",
-      body: "A private copy of your site. Try changes there, then push them live.",
-      targetSelector: "a[href='/app/services/arion_website_staging']",
-      placement: "right",
-    },
-    // ── Hosting ─────────────────────────────────────────────────────────────
-    {
-      title: "Hosting — Overview",
-      body: "Whether the site is up, its certificate, and how hard the server is working.",
-      targetSelector: "a[href='/app/services/arion_hosting_overview']",
-      placement: "right",
-    },
-    {
-      title: "Hosting — Domain & DNS",
-      body: "Your domain name, its records and the security certificate.",
-      targetSelector: "a[href='/app/services/arion_hosting_domain_dns']",
-      placement: "right",
-    },
-    {
-      title: "Hosting — Security",
-      body: "Scans and sign-in protection. On a WordPress site, Vulnerabilities and Plugins are tabs here.",
-      targetSelector: "a[href='/app/services/arion_website_security_overview']",
-      placement: "right",
-    },
-    {
-      title: "Hosting — Backups",
-      body: "Your site is backed up automatically, and you can roll back to an earlier day yourself.",
-      targetSelector: "a[href='/app/services/arion_hosting_backups']",
-      placement: "right",
-    },
-    // ── Website Analytics ──────────────────────────────────────────────────
-    {
-      title: "Website Analytics — Overview",
-      body: "Google Analytics: how many people visit, where they come from, and the top pages.",
-      targetSelector: "a[href='/app/services/arion_analytics_overview']",
-      placement: "right",
-    },
-    {
-      title: "Website Analytics — Site speed",
-      body: "How fast your pages feel to a real visitor (Google's Core Web Vitals), with the cache controls.",
-      targetSelector: "a[href='/app/services/arion_website_performance_cache']",
-      placement: "right",
-    },
-    // ── SEO ────────────────────────────────────────────────────────────────
-    {
-      title: "SEO — Overview",
-      body: "Your search health in one place, and what to look at next.",
-      targetSelector: "a[href='/app/services/arion_seo_overview']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Keywords & Rankings",
-      body: "Where you rank for each keyword. Research keywords, Add keyword and Competitors open as pop-ups; Competitor moves is a tab.",
-      targetSelector: "a[href='/app/services/arion_seo_rankings']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Search Performance",
-      body: "The searches that showed your site on Google and Bing, together or one at a time.",
-      targetSelector: "a[href='/app/services/arion_search_performance']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Site Audit",
-      body: "A check of your whole site for search problems. Indexing (is Google keeping your pages?) is a tab here.",
-      targetSelector: "a[href='/app/services/arion_seo_site_audit']",
-      placement: "right",
-    },
-    {
-      title: "SEO — Links & Mentions",
-      body: "The websites that link to yours: new links, lost links and the domains behind them.",
-      targetSelector: "a[href='/app/services/arion_seo_links_mentions']",
-      placement: "right",
-    },
-    {
-      title: "SEO — AI Search",
-      body: "Whether AI assistants mention your business, Bing Copilot included. The prompts we ask are in a pop-up.",
-      targetSelector: "a[href='/app/services/arion_seo_ai_search']",
-      placement: "right",
-    },
-    // ── Business Profile ────────────────────────────────────────────────────
-    {
-      title: "Business Profile — Overview",
-      body: "Your Google Business Profile: views, calls and direction requests.",
-      targetSelector: "a[href='/app/services/arion_business_overview']",
-      placement: "right",
-    },
-    {
-      title: "Business Profile — Reviews",
-      body: "Every review, with reply drafts waiting for you.",
-      targetSelector: "a[href='/app/services/arion_business_reviews']",
-      placement: "right",
-    },
-    {
-      title: "Business Profile — Listings",
-      body: "Google, Bing Places and Apple Maps in one place: All, Google, Bing and Apple.",
-      targetSelector: "a[href='/app/services/arion_business_listings']",
-      placement: "right",
-    },
-    // ── Creative Studio ─────────────────────────────────────────────────────
-    {
-      title: "Creative Studio — Brand kit",
-      body: "Your logo, colors, text styles and voice. Every builder and every page reads them from here.",
-      targetSelector: "a[href='/app/services/my_brand_voice']",
-      placement: "right",
-    },
-    {
-      title: "Creative Studio — Design Studio",
-      body: "Design social posts, flyers and banners from templates already in your brand.",
-      targetSelector: "a[href='/app/services/my_brand_templates']",
-      placement: "right",
-    },
-    {
-      title: "Creative Studio — Social Studio",
-      body: "The calendar of what's scheduled, and below it every post across your channels, Google Business posts included.",
-      targetSelector: "a[href='/app/services/my_brand_calendar']",
-      placement: "right",
-    },
-    // ── IA Insights ─────────────────────────────────────────────────────────
-    {
-      title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: Search Visibility, Local Presence, Audience, Content, Site Health and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Your SEO report opens from All reports.",
-      targetSelector: "a[href='/app/services/arion_ia_insights_health']",
-      placement: "right",
-    },
-  ],
-};
-
-// #256 2026-07-04: ALL_TOURS now merges the auto-generated per-platform
-// "Full Tour" (derived from SUB_NAV_CONFIGS — every nav item covered
-// automatically, selectors stay in sync with any nav refactor) with the
-// legacy hand-written QUICK tours (kept as a fallback / short intro).
-// The derived tours appear first so they're the default for the "Tours"
-// launcher menu.
-import { buildAllDerivedTours } from "./derivedTours";
-export const ALL_TOURS: TourDef[] = [
-  ...buildAllDerivedTours(),
-  OLIVER_QUICK_TOUR,
-  SPARK_QUICK_TOUR,
-  ARION_QUICK_TOUR,
-];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// #256 sub-nav section support.
-//
-// A "full tour" step often only makes sense once you're in a particular product
-// section. This helper lets a caller run just the slice of steps that live
-// under one section (e.g. "leadgen"), so users can replay a targeted piece of
-// a tour without sitting through the whole thing.
-//
-// Section heuristic (spec-locked): pull the section token out of `step.route`
-// or `step.targetSelector` via /\/app\/(arion|spark|oliver)\/SECTION/. Steps
-// with no match land in the synthetic "General" bucket — that's where hero /
-// center steps and legacy `/app/services/*` routes end up.
-//
-// Persistence: sub-tours track their own completion under
-// `tour:completed:${tourId}:${sectionKey}`, independent of the full-tour key.
-// ─────────────────────────────────────────────────────────────────────────────
-
-const SECTION_RE = /\/app\/(?:arion|spark|oliver)\/([a-z-]+)/;
-
-/** Extract the sub-nav section key for a step, or "General" if none matches. */
-export function sectionForStep(step: TourStep): string {
-  // #256 2026-07-04: derived tours attach step.section directly from the
-  // SubNavConfig group.sectionId. Prefer that over the route-regex fallback
-  // because /app/services/{key} routes never match the regex.
-  // @ts-expect-error section is a runtime addition from derivedTours
-  const s = step.section as string | undefined;
-  if (s) return s;
-  const hay = step.route || "";
-  const selHay = step.targetSelector || "";
-  const m = SECTION_RE.exec(hay) || SECTION_RE.exec(selHay);
-  return m ? m[1] : "General";
-}
-
-/** Human-readable section label. Now a first-class TourStep field (journeys
- *  set it explicitly; derivedTours still appends it the same way). */
-export function sectionLabelForStep(step: TourStep): string | undefined {
-  return step.sectionLabel;
-}
-
-/**
- * Return a new TourDef containing only the steps that belong to `sectionKey`.
- * The returned tour keeps the same id/title/accent — the id gets a suffix so
- * completion state doesn't collide with the full tour. Returns null if the
- * section has no steps.
- */
-export function filterTourToSection(tour: TourDef, sectionKey: string): TourDef | null {
-  const steps = tour.steps.filter((s) => sectionForStep(s) === sectionKey);
-  if (steps.length === 0) return null;
-  return {
-    id: `${tour.id}:${sectionKey}`,
-    title: `${tour.title} — ${sectionKey}`,
-    accent: tour.accent,
-    steps,
-  };
-}
-
-/** Group a tour's steps by section, preserving first-appearance order.
- *  Returns { key, label, count } — label is the human-readable name from
- *  the SubNavConfig group when available, otherwise the key itself. */
-export function groupTourSections(tour: TourDef): { key: string; label: string; count: number }[] {
-  const seen = new Map<string, { label: string; count: number }>();
-  for (const s of tour.steps) {
-    const k = sectionForStep(s);
-    const cur = seen.get(k);
-    if (cur) cur.count += 1;
-    else seen.set(k, { label: sectionLabelForStep(s) || k, count: 1 });
-  }
-  return Array.from(seen.entries()).map(([key, v]) => ({ key, label: v.label, count: v.count }));
-}
-
-// Returns the first tour that hasn't been completed for this user — used by
-// the auto-launch logic to decide whether to pop a tour on first dashboard
-// visit. Returns null if everything's been completed.
-export function pickFirstUnseenTour(): TourDef | null {
-  for (const t of ALL_TOURS) if (!tourCompleted(t.id)) return t;
-  return null;
 }
 
 export function hasCompletedTour(id: string): boolean {

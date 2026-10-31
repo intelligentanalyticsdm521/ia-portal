@@ -8,7 +8,7 @@
 //                   appear (in any order) for that phrase to match.
 //   - reply       — text shown back to the user
 //   - cta?        — optional Take-me-there action: { label, to (route) }
-//   - tour?       — optional tour id to launch (matches GuidedTour ids)
+//   - tour?       — optional Help topic id whose Tour the answer offers (help/topics.ts)
 //   - openTicket? — true means the chat should open the ticket form
 //   - score       — base relevance weight. Longer phrase matches add weight.
 //
@@ -27,23 +27,29 @@ export interface ArgusIntent {
 
 export const ARGUS_INTENTS: ArgusIntent[] = [
   // ── Tours ────────────────────────────────────────────────────────────────
-  // Tour ids must match the exported TourDef.id values in components/GuidedTour.tsx
-  // (ALL_TOURS). Mismatch = silent no-op when ARGUS hands off to GuidedTour.
-  // These point at the *_full_v1 tours — the only tours that exist today
-  // (~20-30 steps, ~2 minutes each). If a shorter *_quick_v1 tour is ever
-  // added, point the chatbot at that instead (or expose both via separate intents).
+  // 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, fix 1): `tour` is
+  // a Help topic id (help/topics.ts). The answer offers that topic's Tour, Self
+  // Guided and How To; the tours are the current journeys. The old ids
+  // (oliver_full_v1, spark_full_v1, arion_full_v1, journey_stella_tour_v1) went
+  // with the GuidedTour.tsx tours; chats that still carry one open the topic
+  // (help/topics.ts LEGACY_TOUR_TOPICS). test/help-topics.test.mjs: every tour
+  // here is a topic.
   { id: "tour_oliver",
     keywords: ["tour oliver", "show oliver", "walk oliver", "how oliver works", "teach oliver"],
-    reply: "Starting your full OLIVER tour. Watch the highlighted spots and click Next to advance — about 2 minutes; skip anytime.",
-    tour: "oliver_full_v1" },
+    reply: "Here is OLIVER, start to finish: customers, quotes, jobs, invoices and getting paid. Press Start the tour, or pick Self Guided or How To.",
+    tour: "oliver-basics" },
   { id: "tour_spark",
     keywords: ["tour spark", "show spark", "walk spark", "how spark works", "teach spark"],
-    reply: "Kicking off the full SPARK tour — Contacts, Campaigns, Automations, Sales, and Insights. About 2 minutes.",
-    tour: "spark_full_v1" },
+    reply: "Here is SPARK in the order that sticks: contacts, lists, campaigns, journeys, leads and the Call list. Press Start the tour, or pick Self Guided or How To.",
+    tour: "spark-basics" },
   { id: "tour_arion",
     keywords: ["tour arion", "show arion", "walk arion", "how arion works", "teach arion"],
-    reply: "Full ARION tour incoming — Website, Hosting, Analytics, SEO, Business Profile, and Insights. About 2 minutes.",
-    tour: "arion_full_v1" },
+    reply: "Here is ARION: your website, analytics, SEO, Business Profile and Creative Studio. Press Start the tour, or pick Self Guided or How To.",
+    tour: "arion-basics" },
+  { id: "tour_argus",
+    keywords: ["tour argus", "show argus", "walk argus", "how argus works", "teach argus", "tour agents"],
+    reply: "Here is ARGUS: your agents and their roles, ARGUS AI, and Workflows. Press Start the tour, or pick Self Guided or How To.",
+    tour: "argus-basics" },
 
   // ── Tickets / stuck ──────────────────────────────────────────────────────
   { id: "ticket_open",
@@ -213,8 +219,8 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     cta: { label: "Open STELLA Reports", to: "/app/services/stella_ledger_reports" } },
   { id: "tour_stella",
     keywords: ["tour stella", "show stella", "walk stella", "how stella works", "teach stella", "learn ledger", "learn stella"],
-    reply: "Starting the STELLA tour — Overview, Inbox, Transactions, Vendors, Chart of Accounts, Margins, and Reports. About 2 minutes; skip anytime. There's also a hands-on 'record your first expense' exercise in the Learn menu.",
-    tour: "journey_stella_tour_v1" },
+    reply: "Here is STELLA: the Dashboard, Insights, the Ledger, the Inbox and your bank. Press Start the tour, or pick Self Guided (record a practice expense with me) or How To.",
+    tour: "stella-basics" },
   { id: "stella_record_expense",
     keywords: ["record expense", "add expense", "enter expense", "log expense", "record income", "add income", "new transaction", "add transaction"],
     reply: "Use the + Record button on any Ledger page — Record expense or Record income, pick the account, amount, and date. Expenses paid with a personal card get the 'needs reimbursement' checkbox so the business tracks what it owes you.",
@@ -262,6 +268,14 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
   { id: "consulting_invoice_schedule", keywords: ["invoice schedule", "billing schedule", "upcoming invoices", "next invoice", "billing cycle"],
     reply: "Your invoice schedule (recurring charges, next billing dates, monthly retainers) lives in Plan & Pricing. OLIVER subscriptions for your own customers are on Subscriptions.",
     cta: { label: "Open Plan & Pricing", to: "/app/settings/plan-pricing" } },
+
+  // ── The platform tour (Ask ARGUS's "Take a tour" quick start) ─────────────
+  // Last of the tours on purpose: "take a tour of spark" ties with "take tour"
+  // and the earlier, product intent wins the tie.
+  { id: "tour_platform",
+    keywords: ["take tour", "tour platform", "tour portal", "give tour", "show around", "find way around"],
+    reply: "Here is where everything lives: the left rail, each product's menu, the account menu, the gear, Help and Ask ARGUS. Press Start the tour, or pick Self Guided or How To.",
+    tour: "find-your-way-around" },
 
   // ── Cross-product ─────────────────────────────────────────────────────────
   { id: "ia_insights", keywords: ["ia insights", "intelligence", "insights"],

@@ -56,7 +56,7 @@
 /** The catalog key and the page's address (ARGUS -> ARGUS AI). */
 import { SWITCH_ON_CONTACT_WORDS, agentStanding, type AgentAnswerLike } from "./team";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
-import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
+import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
 import { dataIntentOf, HELP_NOTE, type DataIntent } from "./askArgusData";
 
 /**
@@ -1017,8 +1017,12 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
   const t = correctWords(text, prepareIndex(help.index).words, QUESTION_WORDS);
   const data = dataIntentOf(t, help.flowNames || []);
   if (data) return { kind: "data", intent: data.intent, ...(data.flowName ? { flowName: data.flowName } : {}) };
-  // "Take a tour" keeps the old tour answer (the platform tour, not a page).
-  if (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10) return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, note: HELP_NOTE } };
+  // "Take a tour" answers with the tour's Help topic (31 Oct 2026): Start the tour,
+  // and the topic's Tour | Self Guided | How To | Open <page>.
+  if (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10) {
+    const topic = prepareIndex(help.index).byId.get(`topic:${m.intent.tour}`);
+    return { kind: "answer", message: { text: m.intent.reply, cta: m.intent.cta, tourId: m.intent.tour, ...(topic ? { pages: [toCard(topic, help.features ?? null, prepareIndex(help.index).byId)] } : {}), note: HELP_NOTE } };
+  }
   const navigate = NAVIGATE.test(t) || (HOW_TO.test(t) && !/^(what|can i)\b/i.test(t));
   // "Tell me about my revenue", "what is my open rate": about the business's own numbers, not where a page is.
   if (!navigate && /\bmy\b/i.test(t) && !/^(change|add|set|update|edit|delete|remove|connect|invite|turn|cancel|upgrade|import|reset|find|open)\b/i.test(t)) return null;

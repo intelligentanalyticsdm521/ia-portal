@@ -332,7 +332,7 @@ export function SparkDealsPage() {
             </div>
           ) : (
             <>
-              <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search by name or email" autoFocus />
+              <input className="spark-field-input" value={peopleSearch} onChange={(e) => setPeopleSearch(e.target.value)} placeholder="Search by name or email" autoFocus data-tour="deal-person-search" />
               <div className="mt-1 max-h-48 overflow-y-auto rounded-md border border-slate-100">
                 {people.length === 0 ? (
                   <div className="px-3 py-2 text-xs text-slate-500">{SALES_WORDS.noPeople}</div>

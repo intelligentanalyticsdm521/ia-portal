@@ -211,7 +211,7 @@ export function BankStatementImport({ reconciliationId, coaAccountId, accounts, 
               {presets.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
             </DbSelect>
           </DbField>
-          <label style={{
+          <label data-tour="stella-reconcile-import" style={{
             display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 14px", minHeight: 38,
             borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: busy ? "not-allowed" : "pointer",
             opacity: busy ? 0.5 : 1, background: "#FFFFFF", color: "#4C5BD4", border: `1px solid ${STELLA_LAVENDER}`,

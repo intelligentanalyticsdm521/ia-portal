@@ -300,6 +300,7 @@ function ArionIAInsightsGlance({
   const bandColor = ({ green: "#16A34A", amber: "#EAB308", red: "#DC2626", gray: "#94A3B8" } as const)[band];
   return (
     <div
+      data-tour="arion-insights-glance"
       className="mb-4 rounded-xl border border-slate-200 px-4 py-3"
       style={{ background: "linear-gradient(90deg, rgba(26,125,181,0.10), #ffffff)" }}
     >

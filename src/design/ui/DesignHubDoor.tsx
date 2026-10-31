@@ -50,7 +50,7 @@ export function DesignHubDoor() {
 
   return (
     <>
-      <div data-testid="design-hub-door" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: 10, padding: "10px 14px", margin: "0 0 14px" }}>
+      <div data-testid="design-hub-door" data-tour="design-hub-door" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: 10, padding: "10px 14px", margin: "0 0 14px" }}>
         <div style={{ flex: 1, minWidth: 220 }}>
           <strong>Design Builder</strong> <span style={{ fontSize: 12, opacity: 0.75 }}>(new, preview)</span>
           <div style={{ fontSize: 13, opacity: 0.8 }}>Flyers with print bleed, social posts and your logo, in your brand. PNG, JPG, PDF and SVG.</div>

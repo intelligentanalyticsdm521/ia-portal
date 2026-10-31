@@ -1262,7 +1262,7 @@ function RowMenu({ row, open, onToggle, onClose, tourHook, onOpen, onOpenPerson,
     <div className="relative">
       <button
         type="button"
-        data-tour={tourHook ? "contact-menu" : undefined}
+        data-tour={tourHook ? "contact-menu" : isCompany ? "contact-company-menu" : "contact-row-menu"}
         onClick={onToggle}
         className="spark-btn-icon"
         title="Options"

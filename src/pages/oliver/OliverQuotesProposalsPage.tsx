@@ -424,7 +424,7 @@ export function OliverQuotesProposalsPage() {
 
       {/* Founder sketch: the two big create cards, below the stats, above the list. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: "14px 0", justifyContent: "center" }}>
-        <button style={card} onClick={() => setCreateOpen("quote")}>
+        <button style={card} data-tour="oliver-quote-create" onClick={() => setCreateOpen("quote")}>
           <span style={{ ...iconWrap, background: "#E8F3F8", color: "#1A7DB5" }}><FileText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a quote</span>
@@ -434,7 +434,7 @@ export function OliverQuotesProposalsPage() {
             </span>
           </span>
         </button>
-        <button style={card} onClick={openProposalBuilder}>
+        <button style={card} data-tour="oliver-proposal-create" onClick={openProposalBuilder}>
           <span style={{ ...iconWrap, background: "#F1EDFB", color: "#7C3AED" }}><ScrollText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a proposal</span>

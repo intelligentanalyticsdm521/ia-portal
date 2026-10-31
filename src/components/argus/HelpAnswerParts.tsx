@@ -1,13 +1,16 @@
 // HelpAnswerParts - the free answer's buttons, drawn the same in Ask ARGUS
 // (the chat bubble, AskArgusPanel) and in ARGUS AI (AskArgusPage):
+// a Help topic's answer (31 Oct 2026, scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31):
+// "To learn how:" then Tour | Self Guided | How To | Open <page>;
 // a page card with its path, Open (goes there) and Show me (starts that
 // page's tour on the screen), the journey step's Show me / Walk me through
 // it, the questions to ask next, the walkthroughs when nothing matched, a
 // link, a tour, the team, and the "No AI usage was used" note.
 import { Link } from "react-router-dom";
-import { ExternalLink, MousePointerClick, Play } from "lucide-react";
+import { ExternalLink, FileText, MousePointerClick, Play } from "lucide-react";
 import { ALL_JOURNEYS } from "../../journeys";
-import { launchJourneyStep, type HelpMode } from "../walkthroughs/walkthroughLaunchBus";
+import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../walkthroughs/walkthroughLaunchBus";
+import { howToRoute, topicById, topicLearnLine } from "../../help/topics";
 import { TONE } from "../../config/productTheme";
 import type { ChatMessage } from "../../lib/askArgus";
 
@@ -15,13 +18,15 @@ import type { ChatMessage } from "../../lib/askArgus";
 export const WALKTHROUGHS = ALL_JOURNEYS.filter((j) => j.steps.length > 0 && ["spark", "argus", "oliver", "arion", "stella"].includes(j.product))
   .map((j) => ({ stepId: j.steps[0].id, label: `${j.productLabel} tour` }));
 
-export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJourneyStep, onOpen }: {
+export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJourneyStep, onTopic = launchHelpTopic, onOpen }: {
   m: ChatMessage;
   onAsk?: (text: string) => void;
   onTour: (id: string) => void;
   onTicket: () => void;
   /** Starts a page's tour (the bubble steps out of the way first). */
   onShowMe?: (stepId: string, mode: HelpMode) => void;
+  /** Starts a Help topic's Tour or Self Guided (the bubble steps out of the way first). */
+  onTopic?: (topicId: string, mode: TopicMode) => void;
   /** Called when an Open link is followed. */
   onOpen?: (to: string) => void;
 }) {
@@ -47,7 +52,24 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
       )}
       {m.pages && m.pages.length > 0 && (
         <div className="mt-2 space-y-1.5" data-help-pages>
-          {m.pages.map((pg) => (
+          {m.pages.map((pg) => {
+            const topic = pg.topic ? topicById(pg.topic) : null;
+            if (topic) {
+              const btn = "inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700";
+              return (
+                <div key={`${pg.id}-${pg.route}`} className="text-xs" data-help-page={pg.id} data-help-topic={topic.id}>
+                  {pg.needs && <div className={`mb-1 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
+                  <div className="text-[11px] text-slate-500">{topicLearnLine(topic)}</div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => onTopic(topic.id, "tour")} className={btn} data-help-topic-tour><Play className="h-3 w-3" /> Tour</button>
+                    <button type="button" onClick={() => onTopic(topic.id, "self")} className={btn} data-help-topic-self><MousePointerClick className="h-3 w-3" /> Self Guided</button>
+                    <Link to={howToRoute(topic.id)} onClick={() => onOpen?.(howToRoute(topic.id))} className={btn} data-help-topic-howto><FileText className="h-3 w-3" /> How To</Link>
+                    <Link to={topic.open.route} onClick={() => onOpen?.(topic.open.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {topic.open.label}</Link>
+                  </div>
+                </div>
+              );
+            }
+            return (
             <div key={`${pg.id}-${pg.route}`} className="rounded-md border border-slate-200 bg-slate-50 p-2 text-xs" data-help-page={pg.id}>
               {pg.path && !m.text.includes(pg.path) && <div className="text-[11px] text-slate-600" data-help-path>{pg.path}</div>}
               {pg.needs && <div className={`mt-0.5 text-[11px] ${TONE.warn.text}`} data-help-needs>Not in your plan yet: it comes with {pg.needs}.</div>}
@@ -58,7 +80,8 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {m.suggestions && m.suggestions.length > 0 && onAsk && (
@@ -75,7 +98,7 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
             {WALKTHROUGHS.map((w) => (
               <button key={w.stepId} type="button" onClick={() => onShowMe(w.stepId, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700"><Play className="h-3 w-3" />{w.label}</button>
             ))}
-            <Link to="/app/settings/tutorials" onClick={() => onOpen?.("/app/settings/tutorials")} className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">All tutorials</Link>
+            <Link to="/app/help" onClick={() => onOpen?.("/app/help")} className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">Help: every topic</Link>
           </div>
         </div>
       )}

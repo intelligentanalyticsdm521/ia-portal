@@ -439,6 +439,7 @@ export function OliverInvoicesPage() {
         actions={
           <>
             <Button
+              data-tour="oliver-ready-to-invoice"
               variant="secondary"
               onClick={openReady}
               title="Bill a month's finished work in one go — one invoice per customer, with a section for each of their sites"

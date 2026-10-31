@@ -1,0 +1,76 @@
+import type { HelpTopic } from "./types";
+
+export const TOPIC: HelpTopic = {
+  id: "oliver-basics",
+  group: "oliver",
+  title: "OLIVER basics: from customer to paid",
+  short: "OLIVER basics overview",
+  answer:
+    "OLIVER is Invoicing & Administration: your customers, quotes, jobs, invoices and payments in one place. It starts at {path}, which shows today's jobs and the money outstanding. The work always moves the same way: a customer, a quote, a job, an invoice, then paid.",
+  learn: "To learn the whole flow:",
+  path: ["Invoicing & Administration", "Dashboard"],
+  open: { label: "Open the OLIVER Dashboard", route: "/app/services/oliver_dashboard" },
+  tour: [
+    "oliver.oliver_dashboard",
+    "oliver.oliver_contacts",
+    "oliver.oliver_quotes",
+    "oliver.oliver_job_board",
+    "oliver.oliver_invoices",
+    "oliver.oliver_payments",
+  ],
+  selfGuided: ["oliver.oliver_contacts", "oliver.oliver_quotes", "oliver.oliver_job_board", "oliver.oliver_invoices"],
+  asks: [
+    "what is oliver",
+    "what is invoicing and administration",
+    "how does oliver work",
+    "how do I add a customer",
+    "how do I add a customer in oliver",
+    "new customer",
+    "show me oliver",
+    "how do I go from a quote to getting paid",
+    "oliver overview",
+    "how do I take a tour of oliver",
+  ],
+  minutes: 7,
+  updated: "2026-10-31",
+  sections: [
+    {
+      heading: "What OLIVER is",
+      text: [
+        "OLIVER runs the office side of a service business. Every piece of work follows one line: a customer, a quote that prices it, a job that does it, an invoice that bills it, and the payment that closes it. Each page in the menu is one step of that line, and each one hands off to the next.",
+        "Before your first invoice, connect Stripe so customers can pay by card. That is the one step where your bank details go in, and you do it on Stripe's own pages.",
+      ],
+    },
+    {
+      heading: "Steps",
+      steps: [
+        "Open Invoicing & Administration → Dashboard. The money row shows Active jobs, Revenue (paid), Outstanding and Overdue.",
+        "If a card says Set up payments to start invoicing, click Set one up for me or I already have a Stripe account. Stripe's own pages ask for your business and bank details. You can also start it from Settings (the gear) → OLIVER → Business Setup → Connect Stripe.",
+        "Add the customer: open Invoicing & Administration → Customers → Contacts and click + New customer.",
+        "Type the First name and Last name (both are required) and the Email. Quotes, invoices and payment links go to that email.",
+        "Click Create customer. The customer appears in the list; click them to open their window with their jobs, quotes and invoices.",
+        "Price the work: open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
+        "Pick the customer, add lines from Add from your service catalog (or type a Description, Qty and Unit price), and set Valid until.",
+        "Click Create & send to email it, or Save as draft to send it later.",
+        "When the customer says yes, open the quote and click Mark accepted (if they accept online, it marks itself).",
+        "Do the work: open Invoicing & Administration → Jobs → Job Board and click + New job.",
+        "Pick the customer, click Next: what and when, keep New job picked, and click Continue — open new job form.",
+        "Type a Job title, set the Scheduled start and end, and click Create job.",
+        "Open the job. On the Workers & Time tab, + Add worker assigns someone. Under Quick actions, Schedule job shows the week so you can see what is free.",
+        "When the work is done, click the status pill at the top of the job and pick Completed.",
+        "Bill it: in the job's Quick actions, click + Create invoice. Invoicing & Administration → Billing → Invoices opens with the customer and the job filled in.",
+        "Check the lines and click Create invoice (draft). Open the draft and click Send invoice: it emails the customer a pay link.",
+        "Get paid: the customer pays by card from the link. Paid by check or cash instead? Open the invoice and click Mark as paid.",
+        "See the money: open Invoicing & Administration → Billing → Payments for every payment and refund.",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "Send invoice, Charge now and refunds move real money or email real customers. The Tour and Self Guided point at them and stop before them; the practice parts end on Cancel.",
+        "An accepted quote can also go straight to an invoice: open it and click Convert to invoice.",
+        "Products & Services (Invoicing & Administration → Products & Services → Products & Services) is your price list. Fill it first and every quote and invoice picks from it.",
+      ],
+    },
+  ],
+};

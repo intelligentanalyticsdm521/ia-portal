@@ -45,6 +45,8 @@ const BOOKS = [
   "src/pages/stella/", "src/analytics/reportNotes.ts", "src/analytics/stellaDashboards.ts", "src/analytics/sparkDashboards.ts",
   "src/lib/quickbooksConnection.ts", "src/pages/oliver/OliverDisputesPage.tsx", "src/pages/spark/SparkReferralsPage.tsx",
   "src/journeys/content/sparkPages.ts", "src/builder/widgets/",
+  // 31 Oct 2026: a credit card in the bank and statement How Tos; debits and credits in STELLA's tour.
+  "src/help/howto/bank-inbox.ts", "src/help/howto/import-statement.ts", "src/journeys/content/stellaPages.ts",
 ];
 // Search keywords (what a person may type), never shown as a sentence.
 const KEYWORDS = ["src/lib/helpAnswer.ts", "src/help/helpTerms.ts", "src/components/argus/argusIntents.ts"];

@@ -1,0 +1,196 @@
+// startJourney.ts - Getting started: find your way around (scope
+// SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, fix 5: "a first-login find your way
+// around tour (left rail by product, account menu, settings gear, Ask ARGUS
+// bubble, Help)").
+//
+// No product menu lists these, so the steps are written here, not generated
+// from SubNav. None has a route: the rail, the header and the bubble are on
+// every page, so the tour runs over whatever page is open and never moves you.
+// The Self Guided half clicks each one with you; nothing it opens changes data.
+import type { Journey, JourneyStep } from "./types";
+
+const STEPS: JourneyStep[] = [
+  {
+    id: "platform.find_welcome",
+    label: "Where everything lives",
+    sectionLabel: "Find your way around",
+    keywords: ["find my way around", "where do i start", "first login"],
+    explain: {
+      title: "Welcome: where everything lives",
+      body: "This short tour shows the five things you will use every day: the left rail, each product's menu, the account menu, the Settings gear, Help and Ask ARGUS. About two minutes; Skip tour ends it any time.",
+      placement: "center",
+    },
+  },
+  {
+    id: "platform.find_rail",
+    label: "The left rail",
+    sectionLabel: "Find your way around",
+    keywords: ["left rail", "product rail"],
+    explain: {
+      title: "The left rail: one button per product",
+      body: "Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Integrations & Software and Agents & Automations. Home is at the top. A product you don't have shows a lock; you can still open it and look around.",
+      targetSelector: '[data-tour="left-rail"]',
+      placement: "right",
+    },
+    doIt: [
+      {
+        targetSelector: '[data-tour="left-rail"]',
+        advance: "next",
+        title: "The left rail",
+        body: "One button per product. Click any product to open its menu now if you like, then press Next.",
+        placement: "right",
+      },
+    ],
+  },
+  {
+    id: "platform.find_menu",
+    label: "The product's menu",
+    sectionLabel: "Find your way around",
+    keywords: ["product menu", "sub menu"],
+    explain: {
+      title: "Beside it: that product's menu",
+      body: "Next to the rail is the open product's menu. Dashboard and Insights sit at the top; below them each group (like CRM, Outreach or Sales) holds its pages. Click a group's name to open or close it.",
+      targetSelector: '[data-tour="sub-nav"]',
+      placement: "right",
+    },
+  },
+  {
+    id: "platform.find_account",
+    label: "The account menu",
+    sectionLabel: "Find your way around",
+    keywords: ["account menu", "my account", "business settings"],
+    explain: {
+      title: "The account menu: your name at the top right",
+      body: "Your name at the top right opens the account menu: Your account & sign-in and Help, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
+      targetSelector: '[data-tour="account-menu"]',
+      placement: "bottom",
+    },
+    doIt: [
+      {
+        targetSelector: '[data-tour="account-menu"]',
+        advance: "click",
+        title: "Open the account menu",
+        body: "Click your name at the top right.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="account-menu-list"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Everything about you and your business",
+        body: "Your account & sign-in and Help at the top, then Business settings, then All settings at the bottom. Press Next; the menu closes when you click away.",
+        placement: "left",
+      },
+    ],
+  },
+  {
+    id: "platform.find_gear",
+    label: "The Settings gear",
+    sectionLabel: "Find your way around",
+    keywords: ["settings gear", "the gear"],
+    explain: {
+      title: "The gear: each product's setup",
+      body: "The gear at the bottom of the rail opens Settings: one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS) for the pages you set up once, like Senders, Business Setup, Bank and card accounts and Period Close.",
+      targetSelector: '[data-tour="settings-gear"]',
+      placement: "right",
+    },
+    doIt: [
+      {
+        targetSelector: '[data-tour="settings-gear"]',
+        advance: "click",
+        title: "Open Settings",
+        body: "Click the gear at the bottom of the left rail.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="sub-nav"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "The Settings menu",
+        body: "One group per product. Open a group to see its setup pages. Press Next.",
+        placement: "right",
+      },
+    ],
+  },
+  {
+    id: "platform.find_help",
+    label: "Help",
+    sectionLabel: "Find your way around",
+    keywords: ["help page", "the help button"],
+    explain: {
+      title: "Help: every topic, three ways",
+      body: "Help (the ? at the top) lists every topic by product. Each has a Tour (boxes that say what each thing is), Self Guided (the same walk, pausing while you do it yourself) and a How To you can read. The account menu has Help too.",
+      targetSelector: '[data-tour="header-help"]',
+      placement: "bottom",
+    },
+    doIt: [
+      {
+        targetSelector: '[data-tour="header-help"]',
+        advance: "click",
+        title: "Open Help",
+        body: "Click Help (the ? at the top).",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="help-topics"]',
+        advance: "next",
+        waitForMs: 3000,
+        title: "Every topic, by product",
+        body: "Pick a topic, then Tour, Self Guided or How To. Press Next.",
+        placement: "top",
+      },
+    ],
+  },
+  {
+    id: "platform.find_ask_argus",
+    label: "Ask ARGUS",
+    sectionLabel: "Find your way around",
+    keywords: ["ask argus", "chat bubble", "ask a question"],
+    explain: {
+      title: "Ask ARGUS: the bubble at the bottom right",
+      body: "Ask where something is or how it works, in your own words. Ask ARGUS says what it is and where it lives, then offers its Tour, Self Guided and How To, and a button to open the page. It is free: no AI usage.",
+      targetSelector: '[data-tour="ask-argus-bubble"]',
+      placement: "left",
+    },
+    doIt: [
+      {
+        targetSelector: '[data-tour="ask-argus-bubble"]',
+        advance: "click",
+        title: "Open Ask ARGUS",
+        body: "Click Ask ARGUS at the bottom right.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ask-argus-panel"]',
+        advance: "next",
+        waitForMs: 3000,
+        title: "Ask it anything about where things are",
+        body: "Type a question, like how do I create an email campaign, and press Send. Close it with the X at the top. Press Finish when you're done.",
+        placement: "left",
+      },
+    ],
+  },
+  {
+    id: "platform.find_next",
+    label: "Where to start",
+    sectionLabel: "Find your way around",
+    keywords: ["where do i start", "first steps"],
+    explain: {
+      title: "Where to start",
+      body: "Open Help and take your product's basics first: its Tour shows the pages in the order a consultant would teach them. Most pages also have Explain this page at the top, which tours just that screen.",
+      placement: "center",
+    },
+  },
+];
+
+export const START_JOURNEY: Journey = {
+  product: "platform",
+  productLabel: "Getting started",
+  accent: "#1A3A4A",
+  tourId: "journey_start_tour_v1",
+  interactiveId: "journey_start_interactive_v1",
+  tourTitle: "Find your way around",
+  interactiveTitle: "Find your way around — do it with me",
+  oneLiner: "The rail, the menus, the account menu, the gear, Help and Ask ARGUS",
+  steps: STEPS,
+};

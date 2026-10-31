@@ -455,7 +455,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         {newsletterBar && themeButton}
-        <button type="button" style={ghost} onClick={undo} disabled={!past.length}>Undo</button>
+        <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {!newsletterBar && themeButton}
         {weight && (
@@ -520,7 +520,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
       )}
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
-        <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets">
+        <aside style={{ ...pane, borderRightWidth: 1, padding: "8px 12px" }} aria-label="Widgets" data-tour="ds-widgets">
           {!isCanvas && <h4 style={h4}>Add a section</h4>}
           {!isCanvas && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {(isEmail ? [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"]] : [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]]).map(([c, per, l]) => (
@@ -879,9 +879,9 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
   // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={bar}>
-        <button type="button" style={ghost} onClick={onClose} aria-label="Back">← Back</button>
+        <button type="button" style={ghost} onClick={onClose} aria-label="Back" data-tour="ds-back">← Back</button>
         <strong style={{ fontSize: 14, marginRight: 8 }}>{title}</strong>
         {toolbar}
       </div>

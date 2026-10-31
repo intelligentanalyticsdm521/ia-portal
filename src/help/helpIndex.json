@@ -3,9 +3,10 @@
  "counts": {
   "pages": 324,
   "pages_answerable": 227,
-  "controls": 39,
-  "features": 136,
-  "pages_with_tour": 227
+  "controls": 48,
+  "features": 137,
+  "pages_with_tour": 227,
+  "topics": 30
  },
  "excluded": {
   "router_keys": {
@@ -23,6 +24,7 @@
   },
   "routes": {
    "/app": "the signed-in layout, not a page",
+   "/app/settings/tutorials": "redirects to another page",
    "/app/settings/tours": "redirects to another page",
    "/app/settings/walkthroughs": "redirects to another page",
    "/app/settings/argus-data-plan": "redirects to another page",
@@ -311,7 +313,7 @@
     "Pages"
    ],
    "route": "/app/services/arion_website_pages",
-   "answer": "Every page on your website. Open one to edit it on a canvas, then Publish.",
+   "answer": "Every page on your website. Open the Design Builder to build or change pages, then Publish now puts them live.",
    "asks": [
     "edit my website",
     "change a page on my website",
@@ -354,7 +356,7 @@
     "Posts"
    ],
    "route": "/app/services/arion_website_posts",
-   "answer": "Your blog posts. Add New Post opens the editor; an approved agent post lands here.",
+   "answer": "Your blog posts. New post opens the editor (Add New Post on a WordPress website); an approved agent post lands here.",
    "asks": [
     "write a blog post",
     "where are my blog posts",
@@ -1541,7 +1543,7 @@
     "Brand kit"
    ],
    "route": "/app/services/my_brand_voice",
-   "answer": "Your logo, colors, text styles and voice in one place; every builder reads it. The Voice tab checks your copy against how you said you sound.",
+   "answer": "Your logo, colors, text styles and voice in one place; every builder reads it. The Voice & brand checks tab checks your words against how you said you sound.",
    "asks": [
     "change my logo",
     "brand colors",
@@ -1582,7 +1584,7 @@
     "Design Studio"
    ],
    "route": "/app/services/my_brand_templates",
-   "answer": "Designs for social posts, ads and email banners from templates in your brand.",
+   "answer": "Social posts, flyers, infographics, logos and icons from templates already in your brand. New design opens the studio; the Design Builder makes flyers, social posts and your logo.",
    "asks": [
     "design a social post",
     "make a flyer",
@@ -2057,7 +2059,7 @@
     "Schedule"
    ],
    "route": "/app/services/oliver_schedule",
-   "answer": "Your calendar of jobs by week and month.",
+   "answer": "Your calendar of jobs and booking-page reservations. Drag a job from Needs scheduling onto a day; open the job to set the time or assign a worker.",
    "asks": [
     "job calendar",
     "who is working when",
@@ -2337,7 +2339,7 @@
     "Quotes & Proposals"
    ],
    "route": "/app/services/oliver_quotes",
-   "answer": "Quotes and proposals: build one, send it, and the customer accepts online. An accepted quote becomes an invoice or a job.",
+   "answer": "Quotes and proposals: build one, send it, and the customer accepts online (or Mark accepted when they say yes by phone). An accepted quote has Convert to invoice. A proposal starts from a template on Start your document.",
    "asks": [
     "how do I send a quote",
     "make an estimate",
@@ -2347,8 +2349,7 @@
    "synonyms": [
     "estimates",
     "proposals",
-    "bids",
-    "Quotes"
+    "bids"
    ],
    "feature": {
     "key": "oliver_quotes",
@@ -2466,7 +2467,7 @@
     "Payments"
    ],
    "route": "/app/services/oliver_payments",
-   "answer": "Every payment that came in.",
+   "answer": "Every payment and refund through your Stripe account; + Record payment adds a check, cash or wire payment.",
    "asks": [
     "payments received",
     "who paid",
@@ -3177,7 +3178,7 @@
     "Campaigns"
    ],
    "route": "/app/services/spark_campaigns",
-   "answer": "Email and text campaigns: one message to a list or a segment. Write it (or have it written), pick who gets it, send a test, then schedule it or send it. A/B test the subject line from the composer.",
+   "answer": "Email and text campaigns: one message to a list or a segment. Write it (or have Write with AI draft it), pick who gets it, then schedule it or send it. Each campaign is Draft, Ready or Archived; open a Ready one for its window: Totals, Sends, What went out and Revisions. A/B test the subject line from the composer.",
    "asks": [
     "how do I send an email to my customers",
     "where are my campaigns",
@@ -3187,11 +3188,11 @@
     "I need to set up an email campaign"
    ],
    "steps": [
-    "Open CRM & Marketing > Outreach > Campaigns and press New campaign.",
-    "Pick Email or Text, name it, and write the subject and the message (or press Write it for me).",
-    "Pick who gets it: one list or one segment. To test two subject lines, switch on A/B test the subject line and type Subject B.",
-    "Send a test to yourself, then Schedule a day and time, or Send now.",
-    "Opens and clicks show on the campaign over the next days; an A/B test shows both subjects and the winner."
+    "Open CRM & Marketing > Outreach > Campaigns and press + New campaign.",
+    "Pick Email Basic, Email Studio or SMS, name it, and write the subject and the message (Write with AI can draft it).",
+    "Pick the list under Recipients (list) and the From sender. To test two subject lines, switch on A/B test the subject line and type Subject B.",
+    "Save draft keeps it; in Email Studio, Send me a test mails it to you. Then Schedule a day and time, or Send now.",
+    "Open the campaign for its window: Totals, Sends (each send's people), What went out and Revisions."
    ],
    "synonyms": [
     "email campaign",
@@ -3230,14 +3231,24 @@
     "Newsletter Studio"
    ],
    "route": "/app/services/spark_newsletter",
-   "answer": "Your recurring newsletter, issue by issue, designed in Newsletter Studio (Email Studio with the newsletter layout). Publish to site re-formats an issue as a website post you check first; From a website post turns a post into an issue the same way.",
+   "answer": "Your recurring newsletter, issue by issue, built in Newsletter Studio. Save draft keeps an issue a draft; Publish puts it in the schedule's queue. Newsletter settings says where it goes (email, your website or both) and to which list; Schedule sets when issues go out by themselves. Each issue is Draft, Published or Sent, and its menu can Send now or Post to my website now.",
    "asks": [
     "how do I write a newsletter",
     "where is the newsletter",
-    "monthly newsletter"
+    "monthly newsletter",
+    "where are newsletter settings",
+    "how do I schedule my newsletter"
+   ],
+   "steps": [
+    "Open CRM & Marketing > Outreach > Newsletter Studio and press + New issue (or + Website post to start from a post on your website).",
+    "Pick how to start: Start fresh, From a past issue, From a website post or From a saved template.",
+    "Write the issue; Send me a test mails it to you. Save draft keeps it a draft, Publish puts it in the schedule's queue.",
+    "Newsletter settings: Where it goes, the Email list, the website Category and Tag, reminders. Schedule: None (send manually), Weekly, Every other week, Monthly or Custom, and the times.",
+    "An issue's menu: Open, Send me a test, Send now, Post to my website now, Back to draft, Delete."
    ],
    "synonyms": [
-    "newsletter"
+    "newsletter",
+    "newsletter schedule"
    ],
    "feature": {
     "key": "spark_newsletter",
@@ -5370,7 +5381,7 @@
     "ARGUS AI"
    ],
    "route": "/app/services/argus_chat",
-   "answer": "Your AI assistant. Uses your AI usage. Ask about your own numbers, posts, customers and reports, or the web, and get answers with sources, or ask an agent to draft a post, a campaign or a reply. It uses your AI and agent usage. For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.",
+   "answer": "Your AI assistant. Ask about your own numbers, posts, customers and reports, or the web, and get answers with sources, or ask an agent to draft a post, a campaign or a reply. Projects keep chats together, with instructions and documents that go with every question in them. It uses your AI and agent usage. For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.",
    "asks": [
     "where is argus ai",
     "write a post with ai",
@@ -5584,7 +5595,7 @@
     "ARION"
    ],
    "route": "/app/services/argus_agent_arion",
-   "answer": "The website agent: blog posts, social posts and replies to Google reviews. Each role is on or off, and Ask me first or Automatic.",
+   "answer": "The website agent: SEO, social posts, blog posts and replies to reviews. Each role is on or off, and Ask me first or Automatic; Social Media and Blog Posts have a Playbook, What I've learned and Plan next month. Set up ARION is at the top, and drafts wait in Needs you.",
    "asks": [
     "write my blog posts automatically",
     "who writes my social posts",
@@ -6284,18 +6295,20 @@
     "Senders"
    ],
    "route": "/app/services/spark_senders",
-   "answer": "The addresses your email comes from, like hello@ your business. Adding one walks you through proving the address is yours; set a reply-to a person reads.",
+   "answer": "The addresses your email comes from, like hello@ your business. Add sender walks you through proving the address is yours; set a reply-to a person reads. Cold emails to new leads go out from their own domain and mailboxes, on the Sending domain for Cold Emails card here.",
    "asks": [
     "change the from address",
     "send email from my domain",
     "set up my sender",
     "reply-to address",
-    "why can't I send email"
+    "why can't I send email",
+    "where do I set up cold email"
    ],
    "synonyms": [
     "from address",
     "sender domain",
-    "email domain"
+    "email domain",
+    "cold email domain"
    ],
    "feature": {
     "key": "spark_senders",
@@ -6955,10 +6968,10 @@
    "name": "Data & Privacy",
    "product": null,
    "area": "Account menu (top right)",
-   "section": "All settings",
+   "section": "Platform",
    "path": [
     "Account menu (top right)",
-    "All settings",
+    "Platform",
     "Data & Privacy"
    ],
    "route": "/app/settings/data-privacy",
@@ -6976,36 +6989,43 @@
    "parent": null
   },
   {
-   "id": "settings_tutorials",
+   "id": "help",
    "kind": "setting",
-   "name": "Tutorials",
+   "name": "Help",
    "product": null,
    "area": "Account menu (top right)",
    "section": null,
    "path": [
     "Account menu (top right)",
-    "Tutorials"
+    "Help"
    ],
-   "route": "/app/settings/tutorials",
-   "answer": "Every guided tour and walkthrough: replay any of them, switch the built-in help on or off, or run setup again.",
+   "route": "/app/help",
+   "answer": "Every topic by product, each with a Tour, a Self Guided walk and a How To to read; the welcome walk-through and builder tips switches; and Run onboarding again. Help is also the ? at the top of every page.",
    "asks": [
     "show me the tutorials",
+    "where is help",
     "replay a tour",
     "where are the walkthroughs",
-    "training videos",
-    "how do I learn the platform"
+    "how do I learn the platform",
+    "where are the how to guides"
    ],
    "synonyms": [
+    "tutorials",
     "tours",
     "walkthroughs",
     "training",
-    "help"
+    "how to",
+    "self guided"
    ],
    "feature": null,
    "related": [],
-   "tourStep": "settings.settings_tutorials",
+   "tourStep": "settings.help",
    "inMenu": false,
-   "parent": null
+   "parent": null,
+   "routes": [
+    "/app/help",
+    "/app/help/:topicId"
+   ]
   },
   {
    "id": "settings_account",
@@ -7317,6 +7337,1259 @@
    "tourStep": "settings.consulting_client_requests",
    "inMenu": false,
    "parent": null
+  },
+  {
+   "id": "topic:find-your-way-around",
+   "kind": "topic",
+   "name": "Find your way around",
+   "product": null,
+   "area": "Home",
+   "section": null,
+   "path": [
+    "Home"
+   ],
+   "route": "/app/overview",
+   "answer": "Everything starts from Home: the left rail has one button per product, each product's menu opens beside it, your name at the top right opens the account menu, the gear at the bottom of the rail holds each product's setup, Help (the ? at the top) has every topic, and Ask ARGUS is the bubble at the bottom right.",
+   "asks": [
+    "how do I find my way around",
+    "find my way around",
+    "where do I start",
+    "I just logged in what do I do",
+    "first login",
+    "take a tour of the platform",
+    "take a tour",
+    "what is the left rail",
+    "where is the account menu",
+    "where is help",
+    "how do I get around the portal"
+   ],
+   "synonyms": [
+    "Your first login: find your way around"
+   ],
+   "feature": {
+    "key": "portal_overview",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.portal_overview",
+   "inMenu": false,
+   "parent": "portal_overview",
+   "topic": "find-your-way-around"
+  },
+  {
+   "id": "topic:business-profile-brand-kit",
+   "kind": "topic",
+   "name": "Business profile and brand kit",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Business Profile"
+   ],
+   "route": "/app/settings/business-profile",
+   "answer": "Your business's name, address, phone, email, hours and logo are in Account menu (top right) → Business settings → Business Profile; they print on your invoices, quotes, portals and emails. Your brand (logo, colors, fonts, voice and tagline) is in Brand Identity, in the same menu, and the same settings show in Digital Presence → Creative Studio → Brand kit.",
+   "asks": [
+    "where do I change my business address and logo",
+    "where is my brand kit",
+    "how do I set my brand colors",
+    "change my business name",
+    "update my phone number",
+    "change my logo",
+    "set my fonts",
+    "where is brand identity",
+    "change my business hours",
+    "what is the difference between brand kit and brand identity"
+   ],
+   "synonyms": [
+    "Your business profile and brand kit"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_business_profile",
+   "inMenu": false,
+   "parent": "settings_business_profile",
+   "topic": "business-profile-brand-kit"
+  },
+  {
+   "id": "topic:team-roles-agency",
+   "kind": "topic",
+   "name": "Team, roles and agency access",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": "Business settings",
+   "path": [
+    "Account menu (top right)",
+    "Business settings",
+    "Team Members"
+   ],
+   "route": "/app/settings/team-members",
+   "answer": "Your team is in Account menu (top right) → Business settings → Team Members. That page (headed Team access) invites people by email, gives each a role (Admin, User or Read only) and chooses which products each can open. Your accountant can also get the read-only Accountant role in Settings (the gear) → OLIVER → Team Access.",
+   "asks": [
+    "how do I invite my team",
+    "how do I give my accountant access",
+    "how do I give my agency access",
+    "how do I give the agency access to my business",
+    "what roles are there",
+    "add a user",
+    "give someone a login",
+    "who can see what",
+    "change someone's role",
+    "remove access to a product"
+   ],
+   "synonyms": [
+    "Your team, their roles, and access for your accountant or agency"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": "settings.settings_team_members",
+   "inMenu": false,
+   "parent": "settings_team_members",
+   "topic": "team-roles-agency"
+  },
+  {
+   "id": "topic:spark-basics",
+   "kind": "topic",
+   "name": "CRM & Marketing basics",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": null,
+   "path": [
+    "CRM & Marketing",
+    "Dashboard"
+   ],
+   "route": "/app/services/spark_overview",
+   "answer": "CRM & Marketing is your CRM (the people you know) and your marketing (what you send them). It lives in CRM & Marketing → Dashboard on the left rail. Its menu holds your contacts and companies, campaigns and newsletter, forms, journeys, leads, calls and deals.",
+   "asks": [
+    "what is spark",
+    "where is the CRM",
+    "what is crm and marketing",
+    "where do I start with marketing",
+    "how do I use the crm",
+    "show me around crm and marketing",
+    "where are my marketing tools",
+    "what order should I set up spark"
+   ],
+   "synonyms": [
+    "CRM & Marketing basics"
+   ],
+   "feature": {
+    "key": "spark_overview",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "spark.spark_overview",
+   "inMenu": false,
+   "parent": "spark_overview",
+   "topic": "spark-basics"
+  },
+  {
+   "id": "topic:contacts-companies",
+   "kind": "topic",
+   "name": "Contacts and companies",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "CRM",
+   "path": [
+    "CRM & Marketing",
+    "CRM",
+    "Contacts"
+   ],
+   "route": "/app/services/spark_contacts",
+   "answer": "Contacts are everyone you know, one row per person, and companies are the businesses they work for. They live in CRM & Marketing → CRM → Contacts. That page lists your companies first, then the people who are not at a company, and is where you add, import, open and delete them.",
+   "asks": [
+    "how do I add a contact",
+    "how do I add a customer",
+    "how do I import contacts",
+    "how do I add a company",
+    "how do I delete a contact",
+    "how do I delete a company and its people",
+    "where is the row menu on contacts",
+    "where are my contacts",
+    "how do I upload a spreadsheet of customers",
+    "how do I see the people at a company"
+   ],
+   "synonyms": [
+    "Add and manage contacts and companies"
+   ],
+   "feature": {
+    "key": "spark_contacts",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "spark.spark_contacts",
+   "inMenu": false,
+   "parent": "spark_contacts",
+   "topic": "contacts-companies"
+  },
+  {
+   "id": "topic:first-lead-run",
+   "kind": "topic",
+   "name": "Lead runs and the Lead Inbox",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Lead Inbox"
+   ],
+   "route": "/app/services/spark_lead_inbox",
+   "answer": "A lead run finds new businesses to contact, with the people and emails at each one. It starts from CRM & Marketing → Sales → Lead Inbox, where every new lead lands, scored hot, warm or cold with the reason. That page also holds your Saved Searches and the buttons to move a lead to your contacts or your Call list.",
+   "asks": [
+    "how do I find new leads",
+    "how do I start a lead run",
+    "where is the lead inbox",
+    "how do I search for businesses to contact",
+    "how do I run a saved search again",
+    "how do I move a lead to my contacts",
+    "how do I add a lead to my call list",
+    "where do my new leads go"
+   ],
+   "synonyms": [
+    "Run your first lead search and work the Lead Inbox"
+   ],
+   "feature": {
+    "key": "spark_lead_inbox",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "spark.spark_lead_inbox",
+   "inMenu": false,
+   "parent": "spark_lead_inbox",
+   "topic": "first-lead-run"
+  },
+  {
+   "id": "topic:cold-email-setup",
+   "kind": "topic",
+   "name": "Cold email setup",
+   "product": "spark",
+   "area": "Settings (the gear)",
+   "section": "SPARK",
+   "path": [
+    "Settings (the gear)",
+    "SPARK",
+    "Senders"
+   ],
+   "route": "/app/services/spark_senders",
+   "answer": "Cold emails to new leads go out from a separate sending domain and its own mailboxes, never from your everyday address, and replies come to your inbox. You set it up on the Sending domain for Cold Emails card in Settings (the gear) → SPARK → Senders. That card shows the domain, your sending mailboxes and how far each one is through its warm-up.",
+   "asks": [
+    "how do I set up cold email",
+    "how do I set up a sending domain for cold emails",
+    "how do I add a mailbox for cold email",
+    "how do I set up mailboxes",
+    "what is the warm up",
+    "why can I only send a few cold emails a day",
+    "where is my cold email domain",
+    "how many cold emails can I send a day"
+   ],
+   "synonyms": [
+    "Set up cold email: the sending domain and mailboxes"
+   ],
+   "feature": {
+    "key": "spark_senders",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.spark_senders",
+   "inMenu": false,
+   "parent": "spark_senders",
+   "topic": "cold-email-setup"
+  },
+  {
+   "id": "topic:lead-journey",
+   "kind": "topic",
+   "name": "The Lead Journey",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Journeys & Automations",
+   "path": [
+    "CRM & Marketing",
+    "Journeys & Automations",
+    "Journeys"
+   ],
+   "route": "/app/services/spark_journey_builder",
+   "answer": "The Lead Journey is the workflow that emails your new leads on a schedule, checks who opened or clicked, and puts the interested ones on your Call list. It lives in CRM & Marketing → Journeys & Automations → Journeys. That page lists your workflows, Active or Paused, and is where you start one from a template.",
+   "asks": [
+    "what is the lead journey",
+    "how do I set up a workflow for new leads",
+    "how do I make an outreach sequence",
+    "how do I email new leads automatically",
+    "how do I turn on the lead journey",
+    "how do I change the days my lead emails go out",
+    "how do new leads get on my call list",
+    "cold email sequence"
+   ],
+   "synonyms": [
+    "Set up the Lead Journey for new leads"
+   ],
+   "feature": {
+    "key": "spark_journey_builder",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_journey_builder",
+   "inMenu": false,
+   "parent": "spark_journey_builder",
+   "topic": "lead-journey"
+  },
+  {
+   "id": "topic:call-list",
+   "kind": "topic",
+   "name": "The Call list",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Call list"
+   ],
+   "route": "/app/services/spark_call_list",
+   "answer": "The Call list is the people to call, hottest first: calls your workflows asked for and people you added yourself. It lives in CRM & Marketing → Sales → Call list. Each row has the phone number, why now, the latest note, and the buttons for how the call went.",
+   "asks": [
+    "where is my call list",
+    "how do I log a call outcome",
+    "who should I call today",
+    "what do the call buttons do",
+    "they booked, what do I press",
+    "how do I filter my call list"
+   ],
+   "synonyms": [
+    "Work your Call list"
+   ],
+   "feature": {
+    "key": "spark_call_list",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_call_list",
+   "inMenu": false,
+   "parent": "spark_call_list",
+   "topic": "call-list"
+  },
+  {
+   "id": "topic:email-campaign",
+   "kind": "topic",
+   "name": "Email campaigns",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Campaigns"
+   ],
+   "route": "/app/services/spark_campaigns",
+   "answer": "Email campaigns are your general outreach tool. They live in CRM & Marketing → Outreach → Campaigns. That page lists all your campaigns and is where you create a new one.",
+   "asks": [
+    "how do I create an email campaign",
+    "how do I send my first email campaign",
+    "how do I build an email campaign",
+    "how do I schedule a campaign",
+    "how do I send a test email",
+    "how do I send an email to my customers",
+    "how do I email a list",
+    "where are my campaigns",
+    "how do I see who opened my campaign"
+   ],
+   "synonyms": [
+    "Create and send an email campaign"
+   ],
+   "feature": {
+    "key": "spark_campaigns",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "spark.spark_campaigns",
+   "inMenu": false,
+   "parent": "spark_campaigns",
+   "topic": "email-campaign"
+  },
+  {
+   "id": "topic:newsletter-studio",
+   "kind": "topic",
+   "name": "Newsletter Studio",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Newsletter Studio"
+   ],
+   "route": "/app/services/spark_newsletter",
+   "answer": "Newsletter Studio is where you write your recurring newsletter, issue by issue, and send it to your email list and your website. It lives in CRM & Marketing → Outreach → Newsletter Studio. That page lists your issues with their status and when each goes out, and holds Newsletter settings and the Schedule.",
+   "asks": [
+    "how do I write a newsletter",
+    "how do I publish a newsletter to my website",
+    "how do I schedule my newsletter",
+    "where are newsletter settings",
+    "what is newsletter settings",
+    "how do I post my newsletter to my website now",
+    "how do I add a website post to my newsletter",
+    "how do I send my newsletter now",
+    "how do I send a test of my newsletter",
+    "where is the newsletter"
+   ],
+   "synonyms": [
+    "Write, publish and schedule your newsletter"
+   ],
+   "feature": {
+    "key": "spark_newsletter",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [],
+   "tourStep": "spark.spark_newsletter",
+   "inMenu": false,
+   "parent": "spark_newsletter",
+   "topic": "newsletter-studio"
+  },
+  {
+   "id": "topic:pipeline-deals",
+   "kind": "topic",
+   "name": "Sales pipeline and deals",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in CRM & Marketing → Sales → Deals. That page shows every open deal as a card in its column, with your open value, expected value, and what you won and lost.",
+   "asks": [
+    "how do I add a deal",
+    "where is my sales pipeline",
+    "how do I track a sale",
+    "how do I mark a deal won",
+    "how do I see my sales forecast",
+    "how do I make a deal from a lead",
+    "how do I set up my pipeline"
+   ],
+   "synonyms": [
+    "Track sales with your pipeline and deals"
+   ],
+   "feature": {
+    "key": "spark_deals",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [],
+   "tourStep": "spark.spark_deals",
+   "inMenu": false,
+   "parent": "spark_deals",
+   "topic": "pipeline-deals"
+  },
+  {
+   "id": "topic:oliver-basics",
+   "kind": "topic",
+   "name": "OLIVER basics overview",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": null,
+   "path": [
+    "Invoicing & Administration",
+    "Dashboard"
+   ],
+   "route": "/app/services/oliver_dashboard",
+   "answer": "OLIVER is Invoicing & Administration: your customers, quotes, jobs, invoices and payments in one place. It starts at Invoicing & Administration → Dashboard, which shows today's jobs and the money outstanding. The work always moves the same way: a customer, a quote, a job, an invoice, then paid.",
+   "asks": [
+    "what is oliver",
+    "what is invoicing and administration",
+    "how does oliver work",
+    "how do I add a customer",
+    "how do I add a customer in oliver",
+    "new customer",
+    "show me oliver",
+    "how do I go from a quote to getting paid",
+    "oliver overview",
+    "how do I take a tour of oliver"
+   ],
+   "synonyms": [
+    "OLIVER basics: from customer to paid"
+   ],
+   "feature": {
+    "key": "oliver_dashboard",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "oliver.oliver_dashboard",
+   "inMenu": false,
+   "parent": "oliver_dashboard",
+   "topic": "oliver-basics"
+  },
+  {
+   "id": "topic:quotes-proposals",
+   "kind": "topic",
+   "name": "Quotes and proposals",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Billing",
+   "path": [
+    "Invoicing & Administration",
+    "Billing",
+    "Quotes & Proposals"
+   ],
+   "route": "/app/services/oliver_quotes",
+   "answer": "Quotes price a job; proposals pitch the work with written sections and click-to-accept. Both live in Invoicing & Administration → Billing → Quotes & Proposals. That page lists every quote and proposal with its status, and has Create a quote and Create a proposal.",
+   "asks": [
+    "how do I make a quote",
+    "how do I send a quote",
+    "how do I send a proposal",
+    "where are proposal templates",
+    "make an estimate",
+    "create a proposal",
+    "how do I mark a quote accepted",
+    "turn a quote into an invoice",
+    "where are my quotes",
+    "proposal template"
+   ],
+   "synonyms": [
+    "Make a quote or a proposal and send it"
+   ],
+   "feature": {
+    "key": "oliver_quotes",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "oliver.oliver_quotes",
+   "inMenu": false,
+   "parent": "oliver_quotes",
+   "topic": "quotes-proposals"
+  },
+  {
+   "id": "topic:jobs-scheduling",
+   "kind": "topic",
+   "name": "Jobs and scheduling",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Jobs",
+   "path": [
+    "Invoicing & Administration",
+    "Jobs",
+    "Job Board"
+   ],
+   "route": "/app/services/oliver_job_board",
+   "answer": "Jobs are the work itself, from inquiry to paid. They live in Invoicing & Administration → Jobs → Job Board. That page shows every job by status, with + New job, and opening a job is where you schedule it, assign a worker and start the invoice.",
+   "asks": [
+    "how do I create a job",
+    "how do I schedule a job",
+    "how do I assign a job to a worker",
+    "add a new job",
+    "where are my jobs",
+    "put a job on the calendar",
+    "send a job to my crew",
+    "offer a job to a worker",
+    "change a job's status",
+    "reschedule a job"
+   ],
+   "synonyms": [
+    "Create, schedule and assign a job"
+   ],
+   "feature": {
+    "key": "oliver_job_board",
+    "product": "oliver",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Standard"
+   },
+   "related": [],
+   "tourStep": "oliver.oliver_job_board",
+   "inMenu": false,
+   "parent": "oliver_job_board",
+   "topic": "jobs-scheduling"
+  },
+  {
+   "id": "topic:invoices-getting-paid",
+   "kind": "topic",
+   "name": "Invoices and getting paid",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Billing",
+   "path": [
+    "Invoicing & Administration",
+    "Billing",
+    "Invoices"
+   ],
+   "route": "/app/services/oliver_invoices",
+   "answer": "Invoices bill your customers, and Stripe takes their card payment and pays it out to your bank. Invoices live in Invoicing & Administration → Billing → Invoices. That page lists every invoice with what is paid, outstanding and overdue, and is where you create and send one.",
+   "asks": [
+    "how do I send an invoice",
+    "how do I get paid",
+    "how do I take card payments",
+    "how do I send a payment link",
+    "how do I connect stripe",
+    "how do I get paid out to my bank",
+    "how do I set up payouts",
+    "invoice a customer",
+    "mark an invoice paid",
+    "who owes me money",
+    "record a check payment",
+    "when does my money reach my bank"
+   ],
+   "synonyms": [
+    "Send an invoice and get paid"
+   ],
+   "feature": {
+    "key": "oliver_invoices",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "oliver.oliver_invoices",
+   "inMenu": false,
+   "parent": "oliver_invoices",
+   "topic": "invoices-getting-paid"
+  },
+  {
+   "id": "topic:booking-customer-portal",
+   "kind": "topic",
+   "name": "Booking page and customer portal",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Customers",
+   "path": [
+    "Invoicing & Administration",
+    "Customers",
+    "Booking"
+   ],
+   "route": "/app/services/oliver_booking",
+   "answer": "Your booking page lets customers book an open time without an account; the customer portal lets them see their jobs, quotes and invoices and pay. The booking pages live in Invoicing & Administration → Customers → Booking, which lists each page with its link. The portals are next to it, under Customer & Crew Portals.",
+   "asks": [
+    "where is my booking page",
+    "how do I set up the customer portal",
+    "set up online booking",
+    "let customers book online",
+    "booking link",
+    "add booking to my website",
+    "customer portal",
+    "crew portal",
+    "where do bookings go",
+    "publish my customer portal"
+   ],
+   "synonyms": [
+    "Set up your booking page and customer portal"
+   ],
+   "feature": {
+    "key": "oliver_booking",
+    "product": "oliver",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Standard"
+   },
+   "related": [],
+   "tourStep": "oliver.oliver_booking",
+   "inMenu": false,
+   "parent": "oliver_booking",
+   "topic": "booking-customer-portal"
+  },
+  {
+   "id": "topic:stella-basics",
+   "kind": "topic",
+   "name": "STELLA basics overview",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": null,
+   "path": [
+    "Ledger & Reporting",
+    "Dashboard"
+   ],
+   "route": "/app/services/stella_dashboard",
+   "answer": "STELLA is Ledger & Reporting: your bookkeeping, from the bank lines coming in to the reports your accountant asks for. It starts at Ledger & Reporting → Dashboard, which shows what is left to set up, what needs you, and a way into every part. Most weeks you only need the Inbox.",
+   "asks": [
+    "what is stella",
+    "what is ledger and reporting",
+    "what is the inbox in stella",
+    "how do I take a tour of stella",
+    "how does stella work",
+    "show me stella",
+    "how do I do my bookkeeping",
+    "stella overview",
+    "where do I start with my books",
+    "how do I record an expense"
+   ],
+   "synonyms": [
+    "STELLA basics: your books, start to finish"
+   ],
+   "feature": {
+    "key": "stella_dashboard",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_dashboard",
+   "inMenu": false,
+   "parent": "stella_dashboard",
+   "topic": "stella-basics"
+  },
+  {
+   "id": "topic:bank-inbox",
+   "kind": "topic",
+   "name": "Connect bank and clear the Inbox",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Ledger",
+   "path": [
+    "Ledger & Reporting",
+    "Ledger",
+    "Inbox"
+   ],
+   "route": "/app/services/stella_ledger_inbox",
+   "answer": "Your bank and card lines come into STELLA by themselves once an account is connected, and wait in the Inbox until you say what each one is. The Inbox lives in Ledger & Reporting → Ledger → Inbox. That page lists every line waiting for a category, with STELLA's guess beside it.",
+   "asks": [
+    "how do I connect my bank",
+    "how do I categorize transactions",
+    "how do I clear the inbox",
+    "link my credit card",
+    "bank feed",
+    "mark a charge personal",
+    "approve suggestions",
+    "match a deposit to payments",
+    "categorize many transactions at once",
+    "where are my bank transactions",
+    "my personal card for business"
+   ],
+   "synonyms": [
+    "Connect your bank and clear the Inbox"
+   ],
+   "feature": {
+    "key": "stella_ledger_inbox",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_ledger_inbox",
+   "inMenu": false,
+   "parent": "stella_ledger_inbox",
+   "topic": "bank-inbox"
+  },
+  {
+   "id": "topic:import-statement",
+   "kind": "topic",
+   "name": "Import a statement",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": "Ledger",
+   "path": [
+    "Ledger & Reporting",
+    "Ledger",
+    "Inbox"
+   ],
+   "route": "/app/services/stella_ledger_inbox",
+   "answer": "Importing a statement brings a month of bank or card lines in from a file, for an account that isn't connected or for months before the connection. The import is under + Record on Ledger & Reporting → Ledger → Inbox, and takes the PDF statement itself or a CSV or OFX/QFX export. The lines land in the Inbox, ready to categorize.",
+   "asks": [
+    "how do I import a bank statement",
+    "upload a statement pdf",
+    "how do I upload a statement",
+    "import a csv from my bank",
+    "import an ofx file",
+    "bring in last year's bank lines",
+    "my bank won't connect",
+    "add old transactions",
+    "bank reconciliation",
+    "import a credit card statement"
+   ],
+   "synonyms": [
+    "Import a bank statement"
+   ],
+   "feature": {
+    "key": "stella_ledger_inbox",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_ledger_inbox",
+   "inMenu": false,
+   "parent": "stella_ledger_inbox",
+   "topic": "import-statement"
+  },
+  {
+   "id": "topic:reports-close-month",
+   "kind": "topic",
+   "name": "Reports and closing the month",
+   "product": "stella",
+   "area": "Ledger & Reporting",
+   "section": null,
+   "path": [
+    "Ledger & Reporting",
+    "Insights"
+   ],
+   "route": "/app/services/stella_ia_insights_trends",
+   "answer": "Your financial reports, from profit and loss to the balance sheet, sales tax and 1099s, are built live from your books. They live in Ledger & Reporting → Insights, grouped by the question they answer, each report its own tab with Export and Print. Closing a month, which locks it once it's right, is on the gear under STELLA, Period Close.",
+   "asks": [
+    "how do I run a profit and loss report",
+    "how do I close the month",
+    "where are my financial reports",
+    "period close",
+    "balance sheet",
+    "p&l",
+    "export a report for my accountant",
+    "lock last month",
+    "reopen a closed month",
+    "cash or accrual",
+    "sales tax report",
+    "accountant pack"
+   ],
+   "synonyms": [
+    "Run your financial reports and close the month"
+   ],
+   "feature": {
+    "key": "stella_ia_insights_trends",
+    "product": "stella",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "stella.stella_ia_insights_trends",
+   "inMenu": false,
+   "parent": "stella_ia_insights_trends",
+   "topic": "reports-close-month"
+  },
+  {
+   "id": "topic:arion-basics",
+   "kind": "topic",
+   "name": "ARION basics",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": null,
+   "path": [
+    "Digital Presence",
+    "Dashboard"
+   ],
+   "route": "/app/services/arion_dashboard",
+   "answer": "ARION is your Digital Presence: your website, its hosting, how it shows up in search and on Google, and the designs and posts in your brand. It starts at Digital Presence → Dashboard. That page shows your website's health, visitors, search clicks and scores at a glance, and the menu below it holds the detail.",
+   "asks": [
+    "where is my website",
+    "what is arion",
+    "where do I see my website traffic",
+    "what is digital presence",
+    "how is my website doing",
+    "where do I change my website",
+    "website dashboard",
+    "how many people visit my website",
+    "is my website up"
+   ],
+   "synonyms": [
+    "ARION basics: your Digital Presence"
+   ],
+   "feature": {
+    "key": "arion_dashboard",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_dashboard",
+   "inMenu": false,
+   "parent": "arion_dashboard",
+   "topic": "arion-basics"
+  },
+  {
+   "id": "topic:design-studio-web-page",
+   "kind": "topic",
+   "name": "Build a web page",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Pages"
+   ],
+   "route": "/app/services/arion_website_pages",
+   "answer": "Your website's pages are built and changed in the Design Builder, opened from Digital Presence → Website → Pages. That page lists every page on your website, has Open the Design Builder at the top, and Publish now, which sends your changes live. (Design Studio, under Creative Studio, is for flyers, social posts and logos.)",
+   "asks": [
+    "how do I build a web page",
+    "where is design studio",
+    "how do I edit a page on my website",
+    "add a page to my website",
+    "change my homepage",
+    "where is the page builder",
+    "how do I publish my website",
+    "update the words on my website",
+    "where is the design builder",
+    "make a new page"
+   ],
+   "synonyms": [
+    "Build a web page in the Design Builder"
+   ],
+   "feature": {
+    "key": "arion_website_pages",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_pages",
+   "inMenu": false,
+   "parent": "arion_website_pages",
+   "topic": "design-studio-web-page"
+  },
+  {
+   "id": "topic:creative-studio-posts",
+   "kind": "topic",
+   "name": "Blog and social posts",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Creative Studio",
+   "path": [
+    "Digital Presence",
+    "Creative Studio",
+    "Social Studio"
+   ],
+   "route": "/app/services/my_brand_calendar",
+   "answer": "Social posts are written and scheduled in Digital Presence → Creative Studio → Social Studio, part of Creative Studio with Brand kit and Design Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
+   "asks": [
+    "how do I write a blog post",
+    "how do I make a social post",
+    "how do I schedule social posts",
+    "what is canvas studio",
+    "where is creative studio",
+    "post to facebook",
+    "social media calendar",
+    "where are my blog posts",
+    "schedule a post for later",
+    "design a social post",
+    "how did my posts do"
+   ],
+   "synonyms": [
+    "Blog and social posts in Creative Studio"
+   ],
+   "feature": {
+    "key": "my_brand_calendar",
+    "product": "my_brand",
+    "min_tier": "standard",
+    "addon": null,
+    "availability": "live",
+    "plan": "MY_BRAND Standard"
+   },
+   "related": [],
+   "tourStep": "arion.my_brand_calendar",
+   "inMenu": false,
+   "parent": "my_brand_calendar",
+   "topic": "creative-studio-posts"
+  },
+  {
+   "id": "topic:seo-basics",
+   "kind": "topic",
+   "name": "SEO basics",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "SEO",
+   "path": [
+    "Digital Presence",
+    "SEO",
+    "Overview"
+   ],
+   "route": "/app/services/arion_seo_overview",
+   "answer": "SEO is how your website shows up when people search for what you do. It lives in Digital Presence → SEO → Overview. That page starts with what to do next, then your search health, with cards for your keyword rankings, Site Audit, competitors and AI search; the SEO menu below it holds the detail.",
+   "asks": [
+    "how do I track keywords",
+    "what is site audit",
+    "how do I improve my seo",
+    "where do I rank on google",
+    "add a keyword",
+    "why am I not on google",
+    "fix my seo problems",
+    "who outranks me",
+    "broken links on my website",
+    "seo overview"
+   ],
+   "synonyms": [
+    "SEO basics: keywords, rankings and Site Audit"
+   ],
+   "feature": {
+    "key": "arion_seo_overview",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "seo",
+    "availability": "live",
+    "plan": "the seo add-on"
+   },
+   "related": [],
+   "tourStep": "arion.arion_seo_overview",
+   "inMenu": false,
+   "parent": "arion_seo_overview",
+   "topic": "seo-basics"
+  },
+  {
+   "id": "topic:argus-basics",
+   "kind": "topic",
+   "name": "ARGUS basics",
+   "product": "argus",
+   "area": "Agents & Automations",
+   "section": "Agents",
+   "path": [
+    "Agents & Automations",
+    "Agents",
+    "Overview"
+   ],
+   "route": "/app/services/argus_agents",
+   "answer": "ARGUS is Agents & Automations: the agents that do work for you, ARGUS AI (your AI assistant), Insights across all your products, and the Workflows that run on their own. The agents start at Agents & Automations → Agents → Overview. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used.",
+   "asks": [
+    "what do agents do",
+    "what is argus",
+    "what are agents and automations",
+    "what are my agents doing",
+    "which agents are on",
+    "ai agents",
+    "what runs automatically",
+    "who writes my posts",
+    "where are my workflows"
+   ],
+   "synonyms": [
+    "ARGUS basics: agents, ARGUS AI and Workflows"
+   ],
+   "feature": {
+    "key": "argus_agents",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "argus.argus_agents",
+   "inMenu": false,
+   "parent": "argus_agents",
+   "topic": "argus-basics"
+  },
+  {
+   "id": "topic:ask-argus-projects",
+   "kind": "topic",
+   "name": "Ask ARGUS and Projects",
+   "product": "argus",
+   "area": "Agents & Automations",
+   "section": "Agents",
+   "path": [
+    "Agents & Automations",
+    "Agents",
+    "ARGUS AI"
+   ],
+   "route": "/app/services/argus_chat",
+   "answer": "There are two ways to ask. Ask ARGUS is the chat bubble at the bottom right of every page: it answers where things are and how they work, and it is free. ARGUS AI is your AI assistant at Agents & Automations → Agents → ARGUS AI: it answers questions about your own business, has agents do the work, and keeps chats together in Projects with their own instructions and documents. ARGUS AI uses your AI usage.",
+   "asks": [
+    "how do I ask argus a question",
+    "how do I start a project",
+    "how do I make a project in argus",
+    "what is argus ai",
+    "where are my documents in a project",
+    "what is ask argus",
+    "add a document to a project",
+    "where are my chats",
+    "is ask argus free",
+    "start a new chat"
+   ],
+   "synonyms": [
+    "Ask ARGUS, ARGUS AI and Projects"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "Pro"
+   },
+   "related": [],
+   "tourStep": "argus.argus_chat",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ask-argus-projects"
+  },
+  {
+   "id": "topic:agents-playbook-needs-you",
+   "kind": "topic",
+   "name": "Agents, Playbook and Needs you",
+   "product": "argus",
+   "area": "Agents & Automations",
+   "section": "Agents",
+   "path": [
+    "Agents & Automations",
+    "Agents",
+    "ARION"
+   ],
+   "route": "/app/services/argus_agent_arion",
+   "answer": "Each agent has its own page, like Agents & Automations → Agents → ARION. It holds Set up ARION, the agent's roles (each with its On switch and Ask me first or Automatic; Social Media and Blog Posts also have a Playbook, What I've learned and Plan next month), and the tabs Today, Needs you, History and What I know. Needs you is where its drafts wait for your yes.",
+   "asks": [
+    "what is the playbook",
+    "where is needs you",
+    "how do I switch an agent on",
+    "what does what I know mean",
+    "what has my agent learned",
+    "approve a draft from my agent",
+    "plan next month's posts",
+    "set up arion",
+    "ask me first or automatic",
+    "how do I turn on a role"
+   ],
+   "synonyms": [
+    "Agents: roles, the Playbook and Needs you"
+   ],
+   "feature": {
+    "key": "argus_agent_arion",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "argus.argus_agent_arion",
+   "inMenu": false,
+   "parent": "argus_agent_arion",
+   "topic": "agents-playbook-needs-you"
+  },
+  {
+   "id": "topic:insights-basics",
+   "kind": "topic",
+   "name": "Insights basics",
+   "product": "argus",
+   "area": "Agents & Automations",
+   "section": "Agents",
+   "path": [
+    "Agents & Automations",
+    "Agents",
+    "Insights"
+   ],
+   "route": "/app/services/argus_health",
+   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Agents & Automations → Agents → Insights puts them all together: the Business Pulse first, one score for the whole business, then ARGUS's cross-product areas and every product's areas, each opening its reports.",
+   "asks": [
+    "where are my scores",
+    "what is the business pulse",
+    "my scores",
+    "how is my business doing",
+    "overall business score",
+    "where are my insights",
+    "business health score",
+    "where are my reports"
+   ],
+   "synonyms": [
+    "Insights basics: your scores and the Business Pulse"
+   ],
+   "feature": {
+    "key": "argus_health",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "argus.argus_health",
+   "inMenu": false,
+   "parent": "argus_health",
+   "topic": "insights-basics"
+  },
+  {
+   "id": "topic:reading-insights",
+   "kind": "topic",
+   "name": "Reading your Insights",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": null,
+   "path": [
+    "Digital Presence",
+    "Insights"
+   ],
+   "route": "/app/services/arion_ia_insights_health",
+   "answer": "Every Insights page reads the same way. Take Digital Presence → Insights: your scores first, each with one sentence on what moved it, then one card per area. An area opens on its Summary, its sections and reports are tabs, and All reports at the bottom lists every report, searchable.",
+   "asks": [
+    "how do I read my insights",
+    "where are all reports",
+    "read my insights",
+    "what does my score mean",
+    "why did my score go down",
+    "find a report",
+    "what moved my score",
+    "how do I open a report"
+   ],
+   "synonyms": [
+    "Reading your Insights"
+   ],
+   "feature": {
+    "key": "arion_ia_insights_health",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_ia_insights_health",
+   "inMenu": false,
+   "parent": "arion_ia_insights_health",
+   "topic": "reading-insights"
   },
   {
    "id": "arion_onboarding",
@@ -11909,7 +13182,7 @@
     "New contact"
    ],
    "route": "/app/services/spark_contacts",
-   "answer": "Adds one person.",
+   "answer": "Adds one person: first and last name, email, phone, their company and role. Save contact keeps them.",
    "asks": [
     "add a contact",
     "add a new customer",
@@ -11933,6 +13206,94 @@
    "inMenu": true,
    "parent": "spark_contacts",
    "selector": "button[data-tour=\"new-contact\"]"
+  },
+  {
+   "id": "spark_contacts#a-person-s-menu",
+   "kind": "control",
+   "name": "A person's ... menu",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "CRM",
+   "path": [
+    "CRM & Marketing",
+    "CRM",
+    "Contacts",
+    "a person's row > ..."
+   ],
+   "route": "/app/services/spark_contacts",
+   "answer": "Open shows the person's window; See everything about this person opens their whole history; Delete asks first, shows anything linked to them, and can be undone from the trash for 30 days.",
+   "asks": [
+    "where is the row menu on contacts",
+    "how do I delete a contact",
+    "delete a person",
+    "open a contact"
+   ],
+   "steps": [
+    "Open CRM & Marketing > CRM > Contacts.",
+    "On the person's row, click ... at the right.",
+    "Pick Open, See everything about this person, or Delete.",
+    "Delete shows what is linked to them; press Confirm delete. It comes back from the trash for 30 days."
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_contacts",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_contacts"
+   ],
+   "tourStep": "spark.spark_contacts",
+   "inMenu": true,
+   "parent": "spark_contacts",
+   "selector": "[data-tour=\"contact-row-menu\"]"
+  },
+  {
+   "id": "spark_contacts#a-company-s-menu",
+   "kind": "control",
+   "name": "A company's ... menu",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "CRM",
+   "path": [
+    "CRM & Marketing",
+    "CRM",
+    "Contacts",
+    "a company's row > ..."
+   ],
+   "route": "/app/services/spark_contacts",
+   "answer": "Open company goes to the company's page; People here lists everyone at the company (click a name to open them); Delete company and its people, last and in red, lists the people and offers Delete the company and its people, or Company only. Everything comes back from the trash for 30 days.",
+   "asks": [
+    "how do I delete a company and its people",
+    "delete a company",
+    "see the people at a company",
+    "people at this company"
+   ],
+   "steps": [
+    "Open CRM & Marketing > CRM > Contacts. Companies are at the top of the list.",
+    "On the company's row, click ... at the right.",
+    "Open company opens its page; under People here, click a name to open that person.",
+    "Delete company and its people lists who is there; press Delete the company and its people, or Company only to keep them."
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_contacts",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_contacts"
+   ],
+   "tourStep": "spark.spark_contacts",
+   "inMenu": true,
+   "parent": "spark_contacts",
+   "selector": "[data-tour=\"contact-company-menu\"]"
   },
   {
    "id": "spark_contacts#add-to-call-list-contact-window",
@@ -12112,7 +13473,7 @@
     "New campaign"
    ],
    "route": "/app/services/spark_campaigns",
-   "answer": "Starts a campaign: pick Email or Text, write it, pick who gets it.",
+   "answer": "Starts a campaign: pick Email Basic, Email Studio or SMS, write it, pick who gets it, then Save draft, Schedule or Send now.",
    "asks": [
     "create a campaign",
     "new email",
@@ -12136,6 +13497,81 @@
    "inMenu": true,
    "parent": "spark_campaigns",
    "selector": "button[data-tour=\"new-campaign\"]"
+  },
+  {
+   "id": "spark_campaigns#draft-ready-archived",
+   "kind": "control",
+   "name": "Draft, Ready, Archived",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Campaigns",
+    "the Status column"
+   ],
+   "route": "/app/services/spark_campaigns",
+   "answer": "Draft is still being written and opens the composer. Ready is finished or already sent, and opens the campaign's window: Totals, Sends (open one for its people), What went out (the copy each send used) and Revisions, with Edit. Archived is put away; Restore brings it back.",
+   "asks": [
+    "what does ready mean on a campaign",
+    "archive a campaign",
+    "see who got my campaign",
+    "campaign results"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_campaigns",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_campaigns"
+   ],
+   "tourStep": "spark.spark_campaigns",
+   "inMenu": true,
+   "parent": "spark_campaigns",
+   "selector": "[data-tour=\"campaign-status\"]"
+  },
+  {
+   "id": "spark_campaigns#send-me-a-test",
+   "kind": "control",
+   "name": "Send me a test",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Campaigns",
+    "New campaign > Email Studio > Send me a test"
+   ],
+   "route": "/app/services/spark_campaigns",
+   "answer": "In Email Studio, Send me a test mails the email to you exactly as a real send would. Email Basic has no test button of its own.",
+   "asks": [
+    "how do I send a test email",
+    "test my campaign",
+    "send a test to myself"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_campaigns",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_campaigns"
+   ],
+   "tourStep": "spark.spark_campaigns",
+   "inMenu": true,
+   "parent": "spark_campaigns",
+   "selector": null
   },
   {
    "id": "spark_campaigns#templates",
@@ -12211,6 +13647,158 @@
    "inMenu": true,
    "parent": "spark_campaigns",
    "selector": null
+  },
+  {
+   "id": "spark_newsletter#newsletter-settings",
+   "kind": "control",
+   "name": "Newsletter settings",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Newsletter Studio",
+    "Newsletter settings"
+   ],
+   "route": "/app/services/spark_newsletter",
+   "answer": "Where it goes (Email only, Website only or Both), the Email list, the Category and Tag every website post gets, and reminders before a scheduled send when nothing is published.",
+   "asks": [
+    "where are newsletter settings",
+    "what is newsletter settings",
+    "change my newsletter list"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_newsletter",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_newsletter"
+   ],
+   "tourStep": "spark.spark_newsletter",
+   "inMenu": true,
+   "parent": "spark_newsletter",
+   "selector": "[data-tour=\"newsletter-settings\"]"
+  },
+  {
+   "id": "spark_newsletter#schedule",
+   "kind": "control",
+   "name": "Schedule",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Newsletter Studio",
+    "Schedule"
+   ],
+   "route": "/app/services/spark_newsletter",
+   "answer": "When issues go out by themselves: None (send manually), Weekly, Every other week, Monthly or Custom, with the Website post at and Email at times. Each time, the oldest published issue that hasn't been sent goes.",
+   "asks": [
+    "how do I schedule my newsletter",
+    "send my newsletter automatically",
+    "where is schedule",
+    "how do I use schedule",
+    "open schedule"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_newsletter",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_newsletter"
+   ],
+   "tourStep": "spark.spark_newsletter",
+   "inMenu": true,
+   "parent": "spark_newsletter",
+   "selector": "[data-tour=\"newsletter-schedule\"]"
+  },
+  {
+   "id": "spark_newsletter#an-issue-s-menu",
+   "kind": "control",
+   "name": "An issue's menu",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Newsletter Studio",
+    "an issue's row > ..."
+   ],
+   "route": "/app/services/spark_newsletter",
+   "answer": "Open; Send me a test; Send now (to your list now, whatever the schedule; it asks first); Post to my website now; Back to draft (takes a published issue out of the queue); Delete.",
+   "asks": [
+    "how do I post my newsletter to my website now",
+    "send my newsletter now",
+    "send me a test of my newsletter"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_newsletter",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_newsletter"
+   ],
+   "tourStep": "spark.spark_newsletter",
+   "inMenu": true,
+   "parent": "spark_newsletter",
+   "selector": "[data-tour=\"newsletter-row-menu\"]"
+  },
+  {
+   "id": "spark_newsletter#website-post",
+   "kind": "control",
+   "name": "+ Website post",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Outreach",
+   "path": [
+    "CRM & Marketing",
+    "Outreach",
+    "Newsletter Studio",
+    "+ Website post"
+   ],
+   "route": "/app/services/spark_newsletter",
+   "answer": "Starts a new issue from a post on your website, re-formatted for email; it opens for you to check, then Save draft or Publish.",
+   "asks": [
+    "how do I add a website post to my newsletter",
+    "turn a blog post into a newsletter",
+    "where is + website post",
+    "how do I use + website post",
+    "open + website post"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_newsletter",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_newsletter"
+   ],
+   "tourStep": "spark.spark_newsletter",
+   "inMenu": true,
+   "parent": "spark_newsletter",
+   "selector": "[data-tour=\"newsletter-from-post\"]"
   },
   {
    "id": "spark_journey_builder#switch",
@@ -12501,10 +14089,10 @@
     "CRM & Marketing",
     "Journeys & Automations",
     "Journeys",
-    "open a workflow > Settings > Ask me before each day's emails go out"
+    "open a workflow > click the empty canvas > Ask me before each day's emails go out"
    ],
    "route": "/app/services/spark_journey_builder",
-   "answer": "Holds each day's emails until you approve them. They wait in Journeys & Automations > Approvals and in the workflow's History.",
+   "answer": "Holds each day's emails until you approve them. The day's sends wait in the workflow's History until you approve them.",
    "asks": [
     "approve emails before they send",
     "hold sends for my approval",
@@ -12619,11 +14207,12 @@
     "Start from a template"
    ],
    "route": "/app/services/spark_journey_builder",
-   "answer": "Ready-made workflows: welcome new contacts, re-engage quiet contacts, win back past customers, happy birthday, and more. Each starts paused.",
+   "answer": "Ready-made workflows: the Lead Journey for new leads (New leads — weekly outreach), welcome new contacts, re-engage quiet contacts, win back past customers, happy birthday, and more. Use this makes one, paused.",
    "asks": [
     "journey templates",
     "workflow templates",
-    "welcome email series"
+    "welcome email series",
+    "lead journey template"
    ],
    "synonyms": [],
    "feature": {
@@ -12983,7 +14572,7 @@
     "how do I get my books up to date"
    ],
    "steps": [
-    "Import each old statement: Ledger > Accounting > Bank Reconciliation > Import a bank statement (a connected bank only sends about three months).",
+    "Import each old statement: Ledger > Inbox > + Record > Import a statement takes the PDF statement or a CSV or OFX/QFX file (a connected bank only sends about three months).",
     "Ledger > Inbox: give every line a category, or mark it Personal.",
     "Settings > Period Close: close each month in order once its lines are booked.",
     "Work oldest month first; the Dashboard's Month-end close tile names the next month to close."
@@ -13016,7 +14605,7 @@
     "Ledger & Reporting",
     "Ledger",
     "Inbox",
-    "a bank line > Match"
+    "a bank line > Already in your books? or A reimbursement to you? > Match"
    ],
    "route": "/app/services/stella_ledger_inbox",
    "answer": "Money out to you can be matched to the expenses you paid personally (marked paid back); a deposit can be matched to customer payments already in your books, so income is counted once. Undo match puts it back.",
@@ -13363,6 +14952,49 @@
    "selector": "[data-lifecycle-rules]"
   },
   {
+   "id": "spark_senders#sending-domain-for-cold-emails",
+   "kind": "control",
+   "name": "Sending domain for Cold Emails",
+   "product": "spark",
+   "area": "Settings (the gear)",
+   "section": "SPARK",
+   "path": [
+    "Settings (the gear)",
+    "SPARK",
+    "Senders",
+    "Sending domain for Cold Emails card"
+   ],
+   "route": "/app/services/spark_senders",
+   "answer": "Cold emails to new leads go out from a separate domain and its own mailboxes, never your everyday address; replies come to your inbox. The card suggests a domain and mailbox names you can change; OK, set up buys that domain (real money), and Pick your own sending domain searches for another name. Once set up it shows each mailbox's warm-up: 20 cold emails the first day, 5 more each day, up to 50 a day.",
+   "asks": [
+    "how do I set up cold email",
+    "how do I set up a sending domain for cold emails",
+    "how do I add a mailbox for cold email",
+    "what is the warm up",
+    "cold email mailboxes"
+   ],
+   "synonyms": [
+    "cold email",
+    "sending mailboxes",
+    "warm up"
+   ],
+   "feature": {
+    "key": "spark_senders",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_senders"
+   ],
+   "tourStep": "settings.spark_senders",
+   "inMenu": true,
+   "parent": "spark_senders",
+   "selector": "[data-tour=\"sending-domain-card\"]"
+  },
+  {
    "id": "arion_seo_mention_finder",
    "kind": "feature",
    "name": "Mention finder",
@@ -13426,6 +15058,42 @@
    "tourStep": "spark.spark_journey_builder",
    "inMenu": false,
    "parent": "spark_journey_builder"
+  },
+  {
+   "id": "spark_outreach_mailboxes",
+   "kind": "feature",
+   "name": "Outreach mailboxes",
+   "product": "spark",
+   "area": "Settings (the gear)",
+   "section": "SPARK",
+   "path": [
+    "Settings (the gear)",
+    "SPARK",
+    "Senders",
+    "Outreach mailboxes"
+   ],
+   "route": "/app/services/spark_senders",
+   "answer": "Outreach mailboxes, on Senders.",
+   "asks": [
+    "can I use outreach mailboxes",
+    "where is outreach mailboxes",
+    "do I have outreach mailboxes"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_outreach_mailboxes",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_senders"
+   ],
+   "tourStep": "settings.spark_senders",
+   "inMenu": false,
+   "parent": "spark_senders"
   },
   {
    "id": "spark_sales_essentials",
@@ -13905,17 +15573,17 @@
   {
    "id": "spark_sales_forecast_reasons",
    "kind": "feature",
-   "name": "Win and loss reasons, time in stage",
+   "name": "Win and loss reasons, time in each step",
    "product": "spark",
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "A feature.",
+   "answer": "Win and loss reasons, time in each step.",
    "asks": [
-    "can I use win and loss reasons, time in stage",
-    "where is win and loss reasons, time in stage",
-    "do I have win and loss reasons, time in stage"
+    "can I use win and loss reasons, time in each step",
+    "where is win and loss reasons, time in each step",
+    "do I have win and loss reasons, time in each step"
    ],
    "synonyms": [],
    "feature": {

@@ -655,6 +655,7 @@ export function StellaLedgerInboxPage() {
                   disabled={busy === r.transaction_id}
                 />
                 <Button
+                  data-tour="stella-inbox-categorize"
                   variant="secondary"
                   size="sm"
                   onClick={() => categorize(r)}

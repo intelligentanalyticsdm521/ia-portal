@@ -189,7 +189,7 @@ const SETTINGS_TILES: Array<{
   {
     group: 'Help',
     items: [
-      { to: '/app/settings/tutorials', label: 'Tutorials', description: 'Turn the built-in help on or off, replay any tour, or run setup again' },
+      { to: '/app/help', label: 'Help', description: 'Every topic with a Tour, Self Guided and How To; turn the built-in help on or off, or run setup again' },
     ],
   },
 ];

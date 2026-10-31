@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { Users, Megaphone, Globe as GlobeIcon, Zap as ZapIcon } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useLumenApi } from "../../hooks/useLumenApi";
 import { useMsal } from "@azure/msal-react";
-import { useActiveAccount } from "../../auth/useAccessToken";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
-import { findWalkthrough, Walkthrough } from "../../components/walkthroughs/walkthroughRegistry";
-import { WalkthroughRunner } from "../../components/walkthroughs/WalkthroughRunner";
 // SparkSetupCard removed 2026-06-17 — single onboarding nag lives on
 // Command Center (UnifiedSetupCard). Don't add it back here.
 // Dashboard widgets (hero stats, charts, funnels, ARGUS box, quick
@@ -46,39 +42,8 @@ interface GrowthVelocity {
   active_automations: number;
 }
 
-// G4-S8: treat completed OR skipped as "user has been through it" so we
-// don't re-fire the umbrella walkthrough on every subsequent visit.
-function isSparkBasicsCompleted(status: string | undefined | null): boolean {
-  return status === "completed" || status === "skipped";
-}
-
-interface WalkthroughProgressRow {
-  walkthrough_id?: string;
-  status?: string;
-}
-interface WalkthroughProgressResponse {
-  // GET /walkthrough-progress returns { rows: [...] } — NOT a { data } envelope.
-  // lumenFetch only auto-unwraps { data }, so the raw { rows } object arrives here.
-  rows?: WalkthroughProgressRow[];
-}
-
 export function SparkOverviewPage() {
   const { get, ready } = useSparkApi();
-  const { get: lumenGet, put: lumenPut, ready: lumenReady } = useLumenApi();
-  // Per-USER identity (not tenant) for once-only walkthrough gating. Through
-  // the seam, so local dev gets the stand-in's stable id rather than "anon" —
-  // with "anon" every dev browser shared one key and the walkthrough could
-  // only ever be seen once across all of them.
-  const walkthroughAccount = useActiveAccount();
-  const walkthroughUserId = walkthroughAccount?.localAccountId || walkthroughAccount?.homeAccountId || "anon";
-  const walkthroughSeenKey = `iadm.walkthrough.spark-basics.seen.${walkthroughUserId}`;
-  // A founder/consultant viewing a client's portal is NOT the client user —
-  // never fire the onboarding walkthrough in view-as / consultant-workspace mode.
-  const inConsultantWorkspace = (() => {
-    try { return sessionStorage.getItem("iadm.portal.consultantWorkspace.v1") === "true"; }
-    catch { return false; }
-  })();
-  const [activeWalkthrough, setActiveWalkthrough] = useState<Walkthrough | null>(null);
   const [usage, setUsage] = useState<UsageResponse["data"] | null>(null);
   const [activeAutomations, setActiveAutomations] = useState<number | null>(null);
   // FIX B3 (2026-06-22) — Real signal for the "verify sender domain" hint.
@@ -129,21 +94,10 @@ export function SparkOverviewPage() {
   // it over, and the backing lumen.walkthrough_progress table has 0 rows in prod
   // so the durable gate never worked either.
   //
-  // Walkthroughs now live in Learn, where they are chosen rather than imposed.
-  // The spark-basics walkthrough itself is untouched and still runs from there.
+  // Help now lives on the Help page (the ? at the top), where it is chosen
+  // rather than imposed: SPARK basics is a topic there with its Tour, Self
+  // Guided and How To (31 Oct 2026; the old spark-basics walkthrough is retired).
 
-
-  // Persist the walkthrough outcome so it doesn't re-fire on every visit.
-  // Root cause of the loop: onComplete/onClose only closed the modal locally
-  // and never wrote lumen.walkthrough_progress, so the GET gate always saw
-  // "no row" and re-fired spark-basics every login. Best-effort PUT.
-  async function persistWalkthrough(id: string, status: "completed" | "skipped") {
-    try {
-      await lumenPut("/walkthrough-progress", { walkthrough_id: id, status });
-    } catch {
-      // never block closing the modal on a persistence hiccup
-    }
-  }
 
   return (
     <SparkPageShell
@@ -220,21 +174,6 @@ export function SparkOverviewPage() {
           },
         ]} />
       </div>
-      {/* G4-S8: umbrella spark-basics walkthrough auto-fires on first visit (see useEffect above). */}
-      <WalkthroughRunner
-        open={!!activeWalkthrough}
-        walkthrough={activeWalkthrough}
-        onClose={() => {
-          const id = activeWalkthrough?.id;
-          setActiveWalkthrough(null);
-          if (id) void persistWalkthrough(id, "skipped");
-        }}
-        onComplete={() => {
-          const id = activeWalkthrough?.id;
-          setActiveWalkthrough(null);
-          if (id) void persistWalkthrough(id, "completed");
-        }}
-      />
     </SparkPageShell>
   );
 }

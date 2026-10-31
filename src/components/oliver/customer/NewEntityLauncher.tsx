@@ -107,7 +107,7 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
           }}
         />
       ) : (
-        <div>
+        <div data-tour="oliver-new-job-customer">
           <CustomerLocationPicker
             value={picked}
             onChange={setPicked}
@@ -121,6 +121,7 @@ export function NewEntityLauncher({ defaultKind = "job", api, onCancel, onResolv
             <span style={{ display: "flex", gap: 8 }}>
               <Button variant="ghost" onClick={onCancel}>Cancel</Button>
               <Button
+                data-tour="oliver-new-job-next"
                 variant="primary"
                 disabled={!picked.customer}
                 onClick={() => {
@@ -265,7 +266,7 @@ function KindPickerStep({
         ← Change customer
       </button>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div data-tour="oliver-new-job-kind" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <KindCard
           selected={kind === "job"}
           onClick={() => onKindChange("job")}
@@ -284,7 +285,7 @@ function KindPickerStep({
 
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", paddingTop: 14 }}>
         <Button variant="ghost" onClick={onBack}>Back</Button>
-        <Button variant="primary" onClick={onConfirm}>
+        <Button variant="primary" data-tour="oliver-new-job-continue" onClick={onConfirm}>
           Continue — open {kind === "job" ? "new job" : "new quote"} form
         </Button>
       </div>

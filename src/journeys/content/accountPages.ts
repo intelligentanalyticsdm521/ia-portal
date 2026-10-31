@@ -2,17 +2,27 @@
 // right) and the Settings hub, which no product menu lists, so buildPageSteps
 // (it walks the menus) never made a step for them. Added 21 Oct 2026 when the
 // Ask ARGUS help index listed them as pages without a tour; they ride on the
-// Settings journey (settingsJourney.ts), so "Show me" and the Tutorials page
+// Settings journey (settingsJourney.ts), so "Show me" and the Help page
 // reach them the same way.
 //
 // Each id is "settings.<help index id>" (src/help/helpTerms.ts EXTRA_PAGES
 // names the same id as its tourStep). Plain words, American spelling.
 import type { JourneyStep } from "../types";
 
-const step = (id: string, label: string, route: string, title: string, body: string, sectionLabel = "Your account"): JourneyStep => ({
+const step = (id: string, label: string, route: string, title: string, body: string, sectionLabel = "Your account", doIt?: JourneyStep["doIt"]): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
   explain: { title, body, placement: "center" },
+  ...(doIt ? { doIt } : {}),
 });
+
+// Self Guided for "Team, roles and agency access" (31 Oct 2026): it fills the
+// invite in with you and stops before Send invite, which emails a real person.
+const INVITE_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-tour="team-invite"]', advance: "click", waitForMs: 6000, title: "Invite someone", body: "Press Invite teammate.", placement: "left" },
+  { targetSelector: '[data-tour="team-invite-email"]', advance: "input", waitForMs: 4000, title: "Their email", body: "Type the email address they sign in with. Then press Next.", placement: "bottom" },
+  { targetSelector: '[data-tour="team-invite-role"]', advance: "next", waitForMs: 4000, title: "Their role", body: "Admin: full access, can manage the team. User: day-to-day work, no settings or billing. Read only: can look, can't change anything. For an accountant, pick Read only.", placement: "bottom" },
+  { targetSelector: '[data-tour="team-invite"]', advance: "next", waitForMs: 4000, title: "Send invite is your step", body: "Send invite emails them an invitation, so press it only for a real person. To stop here, press Close: nothing is sent.", placement: "left" },
+];
 
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. The left rail opens each product; the account menu at the top right holds your settings."),
@@ -23,12 +33,12 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity — your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   step("settings_plan_pricing", "Plan & Pricing", "/app/settings/plan-pricing", "Plan & Pricing — what you have", "Your products and plans, your invoices from us, and changing or adding a plan. A page your plan doesn't include says which plan has it."),
   step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage — this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
-  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in. Give your accountant the Accountant role under Team Access."),
+  step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members — invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts — Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain — send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting — your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
-  step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials — every tour, any time", "Replay any guided tour or walkthrough, switch the built-in help on or off, or run setup again. Ask ARGUS, the chat bubble at the bottom right, answers where things are, too."),
+  step("help", "Help", "/app/help", "Help — every topic, three ways", "Every topic by product: Tour shows each thing, Self Guided walks you through doing it, How To is the full write-up to read. The switches for the welcome walk-through and builder tips, and Run onboarding again, are at the bottom. Help is also the ? at the top of every page."),
   step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, and how to change your password."),
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),

@@ -349,7 +349,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
         </Field>
       )}
 
-      <div style={{ marginTop: 12 }}>
+      <div data-tour="oliver-invoice-lines" style={{ marginTop: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
           <div>Description</div>
           <div style={{ textAlign: "right" }}>Qty</div>
@@ -455,7 +455,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+      <div data-tour="oliver-invoice-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
         <Button
           variant="primary"

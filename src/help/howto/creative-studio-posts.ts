@@ -1,0 +1,92 @@
+import type { HelpTopic } from "./types";
+
+// Words read 31 Oct 2026 from src/arion/sites/PostsHub.tsx (Posts on a Design Builder website),
+// src/arion/pages/website/WebsitePages.tsx (Posts on a WordPress website),
+// src/pages/myBrand/SocialCalendarPage.tsx and src/components/myBrand/SocialComposerModal.tsx
+// (Social Studio and its composer), src/pages/myBrand/TemplateStudioPage.tsx (Design Studio)
+// and src/pages/myBrand/BrandKitPage.tsx (Brand kit).
+export const TOPIC: HelpTopic = {
+  id: "creative-studio-posts",
+  group: "arion",
+  title: "Blog and social posts in Creative Studio",
+  short: "Blog and social posts",
+  answer:
+    "Social posts are written and scheduled in {path}, part of Creative Studio with Brand kit and Design Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
+  learn: "To learn how to write and schedule a post:",
+  path: ["Digital Presence", "Creative Studio", "Social Studio"],
+  open: { label: "Open Social Studio", route: "/app/services/my_brand_calendar" },
+  tour: [
+    "arion.my_brand_voice",
+    "arion.my_brand_templates",
+    "arion.my_brand_calendar",
+    "arion.arion_website_posts",
+  ],
+  selfGuided: ["arion.my_brand_calendar", "arion.arion_website_posts"],
+  asks: [
+    "how do I write a blog post",
+    "how do I make a social post",
+    "how do I schedule social posts",
+    "what is canvas studio",
+    "where is creative studio",
+    "post to facebook",
+    "social media calendar",
+    "where are my blog posts",
+    "schedule a post for later",
+    "design a social post",
+    "how did my posts do",
+  ],
+  minutes: 6,
+  updated: "2026-10-31",
+  sections: [
+    {
+      heading: "What Creative Studio is",
+      text: [
+        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Brand kit (your logo, colors, text styles and voice), Design Studio (social posts, flyers, infographics, logos and icons from templates in your brand) and Social Studio (the calendar of your social posts, and writing them).",
+        "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
+      ],
+    },
+    {
+      heading: "Steps: write and schedule a social post",
+      steps: [
+        "Open Digital Presence → Creative Studio → Social Studio.",
+        "Press + New post. The composer opens.",
+        "Under Content type, pick Post, Story or Reel. Stories and Reels go to Facebook and Instagram only.",
+        "Under Destinations, pick the channels it goes to. A channel that is not connected says Not connected; its Connect a channel link connects it.",
+        "Under Body, type your post in What do you want to share today?. Customize per platform lets you write a different version for each channel. The preview shows how it looks on each.",
+        "Add a picture with Upload or Add from Asset Library.",
+        "Under Schedule, pick Publish now, or Schedule for later and choose the day and time.",
+        "Press Publish (or Schedule). Cancel closes the composer and nothing is posted.",
+      ],
+    },
+    {
+      heading: "After it is scheduled",
+      text: [
+        "Social Studio shows the calendar first (Month or Week, Today, Prev and Next), or List. Filter by All, Scheduled, Published or Drafts, or by platform, or search your posts.",
+        "Click a post on the calendar to see it, reschedule it (Reschedule to:) or cancel it. Below the calendar, Every post shows how each one did, and Google Business posts holds the posts on your Google profile.",
+      ],
+    },
+    {
+      heading: "Steps: write a blog post",
+      steps: [
+        "Open Digital Presence → Website → Posts.",
+        "If you have no landing page yet, press New landing page: give it a Name and pick Blog, Newsletter or Portfolio. This is where your posts live on your website.",
+        "Press New post.",
+        "Type the title in Add a title. The post's address is filled in from it; you can change it.",
+        "Write the post. Add a picture with Choose a picture, and a Summary if you want one (empty, it uses the first words of the post).",
+        "Add Categories and Tags: type one, then Enter.",
+        "Under Search engines, fill Title in search results, Description in search results and The search it should be found for. The SEO check says what is done and what is still to do, out of 100.",
+        "Under Publish, leave the Date for now, or pick a later date and it waits until then.",
+        "Press Save draft to keep it without publishing, or Publish.",
+        "Publish now at the top of the page sends it to your live website. Until then it says it goes on your website the next time you publish.",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
+        "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION, in Needs you, until you approve them.",
+        "Every post uses your logo and colors from Digital Presence → Creative Studio → Brand kit. To make the picture for a post, use Design a social post on Digital Presence → Creative Studio → Design Studio.",
+      ],
+    },
+  ],
+};

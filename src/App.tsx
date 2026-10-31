@@ -78,7 +78,9 @@ import { SparkLeadGenJobPage } from './pages/spark/SparkLeadGenJobPage';
 import SparkLeadGenTermsPage from './pages/spark/SparkLeadGenTermsPage';
 import SparkCustomerFlowPage from './pages/spark/SparkCustomerFlowPage';
 import SparkSyncIssuesPage from './pages/spark/SparkSyncIssuesPage';
-import SettingsTutorialsPage from './pages/settings/SettingsTutorialsPage';
+// 31 Oct 2026: Settings > Tutorials became Help (every topic: Tour, Self Guided, How To).
+import HelpPage from './pages/help/HelpPage';
+import HowToPage from './pages/help/HowToPage';
 
 // Platform admin: team access (role + product gating)
 import { PlatformTeamAccess } from './pages/settings/PlatformTeamAccess';
@@ -281,12 +283,15 @@ export function App() {
             <Route path="settings/plan-pricing" element={<PlanPricingSettingsPage />} />
             <Route path="settings/team-members" element={<TeamMembersSettingsPage />} />
             <Route path="settings/integrations" element={<IntegrationsSettingsPage />} />
-            <Route path="settings/tutorials" element={<SettingsTutorialsPage />} />
-            {/* D-154 — Tours and Walkthroughs were two pages for one job, and a
-                third for the switches would have made it three. One page now;
-                both old addresses land on it so bookmarks keep working. */}
-            <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
-            <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
+            {/* Help (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31): every topic with a Tour,
+                Self Guided and How To, and the tutorial switches. It replaced Settings >
+                Tutorials, which had replaced Tours and Walkthroughs (D-154): every old
+                address lands on it so bookmarks keep working. */}
+            <Route path="help" element={<HelpPage />} />
+            <Route path="help/:topicId" element={<HowToPage />} />
+            <Route path="settings/tutorials" element={<Navigate to="/app/help" replace />} />
+            <Route path="settings/tours" element={<Navigate to="/app/help" replace />} />
+            <Route path="settings/walkthroughs" element={<Navigate to="/app/help" replace />} />
             <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
             <Route path="settings/usage-plan" element={<UsagePlanPage />} />
             {/* Settings → Usage plan replaced the ARGUS AI Data Plan screen (15 Oct): its old address lands there. */}

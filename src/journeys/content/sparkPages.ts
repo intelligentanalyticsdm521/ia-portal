@@ -1,6 +1,6 @@
 // sparkPages.ts — teaching copy for every page in the SPARK nav, in order.
 //
-// SPARK is safe to practise in (a contact is not a payment), so the hands-on
+// SPARK is safe to practice in (a contact is not a payment), so the hands-on
 // exercises live here: create a contact, then delete it. Nothing in this
 // walkthrough ever sends an email to a real person — the campaign exercise
 // stops at "save as draft".
@@ -11,7 +11,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_overview: {
     title: "Two tools wearing one coat",
     body:
-      "SPARK is a CRM (who you know) and marketing (what you send them). Nearly everyone starts with the sending, and that's exactly why most CRMs get abandoned within a year. We'll walk it in the order that sticks: people in, organised, then sending.",
+      "SPARK is a CRM (who you know) and marketing (what you send them). Nearly everyone starts with the sending, and that's exactly why most CRMs get abandoned within a year. We'll walk it in the order that sticks: people in, organized, then sending.",
   },
 
   // ── CRM ─────────────────────────────────────────────────────────────────
@@ -25,11 +25,25 @@ export const SPARK_PAGES: PageContentMap = {
         // company tab and explains the difference there." Companies stopped
         // being its own nav page and became a view here, so the tour has to
         // teach the distinction rather than assume it's obvious.
-        title: "Contacts, and the companies behind them",
+        title: "List, Kanban and Companies",
         body:
-          "These three buttons show the same people three ways. LIST is everyone, one row per person. KANBAN is those people by how far along they are with you. COMPANIES rolls them up by the business they work for — so a firm with four people you deal with is one row, not four. A contact is a person you can email; a company is who signs the cheque. If you sell to households, you can ignore Companies entirely.",
+          "List is the page you are on: companies first, then the people who are not at a company (form fills, bookings, personal addresses). Someone who works at a company is reached through that company's row. Kanban shows your people by lifecycle status; drag a card to move them. Companies opens the Companies page, where each business has its people, roles, billing and notes. A contact is a person you can email; a company is who pays the bill. If you sell to households, you can ignore Companies entirely.",
         targetSelector: 'button[data-tour="contacts-companies-tab"]',
         placement: "bottom",
+      },
+      {
+        title: "A person's ... menu",
+        body:
+          "Every person's row ends in ... (Options). Open shows their window. See everything about this person opens their whole history on one page. Delete asks first and shows anything linked to them, like invoices; it can be undone from the trash for 30 days.",
+        targetSelector: '[data-tour="contact-row-menu"]',
+        placement: "left",
+      },
+      {
+        title: "A company's ... menu",
+        body:
+          "A company's row has its own ... menu. Open company goes to the company's page. People here lists everyone at that company; click a name to open their window. Delete company and its people sits last, in red: it lists the people first, then lets you delete the company and its people, or the company only. Everything comes back from the trash for 30 days.",
+        targetSelector: '[data-tour="contact-company-menu"]',
+        placement: "left",
       },
       {
         title: "Import brings your list in",
@@ -71,7 +85,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-contact"]',
         advance: "click",
         title: "Save the record",
-        body: "Click Create. Your contact is stored immediately and appears in the list behind this panel.",
+        body: "Click Save contact. Your contact is stored immediately and appears in the list behind this panel.",
         placement: "top",
       },
       {
@@ -83,7 +97,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 2500,
         title: "Now open it back up",
-        body: "Every row has a ... menu: open the record, see everything about the person, or delete them. Click ... on your new row.",
+        body: "Every row has a ... menu. On a person it is Open, See everything about this person, and Delete. Click ... on your new row.",
         placement: "left",
       },
       {
@@ -91,7 +105,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 1500,
         title: "Open the record",
-        body: "Every contact opens into a full record — activity, notes, lists, tags.",
+        body: "Click Open. Every contact opens into a full record: Overview, Activity, Notes, Lists, Tags and Delete. (Delete on the ... menu does the same job in one step; here we do it from inside the record.)",
         placement: "left",
       },
       {
@@ -132,11 +146,23 @@ export const SPARK_PAGES: PageContentMap = {
   spark_accounts: {
     body:
       "Companies group contacts under one business, so you see everyone you deal with at a firm together. Matters if you sell to businesses; safe to skip if you sell to households.",
+    onPage: [
+      {
+        title: "New company",
+        body:
+          "Companies are made for you from your contacts' email domains. New company adds one by hand: Name, Domain, Industry and Website, then Create company. Contacts with an email at that domain link to it by themselves.",
+      },
+      {
+        title: "A company's page",
+        body:
+          "Click a company to open its page: Edit and Delete at the top, its numbers, roles (Add person makes a new contact there on the spot), locations, notes, activity, and Everyone at this company. Delete lists the people first and offers Delete the company and its people, or Company only; everything comes back from the trash for 30 days.",
+      },
+    ],
   },
   spark_lists: {
     title: "Lists vs Segments vs Tags — settled",
     body:
-      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behaviour, list the one-offs.",
+      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs.",
   },
   spark_segments: {
     body:
@@ -148,15 +174,36 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_health_score: {
     body:
-      "A per-contact engagement score built from recency, activity and email behaviour. Use it to spot who's cooling off while there's still time to do something about it.",
+      "A per-contact engagement score built from recency, activity and email behavior. Use it to spot who's cooling off while there's still time to do something about it.",
   },
 
   // ── Outreach ────────────────────────────────────────────────────────────
   spark_campaigns: {
     title: "Campaigns — one message to a group",
     body:
-      "Pick who, write it, send or schedule. Because you organised first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
+      "Pick who, write it, send or schedule. Because you organized first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
     onPage: [
+      {
+        title: "Email and SMS, then + New campaign",
+        body:
+          "The Email and SMS tabs split your campaigns by channel. + New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates opens your saved layouts.",
+        targetSelector: '[data-tour="new-campaign"]',
+        placement: "bottom",
+      },
+      {
+        title: "Status: Draft, Ready, Archived",
+        body:
+          "Each campaign is Draft (still being written; opening it opens the composer), Ready (finished, or already sent; anything that went out is never Draft) or Archived (put away, with Restore to bring it back). Used by names any journey that sends it.",
+        targetSelector: '[data-tour="campaign-status"], [data-tour="new-campaign"]',
+        placement: "bottom",
+      },
+      {
+        title: "Open a Ready campaign: its window",
+        body:
+          "A Ready or Archived campaign opens its window. Totals adds up every send: sent, delivered, bounced, opened, clicked, replied, unsubscribed. Sends lists each send, newest first; open one to see its people. What went out keeps the exact copy each send used. Revisions lists every save. The header has the status buttons (Mark ready, Archive, Back to draft, Restore) and Edit, which opens the composer.",
+        targetSelector: '[data-tour="campaign-status"], [data-tour="new-campaign"]',
+        placement: "bottom",
+      },
       {
         title: "This is your open rate",
         body: "The share who actually opened it. For most small businesses 20–30% is healthy; under 15% usually means the subject line didn't earn the click, or you're landing in spam. Watch the trend across campaigns — one bad subject is noise, three in a row is a pattern.",
@@ -203,7 +250,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "input",
         waitForMs: 2500,
         title: "Name it (internal only)",
-        body: "Recipients never see this; it's how you'll recognise it in six months. Call it anything — we're deleting this one at the end.",
+        body: "Recipients never see this; it's how you'll recognize it in six months. Call it anything — we're deleting this one at the end.",
         placement: "right",
       },
       {
@@ -217,7 +264,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-campaign"]',
         advance: "click",
         title: "Save as a draft",
-        body: "Saved, not sent. Re-open any time to choose recipients, preview and send when you're ready.",
+        body: "Click Save draft. Saved, not sent. Re-open it any time to pick the list, check it and send or schedule it when you're ready.",
         placement: "top",
       },
       {
@@ -252,7 +299,100 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_newsletter: {
     body:
-      "A long-form recurring newsletter, issue by issue, designed in Newsletter Studio: Email Studio with the newsletter layout. View as shows it in Gmail, Outlook, Apple Mail and on a phone, and Send me a test mails it to you. Publish to site re-formats it as a web post you check first; From a website post turns a post into an issue the same way. Different rhythm from campaigns: a newsletter is a habit your audience expects, which is what makes it the most durable channel you own.",
+      "Your recurring newsletter, issue by issue, built in Newsletter Studio. Write an issue, Publish it, and the schedule sends it to your email list and posts it on your website, or you send it yourself. Different rhythm from campaigns: a newsletter is a habit your audience expects, which is what makes it the most durable channel you own.",
+    onPage: [
+      {
+        title: "The header: settings, schedule, new issues",
+        body:
+          "Newsletter settings says where it goes and to whom. Schedule shows when issues go out by themselves (none means you send them yourself). + Website post starts an issue from a post on your website. + New issue starts a new one.",
+        targetSelector: '[data-tour="newsletter-new-issue"]',
+        placement: "bottom",
+      },
+      {
+        title: "Newsletter settings",
+        body:
+          "Where it goes: Email only, Website only or Both. Email list: who gets the email (the list named Newsletter is picked first). On your website: the Category and Tag every newsletter post gets. Reminders: a nudge some hours before a scheduled send when nothing is published yet.",
+        targetSelector: '[data-tour="newsletter-settings"]',
+        placement: "bottom",
+      },
+      {
+        title: "Schedule",
+        body:
+          "Pick None (send manually), Weekly, Every other week, Monthly or Custom, then the Website post at and Email at times, in your business's own clock. Each time, the oldest published issue that hasn't been sent goes.",
+        targetSelector: '[data-tour="newsletter-schedule"]',
+        placement: "bottom",
+      },
+      {
+        title: "Status and Goes out",
+        body:
+          "Status is Draft (still being written), Published (approved and waiting in the schedule's queue) or Sent. Goes out shows the website time and the email time of the slot a published issue will take, Not published for a draft, or Sent with the date.",
+        targetSelector: '[data-tour="newsletter-row-menu"], [data-tour="newsletter-new-issue"]',
+        placement: "left",
+      },
+      {
+        title: "An issue's ... menu",
+        body:
+          "Open opens the issue in Newsletter Studio. Send me a test mails it to you. Send now sends it to your list now, whatever the schedule, and asks first: an email cannot be taken back. Post to my website now puts it live on your website. Back to draft takes a published issue out of the queue. Delete, in red, asks first.",
+        targetSelector: '[data-tour="newsletter-row-menu"], [data-tour="newsletter-new-issue"]',
+        placement: "left",
+      },
+      {
+        title: "Writing an issue: Save draft or Publish",
+        body:
+          "+ New issue opens the start screen: Continue your draft, Start fresh, From a past issue, From a website post or From a saved template. In the builder the bar has Back, Theme, Undo and Redo on the left and Send me a test, Save as template, Save draft and Publish on the right. Save draft keeps it a draft; Publish approves it into the schedule's queue. View as shows it in the main inboxes and on a phone.",
+        targetSelector: '[data-tour="newsletter-new-issue"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="newsletter-settings"]',
+        advance: "click",
+        title: "Open Newsletter settings",
+        body: "Click Newsletter settings. We'll look, change nothing, and close it.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-settings-window"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Where it goes, and to whom",
+        body: "Where it goes picks Email only, Website only or Both. Email list is who gets the email. Category and Tag go on every website post. Reminders warn you before a scheduled send when nothing is published. Press Cancel to close without changing anything, then Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-schedule"]',
+        advance: "click",
+        waitForMs: 2000,
+        title: "Open the schedule",
+        body: "Click the Schedule button. It shows your schedule in words, or none.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-schedule-window"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "When issues go out by themselves",
+        body: "Pick None (send manually), Weekly, Every other week, Monthly or Custom, and the times. Each time, the oldest published issue that hasn't been sent goes. Press Cancel to keep your schedule as it is, then Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-new-issue"]',
+        advance: "click",
+        waitForMs: 2000,
+        title: "Start an issue",
+        body: "Click + New issue. Nothing is saved or sent yet.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="newsletter-start"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Pick where to start",
+        body: "Start fresh gives you an issue in your brand. From a past issue copies an earlier one. From a website post re-formats a post for email. From a saved template uses one you kept. In the builder, Save draft keeps it a draft and Publish puts it in the schedule's queue. To leave now, close this window: nothing was made.",
+        placement: "bottom",
+      },
+    ],
   },
   spark_conversations: {
     title: "Conversations — the ones that never became a lead",
@@ -302,9 +442,30 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        title: "The workflow for new leads",
+        body:
+          "The lead workflow emails your new leads and fills your Call list. Start from a template lists it with the others (today it is called New leads — weekly outreach): on its schedule it sends new leads your first email, waits, checks who opened or clicked, tags them and puts the interested ones on your Call list, then sends the next email to anyone not called or booked. Press Use this and it is made paused, so nothing goes out until you switch it on.",
+        targetSelector: "[data-flows-templates], [data-flows-new]",
+        placement: "bottom",
+      },
+      {
+        title: "Each row: Active or Paused",
+        body:
+          "Each workflow row shows how many people are in it now, how many finished, its version, and Active or Paused. Click a row to open it in the builder.",
+        targetSelector: "[data-flow-row], [data-flows-new]",
+        placement: "bottom",
+      },
+      {
         title: "Trigger: what starts it",
         body:
-          "Click the Trigger card and pick a trigger under Triggers on the left: On a schedule (a day and time, who enters, how many people each run), something that happens (a tag is added, a form comes in, a booking is confirmed), or people you add yourself.",
+          "The Trigger card says in words when it runs, for example When this runs: every Tuesday at 9:00 AM, or every Tuesday, Wednesday and Thursday. Click it to change it, or pick a different trigger under Triggers on the left: On a schedule (the days and time, who enters, how many people each run), something that happens (a tag is added, a form comes in, a booking is confirmed), or people you add yourself.",
+        targetSelector: "[data-flow-trigger]",
+        placement: "right",
+      },
+      {
+        title: "Send a campaign: pick the email",
+        body:
+          "A Send a campaign step sends an email campaign to each person. Click the step and pick which campaign it sends; a new step has none picked yet, and Check lists it as missing. Write the emails first under Outreach, Campaigns.",
       },
       {
         title: "Condition: If yes, If no",
@@ -319,7 +480,39 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Ask me first, Check and Switch on",
         body:
-          "In the workflow's settings, Ask me before each day's emails go out holds each day's sends until you approve them under Approvals. Check lists anything missing; Switch on saves, checks and starts; History shows each person step by step.",
+          "Click an empty part of the canvas for the workflow's settings: its Name, whether someone can go through it more than once, and Ask me before each day's emails go out (the day's sends wait in History until you approve them). Check lists anything missing; Save keeps your changes; Switch on saves, checks and starts; Pause stops it; History shows each person step by step.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: "[data-flows-templates]",
+        advance: "click",
+        title: "Open the templates",
+        body: "Click Start from a template. Looking makes nothing.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-flows-template-list]",
+        advance: "next",
+        waitForMs: 4000,
+        title: "Find the workflow for new leads",
+        body: "Each template says what it does. The one for new leads (New leads — weekly outreach on today's list) emails new leads, checks who opened or clicked, and fills your Call list. Use this makes a copy, paused, so nothing sends until you switch it on. Read it, then press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-flows-new]",
+        advance: "click",
+        title: "Or start a blank one",
+        body: "Click New workflow. A box asks for its name; nothing is made until you press Create.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-flows-list]",
+        advance: "next",
+        waitForMs: 2000,
+        title: "Name it, or Cancel",
+        body: "Type a name and press Create to open the builder, paused: click the Trigger card, add steps from the left, press Check, then Switch on when it is right. For practice, press Cancel and nothing is made.",
+        placement: "bottom",
       },
     ],
   },
@@ -368,7 +561,46 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Saved Searches run again with one click",
         body:
-          "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it. Each run has its own page showing how many businesses it found, checked and delivered.",
+          "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it, or press Run again. Each run has its own page showing its progress; when the search is complete it brings you back here to the new rows.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="lead-tab-inbox"]',
+        advance: "next",
+        title: "The Lead Inbox tab",
+        body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and the same buttons appear in a bar above the list.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-tab-saved"]',
+        advance: "click",
+        title: "Open Saved Searches",
+        body: "Click Saved Searches. (No tab? It shows once your business has a Leads package.)",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-tab-saved"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Run a search again",
+        body: "Click a saved search to open it filled in, change anything and run it; Run again runs it as it was saved. For practice, just look.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-tab-inbox"]',
+        advance: "click",
+        title: "Back to the Lead Inbox",
+        body: "Click Lead Inbox.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "a[href='/app/spark/leadgen/b2b_new']",
+        advance: "next",
+        waitForMs: 2000,
+        title: "New B2B Lead Run starts a new search",
+        body: "When you are ready for your first run, click New B2B Lead Run: pick your Business Categories, the Location (state, cities, radius), the Max leads, then Start Search. The page says a search uses the leads you have and is never charged; Save this search keeps it for next time.",
+        placement: "bottom",
       },
     ],
   },
@@ -397,18 +629,82 @@ export const SPARK_PAGES: PageContentMap = {
           "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
       },
     ],
+    doIt: [
+      {
+        targetSelector: "[data-call-filters]",
+        advance: "next",
+        title: "Narrow the list",
+        body: "Pick a value in any filter: Workflow, Source or saved search, Score, Score at least, Lifecycle status, Due, Priority or Tag. Clear filters puts it back. Try one, then press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-call-sort]",
+        advance: "next",
+        title: "Sort by",
+        body: "Sort by Score, Due date or Last engagement. The hottest person is on top by default.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-call-outcome], [data-call-list]",
+        advance: "next",
+        title: "After a real call, press how it went",
+        body: "Called, Left a message, Call later, Not interested or Booked. Each one tags the person, so only press it after a real call; for practice, leave them alone. Click a row any time to open the person and add a note.",
+        placement: "left",
+      },
+    ],
   },
   spark_lead_sources: {
     body:
-      "The places that already collect enquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
+      "The places that already collect inquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
   },
   spark_pipelines: {
     body:
-      "The stages a lead moves through from interested to paid. Keep it to four or five stages you'd actually recognise; long pipelines get abandoned halfway through.",
+      "The steps a deal moves through from interested to paid, as columns on your Sales pipeline. Keep it to four or five steps you'd actually recognize; long pipelines get abandoned halfway through. New pipeline adds another; most businesses only need one.",
   },
   spark_deals: {
+    title: "Deals — your Sales pipeline",
     body:
-      "Individual opportunities with a value and a stage. This is how marketing stops being a cost centre and starts answering \"which of this made money\".",
+      "Each sale you are working on, one deal per person, with its value, close date and win chance, on the Sales pipeline board. This is how marketing stops being a cost center and starts answering \"which of this made money\".",
+    onPage: [
+      {
+        title: "New deal",
+        body:
+          "New deal asks who it is for (someone from your Lead Inbox or your contacts, so nothing is typed twice), then the Deal name, Value, Close date, Win chance, Owner and the column it starts in. Make the deal puts it on the board.",
+        targetSelector: "[data-new-deal]",
+        placement: "bottom",
+      },
+      {
+        title: "Each card moves across the board",
+        body:
+          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won. The top shows Open deals, Open value, Expected, Won and Lost.",
+        targetSelector: "[data-deal-card], [data-new-deal]",
+        placement: "right",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: "[data-new-deal]",
+        advance: "click",
+        title: "Start a deal",
+        body: "Click New deal. Nothing is made until you press Make the deal.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="deal-person-search"], [data-picked-person]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Who is this deal for?",
+        body: "Type a name or email to find someone from your Lead Inbox or your contacts, and click them. Then press Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: "[data-create-deal]",
+        advance: "next",
+        title: "The rest, then Make the deal",
+        body: "Give it a Deal name, a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
+        placement: "top",
+      },
+    ],
   },
   spark_attribution: {
     body:
@@ -430,17 +726,17 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_referrals: {
     body:
-      "Turns happy customers into introductions with a trackable programme. Referred customers close faster and churn less than any paid channel — this is just asking, systematically.",
+      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel — this is just asking, systematically.",
   },
 
   // ── AI Tools (gone 23 Oct 2026: AI Writer is in the composers; these are merged rows) ──
   spark_intelligence: {
     body:
-      "Scores every contact on engagement, recency, value and quality. Use it to prioritise who gets a personal call rather than another email — it's a sorting tool, not a verdict.",
+      "Scores every contact on engagement, recency, value and quality. Use it to prioritize who gets a personal call rather than another email — it's a sorting tool, not a verdict.",
   },
   spark_activity_stream: {
     body:
-      "A live feed of everything happening — opens, clicks, form fills, stage changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
+      "A live feed of everything happening — opens, clicks, form fills, lifecycle status changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
   },
 
   // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
@@ -506,7 +802,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "click",
         title: "Let's set your sending address up",
         body:
-          "This is a once-only job and you end up able to send email as your business. Click 'Set up sending'.",
+          "This is a once-only job and you end up able to send email as your business. Click Add sender.",
         placement: "bottom",
       },
       {
@@ -579,19 +875,88 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_senders: {
-    title: "Senders — the actual name and address on the email",
+    title: "Senders — the name and address on your email",
     body:
-      "The domain earns the right to send; a sender is what the recipient actually sees in their inbox — 'Rolling In It <hello@rollinginit.com>'. Add one per address you want to send from, mark the one you use most as default, and set a reply-to if replies should land somewhere else, like a Gmail you actually read.",
+      "The domain earns the right to send; a sender is what the recipient sees in their inbox: your business name and an address like hello@ your domain. Add one per address you want to send from, mark the one you use most as default, and set a reply-to if replies should land somewhere else, like an inbox you actually read. Cold emails to new leads go out from their own sending domain, set up on the Sending domain for Cold Emails card on this page.",
     onPage: [
       {
-        title: "Adding a sender does the whole job",
+        title: "Add sender does the whole job",
         body:
-          "This used to be two menu entries — one to verify a domain, another to name an address on it — and Add sender was greyed out until you had been to the first. It is one flow now: Add sender asks what address you want, sorts the domain out behind the scenes, and writes the DNS itself when we manage it.",
+          "Add sender asks what address you want, sorts the domain out behind the scenes, and adds the records for you when we look after the domain. Your sending addresses and the Domains they send from are listed on the left.",
+        targetSelector: '[data-tour="sender-add"]',
+        placement: "bottom",
       },
       {
         title: "Reply-to is the one people forget",
         body:
-          "You can send as an address that has no mailbox behind it. What you must not do is leave customers replying into a void — set reply-to to an address a human reads. This is exactly how a client's quote replies get lost.",
+          "You can send as an address that has no mailbox behind it. What you must not do is leave customers replying into a void: set reply-to to an address a person reads. This is exactly how quote replies get lost.",
+      },
+      {
+        title: "Sending domain for Cold Emails",
+        body:
+          "Cold emails to new leads go out from a separate domain and its own mailboxes, never from your everyday address, so your main address keeps its good name. Replies come to your inbox. The card shows your plan and how many sending mailboxes it comes with. It appears once your business has a Leads package.",
+        targetSelector: '[data-tour="sending-domain-card"]',
+        placement: "bottom",
+      },
+      {
+        title: "The domain we'll set up, and your mailboxes",
+        body:
+          "Before one is set up, the card finds a sending domain close to your business's name and shows it under We'll set up. Under it are your sending mailboxes, suggested from your name; change any of them before you go on.",
+        targetSelector: '[data-tour="sending-domain-mailboxes"], [data-tour="sending-domain-card"]',
+        placement: "bottom",
+      },
+      {
+        title: "OK, set up: this one buys the domain",
+        body:
+          "OK, set up (with the domain's name) buys that domain for your business and makes its mailboxes. Real money moves when you press it, so press it only when you mean to. Pick your own sending domain lets you search for a name you like instead; each result's Use this one button shows its monthly price and also buys.",
+        targetSelector: '[data-tour="sending-domain-ok"], [data-tour="sending-domain-card"]',
+        placement: "top",
+      },
+      {
+        title: "After it is set up: the warm-up",
+        body:
+          "The card then shows the domain and where it is (for example Ready to send), Sends left today across your mailboxes, and each mailbox's day. A new mailbox warms up: it sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. A line like Day 2 of warming up: 3 of 25 sent today is that ramp. Your Lead Journey's sends spread across the mailboxes.",
+        targetSelector: '[data-tour="sending-domain-ready"], [data-tour="sending-domain-card"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="sending-domain-card"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Find the Cold Emails card",
+        body: "This is Sending domain for Cold Emails. We'll look at it together and stop before anything is bought. (No card? It appears once your business has a Leads package.)",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="sending-domain-mailboxes"], [data-tour="sending-domain-ready"], [data-tour="sending-domain-card"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Your sending mailboxes",
+        body: "Not set up yet: these are the mailbox names we suggest, before the @. Click one and type to change it; nothing is saved until you press OK. Already set up: each mailbox shows how many it has sent today, and its warm-up day.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="sending-domain-ok"], [data-tour="sending-domain-card"]',
+        advance: "next",
+        title: "Stop here: OK, set up buys the domain",
+        body: "Do not press OK, set up during practice. It buys the domain and makes the mailboxes, and that costs money. Press it later, when you are ready to send cold emails.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="sending-domain-pick"], [data-tour="sending-domain-card"]',
+        advance: "next",
+        title: "Or pick your own name",
+        body: "Pick your own sending domain opens a search: type a name and press Search to see .com and .net names that are free. Searching is safe; Use this one buys the name and adds a monthly charge.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="sending-domain-card"]',
+        advance: "next",
+        title: "What happens after",
+        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day. Next, set up your Lead Journey under CRM & Marketing, Journeys & Automations, Journeys.",
+        placement: "bottom",
       },
     ],
   },
@@ -627,7 +992,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_quiet_hours: {
     title: "Quiet Hours — don't text people at 3am",
     body:
-      "A tenant-wide window where outbound SMS is held back. Texts land on a phone on a bedside table, and a 3am message is how you lose a customer and earn a complaint. Set the window once; anything scheduled inside it waits until the window opens rather than being dropped.",
+      "One window for your whole business when outgoing texts are held back. Texts land on a phone on a bedside table, and a 3am message is how you lose a customer and earn a complaint. Set the start and end hour and your time zone once, then choose what happens to a text inside the window: Queued holds it until the window ends and then sends it; Rejected does not send it at all.",
   },
   spark_tracking: {
     title: "Tracking Pixels — knowing which visits became customers",
@@ -645,7 +1010,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_api_keys: {
     title: "API Keys — letting other software talk to yours",
     body:
-      "A key is a password for a program rather than a person. Create one when another system needs to read or write your data, and give it only to that system. Treat it exactly like a password: it is shown once, it is not recoverable, and anything holding it can act as you.",
+      "A key is a password for a program rather than a person. Create one when another system needs to read or write your data, and give it only to that system. Treat it exactly like a password. It is shown once, it is not recoverable, and anything holding it can act as you.",
     onPage: [
       {
         title: "If a key leaks, revoke it",
@@ -655,14 +1020,14 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   spark_secrets: {
-    title: "Tenant Secrets — credentials for your connected accounts",
+    title: "Business Secrets — credentials for your connected accounts",
     body:
       "Where the credentials for third-party services you've connected are held. You rarely need this page directly; connections are normally made from the integration itself. Come here to see what is stored and to remove something you've stopped using.",
   },
   spark_config_backup: {
     title: "Configuration Backup — a copy of how you've set things up",
     body:
-      "Exports your SPARK configuration — dashboards, reports, custom fields, rules and templates — as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganisation, so 'undo' is a real option.",
+      "Exports your SPARK configuration — dashboards, reports, custom fields, rules and templates — as a file you can re-import. It is a snapshot of your SETUP, not of your contacts or your sends. Worth taking before a big reorganization, so 'undo' is a real option.",
   },
   // ── Added 21 Oct 2026 (Ask ARGUS help index: every menu page has a tour) ──
   spark_webhooks: {

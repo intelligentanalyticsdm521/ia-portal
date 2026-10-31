@@ -15,7 +15,10 @@
 //   5. the feature catalog (platform-api db/seed/feature_catalog.json: the plan
 //      or add-on a page needs, and the pages cut from the product);
 //   6. the hand-kept words (help/helpTerms.ts: synonyms, one-line purposes,
-//      pages that live outside the menus, the main controls, related pages).
+//      pages that live outside the menus, the main controls, related pages);
+//   7. the Help topics (help/topics.ts, 31 Oct 2026): each topic's high-level
+//      answer, the ways people ask for it, and its page, so Ask ARGUS answers a
+//      topic with its Tour, Self Guided and How To.
 // and writes src/help/helpIndex.json. test/ask-argus-help-index.test.mjs fails
 // when a menu row, a route or a router case has no entry, so a new page can't
 // be missed, and when this script's output differs from the committed index.
@@ -91,6 +94,43 @@ export function menuRows() {
   const out = [];
   for (const [product, cfg] of Object.entries(readMenus())) for (const g of cfg.groups) for (const i of g.items) out.push({ product, section: g.label || null, ...i });
   return out;
+}
+
+/**
+ * The live menu as help/topics.ts MenuTree: each root (the rail's labels, the
+ * gear, Home, the account menu) and its groups and rows, the way a How To
+ * writes a path ("CRM & Marketing → Outreach → Campaigns"). Merged rows have
+ * no menu row, so they are not in it. The account menu is read from
+ * components/AccountMenu.tsx (its sections and items) and the All settings
+ * page's tiles (pages/settings/SettingsRoutes.tsx).
+ */
+export function menuTree() {
+  const rail = readRail();
+  const tree = {};
+  for (const [product, cfg] of Object.entries(readMenus())) {
+    const root = product === "settings" ? "Settings (the gear)" : (rail[product]?.label || cfg.productName);
+    const kids = [];
+    for (const g of cfg.groups) {
+      const items = g.items.filter((i) => !i.merged).map((i) => i.label);
+      if (g.label) kids.push({ label: g.label, items });
+      else kids.push(...items.map((label) => ({ label })));
+    }
+    tree[root] = kids;
+  }
+  tree.Home = [];
+  // The account menu: <MenuSection label="..."> holds <MenuItem ... label="..." />; All settings is the last link.
+  const menu = read("src/components/AccountMenu.tsx");
+  const account = [];
+  for (const sec of menu.matchAll(/<MenuSection label="([^"]+)">([\s\S]*?)<\/MenuSection>/g)) {
+    const items = [...sec[2].matchAll(/<MenuItem\b[\s\S]*?\blabel="([^"]+)"/g)].map((m) => m[1]);
+    account.push({ label: sec[1], items });
+    // "Account menu (top right) → Help" names an item of the My account section directly.
+    account.push(...items.map((label) => ({ label })));
+  }
+  const tiles = [...read("src/pages/settings/SettingsRoutes.tsx").matchAll(/\{ to: '[^']+', label: '([^']+)'/g)].map((m) => m[1]);
+  account.push({ label: "All settings", items: tiles });
+  tree["Account menu (top right)"] = account;
+  return tree;
 }
 
 // -- 2. the routes ----------------------------------------------------------------
@@ -255,10 +295,11 @@ const cleanFeatureName = (name) => String(name || "").replace(/\s*\([^)]*\)\s*/g
  */
 export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
   const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
-  const [{ SERVICE_CATALOG }, terms, content] = await Promise.all([
+  const [{ SERVICE_CATALOG }, terms, content, topics] = await Promise.all([
     imp("src/config/serviceCatalog.ts"),
     imp("src/help/helpTerms.ts"),
     Promise.all(CONTENT_PRODUCTS.map((p) => imp(`src/journeys/content/${p}Pages.ts`).then((m) => [p, Object.values(m).find((v) => v && typeof v === "object")]))),
+    imp("src/help/topics.ts"),
   ]);
   const CONTENT = Object.fromEntries(content);
   // Settings' journey reads the four products' content (journeys/settingsJourney.ts).
@@ -274,6 +315,10 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
   }
   for (const x of terms.EXTRA_PAGES) for (const s of [x.name, x.answer, ...x.path, ...x.asks, ...(x.steps || []), ...(x.synonyms || [])]) requireSafe(x.id, s);
   for (const [k, list] of Object.entries(terms.CONTROLS)) for (const c of list) for (const s of [c.name, c.where, c.answer, ...c.asks, ...(c.steps || []), ...(c.synonyms || [])]) if (s) requireSafe(`${k} control`, s);
+  // Every word of every Help topic, the How To included, under the same rules.
+  for (const t of topics.HELP_TOPICS) {
+    for (const s of [t.title, t.short, t.answer, t.learn, t.open.label, ...t.path, ...t.asks, ...t.sections.flatMap((x) => [x.heading, ...(x.text || []), ...(x.steps || [])])]) if (s) requireSafe(`help topic ${t.id}`, s);
+  }
 
   const entries = [];
   const byId = new Map();
@@ -346,6 +391,20 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
       answer: x.answer, asks: asksFor(x.asks, x.name), ...(x.steps ? { steps: x.steps } : {}), synonyms: synonymsFor(x.id, x.name, x.synonyms || []),
       feature: featureOf(x.feature || x.id), related: [], tourStep: x.tourStep || null, inMenu: false, parent: x.parent || null, via: null,
       ...(x.routes ? { routes: x.routes } : {}),
+    });
+  }
+
+  // 2b. the Help topics: the high-level answer, its page, its three ways in.
+  // A topic's parent is the page it opens, so a topic and its page are one answer.
+  const serviceKey = (route) => (/^\/app\/services\/([a-z0-9_]+)/.exec(route || "") || [])[1] || null;
+  for (const t of topics.HELP_TOPICS) {
+    const key = serviceKey(t.open.route);
+    const page = entries.find((e) => (e.kind === "page" || e.kind === "setting") && (e.id === key || e.route === t.open.route));
+    add({
+      id: `topic:${t.id}`, kind: "topic", name: t.short, product: page?.product || null, area: t.path[0],
+      section: t.path.length > 2 ? t.path[1] : null, path: [...t.path], route: t.open.route,
+      answer: topics.topicAnswer(t), asks: [...new Set(t.asks)], synonyms: [t.title], feature: page?.feature || (key ? featureOf(key) : null),
+      related: [], tourStep: null, inMenu: false, parent: page?.id || null, via: null, topic: t.id,
     });
   }
 
@@ -425,7 +484,7 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
 
   // 6. related: the hand-kept ones first, then the page's neighbors in its section.
   for (const e of entries) {
-    if (e.kind === "control" || e.kind === "feature") continue;
+    if (e.kind === "control" || e.kind === "feature" || e.kind === "topic") continue;
     const kept = (terms.RELATED[e.id] || []).filter((id) => byId.has(id));
     const siblings = entries.filter((o) => o !== e && (o.kind === "page" || o.kind === "setting") && o.inMenu && o.section && o.area === e.area && o.section === e.section).map((o) => o.id);
     e.related = [...new Set([...kept, ...siblings])].slice(0, 4);
@@ -465,6 +524,7 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
       controls: entries.filter((e) => e.kind === "control").length,
       features: entries.filter((e) => e.kind === "feature").length,
       pages_with_tour: pages.filter((e) => e.tourStep).length,
+      topics: entries.filter((e) => e.kind === "topic").length,
     },
     excluded: { router_keys: excludedKeys, routes: excludedRoutes, not_pages: { ...terms.NOT_PAGES }, features: excludedFeatures },
     entries,

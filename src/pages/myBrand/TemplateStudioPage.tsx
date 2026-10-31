@@ -182,6 +182,7 @@ export function TemplateStudioPage() {
       actions={
         <button
           type="button"
+          data-tour="design-studio-new"
           onClick={() => setStudio({ designId: null, templateId: null, startOnGallery: true })}
           title="Start something new — the studio opens with templates already in your brand"
           className="inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]"

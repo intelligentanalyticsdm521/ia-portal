@@ -580,6 +580,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
                   value={v}
                   onChange={(e) => setColorsDraft((p) => ({ ...p, [key]: e.target.value }))}
                   placeholder={fallback}
+                  data-tour={`brand-color-${key}`}
                   className="w-40 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono"
                   aria-label={`${label} hex value`}
                 />
@@ -587,7 +588,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
             );
           })}
         </div>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex items-center gap-3" data-tour="brand-colors-save">
           <SaveButton
             onClick={handleColorsSave}
             busy={savingColors}

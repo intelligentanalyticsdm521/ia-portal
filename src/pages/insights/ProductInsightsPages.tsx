@@ -179,7 +179,7 @@ type Basis = "cash" | "accrual";
 /** The month and the basis every STELLA report follows; kept in the address. */
 function StellaPeriodControls({ month, basis, onChange }: { month: string; basis: Basis; onChange: (m: string, b: Basis) => void }) {
   return (
-    <div className="stella-no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <div data-tour="stella-report-period" className="stella-no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
         Month
         <input

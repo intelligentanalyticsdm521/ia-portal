@@ -1476,7 +1476,7 @@ export function SubNav({ config }: SubNavProps) {
       )}
 
       {/* Scrollable nav groups */}
-      <nav className="flex-1 overflow-y-auto px-2 py-2">
+      <nav className="flex-1 overflow-y-auto px-2 py-2" data-tour="sub-nav">
         {config.groups.map((group, gi) => {
           const sid = group.sectionId;
           const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });

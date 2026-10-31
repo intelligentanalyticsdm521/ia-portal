@@ -1,0 +1,161 @@
+// help/topics.ts - every Help topic, in the order the Help page shows them
+// (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, approved 31 Oct 2026).
+//
+// One file per topic in help/howto/. Each topic has three ways in - Tour, Self
+// Guided, How To - and Ask ARGUS's high-level answer. The Help page, the How To
+// page, Ask ARGUS and the welcome walk-through all read this one list; the tours
+// themselves are the journeys' own steps (journeys/helpTopics.ts builds them), so
+// there is no second copy of any tour.
+//
+// PURE: no React, no fetch. scripts/gen-help-index.mjs imports it to put each
+// topic in the Ask ARGUS index; test/help-topics.test.mjs checks every topic.
+import type { HelpGroup, HelpTopic } from "./howto/types";
+import { TOPIC as findYourWayAround } from "./howto/find-your-way-around";
+import { TOPIC as businessProfileBrandKit } from "./howto/business-profile-brand-kit";
+import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
+import { TOPIC as sparkBasics } from "./howto/spark-basics";
+import { TOPIC as contactsCompanies } from "./howto/contacts-companies";
+import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
+import { TOPIC as coldEmailSetup } from "./howto/cold-email-setup";
+import { TOPIC as leadJourney } from "./howto/lead-journey";
+import { TOPIC as callList } from "./howto/call-list";
+import { TOPIC as emailCampaign } from "./howto/email-campaign";
+import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
+import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
+import { TOPIC as oliverBasics } from "./howto/oliver-basics";
+import { TOPIC as quotesProposals } from "./howto/quotes-proposals";
+import { TOPIC as jobsScheduling } from "./howto/jobs-scheduling";
+import { TOPIC as invoicesGettingPaid } from "./howto/invoices-getting-paid";
+import { TOPIC as bookingCustomerPortal } from "./howto/booking-customer-portal";
+import { TOPIC as stellaBasics } from "./howto/stella-basics";
+import { TOPIC as bankInbox } from "./howto/bank-inbox";
+import { TOPIC as importStatement } from "./howto/import-statement";
+import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
+import { TOPIC as arionBasics } from "./howto/arion-basics";
+import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
+import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
+import { TOPIC as seoBasics } from "./howto/seo-basics";
+import { TOPIC as argusBasics } from "./howto/argus-basics";
+import { TOPIC as askArgusProjects } from "./howto/ask-argus-projects";
+import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-you";
+import { TOPIC as insightsBasics } from "./howto/insights-basics";
+import { TOPIC as readingInsights } from "./howto/reading-insights";
+
+export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
+
+/** The 30 topics of the scope, in Help page order (the basics overview first in each group). */
+export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
+  findYourWayAround, businessProfileBrandKit, teamRolesAgency,
+  sparkBasics, contactsCompanies, firstLeadRun, coldEmailSetup, leadJourney, callList, emailCampaign, newsletterStudio, pipelineDeals,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
+  stellaBasics, bankInbox, importStatement, reportsCloseMonth,
+  arionBasics, designStudioWebPage, creativeStudioPosts, seoBasics,
+  argusBasics, askArgusProjects, agentsPlaybookNeedsYou,
+  insightsBasics, readingInsights,
+]);
+
+/** The Help page's groups: the heading, and the product name as the rail says it. */
+export const HELP_GROUPS: ReadonlyArray<{ key: HelpGroup; label: string; product: string | null; journey: string | null }> = Object.freeze([
+  { key: "start", label: "Getting started", product: null, journey: "platform" },
+  { key: "spark", label: "SPARK", product: "CRM & Marketing", journey: "spark" },
+  { key: "oliver", label: "OLIVER", product: "Invoicing & Administration", journey: "oliver" },
+  { key: "stella", label: "STELLA", product: "Ledger & Reporting", journey: "stella" },
+  { key: "arion", label: "ARION", product: "Digital Presence", journey: "arion" },
+  { key: "argus", label: "ARGUS", product: "Agents & Automations", journey: "argus" },
+  { key: "insights", label: "Insights", product: "Every product", journey: null },
+]);
+
+/** The topic for the welcome walk-through's first tour, and each product's basics after it. */
+export const FIRST_LOGIN_TOPIC = "find-your-way-around";
+export const BASICS_FOR_PRODUCT: Readonly<Record<string, string>> = Object.freeze({
+  spark: "spark-basics", oliver: "oliver-basics", stella: "stella-basics", arion: "arion-basics", argus: "argus-basics",
+});
+
+export function topicById(id: string | null | undefined): HelpTopic | null {
+  return HELP_TOPICS.find((t) => t.id === id) || null;
+}
+
+export function topicsInGroup(group: HelpGroup): HelpTopic[] {
+  return HELP_TOPICS.filter((t) => t.group === group);
+}
+
+/** "CRM & Marketing → Outreach → Campaigns". */
+export function pathWords(path: readonly string[]): string {
+  return path.join(" → ");
+}
+
+/** Ask ARGUS's high-level answer: what it is, where it lives, what the page holds. */
+export function topicAnswer(t: HelpTopic): string {
+  return t.answer.replace("{path}", pathWords(t.path));
+}
+
+/** The line before the three buttons. */
+export function topicLearnLine(t: HelpTopic): string {
+  return t.learn || "To learn how:";
+}
+
+/** The How To's address. */
+export function howToRoute(id: string): string {
+  return `/app/help/${id}`;
+}
+
+/** "Oct 31, 2026". */
+export function updatedWords(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}
+
+/** Legacy tour ids that old chats still carry (the GuidedTour.tsx tours retired 31 Oct 2026): the topic each now opens. */
+export const LEGACY_TOUR_TOPICS: Readonly<Record<string, string>> = Object.freeze({
+  oliver_full_v1: "oliver-basics",
+  spark_full_v1: "spark-basics",
+  arion_full_v1: "arion-basics",
+  journey_stella_tour_v1: "stella-basics",
+});
+
+/** A chat's tour id (a topic id, or an old tour id) as the topic it opens. */
+export function topicForTourId(id: string | null | undefined): HelpTopic | null {
+  return topicById(id) || topicById(id ? LEGACY_TOUR_TOPICS[id] : null);
+}
+
+// -- the live menu, for the "a menu path in a How To exists" check -------------------
+
+/** A menu as data: each root's children by label; a child with `items` is a group. */
+export interface MenuTree {
+  [root: string]: Array<{ label: string; items?: string[] }>;
+}
+
+/** Every "A → B → C" run in a text (a menu path is written with arrows, nothing else is). */
+export function arrowPaths(text: string): string[][] {
+  const out: string[][] = [];
+  for (const run of String(text).split(/(?<=[.;!?])\s+|\n/)) {
+    if (!run.includes(" → ")) continue;
+    out.push(run.split(" → ").map((s) => s.trim()));
+  }
+  return out;
+}
+
+/**
+ * Does an arrow path name a real menu row? The text before the first arrow
+ * must END with a root ("Open CRM & Marketing"); the next part must START with
+ * one of that root's groups or rows; after a group, the next part must start
+ * with one of its rows. Past the row (a tab, a button) nothing is checked.
+ * Returns null when it does, or the reason when it does not.
+ */
+export function menuPathProblem(parts: string[], tree: MenuTree): string | null {
+  if (parts.length < 2) return null;
+  const roots = Object.keys(tree).sort((a, b) => b.length - a.length);
+  const root = roots.find((r) => parts[0] === r || (parts[0].endsWith(r) && /[^A-Za-z0-9&]$/.test(parts[0].slice(0, -r.length))));
+  if (!root) return `"${parts[0]}" does not end with a menu root (${Object.keys(tree).join(", ")})`;
+  const kids = [...tree[root]].sort((a, b) => b.label.length - a.label.length);
+  const startsWith = (s: string, label: string) => s === label || s.startsWith(`${label} `) || s.startsWith(`${label},`) || s.startsWith(`${label}.`) || s.startsWith(`${label}:`) || s.startsWith(`${label})`);
+  const first = kids.find((k) => startsWith(parts[1], k.label));
+  if (!first) return `"${parts[1]}" is not a group or page under ${root}`;
+  if (!first.items) return null;
+  if (parts.length < 3) return null;
+  const items = [...first.items].sort((a, b) => b.length - a.length);
+  if (!items.some((i) => startsWith(parts[2], i))) return `"${parts[2]}" is not a page in ${root} → ${first.label}`;
+  return null;
+}

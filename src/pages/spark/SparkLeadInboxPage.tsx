@@ -286,6 +286,7 @@ export function SparkLeadInboxPage({ initialTab }: Props = {}) {
               <button
                 type="button"
                 onClick={() => setTab(t)}
+                data-tour={`lead-tab-${t}`}
                 className={`px-3 py-2 max-md:min-h-[40px] text-sm border-b-2 transition-colors ${
                   active
                     ? "border-[#EF6C33] text-[#EF6C33] font-semibold"

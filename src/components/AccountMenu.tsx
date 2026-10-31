@@ -72,6 +72,7 @@ export function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
+        data-tour="account-menu"
       >
         <span className="max-w-[14rem] truncate">{userLabel}</span>
         <span className="text-lg leading-none" aria-hidden="true">
@@ -83,6 +84,7 @@ export function AccountMenu({
         <div
           role="menu"
           aria-label="Account menu"
+          data-tour="account-menu-list"
           className="absolute right-0 z-50 mt-2 max-h-[calc(100vh-6rem)] w-72 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
         >
           {/* User header */}
@@ -98,7 +100,7 @@ export function AccountMenu({
                 Notifications tab that only ever listed alerts nobody sends. Both
                 the tab and this duplicate are gone. */}
             <MenuItem to="/app/account" icon={<User className="h-4 w-4" />} label="Your account & sign-in" onClick={close} />
-            <MenuItem to="/app/settings/tutorials" icon={<Sparkles className="h-4 w-4" />} label="Tutorials" onClick={close} />
+            <MenuItem to="/app/help" icon={<Sparkles className="h-4 w-4" />} label="Help" onClick={close} />
           </MenuSection>
 
           {/* Business — applies to whole organization */}

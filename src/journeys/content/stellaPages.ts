@@ -20,7 +20,7 @@ export const STELLA_PAGES: PageContentMap = {
       {
         title: "Finish setting up",
         body:
-          "Six steps that tick themselves from your own books — connect your bank and card, mark your personal card, make the chart of accounts your own, set your sales-tax rate, review your first statement, and download the accountant pack. Each row takes you straight to the page where it's done, and the card folds away once all six are finished.",
+          "Six steps that check themselves off from your own books: Connect your bank and card, Mark your personal card, Confirm your chart of accounts, Set your sales-tax rate, Review your first statement, and Give your accountant access. Each row takes you straight to the page where it's done, and the card folds away once all six are finished.",
         targetSelector: '[data-tour="stella-finish-setup"]',
         placement: "bottom",
       },
@@ -43,6 +43,42 @@ export const STELLA_PAGES: PageContentMap = {
         body:
           "Steps that run on their own when an expense is booked, a month is closed or a scheduled report is due, like emailing your accountant the month's reports. They are built in the one Workflow Builder, and this opens it showing STELLA's.",
         targetSelector: '[data-tour="stella-dashboard-workflows"]',
+        placement: "top",
+      },
+    ],
+    // 31 Oct 2026: Import a statement, practiced up to the file and stopped
+    // before Import (nothing is written until that button). + Record rides on
+    // this page's header, so this is the closest door to it.
+    doIt: [
+      {
+        targetSelector: '[data-tour="stella-record"]',
+        advance: "click",
+        title: "Bring a statement in",
+        body: "Click + Record. We'll go as far as choosing the file and stop before anything is imported.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="stella-import-statement"]',
+        advance: "click",
+        waitForMs: 1500,
+        title: "Choose Import a statement",
+        body: "Click Import a statement.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="stella-import-kind-bank"]',
+        advance: "click",
+        waitForMs: 2000,
+        title: "Which account is this file from?",
+        body: "Click My business bank account (a statement for a personal card you use for business goes under the other card).",
+        placement: "bottom",
+      },
+      {
+        targetSelector: 'label:has([data-tour="stella-import-file"])',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Choose the file, then check the preview",
+        body: "Pick the ledger account above (your main checking is Cash — Operating). Choose the file takes the PDF statement from your bank, or a CSV or OFX/QFX export. The preview shows Lines, Money in, Money out and Would import, and nothing is written until you press Import. To stop here, close this window. Click Finish.",
         placement: "top",
       },
     ],
@@ -87,7 +123,7 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_inbox: {
     title: "Inbox — the five-minute bookkeeping habit",
     body:
-      "New transactions queue here until you've told STELLA what they are. Clear it with coffee once a week and your books stay accurate without ever feeling like bookkeeping.",
+      "New bank and card lines queue here until you've told STELLA what they are. Clear it with coffee once a week and your books stay accurate without ever feeling like bookkeeping. What we think shows STELLA's guess for each line.",
     onPage: [
       {
         title: "Categorize in one tap",
@@ -97,6 +133,13 @@ export const STELLA_PAGES: PageContentMap = {
         placement: "left",
       },
       {
+        title: "Approve the suggestions",
+        body:
+          "When What we think is right, Approve all suggestions applies every guess in one press: categories and Personal alike. Lines with no guess stay for you.",
+        targetSelector: '[data-tour="stella-inbox-approve"]',
+        placement: "bottom",
+      },
+      {
         title: "Clear many at once",
         body:
           "Bulk assign puts a checkbox on every line. Tick them, or click one and shift-click another to pick everything between, then assign them all to one category or mark them all personal in one go.",
@@ -104,11 +147,46 @@ export const STELLA_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "Open a row for the personal stuff",
+        title: "Open a row: details and Match",
         body:
-          "Click any row for the full detail — fix the date, add a memo, flag it as paid personally so it lands in Owed to you, or mark a charge as a purely personal expense so it's excluded from your business books entirely.",
+          "Click any row for the full detail: fix the date, add a memo, flag it as paid personally so it lands in Owed to you, or mark it purely personal. A bank line that is already in your books gets matched instead of categorized: a deposit shows Already in your books? (Find the payments), and a transfer to you shows A reimbursement to you? (Find the lines). Tick the rows and press Match, so the money is counted once. Undo match puts it back.",
         targetSelector: ".tbl",
         placement: "top",
+      },
+      {
+        title: "Bring a statement in",
+        body:
+          "+ Record, then Import a statement, takes the PDF statement from your bank, or a CSV or OFX/QFX export, straight into this Inbox. Use it for an account that isn't connected, or for months before your bank connection.",
+        targetSelector: '[data-tour="stella-record"]',
+        placement: "left",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="stella-inbox-quick-categorize"] input[role="combobox"]',
+        advance: "next",
+        waitForMs: 3000,
+        title: "Pick a category for one line",
+        body:
+          "This is a real line from your bank, so pick the category that truly fits. Type to search; expense categories come first for money out, income first for money in. Click Next once it's picked.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="stella-inbox-categorize"]',
+        advance: "click",
+        title: "Press Categorize",
+        body:
+          "The line is booked to that category and leaves the queue. Picked the wrong one? Open the line in Transactions and change it.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="stella-inbox-bulk-assign"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "The rest of the Inbox",
+        body:
+          "Personal on a row takes a line out of your business books (with Undo). Approve all suggestions applies STELLA's guesses. Bulk assign clears many lines at once. Open a bank line to Match it to payments already in your books. Keep going until the Inbox says Inbox zero, then click Finish.",
+        placement: "bottom",
       },
     ],
   },
@@ -301,16 +379,9 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_reports: {
     title: "Reports — your financial statements",
     body:
-      "The statements an accountant or lender asks for, generated live from your ledger: P&L, Cash Flow, AR Aging, Sales Tax, and 1099 are working today. No exports, no spreadsheet gymnastics — categorize in the Inbox and these stay current.",
-    onPage: [
-      {
-        title: "One page, every report",
-        body:
-          "Switch between reports with these tabs. P&L is the one to check monthly — income and expenses by account with the bottom line. Sales Tax and 1099 are calendar-year views for filing season.",
-        targetSelector: '[data-tour="stella-reports-tabs"]',
-        placement: "bottom",
-      },
-    ],
+      "All reports: every STELLA statement an accountant or lender asks for, generated live from your ledger and grouped by the question it answers, with one month and one basis for all of them. Each row opens the report in its own tab on its Insights area. Categorize in the Inbox and these stay current.",
+    // Reports is a merged row (no menu entry of its own since 23 Oct 2026), so
+    // buildPageSteps skips it; the Insights step below teaches its tabs.
   },
 
   // ── Unit Economics ───────────────────────────────────────────────────────
@@ -322,7 +393,7 @@ export const STELLA_PAGES: PageContentMap = {
       "Some costs don't belong to one job: insurance, the truck, your software. Allocation decides how those get spread across the work, so a job's true cost isn't just its materials. Pick a method (by revenue, by hours, evenly, and so on), run it, and the run history shows exactly what moved and when.",
     onPage: [
       {
-        title: "The method is a judgement, not a fact",
+        title: "The method is a judgment, not a fact",
         body:
           "There is no single correct way to split overhead. Choose the one that matches how the cost is actually driven — spread by hours if it's time-driven, by revenue if it scales with size — and stay consistent, because the comparison between months is what you're really after.",
       },
@@ -337,11 +408,74 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ia_insights_trends: {
     title: "Insights — your financial reports, by the question they answer",
     body:
-      "One card per area: Profitability, Cash Flow, What you're owed and owe, The books, and the areas still to come. Open an area, then a report: each report is its own tab, with the month, the basis, Export and Print, and the address keeps all of it. All reports is the statements page. STELLA has no score yet; that needs monthly snapshots of the books.",
+      "Your Reports live here. One card per area: Profitability, Cash Flow, Unit Economics, Expenses, Revenue Quality and The books. Open an area, then a report: each report is its own tab, with the month, the basis, Export and Print, and the address keeps all of it. STELLA has no score yet; that needs monthly snapshots of the books.",
+    onPage: [
+      {
+        title: "All reports",
+        body:
+          "Every STELLA statement in one list: profit and loss, balance sheet, cash flow, what you're owed and owe, sales tax, 1099 and the trial balance, with the month, the basis, Export and Print. The Accountant pack is at the bottom of that list.",
+        targetSelector: '[data-tour="insights-all-reports"]',
+        placement: "top",
+      },
+      {
+        title: "Open an area",
+        body:
+          "Each card is one question: Profitability asks am I making money. Click Profitability now to open it, then click Next.",
+        targetSelector: '[data-tour="insights-area-card"]',
+        placement: "bottom",
+      },
+      {
+        title: "The Reports tabs",
+        body:
+          "Along the top: Summary, then one tab per section, like Profit & Loss. Open a section and a second row shows one tab per report. That is where your profit and loss, balance sheet and the rest are read, two clicks from here.",
+        targetSelector: '[data-tour="insights-area-tabs"]',
+        placement: "bottom",
+      },
+      {
+        title: "One month, one basis",
+        body:
+          "Month sets where the reports end; Cash basis counts money when it moves, Accrual basis when you invoice or are billed. Every report in the area follows. Export and Print are in each report's header.",
+        targetSelector: '[data-tour="stella-report-period"]',
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="insights-area-card"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Open Profitability",
+        body: "Click Profitability, the first card.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-area-tabs"] [data-insights-tab="statements"]',
+        advance: "click",
+        waitForMs: 3000,
+        title: "Open Profit & Loss",
+        body: "Click the Profit & Loss tab.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="insights-report-tabs"]',
+        advance: "next",
+        waitForMs: 3000,
+        title: "One tab per report",
+        body: "Each tab here is one report. Click one to read it, then click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="stella-report-period"]',
+        advance: "next",
+        title: "Pick the month and the basis",
+        body: "Change Month or switch between Cash basis and Accrual basis and every report follows. Export and Print are in the report's header. Reading reports changes nothing in your books. Click Finish.",
+        placement: "bottom",
+      },
+    ],
   },
   stella_ia_insights_intelligence: {
     body:
-      "The modelled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. Not built yet: its address opens STELLA Insights.",
+      "The modeled read on your finances — unusual spend, costs drifting from their norm, and early cash-flow signals. Not built yet: its address opens STELLA Insights.",
   },
 
   // The Database Manager is retired (22 Oct 2026): the View Registry is the
@@ -397,6 +531,18 @@ export const STELLA_PAGES: PageContentMap = {
     title: "Period Close — drawing a line under a month",
     body:
       "Closing a period locks it, so a stray edit can't quietly change a month you've already reported on. It checks the ledger balances before it will let you close, and reopening is deliberate and recorded. Close a month once you're confident in it, not before.",
+    onPage: [
+      {
+        title: "Is it safe to close?",
+        body:
+          "The line at the top says whether your ledger balances (debits equal credits). If it is out, STELLA refuses to close, because closing would freeze the mistake in place.",
+      },
+      {
+        title: "Close a period",
+        body:
+          "Press Close a period, set From and To (the first and last day of the month), add Notes on what you reviewed, then Close the period. Everything dated inside is locked; a correction afterward is an adjusting entry. Closed periods lists each one, and Reopen unlocks it.",
+      },
+    ],
   },
 
   // STELLA's Workflows (process-flow phase 3) is ARGUS > Workflows filtered to
@@ -410,8 +556,15 @@ export const STELLA_PAGES: PageContentMap = {
   stella_ledger_accounting: {
     title: "Accounting — journal entries and reconciling",
     body:
-      "Manual journal entries for the things a bank line can't explain, and bank reconciliation: import a statement and match it to your books. Every change records who made it.",
+      "The bookkeeper's drawer: Opening Balances, Journal Entries, Bank Reconciliation, Audit Log, Document Library and Compliance Reminders. Journal entries cover what a bank line can't explain, and every change records who made it.",
     onPage: [
+      {
+        title: "Bank Reconciliation",
+        body:
+          "Open the Bank Reconciliation tab. Import a bank statement (CSV) takes the statement file your bank lets you download: choose the file, check the preview (Rows, Money in, Money out, Would import), then press Import. Nothing is written until you do, and the same file twice adds nothing. What the bank says then lists every bank line not yet explained in your books.",
+        targetSelector: '[data-tour="stella-accounting-tabs"]',
+        placement: "bottom",
+      },
       {
         title: "Document Library",
         body:

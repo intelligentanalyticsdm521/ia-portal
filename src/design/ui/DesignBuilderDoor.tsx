@@ -36,7 +36,7 @@ export function DesignBuilderDoor({ media, siteKey }: { media?: DesignMediaApi |
           <strong>Design Builder</strong> <span style={{ fontSize: 12, opacity: 0.75 }}>(new, preview)</span>
           <div style={{ fontSize: 13, opacity: 0.8 }}>Build pages that publish as fast, clean files, in your brand, with themes you can switch without retyping a word.</div>
         </div>
-        <button type="button" onClick={() => setOpen(true)} style={{ background: "#FEC82C", color: "#1A1A1A", border: "none", borderRadius: 6, padding: "8px 14px", fontWeight: 700, cursor: "pointer" }}>
+        <button type="button" data-tour="design-builder-open" onClick={() => setOpen(true)} style={{ background: "#FEC82C", color: "#1A1A1A", border: "none", borderRadius: 6, padding: "8px 14px", fontWeight: 700, cursor: "pointer" }}>
           Open the Design Builder
         </button>
       </div>

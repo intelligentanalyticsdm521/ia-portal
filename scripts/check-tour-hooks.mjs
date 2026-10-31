@@ -67,6 +67,15 @@ const tmplRe = templates.map(
   (t) => new RegExp("^" + t.replace(/\$\{[^}]+\}/g, "[A-Za-z0-9_-]+") + "$"),
 );
 
+// A hook can also be forwarded from data: components/flows/productWorkflowsLinks.ts
+// keeps `tour: "arion-dashboard-workflows"` and ProductWorkflowsLink renders it as
+// data-tour={link.tour}. Those `tour:` values count (31 Oct 2026: the two Dashboard
+// workflow stops were reported missing while the hook was on screen).
+for (const f of files) {
+  if (f.includes("journeys") || f.includes("walkthroughs") || !/productWorkflowsLinks\.ts$/.test(f)) continue;
+  for (const m of readFileSync(f, "utf8").matchAll(/\btour: "([a-z0-9-]+)"/g)) literal.add(m[1]);
+}
+
 // ── What the journeys ask for ────────────────────────────────────────────────
 const missing = [];
 for (const f of files.filter((f) => f.includes("journeys"))) {

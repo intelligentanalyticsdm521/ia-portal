@@ -142,6 +142,7 @@ export function PlatformTeamAccess() {
           <p className="mt-1 text-sm text-gray-600">Invite teammates and manage their roles + per-product access.</p>
         </div>
         <button
+          data-tour="team-invite"
           onClick={() => { setShowInvite(v => !v); setInviteMsg(null); }}
           className="shrink-0 rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
         >
@@ -162,6 +163,7 @@ export function PlatformTeamAccess() {
                 Email
                 <input
                   type="email"
+                  data-tour="team-invite-email"
                   value={inviteEmail}
                   onChange={e => setInviteEmail(e.target.value)}
                   placeholder="teammate@business.com"
@@ -171,6 +173,7 @@ export function PlatformTeamAccess() {
               <label className="flex flex-col text-xs text-gray-600">
                 Role
                 <select
+                  data-tour="team-invite-role"
                   value={inviteRole}
                   onChange={e => setInviteRole(e.target.value as PlatformRole)}
                   className="mt-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
@@ -226,7 +229,7 @@ export function PlatformTeamAccess() {
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-2">User</th>
                   <th className="text-left py-2">Role</th>
-                  <th className="text-left py-2">Product access</th>
+                  <th className="text-left py-2" data-tour="team-product-access">Product access</th>
                 </tr>
               </thead>
               <tbody>

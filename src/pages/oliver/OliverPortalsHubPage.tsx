@@ -133,7 +133,7 @@ export function OliverPortalsHubPage() {
       error={error}
       loading={loading}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div data-tour="oliver-portal-cards" className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <PortalCard
           kind="customer"
           icon={Users}

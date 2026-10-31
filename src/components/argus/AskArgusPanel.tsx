@@ -10,7 +10,8 @@
 //              Research address and no POST (test/ask-argus-bubble.test.mjs).
 //   This page  it knows the page on screen: "how does this work" means it.
 //   Buttons    Open goes to the page (the panel stays open over it); Show me
-//              steps the panel aside and starts that page's tour here.
+//              steps the panel aside and starts that page's tour here; a Help
+//              topic's answer offers Tour | Self Guided | How To | Open <page>.
 //   History    kept per person on the server with ARGUS AI's chats
 //              (platform-api /me/argus/chats, lib/askArgus.ts firstLoad and
 //              createChatSaver); the bubble's chats carry via: "bubble" and
@@ -31,8 +32,8 @@ import {
   type AskArgusState, type ChatMessage, type ChatSaver, type StorageLike,
 } from "../../lib/askArgus";
 import { BUBBLE_INTRO, BUBBLE_PLACEHOLDER, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble } from "../../lib/askArgusBubble";
-import { launchJourneyStep, type HelpMode } from "../walkthroughs/walkthroughLaunchBus";
-import { ALL_TOURS, GuidedTour, type TourDef } from "../GuidedTour";
+import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../walkthroughs/walkthroughLaunchBus";
+import { topicForTourId } from "../../help/topics";
 import { TicketForm } from "./TicketForm";
 import { HelpAnswerParts } from "./HelpAnswerParts";
 import { TONE, productColor } from "../../config/productTheme";
@@ -62,7 +63,6 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
-  const [tour, setTour] = useState<TourDef | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   // This person's chats for this business, from the server first (the same document as ARGUS AI's).
@@ -146,6 +146,11 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
     onClose();
     window.setTimeout(() => launchJourneyStep(stepId, mode), 250);
   };
+  // A Help topic's Tour or Self Guided: the same, the panel steps aside first.
+  const runTopic = (topicId: string, mode: TopicMode) => {
+    onClose();
+    window.setTimeout(() => launchHelpTopic(topicId, mode), 250);
+  };
 
   const accent = productColor("argus");
 
@@ -154,6 +159,7 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
       <div
         data-app-chrome
         data-ask-argus-panel
+        data-tour="ask-argus-panel"
         role="dialog"
         aria-label={BUBBLE_TITLE}
         hidden={!open}
@@ -202,9 +208,10 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
                   <HelpAnswerParts
                     m={m}
                     onAsk={(q) => void send(q)}
-                    onTour={(id) => { const t = ALL_TOURS.find((x) => x.id === id); if (t) { onClose(); setTour(t); } }}
+                    onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
                     onTicket={() => setTicketOpen(true)}
                     onShowMe={showMe}
+                    onTopic={runTopic}
                   />
                 </div>
               </div>
@@ -234,7 +241,6 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
           </button>
         </form>
       </div>
-      {tour && <GuidedTour tour={tour} open onClose={() => setTour(null)} />}
     </>
   );
 }

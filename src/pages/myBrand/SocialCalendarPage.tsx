@@ -401,6 +401,7 @@ export function SocialCalendarPage({ initialComposerOpen = false, composerDefaul
           <button
             type="button"
             onClick={() => setComposer({})}
+            data-tour="social-new-post"
             className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] inline-flex items-center gap-1"
           >
             <Plus className="h-3.5 w-3.5" /> New post

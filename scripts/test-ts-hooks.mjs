@@ -53,7 +53,14 @@ export async function load(url, context, next) {
         verbatimModuleSyntax: false,
       },
     });
-    return { format: "module", source: outputText, shortCircuit: true };
+    // Vite's import.meta.env does not exist under node: a module that reads it
+    // at load (SubNav -> forgeSoftware reads VITE_FORGE_HESTIA_PHASE2) took the
+    // whole import chain down, so no test could build the journeys. It reads as
+    // an empty, non-DEV environment here (31 Oct 2026, test/help-topics.test.mjs).
+    const source2 = outputText.includes("import.meta.env")
+      ? outputText.replace(/import\.meta\.env/g, '(globalThis.__TEST_VITE_ENV__ || { MODE: "test", DEV: false, PROD: false, SSR: false })')
+      : outputText;
+    return { format: "module", source: source2, shortCircuit: true };
   }
   return next(url, context);
 }

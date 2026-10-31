@@ -462,7 +462,7 @@ export function OliverDashboardPage() {
       </DashSectionBoundary>
 
       {/* 4. KPI row — secondary stats (smaller than headline area) */}
-      <div className="stat-row">
+      <div className="stat-row" data-tour="oliver-dashboard-money">
         <div className="stat-card">
           <div className="stat-lbl">Active jobs</div>
           <div className="stat-val">{stats?.activeJobs ?? 0}</div>

@@ -223,7 +223,7 @@ export function OliverPaymentsPage() {
         subtitle="Every charge and refund routed through your Stripe Connect account"
         actions={
           <>
-            <Button variant="secondary" onClick={() => setManualOpen(true)}>+ Record payment</Button>
+            <Button variant="secondary" data-tour="oliver-record-payment" onClick={() => setManualOpen(true)}>+ Record payment</Button>
             <Button variant="secondary" onClick={exportCsv} disabled={exporting || !rows.length}>
               {exporting ? "Exporting…" : "Export CSV"}
             </Button>

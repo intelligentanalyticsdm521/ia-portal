@@ -65,6 +65,7 @@ export function StellaAccountingPage() {
           { key: "compliance", label: "Compliance Reminders" },
         ]}
         active={tab} onChange={setTab}
+        dataTour="stella-accounting-tabs"
       />
       {tab === "opening" && <OpeningBalances />}
       {tab === "journal" && <JournalTab />}

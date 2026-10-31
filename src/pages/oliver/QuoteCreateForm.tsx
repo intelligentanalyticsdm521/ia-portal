@@ -331,7 +331,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
         {mode === "customer" ? (
           <Field label="Customer">
-            <select value={selectedContactId} onChange={(e) => setSelectedContactId(e.target.value)} style={selectStyle}>
+            <select data-tour="oliver-quote-customer" value={selectedContactId} onChange={(e) => setSelectedContactId(e.target.value)} style={selectStyle}>
               <option value="">— Pick a customer —</option>
               {contacts.map((c) => (
                 <option key={c.contact_id} value={c.contact_id}>
@@ -385,7 +385,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         </Field>
       )}
 
-      <div style={{ marginTop: 12 }}>
+      <div data-tour="oliver-quote-lines" style={{ marginTop: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 92px 28px", gap: 8, padding: "0 10px 6px", fontSize: 10, fontWeight: 600, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
           <div>Description</div><div style={{ textAlign: "right" }}>Qty</div><div style={{ textAlign: "right" }}>Unit price</div><div style={{ textAlign: "right" }}>Amount</div><div />
         </div>
@@ -464,7 +464,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+      <div data-tour="oliver-quote-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
         <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         {/* 2026-09-02 — "Create & send" was missing entirely. Creating a quote
             left you with a draft and no way to send it from here: you closed the

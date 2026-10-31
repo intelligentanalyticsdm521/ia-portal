@@ -425,10 +425,10 @@ export function SparkNewsletterPage() {
       }
       actions={
         <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap" data-testid="newsletter-header">
-          <button onClick={() => { void openSettings(); }} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Where it goes, the email list, the website category and tag, and reminders" data-testid="newsletter-settings-open">
+          <button onClick={() => { void openSettings(); }} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Where it goes, the email list, the website category and tag, and reminders" data-testid="newsletter-settings-open" data-tour="newsletter-settings">
             Newsletter settings
           </button>
-          <button onClick={() => setScheduleOpen(true)} disabled={!settings} className="spark-btn spark-btn-secondary whitespace-nowrap" title="When issues go out by themselves" data-testid="newsletter-schedule-open">
+          <button onClick={() => setScheduleOpen(true)} disabled={!settings} className="spark-btn spark-btn-secondary whitespace-nowrap" title="When issues go out by themselves" data-testid="newsletter-schedule-open" data-tour="newsletter-schedule">
             Schedule: {scheduleSummary(settings)}
           </button>
           <button onClick={() => setPulling(true)} className="spark-btn spark-btn-secondary whitespace-nowrap" title="Start a new issue from a post on your website" data-tour="newsletter-from-post">
@@ -487,7 +487,7 @@ export function SparkNewsletterPage() {
           return (
             <div className="relative" onClick={(e) => e.stopPropagation()}>
               <button type="button" className="spark-btn-icon" title="Options" aria-haspopup="menu" aria-expanded={open}
-                disabled={busyId === n.id} onClick={() => setMenuFor(open ? null : n.id)} data-testid="newsletter-row-menu">
+                disabled={busyId === n.id} onClick={() => setMenuFor(open ? null : n.id)} data-testid="newsletter-row-menu" data-tour="newsletter-row-menu">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
               {open && (

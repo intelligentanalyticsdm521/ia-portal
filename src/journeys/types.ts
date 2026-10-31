@@ -33,7 +33,8 @@ import type {
 
 // consulting/argus/forge joined 2026-09-01 — every product with a nav now has
 // a journey, so no page is left with nowhere to send someone for help.
-export type JourneyProduct = "spark" | "oliver" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings";
+// "platform" joined 31 Oct 2026: the Getting started journey (find your way around), no menu of its own.
+export type JourneyProduct = "spark" | "oliver" | "arion" | "stella" | "consulting" | "argus" | "forge" | "settings" | "platform";
 
 export interface JourneyStep {
   /** Stable, addressable id — e.g. "spark.contacts". Survives content edits;
@@ -106,6 +107,50 @@ function startIndex(steps: JourneyStep[], fromStepId?: string): number {
   return i >= 0 ? i : 0;
 }
 
+/** The tour stops of some journey steps: each step's menu stop, then its on-page stops. */
+export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
+  return steps.flatMap((s): TourStep[] => [
+    {
+      title: s.explain.title,
+      body: s.explain.body,
+      sectionLabel: s.sectionLabel,
+      targetSelector: s.explain.targetSelector,
+      placement: s.explain.placement,
+      route: s.route,
+      waitMs: s.explain.waitMs,
+    },
+    ...(s.onPage || []).map((o): TourStep => ({
+      title: o.title,
+      body: o.body,
+      sectionLabel: s.sectionLabel,
+      targetSelector: o.targetSelector,
+      placement: o.placement,
+      route: s.route,
+      waitMs: o.waitMs,
+    })),
+  ]);
+}
+
+/**
+ * The practice steps of some journey steps, flattened. Each sub-step inherits
+ * its parent's route when it doesn't set one (the first sub-step navigates;
+ * the rest usually target a modal that just opened).
+ */
+export function stepsToInteractiveSteps(steps: JourneyStep[]): InteractiveStep[] {
+  const out: InteractiveStep[] = [];
+  for (const parent of steps) {
+    (parent.doIt || []).forEach((sub, i) => {
+      out.push({ ...sub, route: sub.route ?? (i === 0 ? parent.route : undefined) });
+    });
+  }
+  return out;
+}
+
+/** About how long a Self Guided walk takes, in minutes. */
+export function interactiveMinutes(steps: InteractiveStep[]): number {
+  return Math.max(2, Math.round(steps.length * 0.6));
+}
+
 /**
  * TOUR mode. Starting at `fromStepId` (or the beginning) and running to the
  * end — "get to a step individually" means jump there and carry on, not
@@ -113,7 +158,6 @@ function startIndex(steps: JourneyStep[], fromStepId?: string): number {
  */
 export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
   const from = startIndex(journey.steps, fromStepId);
-  const slice = journey.steps.slice(from);
   return {
     id: fromStepId ? `${journey.tourId}:${fromStepId}` : journey.tourId,
     title: journey.tourTitle,
@@ -121,34 +165,13 @@ export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
     // Each journey step contributes its nav-level stop, then any on-page
     // stops — which is what turns a 12-stop skim into a real 5-8 minute
     // walkthrough of the actual screens.
-    steps: slice.flatMap((s): TourStep[] => [
-      {
-        title: s.explain.title,
-        body: s.explain.body,
-        sectionLabel: s.sectionLabel,
-        targetSelector: s.explain.targetSelector,
-        placement: s.explain.placement,
-        route: s.route,
-        waitMs: s.explain.waitMs,
-      },
-      ...(s.onPage || []).map((o): TourStep => ({
-        title: o.title,
-        body: o.body,
-        sectionLabel: s.sectionLabel,
-        targetSelector: o.targetSelector,
-        placement: o.placement,
-        route: s.route,
-        waitMs: o.waitMs,
-      })),
-    ]),
+    steps: stepsToTourSteps(journey.steps.slice(from)),
   };
 }
 
 /**
- * INTERACTIVE mode. Flattens the doIt sub-steps of every doable journey step
- * from `fromStepId` onward. Each sub-step inherits its parent's route when it
- * doesn't set one (the first sub-step navigates; the rest usually target a
- * modal that just opened).
+ * INTERACTIVE mode (Self Guided). Flattens the doIt sub-steps of every doable
+ * journey step from `fromStepId` onward.
  */
 export function journeyToInteractive(
   journey: Journey,
@@ -156,19 +179,13 @@ export function journeyToInteractive(
 ): InteractiveFlow {
   const doable = doableSteps(journey);
   const from = startIndex(doable, fromStepId);
-  const slice = doable.slice(from);
-  const steps: InteractiveStep[] = [];
-  for (const parent of slice) {
-    (parent.doIt || []).forEach((sub, i) => {
-      steps.push({ ...sub, route: sub.route ?? (i === 0 ? parent.route : undefined) });
-    });
-  }
+  const steps = stepsToInteractiveSteps(doable.slice(from));
   return {
     id: fromStepId ? `${journey.interactiveId}:${fromStepId}` : journey.interactiveId,
     product: journey.product,
     title: journey.interactiveTitle,
     oneLiner: journey.oneLiner,
-    estimatedMinutes: Math.max(2, Math.round(steps.length * 0.6)),
+    estimatedMinutes: interactiveMinutes(steps),
     steps,
   };
 }

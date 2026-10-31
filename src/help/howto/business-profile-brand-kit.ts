@@ -1,0 +1,81 @@
+import type { HelpTopic } from "./types";
+
+// Words read 31 Oct 2026 from src/components/AccountMenu.tsx (Business settings: Business Profile,
+// Brand Identity), src/pages/settings/SettingsRoutes.tsx (BusinessProfileSettingsPage),
+// src/pages/settings/TenantSettings.tsx (OrganizationTab: the fields and "Save business profile"),
+// src/pages/settings/BrandIdentityPage.tsx (Logo, Colors, Typography, Brand Voice, Tagline, each
+// with its own Save) and src/pages/myBrand/BrandKitPage.tsx with src/arion/arionNavMap.ts (the Brand
+// kit's tabs: "Logo, colors & text" is the Brand Identity page itself, embedded).
+export const TOPIC: HelpTopic = {
+  id: "business-profile-brand-kit",
+  group: "start",
+  title: "Your business profile and brand kit",
+  short: "Business profile and brand kit",
+  answer:
+    "Your business's name, address, phone, email, hours and logo are in {path}; they print on your invoices, quotes, portals and emails. Your brand (logo, colors, fonts, voice and tagline) is in Brand Identity, in the same menu, and the same settings show in Digital Presence → Creative Studio → Brand kit.",
+  learn: "To learn how to change them:",
+  path: ["Account menu (top right)", "Business settings", "Business Profile"],
+  open: { label: "Open Business Profile", route: "/app/settings/business-profile" },
+  tour: [
+    "settings.settings_business_profile",
+    "settings.settings_brand_identity",
+    "arion.my_brand_voice",
+  ],
+  selfGuided: ["arion.my_brand_voice"],
+  asks: [
+    "where do I change my business address and logo",
+    "where is my brand kit",
+    "how do I set my brand colors",
+    "change my business name",
+    "update my phone number",
+    "change my logo",
+    "set my fonts",
+    "where is brand identity",
+    "change my business hours",
+    "what is the difference between brand kit and brand identity",
+  ],
+  minutes: 5,
+  updated: "2026-10-31",
+  sections: [
+    {
+      heading: "Which is which",
+      text: [
+        "Business Profile is your business's details: its name, address, phone, email, hours and logo. They print on invoices, quotes, portals and emails across every product.",
+        "Brand Identity is your look: logo, colors, typography (fonts), brand voice and tagline. Every builder, page, email and AI-written draft uses it.",
+        "Brand kit, in Digital Presence → Creative Studio → Brand kit, is the same Brand Identity page on its first tab (Logo, colors & text), plus a second tab, Voice & brand checks. Change it in either place: it is one setting.",
+      ],
+    },
+    {
+      heading: "Steps: change your address, phone or logo",
+      steps: [
+        "Open Account menu (top right) → Business settings → Business Profile.",
+        "Change Business name (your legal name, used on invoices and contracts) or Preferred business name (the shorter name on booking pages, the customer portal and emails).",
+        "Fill Website, Contact email and Phone. Billing email and Support email are optional; empty, they use the contact email.",
+        "Type your Address: street, the second line, City, State and ZIP. It is printed on invoices, quotes and the 1099 payer block.",
+        "Set your Business hours, or Closed for a day you don't work.",
+        "Change the Logo, and Brand Colors if you want.",
+        "Press Save business profile.",
+      ],
+    },
+    {
+      heading: "Steps: set your brand colors and fonts",
+      steps: [
+        "Open Account menu (top right) → Business settings → Brand Identity, or Digital Presence → Creative Studio → Brand kit (its Logo, colors & text tab).",
+        "Under Logo, pick your logo and press Save logo.",
+        "Under Colors, type each color's code or click the swatch: Primary and Secondary always apply; Accent (optional) is for highlights. Press Save colors.",
+        "Under Typography, pick your fonts and press Save typography.",
+        "Under Brand Voice, describe how you sound (for example: avoid exclamation points) and press Save voice.",
+        "Under Tagline, type it and press Save tagline.",
+        "Each part says Saved when it is stored; it then applies across all products.",
+      ],
+    },
+    {
+      heading: "Good to know",
+      text: [
+        "EIN on Business Profile is only needed for your 1099 filing file from Ledger & Reporting; it appears nowhere else.",
+        "Your website's own look (its colors, text styles, header and footer) starts from your brand and is set in Digital Presence → Website → Brand & Layout.",
+        "What your agents know about the business (what you do, where you work, how you talk) is a different page: Account menu (top right) → Business settings → Your business.",
+      ],
+    },
+  ],
+};

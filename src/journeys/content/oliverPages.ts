@@ -2,11 +2,18 @@
 //
 // PAYMENT-DATA CAUTION (Brandon 2026-07-28): "probably OLIVER we need to be a
 // little more careful there since that's actual payment data." So the
-// interactive walkthrough NEVER practises on anything financial — no test
-// invoices, no practice payments, no refunds, no subscription changes. Those
-// pages are marked readOnly and the tour explains them instead of doing them.
-// The one hands-on exercise is a CUSTOMER record, which is safe to create and
-// delete, and even that tells the user we'll clean it up.
+// interactive walkthrough NEVER practices on anything that moves money — no
+// practice payments, no refunds, no subscription changes, no charges. Payments,
+// Subscriptions and Coupons stay readOnly and the tour explains them instead.
+//
+// 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, item 8): the tour
+// teaches the one flow, customer -> quote -> job -> invoice -> paid, with a stop
+// on each Billing and Jobs page saying where it hands off to the next. Quotes,
+// the Job Board and Invoices got click-and-look practice: each opens the real
+// form, points at the fields, and ends on Cancel, BEFORE any save, send or
+// charge, so nothing is created and no money can move. That is why Quotes and
+// Invoices are no longer readOnly (the old practice-invoice worry is answered by
+// never reaching the Create button).
 import type { PageContentMap } from "../pageGuide";
 
 export const OLIVER_PAGES: PageContentMap = {
@@ -14,8 +21,25 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_dashboard: {
     title: "Today, at a glance",
     body:
-      "Jobs happening now, money outstanding, and anything waiting on you. Open this first each morning — the rest of the menu is where you go once this screen tells you something needs attention.",
+      "Jobs happening now, money outstanding, and anything waiting on you. Open this first each morning; the rest of the menu is where you go once this screen tells you something needs attention.",
     onPage: [
+      {
+        title: "How OLIVER fits together",
+        body:
+          "Work moves in one line: a customer, then a quote, then a job, then an invoice, then paid. Contacts holds the customer. Quotes & Proposals prices the work. The Job Board runs it. Invoices bills it. Payments shows the money that came in. The next stops walk that line, page by page.",
+      },
+      {
+        title: "The money row",
+        body:
+          "Active jobs, Revenue (paid), Outstanding and Overdue. Outstanding is invoices sent and not paid yet; Overdue is the part past its due date, and it is the first thing to chase.",
+        targetSelector: '[data-tour="oliver-dashboard-money"]',
+        placement: "top",
+      },
+      {
+        title: "Before the first invoice: payments",
+        body:
+          "Until card payments are set up, a card here says Set up payments to start invoicing, with Set one up for me or I already have a Stripe account. Either button opens Stripe's own pages, where your business and bank details go. Your money goes from your customers to your bank, never through us.",
+      },
       {
         title: "Workflows for your office",
         body: "\"When this happens, do that\": a booking is confirmed, a job is finished, an invoice is paid, and the next steps run on their own. They are built in the one Workflow Builder, and this opens it showing OLIVER's, with OLIVER's ready-made ones (the booking and invoice emails, the quote follow-up, the overdue invoice reminders, the review request). Switch each on or off, open History to see what it sent, and change a message's wording in its step.",
@@ -29,13 +53,13 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_contacts: {
     title: "Contacts — everyone you do business with",
     body:
-      "Every job, quote and invoice belongs to a customer record. Get the email right: that's how they receive quotes, invoices and payment links, and it's what ties their whole history together on one screen.",
+      "Step one of the flow: every quote, job and invoice belongs to a customer record. Get the email right: that's how they receive quotes, invoices and payment links, and it's what ties their whole history together in one window.",
     doIt: [
       {
         targetSelector: 'button[data-tour="new-customer"]',
         advance: "click",
         title: "Let's add a practice customer",
-        body: "Click New customer. We'll create one together so you've done it once — you can delete it straight after, and I'll show you how.",
+        body: "Click + New customer. We'll create one together so you've done it once. Name it Test so it's easy to spot later.",
         placement: "bottom",
       },
       {
@@ -43,7 +67,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "input",
         waitForMs: 1500,
         title: "First name",
-        body: "Type anything — \"Test\" is fine for this one, since we're deleting it in a moment.",
+        body: "Type anything. \"Test\" is fine for this one.",
         placement: "right",
       },
       {
@@ -55,54 +79,156 @@ export const OLIVER_PAGES: PageContentMap = {
         targetSelector: 'input[data-tour="customer-last-name"]',
         advance: "input",
         title: "Last name",
-        body: "Both names are required here — OLIVER won't let you save a half-named customer, because these records end up on quotes and invoices where a missing surname looks careless.",
+        body: "Both names are required here. OLIVER won't save a half-named customer, because these records end up on quotes and invoices where a missing last name looks careless.",
         placement: "right",
       },
       {
         targetSelector: 'input[data-tour="customer-email"]',
         advance: "input",
         title: "Email",
-        body: "This is where quotes, invoices and payment links would go for a real customer. Nothing is sent to this address by creating the record.",
+        body: "This is where quotes, invoices and payment links would go for a real customer. Nothing is sent to this address by creating the record; use your own address for practice.",
         placement: "right",
       },
       {
         targetSelector: 'button[data-tour="save-customer"]',
         advance: "click",
-        title: "Save it",
-        body: "That's the whole flow. Your new record appears at the top of the list — open it and you'll find Delete in the same place, so practice records never pile up.",
+        title: "Create customer",
+        body: "Click Create customer. The record appears in the list; click it to open the customer's window with their jobs, quotes and invoices. Use this Test customer for the quote and job practice that comes next.",
         placement: "top",
       },
     ],
   },
   oliver_service_requests: {
     body:
-      "Inbound asks that haven't become jobs yet — booking-page submissions, contact forms, phone notes. Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
+      "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
   },
   oliver_booking: {
+    title: "Booking — your public booking pages",
     body:
-      "Your customer-facing booking page — real availability, real services from your catalogue. Half of small-business enquiries happen outside business hours; this is how you capture the ones who'd otherwise call the next name on the list.",
+      "Your customer-facing booking pages: real availability, real services from your catalog. Customers don't need an account to book. Many inquiries come outside business hours; this is how you capture the ones who would otherwise call the next name on the list.",
+    onPage: [
+      {
+        title: "+ Create new",
+        body:
+          "Makes a booking page: what can be booked (Job scopes, Products & services catalog, or Custom), the questions you need answered, your hours, and whether the price shows. Publish booking page puts it live with its own link, a button for your website, an embed code and a QR code.",
+        targetSelector: '[data-tour="oliver-booking-create"]',
+        placement: "bottom",
+      },
+      {
+        title: "Each page's card",
+        body:
+          "Copy link, Open, Edit and Switch off. Click a card to edit it. A booking made here lands in Service Requests and on the Schedule.",
+      },
+    ],
+    // Click-and-look: opens the editor, types a title, leaves on Cancel. Nothing
+    // is published until Publish booking page, which the practice never presses.
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-booking-create"]',
+        advance: "click",
+        title: "Start a booking page",
+        body: "Click + Create new. We'll look at the editor and leave before anything is published.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-booking-title"]',
+        advance: "input",
+        waitForMs: 2000,
+        title: "What you're booking",
+        body: "Type a title customers will see, like Book a free estimate. Press Enter or click Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="oliver-booking-close"]',
+        advance: "next",
+        title: "The rest, then stop",
+        body: "Scroll down for the services, your questions, whether the price shows, your hours and the branding, with a live preview. Publish booking page puts it live with its link, website button, embed code and QR code. For practice, press Cancel and choose to close without saving. Click Finish.",
+        placement: "top",
+      },
+    ],
   },
 
   // ── Jobs ────────────────────────────────────────────────────────────────
   oliver_job_board: {
     title: "Job Board — everything in flight",
     body:
-      "Five buckets — Quotes, Scheduled, In Progress, Completed, Closed — and you drag work across as it moves. The habit worth building: mark jobs Completed the day they finish, because that's what triggers invoicing and review requests.",
+      "Step three of the flow: the work itself. Track every job from inquiry to paid. The habit worth building: mark jobs completed the day they finish, because a completed job is what you invoice.",
+    onPage: [
+      {
+        title: "The six tiles",
+        body:
+          "Quotes, Scheduled, In Progress, Job Completed, Job Closed and Cancelled, counted for the week in the bar above. Click a tile to open the List filtered to it; Kanban and List switch the view.",
+        targetSelector: '[data-tour="oliver-job-buckets"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New job",
+        body:
+          "Pick the customer (or create one), then Next: what and when, then New job or New quote. The job form takes a Job title, Location, Scheduled start and end, notes and line items; Create job saves it.",
+        targetSelector: '[data-tour="oliver-new-job"]',
+        placement: "bottom",
+      },
+      {
+        title: "Open a job: schedule it, assign it, invoice it",
+        body:
+          "Click any job. Quick actions has Schedule job (it shows the week, so you see what is free), Edit details and + Create invoice. Workers & Time has + Add worker to assign someone. The status pill at the top moves the job along. When it is done, + Create invoice opens Invoices with the customer and the job filled in: that is the hand-off to billing.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-new-job"]',
+        advance: "click",
+        title: "Start a new job",
+        body: "Click + New job. We'll walk the form and leave before anything is saved.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-new-job-customer"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Pick the customer",
+        body: "Search for your Test customer and pick them (or create one here). Then click Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="oliver-new-job-next"]',
+        advance: "click",
+        title: "Next: what and when",
+        body: "Click Next: what and when.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-new-job-kind"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "New job or New quote",
+        body: "New job schedules work straight away, when the customer has already said yes. New quote prices it first. Leave New job picked and click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-new-job-continue"]',
+        advance: "next",
+        title: "Where you would carry on",
+        body: "Continue opens the job form: Job title, Location, Scheduled start and end, notes and line items, then Save as draft or Create job. For practice, stop here: close this window and nothing is saved. Then open any job and use Schedule job and Workers & Time to schedule and assign it.",
+        placement: "top",
+      },
+    ],
   },
   oliver_schedule: {
+    title: "Schedule — the calendar",
     body:
-      "The calendar view of jobs and who's assigned. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread — and that's the half-adoption trap that kills field-service software.",
+      "Jobs and booking-page reservations by day. Drag a job from Needs scheduling onto a day, then open the job to set the time or assign a worker. One rule makes this work: if it isn't on here, it doesn't exist. The moment half the crew works off texts, you've lost the thread.",
   },
   oliver_jobs_archive: {
     body:
-      "Finished and closed work, searchable. Useful when a customer rings about something you did eighteen months ago and you need the detail in ten seconds.",
+      "Finished and closed work, searchable. Useful when a customer calls about something you did eighteen months ago and you need the detail in ten seconds.",
   },
 
   // ── Products & Services ─────────────────────────────────────────────────
   oliver_catalog: {
     title: "Products & Services — build this first",
     body:
-      "Your price list: what you sell, what it costs, how long it takes. It feels like admin and it's the highest-leverage half hour in OLIVER — quotes, booking and invoices all pull from here, so you stop retyping prices and stop making the arithmetic mistakes that quietly cost you margin.",
+      "Your price list: what you sell, what it costs, how long it takes. It feels like admin and it's the highest-leverage half hour in OLIVER: quotes, booking and invoices all pull from here, so you stop retyping prices and stop making the arithmetic mistakes that quietly cost you margin.",
   },
   oliver_categories: {
     body:
@@ -110,7 +236,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_service_categories: {
     body:
-      "Skill groupings for your crew — which workers can do which type of work. This is what lets scheduling suggest the right person instead of you remembering who's qualified.",
+      "Skill groupings for your crew: which workers can do which type of work. This is what lets scheduling suggest the right person instead of you remembering who's qualified.",
   },
   oliver_coupons: {
     body:
@@ -121,11 +247,61 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // ── Billing ─────────────────────────────────────────────────────────────
   oliver_quotes: {
-    title: "Quotes — speed wins more than price does",
+    title: "Quotes & Proposals — speed wins more than price does",
     body:
-      "Quotes pull straight from your price list, so building one is picking items rather than doing maths. Send same-day where you can: a week-old quote is usually a job someone else already did.",
-    readOnly: true,
-    readOnlyNote: "We'll look but not send — a quote goes to a real customer.",
+      "Step two of the flow: price the work. Every quote and proposal is in one list with its status (Draft, Sent, Viewed, Accepted, Declined). Quotes pull from your price list, so building one is picking items rather than doing math. Send same-day where you can.",
+    onPage: [
+      {
+        title: "Create a quote",
+        body:
+          "A price for a known job. Quote a customer (or From an existing job), set Valid until, add lines from your service catalog, and add notes. Save as draft keeps it; Create & send emails it to the customer.",
+        targetSelector: '[data-tour="oliver-quote-create"]',
+        placement: "bottom",
+      },
+      {
+        title: "Create a proposal",
+        body:
+          "A pitch document, for when you're selling the work, not just pricing it. It opens on Start your document: your proposal templates and the ready-made ones. Write it, then Send to customer, or Save Draft. Save as Template keeps one for next time.",
+        targetSelector: '[data-tour="oliver-proposal-create"]',
+        placement: "bottom",
+      },
+      {
+        title: "The hand-off: from yes to job and invoice",
+        body:
+          "Open a quote from the list. A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one has Convert to invoice. To run the work, make the job on the Job Board, or start the quote From an existing job.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="oliver-quote-create"]',
+        advance: "click",
+        title: "Open a new quote",
+        body: "Click Create a quote. We'll look at the form and leave before anything is saved or sent.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="oliver-quote-customer"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Pick the customer",
+        body: "Pick your Test customer from the list, then click Next. The tabs above switch to From an existing job when the work already exists.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="oliver-quote-lines"]',
+        advance: "next",
+        title: "Add a line",
+        body: "Pick a service from Add from your service catalog, or type a Description, Qty and Unit price. The totals, discount and sales tax add up below. Click Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-quote-actions"]',
+        advance: "next",
+        title: "Stop here: Cancel",
+        body: "Save as draft keeps the quote without sending it. Create & send emails it to the customer now. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        placement: "top",
+      },
+    ],
   },
   oliver_proposal_templates: {
     body:
@@ -134,26 +310,90 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_invoices: {
     title: "Invoices — where the money actually lands",
     body:
-      "An invoice builds from the job, so the line items are already right. The single biggest cash leak in field service is work finished but never invoiced — it's never a decision, just a Friday job forgotten by Monday. Invoice within 48 hours while it's fresh.",
-    readOnly: true,
-    readOnlyNote: "Read-only here — we don't create practice invoices against real billing.",
+      "Step four of the flow: bill the work. An invoice can start from a completed job, so the line items are already right. The biggest cash leak in field service is work finished but never invoiced. Invoice within 48 hours while it's fresh.",
+    onPage: [
+      {
+        title: "+ Create invoice",
+        body:
+          "Bill a customer, or From a completed job. Add lines from your service catalog, a due date and any discount or sales tax. It saves as a draft: nothing is sent or charged until you send it.",
+        targetSelector: '[data-tour="new-invoice"]',
+        placement: "bottom",
+      },
+      {
+        title: "Ready to invoice",
+        body:
+          "Bills a month's finished work in one go: one invoice per customer, with a section for each of their sites.",
+        targetSelector: '[data-tour="oliver-ready-to-invoice"]',
+        placement: "bottom",
+      },
+      {
+        title: "Send it, then get paid",
+        body:
+          "Open an invoice. Send invoice emails it to the customer with a pay link, and they pay by card through Stripe. Paid by check or cash? Mark as paid records it. Paid invoices show on Payments, which is the last step of the flow. Refunds are on a paid invoice and send real money back, so this tour only points at them.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: 'button[data-tour="new-invoice"]',
+        advance: "click",
+        title: "Open a new invoice",
+        body: "Click + Create invoice. We'll look at the form and leave before anything is saved, sent or charged.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="invoice-customer"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Who it's for",
+        body: "Bill a customer: find your Test customer here. From a completed job (the tab above) fills the customer and the lines from the job. Click Next.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="oliver-invoice-lines"]',
+        advance: "next",
+        title: "The lines",
+        body: "Description, Qty and Unit price, or pick from your service catalog above. Discounts and sales tax total below. Click Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="oliver-invoice-actions"]',
+        advance: "next",
+        title: "Stop here: Cancel",
+        body: "Create invoice (draft) would save a draft; Send invoice, on the draft, is what emails the pay link. For practice, press Cancel and nothing is saved. Click Finish when you have.",
+        placement: "top",
+      },
+    ],
   },
   oliver_recurring: {
     body:
-      "Subscriptions bill and schedule on repeat — maintenance plans, seasonal contracts. One recurring customer is worth several one-offs because you stop paying to win the same work twice.",
+      "Subscriptions bill and schedule on repeat: maintenance plans, seasonal contracts. One recurring customer is worth several one-offs because you stop paying to win the same work twice.",
     readOnly: true,
     readOnlyNote: "Read-only — subscriptions charge real cards on a schedule.",
   },
   oliver_payments: {
     title: "Payments — every charge, in one place",
     body:
-      "Paid, refunded, disputed. If invoices are going out but nothing lands here, check your Stripe connection — that's the usual cause. Card payment on the invoice is the highest-return change most service businesses make: it converts \"I'll post a cheque\" into money today.",
+      "The last step of the flow: the money that came in. Every charge and refund through your Stripe account, with Net collected, Gross, Refunded and Average. If invoices go out but nothing lands here, check your Stripe connection under Settings (the gear), OLIVER, Business Setup. Card payment on the invoice turns \"I'll mail a check\" into money today.",
+    onPage: [
+      {
+        title: "+ Record payment",
+        body:
+          "For money that came in outside Stripe: a check, cash, a wire or a manual ACH. Pick the invoice, the amount, the method and the date received. It records the payment; it moves no money.",
+        targetSelector: '[data-tour="oliver-record-payment"]',
+        placement: "bottom",
+      },
+      {
+        title: "Refunds and payouts",
+        body:
+          "Open a payment for its details; Issue refund there sends real money back to the customer's card, so use it only when you mean it. Stripe pays your money out to your bank on the schedule under Account menu (top right), Business settings, Plan & Pricing, Payments & payouts.",
+      },
+    ],
     readOnly: true,
     readOnlyNote: "Strictly read-only — this is live payment data.",
   },
   oliver_templates: {
     body:
-      "The emails and texts OLIVER sends automatically — confirmations, reminders, receipts. Worth reading once in your own voice; these are the messages your customers actually receive most often.",
+      "The Template Library: branded templates for your invoices, quotes, proposals and recurring bills, and which documents use each one. These are the pages your customers actually hold, so make them look like you.",
   },
 
   // ── Team ────────────────────────────────────────────────────────────────
@@ -163,7 +403,7 @@ export const OLIVER_PAGES: PageContentMap = {
   },
   oliver_crew_performance: {
     body:
-      "Per-worker scorecards — jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
+      "Per-worker scorecards: jobs completed, on-time rate, repeat-customer rate. Use it for coaching rather than league tables; the on-time number is usually a scheduling problem, not a person problem.",
   },
 
   // ── Workflow & Automations: dissolved 23 Oct 2026 ──────────────────────
@@ -171,19 +411,29 @@ export const OLIVER_PAGES: PageContentMap = {
   // "Workflows for your office", step above); Customer & Crew Portals is under
   // Customers; Add-ons is a section of Plan & Pricing.
   oliver_portals_hub: {
+    title: "Customer & Crew Portals",
     body:
-      "The customer and crew portals — branding, domains, what each side can see. Customers get their jobs, quotes and invoices; crew get their schedule and paperwork. Fewer \"can you send me that again\" calls.",
+      "Your customer portal and crew portal: the look, both signup forms, custom domains and workflow. Customers see their jobs, quotes and invoices and can pay; crew see their schedule and paperwork. Fewer \"can you send me that again\" calls.",
+    onPage: [
+      {
+        title: "The two portal cards",
+        body:
+          "Customer Portal and Crew Portal, each with its address, Open portal and Edit portal. The first Edit portal sets one up: Name (pick a subdomain), Look, Signup, Workflow, then Publish. After that the editor has Look, Signup form, Domain and Workflow tabs.",
+        targetSelector: '[data-tour="oliver-portal-cards"]',
+        placement: "bottom",
+      },
+    ],
   },
   oliver_workflow_settings: {
     body:
-      "The policy behind the automation — reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
+      "The policy behind the automation: reschedule rules, no-show handling, notification timing, whether review requests go out after a job. Turn review requests on if you do nothing else here.",
   },
 
   // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
   oliver_ia_insights_health: {
     title: "Insights — your scores, then straight to the reports",
     body:
-      "The Business Pulse and your OLIVER score first, each with one plain sentence on what moved it, then one card per area: Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, Customer Retention, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
+      "The Business Pulse and your OLIVER score first, each with one plain sentence on what moved it, then one card per area: Revenue & Cash, Jobs & Operations, Sales Pipeline, Crew & Capacity, Customer Retention, and the modeled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
   },
   oliver_ia_insights_trends: {
     title: "A Trends area — your operation, scored",
@@ -191,7 +441,7 @@ export const OLIVER_PAGES: PageContentMap = {
       "Each area opens on its Summary, then a tab per section and per report. Watch \"booked ahead\" most closely: it's the earliest warning that next month will be quiet, while there's still time to fix it.",
   },
   oliver_ia_insights_intelligence: {
-    title: "An Intelligence area — the modelled view",
+    title: "An Intelligence area — the modeled view",
     body:
       "Which quotes are likely to convert, which customers are drifting, where cash is under pressure, in the same Summary-and-tabs shape. Start with the opportunities; they're ranked by what they're actually worth.",
   },
@@ -203,20 +453,25 @@ export const OLIVER_PAGES: PageContentMap = {
 
   // Added 2026-09-01 — the last OLIVER nav pages with no teaching copy.
   oliver_settings: {
-    title: "Business Setup — the details every document inherits",
+    title: "Business Setup — payments and the details every document inherits",
     body:
-      "Your business name, contact details, logo and brand colour. This is not decoration: every quote, invoice and proposal a customer receives is built from what's here, so a blank field shows up as a blank on a document someone is being asked to pay.",
+      "Stripe Connect, your invoice template and your business profile. Every quote, invoice and proposal a customer receives is built from what's here, so a blank field shows up as a blank on a document someone is being asked to pay.",
     onPage: [
+      {
+        title: "Payments — Stripe Connect",
+        body:
+          "Connect Stripe opens Stripe's own setup: business name, EIN, bank account and an ID photo, about five minutes. Once charges are enabled you can send invoices customers pay by card or ACH, and Stripe sends the money straight to your bank. Continue setup finishes an unfinished one; Refresh status re-reads it.",
+      },
       {
         title: "Fill this before you send anything",
         body:
-          "A quote from a business with no logo, no phone number and a generic sender reads as suspicious — and money documents are exactly where suspicion costs you. Ten minutes here pays for itself on the first send.",
+          "A quote from a business with no logo, no phone number and a generic sender reads as suspicious, and money documents are exactly where suspicion costs you. Ten minutes here pays for itself on the first send.",
       },
     ],
   },
   oliver_team_access: {
     body:
-      "Who on your team can get in, and what they're allowed to do. Give people the least they need — an office admin rarely needs to change pricing, and a crew member rarely needs invoices.",
+      "Who on your team can get in, and what they're allowed to do. Give people the least they need: an office admin rarely needs to change pricing, and a crew member rarely needs invoices.",
   },
   oliver_locations: {
     body:
@@ -226,7 +481,7 @@ export const OLIVER_PAGES: PageContentMap = {
   oliver_dispatch: {
     title: "Dispatch — who takes each job",
     body:
-      "Offer a job to a worker; they accept or decline in the crew app, and the job shows who has it. Use it when jobs come in faster than you can phone around.",
+      "Assign and offer jobs to your team: pick a worker under Select worker and press Offer. The worker accepts or declines on their device, and the job shows who has it (Unassigned, Offered, Assigned). Use it when jobs come in faster than you can phone around.",
   },
   oliver_reschedule_requests: {
     title: "Reschedule Queue — customers asking to move a visit",

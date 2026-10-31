@@ -165,7 +165,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">ARION&rsquo;s Playbook for this job</h3>
-                <p className="text-[11px] text-slate-600" data-playbook-about>
+                <p className="text-[11px] text-slate-600" data-playbook-about data-tour="playbook-about">
                   This is ARION&rsquo;s knowledge base for {roleName}: the steps, rules and settings it follows every time it works for you.
                   Change anything you like. ARION follows the new version from its next piece of work.
                 </p>

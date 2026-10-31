@@ -508,13 +508,13 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     const btn = "inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50";
     return (
       <>
-        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "playbook" })} className={btn} data-open-playbook={job.job_key}>
+        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "playbook" })} className={btn} data-open-playbook={job.job_key} data-tour="role-playbook">
           <BookOpen className="h-3 w-3" />Playbook
         </button>
-        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "learnings" })} className={btn} data-open-learnings={job.job_key}>
+        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "learnings" })} className={btn} data-open-learnings={job.job_key} data-tour="role-learnings">
           <Lightbulb className="h-3 w-3" />What I&rsquo;ve learned
         </button>
-        <button type="button" onClick={() => setPlanOpen(job.job_key)} className={btn} data-open-plan={job.job_key}>
+        <button type="button" onClick={() => setPlanOpen(job.job_key)} className={btn} data-open-plan={job.job_key} data-tour="role-plan-next-month">
           <CalendarDays className="h-3 w-3" />Plan next month
         </button>
       </>
@@ -635,7 +635,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
 
       {/* The role cards: what each role is, whether it is on, and how it runs. */}
       {!loading && !loadError && (
-        <section className="mb-5" aria-label="Roles">
+        <section className="mb-5" aria-label="Roles" data-tour="agent-roles">
           <h2 className="mb-2 text-sm font-bold text-slate-900">Roles</h2>
           <div className="grid gap-3 lg:grid-cols-2">
             {cards.map((c) => {
@@ -716,6 +716,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             type="button"
             role="tab"
             aria-selected={tab === t.key}
+            data-tour={`agent-tab-${t.key}`}
             onClick={() => setTab(t.key)}
             className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold ${tab === t.key
               ? "border-slate-900 bg-slate-900 text-white"

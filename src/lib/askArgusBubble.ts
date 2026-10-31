@@ -129,7 +129,7 @@ export interface BubbleDeps extends LocalDeps {
 
 /** Every answer is marked free; a one-page answer with a tour offers it ("Need a tutorial?"). */
 const withNote = (m: Omit<ChatMessage, "id" | "at" | "from">): Omit<ChatMessage, "id" | "at" | "from"> => {
-  const tutorial = m.pages?.length === 1 && m.pages[0].stepId && !m.text.includes(TUTORIAL_WORDS) ? `${m.text}\n${TUTORIAL_WORDS}` : m.text;
+  const tutorial = m.pages?.length === 1 && m.pages[0].stepId && !m.pages[0].topic && !m.text.includes(TUTORIAL_WORDS) ? `${m.text}\n${TUTORIAL_WORDS}` : m.text;
   return { ...m, text: tutorial, note: m.note || HELP_NOTE };
 };
 

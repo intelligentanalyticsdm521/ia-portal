@@ -143,7 +143,7 @@ function AreaCard({ link, locked }: { link: InsightsLink; locked?: { locked: boo
   const scored = a.sections.some((s) => s.section);
   const reports = a.sections.reduce((n, s) => n + s.reports.length, 0);
   return (
-    <Link to={link.href} data-insights-card={`${a.product}:${a.group}:${a.key}`}
+    <Link to={link.href} data-insights-card={`${a.product}:${a.group}:${a.key}`} data-tour="insights-area-card"
       className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 text-left hover:border-slate-300 hover:shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -209,7 +209,7 @@ export function InsightsHome({ model, tiles, extras }: { model: ProductInsightsM
             : "Your reports, by the question they answer. Open any area for its reports."}
       </p>
       {tiles.length > 0 && (
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 min-[1700px]:grid-cols-4" data-insights-strip>
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 min-[1700px]:grid-cols-4" data-insights-strip data-tour="insights-scores">
           {tiles.map((t) => <Tile key={t.key} t={t} />)}
         </div>
       )}
@@ -237,7 +237,7 @@ export function InsightsHome({ model, tiles, extras }: { model: ProductInsightsM
           </div>
         );
       })}
-      <Link to={reportsHref(model)} data-insights-card="reports"
+      <Link to={reportsHref(model)} data-insights-card="reports" data-tour="insights-all-reports"
         className="mt-6 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-slate-300">
         <span>
           <span className="block text-sm font-semibold text-slate-900">All reports</span>
@@ -270,7 +270,7 @@ function useOpenTabInView<T extends HTMLElement = HTMLDivElement>(current: strin
 function TabRow({ links, current }: { links: InsightsLink[]; current: string }) {
   const row = useOpenTabInView(current);
   return (
-    <div ref={row} role="tablist" className="relative -mb-px flex gap-0.5 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+    <div ref={row} role="tablist" data-tour="insights-area-tabs" className="relative -mb-px flex gap-0.5 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
       {links.map((l) => {
         const on = l.href === current;
         return (
@@ -292,7 +292,7 @@ function SubTabRow({ links, current }: { links: InsightsLink[]; current: string 
   const row = useOpenTabInView(current);
   return (
     <div className="py-2">
-      <div ref={row} role="tablist" className="relative inline-flex max-w-full overflow-x-auto rounded-lg border bg-white" style={{ borderColor: "rgba(45,156,219,.25)", scrollbarWidth: "none" }}>
+      <div ref={row} role="tablist" data-tour="insights-report-tabs" className="relative inline-flex max-w-full overflow-x-auto rounded-lg border bg-white" style={{ borderColor: "rgba(45,156,219,.25)", scrollbarWidth: "none" }}>
         {links.map((l) => {
           const on = l.href === current;
           return (
@@ -588,6 +588,7 @@ export function InsightsCatalogue({ model, address, answers, intro, extras }: {
           placeholder="Search every report: a name, a question, an area"
           aria-label="Search every report"
           data-insights-search
+          data-tour="insights-report-search"
           className="w-full border-0 bg-transparent text-sm outline-none"
         />
       </label>

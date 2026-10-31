@@ -84,7 +84,9 @@ describe("4. every answerable entry is business-friendly", () => {
     const bad = [];
     for (const e of answerable) {
       if (!e.answer || e.answer.length < 8) bad.push(`${e.id}: no answer`);
-      if (!Array.isArray(e.asks) || e.asks.length < 3 || e.asks.length > 6) bad.push(`${e.id}: ${e.asks?.length} asks`);
+      // A Help topic (31 Oct 2026) keeps every way its How To is asked for, up to fourteen.
+      const most = e.kind === "topic" ? 14 : 6;
+      if (!Array.isArray(e.asks) || e.asks.length < 3 || e.asks.length > most) bad.push(`${e.id}: ${e.asks?.length} asks`);
       if (!e.path.length || !e.route.startsWith("/app")) bad.push(`${e.id}: path or route`);
     }
     assert.deepEqual(bad, []);

@@ -373,7 +373,7 @@ export function OliverJobBoardPage() {
             >
               Open the full calendar →
             </Link>
-            <Button variant="primary" onClick={() => setLauncherOpen(true)}>+ New job</Button>
+            <Button variant="primary" data-tour="oliver-new-job" onClick={() => setLauncherOpen(true)}>+ New job</Button>
           </div>
         }
       />
@@ -400,6 +400,7 @@ export function OliverJobBoardPage() {
           so the width rule can live in CSS; the inline style would otherwise
           win over any media query. */}
       <div
+        data-tour="oliver-job-buckets"
         className="mb-3 oliver-bucket-grid"
         style={{ display: "grid", gap: 8 }}
       >

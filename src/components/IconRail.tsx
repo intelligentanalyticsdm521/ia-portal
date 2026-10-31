@@ -174,7 +174,7 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
     // ("Invoicing & Administration", "Ledger & Reporting") were
     // clipping/cramped at the old width. Buttons follow at 56px -> 88px.
     <div className="flex w-24 flex-col items-center bg-[#0B1C24] py-3">
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto" data-tour="left-rail">
         {products.map((p) => {
           const isActive = activeProduct === p.key;
           // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Products the business
@@ -249,6 +249,7 @@ export function IconRail({ activeProduct, onSelect }: IconRailProps) {
       <button
         onClick={() => onSelect("settings")}
         title="Settings"
+        data-tour="settings-gear"
         className={`mt-auto flex w-[88px] flex-col items-center gap-1 rounded-md px-1 py-2 transition-colors ${
           activeProduct === "settings" ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white/80"
         }`}
