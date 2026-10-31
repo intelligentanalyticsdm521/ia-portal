@@ -49,7 +49,7 @@ import {
   AlertTriangle, Archive, ArchiveRestore, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
   Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
-import { chatViewFrom, chatViewRoute } from "../../lib/agentNav";
+import { AI_PROJECTS_AND_CHAT, chatViewFrom, chatViewRoute } from "../../lib/agentNav";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { RoleKnowledgeModal } from "../../components/argus/knowledge/RoleKnowledgeModal";
@@ -78,7 +78,7 @@ import { launchHelpTopic } from "../../components/walkthroughs/walkthroughLaunch
 import { topicForTourId } from "../../help/topics";
 import { TONE, productColor } from "../../config/productTheme";
 import {
-  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
@@ -335,13 +335,13 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
     );
   };
   return (
-    <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" aria-label="Projects" data-projects-view>
+    <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" aria-label="Projects" data-projects-view data-tour="argus-projects-view">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-slate-900">Projects</h2>
           <p className="text-xs text-slate-600">A project is a folder for chats that belong together. Its instructions and documents go with every question asked in it.</p>
         </div>
-        <button type="button" onClick={onNew} className="inline-flex items-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-project-view>
+        <button type="button" onClick={onNew} className="inline-flex items-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-project-view data-tour="argus-projects-new">
           <FolderPlus className="h-3.5 w-3.5" />New project
         </button>
       </div>
@@ -639,9 +639,10 @@ export function AskArgusPage() {
   const loose = chatsIn(state, null);
 
   return (
-    <OliverPageWrapper title={ARGUS_AI_TITLE} loading={!loaded} error={null}>
+    <OliverPageWrapper title={AI_PROJECTS_AND_CHAT} loading={!loaded} error={null}>
+      {/* The page is the menu's section, AI Projects and Chat (Brandon, 31 Oct 2026: "Lets do like AI Projects & Chat"); its assistant is ARGUS AI. */}
       <header className="mb-3 border-l-4 pl-3" style={{ borderColor: accent }}>
-        <h1 className="text-xl font-bold text-slate-900">{ARGUS_AI_TITLE}</h1>
+        <h1 className="text-xl font-bold text-slate-900">{AI_PROJECTS_AND_CHAT}</h1>
         <p className="mt-0.5 text-sm text-slate-600">{ARGUS_AI_INTRO}</p>
         <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{ARGUS_AI_BUBBLE_LINE}</p>
       </header>
@@ -698,7 +699,7 @@ export function AskArgusPage() {
             </ul>
           </div>
 
-          <div>
+          <div data-tour="argus-chats">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Chats</span>
             {loose.length === 0 && <p className="mt-1 text-[11px] text-slate-500">No chats yet.</p>}
             <ul className="mt-1 space-y-0.5">{loose.map(chatButton)}</ul>

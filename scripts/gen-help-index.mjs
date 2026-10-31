@@ -372,7 +372,8 @@ export async function buildHelpIndex({ seedPath = SEED_PATH } = {}) {
           synonyms: synonymsFor(item.key, t.name || item.label, [cat?.displayName, titleHead, t.name ? item.label : null]),
           feature: featureOf(item.key),
           related: [],
-          tourStep: !item.merged && c ? `${product}.${item.key}` : null,
+          // A row with its own name is its own journey step (journeys/pageGuide.ts), so the tour starts on it.
+          tourStep: !item.merged && c ? `${product}.${item.id || item.key}` : null,
           inMenu: !item.merged,
           parent: item.merged ? terms.MERGED_INTO[item.key] || null : null,
           via: t.via || null,

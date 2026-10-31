@@ -24,6 +24,8 @@ import { fileURLToPath } from "node:url";
 import { buildHelpIndex, serialize, readRoutes, readRouterKeys, menuRows, readSeed, kbCoverage, SEED_PATH } from "../scripts/gen-help-index.mjs";
 import { SPARK_PAGES } from "../src/journeys/content/sparkPages.ts";
 import { ACCOUNT_STEPS } from "../src/journeys/content/accountPages.ts";
+import { ALL_JOURNEYS } from "../src/journeys/index.ts";
+import { findJourneyStep } from "../src/journeys/types.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -114,17 +116,20 @@ describe("5. tours", () => {
     if (none.length) console.log(`pages without a tour: ${none.join(", ")}`);
     assert.deepEqual(none, []);
   });
-  test("each tour step named by the index exists: a menu page's content, or an account-menu stop", () => {
+  test("each tour step named by the index exists: a journey step, or an account-menu stop", () => {
+    // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): a menu row with its own name (ARGUS's New chat, Chats,
+    // Projects and role rows share a feature key) is its own journey step, so the step is looked up
+    // in the journeys themselves, not guessed from the entry's key.
     const accountIds = new Set(ACCOUNT_STEPS.map((s) => s.id));
-    const content = {};
-    for (const p of ["spark", "oliver", "arion", "stella", "argus", "consulting", "forge"]) content[p] = true;
+    const bad = [];
     for (const e of INDEX.entries) {
-      if (!e.tourStep) continue;
-      const [product, key] = e.tourStep.split(".");
-      if (accountIds.has(e.tourStep)) continue;
-      assert.ok(content[product] || product === "settings", `${e.id}: ${e.tourStep}`);
-      assert.ok(byId.has(key), `${e.id}: the step's page ${key}`);
+      if (!e.tourStep || accountIds.has(e.tourStep)) continue;
+      if (!findJourneyStep(ALL_JOURNEYS, e.tourStep)) bad.push(`${e.id}: ${e.tourStep}`);
     }
+    assert.deepEqual(bad, []);
+    // The rows that share a key start on their first row's step.
+    assert.equal(byId.get("argus_chat").tourStep, "argus.argus_chat_new");
+    assert.equal(byId.get("argus_agent_arion").tourStep, "argus.role_arion.social");
   });
   test("the RII pages carry their on-page stops", () => {
     const stops = (k) => (SPARK_PAGES[k].onPage || []).map((o) => o.title).join(" | ");

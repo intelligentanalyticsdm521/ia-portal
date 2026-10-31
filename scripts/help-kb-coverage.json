@@ -338,7 +338,7 @@
    "entry": "spark_anomaly_alerts"
   },
   {
-   "feature": "ARGUS AI (the menu page; was called Ask ARGUS until 21 Oct 2026)",
+   "feature": "ARGUS AI, the AI Projects and Chat page (its own menu section since 31 Oct 2026; the page was called Ask ARGUS until 21 Oct 2026)",
    "source": "AGENTS_GUIDE",
    "status": "covered",
    "entry": "argus_chat"
@@ -381,10 +381,10 @@
    "entry": "argus_workflows#needs-you"
   },
   {
-   "feature": "What I changed with Undo and Lock",
+   "feature": "What it changed (a role's Learnings) with Undo and Lock",
    "source": "AGENTS_GUIDE",
    "status": "covered",
-   "entry": "argus_agents#what-i-changed"
+   "entry": "argus_agents#what-it-changed"
   },
   {
    "feature": "Workflows: all of the business's workflows",

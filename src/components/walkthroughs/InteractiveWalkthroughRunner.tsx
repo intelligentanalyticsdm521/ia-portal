@@ -22,6 +22,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
 import { placeTooltip, type Placement } from "./placeTooltip";
+import { atRoute } from "../../lib/routeMatch";
 
 export type InteractiveAdvanceMode = "click" | "input" | "route" | "next";
 
@@ -109,10 +110,10 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
   // Navigate to step.route if we're not already there
   useEffect(() => {
     if (!open || !step) return;
-    if (step.route && location.pathname !== step.route) {
+    if (step.route && !atRoute(step.route, location.pathname, location.search)) {
       navigate(step.route);
     }
-  }, [open, step, location.pathname, navigate]);
+  }, [open, step, location.pathname, location.search, navigate]);
 
   // Locate the target element, spotlight it, and wire the advance listener.
   useLayoutEffect(() => {
@@ -124,7 +125,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
 
     // If we still need to navigate, wait for the URL to match before
     // looking for the target.
-    if (step.route && location.pathname !== step.route) return;
+    if (step.route && !atRoute(step.route, location.pathname, location.search)) return;
 
     let cancelled = false;
     // setTimeout, not rAF — rAF is suspended entirely while the tab is
@@ -291,7 +292,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
       window.removeEventListener("scroll", onResize, true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, step, location.pathname]);
+  }, [open, step, location.pathname, location.search]);
 
   // For advance === 'route', watch pathname change and advance when it does
   useEffect(() => {
@@ -299,11 +300,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     // Only advance if we already navigated to step.route (previous step)
     // then the URL changes to something else.
     if (!step.route) return;
-    if (location.pathname !== step.route) {
+    if (!atRoute(step.route, location.pathname, location.search)) {
       nextOrFinish();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, step, location.pathname]);
+  }, [open, step, location.pathname, location.search]);
 
   /**
    * Advance at most ONCE per step.

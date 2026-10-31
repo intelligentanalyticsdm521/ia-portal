@@ -6,7 +6,7 @@
 import type { PageContentMap } from "../pageGuide";
 
 export const ARGUS_PAGES: PageContentMap = {
-  // One "Insights" row, under ARGUS AI, since 23 Oct 2026.
+  // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION).
   argus_health: {
     title: "Insights — the Business Pulse, then every product",
     body:
@@ -63,27 +63,25 @@ export const ARGUS_PAGES: PageContentMap = {
       "Each workflow starts with something that happens — a visitor writes in the chat on your website — and runs its steps. Choose Automatic, or Ask me first to check anything before it goes to a customer. Needs you is where those wait, along with chat messages ARGUS couldn't place. Automations lists every setting on your products that makes something happen on its own, with a link to each.",
   },
 
-  // ARGUS → ARGUS AI (agents phase B; renamed 21 Oct 2026). "Ask ARGUS" is the chat bubble.
+  // ARGUS → AI Projects and Chat (31 Oct 2026, SCOPE_ARGUS_NAVIGATION): three rows
+  // on one page, ARGUS AI's (pages/argus/AskArgusPage.tsx). argus_chat is the
+  // New chat row's copy (and the page's); the Chats and Projects rows have their
+  // own (journeys/pageGuide.ts reads a row's id first). "Ask ARGUS" is the chat bubble.
+  // Words read 31 Oct 2026 from AskArgusPage.tsx (the views, the list, ProjectsView, the project window).
   argus_chat: {
-    title: "ARGUS AI — your AI assistant",
+    title: "New chat — ask ARGUS AI",
     body:
-      "Your AI assistant. Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. For quick how-do-I questions, use Ask ARGUS, the chat bubble at the bottom right of every page, which is free. Ask for work and ARGUS hands it to the agent that does it: the post goes to Social Studio, the campaign to Campaigns, and nothing is posted or sent until you say yes. Make a project when chats belong together: its instructions and documents go with every question asked in it. Every answer counts in your AI and agent usage.",
+      "AI Projects and Chat is where you work with ARGUS AI, your AI assistant. New chat opens an empty chat. Ask about your own numbers, posts, customers and reports, or the web; every answer says where it came from. Ask for work and ARGUS hands it to the agent that does it: the post goes to Social Studio, the campaign to Campaigns, and nothing is posted or sent until you say yes. For quick how-do-I questions, use Ask ARGUS, the chat bubble at the bottom right of every page, which is free. Every answer counts in your AI and agent usage.",
     onPage: [
       {
         title: "New chat",
-        body: "Starts a fresh conversation. Your chats are listed under Chats, and the ones in a project under Projects.",
+        body: "Starts a fresh chat. It is kept once you send the first question: under Chats on the left, or under its project.",
         targetSelector: '[data-tour="argus-new-chat"]',
         placement: "right",
       },
       {
-        title: "Projects",
-        body: "A folder for chats that belong together, like a spring promotion. Its instructions and its documents go with every question asked in it. New project makes one; the pencil beside a project edits it.",
-        targetSelector: '[data-tour="argus-new-project"]',
-        placement: "right",
-      },
-      {
         title: "Ask here",
-        body: "Type your question or the work you want done, then Send. A draft comes back for you to read; nothing is posted or sent until you say yes.",
+        body: "Type your question or the work you want done, then Send. A draft comes back for you to read; ask for a change in your own words, and nothing is posted or sent until you say yes.",
         targetSelector: '[data-tour="argus-message"]',
         placement: "top",
       },
@@ -94,16 +92,56 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "left",
       },
     ],
+  },
+
+  argus_chat_chats: {
+    title: "Chats — every chat you've had",
+    body:
+      "Your chats, newest first. The ones outside a project are on the left under Chats; the ones in a project are under the project's name. Click one to carry on where you left off.",
+    onPage: [
+      {
+        title: "Your chats",
+        body: "Click a chat to open it. At the top of an open chat, the pencil renames it and the trash can deletes it.",
+        targetSelector: '[data-tour="argus-chats"]',
+        placement: "right",
+      },
+      {
+        title: "Move a chat into a project",
+        body: "Pick a project in the Project box at the top of the chat, or None to take it out. The project's instructions and documents then go with every question in it.",
+        targetSelector: 'select[aria-label="Project"]',
+        placement: "bottom",
+      },
+    ],
+  },
+
+  argus_chat_projects: {
+    title: "Projects — chats that belong together",
+    body:
+      "Every project, with how many chats it holds. A project is a folder for chats that belong together, like a spring promotion: its instructions and documents go with every question asked in it. Open goes to its newest chat, Edit changes it, Archive puts it away and Delete removes it; its chats move to Chats.",
+    onPage: [
+      {
+        title: "New project",
+        body: "Makes a project: a Name, and Instructions that go with every question in it. Once it is saved, Edit adds its documents.",
+        targetSelector: '[data-tour="argus-projects-new"]',
+        placement: "left",
+      },
+      {
+        title: "Your projects",
+        body: "Each row has Open, Edit, Archive and Delete. An archived project is listed under Archived: out of your chat list and the Project picker, its chats and documents kept. Restore brings it back.",
+        targetSelector: '[data-tour="argus-projects-view"]',
+        placement: "top",
+      },
+    ],
     // Self Guided for "Ask ARGUS and Projects" (Help, 31 Oct 2026): fills in a
     // new project and leaves Save to the owner.
     doIt: [
       {
-        targetSelector: '[data-tour="argus-new-project"]',
+        targetSelector: '[data-tour="argus-projects-new"]',
         advance: "click",
         waitForMs: 8000,
         title: "Make a project",
-        body: "Press New project, under Projects on the left.",
-        placement: "right",
+        body: "Press New project.",
+        placement: "left",
       },
       {
         targetSelector: '[data-tour="argus-project-name"]',
@@ -134,86 +172,119 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Save, or close",
-        body: "Press Save to keep the project, then open it again with the pencil to add documents. Or close the window with the × and nothing is kept. Edit → Delete the project removes it later; its chats move to Chats.",
+        body: "Press Save to keep the project, then press Edit on its row to add documents. Or close the window with the × and nothing is kept. Later, Archive on its row puts it away (Restore brings it back), and Delete removes it; its chats move to Chats.",
         placement: "top",
       },
     ],
   },
 
-  // ARGUS → Agents (2026-10-15). The Overview, and the same page for each agent.
+  // ARGUS → Agents (2026-10-15; one row per role since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION).
+  // The Overview, then each role's page: argus_agent_<agent> is the copy of
+  // every row of that agent; ARION - Social ("role_arion.social") has its own,
+  // with the page's stops and the Self Guided, so the menu-wide tour shows
+  // them once. Words read 31 Oct 2026 from pages/argus/ArgusAgentPage.tsx,
+  // components/argus/team/RoleBanner.tsx (lib/roleBanner.ts BANNER_WORDS),
+  // RoleSchedule.tsx (lib/roleSchedule.ts SCHEDULE_WORDS), RoleSettingsPanel.tsx,
+  // RoleChanges.tsx, NeedsYouCard.tsx, knowledge/ArionSetupPanel.tsx,
+  // RoleKnowledgeModal.tsx (RoleKnowledgePanel) and ContentPlanPanel.tsx.
   argus_agents: {
     title: "Agents — who works for you, and what they did",
     body:
-      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and how much of your usage it used. Open an agent to switch a role on, and to choose Ask me first or Automatic.",
+      "Each product has an agent, and each agent has roles: one job each. Here is every agent, switched on or not, which of its roles are on, what it did this week and how much of your usage it used. Each role has its own row under Agents, like ARION - Social: open it to choose Off, Ask me first or Automatic.",
   },
 
   argus_agent_arion: {
-    title: "ARION — search, social posts, blog posts, review replies",
     body:
-      "Set up ARION at the top writes down how each role should work, from your own process document or a few questions. Then the roles: SEO, Social Media, Blog Posts and Reviews, each with its own On switch and Ask me first or Automatic; every new role starts off and set to Ask me first. Social Media and Blog Posts each have a Playbook (the steps and rules the role follows), What I've learned, and Plan next month. The tabs: Today (what it did and what it changed), Needs you (drafts to approve, edit or skip), History, and What I know (only what you saved on Your business).",
+      "One of ARION's roles: ARION - Social, ARION - Blog, ARION - Reviews or ARION - SEO. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business, and When it writes. Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, and set to Ask me first.",
+  },
+
+  "role_arion.social": {
+    body:
+      "ARION's social posts, on their own page. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business (Add your process document or Answer a few questions) and When it writes (its schedule, with Schedule and Write now). Below it: Needs you (drafts to approve, edit or skip), Plan (next month's posts), History, Playbook, Learnings and Settings. ARION - Blog works the same way.",
     onPage: [
       {
-        title: "Set up ARION",
-        body: "Give ARION your process document (.md or .txt, or paste the words) or Answer a few questions. You read everything before anything is saved. Save and switch on saves it and switches the roles on: that press is yours.",
-        targetSelector: '[data-tour="arion-setup"]',
+        title: "How it works",
+        body: "Off, Ask me first or Automatic. Ask me first puts everything it writes in Needs you for your yes; Automatic lets it go on its own (where your plan does not include Automatic, it says which plan does). Choosing one is always your own step.",
+        targetSelector: '[data-banner-part="how"]',
         placement: "bottom",
       },
       {
-        title: "The roles",
-        body: "Each role's card has its On switch and Ask me first or Automatic. Ask me first puts every draft in Needs you for your yes; Automatic lets it go on its own (where your plan does not include Automatic, the card says which plan does).",
-        targetSelector: '[data-tour="agent-roles"]',
-        placement: "top",
+        title: "How it learns your business",
+        body: "Add your process document (a .md or .txt file, or paste the words) or Answer a few questions. ARION shows Here's what I understood, and nothing is saved until you press Save and switch on. Under the buttons: where its Playbook came from.",
+        targetSelector: '[data-banner-part="learns"]',
+        placement: "bottom",
       },
       {
-        title: "Playbook",
-        body: "ARION's knowledge base for this role: the steps, rules and settings it follows every time it works for you. Edit changes it; History lists every version, who made it and what changed.",
-        targetSelector: '[data-tour="role-playbook"]',
-        placement: "top",
-      },
-      {
-        title: "What I've learned",
-        body: "What ARION noticed from your results, like which posts did well. A change it suggests waits for your Approve or Not now.",
-        targetSelector: '[data-tour="role-learnings"]',
-        placement: "top",
-      },
-      {
-        title: "Plan next month",
-        body: "ARION plans next month's posts: a topic, a keyword and a date for each. Change or remove any row, then Write these drafts. They arrive in Needs you, one at a time.",
-        targetSelector: '[data-tour="role-plan-next-month"]',
-        placement: "top",
+        title: "When it writes",
+        body: "Its schedule, the next run and what it writes. Schedule opens the window: Only when I ask, Weekly, Every other week or Monthly, at your time. Write now writes straight away. What it writes lands in Needs you.",
+        targetSelector: '[data-banner-part="when"]',
+        placement: "bottom",
       },
       {
         title: "Needs you",
-        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens it (change the words, change When it goes out, or Tell ARION what to change to have it written again), Skip drops it.",
-        targetSelector: '[data-tour="agent-tab-needs-you"]',
+        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens it (change the words, change When it goes out, or Tell ARION what to change to have it written again), Skip drops it. The number beside the role in the menu is how many wait.",
+        targetSelector: '[data-role-tab="needs-you"]',
         placement: "bottom",
       },
       {
-        title: "What I know",
-        body: "What ARION reads about your business: only what you saved on Your business. Change it opens that field.",
-        targetSelector: '[data-tour="agent-tab-know"]',
+        title: "Plan",
+        body: "Next month's posts. Plan next month gives each one a topic, a keyword and a date and time. Change or Remove any row, then Write these drafts: they arrive in Needs you, one at a time. Plan again replaces the rows not written yet.",
+        targetSelector: '[data-role-tab="plan"]',
+        placement: "bottom",
+      },
+      {
+        title: "History",
+        body: "Every time it ran, and what each run did.",
+        targetSelector: '[data-role-tab="history"]',
+        placement: "bottom",
+      },
+      {
+        title: "Playbook",
+        body: "ARION's knowledge base for this role: the steps, rules and settings it follows every time it works for you. Edit changes it (Save keeps it as a new version); History lists every version, who made it and what changed.",
+        targetSelector: '[data-role-tab="playbook"]',
+        placement: "bottom",
+      },
+      {
+        title: "Learnings",
+        body: "What ARION has learned from your results; a change it suggests to the Playbook waits for your Approve or Not now. What it changed lists each change it made to its own settings, with Undo; Lock keeps a setting from ever being changed by it.",
+        targetSelector: '[data-role-tab="learnings"]',
+        placement: "bottom",
+      },
+      {
+        title: "Settings",
+        body: "How much: its limits, like how many posts. What I read about your business: each Set or Not set, with Change it. Notes and activity: every change to this role.",
+        targetSelector: '[data-role-tab="settings"]',
         placement: "bottom",
       },
     ],
-    // Self Guided for "Agents (Playbook and Needs you)" (Help, 31 Oct 2026). It never
-    // switches a role on, never changes Ask me first / Automatic, and never presses
-    // Save and switch on: those are the owner's own steps.
+    // Self Guided for "Agents: roles, the Playbook and Needs you" (Help, 31 Oct 2026).
+    // It looks and opens only: it never chooses Off / Ask me first / Automatic,
+    // never saves a Schedule and never presses Save and switch on: those are the
+    // owner's own steps.
     doIt: [
       {
-        targetSelector: '[data-tour="agent-roles"]',
+        targetSelector: '[data-banner-part="how"]',
         advance: "next",
         waitForMs: 8000,
-        title: "ARION's roles",
-        body: "SEO, Social Media, Blog Posts and Reviews. Each card has an On switch and Ask me first or Automatic. Switching a role on is your decision, so this practice doesn't touch them.",
-        placement: "top",
+        title: "How it works",
+        body: "Off, Ask me first or Automatic. Choosing one is your decision, so this practice doesn't touch it.",
+        placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="role-playbook"]',
+        targetSelector: '[data-banner-part="when"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "When it writes",
+        body: "Its schedule, the next run and what it writes. Schedule changes when it writes; Write now writes straight away. This practice doesn't change either.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-role-tab="playbook"]',
         advance: "click",
         waitForMs: 6000,
-        title: "Open a Playbook",
-        body: "Press Playbook on Social Media or Blog Posts. It opens that role's knowledge base.",
-        placement: "top",
+        title: "Open the Playbook",
+        body: "Press Playbook. It opens this role's knowledge base.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="playbook-about"]',
@@ -224,42 +295,32 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="modal-close"]',
-        advance: "click",
-        waitForMs: 4000,
-        title: "Close it",
-        body: "Press the × at the top right of the window.",
-        placement: "left",
-      },
-      {
-        targetSelector: '[data-tour="agent-tab-needs-you"]',
+        targetSelector: '[data-role-tab="needs-you"]',
         advance: "click",
         waitForMs: 4000,
         title: "Open Needs you",
-        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip. In Edit you can move its date or tell ARION what to change.",
+        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip. In Edit you can change When it goes out or Tell ARION what to change.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="agent-tab-know"]',
+        targetSelector: '[data-role-tab="settings"]',
         advance: "click",
         waitForMs: 4000,
-        title: "Open What I know",
-        body: "Press What I know. It lists what ARION reads about your business, each Set or Not set, with Change it beside each one. That's the tour of an agent: nothing was changed.",
+        title: "Open Settings",
+        body: "Press Settings. What I read about your business lists what ARION reads, each Set or Not set, with Change it beside each one. That's the tour of a role: nothing was changed.",
         placement: "bottom",
       },
     ],
   },
 
   argus_agent_spark: {
-    title: "SPARK — campaigns, boosted posts, ads, promotions",
     body:
-      "Bulk Marketing writes your email and text campaigns. A campaign it writes is a draft until you approve it. Boosted posts, ads and promotions are coming, and will spend only within the budget you set.",
+      "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Social Marketing, Promotions and SE Marketing (boosted posts, promotions and ads) are coming, and will spend only within the budget you set. Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings.",
   },
 
   argus_agent_oliver: {
-    title: "OLIVER — new inquiries, follow-ups, reviews, scheduling",
     body:
-      "The Virtual Assistant answers new inquiries; Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job. The follow-up switches are the same ones OLIVER uses, so changing one here changes it there.",
+      "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there.",
   },
 
   argus_agent_stella: {
@@ -269,9 +330,8 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_agent_argus: {
-    title: "ARGUS — Research",
     body:
-      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It never acts on its own.",
+      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside AI Projects and Chat: the banner's Open AI Projects and Chat goes there. It never acts on its own.",
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.

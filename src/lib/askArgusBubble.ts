@@ -30,7 +30,7 @@ export const BUBBLE_PLACEHOLDER = "Ask where something is, or how it works";
 /** A question about Ask ARGUS or the bubble itself. */
 const ABOUT = /\b(ask argus|chat bubble|this chat|argus ai)\b/i;
 export const ABOUT_WORDS =
-  `Ask ARGUS is this chat bubble, on every page. It answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or an agent writing a post, a campaign or a reply), use ${ARGUS_AI_TITLE}, your AI assistant (Agents & Automations > Agents > ${ARGUS_AI_TITLE}), or the AI inside the builder that does the job. Those use your AI usage.`;
+  `Ask ARGUS is this chat bubble, on every page. It answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or an agent writing a post, a campaign or a reply), use ${ARGUS_AI_TITLE}, your AI assistant (Agents & Automations > AI Projects and Chat), or the AI inside the builder that does the job. Those use your AI usage.`;
 
 /** No free answer: said plainly, with ARGUS AI, the walkthroughs and the team. */
 export const NOT_HERE_WORDS =

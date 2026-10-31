@@ -12,7 +12,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Insights are your scores and reports. Every product has an Insights row in its menu, and {path} puts them all together: the Business Pulse first, one score for the whole business, then ARGUS's cross-product areas and every product's areas, each opening its reports.",
   learn: "To learn where your scores are:",
-  path: ["Agents & Automations", "Agents", "Insights"],
+  path: ["Agents & Automations", "Insights", "Insights"],
   open: { label: "Open ARGUS Insights", route: "/app/services/argus_health" },
   tour: [
     "argus.argus_health",
@@ -45,7 +45,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: find your scores",
       steps: [
-        "For everything at once, open Agents & Automations → Agents → Insights. The Business Pulse is first, then ARGUS: across your products, then each product's areas, with a link to that product's Insights.",
+        "For everything at once, open Agents & Automations → Insights → Insights. The Business Pulse is first, then ARGUS: across your products, then each product's areas, with a link to that product's Insights.",
         "For your website and search, open Digital Presence → Insights: the Business Pulse, then the ARION Score, Trend Score and Intelligence Score, then one card per area.",
         "For marketing, open CRM & Marketing → Insights.",
         "For jobs and billing, open Invoicing & Administration → Insights.",

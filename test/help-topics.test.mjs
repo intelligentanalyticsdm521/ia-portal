@@ -22,6 +22,7 @@ import { answerHelp, helpWords } from "../src/lib/helpAnswer.ts";
 import { ARGUS_INTENTS, matchIntent } from "../src/components/argus/argusIntents.ts";
 import { routeLocally } from "../src/lib/askArgus.ts";
 import { searchJourneySteps } from "../src/journeys/index.ts";
+import { atRoute } from "../src/lib/routeMatch.ts";
 
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -292,5 +293,60 @@ describe("6. the find your way around tour (fix 5)", () => {
   test("its Self Guided half only opens things: no input, nothing saved", () => {
     const f = topicSelfGuided(topicById("find-your-way-around"));
     assert.ok(f.steps.every((s) => s.advance === "click" || s.advance === "next"));
+  });
+});
+
+describe("7. the ARGUS navigation (SCOPE_ARGUS_NAVIGATION_2026-10-31): the help follows the new menu", () => {
+  test("a menu row whose address carries a query is its page when its values are in the address", () => {
+    assert.equal(atRoute("/app/services/argus_chat?view=new", "/app/services/argus_chat", "?view=new"), true);
+    assert.equal(atRoute("/app/services/argus_chat?view=new", "/app/services/argus_chat", "?view=chats"), false);
+    assert.equal(atRoute("/app/services/argus_agent_arion?role=arion.social", "/app/services/argus_agent_arion", "?role=arion.social&tab=plan"), true, "the role page's own tab may be in the address");
+    assert.equal(atRoute("/app/services/argus_agent_arion?role=arion.social", "/app/services/argus_agent_arion", "?role=arion.blog"), false);
+    assert.equal(atRoute("/app/services/spark_campaigns", "/app/services/spark_campaigns", "?tab=sent"), true);
+    assert.equal(atRoute("/app/services/spark_campaigns", "/app/services/spark_lists", ""), false);
+  });
+  test("the Tour and Self Guided runners wait for the whole address, not only its path", () => {
+    const tour = read("src/components/GuidedTour.tsx");
+    const self = read("src/components/walkthroughs/InteractiveWalkthroughRunner.tsx");
+    assert.doesNotMatch(tour, /location\.pathname !== inferredRoute/);
+    assert.doesNotMatch(self, /location\.pathname !== step\.route/);
+    assert.match(tour, /!atRoute\(inferredRoute, location\.pathname, location\.search\)/);
+    assert.match(self, /!atRoute\(step\.route, location\.pathname, location\.search\)/);
+  });
+  test("the ARGUS topics' Tours and Self Guided walks open the new rows", () => {
+    const routes = (t) => [...new Set(topicTour(t).steps.map((s) => s.route))];
+    assert.deepEqual(routes(topicById("ask-argus-projects")), ["/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects"]);
+    assert.deepEqual(routes(topicById("agents-playbook-needs-you")), ["/app/services/argus_agents", "/app/services/argus_agent_arion?role=arion.social"]);
+    assert.equal(topicSelfGuided(topicById("ask-argus-projects")).steps[0].route, "/app/services/argus_chat?view=projects");
+    assert.equal(topicSelfGuided(topicById("agents-playbook-needs-you")).steps[0].route, "/app/services/argus_agent_arion?role=arion.social");
+    const sel = topicTour(topicById("agents-playbook-needs-you")).steps.map((s) => s.targetSelector);
+    for (const part of ["how", "learns", "when"]) assert.ok(sel.includes(`[data-banner-part="${part}"]`), part);
+    for (const tab of ["needs-you", "plan", "history", "playbook", "learnings", "settings"]) assert.ok(sel.includes(`[data-role-tab="${tab}"]`), tab);
+  });
+  test("every hook the ARGUS pages' stops point at is on the screen, and the old ones are gone from the help", () => {
+    const chat = read("src/pages/argus/AskArgusPage.tsx");
+    for (const hook of ["argus-new-chat", "argus-new-project", "argus-chats", "argus-projects-new", "argus-projects-view", "argus-message", "argus-project-name", "argus-project-instructions", "argus-project-save"]) assert.ok(chat.includes(`data-tour="${hook}"`), hook);
+    assert.match(read("src/components/argus/team/RoleBanner.tsx"), /data-banner-part=\{data\}/);
+    assert.match(read("src/pages/argus/ArgusAgentPage.tsx"), /data-role-tab=\{t\.key\}/);
+    const guide = read("src/journeys/content/argusPages.ts");
+    for (const old of ["agent-roles", "role-playbook", "role-learnings", "role-plan-next-month", "agent-tab-know", "agent-tab-needs-you"]) assert.equal(guide.includes(`"${old}"`), false, old);
+    const words = HELP_TOPICS.filter((t) => t.group === "argus").flatMap((t) => topicWords(t).map(([, s]) => s)).join(" ");
+    for (const old of ["What I know", "Agents → ARGUS AI", "Agents → ARION.", "Set up ARION at the top"]) assert.equal(words.includes(old), false, old);
+  });
+  test("a row that shares its key has its own copy when it has one (journeys/pageGuide.ts)", () => {
+    const steps = ALL_JOURNEYS.find((j) => j.product === "argus").steps;
+    const by = (id) => steps.find((s) => s.id === id);
+    assert.equal(by("argus.argus_chat_chats").explain.title, "Chats — every chat you've had");
+    assert.equal(by("argus.argus_chat_new").explain.title, "New chat — ask ARGUS AI", "no copy of its own: its key's");
+    assert.ok(by("argus.role_arion.social").onPage.length > 0);
+    assert.equal(by("argus.role_arion.blog").onPage, undefined, "the page's stops are shown once, on ARION - Social");
+    assert.equal(by("argus.role_arion.blog").explain.title, "ARION - Blog");
+  });
+  test("mutation: a topic still naming an old ARGUS step is caught", () => {
+    const t = topicById("ask-argus-projects");
+    assert.deepEqual(topicProblems(t), []);
+    assert.ok(topicProblems({ ...t, tour: ["argus.argus_chat"] }).some((p) => /not a journey step/.test(p)));
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.argus_agent_arion"] }).some((p) => /not a journey step/.test(p)));
+    assert.ok(topicProblems({ ...topicById("agents-playbook-needs-you"), selfGuided: ["argus.role_arion.blog"] }).some((p) => /no practice steps/.test(p)), "the Blog row has no practice of its own");
   });
 });

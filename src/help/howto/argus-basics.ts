@@ -1,27 +1,29 @@
 import type { HelpTopic } from "./types";
 
-// Words read 31 Oct 2026 from src/pages/argus/ArgusAgentsOverviewPage.tsx, src/pages/argus/ArgusAgentPage.tsx,
-// src/components/argus/team/JobRow.tsx, src/lib/team.ts (ROLES, AGENT_TABS), src/pages/argus/AskArgusPage.tsx
-// and src/components/SubNav.tsx (the Agents & Automations menu).
+// Words read 31 Oct 2026 (after the ARGUS navigation, SCOPE_ARGUS_NAVIGATION_2026-10-31) from
+// src/components/SubNav.tsx (ARGUS_NAV: AI Projects and Chat | Agents | Workflows | Insights),
+// src/lib/agentNav.ts (ROLE_NAV, ROLE_TABS, CHAT_VIEWS), src/pages/argus/ArgusAgentsOverviewPage.tsx,
+// src/pages/argus/ArgusAgentPage.tsx with src/components/argus/team/RoleBanner.tsx, and
+// src/pages/argus/AskArgusPage.tsx.
 export const TOPIC: HelpTopic = {
   id: "argus-basics",
   group: "argus",
-  title: "ARGUS basics: agents, ARGUS AI and Workflows",
+  title: "ARGUS basics: AI Projects and Chat, agents and Workflows",
   short: "ARGUS basics",
   answer:
-    "ARGUS is Agents & Automations: the agents that do work for you, ARGUS AI (your AI assistant), Insights across all your products, and the Workflows that run on their own. The agents start at {path}. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used.",
+    "ARGUS is Agents & Automations: AI Projects and Chat (ARGUS AI, your AI assistant), the agents that do work for you, the Workflows that run on their own, and Insights across all your products. The agents start at {path}. That page shows every agent, which of its roles are on, what it did this week and how much of your usage it used; each role has its own row under it.",
   learn: "To learn what each part does:",
   path: ["Agents & Automations", "Agents", "Overview"],
   open: { label: "Open Agents", route: "/app/services/argus_agents" },
   tour: [
+    "argus.argus_chat_new",
     "argus.argus_agents",
-    "argus.argus_agent_arion",
-    "argus.argus_chat",
-    "argus.argus_health",
+    "argus.role_arion.social",
     "argus.argus_workflows",
     "argus.argus_automations",
+    "argus.argus_health",
   ],
-  selfGuided: ["argus.argus_agent_arion"],
+  selfGuided: ["argus.role_arion.social"],
   asks: [
     "what do agents do",
     "what is argus",
@@ -39,21 +41,21 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What ARGUS is",
       text: [
-        "ARGUS is the Agents & Automations part of the Portal. It has four parts: the agents, ARGUS AI, Insights, and Workflows.",
-        "Each product has an agent, and each agent has roles: one job each. ARION's roles are SEO, Social Media, Blog Posts and Reviews. SPARK's is Bulk Marketing (email and text campaigns). OLIVER's are Customer Outreach, Virtual Assistant and Scheduling. STELLA's are coming soon. ARGUS's own role, Research, is ARGUS AI.",
+        "ARGUS is the Agents & Automations part of the Portal. Its menu has four sections: AI Projects and Chat, Agents, Workflows and Insights.",
+        "Each product has an agent, and each agent has roles: one job each, with its own row under Agents. ARION's are ARION - Social, ARION - Blog, ARION - Reviews and ARION - SEO. SPARK's are SPARK - Bulk Marketing (email and text campaigns), with Social Marketing, Promotions and SE Marketing coming. OLIVER's are Customer Outreach, Scheduling and Virtual Assistant. ARGUS's own role, ARGUS - Research, works inside AI Projects and Chat.",
         "A role does nothing until you switch it on, and every new role starts set to Ask me first: its drafts wait for your yes in Needs you.",
       ],
     },
     {
       heading: "Steps: find your way around",
       steps: [
+        "Open Agents & Automations → AI Projects and Chat → New chat: ask ARGUS AI about your own business, or have an agent do a piece of work. Chats and Projects, under it, hold your chats and your projects.",
         "Open Agents & Automations → Agents → Overview: every agent, which roles are on, what each did this week and the usage it used.",
         "Press Open Your business under Tell your agents about the business. Every agent reads what you save there.",
-        "Open an agent, for example Agents & Automations → Agents → ARION. Each role's card has its On switch and Ask me first or Automatic.",
-        "Open the agent's Needs you tab to read, approve, edit or skip what it wrote.",
-        "Open Agents & Automations → Agents → ARGUS AI: ask about your own business, or have an agent do a piece of work.",
-        "Open Agents & Automations → Agents → Insights: the Business Pulse and every product's scores.",
+        "Open a role, for example Agents & Automations → Agents → ARION - Social. The banner card at the top has How it works: Off, Ask me first or Automatic.",
+        "Open the role's Needs you tab to read, approve, edit or skip what it wrote.",
         "Open Agents & Automations → Workflows → Workflows: everything that runs on its own. Agents & Automations → Workflows → Automations: every setting that makes something happen by itself.",
+        "Open Agents & Automations → Insights → Insights: the Business Pulse and every product's scores.",
       ],
     },
     {

@@ -15,6 +15,6 @@ export const ARGUS_JOURNEY: Journey = {
   interactiveId: "journey_argus_interactive_v1",
   tourTitle: "Agents & Automations — guided by your consultant",
   interactiveTitle: "Agents & Automations — do it with me",
-  oneLiner: "Your agents, ARGUS AI, Insights and Workflows",
+  oneLiner: "AI Projects and Chat, your agents, Workflows and Insights",
   steps: buildPageSteps("argus", ARGUS_PAGES),
 };

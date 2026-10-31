@@ -30,6 +30,7 @@ import {
   newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
   readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, EMPTY_STATE,
 } from "../src/lib/askArgus.ts";
+import { AI_PROJECTS_AND_CHAT } from "../src/lib/agentNav.ts";
 import { roleOfUsage, usageByAgent } from "../src/lib/usagePlan.ts";
 import { matchIntent } from "../src/components/argus/argusIntents.ts";
 
@@ -369,7 +370,11 @@ test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): m
   assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask ARGUS"/, "Ask ARGUS is the bubble, never a menu row");
   assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'ARGUS AI', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
   assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ARGUS_AI_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
-  assert.match(chatPage, /<h1 className="text-xl font-bold text-slate-900">\{ARGUS_AI_TITLE\}<\/h1>/);
+  // 31 Oct 2026 (Brandon: "Lets do like AI Projects & Chat"): the page's title and heading are the menu section's name; its assistant is still ARGUS AI.
+  assert.match(chatPage, /<OliverPageWrapper title=\{AI_PROJECTS_AND_CHAT\}/);
+  assert.match(chatPage, /<h1 className="text-xl font-bold text-slate-900">\{AI_PROJECTS_AND_CHAT\}<\/h1>/);
+  assert.doesNotMatch(chatPage, /<h1[^>]*>\{ARGUS_AI_TITLE\}<\/h1>/, "the heading no longer says ARGUS AI");
+  assert.equal(AI_PROJECTS_AND_CHAT, "AI Projects and Chat");
   assert.match(chatPage, /data-research-bubble-line>\{ARGUS_AI_BUBBLE_LINE\}<\/p>/, "the header points at the bubble");
   assert.match(read("src/journeys/content/argusPages.ts"), /argus_chat: \{/);
   assert.match(read("src/lib/productAccess.ts"), /'argus_chat', 'argus_agents',/);

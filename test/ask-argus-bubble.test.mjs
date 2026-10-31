@@ -234,14 +234,18 @@ describe("4. the sources", () => {
 });
 
 describe("5. the names", () => {
-  test("the menu page is ARGUS AI everywhere a person reads it; Ask ARGUS is the bubble", () => {
+  test("the menu page is AI Projects and Chat (ARGUS AI's page) everywhere a person reads it; Ask ARGUS is the bubble", () => {
     const entry = INDEX.entries.find((e) => e.id === "argus_chat");
-    assert.equal(entry.name, "ARGUS AI");
-    // 23 Oct 2026: ARGUS AI is the first row of Agents (it was a section of one row).
-    assert.deepEqual(entry.path, ["Agents & Automations", "Agents", "ARGUS AI"]);
+    // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION, Brandon: "Lets do like AI Projects & Chat"): its own
+    // section, New chat | Chats | Projects; the page is named for it and its assistant is ARGUS AI.
+    assert.equal(entry.name, "AI Projects and Chat");
+    assert.deepEqual(entry.path, ["Agents & Automations", "AI Projects and Chat", "New chat"]);
+    assert.ok(entry.synonyms.includes("argus ai"), "asking for ARGUS AI still finds it");
+    assert.match(entry.answer, /^ARGUS AI, your AI assistant\./);
+    assert.equal(entry.tourStep, "argus.argus_chat_new", "Show me starts on its own menu row");
     assert.match(entry.answer, /For quick how-do-I questions, use Ask ARGUS \(the chat bubble\), which is free\./);
     assert.equal(INDEX.entries.some((e) => e.kind === "page" && /^Ask ARGUS$/i.test(e.name)), false, "no page is called Ask ARGUS");
-    assert.match(read("src/journeys/content/argusPages.ts"), /title: "ARGUS AI — your AI assistant"/);
+    assert.match(read("src/journeys/content/argusPages.ts"), /title: "New chat — ask ARGUS AI"/);
     const cov = JSON.parse(read("scripts/help-kb-coverage.json")).rows;
     assert.ok(cov.some((r) => /^ARGUS AI/.test(r.feature) && r.entry === "argus_chat"));
     assert.ok(cov.some((r) => /^Ask ARGUS, the chat bubble/.test(r.feature)));

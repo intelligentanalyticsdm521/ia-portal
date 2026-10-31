@@ -23,6 +23,7 @@
 // welcome walk-through.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { atRoute } from "../lib/routeMatch";
 import { X, ChevronRight, ChevronLeft, Play } from "lucide-react";
 import { useSparkApi } from "../hooks/useSparkApi";
 import { placeTooltip, type Placement } from "./walkthroughs/placeTooltip";
@@ -98,10 +99,10 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   // target element once the new page mounts.
   useEffect(() => {
     if (!open || !step) return;
-    if (inferredRoute && location.pathname !== inferredRoute) {
+    if (inferredRoute && !atRoute(inferredRoute, location.pathname, location.search)) {
       navigate(inferredRoute);
     }
-  }, [open, step, inferredRoute, location.pathname, navigate]);
+  }, [open, step, inferredRoute, location.pathname, location.search, navigate]);
 
   // Find target element + measure. Re-measures on resize/scroll/route
   // change. Also re-measures after smooth-scroll so the spotlight tracks
@@ -115,7 +116,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // If the step has an inferred route and we're not yet there, wait
     // for the navigation to land before even starting to look for the
     // target element. Avoids capturing a stale rect from the previous page.
-    if (inferredRoute && location.pathname !== inferredRoute) return;
+    if (inferredRoute && !atRoute(inferredRoute, location.pathname, location.search)) return;
 
     let cancelled = false;
     // Poll with setTimeout, not requestAnimationFrame: rAF does not fire at
@@ -202,7 +203,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };
-  }, [open, step, location.pathname, inferredRoute]);
+  }, [open, step, location.pathname, location.search, inferredRoute]);
 
   // Reset to first step whenever the tour opens.
   useEffect(() => {

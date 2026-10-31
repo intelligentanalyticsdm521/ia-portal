@@ -84,7 +84,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
-        "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION, in Needs you, until you approve them.",
+        "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION - Social (or ARION - Blog), in Needs you, until you approve them.",
         "Every post uses your logo and colors from Digital Presence → Creative Studio → Brand kit. To make the picture for a post, use Design a social post on Digital Presence → Creative Studio → Design Studio.",
       ],
     },

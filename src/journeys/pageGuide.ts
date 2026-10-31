@@ -86,7 +86,9 @@ export function buildPageSteps(
       // plan-locked page still has its (locked) menu row, so its step stays
       // and the page shows "Not in your plan".
       if (item.merged) continue;
-      const c = content[item.key];
+      // A row with its own name (ARGUS's role and chat rows share a feature
+      // key) may have its own copy; otherwise its key's copy is its copy.
+      const c = (item.id && content[item.id]) || content[item.key];
       if (!c) continue; // unauthored pages are reported, never filled with noise
       steps.push({
         // A row that shares its feature key with others (ARGUS's role rows) is its own step.
