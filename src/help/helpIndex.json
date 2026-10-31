@@ -7574,15 +7574,15 @@
    "kind": "topic",
    "name": "The Lead Journey",
    "product": "spark",
-   "area": "CRM & Marketing",
-   "section": "Journeys & Automations",
+   "area": "Settings (the gear)",
+   "section": "SPARK",
    "path": [
-    "CRM & Marketing",
-    "Journeys & Automations",
-    "Journeys"
+    "Settings (the gear)",
+    "SPARK",
+    "Senders"
    ],
-   "route": "/app/services/spark_journey_builder",
-   "answer": "The Lead Journey is the workflow that emails your new leads on a schedule, checks who opened or clicked, and puts the interested ones on your Call list. It lives in CRM & Marketing → Journeys & Automations → Journeys. That page lists your workflows, Active or Paused, and is where you start one from a template.",
+   "route": "/app/services/spark_senders",
+   "answer": "The Lead Journey is the workflow that emails your new leads: two emails over four weeks, on Tuesday to Thursday mornings, with the people who opened or clicked put on your Call list. You set it up from Settings (the gear) → SPARK → Senders (Set up my Lead Journey, under the Sending domain for Cold Emails card), and change it any time in CRM & Marketing → Journeys & Automations → Journeys.",
    "asks": [
     "what is the lead journey",
     "how do I set up a workflow for new leads",
@@ -7597,17 +7597,17 @@
     "Set up the Lead Journey for new leads"
    ],
    "feature": {
-    "key": "spark_journey_builder",
+    "key": "spark_senders",
     "product": "spark",
-    "min_tier": "pro",
+    "min_tier": null,
     "addon": null,
     "availability": "live",
-    "plan": "SPARK Pro"
+    "plan": null
    },
    "related": [],
-   "tourStep": "spark.spark_journey_builder",
+   "tourStep": "settings.spark_senders",
    "inMenu": false,
-   "parent": "spark_journey_builder",
+   "parent": "spark_senders",
    "topic": "lead-journey"
   },
   {

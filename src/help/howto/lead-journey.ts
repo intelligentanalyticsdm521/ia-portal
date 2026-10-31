@@ -6,19 +6,22 @@ import type { HelpTopic } from "./types";
 // card, History, Check, Save, Apply changes, Switch on, Pause, the workflow's
 // settings) and src/lib/flowDefinition.ts (the Trigger card's words), 31 Oct 2026.
 // The template itself comes from the server (Start from a template); the one on
-// the production line on 31 Oct is "New leads — weekly outreach".
+// the production line on 31 Oct is "New leads — weekly outreach"; this topic
+// describes the default cold Lead Journey (scope SCOPE_DEFAULT_COLD_LEAD_JOURNEY,
+// two emails over four weeks, Brandon 31 Oct) and its setup walkthrough
+// (src/components/spark/LeadJourneyWalkthrough.tsx, src/lib/coldLeadJourney.ts).
 export const TOPIC: HelpTopic = {
   id: "lead-journey",
   group: "spark",
   title: "Set up the Lead Journey for new leads",
   short: "The Lead Journey",
   answer:
-    "The Lead Journey is the workflow that emails your new leads on a schedule, checks who opened or clicked, and puts the interested ones on your Call list. It lives in {path}. That page lists your workflows, Active or Paused, and is where you start one from a template.",
+    "The Lead Journey is the workflow that emails your new leads: two emails over four weeks, on Tuesday to Thursday mornings, with the people who opened or clicked put on your Call list. You set it up from {path} (Set up my Lead Journey, under the Sending domain for Cold Emails card), and change it any time in CRM & Marketing → Journeys & Automations → Journeys.",
   learn: "To learn how to set it up:",
-  path: ["CRM & Marketing", "Journeys & Automations", "Journeys"],
-  open: { label: "Open Journeys", route: "/app/services/spark_journey_builder" },
-  tour: ["spark.spark_journey_builder"],
-  selfGuided: ["spark.spark_journey_builder"],
+  path: ["Settings (the gear)", "SPARK", "Senders"],
+  open: { label: "Open Senders", route: "/app/services/spark_senders" },
+  tour: ["settings.spark_senders", "spark.spark_journey_builder"],
+  selfGuided: ["settings.spark_senders", "spark.spark_journey_builder"],
   asks: [
     "what is the lead journey",
     "how do I set up a workflow for new leads",
@@ -35,38 +38,36 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What it is",
       text: [
-        "A workflow is a set of steps that runs for each person on their own. The Lead Journey is the one for new leads: on its schedule it picks up the new leads in your Lead Inbox, sends them your first email, waits a couple of days, and checks whether they opened or clicked. People who did are tagged and put on your Call list; the rest are tagged too. Anyone who is not called or booked gets the next email later, and replied or booked takes a person straight out.",
-        "You don't build it from nothing: it is one of the templates. It is made paused, so nothing goes out until you switch it on.",
+        "A workflow is a set of steps that runs for each person on their own. The Lead Journey is the one for new leads. On each send day (Tuesday, Wednesday and Thursday at 9:00 AM your time, unless you change it) it takes the newest leads in your Lead Inbox that were never emailed, up to your plan's daily batch and what your cold mailboxes can still send that day, and sends them your first email.",
+        "Week 1: Email 1. Two days later, anyone who opened or clicked and has not booked goes on your Call list.",
+        "Week 2: it looks at who opened or clicked, then sends Email 2 on the same weekday and time: the warm follow-up (2A) to people who opened or clicked, a fresh first note (2B) to the rest.",
+        "Weeks 3 and 4: no more emails. On days 9, 14, 21 and 28 anyone who opened or clicked either email and is not on your Call list yet goes on it.",
+        "Day 28: anyone who never opened or clicked either email is flagged for review in your Lead Inbox. They are never emailed again by the journey and never deleted; you decide what to do with them.",
+        "Booking a call, Not interested, unsubscribing, a bounce or a reply (once reply watch is on) takes a person out at any point. You can add your own third email by editing the journey.",
       ],
     },
     {
       heading: "Before you start",
       steps: [
-        "Write the emails it will send: CRM & Marketing → Outreach → Campaigns, one campaign for each email.",
         "Set up your cold email domain and mailboxes: Settings (the gear) → SPARK → Senders, the Sending domain for Cold Emails card.",
       ],
     },
     {
       heading: "Steps",
       steps: [
-        "Open CRM & Marketing → Journeys & Automations → Journeys.",
-        "Click Start from a template.",
-        "Find the template for new leads (today it is called New leads — weekly outreach) and read what it does under its name.",
-        "Click Use this. It is made paused and opens in the builder.",
-        "Read the Trigger card at the top. It says in words when it runs, for example When this runs: every Tuesday at 9:00 AM. Click it to change the days, the time, who enters and how many people each run.",
-        "Click each Send a campaign card and pick the campaign it sends under Campaign.",
-        "Look down the steps: the Condition that waits and asks Opened or clicked, the tags, Create a call task (which puts people on your Call list), and the waits before the next email.",
-        "Click an empty part of the canvas for the workflow's settings: its Name, Can someone go through it more than once?, and Ask me before each day's emails go out if you want to approve each day's sends first (they wait in History).",
-        "Click Check. It lists anything missing, such as a Send a campaign card with no campaign picked.",
-        "Click Switch on. It saves, checks and starts. The row on the Journeys page now reads Active.",
+        "Open Settings (the gear) → SPARK → Senders. Under the Sending domain for Cold Emails card, click Set up my Lead Journey.",
+        "Step 1, Review your emails: for Email 1, Email 2A and Email 2B, read each one, then Publish (it is Ready to send), Edit (opens the email to change it) or Save & decide later (it stays a draft and is not sent).",
+        "Step 2, Your Lead Journey: it reads your journey back in plain words, starting with Each lead gets two emails over four weeks. Publish turns it on (if something is missing it lists what to fix), Edit opens it in the journey builder, Save & decide later leaves it off.",
+        "Step 3, Your Call list: after each call, press the button for how it went. Booked and Not interested also take them out of the journey. Click Open your Call list or Got it.",
+        "Step 4, Your first leads run: Run it now? starts a lead search, or Not now. (Publish your Lead Journey first.)",
       ],
     },
     {
-      heading: "After it is on",
+      heading: "Changing it later",
       text: [
-        "History shows each person who went through it, step by step, with what each step did.",
+        "CRM & Marketing → Journeys & Automations → Journeys lists your workflows, Active or Paused. Open the Lead Journey to change its days, time or emails; the Trigger card at the top says in words when it runs.",
         "Changing a workflow that is on keeps your changes as a draft: Save keeps them, and Apply changes puts them live. Pause stops it.",
-        "The people it calls for show on CRM & Marketing → Sales → Call list. The outcome you press there (Called, Booked and so on) comes back to the workflow.",
+        "History shows each person who went through it, step by step. The people it calls for show on CRM & Marketing → Sales → Call list.",
       ],
     },
   ],
