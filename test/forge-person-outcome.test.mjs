@@ -91,4 +91,6 @@ test("a step taken on the record clears an earlier edit's Saved., so only one no
 test("Mark reviewed says it worked, in a sentence", () => {
   const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
   assert.match(modal, /setSaved\('Marked reviewed\. The flag is cleared, and the decision is in Notes\.'\);/);
+  /* ...and the list behind loses its "Needs review" chip at once (clicked 31 Oct, Test 27.9). */
+  assert.match(modal, /setSaved\('Marked reviewed\.[^']*'\);\s*setRefreshKey\(\(k\) => k \+ 1\);\s*\/\*[^*]*\*\/\s*onChanged\?\.\(\);/);
 });

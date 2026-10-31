@@ -435,6 +435,9 @@ export function ForgeRecordModal({
                         setEditNote(null);
                         setSaved('Marked reviewed. The flag is cleared, and the decision is in Notes.');
                         setRefreshKey((k) => k + 1);
+                        /* The list behind kept its "Needs review" chip until you
+                           left the page (clicked 31 Oct, book Test 27.9). */
+                        onChanged?.();
                       }}
                       /* A flagged person names who they might be; settling that
                          is a merge, offered right here beside the reason. */
