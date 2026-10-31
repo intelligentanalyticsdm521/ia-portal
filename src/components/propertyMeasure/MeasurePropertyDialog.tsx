@@ -6,7 +6,7 @@
  * types the property's address and picks it; the map shows it from above with
  * the shapes the free sources already know (OpenStreetMap, Microsoft's
  * footprints, the county's lot line); the county's facts sit beside the map
- * where the county publishes them free (Polk County, Iowa today). Each shape is
+ * where the county publishes them free (52 Iowa counties on 31 Oct 2026; oliver-api lib/propertyMeasure). Each shape is
  * kept or deleted, adjusted on the map, named, and priced from the business's
  * catalog or a typed rate with its pricing type (per push, per inch, per
  * season...). Drawn shapes measure the same way: an area in square feet and
@@ -389,7 +389,7 @@ function MeasureBody({ onClose, deal, proposalId, startAddress, offerings: given
 
 function FactsCard({ facts }: { facts: Facts | null }) {
   if (!facts) {
-    return <div className="rounded-md border border-slate-200 p-2 text-xs text-slate-500" data-county-facts="none">No county facts for this address. We read the county's own records where it publishes them free (Polk County, Iowa today).</div>;
+    return <div className="rounded-md border border-slate-200 p-2 text-xs text-slate-500" data-county-facts="none">No county facts for this address. We read the county's own records where the county publishes them free, and this county is not covered yet.</div>;
   }
   const row = (k: string, v: string | null) => (v ? <div className="flex justify-between gap-2"><span className="text-slate-500">{k}</span><span className="text-right font-medium text-slate-900">{v}</span></div> : null);
   return (
