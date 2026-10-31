@@ -38,7 +38,7 @@ const answer = (over = {}) => normalizeLeadJourney({
 const mem = (over = {}) => ({ ...readMemory(null), ...over });
 
 // The default journey as platform-api lib/flows/coldLeadJourney.js builds it (31 Oct 2026: two emails, checks on
-// days 14 and 21, the flag on day 28). over.thirdEmail puts a third email back on day 14 (mutation M7).
+// days 14, 21 and 28, the flag on day 28). over.thirdEmail puts a third email back on day 14 (mutation M7).
 const START = {
   step_key: "spark.start_schedule",
   config: { repeat: "weekly_days", weekdays: [2, 3, 4], time: "09:00", rule: "new_leads_days", days: 30, include_inbox_leads: true, never_emailed: true, batch_from_cold_mailboxes: true, skip_holidays: true, send_on_holidays: [], max_per_run: 50 },
@@ -72,7 +72,8 @@ function journey(over = {}) {
       cond("n18", "n19", "n20"),
       { id: "n19", step_key: "spark.create_call_task", config: { title: "Call", priority: "low", skip_if_on_call_list: true }, next: "n20" },
       { id: "n20", step_key: "global.wait", config: { days: 7 }, next: "n21" },
-      cond("n21", "n23", "n22"),
+      cond("n21", "n21c", "n22"),
+      { id: "n21c", step_key: "spark.create_call_task", config: { title: "Call", priority: "low", skip_if_on_call_list: true }, next: "n23" },
       { id: "n22", step_key: "spark.flag_for_review", config: {}, next: "n23" },
       { id: "n23", step_key: "global.end", config: {} },
     ],
@@ -201,6 +202,7 @@ test("J: the days: 0, 2, 5, 7, 9, 14, 21 and 28, each with what happens; two ema
   assert.match(at(9), /normal priority \(unless they are on it already\)/);
   assert.match(at(14), /Call list, low priority \(unless they are on it already\)/);
   assert.match(at(21), /Call list, low priority \(unless they are on it already\)/);
+  assert.match(at(28), /Call list, low priority \(unless they are on it already\)/);
   assert.match(at(28), /flagged for review in your Lead Inbox. Nobody is deleted, and they are never emailed again/);
   for (const d of w.days.filter((x) => x.day > 7)) assert.doesNotMatch(d.lines.join(" "), /goes out|goes to people/, `no email on day ${d.day}`);
   assert.equal(dayTitle(w.days[0], "09:00"), "Day 0, 9:00 AM", "a send day carries the time");
@@ -214,12 +216,15 @@ test("J: the days follow the saved waits (a 3-day first wait moves the first cal
   assert.equal(long.days.find((d) => /Email 2A goes/.test(d.lines.join(" "))).day, 14, "past a week: the next same weekday");
 });
 
-test("J (31 Oct 2026, 'Lets skip the week 3 email'): two emails over four weeks; the Call list through day 21; no Email 3 anywhere", () => {
+test("J (31 Oct 2026, 'Lets skip the week 3 email'): two emails over four weeks; the Call list at every check through day 28; no Email 3 anywhere", () => {
   const w = journeyWords(journey(), answer().campaigns);
-  assert.equal(w.summary, "Each lead gets two emails over four weeks. After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, who to flag for review.");
+  assert.equal(w.summary, "Each lead gets two emails over four weeks. After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, flags for review anyone who never opened or clicked.");
   assert.deepEqual(EMAIL_ORDER, ["email_1", "email_2a", "email_2b"]);
   assert.deepEqual(Object.values(EMAIL_LABEL), ["Email 1", "Email 2A", "Email 2B"]);
-  assert.deepEqual(CALL_LIST_WHEN.map((c) => [c.day, c.priority]), [[2, "High"], [9, "Normal"], [14, "Low"], [21, "Low"]]);
+  assert.deepEqual(CALL_LIST_WHEN.map((c) => [c.day, c.priority]), [[2, "High"], [9, "Normal"], [14, "Low"], [21, "Low"], [28, "Low"]]);
+  // The Call list step's days are the saved journey's call days (the default journey).
+  const callDays = w.days.filter((d) => d.lines.some((l) => /goes on your Call list/.test(l))).map((d) => d.day);
+  assert.deepEqual(callDays, CALL_LIST_WHEN.map((c) => c.day));
   assert.doesNotMatch(JSON.stringify(CALL_LIST_WHEN), /Email 3/);
   // M7: a business that adds its own third email sees it counted (the words follow the saved journey).
   const three = journeyWords(journey({ thirdEmail: true }), answer().campaigns);

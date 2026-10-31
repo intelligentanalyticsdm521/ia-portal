@@ -313,7 +313,7 @@ export function summaryWords(sends: number, days: JourneyDay[], lastSendDay: num
   const weeks = Math.max(1, Math.ceil(lastDay / 7));
   let out = `Each lead gets ${countWords(sends, "email", "emails")} over ${countWords(weeks, "week", "weeks")}.`;
   const laterChecks = days.some((d) => d.day > lastSendDay && d.lines.some((l) => /Call list|flagged for review/.test(l)));
-  if (sends > 0 && laterChecks) out += " After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, who to flag for review.";
+  if (sends > 0 && laterChecks) out += " After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, flags for review anyone who never opened or clicked.";
   return out;
 }
 
@@ -490,12 +490,13 @@ export function runAnswerWords(a: { message?: string; matched?: number; entered?
   return `${matched} lead${matched === 1 ? "" : "s"} matched; ${entered} entered the journey${already ? ` (${already} ${already === 1 ? "was" : "were"} in it already)` : ""}. Email 1 goes to them now.`;
 }
 
-/** The Call list's checks (D7) through week 4, in words, by priority. No email after Email 2 (31 Oct 2026). */
+/** The Call list's checks (D7) through the end of week 4, in words, by priority. No email after Email 2 (31 Oct 2026). */
 export const CALL_LIST_WHEN: Array<{ day: number; priority: string; words: string }> = [
   { day: 2, priority: "High", words: "two days after Email 1, anyone who opened or clicked it and has not booked" },
   { day: 9, priority: "Normal", words: "two days after Email 2, anyone who opened or clicked either email and is not on the list already" },
   { day: 14, priority: "Low", words: "a week after Email 2, anyone who opened or clicked either email, has not booked and is not on the list already" },
   { day: 21, priority: "Low", words: "two weeks after Email 2, the same check again" },
+  { day: 28, priority: "Low", words: "the last check: anyone who opened or clicked either email goes on the list; anyone who never did is flagged for review in your Lead Inbox instead" },
 ];
 
 /** The status of a refused SPARK call ("SPARK API 409: {...}" -> 409), or null. */
