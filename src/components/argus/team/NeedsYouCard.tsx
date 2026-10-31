@@ -25,6 +25,9 @@
 // the post editor, Email Studio). A reply has no builder and keeps the text box.
 // A builder's Save changes the draft and the list is read again; the changes
 // also go with Approve, so an older server with no edit route still gets them.
+// An ARION post's editor also has "When it goes out" and "Tell ARION what to
+// change" (TellArion): an unplanned social post's time there is this card's
+// "Goes out" time, and once ARION has a note the list is read again on close.
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
@@ -317,7 +320,8 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       />
       {saidLine}
       {building && (
-        <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved} />
+        <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved}
+          row={row} scheduleWhen={when} onScheduleWhen={setWhen} onAsked={() => onChanged?.()} />
       )}
     </div>
   );

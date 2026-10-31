@@ -360,3 +360,90 @@ export function chatPreviewKind(draft: { refs?: string[] | null; role_key?: stri
   const k = draftKindOfRole(draft.role_key);
   return k && k !== "reply" ? k : null;
 }
+
+// ── The Needs you editor: "When it goes out" and "Tell ARION what to change" ──
+// (Brandon's approved mockup, 31 Oct 2026, SCOPE_ARION_EDITOR_TELL_AGENT_AND_DATE_2026-10-31.)
+
+export const TELL_WORDS = Object.freeze({
+  whenTitle: "When it goes out",
+  tellTitle: "Tell ARION what to change",
+  rewrite: "Rewrite this post",
+  keep: "Keep this post, write a new one for this slot",
+  line: "ARION writes it again with your note. It comes back here for your approval.",
+  placeholder: "For example: I don't like this fact. Use a different one.",
+  sameChannels: "Same channels.",
+  noNote: "Tell ARION what to change first.",
+  keepNeedsDate: "Pick a new date for this post in When it goes out first. The new post takes its old slot.",
+  working: "Sending your note to ARION…",
+  rewritingNow: "ARION is writing it again with your note (up to a minute)…",
+  closeToSee: "Close this window to see Needs you again.",
+});
+
+/** "Rewrite this post": POST /arion/content-plan/output/:id/rewrite { note, planned_at? }. */
+export function arionRewritePath(outputId: string | number): string {
+  return `/arion/content-plan/output/${encodeURIComponent(String(outputId))}/rewrite`;
+}
+
+/** "Keep this post, write a new one for this slot": POST /arion/content-plan/output/:id/keep-and-write { note, planned_at }. */
+export function arionKeepPath(outputId: string | number): string {
+  return `/arion/content-plan/output/${encodeURIComponent(String(outputId))}/keep-and-write`;
+}
+
+/** "When it goes out" on a planned post: PATCH /arion/content-plan/:itemId { planned_at }. */
+export function arionPlanItemPath(itemId: string): string {
+  return `/arion/content-plan/${encodeURIComponent(itemId)}`;
+}
+
+/**
+ * What "When it goes out" is for this row: a planned post moves its plan row
+ * (its time is on the business's clock); an unplanned social post sets the
+ * time Approve and schedule uses; anything else has no box (null). PURE.
+ */
+export type WhenBox =
+  | { mode: "planned"; itemId: string; plannedAt: string; timeZone: string | null }
+  | { mode: "schedule" };
+export function whenBoxOf(row: unknown, kind: DraftKind): WhenBox | null {
+  const r = obj(row);
+  const plan = obj(r.plan);
+  const itemId = str(plan.item_id);
+  const plannedAt = str(plan.planned_at);
+  if (itemId && plannedAt) return { mode: "planned", itemId, plannedAt, timeZone: str(plan.time_zone) };
+  const approve = obj(obj(r.decide).approve);
+  if (kind === "social" && approve.when === "schedule") return { mode: "schedule" };
+  return null;
+}
+
+/** Whether the row can be told what to change: an ARION draft still waiting for the owner. PURE. */
+export function canTellArion(row: unknown, kind: DraftKind): boolean {
+  const r = obj(row);
+  if ((str(r.source) || str(r.product)) !== "arion") return false;
+  if (kind !== "blog" && kind !== "social") return false;
+  return r.status === "proposed" && !!obj(r.decide).approve;
+}
+
+/** "Keep this post, write a new one for this slot" needs a slot: only a planned post has one. PURE. */
+export function canKeepAndWrite(box: WhenBox | null): boolean {
+  return box?.mode === "planned";
+}
+
+/** Two picker values ("YYYY-MM-DDTHH:mm") name the same minute. PURE. */
+export function samePickerTime(a: string | null | undefined, b: string | null | undefined): boolean {
+  return (a || "").slice(0, 16) === (b || "").slice(0, 16);
+}
+
+/** The line beside the date once it is changed: "Was Thu, Nov 26, 5:00 PM. Same channels." (null when unchanged). PURE. */
+export function wasLine(oldWords: string | null, changed: boolean): string | null {
+  if (!changed || !oldWords) return null;
+  return `Was ${oldWords}. ${TELL_WORDS.sameChannels}`;
+}
+
+/** The body the two buttons send: the note, and the new date when the post moved. PURE. */
+export function tellBody(note: string, movedTo: string | null): { note: string; planned_at?: string } {
+  return movedTo ? { note: note.trim(), planned_at: movedTo } : { note: note.trim() };
+}
+
+/** The sentence ARION answered with (either envelope), else the fallback. PURE. */
+export function answerWords(out: unknown, fallback: string): string {
+  const o = obj(out);
+  return str(obj(o.data).words) || str(o.words) || fallback;
+}
