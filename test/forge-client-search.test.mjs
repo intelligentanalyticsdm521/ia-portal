@@ -100,3 +100,21 @@ test("the search speaks the organization's own record names", async () => {
   assert.equal(searchPlaceholder(names), "Search participants, providers, funders, volunteers…");
   assert.equal(searchPlaceholder(), "Search clients, providers, funders, volunteers…", "the standard words without names");
 });
+
+// Clicked 31 Oct (book Test 30.4): Overview > Find anyone > Ada Fernsby opened
+// her volunteer record, and Close left the person on the Volunteers list, the
+// search gone. A hit now carries where it was found, and Close goes back there.
+// MUTATION-TESTED: the Overview link without state -> red; closeRecord without
+// returnToFromState -> red; returnToFromState accepting any string -> red.
+test("a record opened from Find anyone closes back to the Overview", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { returnToFromState } = await import("../src/pages/forge/forgeSearch.ts");
+  assert.equal(returnToFromState({ returnTo: "/app/services/forge/hestia" }), "/app/services/forge/hestia");
+  assert.equal(returnToFromState(null), null, "opened from its own list: Close stays on the list");
+  assert.equal(returnToFromState({ returnTo: "https://elsewhere.example/" }), null, "never a full URL");
+  assert.equal(returnToFromState({ returnTo: 42 }), null);
+  const overview = readFileSync(new URL("../src/pages/forge/ForgeOverviewPage.tsx", import.meta.url), "utf8");
+  assert.match(overview, /<Link to=\{href\} state=\{\{ returnTo: location\.pathname \}\}/);
+  const page = readFileSync(new URL("../src/pages/forge/ForgeEntityPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /const closeRecord = \(\) => \{[\s\S]{0,200}returnToFromState\(location\.state\)[\s\S]{0,60}navigate\(back\)/);
+});

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getDashboard, globalSearch, type DashboardResponse, type SearchHit } from '../../lib/forgeApi';
 import { Card, EmptyState, ForgeLayout, Pill, StatTile, statusTone } from './ForgeLayout';
 import { ForgeExportButton } from './ForgeExportButton';
@@ -98,6 +98,7 @@ export function ForgeOverviewPage() {
   // Every tile links to the records behind the number. Built from the software
   // registry so the paths move with the routes rather than being retyped here.
   const R = (screen: string) => screenRoute('hestia', screen);
+  const location = useLocation();
 
   return (
     <ForgeLayout
@@ -125,7 +126,7 @@ export function ForgeOverviewPage() {
                 <li key={`${h.entity}-${h.id}`} className="flex items-center justify-between px-3 py-2 text-sm">
                   <span>
                     {href ? (
-                      <Link to={href} className="font-medium text-slate-900 hover:underline">{h.label}</Link>
+                      <Link to={href} state={{ returnTo: location.pathname }} className="font-medium text-slate-900 hover:underline">{h.label}</Link>
                     ) : (
                       <span className="font-medium text-slate-900">{h.label}</span>
                     )}

@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, Rows3, Upload } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { returnToFromState } from './forgeSearch';
 import { Link } from 'react-router-dom';
 import {
   archiveEntityRow, checkAssistanceCap, createEntityRow, exportEntity, listEntity, updateEntityRow,
@@ -98,6 +99,8 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
      customer modal works: a link opens the right record and the back button
      closes it, without giving the record a second home of its own. */
   const openRecordId = searchParams.get('record');
+  const navigate = useNavigate();
+  const location = useLocation();
   /* useCallback because `save` now depends on it — an unstable identity would
      rebuild the save handler on every keystroke in the search box. */
   const openRecord = useCallback((rid: string | number) => {
@@ -108,6 +111,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     });
   }, [setSearchParams]);
   const closeRecord = () => {
+    /* Opened from the Overview's "Find anyone": Close goes back there. */
+    const back = returnToFromState(location.state);
+    if (back) { navigate(back); return; }
     const next = new URLSearchParams(searchParams);
     next.delete('record');
     setSearchParams(next);
@@ -130,7 +136,6 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
      record when it opens (forgePersonOutcome.ts). Another screen can hand one
      over with the record it opens: accepting an intake request opens the new
      client here, saying what was made and what happened to its person. */
-  const location = useLocation();
   const [personNote, setPersonNote] = useState<{ id: string; text: string } | null>(() => noticeFromState(location.state));
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [creating, setCreating] = useState(false);

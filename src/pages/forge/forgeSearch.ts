@@ -40,3 +40,14 @@ export function truncatedSearchNotice(truncated: readonly string[] | null | unde
   const groups = truncated.map((k) => (KIND[k] ? (names ? lowerFirst(names(k).plural) : KIND[k].many) : 'records'));
   return `Showing the first ${cap} ${joinWords(groups)}. Type more of the name to narrow the search.`;
 }
+
+/**
+ * Where Close takes a record opened from "Find anyone": back to the Overview
+ * it was found on. The hit links to the record's own list (?record=<id>), and
+ * Close used to leave the person on that list (Volunteers, Funders...) with
+ * the search gone. Only a FORGE screen path is honored, never a full URL.
+ */
+export function returnToFromState(state: unknown): string | null {
+  const to = (state as { returnTo?: unknown } | null)?.returnTo;
+  return typeof to === 'string' && to.startsWith('/app/services/forge/') ? to : null;
+}
