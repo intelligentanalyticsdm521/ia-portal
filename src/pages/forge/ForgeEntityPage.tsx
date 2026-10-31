@@ -123,6 +123,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
   /* Said out loud after an export that could not hold everything — see below.
      Not an error: the file downloaded and is correct as far as it goes. */
   const [notice, setNotice] = useState<string | null>(null);
+  /* What the last list Archive or Restore did, with Undo after an archive. */
+  const [archiveNote, setArchiveNote] = useState<{ id: string | number; text: string; undo?: boolean } | null>(null);
+  useEffect(() => { setArchiveNote(null); }, [entity]);
   /* What happened to the person behind the record just created, said on that
      record when it opens (forgePersonOutcome.ts). Another screen can hand one
      over with the record it opens: accepting an intake request opens the new
@@ -277,17 +280,36 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
 
   const toggleArchive = useCallback(async (row: Record<string, unknown>) => {
     const id = row[cfg.pk] as string | number;
+    const wasArchived = Boolean(row.is_archived);
     /* A refused archive used to throw into nowhere; it is said at the top of
        the list, in the API's own words. */
     try {
       setError(null);
-      await withParams((p) => archiveEntityRow(p, entity, id, Boolean(row.is_archived)));
+      await withParams((p) => archiveEntityRow(p, entity, id, wasArchived));
+      /* One click took a gift off the list in silence, with no way back from
+         where you stood (clicked 31 Oct, book Test 29.9). It now says so, with
+         Undo, as archiving inside a record does. */
+      setArchiveNote(wasArchived
+        ? { id, text: `${cfg.singular} restored.` }
+        : { id, text: `${cfg.singular} archived. It no longer counts.`, undo: true });
       refresh();
     } catch (err) {
       setError(describeError(err, `this ${cfg.singular.toLowerCase()}`));
       console.error(err);
     }
   }, [withParams, entity, cfg.pk, cfg.singular, refresh]);
+
+  const undoArchive = useCallback(async (id: string | number) => {
+    try {
+      setError(null);
+      await withParams((p) => archiveEntityRow(p, entity, id, true));
+      setArchiveNote({ id, text: `${cfg.singular} restored.` });
+      refresh();
+    } catch (err) {
+      setError(describeError(err, `this ${cfg.singular.toLowerCase()}`));
+      console.error(err);
+    }
+  }, [withParams, entity, cfg.singular, refresh]);
 
   const notices = [viewOnlyNotice(access), caseloadNotice(access, Boolean(cfg.clientRecord))].filter(Boolean) as string[];
 
@@ -471,6 +493,17 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
       {notice && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {notice}
+        </div>
+      )}
+
+      {archiveNote && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          <span>{archiveNote.text}</span>
+          {archiveNote.undo && canWrite && (
+            <button type="button" className="font-semibold underline" onClick={() => undoArchive(archiveNote.id)}>
+              Undo
+            </button>
+          )}
         </div>
       )}
 

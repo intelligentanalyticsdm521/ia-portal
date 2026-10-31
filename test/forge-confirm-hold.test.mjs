@@ -32,3 +32,13 @@ test("a schedule's newly shown Yes, stop it ignores presses for longer than a do
 test("the record form's buttons keep their width beside a long message", () => {
   assert.match(src, /\{err\}<\/span>\s*\{\/\*[^*]*\*\/\}\s*<div className="flex shrink-0 gap-2">/);
 });
+
+/* Archive on a list row took a gift away in silence (clicked 31 Oct, Test 29.9):
+   it now says what it did, with Undo, and the sentence goes with the list. */
+test("archiving from a list says so and offers Undo", () => {
+  assert.match(src, /text: `\$\{cfg\.singular\} archived\. It no longer counts\.`, undo: true/);
+  assert.match(src, /text: `\$\{cfg\.singular\} restored\.`/);
+  assert.match(src, /onClick=\{\(\) => undoArchive\(archiveNote\.id\)\}/);
+  assert.match(src, /archiveEntityRow\(p, entity, id, true\)\);\s*setArchiveNote/);
+  assert.match(src, /useEffect\(\(\) => \{ setArchiveNote\(null\); \}, \[entity\]\);/);
+});
