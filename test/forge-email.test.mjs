@@ -264,3 +264,10 @@ test("a row's notice moves to the card once the row has left the list (a Send sa
   assert.equal((src.match(/\{notice && home === 'card' && <NoticeLine/g) ?? []).length, 2);
   assert.match(src, /\{notice && home === r\.outbound_review_id && <NoticeLine/);
 });
+
+/* At 1024px each row's Send still sat past the card's edge (clicked 31 Oct,
+   book Test 29.11): the row's buttons wrap inside their cell instead. */
+test("each waiting email's Send stays inside the card at narrow widths", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/pages/forge/ForgeOutboundQueue.tsx", import.meta.url), "utf8");
+  assert.match(src, /<div className="flex flex-wrap justify-end gap-2">\s*<Button size="sm" onClick=\{\(\) => view\(r\)\}>/);
+});

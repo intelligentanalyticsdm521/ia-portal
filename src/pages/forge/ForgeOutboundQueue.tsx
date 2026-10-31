@@ -219,7 +219,10 @@ export function ForgeOutboundQueue({ refreshKey = 0, onChanged }: { refreshKey?:
                       {r.stage === 'sending' && <span className="ml-2"><Pill tone="amber">Being sent</Pill></span>}
                     </td>
                     <td className="py-2 pr-4 text-right">
-                      <div className="flex justify-end gap-2">
+                      {/* flex-wrap: at 1024px the four buttons still pushed Send
+                          past the card's edge (clicked 31 Oct, book Test 29.11);
+                          wrapping keeps every button in view. */}
+                      <div className="flex flex-wrap justify-end gap-2">
                         <Button size="sm" onClick={() => view(r)}>{viewing?.outbound_review_id === r.outbound_review_id ? 'Hide' : 'View'}</Button>
                         <Button size="sm" onClick={() => pdf(r)}>PDF</Button>
                         {buttons.show && (
