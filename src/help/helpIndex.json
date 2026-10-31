@@ -8447,7 +8447,9 @@
     "add my process document",
     "ask me first or automatic",
     "how do I turn on a role",
-    "change when arion writes"
+    "change when arion writes",
+    "suggest a better time to post",
+    "write next month now"
    ],
    "synonyms": [
     "Agents: roles, the Playbook and Needs you"
@@ -14717,7 +14719,7 @@
     "Agents > a role > Learnings > What it changed"
    ],
    "route": "/app/services/argus_agents",
-   "answer": "A role may change one of its own settings from its results (the win-back days, the follow-up days, posts a week). Each change is listed with Undo, and a setting you Lock is never changed again.",
+   "answer": "A role may change one of its own settings from its results (the win-back days, the follow-up days, posts a week). Each change is listed with Undo, and a setting you Lock is never changed again. Its day, time and schedule are never changed by the role: it suggests a better day or time under Learnings, with the numbers, for your Approve or Not now.",
    "asks": [
     "what did my agent change",
     "undo an agent change",

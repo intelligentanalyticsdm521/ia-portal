@@ -216,7 +216,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "When it writes",
-        body: "Its schedule, the next run and what it writes. Schedule opens the window: Only when I ask, Weekly, Every other week or Monthly, at your time. Write now writes straight away. What it writes lands in Needs you.",
+        body: "Its schedule, the next run and what it writes. Schedule opens the window: Only when I ask, Weekly, Every other week or Monthly, at your time. Write now writes straight away: on a Monthly schedule, all of next month; otherwise the next week's posts. What it writes lands in Needs you.",
         targetSelector: '[data-banner-part="when"]',
         placement: "bottom",
       },
@@ -246,7 +246,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Learnings",
-        body: "What ARION has learned from your results; a change it suggests to the Playbook waits for your Approve or Not now. What it changed lists each change it made to its own settings, with Undo; Lock keeps a setting from ever being changed by it.",
+        body: "What ARION has learned from your results; a change it suggests to the Playbook, or a better day or time to post (with the numbers), waits for your Approve or Not now. It never changes its day or time by itself. What it changed lists each change it made to its own settings, with Undo; Lock keeps a setting from ever being changed by it.",
         targetSelector: '[data-role-tab="learnings"]',
         placement: "bottom",
       },
@@ -275,7 +275,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "When it writes",
-        body: "Its schedule, the next run and what it writes. Schedule changes when it writes; Write now writes straight away. This practice doesn't change either.",
+        body: "Its schedule, the next run and what it writes. Schedule changes when it writes; Write now writes straight away (all of next month on a Monthly schedule). This practice doesn't change either.",
         placement: "bottom",
       },
       {
