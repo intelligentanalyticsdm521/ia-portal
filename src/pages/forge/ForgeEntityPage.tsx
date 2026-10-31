@@ -44,7 +44,7 @@ const PAGE_SIZE = 25;
 const CONFIRM_HOLD_MS = 600;
 
 export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; detailBase?: string }) {
-  /* In the organisation's own words (Phase 3, D4): a renamed record type's
+  /* In the organization's own words (Phase 3, D4): a renamed record type's
      heading, "New …" button, search box and empty list all follow the name. */
   const cfg = useEntityConfig(entity);
   /* Your own fields (D3) go into the CSV export under their own labels, so a
@@ -864,7 +864,7 @@ function useCapWarning(entity: string, values: Record<string, unknown>, editingI
   return warning.key && warning.key === key ? warning.text : null;
 }
 
-/** One field this organisation added, drawn like HESTIA's own. */
+/** One field this organization added, drawn like HESTIA's own. */
 function CustomFormField({ def, value, lookups, onChange }: {
   def: CustomFieldDef;
   value: string;
@@ -971,7 +971,7 @@ function FormField({ field, value, formValues, lookups, onChange }: {
   }
 
   if (field.type === 'member') {
-    /* Who works this case — picked by name from the organisation's members. */
+    /* Who works this case — picked by name from the organization's members. */
     return (
       <label>
         {label}
@@ -982,7 +982,7 @@ function FormField({ field, value, formValues, lookups, onChange }: {
 
   if (field.type === 'entity' && field.entity) {
     /* Pick a related record by NAME. This used to be a bare number box
-       labelled "Record ID" — attaching a service to a client meant knowing
+       labeled "Record ID" — attaching a service to a client meant knowing
        the client was number 147. The old system let you choose from a list;
        asking someone to memorise ids was a regression, not a simplification. */
     return (

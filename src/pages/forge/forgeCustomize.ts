@@ -1,8 +1,8 @@
 /**
- * forgeCustomize.ts — what this organisation has customised in HESTIA (Phase 3):
+ * forgeCustomize.ts — what this organization has customised in HESTIA (Phase 3):
  * the names it uses for each record type (D4) and the fields it added (D3).
  *
- * Both are read ONCE per organisation and shared by every screen that needs
+ * Both are read ONCE per organization and shared by every screen that needs
  * them — the nav, the list headings, the record modal, the forms — through a
  * small store, so ten components on one page cost one request each, and a
  * rename on the Customize screen shows up in the nav without a reload.
@@ -34,7 +34,7 @@ interface State {
   overrides: NameOverrides;
   fieldsTenant: string | null;
   fields: Fields;
-  /* What this organisation's forms ask (Phase 3, D8): its "Collect
+  /* What this organization's forms ask (Phase 3, D8): its "Collect
      demographics" and "Record units of service" switches. */
   featuresTenant: string | null;
   features: OrgFeatures;
@@ -78,8 +78,8 @@ const ENTITY_BY_NAV_KEY: Record<string, EntityKey> = Object.fromEntries(
 );
 
 /**
- * The organisation's names for every record type. `load` is false where the
- * caller cannot know yet whether this organisation has HESTIA at all (the
+ * The organization's names for every record type. `load` is false where the
+ * caller cannot know yet whether this organization has HESTIA at all (the
  * nav, on another product's page) — then nothing is fetched.
  */
 export function useForgeLabels(load = true) {
@@ -107,8 +107,8 @@ export function useForgeLabels(load = true) {
 }
 
 /**
- * The organisation's two form switches (Phase 3, D8), read once per
- * organisation. OFF until they are read, and OFF if they cannot be — a form
+ * The organization's two form switches (Phase 3, D8), read once per
+ * organization. OFF until they are read, and OFF if they cannot be — a form
  * that cannot tell asks exactly what it asked before.
  */
 export function useForgeOrgFeatures(): OrgFeatures {
@@ -129,8 +129,8 @@ export function useForgeOrgFeatures(): OrgFeatures {
 }
 
 /**
- * Every record type's screen configuration as THIS organisation and THIS
- * person see it: in the organisation's words (D4), with the fields its
+ * Every record type's screen configuration as THIS organization and THIS
+ * person see it: in the organization's words (D4), with the fields its
  * switches turn on (D8), and without the fields the API does not send this
  * person (board and read-only never receive demographics).
  */
@@ -138,7 +138,7 @@ export function useForgeConfig() {
   const { config: named } = useForgeLabels();
   const forms = useForgeOrgFeatures();
   /* Volunteer hours and outcomes (Customize → Features): their tabs and the
-     Hours column are there only while the organisation has them on. */
+     Hours column are there only while the organization has them on. */
   const { features: admin } = useForgeFeatures();
   const hoursOn = featureOn(admin, 'volunteer_hours');
   const outcomesOn = featureOn(admin, 'outcomes');
@@ -158,13 +158,13 @@ export function useForgeConfig() {
   }), [named, features, seeSensitive]);
 }
 
-/** One record type's screen configuration, in the organisation's words, with its switches applied. */
+/** One record type's screen configuration, in the organization's words, with its switches applied. */
 export function useEntityConfig(entity: EntityKey): EntityConfig {
   const { config } = useForgeConfig();
   return useMemo(() => config(entity), [config, entity]);
 }
 
-/** The fields this organisation added, per record type (live ones only). */
+/** The fields this organization added, per record type (live ones only). */
 export function useForgeCustomFields() {
   const { ready, withParams, tenantId } = useForgeApi();
   const s = useSyncExternalStore(subscribe, snapshot);

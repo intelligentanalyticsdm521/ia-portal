@@ -8,14 +8,14 @@
 // new -> reviewing -> accepted | declined | withdrawn (lib/intakeRules.js
 // there, tested there). Here: the screen never offers a step the API would
 // refuse, says what Accept will do before it does it, says what happened
-// after, and keeps intake out of sight until the organisation turns it on.
+// after, and keeps intake out of sight until the organization turns it on.
 //
 // MUTATION-TESTED (each broken on purpose, this file run, red, restored —
 // 2026-10-10, stream I):
 //   · stepsFor offers Accept on a new request              -> "a request is offered only the steps the API allows"
 //   · acceptedNotice drops the person sentence             -> "after Accept, the new client says what was made …"
 //   · intakeShown answers yes while the setting is unknown -> "intake stays out of sight until it is known to be on"
-//   · the SubNav opt-in filter removed                     -> "the menu leaves Intake out until the organisation turns it on"
+//   · the SubNav opt-in filter removed                     -> "the menu leaves Intake out until the organization turns it on"
 //   · 'declined' falls through to the default History line -> "every intake History line is a sentence"
 //   · noticeFromState ignores what Intake handed over      -> "the Clients screen shows what Intake handed over"
 //   · localToday made toISOString (the UTC date)           -> "a request typed in now is dated today …" (bites on a
@@ -67,7 +67,7 @@ test("a request is offered only the steps the API allows, and nothing to someone
   for (const s of ["accepted", "declined", "withdrawn", undefined]) assert.equal(editableRequest(s), false, `${s} keeps its details`);
 });
 
-test("Accept says what it will do before it does it, in the organisation's own word", () => {
+test("Accept says what it will do before it does it, in the organization's own word", () => {
   assert.match(acceptConfirmText("Jordan Lee"), /^This creates a client named Jordan Lee\./);
   assert.match(acceptConfirmText("Jordan Lee", "participant"), /^This creates a participant named Jordan Lee\./);
   assert.match(acceptConfirmText("  "), /named this person/);
@@ -96,7 +96,7 @@ test("after Accept, the new client says what was made, whose it is and what happ
   const flagged = acceptedNotice(made({ person_id: 8, action: "created", needs_review: true,
     review_reason: "Same name as Jordan Lee — may be the same person" }));
   assert.match(flagged, /Same name as Jordan Lee — may be the same person\. A separate person was added for this client; if it is the same person, open People and merge the two\./);
-  // A field the organisation requires on every client.
+  // A field the organization requires on every client.
   assert.match(acceptedNotice(made(null, { missing_fields: ["Preferred language", "Household size"] })),
     /Fill in Preferred language and Household size on this client\.$/);
 });
@@ -152,7 +152,7 @@ test("the key section says what the key is for, and that it is shown once", () =
     "A key ending YaUE was made on 2026-10-10 by avery@x.");
 });
 
-test("the menu leaves Intake out until the organisation turns it on", () => {
+test("the menu leaves Intake out until the organization turns it on", () => {
   const sw = stripComments(read("src/pages/forge/forgeSoftware.ts"));
   assert.match(sw, /\{ path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake' \}/,
     "after Overview, behind the release switch, and opt-in");

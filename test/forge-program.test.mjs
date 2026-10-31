@@ -167,7 +167,7 @@ test("the Payments tab is on the award, behind its feature, and shows amounts to
   assert.match(cfg, /if \(field\.type === 'money'\) return field\.cents \? moneyExact\(v\) : money\(v\);/);
   assert.match(cfg, /f\('report_submitted_on', 'Report sent', 'date', \{ inList: false, feature: 'funder_reports' \}\)/);
   const custom = src("src/pages/forge/forgeCustomize.ts");
-  assert.match(custom, /assistance_payments: paymentsOn/, "the tab follows the organisation's switch");
+  assert.match(custom, /assistance_payments: paymentsOn/, "the tab follows the organization's switch");
 });
 
 /* -------------------------------------------------------- Save anyway */

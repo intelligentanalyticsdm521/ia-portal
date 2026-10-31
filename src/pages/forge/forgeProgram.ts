@@ -227,7 +227,7 @@ export function programCsvRows(r: Pick<ReportResult, 'columnDefs' | 'data' | 'to
 /** The limit's four settings as the Organization Setup card edits them (text for the amount box). */
 export interface CapDraft { on: boolean; amount: string; year: 'calendar' | 'fiscal'; counts: 'awarded' | 'paid' }
 
-/** The card's starting values, from the organisation's settings: the scope's defaults where none are stored. */
+/** The card's starting values, from the organization's settings: the scope's defaults where none are stored. */
 export function capDraftFrom(settings: Record<string, unknown> | null | undefined): CapDraft {
   const amount = Number(settings?.assistance_cap_amount);
   return {

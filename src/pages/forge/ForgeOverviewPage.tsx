@@ -21,7 +21,7 @@ type ServiceTypeRow = DashboardResponse['servicesByType'][number];
 type RecentApplicationRow = DashboardResponse['recentApplications'][number];
 
 /* The breakdown counts services by the PROVIDER's type (provider.provider_type),
-   not by the service's own type — so it is labelled that way, here and in the
+   not by the service's own type — so it is labeled that way, here and in the
    file. Counting by service type instead is a decision for the organization,
    not a label change. */
 const SERVICE_TYPE_COLUMNS = [
@@ -42,7 +42,7 @@ const RECENT_APPLICATION_COLUMNS = [
 export function ForgeOverviewPage() {
   const { ready, withParams } = useForgeApi();
   const { names } = useForgeLabels();
-  /* "Volunteer hours this year" only while the organisation has hours on. */
+  /* "Volunteer hours this year" only while the organization has hours on. */
   const { features } = useForgeFeatures();
   const hoursOn = featureOn(features, 'volunteer_hours');
   const [data, setData] = useState<DashboardResponse | null>(null);
@@ -144,7 +144,7 @@ export function ForgeOverviewPage() {
 
       {s && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Intake (Phase 3, D6): only once the organisation has turned it on —
+          {/* Intake (Phase 3, D6): only once the organization has turned it on —
               the API sends no count until then — and it opens the New chip. */}
           {intakeReleased && data?.intake && (
             <StatTile
@@ -155,7 +155,7 @@ export function ForgeOverviewPage() {
               to={`${R('intake')}?status=new`}
             />
           )}
-          {/* Each tile is named the way the organisation names that record type (Phase 3, D4). */}
+          {/* Each tile is named the way the organization names that record type (Phase 3, D4). */}
           <StatTile label={names('clients').plural} value={s.clients.toLocaleString()} to={R('clients')} />
           <StatTile label={`Active ${names('assistance').plural.toLowerCase()}`} value={s.active_assistance.toLocaleString()} hint={money(s.total_assistance_value) + ' awarded all time'} to={R('assistance')} />
           <StatTile label={`Active ${names('services').plural.toLowerCase()}`} value={s.active_services.toLocaleString()} hint={moneyExact(s.active_monthly_cost) + ' / month'} to={R('services')} />

@@ -12,7 +12,7 @@ const KIND: Record<string, { one: string; many: string }> = {
   volunteers: { one: 'Volunteer', many: 'volunteers' },
 };
 
-/** The organisation's own names for a record type (Customize, Record names), when known. */
+/** The organization's own names for a record type (Customize, Record names), when known. */
 export type NamesOf = (key: string) => { singular: string; plural: string };
 const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
@@ -22,7 +22,7 @@ const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + 
 export const searchKindLabel = (entity: string, names?: NamesOf) =>
   (KIND[entity] && names ? names(entity).singular : KIND[entity]?.one) ?? 'Record';
 
-/** "Search clients, providers, funders, volunteers…" in the organisation's words. */
+/** "Search clients, providers, funders, volunteers…" in the organization's words. */
 export const searchPlaceholder = (names?: NamesOf) =>
   `Search ${Object.keys(KIND).map((k) => (names ? lowerFirst(names(k).plural) : KIND[k].many)).join(', ')}…`;
 

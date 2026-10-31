@@ -8,7 +8,7 @@
  * (Send on its row, or Send checked) or takes it off (Discard). Board and
  * read-only members see the list but no buttons; the API refuses them too.
  *
- * Shown only while the organisation has the feature on (the screen asks
+ * Shown only while the organization has the feature on (the screen asks
  * nothing of the API while it is off). Buttons appear only once the list has
  * loaded, and are held — not hidden — while a send runs, so nothing moves
  * under the cursor. One notice per action, beside where it was pressed:

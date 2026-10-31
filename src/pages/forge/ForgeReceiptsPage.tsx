@@ -65,7 +65,7 @@ const DUE_COLUMNS = [
   { label: 'Received', value: (d: DueRow) => csvBlankIfDash(shortDate(d.received_on)) },
   { label: 'Tax year', value: (d: DueRow) => String(d.tax_year) },
   { label: 'Amount', value: (d: DueRow) => csvBlankIfDash(moneyExact(d.amount)) },
-  /* Same rule as the table: the organisation does not value donated property,
+  /* Same rule as the table: the organization does not value donated property,
      so a non-cash gift carries no deductible figure — here that is an empty
      cell rather than a dash someone could mistake for a zero. */
   {
@@ -110,7 +110,7 @@ export function ForgeReceiptsPage() {
   const [refresh, setRefresh] = useState(0);
   /* Waiting to send re-reads on either: a reload of everything, or an Add. */
   const [queueKey, setQueueKey] = useState(0);
-  /* Email (Phase 3, D18): while the organisation has "Email acknowledgements
+  /* Email (Phase 3, D18): while the organization has "Email acknowledgements
      to donors" on, an issued acknowledgement can be put in Waiting to send
      (the card below). One notice per press, on that receipt's row. */
   const { features, loaded: featuresLoaded } = useForgeFeatures();
@@ -309,7 +309,7 @@ export function ForgeReceiptsPage() {
       </Card>
 
       {/* Emails waiting for a person to press Send (shown only while the
-          organisation has emailing acknowledgements on). */}
+          organization has emailing acknowledgements on). */}
       <ForgeOutboundQueue refreshKey={refresh + queueKey} onChanged={issuedChanged} />
 
       {preview && preview.receipts.length > 0 && (
@@ -370,7 +370,7 @@ export function ForgeReceiptsPage() {
                       <td className="whitespace-nowrap py-2 pr-4 text-slate-600">{shortDate(d.received_on)}</td>
                       <td className="py-2 pr-4 text-right tabular-nums text-slate-700">{moneyExact(d.amount)}</td>
                       <td className="py-2 pr-4 text-right tabular-nums text-slate-700">
-                        {/* The organisation does not value donated property, so
+                        {/* The organization does not value donated property, so
                             no deductible figure is shown for a non-cash gift. */}
                         {d.gift_kind === 'in_kind'
                           ? <span className="text-slate-400" title="The donor determines the value of donated property">—</span>

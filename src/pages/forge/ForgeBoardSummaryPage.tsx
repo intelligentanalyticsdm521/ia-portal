@@ -5,7 +5,7 @@
  * committed against paid, the funding pipeline, funder reports due and
  * volunteer hours, for the year to date. forge-api works out every figure and
  * sentence (GET /forge/board-summary); this page lays them out and prints.
- * A section whose feature the organisation has turned off says so in words —
+ * A section whose feature the organization has turned off says so in words —
  * it never shows a zero as if it were real.
  *
  * Printing: the browser's own Print. Everything but the sheet is hidden on

@@ -78,7 +78,7 @@ export function newRequestsHint(n: number): string {
   return n === 1 ? 'Waiting for someone to review it' : 'Waiting for someone to review them';
 }
 
-/** The confirm step before Accept. `clientWord` is the organisation's word for a client, lower case. */
+/** The confirm step before Accept. `clientWord` is the organization's word for a client, lower case. */
 export function acceptConfirmText(name: unknown, clientWord = 'client'): string {
   const who = String(name ?? '').trim() || 'this person';
   return `This creates a ${clientWord} named ${who}. Their details are copied from this request, and the request is marked accepted.`;
@@ -102,7 +102,7 @@ const joinAnd = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0,
  * Said on the new client when it opens after Accept: that it was made, whose
  * it is, what happened to its person (forgePersonOutcome.ts — the same
  * sentence a client typed on the Clients screen gets), and any field of the
- * organisation's own that still has to be filled in.
+ * organization's own that still has to be filled in.
  */
 export function acceptedNotice(result: IntakeStepResult | null | undefined, clientWord = 'client'): string {
   const c = result?.data?.client;
@@ -132,14 +132,14 @@ export function decidedLine(row: Record<string, unknown> | null | undefined, whe
 
 /* --------------------------------------------------------- the switch */
 
-/** Said where Intake would be when the organisation has it off. */
+/** Said where Intake would be when the organization has it off. */
 export function intakeOffNotice(canTurnOn: boolean): string {
   return canTurnOn
-    ? "Intake isn't turned on for your organisation. Turn it on in Organization Setup."
-    : "Intake isn't turned on for your organisation. An administrator can turn it on in Organization Setup.";
+    ? "Intake isn't turned on for your organization. Turn it on in Organization Setup."
+    : "Intake isn't turned on for your organization. An administrator can turn it on in Organization Setup.";
 }
 
-/** Said where Intake would be when the organisation's setting could not be read. */
+/** Said where Intake would be when the organization's setting could not be read. */
 export const INTAKE_UNREADABLE = "Intake couldn't be opened just now. Reload the page in a minute.";
 
 /** Today's date where the person is, as YYYY-MM-DD — the default "Received" for a request typed in now. */

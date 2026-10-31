@@ -12,7 +12,7 @@ import type { EntityConfig, FieldDef } from './forgeConfig';
 /* ------------------------------------------------------------ record names */
 
 export interface EntityNames { singular: string; plural: string }
-/** Only the record types this organisation has renamed. Everything else is the screen's own default. */
+/** Only the record types this organization has renamed. Everything else is the screen's own default. */
 export type NameOverrides = Partial<Record<EntityKey, EntityNames>>;
 type Configs = Record<EntityKey, EntityConfig>;
 
@@ -21,7 +21,7 @@ const fold = (s: string) => s.trim().toLowerCase();
 /**
  * The API answers every record type, renamed or not. Only the renamed ones are
  * kept: for the rest the Portal's own words stand, so a screen can never show
- * a name the organisation did not choose and the Portal did not write.
+ * a name the organization did not choose and the Portal did not write.
  */
 export function overridesFromServer(server: ServerLabels | null | undefined): NameOverrides {
   const out: NameOverrides = {};
@@ -54,9 +54,9 @@ export function relabelTitle(title: string, entity: EntityKey, configs: Configs,
 }
 
 /**
- * A field that POINTS AT another record type and is labelled with its name —
+ * A field that POINTS AT another record type and is labeled with its name —
  * "Client" on a service, "Assistance" on a service — follows the new name.
- * A field labelled otherwise ("Donor" pointing at People) is a different word
+ * A field labeled otherwise ("Donor" pointing at People) is a different word
  * on purpose and is left alone.
  */
 export function relabelField(field: FieldDef, configs: Configs, overrides: NameOverrides): FieldDef {
@@ -66,7 +66,7 @@ export function relabelField(field: FieldDef, configs: Configs, overrides: NameO
   return fold(field.label) === fold(configs[field.entity].singular) ? { ...field, label: o.singular } : field;
 }
 
-/** One record type's screen configuration, in the organisation's words. */
+/** One record type's screen configuration, in the organization's words. */
 export function relabelConfig(cfg: EntityConfig, configs: Configs, overrides: NameOverrides): EntityConfig {
   const own = overrides[cfg.key];
   const touchesOthers = cfg.fields.some((f) => f.entity && overrides[f.entity])

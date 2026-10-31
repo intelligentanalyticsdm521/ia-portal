@@ -127,7 +127,7 @@ export interface PeopleSnapshot {
 
 export interface DashboardResponse {
   stats: DashboardStats;
-  /** Phase 3 intake: null (and no tile) while the organisation has intake off. */
+  /** Phase 3 intake: null (and no tile) while the organization has intake off. */
   intake?: { new_requests: number } | null;
   /** null when this database has no hours or people tables yet. */
   people?: PeopleSnapshot | null;
@@ -323,7 +323,7 @@ export interface MyAccess {
     self: boolean; read: boolean; write: boolean; import: boolean;
     manage_access: boolean; manage_organisation: boolean;
     record_board_decision: boolean; see_sensitive: boolean;
-    /** Change the organisation's own dropdown lists, fields and record names (administrators). */
+    /** Change the organization's own dropdown lists, fields and record names (administrators). */
     configure?: boolean;
   };
   /** Staff limited to the clients assigned to them. */
@@ -406,7 +406,7 @@ export interface ReportFilterDef {
   key: string;
   label: string;
   type: 'choice' | 'date' | 'text' | 'lookup';
-  /** For 'lookup': the organisation's own list it picks from. */
+  /** For 'lookup': the organization's own list it picks from. */
   lookup?: string;
   /** What a blank means, in words ("Every status"). */
   emptyLabel?: string;
@@ -471,7 +471,7 @@ export interface BoardSection {
   title: string;
   lines?: BoardLine[];
   table?: { columnDefs: ReportColumnDef[]; rows: Array<Record<string, unknown>> };
-  /** The organisation has this turned off: said instead of figures. */
+  /** The organization has this turned off: said instead of figures. */
   off?: string;
   /** Nothing to list. */
   empty?: string;
@@ -649,7 +649,7 @@ export interface OrgSettings {
   assistance_cap_counts?: 'awarded' | 'paid';
   /** "Track funder reports sent" (D15): the Funding Applications form asks when each report was sent. OFF by default. */
   track_funder_reports?: boolean;
-  /** The organisation's clock (an IANA name), for scheduled report emails. Empty = Central time. */
+  /** The organization's clock (an IANA name), for scheduled report emails. Empty = Central time. */
   time_zone?: string | null;
 }
 
@@ -770,7 +770,7 @@ export interface ConfigListValue {
   value: string;
   order: number;
   archived: boolean;
-  /** Why this value cannot be renamed or archived, in words — null when it is the organisation's to change. */
+  /** Why this value cannot be renamed or archived, in words — null when it is the organization's to change. */
   locked: string | null;
 }
 
@@ -778,7 +778,7 @@ export interface ConfigList {
   type_key: string;
   lookup_type_id: number | null;
   name: string;
-  /** A list one of HESTIA's own screens uses (false = a list the organisation made). */
+  /** A list one of HESTIA's own screens uses (false = a list the organization made). */
   built_in: boolean;
   used_on: Array<{ entity: EntityKey; column: string }>;
   custom_fields: Array<{ entity: EntityKey; label: string }>;
@@ -977,7 +977,7 @@ export const moveIntakeRequest = (
 });
 /* ---------------- Phase 3 (stream B): features, documents, board review ---------------- */
 
-/** Features an organisation's administrator turns on. Off until then. */
+/** Features an organization's administrator turns on. Off until then. */
 export type FeatureKey = 'documents' | 'board_review' | 'volunteer_hours' | 'outcomes' | 'assistance_payments'
   | 'donor_email' | 'report_email';
 
@@ -1280,7 +1280,7 @@ export const queueAcknowledgementEmails = (p: ForgeParams, receiptIds: number[])
     p, '/forge/outbound/acknowledgements', { method: 'POST', body: { receiptIds } },
   ).then((r) => r.data);
 
-/** SEND — the only call that emails anyone outside the organisation. */
+/** SEND — the only call that emails anyone outside the organization. */
 export const sendOutbound = (p: ForgeParams, ids: number[]) =>
   request<{ data: OutboundResult[] }>(p, '/forge/outbound/send', { method: 'POST', body: { ids } }).then((r) => r.data);
 
@@ -1298,7 +1298,7 @@ export interface ReportScheduleInput {
   day_of_week: number | null;
   day_of_month: number | null;
   send_hour: number;
-  /** Members of the organisation, by user id. Anyone else is refused. */
+  /** Members of the organization, by user id. Anyone else is refused. */
   recipients: string[];
 }
 

@@ -41,10 +41,10 @@ export interface ForgeScreen {
    */
   unreleased?: boolean;
   /**
-   * A screen an organisation turns on for itself (Organization Setup), and
+   * A screen an organization turns on for itself (Organization Setup), and
    * that is OFF until an administrator does. It is left out of the menu until
-   * the organisation's setting is known to be on, so a release that ships it
-   * changes nothing an organisation sees until it chooses to.
+   * the organization's setting is known to be on, so a release that ships it
+   * changes nothing an organization sees until it chooses to.
    */
   optIn?: OptInKey;
 }
@@ -74,7 +74,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       { path: '', label: 'Overview', kind: 'overview' },
       /* Requests for help, before anyone is a client (Phase 3, D6). Needs
          forge-api's intake routes and migrations 016-017, which are not on
-         production, so it rides the unreleased switch; and each organisation
+         production, so it rides the unreleased switch; and each organization
          turns it on for itself in Organization Setup (optIn). */
       { path: 'intake', label: 'Intake', kind: 'intake', entity: 'intake', unreleased: true, optIn: 'intake' },
       /* "Needs attention" lived here until 2026-09-27. It was the queue for one
@@ -84,7 +84,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          says "nothing here" forever, so it is gone. The flag itself stays in
          the schema and on the record, for Phase 2's person collapse. */
 
-      // Programme — who the organisation serves and what it gives them.
+      // Programme — who the organization serves and what it gives them.
       { path: 'clients', label: 'Clients', kind: 'entity', entity: 'clients' },
       { path: 'assistance', label: 'Assistance', kind: 'entity', entity: 'assistance' },
       { path: 'services', label: 'Services', kind: 'entity', entity: 'services' },
@@ -108,7 +108,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
          its decisions, apply them in one step. Needs forge-api's board-review
          routes and migrations 022-024, so it rides the unreleased switch; and
          it is not in the menu until an administrator turns board review on
-         (Customize → Features), so a release changes no organisation's menu
+         (Customize → Features), so a release changes no organization's menu
          (Wave 2 verifier, 10 Oct). Opened by its address while off, the screen
          says it is off. */
       { path: 'board-review', label: 'Board review', kind: 'board_review', unreleased: true, optIn: 'board_review' },
@@ -118,7 +118,7 @@ export const FORGE_SOFTWARE: ForgeSoftware[] = [
       { path: 'reports', label: 'Reports', kind: 'reports', unreleased: true },
       /* The board one-pager (Phase 3, stream P: D16): a printable page, opened
          from Reports — not a menu item of its own, so the release adds nothing
-         to any organisation's menu. Needs forge-api's /board-summary. */
+         to any organization's menu. Needs forge-api's /board-summary. */
       { path: 'board-summary', label: 'Board summary', kind: 'board_summary', unreleased: true, hidden: true },
       { path: 'setup', label: 'Organization Setup', kind: 'setup', unreleased: true },
       /* Who can do what (Phase 3, D1/D2). Needs forge-api's roles routes and
@@ -160,24 +160,24 @@ export const configurationEnabled = PHASE2_ON;
 export const accessEnabled = PHASE2_ON;
 /** Phase 3 stream V: a volunteer's Hours tab and the Volunteers list's hours,
   * a client's Outcomes tab, demographics and units of service (each behind
-  * the organisation's own switch on Organization Setup), the "Needs review"
+  * the organization's own switch on Organization Setup), the "Needs review"
   * filter and mark, and the Overview's two people tiles. They need forge-api's
   * migrations 019-021, which are not on production, so until the release
   * turns this on no screen shows them or asks for them. One name, so the
   * release can split it from Phase 2's switch with a one-line change. */
 export const peopleRecordsEnabled = PHASE2_ON;
 /** Phase 3 records (D10 documents, D11 board review) and the features switch
-  * that turns them on per organisation: forge-api routes and migrations
+  * that turns them on per organization: forge-api routes and migrations
   * 022-024, not on production. Until the release turns this on no screen asks
   * for them, the Documents tab never appears and Board review is not in the
-  * nav. After it, each is still OFF for an organisation until one of its
+  * nav. After it, each is still OFF for an organization until one of its
   * administrators turns it on. */
 export const recordsEnabled = PHASE2_ON;
 /** Phase 3 stream P: the program reports' filters and totals, the board
   * one-pager, an award's Payments tab, the yearly-limit warning on the
   * Assistance form and "Report sent" on Funding Applications. forge-api
   * routes and migrations 025-027, not on production; each is still OFF for an
-  * organisation (Payments on assistance under Customize; the yearly limit and
+  * organization (Payments on assistance under Customize; the yearly limit and
   * Track funder reports sent on Organization Setup) until an administrator
   * turns it on. One name, so the release can split it with a one-line change. */
 export const programReportsEnabled = PHASE2_ON;
@@ -186,7 +186,7 @@ export const visibleScreens = (sw: ForgeSoftware): ForgeScreen[] =>
 /** Intake (Phase 3, D6): its API ships with Phase 2's, so the Portal never asks for it before then. */
 export const intakeReleased = PHASE2_ON;
 
-/** The menu key of each screen an organisation turns on for itself, and what turns it on (see `optIn`). */
+/** The menu key of each screen an organization turns on for itself, and what turns it on (see `optIn`). */
 export const OPT_IN_NAV: ReadonlyMap<string, OptInKey> = new Map(
   FORGE_SOFTWARE.flatMap((sw) => sw.screens.flatMap((sc) => (sc.optIn
     ? [[`forge_${sw.slug}_${sc.path || 'overview'}`, sc.optIn] as [string, OptInKey]] : []))),

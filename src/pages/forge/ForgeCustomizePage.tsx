@@ -1,5 +1,5 @@
 /**
- * ForgeCustomizePage — HESTIA, made to fit the organisation (Phase 3).
+ * ForgeCustomizePage — HESTIA, made to fit the organization (Phase 3).
  *
  *   Dropdown lists   add, rename, reorder and archive the values in any
  *                    dropdown (D3). Renaming a value changes every record that
@@ -52,7 +52,7 @@ export function ForgeCustomizePage() {
   const [tab, setTab] = useState<Tab>('lists');
   const access = useForgeAccess();
   /* Disabled until access says otherwise: a fieldset switches off every input
-     and button inside it, so nothing that changes the organisation's lists,
+     and button inside it, so nothing that changes the organization's lists,
      fields or names can be pressed by someone who may not. */
   const readOnly = !configureAllowed(access);
   const notice = configureNotice(access);
@@ -67,7 +67,7 @@ export function ForgeCustomizePage() {
   return (
     <ForgeLayout
       title="Customize"
-      subtitle="Make HESTIA use your organisation's words: the choices in each dropdown, fields of your own, and what each kind of record is called."
+      subtitle="Make HESTIA use your organization's words: the choices in each dropdown, fields of your own, and what each kind of record is called."
     >
       <div className="inline-flex flex-nowrap overflow-hidden rounded-lg border border-slate-200">
         {tabs.map((t) => (
@@ -555,7 +555,7 @@ function NamesTab({ readOnly }: { readOnly: boolean }) {
   return (
     <Card title="Record names">
       <p className="mb-4 text-sm text-slate-600">
-        Call each kind of record what your organisation calls it. The singular is used on buttons and on a
+        Call each kind of record what your organization calls it. The singular is used on buttons and on a
         single record (“New Participant”); the plural on the menu, headings and lists (“Participants”).
       </p>
       <fieldset disabled={readOnly} className="min-w-0 divide-y divide-slate-100">
@@ -602,7 +602,7 @@ function NamesTab({ readOnly }: { readOnly: boolean }) {
 /* ============================================================ features */
 
 /**
- * Documents and Board review are OFF for an organisation until an
+ * Documents and Board review are OFF for an organization until an
  * administrator turns them on here (Phase 3, stream B). Each saves the moment
  * it is ticked, and says what happened beside its switch.
  */
@@ -641,7 +641,7 @@ function FeaturesTab({ readOnly }: { readOnly: boolean }) {
   return (
     <Card title="Features">
       <p className="mb-4 text-sm text-slate-600">
-        New parts of HESTIA start switched off, so nothing changes for your organisation until an administrator
+        New parts of HESTIA start switched off, so nothing changes for your organization until an administrator
         decides it should. Each switch saves as soon as you change it.
       </p>
       <fieldset disabled={readOnly} className="space-y-5">

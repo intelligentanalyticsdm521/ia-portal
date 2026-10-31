@@ -1,7 +1,7 @@
 /**
  * ForgeEntityPicker — choose a related record by NAME.
  *
- * Entity reference fields used to render a bare number box labelled
+ * Entity reference fields used to render a bare number box labeled
  * "Record ID": to attach a service to a client you had to know that the client
  * was number 147. The old system let you pick from a list, so this was a
  * straight regression against the thing being replaced.
@@ -44,7 +44,7 @@ export function ForgeEntityPicker({
   /** Only records matching these columns — an outcome's Assistance offers only its own client's awards. */
   filter?: Record<string, string | number>;
 }) {
-  /* In the organisation's own words (Phase 3, D4). */
+  /* In the organization's own words (Phase 3, D4). */
   const cfg = useEntityConfig(entity);
   const { ready, withParams } = useForgeApi();
   const [rows, setRows] = useState<Row[]>([]);

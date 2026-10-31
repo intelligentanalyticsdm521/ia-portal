@@ -39,7 +39,7 @@ export function useForgeApi() {
    every screen keeps importing it from where it always has. */
 export { describeError } from './forgeErrors';
 
-/* Who am I in HESTIA — fetched once per organisation and shared by every
+/* Who am I in HESTIA — fetched once per organization and shared by every
    screen for a minute, rather than once per list, modal and form. A role an
    administrator changes takes effect in the API at once; the screens catch up
    within the minute, or straight away after forgetForgeAccess(). */
@@ -74,7 +74,7 @@ export function useForgeAccess(): MyAccess | null {
   return access;
 }
 
-/** The organisation's members, for "Assigned to". Names only. */
+/** The organization's members, for "Assigned to". Names only. */
 export function useOrgMembers() {
   const { ready, withParams } = useForgeApi();
   const [members, setMembers] = useState<OrgMember[]>([]);
@@ -88,7 +88,7 @@ export function useOrgMembers() {
     started.current = true;
     withParams(listOrgMembers)
       .then((m) => { setMembers(m); setLoaded(true); })
-      .catch((err) => { setError(describeError(err, 'the list of people in your organisation')); console.error(err); });
+      .catch((err) => { setError(describeError(err, 'the list of people in your organization')); console.error(err); });
   }, [ready, withParams]);
 
   return { members, error, loaded };

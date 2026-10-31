@@ -6,7 +6,7 @@
  * THE API ENFORCES; THIS ONLY DECIDES WHAT A SCREEN SHOWS. forge-api never
  * sends a demographic field to board or read-only, refuses hours outside 0-24
  * and an outcome tied to another client's assistance. What is decided here is
- * which fields a form asks for (the organisation's "Collect demographics" and
+ * which fields a form asks for (the organization's "Collect demographics" and
  * "Record units of service" switches, both OFF by default, so a form does not
  * change until an administrator turns them on), how a date of birth is shown
  * (an age band, never the date), and the words for an outcome's result.
@@ -18,7 +18,7 @@ import type { EntityConfig, FieldDef, RelatedDef } from './forgeConfig';
 
 /* ------------------------------------------------------------- the switches */
 
-/** What this organisation's forms ask, from its settings. Off until read. */
+/** What this organization's forms ask, from its settings. Off until read. */
 export interface OrgFeatures {
   /** "Collect demographics": the client form asks date of birth, gender, … */
   demographics: boolean;
@@ -82,7 +82,7 @@ export function featuresFromSettings(settings: Record<string, unknown> | null | 
 }
 
 /**
- * One record type's configuration as THIS organisation and THIS person see
+ * One record type's configuration as THIS organization and THIS person see
  * it. A field tagged with a feature that is off is not on the form, the
  * record, the list or the file; a sensitive field is not shown to someone the
  * API does not send it to (board, read-only), so they never see a column of

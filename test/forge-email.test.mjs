@@ -141,7 +141,7 @@ test("each schedule's notices and lines are words", () => {
     "a Run now that stopped is not taken over: the person is told what to do");
   for (const now of [new Date("2026-10-12T13:02:00Z"), new Date("2026-10-12T13:30:00Z")]) assert.doesNotMatch(lastRunWords(running, now), PLAIN);
   assert.equal(recipientsWords([{ name: "Avery Rasmussen", still_member: true }, { name: null, still_member: false }]),
-    "Avery Rasmussen and someone no longer in your organisation (skipped)");
+    "Avery Rasmussen and someone no longer in your organization (skipped)");
   assert.equal(scheduleFiltersWords({ calendarYear: "2026", status: "" }, (k) => (k === "calendarYear" ? "Year" : k)), "With the filters: Year 2026");
   assert.equal(scheduleFiltersWords({}, (k) => k), "No filters: every row.");
   /* A donor reads by the name the API read from the record (found clicking 11 Oct: "Donor 23328"). */
@@ -161,9 +161,9 @@ test("Change fills the form from the schedule, ticks each person as the member l
   const { form, dropped } = scheduleFormFrom(schedule, members);
   assert.deepEqual(form, { file_format: "pdf", cadence: "weekly", day_of_week: 3, day_of_month: 1, send_hour: 17,
     recipients: ["aaaaaaaa-0000-0000-0000-000000000001"] }, "the member list's own spelling, so the tick shows");
-  assert.deepEqual(dropped, ["Hayden Thorne", "someone no longer in your organisation"]);
+  assert.deepEqual(dropped, ["Hayden Thorne", "someone no longer in your organization"]);
   assert.equal(droppedWords(dropped),
-    "Hayden Thorne and someone no longer in your organisation can't get it any more (no longer in your organisation, or their HESTIA access is off), so saving takes them off this schedule.");
+    "Hayden Thorne and someone no longer in your organization can't get it any more (no longer in your organization, or their HESTIA access is off), so saving takes them off this schedule.");
   assert.equal(droppedWords([]), null, "nobody left off: no line");
   const monthly = scheduleFormFrom({ ...schedule, cadence: "monthly", day_of_week: null, day_of_month: 15 }, members).form;
   assert.deepEqual([monthly.day_of_week, monthly.day_of_month], [1, 15]);

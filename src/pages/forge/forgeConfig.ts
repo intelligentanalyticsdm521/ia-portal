@@ -21,12 +21,12 @@ export type FieldType =
   | 'address'
   /** Computed from the row for display only. Never posted back. */
   | 'derived'
-  /** A person in the organisation (a platform user id). Shown by name, picked from a list. */
+  /** A person in the organization (a platform user id). Shown by name, picked from a list. */
   | 'member'
   /**
    * One of a FIXED set of values the code depends on (an intake request's
    * status, how it came in; an outcome's result) — not a list the
-   * organisation edits on Customize. Shown and picked by label; `options`
+   * organization edits on Customize. Shown and picked by label; `options`
    * holds every value.
    */
   | 'choice';
@@ -78,7 +78,7 @@ export interface FieldDef {
   /** Left off the record's Overview (a date of birth, shown there as an age band). */
   inRecord?: boolean;
   /**
-   * Shown only when the organisation has turned this on: 'demographics'
+   * Shown only when the organization has turned this on: 'demographics'
    * (Collect demographics) or 'units' (Record units of service) on
    * Organization Setup, or 'volunteer_hours' under Customize → Features. All
    * OFF by default — forgePeople.applyOrgFeatures. 'funder_reports' is "Track
@@ -114,7 +114,7 @@ export interface RelatedDef {
   summarize?: (rows: Array<Record<string, unknown>>) => string;
   /** Needs a release that is not on yet (forgeSoftware peopleRecordsEnabled; 'program' rides the same switch). */
   release?: 'people' | 'program';
-  /** Shown only while the organisation has this feature on (Customize → Features). */
+  /** Shown only while the organization has this feature on (Customize → Features). */
   feature?: 'volunteer_hours' | 'outcomes' | 'assistance_payments';
 }
 
@@ -127,7 +127,7 @@ export interface EntityConfig {
   primaryField: string;
   /**
    * Extra fields the PICKER appends to distinguish otherwise identical labels.
-   * Assistance is labelled by client name, and a third of clients have more
+   * Assistance is labeled by client name, and a third of clients have more
    * than one award — so a real customer's picker showed "Renee Hessing" four
    * times, identically, with no way to tell which award you were attaching to.
    * At eight fixture rows every client was distinct and it looked fine.
@@ -135,7 +135,7 @@ export interface EntityConfig {
   pickerSubtitle?: string[];
   /**
    * Fields added to the name once a record is CHOSEN, so a closed picker says
-   * which one: an award is labelled by its client, and a client with two
+   * which one: an award is labeled by its client, and a client with two
    * awards read "Anneliese Brandt" either way (clicked, 10 Oct).
    */
   pickerChosen?: string[];
@@ -224,7 +224,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('assistance_count', 'Assistance awards', 'number', { inForm: false, inList: false }),
       f('total_awarded', 'Total awarded', 'money', { inForm: false, inList: false }),
       f('additional_names', 'Additional names', 'text', { inList: false }),
-      /* Who the organisation serves (Phase 3, D8). On the form only once an
+      /* Who the organization serves (Phase 3, D8). On the form only once an
          administrator turns on "Collect demographics" (OFF by default), never
          on the list, never sent to board or read-only by the API. A date of
          birth shows as an age band; the date itself is only on the form. */
@@ -254,7 +254,7 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
     related: [
       { entity: 'services', foreignKey: 'assistance_id', title: 'Services delivered' },
       /* What was actually paid against this award (Phase 3, stream P: D14).
-         Only while the organisation has "Payments on assistance" on. */
+         Only while the organization has "Payments on assistance" on. */
       { entity: 'assistance_payments', foreignKey: 'assistance_id', title: 'Payments', archive: true, addLabel: 'Add payment',
         newDefaults: () => ({ paid_on: todayIso() }), summarize: (rows) => paymentsSummary(rows), release: 'program',
         feature: 'assistance_payments' },

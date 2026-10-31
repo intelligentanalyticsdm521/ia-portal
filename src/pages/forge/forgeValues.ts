@@ -29,6 +29,6 @@ export const lookupCell = (v: unknown) =>
 /**
  * No deductible figure is stated for donated property: the donor determines
  * its value (IRS Pub. 1771). The recorded value stays on the gift for the
- * organisation's own books; the screen and its files show a dash (10 Oct 2026).
+ * organization's own books; the screen and its files show a dash (10 Oct 2026).
  */
 export const statesNoDeductible = (row: Record<string, unknown>) => row.gift_kind === 'in_kind';

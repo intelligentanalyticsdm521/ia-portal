@@ -41,9 +41,9 @@ const IMPORT_COLUMNS = [
 ];
 
 const fyLabel = (m: number) => {
-  if (m === 1) return 'Calendar year — 1 January to 31 December.';
+  if (m === 1) return 'Calendar year — January 1 to December 31.';
   const end = MONTHS[(m + 10) % 12];
-  return `1 ${MONTHS[m - 1]} to the last day of ${end}, labelled by the year it ends in.`;
+  return `${MONTHS[m - 1]} 1 to the last day of ${end}, labeled by the year it ends in.`;
 };
 
 function Field({ label, value, onChange, hint, problem, wide, type = 'text' }: {
@@ -242,7 +242,7 @@ export function ForgeSetupPage() {
           Every fundraising and financial report groups by this. Tax receipting always uses the
           calendar year regardless, because the IRS does.
         </p>
-        {/* The organisation's clock (Phase 3, D19): a scheduled report email
+        {/* The organization's clock (Phase 3, D19): a scheduled report email
             goes out at its hour here. Nothing set is Central time. */}
         <label className="mt-4 block max-w-sm">
           <span className="mb-1 block text-xs font-medium text-slate-600">Time zone</span>
@@ -404,7 +404,7 @@ export function ForgeSetupPage() {
 /**
  * What the forms ask (Phase 3, D8): two switches an administrator turns on,
  * each saved the moment it is clicked and said so beside it. Both OFF by
- * default, so an organisation's client and service forms do not change until
+ * default, so an organization's client and service forms do not change until
  * somebody here decides they should.
  */
 function FormSwitches({ settings, onSaved }: {
@@ -413,7 +413,7 @@ function FormSwitches({ settings, onSaved }: {
 }) {
   const { withParams, tenantId } = useForgeApi();
   const access = useForgeAccess();
-  /* The API refuses anyone without the organisation's details capability;
+  /* The API refuses anyone without the organization's details capability;
      this only stops offering a switch that would be refused. */
   const canChange = access ? access.can.manage_organisation : true;
   const [busy, setBusy] = useState<FormSwitchKey | null>(null);
@@ -439,7 +439,7 @@ function FormSwitches({ settings, onSaved }: {
     <Card title="What your forms ask">
       {!canChange && (
         <p className="mb-3 text-sm text-slate-600">
-          Only an administrator can change these. If one needs changing, ask an administrator in your organisation.
+          Only an administrator can change these. If one needs changing, ask an administrator in your organization.
         </p>
       )}
       <div className="space-y-4">
@@ -515,7 +515,7 @@ function AssistanceLimitCard({ settings, onSaved }: {
     <Card title="Yearly assistance limit">
       {!canChange && (
         <p className="mb-3 text-sm text-slate-600">
-          Only an administrator can change this. If it needs changing, ask an administrator in your organisation.
+          Only an administrator can change this. If it needs changing, ask an administrator in your organization.
         </p>
       )}
       <label className="flex items-start gap-3">

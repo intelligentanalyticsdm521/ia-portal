@@ -34,7 +34,7 @@ export function ForgeBulkAddModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  /* In the organisation's own words (Phase 3, D4). */
+  /* In the organization's own words (Phase 3, D4). */
   const cfg = useEntityConfig(entity);
   const { withParams } = useForgeApi();
   const { lookups } = useForgeLookups();

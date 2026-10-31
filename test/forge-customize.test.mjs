@@ -1,4 +1,4 @@
-// HESTIA Phase 3 — making HESTIA fit the organisation: record names (D4), your
+// HESTIA Phase 3 — making HESTIA fit the organization: record names (D4), your
 // own fields (D3) and person merge (D5), on the Portal side.
 //
 // The rules live in src/pages/forge/forgeCustomizeCore.ts (pure) and are pinned

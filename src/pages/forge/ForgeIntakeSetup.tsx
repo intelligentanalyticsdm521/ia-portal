@@ -5,7 +5,7 @@
  *   The switch   Intake is OFF until an administrator turns it on here. Until
  *                then the Intake screen is not in the menu, the Overview has
  *                no intake tile, and the website form's door refuses this
- *                organisation. Turning it on or off is saved at once and the
+ *                organization. Turning it on or off is saved at once and the
  *                menu follows.
  *   The key      For a website form, later. An administrator makes it here; it
  *                is shown ONCE, to be copied into the form's settings, and can

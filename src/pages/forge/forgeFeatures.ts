@@ -1,11 +1,11 @@
 /**
- * forgeFeatures.ts — which features this organisation has turned on (Phase 3,
+ * forgeFeatures.ts — which features this organization has turned on (Phase 3,
  * stream B): Documents on records, and Board review.
  *
- * Both are OFF for every organisation until one of its administrators turns
+ * Both are OFF for every organization until one of its administrators turns
  * them on (Customize → Features), and forge-api refuses their routes while
  * they are off; screens read this only to stop offering a tab or a screen
- * that would be refused. Read once per organisation and shared by every
+ * that would be refused. Read once per organization and shared by every
  * screen through a small store, so the Documents tab appears on the next
  * record opened after an administrator turns it on, without a reload.
  *
@@ -32,7 +32,7 @@ export function publishFeatures(tenantId: string, features: FeatureSet) {
 }
 
 /**
- * Every feature and whether it is on, for this organisation. `loaded` is
+ * Every feature and whether it is on, for this organization. `loaded` is
  * false until the answer is in; until then — and if it cannot be read —
  * every feature reads as off, so nothing is offered that might be refused.
  */

@@ -1,16 +1,16 @@
 /**
- * forgeIntake.ts — whether this organisation has intake turned on (HESTIA
- * Phase 3, D6), read ONCE per organisation and shared by every place that
+ * forgeIntake.ts — whether this organization has intake turned on (HESTIA
+ * Phase 3, D6), read ONCE per organization and shared by every place that
  * depends on it: the menu (the Intake item), the Intake screen, the Overview
  * tile and Organization Setup's switch. Turning it on or off on Setup
  * publishes the new answer, so the menu follows without a reload.
  *
  * Intake is OFF until an administrator turns it on. While the answer is not
  * known yet, nothing about intake is shown (forgeIntakeCore intakeShown), so
- * an organisation that never turns it on never sees it flash past.
+ * an organization that never turns it on never sees it flash past.
  *
  * Nothing is fetched before the intake API ships (intakeReleased) or on a
- * page that cannot know whether this organisation has HESTIA (`load`).
+ * page that cannot know whether this organization has HESTIA (`load`).
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { getIntakeSettings, type IntakeSettings } from '../../lib/forgeApi';

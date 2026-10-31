@@ -11,7 +11,7 @@
 //                  followed by a patch
 //
 // MUTATION-TESTED (broken on purpose, the catching test named):
-//   · the client back to sending x-tenant-id              -> "every call names the organisation with x-tenant-key"
+//   · the client back to sending x-tenant-id              -> "every call names the organization with x-tenant-key"
 //   · globalSearch dropping the API's truncated list       -> "search keeps the API's truncated groups"
 //   · describeError ignoring the API's sentence            -> "a refusal the API explained is shown in its words"
 import { test } from "node:test";
@@ -37,7 +37,7 @@ async function withFetch(reply, fn) {
   try { return { result: await fn(), sent }; } finally { globalThis.fetch = real; }
 }
 
-test("every call names the organisation with x-tenant-key", async () => {
+test("every call names the organization with x-tenant-key", async () => {
   const { sent } = await withFetch({ body: { data: [], total: 0 } }, () => listEntity(P, "clients"));
   const h = sent[0].init.headers;
   assert.equal(h["x-tenant-key"], P.tenantId);
@@ -77,7 +77,7 @@ test("Mark reviewed is one call to the server's own action", async () => {
   assert.equal(sent[0].init.method, "POST");
 });
 
-test("search results are labelled in words, and a cut list says so", () => {
+test("search results are labeled in words, and a cut list says so", () => {
   assert.equal(searchKindLabel("providers"), "Provider");
   assert.equal(searchKindLabel("volunteers"), "Volunteer");
   assert.equal(searchKindLabel("something_else"), "Record");
@@ -89,7 +89,7 @@ test("search results are labelled in words, and a cut list says so", () => {
 });
 
 
-test("the search speaks the organisation's own record names", async () => {
+test("the search speaks the organization's own record names", async () => {
   const { searchPlaceholder } = await import("../src/pages/forge/forgeSearch.ts");
   const names = (k) => (k === "clients" ? { singular: "Participant", plural: "Participants" }
     : { singular: k[0].toUpperCase() + k.slice(1, -1), plural: k[0].toUpperCase() + k.slice(1) });

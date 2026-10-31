@@ -61,7 +61,7 @@ function guessType(column: string): ReportColumnType {
 
 /**
  * The columns to show, in order: the API's description when it sent one,
- * otherwise a guess from the names. The organisation's id is never a column.
+ * otherwise a guess from the names. The organization's id is never a column.
  */
 export function reportColumns(result: { columns: string[]; columnInfo?: ReportColumn[] | null }): ReportColumn[] {
   if (Array.isArray(result.columnInfo) && result.columnInfo.length) {

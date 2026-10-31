@@ -18,7 +18,7 @@
  * reviewActions). Every save says it saved; every refusal is the API's own
  * sentence, beside the button that was pressed.
  *
- * Board review is off for an organisation until an administrator turns it on
+ * Board review is off for an organization until an administrator turns it on
  * (Customize → Features); until then this screen says so and nothing else.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -75,7 +75,7 @@ export function ForgeBoardReviewPage() {
   if (!loaded) {
     return (
       <ForgeLayout title="Board review" loading={!failed} loadingLabel="Loading board review…"
-        error={failed ? "We couldn't check whether board review is on for your organisation. Reload the page to try again." : null}>
+        error={failed ? "We couldn't check whether board review is on for your organization. Reload the page to try again." : null}>
         {null}
       </ForgeLayout>
     );
@@ -84,11 +84,11 @@ export function ForgeBoardReviewPage() {
     return (
       <ForgeLayout title="Board review" subtitle="Put a batch of assistance in front of your board and apply its decisions in one step.">
         <Card>
-          <p className="text-sm text-slate-700">Board review is turned off for your organisation.</p>
+          <p className="text-sm text-slate-700">Board review is turned off for your organization.</p>
           <p className="mt-2 text-sm text-slate-600">
             {configureAllowed(access)
               ? <>You can turn it on under <Link className="font-medium text-slate-900 underline underline-offset-2" to={screenRoute('hestia', 'customize')}>Customize → Features</Link>. Turning it on adds “Pending Approval”, “Approved” and “Never Approved” to your Assistance status list if they are not there already.</>
-              : 'An administrator in your organisation can turn it on under Customize.'}
+              : 'An administrator in your organization can turn it on under Customize.'}
           </p>
         </Card>
       </ForgeLayout>

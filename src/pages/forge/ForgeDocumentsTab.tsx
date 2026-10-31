@@ -5,7 +5,7 @@
  * client, an assistance award, a funder, a funding application or a
  * volunteer. "Add a document" picks a file; the list says what each file is,
  * how big, and who added it when; Download fetches it through forge-api (the
- * same organisation, role and caseload checks as the record — there is no
+ * same organization, role and caseload checks as the record — there is no
  * public link to a file); Archive hides it and keeps it.
  *
  * Board and read-only members see the list and can download; Add and Archive

@@ -66,7 +66,7 @@ afterEach(() => { globalThis.fetch = realFetch; });
 const P = { baseUrl: "http://api.test", bearerToken: "t", tenantId: "T" };
 
 test("the sentence survives the trip through request()", async () => {
-  const said = "Only an administrator can change who can do what. Ask an administrator in your organisation.";
+  const said = "Only an administrator can change who can do what. Ask an administrator in your organization.";
   globalThis.fetch = async () => ({ ok: false, status: 403, statusText: "Forbidden",
     json: async () => ({ error: "not_permitted", capability: "manage_access", message: said }) });
   await assert.rejects(setUserRole(P, "U2", "staff"), (err) => {
@@ -144,7 +144,7 @@ test("Assigned to shows a name, never an id", () => {
   const gone = memberCell({ a: id, a_name: null }, "a", "a_name");
   assert.notEqual(gone, id);
   assert.doesNotMatch(gone, /[0-9A-F]{8}-/i);
-  assert.match(gone, /no longer in your organisation/);
+  assert.match(gone, /no longer in your organization/);
 });
 
 test("Customize changes are offered to administrators only, and everyone else is told why", () => {
@@ -154,7 +154,7 @@ test("Customize changes are offered to administrators only, and everyone else is
     const a = access(role);
     assert.equal(configureAllowed(a), false, role);
     const n = configureNotice(a);
-    assert.match(n, /Only an administrator can change your organisation's dropdown lists, fields and record names/);
+    assert.match(n, /Only an administrator can change your organization's dropdown lists, fields and record names/);
     assert.match(n, new RegExp(a.roleLabel));
     assert.match(n, /\bask an administrator\b/);
     assert.doesNotMatch(n, CODE_WORDS);
@@ -231,9 +231,9 @@ test("the role picker offers four roles in plain words, and not volunteer", () =
   }
 });
 
-test("a staff member who sees only their clients is told the tiles count the whole organisation", async () => {
+test("a staff member who sees only their clients is told the tiles count the whole organization", async () => {
   const { summaryScopeNote } = await import("../src/pages/forge/forgeAccess.ts");
-  assert.equal(summaryScopeNote({ restrictedToAssigned: true }, true), "These counts are for the whole organisation, not only your clients.");
+  assert.equal(summaryScopeNote({ restrictedToAssigned: true }, true), "These counts are for the whole organization, not only your clients.");
   assert.equal(summaryScopeNote({ restrictedToAssigned: false }, true), null, "everyone else sees the tiles as they are");
   assert.equal(summaryScopeNote({ restrictedToAssigned: true }, false), null, "no tiles, no line");
   assert.equal(summaryScopeNote(null, true), null);

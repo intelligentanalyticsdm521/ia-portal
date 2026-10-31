@@ -3,12 +3,12 @@
  * screen (HESTIA Phase 3, stream E, scope D18/D19).
  *
  * Email this report every week, month or quarter, as Excel, PDF or CSV, to
- * people in the organisation — and only to them: the list to choose from is
- * the organisation's members, and the API refuses anyone else by name. Each
+ * people in the organization — and only to them: the list to choose from is
+ * the organization's members, and the API refuses anyone else by name. Each
  * person gets only what their own role lets them see. The report's filters
  * are the ones on the screen when the schedule is saved.
  *
- * Shown only while the organisation has "Scheduled report emails" on. Staff
+ * Shown only while the organization has "Scheduled report emails" on. Staff
  * and administrators make, change, run and stop schedules; board and
  * read-only see them. Buttons render only once the schedules have loaded.
  * One notice per action, beside the button pressed; the next action clears it.
@@ -217,7 +217,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
       <fieldset className="mt-3">
         <legend className="mb-1 text-xs font-medium text-slate-600">Who gets it</legend>
         {membersError ? <p role="alert" className="text-xs text-red-600">{membersError}</p>
-          : !membersLoaded ? <p className="text-xs text-slate-500">Loading the people in your organisation…</p>
+          : !membersLoaded ? <p className="text-xs text-slate-500">Loading the people in your organization…</p>
             : (
               <div className="grid gap-1 sm:grid-cols-2">
                 {recipientChoices(members).map((m) => (
@@ -258,7 +258,7 @@ export function ForgeReportSchedules({ reportKey, reportTitle, filters, filterLa
       ) : undefined}
     >
       <p className="mb-3 text-xs text-slate-500">
-        Sent only to people in your organisation. Each person gets only what their own role lets them see.
+        Sent only to people in your organization. Each person gets only what their own role lets them see.
       </p>
       <NoticeLine place="card" />
 

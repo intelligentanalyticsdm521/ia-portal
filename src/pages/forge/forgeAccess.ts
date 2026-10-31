@@ -39,7 +39,7 @@ export const configureAllowed = (a: MyAccess | null) => Boolean(a?.can.configure
 /** Said above Customize to someone who can look at the lists, fields and names but not change them. */
 export function configureNotice(a: MyAccess | null): string | null {
   if (!a || configureAllowed(a)) return null;
-  return `Only an administrator can change your organisation's dropdown lists, fields and record names, or turn features on and off. Your role is ${a.roleLabel}; you can look at them here, and if something needs changing, ask an administrator in your organisation.`;
+  return `Only an administrator can change your organization's dropdown lists, fields and record names, or turn features on and off. Your role is ${a.roleLabel}; you can look at them here, and if something needs changing, ask an administrator in your organization.`;
 }
 
 /** Said above a list or a record when this person can look but not change. */
@@ -55,14 +55,14 @@ export function caseloadNotice(a: MyAccess | null, isClientRecord: boolean): str
 }
 
 /**
- * The headline tiles count the whole organisation on purpose (they are the
+ * The headline tiles count the whole organization on purpose (they are the
  * screen's identity). For a staff member who sees only their own clients they
  * sat beside "1 client" reading "People served 23" (click test, 2026-10-10),
  * so the screen says whose numbers they are.
  */
 export function summaryScopeNote(a: MyAccess | null, hasSummary: boolean): string | null {
   if (!a?.restrictedToAssigned || !hasSummary) return null;
-  return 'These counts are for the whole organisation, not only your clients.';
+  return 'These counts are for the whole organization, not only your clients.';
 }
 
 /**
@@ -89,7 +89,7 @@ export function memberCell(row: Record<string, unknown>, key: string, displayKey
   const id = row[key];
   if (id === null || id === undefined || id === '') return 'Unassigned';
   const name = displayKey ? row[displayKey] : null;
-  return typeof name === 'string' && name.trim() ? name : 'Someone no longer in your organisation';
+  return typeof name === 'string' && name.trim() ? name : 'Someone no longer in your organization';
 }
 
 export const memberLabel = (m: OrgMember) => m.full_name || m.email || 'Unnamed member';
@@ -115,7 +115,7 @@ export function releaseAccessFeatures<K extends string, C extends { mineFilter?:
 
 /** What each role does, in the words the Roles screen shows beside the picker. */
 export const ROLE_HELP: Record<Exclude<HestiaRole, 'volunteer'>, string> = {
-  admin: "Everything, including this screen and the organisation's details.",
+  admin: "Everything, including this screen and the organization's details.",
   staff: 'Adds and changes records, adds notes and imports lists.',
   board: "Sees every record and changes none, except recording the board's decision on assistance in an open board review.",
   read_only: 'Sees every record and changes none.',

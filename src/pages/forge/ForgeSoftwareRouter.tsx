@@ -85,7 +85,7 @@ export function ForgeSoftwareRouter() {
       case 'setup': return <ForgeSetupPage />;
       case 'roles': return <ForgeRolesPage />;
       case 'customize': return <ForgeCustomizePage />;
-      /* Intake (Phase 3, D6): the page itself says when the organisation has it off. */
+      /* Intake (Phase 3, D6): the page itself says when the organization has it off. */
       case 'intake': return <ForgeIntakePage />;
       case 'board_review': return <ForgeBoardReviewPage />;
       /* The board one-pager (stream P, D16): opened from Reports, printable. */

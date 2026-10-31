@@ -7,8 +7,8 @@
  *                     Send; the notices after Send, Discard and "Add to
  *                     Waiting to send", one per action, in their own words
  *   Scheduled emails  a report emailed every week, month or quarter to people
- *                     in the organisation: the form's rules (the API checks
- *                     the same, and refuses anyone outside the organisation),
+ *                     in the organization: the form's rules (the API checks
+ *                     the same, and refuses anyone outside the organization),
  *                     the schedule as a sentence, and the notices after Save,
  *                     Run now and Stop
  *   Organization Setup  the time zone a schedule's hour is on
@@ -40,7 +40,7 @@ export function queueButtons({ loaded, canWrite, busy, checked }: {
 /**
  * What an issued receipt's row says about its email (found clicking and by the
  * Wave 3 verifier, 10 Oct 2026):
- *   - nothing until the organisation's switches have loaded, so nothing
+ *   - nothing until the organization's switches have loaded, so nothing
  *     appears later beside View and PDF (the screen draws it to their left,
  *     so even then they never move);
  *   - its live email in words, "Waiting to send", "Being sent" or "Emailed
@@ -257,7 +257,7 @@ export const scheduleChangedNotice = (r: { next_run_words: string }): Notice =>
 /**
  * A saved schedule in the form, to change it (11 Oct; until then a schedule
  * could only be stopped and made again). Each recipient is ticked as the
- * member list spells their id. Someone no longer in the organisation, or
+ * member list spells their id. Someone no longer in the organization, or
  * whose HESTIA access is off, can't be kept (the API refuses them), so they
  * are left off and `dropped` names them for the form to say.
  */
@@ -268,7 +268,7 @@ export function scheduleFormFrom(
 ): { form: ScheduleForm; dropped: string[] } {
   const idOf = new Map(members.map((m) => [String(m.user_id).toUpperCase(), m.user_id]));
   const keep = s.recipients.filter((r) => r.still_member && r.hestia_access !== false && idOf.has(String(r.user_id).toUpperCase()));
-  const dropped = s.recipients.filter((r) => !keep.includes(r)).map((r) => r.name || 'someone no longer in your organisation');
+  const dropped = s.recipients.filter((r) => !keep.includes(r)).map((r) => r.name || 'someone no longer in your organization');
   return {
     form: {
       file_format: s.file_format,
@@ -285,7 +285,7 @@ export function scheduleFormFrom(
 /** What the form says about people a change takes off the list. */
 export function droppedWords(names: string[]): string | null {
   if (!names.length) return null;
-  return `${joinAnd(names)} can't get it any more (no longer in your organisation, or their HESTIA access is off), so saving takes them off this schedule.`;
+  return `${joinAnd(names)} can't get it any more (no longer in your organization, or their HESTIA access is off), so saving takes them off this schedule.`;
 }
 
 /** Do two sets of filters say the same thing (blanks ignored)? */
@@ -334,14 +334,14 @@ export function lastRunWords(
  */
 export function recipientsWords(people: Array<{ name: string | null; still_member: boolean; hestia_access?: boolean }>): string {
   return joinAnd(people.map((p) => {
-    if (!p.still_member) return 'someone no longer in your organisation (skipped)';
+    if (!p.still_member) return 'someone no longer in your organization (skipped)';
     const name = p.name || 'someone';
     return p.hestia_access === false ? `${name} (HESTIA access turned off: skipped)` : name;
   }));
 }
 
 /**
- * Who a schedule can be sent to: the organisation's members, less anyone
+ * Who a schedule can be sent to: the organization's members, less anyone
  * whose HESTIA access an administrator turned off (the API refuses them by
  * name; the list does not offer them). A list that does not say is offered
  * as it is, and the API decides.

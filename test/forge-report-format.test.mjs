@@ -8,7 +8,7 @@
 // pins for the files.
 //
 // MUTATION-TESTED (each broken on purpose, this file run, the catching test named):
-//   · reportColumns keeps tenant_id                         -> "the API's column description is used, the organisation's id never shown"
+//   · reportColumns keeps tenant_id                         -> "the API's column description is used, the organization's id never shown"
 //   · the money case removed from reportCellText            -> "cells read as the files read them"
 //   · the date formatter loses timeZone 'UTC'                -> "cells read as the files read them" and
 //                                                              "a calendar date is that day in Iowa too"
@@ -28,7 +28,7 @@ import {
   REPORT_FORMATS, reportCellText, reportColumns, reportExportQuery,
 } from "../src/pages/forge/forgeReportFormat.ts";
 
-test("the API's column description is used, the organisation's id never shown", () => {
+test("the API's column description is used, the organization's id never shown", () => {
   const info = [
     { key: "tenant_id", label: "x", type: "text" },
     { key: "pipeline_stage", label: "Stage", type: "choice", choices: { awaiting_decision: "Awaiting decision" } },

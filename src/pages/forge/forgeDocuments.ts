@@ -93,4 +93,4 @@ export function emptyDocumentsText(showArchived: boolean, archivedCount: number)
 }
 
 /** The sentence at the foot of the tab: honest about what is not done. */
-export const NO_SCAN_NOTE = 'Files are kept privately for your organisation and are not scanned for viruses. Only open files you expect.';
+export const NO_SCAN_NOTE = 'Files are kept privately for your organization and are not scanned for viruses. Only open files you expect.';

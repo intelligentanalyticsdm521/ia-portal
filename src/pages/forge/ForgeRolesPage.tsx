@@ -1,7 +1,7 @@
 /**
  * ForgeRolesPage — who can do what in HESTIA (Phase 3, scope D1 and D2).
  *
- * An administrator sees every member of the organisation with a role picker,
+ * An administrator sees every member of the organization with a role picker,
  * and the one switch that limits staff to their own clients. Everyone else
  * sees their own role, what it lets them do, and who to ask — the page is in
  * the nav for all, the way the rest of the platform shows rather than hides,
@@ -47,7 +47,7 @@ export function ForgeRolesPage() {
     setLoading(true);
     withParams(listAccessUsers)
       .then((r) => { if (!cancelled) { setUsers(r.data); setSettings(r.settings); } })
-      .catch((err) => { if (!cancelled) setError(describeError(err, 'the people in your organisation')); console.error(err); })
+      .catch((err) => { if (!cancelled) setError(describeError(err, 'the people in your organization')); console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [ready, access, isAdmin, withParams]);
@@ -106,7 +106,7 @@ export function ForgeRolesPage() {
             </p>
           )}
           <p className="mt-3 text-sm text-slate-600">
-            Only an administrator can change who can do what. Ask an administrator in your organisation.
+            Only an administrator can change who can do what. Ask an administrator in your organization.
           </p>
         </Card>
       </ForgeLayout>
@@ -118,7 +118,7 @@ export function ForgeRolesPage() {
       title="Roles"
       subtitle="Who can do what in HESTIA. Changes save as soon as you make them."
       loading={loading || !access}
-      loadingLabel="Loading the people in your organisation…"
+      loadingLabel="Loading the people in your organization…"
       error={error}
     >
       <Card title="What each role can do">
@@ -161,9 +161,9 @@ export function ForgeRolesPage() {
         )}
       </Card>
 
-      <Card title={`${users.length.toLocaleString()} ${users.length === 1 ? 'person' : 'people'} in your organisation`}>
+      <Card title={`${users.length.toLocaleString()} ${users.length === 1 ? 'person' : 'people'} in your organization`}>
         {users.length === 0 ? (
-          <EmptyState>Nobody has joined your organisation yet.</EmptyState>
+          <EmptyState>Nobody has joined your organization yet.</EmptyState>
         ) : (
           <div className="-mx-6 overflow-x-auto">
             <table className="min-w-full text-sm">

@@ -72,9 +72,9 @@ export function ForgeRecordModal({
   /** Whether this record can be edited at all (a decided intake request cannot). Default: yes. */
   canEditRow?: (row: Row) => boolean;
 }) {
-  /* In the organisation's own words (Phase 3, D4): the eyebrow, the tabs that
+  /* In the organization's own words (Phase 3, D4): the eyebrow, the tabs that
      name other record types, the "New …" buttons and the empty states. */
-  /* ...and with the organisation's form switches applied (Phase 3, D8): a
+  /* ...and with the organization's form switches applied (Phase 3, D8): a
      demographic field is on the record only when "Collect demographics" is on,
      and never for someone the API does not send it to. */
   const { config: cfgOf } = useForgeConfig();
@@ -94,7 +94,7 @@ export function ForgeRecordModal({
   const canMerge = entity === 'people' && configurationEnabled && canWrite;
   /* Documents (Phase 3, D10): a tab on clients, assistance, funders, funding
      applications and volunteers — only once an administrator has turned
-     Documents on for the organisation. Its count is known once it is opened. */
+     Documents on for the organization. Its count is known once it is opened. */
   const { features } = useForgeFeatures();
   const showDocuments = hasDocuments(entity) && featureOn(features, 'documents');
   const [docCount, setDocCount] = useState<number | null>(null);

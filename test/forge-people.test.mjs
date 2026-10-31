@@ -3,7 +3,7 @@
 //
 // The API enforces (forge-api test/people-api.test.mjs). What is pinned here is
 // what the SCREENS decide: which fields a form asks for — with the
-// organisation's "Collect demographics" and "Record units of service" switches
+// organization's "Collect demographics" and "Record units of service" switches
 // OFF (the default) the client and service forms are exactly what they were —
 // how a date of birth is shown (an age band, never the date), the words for a
 // result and a total of hours, and that the list asks for "Needs review".
@@ -52,7 +52,7 @@ const SERVICE = {
 const keys = (cfg) => cfg.fields.map((f) => f.key);
 const formKeys = (cfg) => cfg.fields.filter((f) => f.inForm).map((f) => f.key);
 
-test("the switches are on only when the organisation's settings say true", () => {
+test("the switches are on only when the organization's settings say true", () => {
   assert.deepEqual(featuresFromSettings(null), FEATURES_OFF);
   /* funder_reports: stream P's "Track funder reports sent" (D15), the third switch. */
   assert.deepEqual(featuresFromSettings({}), { demographics: false, units: false, funder_reports: false });

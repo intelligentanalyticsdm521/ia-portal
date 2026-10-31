@@ -1,7 +1,7 @@
 // HESTIA: what a value reads as on a record, a list and a file.
 // Found clicking 10 Oct 2026: a donation's Gift kind read "in_kind" (the stored
 // code) and an in-kind gift said "Deductible $300" - for property the donor
-// determines the value, and the organisation states no deductible figure.
+// determines the value, and the organization states no deductible figure.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

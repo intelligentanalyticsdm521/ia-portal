@@ -1,5 +1,5 @@
 /**
- * ForgeMemberPicker — choose a person in the organisation by NAME, for
+ * ForgeMemberPicker — choose a person in the organization by NAME, for
  * "Assigned to" (Phase 3, D2). The value posted back is their id; nobody is
  * asked to know it. forge-api refuses an id that is not an active member, so
  * this list is a convenience, not the rule.
@@ -23,7 +23,7 @@ export function ForgeMemberPicker({ value, onChange, className }: {
         {/* Kept visible rather than silently blanked: a <select> whose value is
             not an option shows nothing, and the next save would unassign. */}
         {loaded && current && !known && (
-          <option value={current}>Someone no longer in your organisation</option>
+          <option value={current}>Someone no longer in your organization</option>
         )}
         {members.map((m) => (
           <option key={m.user_id} value={m.user_id.toUpperCase()}>{memberLabel(m)}</option>

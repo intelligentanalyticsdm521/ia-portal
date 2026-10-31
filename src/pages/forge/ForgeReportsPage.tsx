@@ -328,7 +328,7 @@ export function ForgeReportsPage() {
           )}
 
           {/* Email this report on a schedule (Phase 3, D19): only while the
-              organisation has scheduled report emails on. Above the table, so
+              organization has scheduled report emails on. Above the table, so
               the rows arriving below never move its buttons. */}
           {activeReport && (
             <ForgeReportSchedules
