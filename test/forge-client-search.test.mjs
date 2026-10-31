@@ -118,3 +118,16 @@ test("a record opened from Find anyone closes back to the Overview", async () =>
   const page = readFileSync(new URL("../src/pages/forge/ForgeEntityPage.tsx", import.meta.url), "utf8");
   assert.match(page, /const closeRecord = \(\) => \{[\s\S]{0,200}returnToFromState\(location\.state\)[\s\S]{0,60}navigate\(back\)/);
 });
+
+// Clicked 31 Oct (book Test 30.10): Funders > Blackhawk Community Trust >
+// Funding applications > Open closed onto the Funding Applications list, not
+// back on the funder. A record opened from another (an Open on a tab, a linked
+// name on the Overview) carries where it was opened, and Close goes back there.
+// MUTATION-TESTED: either Link without state={backHere} -> red.
+test("a record opened from another record closes back to that record", async () => {
+  const { readFileSync } = await import("node:fs");
+  const modal = readFileSync(new URL("../src/pages/forge/ForgeRecordModal.tsx", import.meta.url), "utf8");
+  assert.match(modal, /const backHere = \{ returnTo: location\.pathname \+ location\.search \};/);
+  assert.match(modal, /<Link to=\{href\} state=\{backHere\}/, "a linked name on the Overview tab");
+  assert.match(modal, /<Link to=\{rcfg\.detailRoute\(r\[rcfg\.pk\] as string \| number\)\} state=\{backHere\}/, "Open on a related tab");
+});

@@ -23,7 +23,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IadmModal } from '../../components/IadmModal';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ForgeApiError, addNote, archiveEntityRow, createEntityRow, getActivity, getEntityRow, getNotes, listEntity,
   markReviewed, updateEntityRow, type ActivityRow, type EntityKey, type NoteRow,
@@ -89,6 +89,10 @@ export function ForgeRecordModal({
   const readOnlyNote = viewOnlyNotice(access);
   /* Your own fields (Phase 3, D3), shown on the Overview after HESTIA's own. */
   const customDefs = useForgeCustomFields()[entity] ?? [];
+  /* A record opened from this one (an Open on a tab, a linked name) closes
+     back here, not onto its own list (clicked 31 Oct, Test 30.10). */
+  const location = useLocation();
+  const backHere = { returnTo: location.pathname + location.search };
   /* Person merge (Phase 3, D5): People only, an explicit action, never automatic. */
   const [merging, setMerging] = useState<{ otherId?: number } | null>(null);
   const canMerge = entity === 'people' && configurationEnabled && canWrite;
@@ -456,7 +460,7 @@ export function ForgeRecordModal({
                           <dt className="text-xs font-medium text-slate-500">{f.label}</dt>
                           <dd className="mt-0.5 text-sm text-slate-800">
                             {href ? (
-                              <Link to={href} className="font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
+                              <Link to={href} state={backHere} className="font-medium text-slate-900 underline underline-offset-2">{cellValue(row, f)}</Link>
                             ) : f.type === 'derived' && !f.plain ? (
                               <Pill tone={String(cellValue(row, f)).startsWith('Receiving') ? 'green' : 'slate'}>{cellValue(row, f)}</Pill>
                             ) : f.type === 'lookup' && f.lookup?.includes('status') && row[f.key] ? (
@@ -568,7 +572,7 @@ export function ForgeRecordModal({
                                           Documents, History): the row and Edit only open the form
                                           (found clicking, 11 Oct). Read-only people get it too. */}
                                       {rcfg.detailRoute && (
-                                        <Link to={rcfg.detailRoute(r[rcfg.pk] as string | number)}
+                                        <Link to={rcfg.detailRoute(r[rcfg.pk] as string | number)} state={backHere}
                                           className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
                                           Open
                                         </Link>
