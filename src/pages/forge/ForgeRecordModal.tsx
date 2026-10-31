@@ -212,9 +212,9 @@ export function ForgeRecordModal({
     const cfgChild = cfgOf(editingChild.entity);
     const childId = editingChild.row[cfgChild.pk] as string | number;
     await withParams((p) => updateEntityRow(p, editingChild.entity, childId, values));
-    if (relatedDefs.find((d) => d.entity === editingChild.entity)?.archive) {
-      setChildNote({ entity: editingChild.entity, text: `${cfgChild.singular} saved.` });
-    }
+    /* Every tab says it saved: a new Service closed in silence while Hours and
+       Outcomes said so (clicked 31 Oct, book Test 28.8). */
+    setChildNote({ entity: editingChild.entity, text: `${cfgChild.singular} saved.` });
     setEditingChild(null);
     setRefreshKey((k) => k + 1);
     onChanged?.();
@@ -263,9 +263,7 @@ export function ForgeRecordModal({
        fund_id, which no donation column holds — the API places the gift in
        that fund. Dropping it (as the form alone did) left the gift in no fund. */
     await withParams((p) => createEntityRow(p, creating.entity, { ...creating.initial, ...values }));
-    if (relatedDefs.find((d) => d.entity === creating.entity)?.archive) {
-      setChildNote({ entity: creating.entity, text: `${cfgOf(creating.entity).singular} saved.` });
-    }
+    setChildNote({ entity: creating.entity, text: `${cfgOf(creating.entity).singular} saved.` });
     setCreating(null);
     setRefreshKey((k) => k + 1);
     onChanged?.();

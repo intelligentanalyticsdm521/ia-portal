@@ -94,3 +94,11 @@ test("Mark reviewed says it worked, in a sentence", () => {
   /* ...and the list behind loses its "Needs review" chip at once (clicked 31 Oct, Test 27.9). */
   assert.match(modal, /setSaved\('Marked reviewed\.[^']*'\);\s*setRefreshKey\(\(k\) => k \+ 1\);\s*\/\*[^*]*\*\/\s*onChanged\?\.\(\);/);
 });
+
+/* Every related tab says its record saved, not only the tabs with Archive:
+   a new Service closed in silence (clicked 31 Oct, book Test 28.8). */
+test("a record added or changed from any tab says it saved", () => {
+  const modal = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeRecordModal.tsx"), "utf8");
+  assert.doesNotMatch(modal, /\?\.archive\) \{\s*setChildNote/);
+  assert.match(modal, /createEntityRow\(p, creating\.entity, \{ \.\.\.creating\.initial, \.\.\.values \}\)\);\s*setChildNote\(\{ entity: creating\.entity, text: `\$\{cfgOf\(creating\.entity\)\.singular\} saved\.` \}\);/);
+});
