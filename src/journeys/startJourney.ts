@@ -4,8 +4,10 @@
 // bubble, Help)").
 //
 // No product menu lists these, so the steps are written here, not generated
-// from SubNav. None has a route: the rail, the header and the bubble are on
-// every page, so the tour runs over whatever page is open and never moves you.
+// from SubNav. The rail, the header and the bubble are on every page, so those
+// steps have no route. The product's menu is not on Home or Help (where the
+// tour starts), so that one step opens CRM & Marketing's Dashboard first
+// (D-TOUR-FIND-MENU-NOT-SHOWN, 31 Oct 2026); nothing it opens changes data.
 // The Self Guided half clicks each one with you; nothing it opens changes data.
 import type { Journey, JourneyStep } from "./types";
 
@@ -45,11 +47,12 @@ const STEPS: JourneyStep[] = [
   {
     id: "platform.find_menu",
     label: "The product's menu",
+    route: "/app/services/spark_overview",
     sectionLabel: "Find your way around",
     keywords: ["product menu", "sub menu"],
     explain: {
       title: "Beside it: that product's menu",
-      body: "Next to the rail is the open product's menu. Dashboard and Insights sit at the top; below them each group (like CRM, Outreach or Sales) holds its pages. Click a group's name to open or close it.",
+      body: "Next to the rail is the open product's menu, here CRM & Marketing's; every product's menu works the same way. Dashboard and Insights sit at the top; below them each group (like CRM, Outreach or Sales) holds its pages. Click a group's name to open or close it.",
       targetSelector: '[data-tour="sub-nav"]',
       placement: "right",
     },
