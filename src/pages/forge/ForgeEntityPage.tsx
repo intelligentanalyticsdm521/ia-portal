@@ -795,7 +795,9 @@ export function EntityForm({ cfg, row, initial, lookups, onCancel, onSave }: {
           {/* The validation message belongs beside the button that triggers it,
               not above the fold of a scrolling field grid. */}
           <span className={`text-sm ${confirm ? 'text-amber-800' : 'text-red-600'}`}>{err}</span>
-          <div className="flex gap-2">
+          {/* shrink-0: a long message wraps; the buttons never do ("Create Hours
+              entry" broke onto two lines beside the 24-hour refusal, 31 Oct, Test 28.2). */}
+          <div className="flex shrink-0 gap-2">
             <Button onClick={onCancel}>Cancel</Button>
             <Button variant="primary" onClick={submit} disabled={saving || (Boolean(confirm) && confirmHeld)}>
               {saving ? 'Saving…' : confirm ? 'Save anyway' : row ? 'Save changes' : `Create ${cfg.singular}`}

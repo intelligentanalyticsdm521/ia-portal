@@ -26,3 +26,9 @@ test("a schedule's newly shown Yes, stop it ignores presses for longer than a do
   assert.match(sched, /disabled=\{busy !== null \|\| stopHeld\}>Yes, stop it</);
   assert.match(sched, /if \(stopping === null\) return undefined;\s*setStopHeld\(true\);/);
 });
+
+/* Beside a long refusal the message wraps, never the buttons: "Create Hours
+   entry" broke onto two lines next to the 24-hour sentence (31 Oct, Test 28.2). */
+test("the record form's buttons keep their width beside a long message", () => {
+  assert.match(src, /\{err\}<\/span>\s*\{\/\*[^*]*\*\/\}\s*<div className="flex shrink-0 gap-2">/);
+});
