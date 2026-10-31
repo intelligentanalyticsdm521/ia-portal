@@ -34,7 +34,7 @@ const str = (v: unknown): string => (v == null ? "" : String(v));
 const ALIGN: WidgetControl = {
   key: "align", label: "Alignment", type: "select", tab: "style", section: "Icon",
   options: [
-    { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" },
+    { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" },
   ],
 };
 
@@ -64,7 +64,7 @@ export function renderIcon(w: Widget, ctx: RenderContext): string {
 export const ICON_DEF: WidgetDef = {
   kind: "icon",
   label: "Icon",
-  description: "One symbol — a tick, a star, a phone — in the colour you choose.",
+  description: "One symbol — a tick, a star, a phone — in the color you choose.",
   icon: "Star",
   picture: pictureFrom(`<path d="M32 10l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#94A3B8" stroke="none"/>`),
   category: "Basic",
@@ -147,7 +147,7 @@ export const ICON_BOX_DEF: WidgetDef = {
     { key: "position", label: "Icon Position", type: "select", tab: "style", section: "Icon Box", options: [
       { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }] },
     { key: "text_align", label: "Alignment", type: "select", tab: "style", section: "Icon Box", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "primary_color", label: "Primary Color", type: "colour", tab: "style", section: "Icon" },
     { key: "icon_size", label: "Size", type: "number", tab: "style", section: "Icon" },
   ],
@@ -262,7 +262,7 @@ export const SOCIAL_ICONS_DEF: WidgetDef = {
     { key: "shape", label: "Shape", type: "select", tab: "content", section: "Social Icons", options: [
       { value: "rounded", label: "Rounded" }, { value: "square", label: "Square" }] },
     { key: "align", label: "Alignment", type: "select", tab: "content", section: "Social Icons", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "icon_primary_color", label: "Color", type: "colour", tab: "style", section: "Social Icons" },
     { key: "icon_size", label: "Size", type: "number", tab: "style", section: "Social Icons" },
   ],
@@ -321,7 +321,7 @@ export const STAR_RATING_DEF: WidgetDef = {
     { key: "rating", label: "Rating", type: "number", tab: "content", section: "Rating" },
     { key: "title", label: "Title", type: "text", tab: "content", section: "Rating" },
     { key: "align", label: "Alignment", type: "select", tab: "content", section: "Rating", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "stars_color", label: "Color", type: "colour", tab: "style", section: "Stars" },
   ],
 };

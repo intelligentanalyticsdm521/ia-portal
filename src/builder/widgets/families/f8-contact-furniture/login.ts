@@ -50,7 +50,7 @@ const SIZES = [
 /** Elementor's Alignment `choose` for the button: start / center / end / stretch. */
 const ALIGN = [
   { value: "start", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "end", label: "Right" },
   { value: "stretch", label: "Full width" },
 ];

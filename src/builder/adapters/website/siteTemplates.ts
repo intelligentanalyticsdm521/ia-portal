@@ -405,7 +405,7 @@ export const PREVIEW_DEFAULTS: Record<string, Record<string, unknown>> = {
     headline: "About us",
     subheadline: "A family business, still run by the people who started it",
     story_paragraphs: [
-      "We started with one van and a list of neighbours. The list got longer, the vans multiplied, and the way we work never changed: turn up when we say we will, do it properly, and leave the place tidy.",
+      "We started with one van and a list of neighbors. The list got longer, the vans multiplied, and the way we work never changed: turn up when we say we will, do it properly, and leave the place tidy.",
       "Everyone who works here is trained, insured and known to us. There are no subcontractors on your property that we have not met.",
     ],
     values: [

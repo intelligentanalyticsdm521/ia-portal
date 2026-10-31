@@ -65,9 +65,9 @@ test("a cancelled job says who cancelled it and when", () => {
   assert.equal(cancelledByPhrase("system"), "automatically");
   assert.equal(cancelledByPhrase(null), "");
   const at = new Date(2026, 8, 25, 9, 42).toISOString();
-  assert.equal(cancelledLine({ cancelledBy: "customer", cancelledAt: at }), "Cancelled by the customer · Fri 25 Sep, 9:42 AM");
-  assert.equal(cancelledLine({ cancelledBy: null, cancelledAt: at }), "Cancelled · Fri 25 Sep, 9:42 AM");
-  assert.equal(cancelledLine({ cancelledBy: "business", cancelledAt: null }), "Cancelled by your team");
+  assert.equal(cancelledLine({ cancelledBy: "customer", cancelledAt: at }), "Canceled by the customer · Fri 25 Sep, 9:42 AM");
+  assert.equal(cancelledLine({ cancelledBy: null, cancelledAt: at }), "Canceled · Fri 25 Sep, 9:42 AM");
+  assert.equal(cancelledLine({ cancelledBy: "business", cancelledAt: null }), "Canceled by your team");
   assert.equal(cancelledLine({}), null, "nothing known, nothing said");
 });
 
@@ -82,8 +82,8 @@ test("the board: Kanban by default and this week, week bar above List and Kanban
     "the All dates switch is remembered, and a storage failure falls back to this week");
   assert.match(board, /jobs\.filter\(\(j\) => inDateScope\(j, dateScope\)\)/, "the scope applies before the chips, tiles and Kanban");
   assert.match(board, /<KanbanView\s+jobs=\{boardJobs\}/, "Kanban shows the scoped jobs");
-  assert.match(board, /\{ key: 'cancelled', label: 'Cancelled', count: bucketCounts\.cancelled/, "a Cancelled chip");
-  assert.match(board, /\{ key: 'cancelled',\s+label: 'Cancelled',\s+meaning: 'called off' \}/, "a sixth tile, Cancelled");
+  assert.match(board, /\{ key: 'cancelled', label: 'Canceled', count: bucketCounts\.cancelled/, "a Cancelled chip");
+  assert.match(board, /\{ key: 'cancelled',\s+label: 'Canceled',\s+meaning: 'called off' \}/, "a sixth tile, Cancelled");
   assert.match(board, /openList\(\(k === bucketFilter \? '' : k\) as BoardFilter, \{ fromBoard: false \}\)/, "click a chip again to clear it");
   assert.match(board, /j\.status === "cancelled" \? cancelledLine\(j\) : null/, "cancelled rows say who and when");
   assert.doesNotMatch(board, /CLOSED_BOARD_WINDOW_DAYS|isClosedAndStale/, "the week replaced the Closed 7-day window");

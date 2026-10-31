@@ -71,7 +71,7 @@ export function SparkSecretsPage() {
     <SparkPageShell
       title="Secrets vault"
       subtitle={`${list.filter(s => s.is_active).length} active secrets`}
-      help="Store API tokens for external services (OpenAI, your Twilio account, Stripe restricted keys, custom integrations). AES-256-GCM encrypted at rest per-tenant. Reveal actions are audit-logged."
+      help="Store API tokens for external services (OpenAI, your Twilio account, Stripe restricted keys, custom integrations). AES-256-GCM encrypted at rest per-business. Reveal actions are audit-logged."
       actions={
         <button onClick={() => setCreating(true)} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New secret
@@ -154,7 +154,7 @@ export function SparkSecretsPage() {
             </div>
             <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-2 flex items-start gap-1">
               <AlertCircle className="h-3 w-3 flex-shrink-0 mt-0.5" />
-              AES-256-GCM encrypted at rest with a tenant-derived key. You can reveal it later (audit-logged), but consider copying it now.
+              AES-256-GCM encrypted at rest with a business-derived key. You can reveal it later (audit-logged), but consider copying it now.
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => setCreating(false)} className="text-sm px-3 py-1.5 rounded border border-slate-200">Cancel</button>

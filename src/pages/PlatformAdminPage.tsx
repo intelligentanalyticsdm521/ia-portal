@@ -22,7 +22,7 @@ export function PlatformAdminPage() {
           <div>
             <h1 className="text-2xl font-semibold">Platform Admin</h1>
             <p className="mt-0.5 text-sm text-gray-500">
-              Cross-tenant operations restricted to platform administrators.
+              Cross-business operations restricted to platform administrators.
             </p>
           </div>
         </div>
@@ -150,8 +150,8 @@ export function PlatformAdminPage() {
         </Link>
         <PlaceholderTile
           icon={<UsersIcon className="h-4 w-4" />}
-          title="Tenants"
-          description="Browse, switch into, or suspend tenants"
+          title="Businesses"
+          description="Browse, switch into, or suspend businesses"
         />
         <PlaceholderTile
           icon={<Database className="h-4 w-4" />}
@@ -161,7 +161,7 @@ export function PlatformAdminPage() {
         <PlaceholderTile
           icon={<SettingsIcon className="h-4 w-4" />}
           title="Feature Flags"
-          description="Per-tenant feature flag overrides"
+          description="Per-business feature flag overrides"
         />
       </div>
     </div>

@@ -71,7 +71,7 @@ export const AUDIENCE_RULES: InsightRule[] = [
       const er = Number(c.ga4?.engagement?.engagementRate || 0);
       const pps = Number(c.ga4?.engagement?.pageviewsPerSession || 1);
       const tqi = Math.max(0, Math.min(100, Math.round(100 - b * 40 + er * 30 + Math.min(pps, 5) * 10)));
-      if (tqi >= 70) return `Traffic Quality Index is ${tqi}/100 — healthy. Your visitors are engaging at rates above industry baseline. Optimisation focus shifts to conversion-rate work (what visitors do on the page), not traffic-quality work (which audience you're attracting).`;
+      if (tqi >= 70) return `Traffic Quality Index is ${tqi}/100 — healthy. Your visitors are engaging at rates above industry baseline. Optimization focus shifts to conversion-rate work (what visitors do on the page), not traffic-quality work (which audience you're attracting).`;
       if (tqi >= 50) return `Traffic Quality Index is ${tqi}/100 — needs attention. Mid-range TQI usually means a mix of qualified and unqualified traffic; segmenting by source typically reveals which channels are dragging the average down.`;
       return `Traffic Quality Index is ${tqi}/100 — low quality. Either wrong-audience traffic (bot/spam/foreign) is inflating the denominator, or right-audience traffic isn't finding the content it expected. Audit your top sources before investing in CRO.`;
     },
@@ -123,7 +123,7 @@ export const AUDIENCE_RULES: InsightRule[] = [
       const total = devs.reduce((s: number, d: any) => s + Number(d.sessions || 0), 0);
       const mob = devs.find((d: any) => /mobile/i.test(d.category || d.device));
       const mShare = total > 0 ? Math.round((Number(mob?.sessions || 0) / total) * 100) : 0;
-      if (mShare > 60) return `${mShare}% of your traffic is on mobile. Mobile UX, page speed, and tap-target size now drive your conversion rate more than desktop optimisation. Run Lighthouse on a real mobile device, not just the desktop emulator.`;
+      if (mShare > 60) return `${mShare}% of your traffic is on mobile. Mobile UX, page speed, and tap-target size now drive your conversion rate more than desktop optimization. Run Lighthouse on a real mobile device, not just the desktop emulator.`;
       if (mShare < 20) return `Only ${mShare}% of your traffic is on mobile. Either your audience is heavily B2B/professional (desktop dominant) or your site renders poorly on mobile and Google has stopped surfacing it there. Verify with a real-device test.`;
       return `${mShare}% mobile share — balanced. Both contexts need ongoing QA: mobile for speed, desktop for conversion-path depth.`;
     },
@@ -145,7 +145,7 @@ export const AUDIENCE_RULES: InsightRule[] = [
       const tab = devs.find((d: any) => /tablet/i.test(d.category || d.device));
       const tShare = total > 0 ? Math.round((Number(tab?.sessions || 0) / total) * 100) : 0;
       if (tShare > 8) return `Tablet traffic is ${tShare}% of sessions — high enough to warrant tablet-specific QA. Most CMS themes treat tablets as scaled-up mobile, which often breaks landing-page layouts.`;
-      return `Tablet traffic is ${tShare}% of sessions — typical. No tablet-specific optimisation needed at this scale.`;
+      return `Tablet traffic is ${tShare}% of sessions — typical. No tablet-specific optimization needed at this scale.`;
     },
   },
 
@@ -162,7 +162,7 @@ export const AUDIENCE_RULES: InsightRule[] = [
       const total = brs.reduce((s: number, b: any) => s + Number(b.sessions || 0), 0);
       const ch = brs.find((b: any) => /chrome/i.test(b.browser));
       const chShare = total > 0 ? Math.round((Number(ch?.sessions || 0) / total) * 100) : 0;
-      if (chShare > 90) return `Chrome dominates at ${chShare}% of sessions — your testing matrix can prioritise Chrome heavily, but verify Safari and Firefox at least once a quarter so cross-browser bugs don't sit undiscovered.`;
+      if (chShare > 90) return `Chrome dominates at ${chShare}% of sessions — your testing matrix can prioritize Chrome heavily, but verify Safari and Firefox at least once a quarter so cross-browser bugs don't sit undiscovered.`;
       return `${chShare}% Chrome — within industry norms (Chrome usually 65-80%).`;
     },
   },

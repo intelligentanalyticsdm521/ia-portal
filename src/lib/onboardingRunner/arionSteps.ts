@@ -343,7 +343,7 @@ function stepMarkForConsulting(): Step {
   return {
     id: "arion_mark_for_consulting",
     label_user_facing: "Queuing your migration with consulting",
-    label_friendly: "arion: mark tenant for consulting migration",
+    label_friendly: "arion: mark business for consulting migration",
     on_failure: "notify_founder",
     max_retries: 3,
     retry_delay_ms: 2000,

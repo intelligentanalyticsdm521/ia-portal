@@ -221,10 +221,10 @@ export const CONTENT_RULES: InsightRule[] = [
     appliesWhen: (c) => Number(c.plugin?.seoAgg?.seo?.avg_seo_score) > 0,
     observation: (c) => {
       const score = Math.round(Number(c.plugin?.seoAgg?.seo?.avg_seo_score || 0));
-      if (score >= 80) return `Average Rank Math SEO score across the library is ${score}/100 — strong on-page SEO discipline. Posts are well-optimised for title, meta, headings, and internal linking.`;
+      if (score >= 80) return `Average Rank Math SEO score across the library is ${score}/100 — strong on-page SEO discipline. Posts are well-optimized for title, meta, headings, and internal linking.`;
       if (score >= 60) return `Average Rank Math SEO score is ${score}/100 — passable but with room to improve. Most lift comes from (1) ensuring every post has a focus keyword, (2) including the keyword in the first paragraph, and (3) adding 3+ internal links per post.`;
       if (score >= 40) return `Average Rank Math SEO score is ${score}/100 — significant on-page issues. Most posts are missing focus keywords, meta descriptions, or both. Fixing these systematically lifts rankings even without content changes.`;
-      return `Average Rank Math SEO score is ${score}/100 — critical on-page SEO gaps. Posts are publishing without title tag optimisation, meta descriptions, or focus-keyword configuration. This is a measurable headwind on every ranking.`;
+      return `Average Rank Math SEO score is ${score}/100 — critical on-page SEO gaps. Posts are publishing without title tag optimization, meta descriptions, or focus-keyword configuration. This is a measurable headwind on every ranking.`;
     },
   },
   {
@@ -240,7 +240,7 @@ export const CONTENT_RULES: InsightRule[] = [
     observation: (c) => {
       const detail = c.plugin?.seoDetail?.posts || [];
       const low = detail.filter((p: any) => Number(p.seo_score) > 0 && Number(p.seo_score) < 50);
-      return `${low.length} post${low.length === 1 ? " has" : "s have"} Rank Math SEO scores below 50. These are publishing without basic on-page optimisation — the highest-leverage fixes are usually focus keyword + meta description + heading hierarchy.`;
+      return `${low.length} post${low.length === 1 ? " has" : "s have"} Rank Math SEO scores below 50. These are publishing without basic on-page optimization — the highest-leverage fixes are usually focus keyword + meta description + heading hierarchy.`;
     },
     action: () => `Sort posts by current organic traffic descending. Fix the on-page SEO for the top 5 with low scores first — that's where the click recovery is highest.`,
   },
@@ -382,7 +382,7 @@ export const CONTENT_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const orphans = c.plugin?.risk?.orphan_pages || [];
-      return `${orphans.length} page${orphans.length === 1 ? " is" : "s are"} orphaned — no internal links point to ${orphans.length === 1 ? "it" : "them"}. Google deprioritises orphaned pages and they accumulate no internal authority. Either link to them from related content or noindex them.`;
+      return `${orphans.length} page${orphans.length === 1 ? " is" : "s are"} orphaned — no internal links point to ${orphans.length === 1 ? "it" : "them"}. Google deprioritizes orphaned pages and they accumulate no internal authority. Either link to them from related content or noindex them.`;
     },
   },
 

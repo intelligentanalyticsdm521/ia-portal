@@ -141,7 +141,7 @@ export async function listFounderTenants(
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Founder list-tenants failed (${res.status}): ${text}`);
+    throw new Error(`Founder list-businesses failed (${res.status}): ${text}`);
   }
   const json = (await res.json()) as ListTenantsResponse;
   return json;

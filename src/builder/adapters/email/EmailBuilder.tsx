@@ -613,7 +613,7 @@ function PageSettings({
             value={preheader}
             onChange={(e) => onPreheader(e.target.value)}
             placeholder="Optional"
-            title="The grey line some mail apps show beside the subject."
+            title="The gray line some mail apps show beside the subject."
             style={PS_INPUT}
           />
         </label>
@@ -779,7 +779,7 @@ function WidgetExtras({
         )}
         {!address.trim() && (
           <div style={{ fontSize: 10, color: "#B45309" }}>
-            The law asks for this on every marketing email. It goes in the footer, in small grey type.
+            The law asks for this on every marketing email. It goes in the footer, in small gray type.
           </div>
         )}
       </div>
@@ -825,7 +825,7 @@ function WidgetExtras({
   if (fields) {
     return (
       <div style={panel}>
-        <div style={panelTitle}>Personalise</div>
+        <div style={panelTitle}>Personalize</div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {fields.map((f) => (
             <TagInsert
@@ -953,7 +953,7 @@ function FromTheCatalogue({ offerings, items, onUse }: {
       <div style={panel}>
         <div style={panelTitle}>From Products &amp; Services</div>
         <div style={{ fontSize: 10, color: "#94A3B8" }}>
-          Nothing in your catalogue yet. Add what you sell in Products &amp; Services and it will be one click from here.
+          Nothing in your catalog yet. Add what you sell in Products &amp; Services and it will be one click from here.
         </div>
       </div>
     );

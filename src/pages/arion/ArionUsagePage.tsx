@@ -292,7 +292,7 @@ export function ArionUsagePage(_: Props) {
             <div className="card-hdr"><div><div className="card-ttl">Enterprise</div><div className="card-sub">Custom hosting + SLAs for high-traffic sites</div></div></div>
             <div className="px-4 pb-4 text-sm text-slate-700 space-y-1">
               <div className="flex items-start gap-2"><Check className="h-3.5 w-3.5 text-emerald-600 mt-0.5" /> SSO / SAML + custom SLA</div>
-              <div className="flex items-start gap-2"><Check className="h-3.5 w-3.5 text-emerald-600 mt-0.5" /> Unlimited sites under one tenant</div>
+              <div className="flex items-start gap-2"><Check className="h-3.5 w-3.5 text-emerald-600 mt-0.5" /> Unlimited sites under one business</div>
               <a href="mailto:support@iadm.io?subject=ARION Enterprise inquiry" className="inline-block mt-3 text-xs font-semibold text-[#1A7DB5] hover:underline">Talk to sales →</a>
             </div>
           </div>

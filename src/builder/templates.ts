@@ -236,8 +236,8 @@ const PREMADE_RAW: PremadeSection[] = [
     build: () => sec([
       makeWidget("signature", {
         heading: "Acceptance",
-        body: "By signing below, the Customer acknowledges that it has reviewed the service scope, pricing schedule, billing terms and general conditions of this document and authorises the work described.",
-        customerLabel: "Customer / authorised representative",
+        body: "By signing below, the Customer acknowledges that it has reviewed the service scope, pricing schedule, billing terms and general conditions of this document and authorizes the work described.",
+        customerLabel: "Customer / authorized representative",
         businessLabel: "",
         consent: DEFAULT_CONSENT,
         required: true,
@@ -725,13 +725,13 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       doc.sections.push(sec([
         makeWidget("priced_line", {
           name: "Groundwork and base preparation",
-          description: "Excavation to depth, spoil removed from site, compacted sub-base laid and levelled.",
+          description: "Excavation to depth, spoil removed from site, compacted sub-base laid and leveled.",
           features: ["Skip and disposal included", "Ground left level and clean"],
           quantity: 1, unit_price: 2850,
         }),
         makeWidget("priced_line", {
           name: "Supply and installation",
-          description: "All materials, labour and plant hire for the installation described above.",
+          description: "All materials, labor and plant hire for the installation described above.",
           features: ["Materials guaranteed for ten years", "Workmanship guaranteed for two"],
           quantity: 1, unit_price: 6400,
         }),
@@ -842,7 +842,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
             "A written check of everything we look at, sent the same day",
             "Priority booking — plan customers go to the front of the queue",
             "No call-out charge during working hours",
-            "Ten per cent off any parts or extra work we quote",
+            "Ten percent off any parts or extra work we quote",
           ],
         }),
       ], { numbered: true, label: "What is included" }));
@@ -947,7 +947,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
       doc.sections.push(sec([
         makeWidget("heading", { text: "Why we are writing", level: 2 }),
         makeWidget("paragraph", {
-          text: "We run programmes that people in this town rely on every week, and we do it on a budget that only works because local businesses stand behind it. We are asking you to be one of them for the coming year.",
+          text: "We run programs that people in this town rely on every week, and we do it on a budget that only works because local businesses stand behind it. We are asking you to be one of them for the coming year.",
         }),
         makeWidget("key_facts", {
           rows: [
@@ -967,13 +967,13 @@ const SHIPPED_RAW: ShippedTemplate[] = [
             features: ["Your name on our supporters page", "A thank you in our annual report", "An invitation to the summer open day"],
           },
           {
-            name: "Partner", pitch: "Funds a programme for a term", price: "$2,500", per: "for the year",
-            features: ["Everything in Supporter", "Your logo at the programme itself", "A short piece about you in our newsletter", "Two places at the annual dinner"],
+            name: "Partner", pitch: "Funds a program for a term", price: "$2,500", per: "for the year",
+            features: ["Everything in Supporter", "Your logo at the program itself", "A short piece about you in our newsletter", "Two places at the annual dinner"],
             recommended: true,
           },
           {
             name: "Principal partner", pitch: "Puts your name beside the work", price: "$7,500", per: "for the year",
-            features: ["Everything in Partner", "Named on the programme for the full year", "A team volunteering day arranged for you", "A visit and a photograph for your own channels"],
+            features: ["Everything in Partner", "Named on the program for the full year", "A team volunteering day arranged for you", "A visit and a photograph for your own channels"],
           },
         ],
         { label: "How you could help" },
@@ -984,7 +984,7 @@ const SHIPPED_RAW: ShippedTemplate[] = [
         makeWidget("list", {
           items: [
             "$500 runs a week of after-school sessions for twenty children",
-            "$2,500 keeps the food programme stocked for a full term",
+            "$2,500 keeps the food program stocked for a full term",
             "$7,500 funds a part-time coordinator for the year",
           ],
         }),

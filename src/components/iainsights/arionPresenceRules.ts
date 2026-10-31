@@ -292,7 +292,7 @@ export const PRESENCE_RULES: InsightRule[] = [
       const gsc = Number(c.gsc?.summary?.impressions || 0);
       const gbp = Number(c.gbp?.metrics?.impressions || 0);
       const ratio = (gbp / gsc).toFixed(1);
-      return `GBP is delivering ${ratio}x more impressions than organic search. Local presence is your dominant surface — investment in GBP optimisation (photos, posts, reviews) has more leverage than blog content for the next quarter.`;
+      return `GBP is delivering ${ratio}x more impressions than organic search. Local presence is your dominant surface — investment in GBP optimization (photos, posts, reviews) has more leverage than blog content for the next quarter.`;
     },
   },
   {
@@ -308,7 +308,7 @@ export const PRESENCE_RULES: InsightRule[] = [
     },
     observation: (c) => {
       const gsc = Number(c.gsc?.summary?.impressions || 0);
-      return `Organic search (${fmt(gsc)} impressions) significantly outweighs your local presence. Content + on-page SEO have the most leverage on your overall presence right now — local optimisation is a secondary investment.`;
+      return `Organic search (${fmt(gsc)} impressions) significantly outweighs your local presence. Content + on-page SEO have the most leverage on your overall presence right now — local optimization is a secondary investment.`;
     },
   },
 

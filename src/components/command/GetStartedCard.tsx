@@ -106,7 +106,7 @@ export function GetStartedCard() {
           next.push({ product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: jobCount > 0 });
           next.push({ product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: (d?.revenue_recent?.invoices ?? 0) > 0 });
           next.push({ product: "OLIVER", label: "Send your first quote", description: "Quote Win Rate report tracks conversion + cycle time.", route: "/app/services/oliver_proposals", completed: (d?.quote_funnel?.total ?? 0) > 0 });
-          next.push({ product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilisation + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: (d?.crew?.workers_with_assignments ?? 0) > 0 });
+          next.push({ product: "OLIVER", label: "Assign at least one crew member", description: "Crew Utilization + Capacity reports need worker assignments.", route: "/app/services/oliver_workers", completed: (d?.crew?.workers_with_assignments ?? 0) > 0 });
         } catch { /* skip OLIVER */ }
       }
 

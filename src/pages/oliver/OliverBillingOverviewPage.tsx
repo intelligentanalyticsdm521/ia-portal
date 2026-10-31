@@ -358,7 +358,7 @@ export function OliverBillingOverviewPage() {
         <div className="card">
           <div className="card-hdr">
             <div>
-              <div className="card-ttl">Receivables ageing</div>
+              <div className="card-ttl">Receivables aging</div>
               <div className="card-sub">{fmtMoney(billing?.outstanding)} outstanding</div>
             </div>
             <Link to="/app/services/oliver_invoices" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>Manage →</Link>

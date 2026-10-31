@@ -687,7 +687,7 @@ function ReadabilityTab({ detailRows }: { detailRows: any[] }) {
   const hardRows = scored.filter((r: any) => r.readability < 40).sort((a, b) => a.readability - b.readability);
 
   if (scored.length === 0) {
-    return <div style={{ padding: 30, color: '#5A7A8A', textAlign: 'center', fontSize: 13 }}>No reading-ease scores yet. Your website works that score out when a post is saved or analysed.</div>;
+    return <div style={{ padding: 30, color: '#5A7A8A', textAlign: 'center', fontSize: 13 }}>No reading-ease scores yet. Your website works that score out when a post is saved or analyzed.</div>;
   }
 
   return (

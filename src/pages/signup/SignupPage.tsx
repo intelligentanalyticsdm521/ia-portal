@@ -550,7 +550,7 @@ export function SignupPage() {
 
           {params.cancelled && (
             <div className="mx-auto max-w-2xl mb-8 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
-              Checkout cancelled — nothing was charged. Pick a platform to try again.
+              Checkout canceled — nothing was charged. Pick a platform to try again.
             </div>
           )}
 
@@ -708,7 +708,7 @@ export function SignupPage() {
 
         {params.cancelled && (
           <div className="mx-auto max-w-2xl mb-6 rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-sm text-amber-900 text-center">
-            Checkout cancelled — nothing was charged. Pick a plan to try again.
+            Checkout canceled — nothing was charged. Pick a plan to try again.
           </div>
         )}
 

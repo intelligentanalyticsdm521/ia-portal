@@ -193,7 +193,7 @@ export function SparkApiReferencePage() {
     <SparkPageShell
       title="API Reference"
       subtitle={`${totalEndpoints} endpoints across ${SECTIONS.length} sections`}
-      help="Self-service API reference. All endpoints use Bearer auth + x-tenant-id header unless marked PUBLIC. Tier-gated endpoints are noted; tenants on lower tiers receive 403 with an upgrade hint."
+      help="Self-service API reference. All endpoints use Bearer auth + x-tenant-id header unless marked PUBLIC. Tier-gated endpoints are noted; businesses on lower tiers receive 403 with an upgrade hint."
     >
       <div className="rounded-lg border border-slate-200 bg-white p-3 mb-3 flex items-center gap-2">
         <SearchIcon className="h-4 w-4 text-slate-400 flex-shrink-0" />

@@ -108,7 +108,7 @@ function bucketOf(status: string): BucketKey | null {
 const CLOSED_SUBSTATUS_PILLS = [
   { key: '',          label: 'All' },
   { key: 'paid',      label: 'Paid' },
-  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'cancelled', label: 'Canceled' },
 ] as const;
 
 // The six tiles: the five Kanban buckets, then Cancelled (red, 2026-09-25).
@@ -117,8 +117,8 @@ const TILES: Array<{ key: Exclude<BoardFilter, ''>; label: string; meaning: stri
   { key: 'scheduled',   label: 'Scheduled',     meaning: 'booked' },
   { key: 'in_progress', label: 'In Progress',   meaning: 'active work' },
   { key: 'completed',   label: 'Job Completed', meaning: 'awaiting close' },
-  { key: 'closed',      label: 'Job Closed',    meaning: 'paid or cancelled' },
-  { key: 'cancelled',   label: 'Cancelled',     meaning: 'called off' },
+  { key: 'closed',      label: 'Job Closed',    meaning: 'paid or canceled' },
+  { key: 'cancelled',   label: 'Canceled',     meaning: 'called off' },
 ];
 
 const BOARD_FILTERS = new Set<string>(['quotes', 'scheduled', 'in_progress', 'completed', 'closed', 'cancelled']);
@@ -277,7 +277,7 @@ export function OliverJobBoardPage() {
     () => [
       { key: '', label: 'All', count: bucketCounts[''] ?? 0 },
       ...BUCKETS.map((b) => ({ key: b.key, label: b.label, count: bucketCounts[b.key] ?? 0 })),
-      { key: 'cancelled', label: 'Cancelled', count: bucketCounts.cancelled ?? 0 },
+      { key: 'cancelled', label: 'Canceled', count: bucketCounts.cancelled ?? 0 },
     ],
     [bucketCounts],
   );
@@ -826,7 +826,7 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
   { key: "completed",   label: "Completed" },
   { key: "invoiced",    label: "Invoiced" },
   { key: "paid",        label: "Paid" },
-  { key: "cancelled",   label: "Cancelled" },
+  { key: "cancelled",   label: "Canceled" },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────

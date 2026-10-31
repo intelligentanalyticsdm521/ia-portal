@@ -160,7 +160,7 @@ function friendlyError(err: unknown): { tone: "warn" | "error"; message: string 
   if (lower.includes("timeout") || lower.includes("aborted")) {
     return {
       tone: "warn",
-      message: "Generation took too long and was cancelled. Try again with a simpler prompt or fewer variations.",
+      message: "Generation took too long and was canceled. Try again with a simpler prompt or fewer variations.",
     };
   }
   return {

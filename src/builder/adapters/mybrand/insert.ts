@@ -65,11 +65,11 @@ export interface StudioBrand {
 /** The five swatches, in the order the inspector shows them, with their names. */
 export function brandSwatches(brand: StudioBrand): Array<{ colour: string; label: string }> {
   return [
-    { colour: brand.colours.primary, label: "Your primary colour" },
-    { colour: brand.colours.secondary, label: "Your secondary colour" },
-    { colour: brand.colours.accent, label: "Your accent colour" },
-    { colour: brand.colours.text, label: "Your text colour" },
-    { colour: brand.colours.background, label: "Your background colour" },
+    { colour: brand.colours.primary, label: "Your primary color" },
+    { colour: brand.colours.secondary, label: "Your secondary color" },
+    { colour: brand.colours.accent, label: "Your accent color" },
+    { colour: brand.colours.text, label: "Your text color" },
+    { colour: brand.colours.background, label: "Your background color" },
   ];
 }
 

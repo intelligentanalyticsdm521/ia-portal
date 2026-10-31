@@ -51,7 +51,7 @@ const RANGE_PRESETS: Array<{ key: RangePreset; label: string; days: number | nul
 const SUBSTATUS_PILLS = [
   { key: '',          label: 'All closed' },
   { key: 'paid',      label: 'Paid' },
-  { key: 'cancelled', label: 'Cancelled' },
+  { key: 'cancelled', label: 'Canceled' },
 ] as const;
 
 function fmtMoney(n?: number | null) {
@@ -174,10 +174,10 @@ export function OliverJobsArchivePage() {
   }
 
   return (
-    <OliverPageWrapper title="Jobs Archive" subtitle="Closed jobs (paid + cancelled)" error={error} loading={loading}>
+    <OliverPageWrapper title="Jobs Archive" subtitle="Closed jobs (paid + canceled)" error={error} loading={loading}>
       <PageHeader
         title="Jobs Archive"
-        subtitle="Closed jobs — paid and cancelled. Search any window of time."
+        subtitle="Closed jobs — paid and canceled. Search any window of time."
         actions={
           <Link to="/app/services/oliver_job_board" className="text-xs text-blue-600 hover:underline">
             ← Back to Job Board
@@ -192,7 +192,7 @@ export function OliverJobsArchivePage() {
           <div className="stat-delta neu">in range</div>
         </div>
         <div className="stat-card">
-          <div className="stat-lbl">Cancelled</div>
+          <div className="stat-lbl">Canceled</div>
           <div className="stat-val">{totals.cancelled}</div>
           <div className="stat-delta neu">in range</div>
         </div>

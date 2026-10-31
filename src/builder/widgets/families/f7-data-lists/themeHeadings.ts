@@ -96,7 +96,7 @@ function headingDef(
       {
         key: "align", label: "Alignment", type: "select", tab: "style", section: "Heading", responsive: true,
         options: [
-          { value: "start", label: "Left" }, { value: "center", label: "Centre" },
+          { value: "start", label: "Left" }, { value: "center", label: "Center" },
           { value: "end", label: "Right" }, { value: "justify", label: "Justified" },
         ],
       },

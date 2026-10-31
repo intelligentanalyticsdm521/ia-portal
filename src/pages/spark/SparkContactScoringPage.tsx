@@ -242,7 +242,7 @@ export function SparkContactScoringPage() {
   return (
     <SparkPageShell
       title="Contact Scoring Weights"
-      subtitle={isDefault ? "Using platform defaults" : "Custom tenant weights active"}
+      subtitle={isDefault ? "Using platform defaults" : "Custom business weights active"}
       help="Re-balance the 6 dimensions of the contact intelligence composite. Sliders must sum to exactly 100 before saving. New scores apply as contacts are re-scored on the next nightly enrollment pass."
       loading={loading}
       error={error}
@@ -339,7 +339,7 @@ export function SparkContactScoringPage() {
 
           {preview.length === 0 ? (
             <div className="text-xs text-slate-500 py-6 text-center">
-              No scored contacts yet. Run a tenant-wide enrollment from the
+              No scored contacts yet. Run a business-wide enrollment from the
               contact intelligence backend, then return to preview.
             </div>
           ) : (

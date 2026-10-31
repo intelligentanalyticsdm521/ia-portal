@@ -246,7 +246,7 @@ export const TASK_STAGE_LABELS: Record<string, string> = {
   client_revision_review: "Client Revision Review",
   approved: "Approved",
   completed: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Canceled",
 };
 
 export const TASK_STATUS_LABELS: Record<string, string> = {
@@ -267,7 +267,7 @@ export const TASK_STATUS_LABELS: Record<string, string> = {
   ready_to_deploy: "Ready to Deploy",
   deploying: "Deploying",
   completed: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Canceled",
 };
 
 // value = "stage|status" — parsed at the PATCH call site.
@@ -575,7 +575,7 @@ export function ConsultingProjectModal({
   // task state — project_milestone has no 'cancelled', 'skipped' is its cancel.
   const MILESTONE_CASCADE: Partial<Record<MilestoneStatus, { verb: string; noun: string }>> = {
     complete: { verb: "Mark them completed too", noun: "completed" },
-    skipped: { verb: "Cancel them too", noun: "cancelled" },
+    skipped: { verb: "Cancel them too", noun: "canceled" },
   };
 
   async function handleMilestoneStatusChange(mid: string, next: MilestoneStatus) {
@@ -1684,7 +1684,7 @@ const STATUS_PILL_STYLE: Record<ProjectStatus, { bg: string; fg: string; label: 
   payment_required:          { bg: "#FCE7F3", fg: "#9D174D", label: "Payment required" },
   closed:                    { bg: "#E2E8F0", fg: "#475569", label: "Closed" },
   completed:                 { bg: "#CFFAFE", fg: "#155E75", label: "Completed" },
-  cancelled:                 { bg: "#F1F5F9", fg: "#64748B", label: "Cancelled" },
+  cancelled:                 { bg: "#F1F5F9", fg: "#64748B", label: "Canceled" },
 };
 
 function PhasePill({ status }: { status: ProjectStatus }) {
@@ -1835,7 +1835,7 @@ function OverviewTab({
               <option value="awaiting_internal_review">Awaiting internal review</option>
               <option value="completed">Completed</option>
               <option value="closed">Closed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="cancelled">Canceled</option>
             </select>
           ) : (
             <PhasePill status={project.status} />
@@ -2686,7 +2686,7 @@ function MilestoneRow({
               </button>
               {!canOnboard && (
                 <div className="mt-1 text-[10px] text-sky-700">
-                  Assign the client a tenant first (via their paid subscription) to enable onboarding.
+                  Assign the client a business first (via their paid subscription) to enable onboarding.
                 </div>
               )}
             </div>

@@ -923,14 +923,14 @@ export function TypographyGroup({
       )}
       {colour && (
       <div style={FIELD}>
-        <span style={L}>Text colour</span>
+        <span style={L}>Text color</span>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <input type="color" value={t.color || "#0B1C24"} aria-label="Text colour" data-style-type="color"
-            title="Any colour you like."
+          <input type="color" value={t.color || "#0B1C24"} aria-label="Text color" data-style-type="color"
+            title="Any color you like."
             onChange={(e) => set({ color: e.target.value }, "type:color")}
             style={{ width: 26, height: 26, padding: 0, border: "1px solid #CBD5E1", borderRadius: 4, background: "transparent" }} />
           {t.color && (
-            <button type="button" title="Back to the page's own text colour"
+            <button type="button" title="Back to the page's own text color"
               onClick={() => set({ color: undefined }, "type:color")}
               style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 4, padding: "2px 6px", fontSize: 10, cursor: "pointer" }}>
               Clear
@@ -1073,7 +1073,7 @@ export function ContainerStyleGroups({
           label="Background type" attr="bg-type" value={bg.type ?? ""}
           
           options={[
-            ["", "None"], ["classic", "Colour or picture"], ["gradient", "Two colours blending"],
+            ["", "None"], ["classic", "Color or picture"], ["gradient", "Two colors blending"],
             ["video", "A film"], ["slideshow", "Pictures that change"],
           ]}
           onChange={(v) => onPatch(
@@ -1081,14 +1081,14 @@ export function ContainerStyleGroups({
         />
         {(bg.type === "classic" || bg.type === "gradient") && (
           <div style={FIELD}>
-            <span style={L}>{bg.type === "gradient" ? "First colour" : "Colour"}</span>
+            <span style={L}>{bg.type === "gradient" ? "First color" : "Color"}</span>
             <Swatches value={bg.color || ""} swatches={swatches} onPick={(v) => setBg({ color: v || undefined }, "color")} />
           </div>
         )}
         {bg.type === "gradient" && (
           <>
             <div style={FIELD}>
-              <span style={L}>Second colour</span>
+              <span style={L}>Second color</span>
               <Swatches value={bg.colorB || ""} swatches={swatches} onPick={(v) => setBg({ colorB: v || undefined }, "colorB")} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1151,7 +1151,7 @@ export function ContainerStyleGroups({
               onChange={(v) => setBg({ image: v || undefined }, "image")}
             />
             <div style={{ fontSize: 10, color: "#B45309", lineHeight: 1.45 }}>
-              A film plays on your website. In an email or a printed copy the still picture, or the colour, is what a
+              A film plays on your website. In an email or a printed copy the still picture, or the color, is what a
               reader gets.
             </div>
           </>
@@ -1177,18 +1177,18 @@ export function ContainerStyleGroups({
         <SelectField
           label="Background type" attr="overlay-type" value={ov.type ?? ""}
           
-          options={[["", "None"], ["classic", "Colour or picture"], ["gradient", "Two colours blending"]]}
+          options={[["", "None"], ["classic", "Color or picture"], ["gradient", "Two colors blending"]]}
           onChange={(v) => onPatch({ overlay: v ? { ...ov, type: v as OverlaySpec["type"] } : undefined }, "overlay:type")}
         />
         {ov.type && (
           <>
             <div style={FIELD}>
-              <span style={L}>{ov.type === "gradient" ? "First colour" : "Colour"}</span>
+              <span style={L}>{ov.type === "gradient" ? "First color" : "Color"}</span>
               <Swatches value={ov.color || ""} swatches={swatches} onPick={(v) => setOv({ color: v || undefined }, "color")} />
             </div>
             {ov.type === "gradient" && (
               <div style={FIELD}>
-                <span style={L}>Second colour</span>
+                <span style={L}>Second color</span>
                 <Swatches value={ov.colorB || ""} swatches={swatches} onPick={(v) => setOv({ colorB: v || undefined }, "colorB")} />
               </div>
             )}
@@ -1203,8 +1203,8 @@ export function ContainerStyleGroups({
                 
                 options={[
                   ["", "Normal"], ["multiply", "Multiply"], ["screen", "Screen"], ["overlay", "Overlay"],
-                  ["darken", "Darken"], ["lighten", "Lighten"], ["color-dodge", "Colour dodge"],
-                  ["saturation", "Saturation"], ["color", "Colour"], ["luminosity", "Luminosity"],
+                  ["darken", "Darken"], ["lighten", "Lighten"], ["color-dodge", "Color dodge"],
+                  ["saturation", "Saturation"], ["color", "Color"], ["luminosity", "Luminosity"],
                 ]}
                 onChange={(v) => setOv({ blend: v || undefined }, "blend")}
               />
@@ -1246,7 +1246,7 @@ export function ContainerStyleGroups({
           />
         </div>
         <div style={FIELD}>
-          <span style={L}>Border colour</span>
+          <span style={L}>Border color</span>
           <Swatches value={layer.border?.color || ""} swatches={swatches}
             onPick={(v) => onPatch({ border: { ...(layer.border || {}), color: v || undefined } }, "border")} />
         </div>
@@ -1307,7 +1307,7 @@ function ShapeRows({ edge, spec, swatches, onPatch }: {
       {s.shape && (
         <>
           <div style={FIELD}>
-            <span style={L}>Colour</span>
+            <span style={L}>Color</span>
             <Swatches value={s.color || ""} swatches={swatches} onPick={(v) => set({ color: v || undefined })} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1512,10 +1512,10 @@ export function Swatches({ value, swatches, onPick }: { value: string; swatches?
             border: value.toLowerCase() === c.toLowerCase() ? "2px solid #0B1C24" : "1px solid #CBD5E1",
           }} />
       ))}
-      <label title="Any colour you like" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "#0C4A60", cursor: "pointer" }}>
+      <label title="Any color you like" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "#0C4A60", cursor: "pointer" }}>
         <input type="color" value={value || "#ffffff"} onChange={(e) => onPick(e.target.value)}
           style={{ width: 20, height: 20, padding: 0, border: "1px dashed #CBD5E1", borderRadius: 4, background: "transparent" }} />
-        Any colour
+        Any color
       </label>
       {value && (
         <button type="button" title="Back to the page's own background" onClick={() => onPick("")}

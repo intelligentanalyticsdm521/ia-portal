@@ -158,7 +158,7 @@ export function SparkDashboardsPage() {
     <SparkPageShell
       title="Dashboards"
       subtitle={`${list.length} saved`}
-      help="Saved widget layouts you can return to. Mark one as default to land on it when you open the page. Mark as shared to make it visible to all tenant users."
+      help="Saved widget layouts you can return to. Mark one as default to land on it when you open the page. Mark as shared to make it visible to everyone on your team."
       actions={
         <button onClick={() => setCreating(true)} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New dashboard
@@ -302,7 +302,7 @@ function DashboardDetail(props: {
           <button
             onClick={onToggleShared}
             className={`text-xs flex items-center gap-1 px-2 py-1 rounded border ${d.is_shared ? "bg-blue-50 border-blue-300 text-blue-800" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"}`}
-            title={d.is_shared ? "Shared with tenant" : "Make shared"}
+            title={d.is_shared ? "Shared with business" : "Make shared"}
           >
             <Share2 className="h-3 w-3" />
             {d.is_shared ? "Shared" : "Private"}
@@ -492,7 +492,7 @@ function CreateModal(props: {
         </label>
         <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={form.is_shared} onChange={(e) => setForm({ ...form, is_shared: e.target.checked })} />
-          Share with my whole tenant
+          Share with my whole business
         </label>
       </div>
       <div className="flex justify-end gap-2 mt-3">

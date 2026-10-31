@@ -62,7 +62,7 @@ export function AddSiteFlow() {
   }, [usage]);
 
   if (!activeTenantId) {
-    return <CenteredMessage title="No active tenant" body="Please pick a tenant from the menu before adding a site." />;
+    return <CenteredMessage title="No active business" body="Please pick a business from the menu before adding a site." />;
   }
 
   async function handleSubmit() {

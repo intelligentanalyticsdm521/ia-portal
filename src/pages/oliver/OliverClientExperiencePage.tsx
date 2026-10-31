@@ -66,7 +66,7 @@ export function OliverClientExperiencePage() {
     setBusy("cancel"); setNotice(null);
     try {
       await post("/client-experience/cancel", {});
-      setNotice("Client Experience add-on cancelled.");
+      setNotice("Client Experience add-on canceled.");
       await load();
     } catch (err) {
       setNotice(`Could not cancel: ${err instanceof Error ? err.message : "error"}`);
@@ -132,7 +132,7 @@ export function OliverClientExperiencePage() {
             disabled={busy === "cancel"}
             className="text-xs font-medium text-rose-600 hover:underline disabled:opacity-60"
           >
-            {busy === "cancel" ? "Cancelling…" : "Cancel Client Experience add-on"}
+            {busy === "cancel" ? "Canceling…" : "Cancel Client Experience add-on"}
           </button>
         </div>
       )}

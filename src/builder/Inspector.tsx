@@ -1235,7 +1235,7 @@ export function Inspector(p: InspectorProps) {
                 is now drag · up · down · duplicate · delete · settings, and
                 every setting it used to carry lives here — one home each. */}
             <div style={FIELD}>
-              <span style={L}>Text colour</span>
+              <span style={L}>Text color</span>
               <select style={INPUT} data-section-theme value={section.theme}
                 title="Dark text on a light background, or light text on a dark one"
                 onChange={(e) => p.onPatchSection(section.id, { theme: e.target.value as Section["theme"] })}>
@@ -1262,7 +1262,7 @@ export function Inspector(p: InspectorProps) {
               </div>
             </div>
             <div style={FIELD}>
-              <span style={L}>Edge colour</span>
+              <span style={L}>Edge color</span>
               <Swatches value={sectionLayer.border?.color || ""} swatches={p.swatches}
                 onPick={(v) => patchSectionStyle({ border: { ...sectionLayer.border, color: v || undefined } }, "border")} />
             </div>

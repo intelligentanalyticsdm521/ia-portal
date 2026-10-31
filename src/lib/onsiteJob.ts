@@ -261,7 +261,7 @@ const STATUS_WORDS: Record<string, string> = {
   presented: "Waiting for the customer",
   accepted: "Accepted",
   declined: "Declined",
-  void: "Cancelled",
+  void: "Canceled",
 };
 
 /** The status in plain words. */

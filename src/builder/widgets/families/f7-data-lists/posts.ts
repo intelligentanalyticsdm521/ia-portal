@@ -65,7 +65,7 @@ export const POSTS_DEF: FamilyWidgetDef = {
     { key: "classic_column_gap", label: "Columns Gap", type: "number", tab: "style", section: "Layout", responsive: true },
     { key: "classic_row_gap", label: "Rows Gap", type: "number", tab: "style", section: "Layout", responsive: true },
     { key: "classic_alignment", label: "Alignment", type: "select", tab: "style", section: "Layout", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "classic_title_color", label: "Color", type: "colour", tab: "style", section: "Content" },
     { key: "classic_meta_color", label: "Color", type: "colour", tab: "style", section: "Content" },
     { key: "classic_excerpt_color", label: "Color", type: "colour", tab: "style", section: "Content" },

@@ -513,7 +513,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
           over colours the page never managed to load. */}
       {kitError && (
         <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Your brand could not be loaded ({kitError}). The colours and fonts below are the
+          Your brand could not be loaded ({kitError}). The colors and fonts below are the
           platform defaults, not yours — reload before saving.
         </div>
       )}

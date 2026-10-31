@@ -42,7 +42,7 @@ export function SparkSmokeTestPage() {
   // ── Test catalog ─────────────────────────────────────────────────────
   const tests: TestCase[] = useMemo(() => [
     // ── Auth & basics ──
-    { key: "tenant_id_present", section: "Auth", label: "Active tenant ID is set", run: async () => ({ pass: !!activeTenantId, detail: activeTenantId || "no tenant" }) },
+    { key: "tenant_id_present", section: "Auth", label: "Active business ID is set", run: async () => ({ pass: !!activeTenantId, detail: activeTenantId || "no business" }) },
     { key: "token_acquire", section: "Auth", label: "MSAL token acquires", run: async () => {
       const t = await getToken();
       return { pass: !!t?.accessToken, detail: t?.accessToken ? `length ${t.accessToken.length}` : "no token" };
@@ -218,9 +218,9 @@ export function SparkSmokeTestPage() {
 
   return (
     <SparkPageShell
-      title="Tenant Smoke Test"
+      title="Business Smoke Test"
       subtitle={`${tests.length} read-only checks across ${sections.length} feature areas`}
-      help="Run every check to verify your tenant's backend wiring is healthy. All tests are GET-only — no data is created. Results persist in localStorage per-tenant so you can leave the page and come back."
+      help="Run every check to verify your business's backend wiring is healthy. All tests are GET-only — no data is created. Results persist in localStorage per-business so you can leave the page and come back."
       actions={
         <div className="flex items-center gap-2">
           {lastRunAt && <span className="text-[10px] text-slate-500">Last run {new Date(lastRunAt).toLocaleString()}</span>}
@@ -265,7 +265,7 @@ export function SparkSmokeTestPage() {
           <div className="flex items-center gap-1 font-semibold mb-1">
             <AlertCircle className="h-3.5 w-3.5" /> {failCount} test{failCount === 1 ? "" : "s"} failed
           </div>
-          <p>Expand each failing row to see the failure detail. Common causes: missing tenant role, deploy lag (recently-shipped endpoint not live yet), or migrated table missing on a stale environment.</p>
+          <p>Expand each failing row to see the failure detail. Common causes: missing business role, deploy lag (recently-shipped endpoint not live yet), or migrated table missing on a stale environment.</p>
         </div>
       )}
     </SparkPageShell>

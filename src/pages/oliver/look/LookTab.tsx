@@ -323,9 +323,9 @@ export function LookTab({
                 {editor.problems.map((p) => <li key={p.pair}>{p.message}</li>)}
               </ul>
               <p className="mt-1.5">
-                Choose a darker colour in{" "}
+                Choose a darker color in{" "}
                 <a href="/app/settings/brand-identity" target="_blank" rel="noreferrer" className="font-semibold underline">Brand Identity</a>
-                {useBrandOn ? ", or turn off “Use my brand colours and fonts”." : "."}
+                {useBrandOn ? ", or turn off “Use my brand colors and fonts”." : "."}
               </p>
             </div>
           )}
@@ -388,7 +388,7 @@ export function LookTab({
 const SWATCHES: Array<{ slot: "background" | "surface" | "primary" | "accent" | "text"; label: string }> = [
   { slot: "background", label: "Background" },
   { slot: "surface", label: "Cards" },
-  { slot: "primary", label: "Main colour" },
+  { slot: "primary", label: "Main color" },
   { slot: "accent", label: "Highlight" },
   { slot: "text", label: "Text" },
 ];
@@ -456,7 +456,7 @@ function BrandSwitch({ editor, on }: { editor: LookEditor; on: boolean }) {
   const locked = !editor.allowances.brand;
   const brand = editor.brand;
   const colourSlots: Array<["primary" | "secondary" | "text" | "background", string]> = [
-    ["primary", "Main colour"],
+    ["primary", "Main color"],
     ["secondary", "Highlight"],
     ["text", "Text"],
     ["background", "Background"],
@@ -471,10 +471,10 @@ function BrandSwitch({ editor, on }: { editor: LookEditor; on: boolean }) {
           type="button"
           role="switch"
           aria-checked={on}
-          aria-label="Use my brand colours and fonts"
+          aria-label="Use my brand colors and fonts"
           disabled={locked}
           onClick={() => editor.setUseBrand(!on)}
-          title={locked ? "Brand colours and fonts come with OLIVER Standard and above" : on ? "Turn off your brand colours and fonts" : "Use your brand colours and fonts"}
+          title={locked ? "Brand colors and fonts come with OLIVER Standard and above" : on ? "Turn off your brand colors and fonts" : "Use your brand colors and fonts"}
           className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
             on ? "bg-emerald-600" : "bg-slate-300"
           } disabled:cursor-not-allowed disabled:opacity-50`}
@@ -482,21 +482,21 @@ function BrandSwitch({ editor, on }: { editor: LookEditor; on: boolean }) {
           <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition ${on ? "translate-x-4" : "translate-x-0.5"}`} />
         </button>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-slate-900">Use my brand colours and fonts</div>
+          <div className="text-sm font-semibold text-slate-900">Use my brand colors and fonts</div>
           {locked ? (
             <p className="text-xs text-slate-600">
-              Brand colours and fonts come with OLIVER Standard and above. Your plan doesn't include them, so your portal uses the style's own colours and fonts.{" "}
+              Brand colors and fonts come with OLIVER Standard and above. Your plan doesn't include them, so your portal uses the style's own colors and fonts.{" "}
               <a href="/app/services/oliver_usage" target="_blank" rel="noreferrer" className="font-semibold text-slate-800 underline">See plans</a>
             </p>
           ) : (
             <p className="text-xs text-slate-600">
-              The colours and fonts you chose in Brand Identity take the place of the style's own; its corners, cards and spacing stay. Included on OLIVER Standard and above.
+              The colors and fonts you chose in Brand Identity take the place of the style's own; its corners, cards and spacing stay. Included on OLIVER Standard and above.
             </p>
           )}
           {!locked && (
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
               {!brand ? (
-                <span className="text-amber-800">Your brand couldn't be read just now, so the preview shows the style's colours.</span>
+                <span className="text-amber-800">Your brand couldn't be read just now, so the preview shows the style's colors.</span>
               ) : (
                 <>
                   {colourSlots.map(([slot, label]) => {
@@ -569,7 +569,7 @@ function WordingCard({ editor, wording }: { editor: LookEditor; wording: LookWor
         </button>
       </div>
       <p className="mb-3 text-xs text-slate-600">
-        Put a few of the lines your customers read in your own words. Leave a line empty to keep the standard words shown in grey. The preview changes as you type.
+        Put a few of the lines your customers read in your own words. Leave a line empty to keep the standard words shown in gray. The preview changes as you type.
       </p>
       {apiError && !apiError.key && (
         <div role="alert" className="mb-3 rounded-md border-2 border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">{apiError.message}</div>

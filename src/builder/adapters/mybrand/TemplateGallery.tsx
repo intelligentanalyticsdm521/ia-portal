@@ -64,7 +64,7 @@ export function TemplateGallery(p: TemplateGalleryProps) {
            line the reference never draws. */
         eyebrow=""
       title="What are you making?"
-      subtitle="Every one of these opens already in your colours, your fonts and your logo. Change the words and it is yours."
+      subtitle="Every one of these opens already in your colors, your fonts and your logo. Change the words and it is yours."
       size="report"
     >
       <div className="flex h-full min-h-0 flex-col">

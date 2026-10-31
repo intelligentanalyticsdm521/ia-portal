@@ -261,7 +261,7 @@ export function FormBuilderEditor({ formId, onSaved }: EditorProps) {
                 className="w-full text-sm border border-slate-300 rounded px-2 py-1.5 font-mono focus:border-[#EF6C33]"
               />
               <div className="text-[10px] text-slate-500 mt-1">
-                Lowercase letters, numbers, dashes. Unique per tenant. Save to publish at /f/&lt;tenant&gt;/&lt;slug&gt;.
+                Lowercase letters, numbers, dashes. Unique per business. Save to publish at /f/&lt;business&gt;/&lt;slug&gt;.
               </div>
             </label>
           </div>

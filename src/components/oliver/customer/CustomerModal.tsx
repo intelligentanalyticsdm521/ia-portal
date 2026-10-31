@@ -1259,7 +1259,7 @@ function PreferredCrewCard({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div>
           <div className="card-ttl">Preferred crew</div>
-          <div className="card-sub">Auto-assign tries the primary first, then each backup in order. Falls back to your tenant's default strategy if no one is available.</div>
+          <div className="card-sub">Auto-assign tries the primary first, then each backup in order. Falls back to your business's default strategy if no one is available.</div>
         </div>
         {!editing && loaded && (
           <Button variant="secondary" onClick={startEdit}>Edit</Button>
@@ -1279,7 +1279,7 @@ function PreferredCrewCard({
           <div>
             <label style={labelS}>Primary worker</label>
             <select value={preferred} onChange={(e) => setPreferred(e.target.value)} style={inputS}>
-              <option value="">— None (use tenant default) —</option>
+              <option value="">— None (use business default) —</option>
               {workers.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name || `${w.first_name ?? ""} ${w.last_name ?? ""}`.trim() || w.email}
@@ -1431,7 +1431,7 @@ function InvoiceRowActions({
             border: "1px solid rgba(45,156,219,0.3)", borderRadius: 3, cursor: busy ? "wait" : "pointer",
           }}
         >
-          {busy === "link" ? "Generating…" : "Send Invoice"}
+          {busy === "link" ? "Generating…" : "Copy payment link"}
         </button>
       </div>
       {linkUrl && (

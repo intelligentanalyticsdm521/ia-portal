@@ -116,7 +116,7 @@ export const BOOK_NOW_DEF: WidgetDef = {
     { key: "label", label: "Button text", type: "text", tab: "content", section: "Book Now" },
     { key: "url", label: "Where it goes", type: "link", tab: "content", section: "Book Now" },
     { key: "align", label: "Alignment", type: "select", tab: "content", section: "Book Now", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
   ],
 };
 

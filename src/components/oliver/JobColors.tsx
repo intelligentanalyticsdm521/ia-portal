@@ -9,9 +9,9 @@ export function JobColorGuide({ className = "" }: { className?: string }) {
   return (
     <div
       className={`mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 ${className}`}
-      aria-label="What the colours mean"
+      aria-label="What the colors mean"
     >
-      <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">What the colours mean</div>
+      <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">What the colors mean</div>
       <ul className="grid gap-x-5 gap-y-1.5 sm:grid-cols-2">
         {JOB_COLOR_GUIDE.map((c) => (
           <li key={c.key} className="flex items-start gap-2 text-xs text-slate-700">

@@ -194,7 +194,7 @@ export function SparkSavedSearchesPage() {
     <SparkPageShell
       title="Saved Searches"
       subtitle={`${list.length} saved`}
-      help="Reusable named filter sets across Contacts, Deals, Leads, and Campaigns. Pin one for quick access; share it to make it available to your whole tenant."
+      help="Reusable named filter sets across Contacts, Deals, Leads, and Campaigns. Pin one for quick access; share it to make it available to your whole business."
       actions={
         <button onClick={openCreate} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New search
@@ -292,7 +292,7 @@ export function SparkSavedSearchesPage() {
                         <button
                           onClick={() => toggleShared(s)}
                           className={`text-[11px] px-1.5 py-1 rounded border ${s.is_shared ? "border-blue-300 bg-blue-50 text-blue-800" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
-                          title={s.is_shared ? "Make private" : "Share with tenant"}
+                          title={s.is_shared ? "Make private" : "Share with business"}
                         >
                           <Share2 className="h-3 w-3" />
                         </button>
@@ -372,7 +372,7 @@ export function SparkSavedSearchesPage() {
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={form.is_shared} onChange={(e) => setForm({ ...form, is_shared: e.target.checked })} />
-                Share with my whole tenant
+                Share with my whole business
               </label>
             </div>
             <div className="flex justify-end gap-2 pt-1">

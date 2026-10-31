@@ -479,7 +479,7 @@ export function SparkAuditLogPage() {
     <SparkPageShell
       title="Audit Log"
       subtitle={`${total.toLocaleString()} entr${total === 1 ? "y" : "ies"} loaded`}
-      help="Tenant-wide audit trail across SPARK, OLIVER, ARION, and the IADM platform. Each row records who did what, to which entity, and when. Filter by product, action prefix, entity type, or user email."
+      help="Business-wide audit trail across SPARK, OLIVER, ARION, and the IADM platform. Each row records who did what, to which entity, and when. Filter by product, action prefix, entity type, or user email."
       stats={statsPanel}
       filters={filters}
       actions={

@@ -1,4 +1,4 @@
-// @deprecated 2026-06-12 — orphan after refactor. Superseded by F-139 plugin distribution — provisioning now handled by arion-api /plugin/* endpoints. Confirm with founder before deletion (task #174).
+// @deprecated 2026-06-12 ï¿½ orphan after refactor. Superseded by F-139 plugin distribution ï¿½ provisioning now handled by arion-api /plugin/* endpoints. Confirm with founder before deletion (task #174).
 // ArionPluginProvisioningPage â€” Mint plugin provisioning codes + show install paths.
 //
 // Three install options after minting:
@@ -63,7 +63,7 @@ export function ArionPluginProvisioningPage(_: Props) {
 
         <div className="px-1 pb-3 text-xs text-slate-600">
           <strong className="text-slate-800">How it works:</strong>{" "}
-          A provisioning code maps the plugin to this tenant + site + tier. Codes are single-use and expire in 7 days.
+          A provisioning code maps the plugin to this business + site + tier. Codes are single-use and expire in 7 days.
           Hostinger sites can use the WP-CLI snippet during first-boot for zero-touch setup. Manual sites can paste the code into the plugin Settings page.
         </div>
 

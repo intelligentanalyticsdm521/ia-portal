@@ -589,7 +589,7 @@ export function StepConfigEditor({
             </select>
             <div className="mt-1 text-[10px] text-slate-500">
               {sparkTasks.length
-                ? `Choose a saved task from this tenant or pick "Custom task_id" to reference one by id.`
+                ? `Choose a saved task from this business or pick "Custom task_id" to reference one by id.`
                 : `No named tasks yet — create one in the IL admin or use "Custom task_id" to reference an existing row in lumen.spark_task.`}
             </div>
           </div>

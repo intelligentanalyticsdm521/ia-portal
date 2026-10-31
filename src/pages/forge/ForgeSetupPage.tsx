@@ -36,7 +36,7 @@ const IMPORT_COLUMNS = [
 const fyLabel = (m: number) => {
   if (m === 1) return 'Calendar year — 1 January to 31 December.';
   const end = MONTHS[(m + 10) % 12];
-  return `1 ${MONTHS[m - 1]} to the last day of ${end}, labelled by the year it ends in.`;
+  return `1 ${MONTHS[m - 1]} to the last day of ${end}, labeled by the year it ends in.`;
 };
 
 function Field({ label, value, onChange, hint, wide, type = 'text' }: {

@@ -312,7 +312,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "Contacts nobody has scored",
-        note: "No score means they cannot be prioritised, segmented by value, or routed automatically.",
+        note: "No score means they cannot be prioritized, segmented by value, or routed automatically.",
         filter: (it: DetailItem) => /unscored|none|unset/i.test(it.name),
       },
     ],
@@ -355,7 +355,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       },
       {
         title: "Sitting inactive",
-        note: "In the catalogue and not sellable. Either retire it or switch it on.",
+        note: "In the catalog and not sellable. Either retire it or switch it on.",
         filter: (it: DetailItem) => String(it.extra?.state) === "Inactive",
       },
     ],
@@ -456,7 +456,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     opportunities: [
       {
         title: "On the roster, not working",
-        note: "Inactive crew still occupy licences and still appear in pickers and scheduling.",
+        note: "Inactive crew still occupy licenses and still appear in pickers and scheduling.",
         filter: (it: DetailItem) => !/active/i.test(String(it.extra?.status || "")),
       },
     ],
@@ -611,7 +611,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
         title: "Chase these today",
         note: "Over 30 days late. Collection rates fall sharply the longer an invoice sits.",
         lede: (n: number, label: string) =>
-          `${n} ${pluralize(label.toLowerCase(), n)} are more than 30 days late. This is money you have already earned and already spent the labour on. Collection rates drop hard past 60 days, so the order of this list is the order to make the calls in.`,
+          `${n} ${pluralize(label.toLowerCase(), n)} are more than 30 days late. This is money you have already earned and already spent the labor on. Collection rates drop hard past 60 days, so the order of this list is the order to make the calls in.`,
         filter: (it: DetailItem) => Number(it.extra?.days || 0) > 30,
         sortBy: (a: DetailItem, b: DetailItem) => Number(b.extra?.days || 0) - Number(a.extra?.days || 0),
       },
@@ -627,7 +627,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
     ],
     opportunities: [
       {
-        title: "Cancelling at the end of the period",
+        title: "Canceling at the end of the period",
         note: "These customers have already chosen to leave and have not told you. There is still time to ask why.",
         lede: (n: number, label: string) =>
           `${n} ${pluralize(label.toLowerCase(), n)} have subscriptions set to cancel at the end of the current period. Those customers have already decided and not told you — and the period has not ended yet, so this is the only report in the product where a phone call today still changes the outcome.`,
@@ -636,7 +636,7 @@ export const DEEP_CONFIGS: Record<string, DeepConfig> = {
       },
     ],
     flag: (it: DetailItem) =>
-      Number(it.extra?.leaving || 0) > 0 ? `${it.extra?.leaving} cancelling at period end` : null,
+      Number(it.extra?.leaving || 0) > 0 ? `${it.extra?.leaving} canceling at period end` : null,
   },
 
   oliver_recurring_contracts: {

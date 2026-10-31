@@ -88,7 +88,7 @@ function statusBadge(status: string): { bg: string; fg: string; label: string } 
     case "payment_required": return { bg: "#fce7f3", fg: "#9d174d", label: "Payment Required" };
     case "completed": return { bg: "#d1fae5", fg: "#047857", label: "Completed" };
     case "closed":    return { bg: "#e2e8f0", fg: "#475569", label: "Closed" };
-    case "cancelled": return { bg: "#e2e8f0", fg: "#475569", label: "Cancelled" };
+    case "cancelled": return { bg: "#e2e8f0", fg: "#475569", label: "Canceled" };
     default:          return { bg: "#e2e8f0", fg: "#334155", label: status || "—" };
   }
 }
@@ -232,7 +232,7 @@ export function ClientConsultingProjectsPage() {
           <option value="active">Active</option>
           <option value="all">All</option>
           <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="cancelled">Canceled</option>
         </select>
       </div>
       {shown.length === 0 && (

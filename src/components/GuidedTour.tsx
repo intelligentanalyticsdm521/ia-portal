@@ -490,7 +490,7 @@ export const OLIVER_QUICK_TOUR: TourDef = {
     // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
     {
       title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: Revenue & Cash, Jobs, Sales Pipeline, Crew, Customers, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. All reports lists every one.",
+      body: "Your scores first, with one sentence on what moved them, then each area: Revenue & Cash, Jobs, Sales Pipeline, Crew, Customers, and the modeled Intelligence. Open an area, then a tab, to reach any report in three clicks. All reports lists every one.",
       targetSelector: "a[href='/app/services/oliver_ia_insights_health']",
       placement: "right",
     },
@@ -552,7 +552,7 @@ export const SPARK_QUICK_TOUR: TourDef = {
     },
     {
       title: "CRM — Health Score",
-      body: "Per-contact churn / engagement score driven by activity, recency, and email behaviour.",
+      body: "Per-contact churn / engagement score driven by activity, recency, and email behavior.",
       targetSelector: "a[href='/app/services/spark_health_score']",
       placement: "right",
     },
@@ -654,7 +654,7 @@ export const SPARK_QUICK_TOUR: TourDef = {
     // ── IA Insights ─────────────────────────────────────────────────────────
     {
       title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: contacts, leads, campaigns, deliverability, automation, and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Alerts, Contact scoring and the Activity stream open from here too.",
+      body: "Your scores first, with one sentence on what moved them, then each area: contacts, leads, campaigns, deliverability, automation, and the modeled Intelligence. Open an area, then a tab, to reach any report in three clicks. Alerts, Contact scoring and the Activity stream open from here too.",
       targetSelector: "a[href='/app/services/spark_ia_insights_health']",
       placement: "right",
     },
@@ -838,7 +838,7 @@ export const ARION_QUICK_TOUR: TourDef = {
     // ── IA Insights ─────────────────────────────────────────────────────────
     {
       title: "Insights",
-      body: "Your scores first, with one sentence on what moved them, then each area: Search Visibility, Local Presence, Audience, Content, Site Health and the modelled Intelligence. Open an area, then a tab, to reach any report in three clicks. Your SEO report opens from All reports.",
+      body: "Your scores first, with one sentence on what moved them, then each area: Search Visibility, Local Presence, Audience, Content, Site Health and the modeled Intelligence. Open an area, then a tab, to reach any report in three clicks. Your SEO report opens from All reports.",
       targetSelector: "a[href='/app/services/arion_ia_insights_health']",
       placement: "right",
     },

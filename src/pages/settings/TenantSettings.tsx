@@ -781,7 +781,7 @@ export function SubscriptionBillingTab() {
         <div className="border-t pt-4" data-section="subscription-history">
           <SectionLabel
             title="Your subscriptions"
-            description="Every subscription on your account, active and cancelled: what it covers, what it costs and when it ran."
+            description="Every subscription on your account, active and canceled: what it covers, what it costs and when it ran."
           />
           <SubscriptionHistoryList rows={data?.history} loading={loading} />
         </div>
@@ -845,7 +845,7 @@ function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, lo
 
   const handleCreateNew = async () => {
     if (!tenantId || !siteId || !apiBaseUrl || !getToken) {
-      setProvisionError('Missing site or tenant context for auto-provisioning.');
+      setProvisionError('Missing site or business context for auto-provisioning.');
       return;
     }
     setProvisioning(true);

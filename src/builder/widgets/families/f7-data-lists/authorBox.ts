@@ -56,7 +56,7 @@ export const AUTHOR_BOX_DEF: FamilyWidgetDef = {
       { value: "left", label: "Picture on the left" }, { value: "above", label: "Picture above" },
       { value: "right", label: "Picture on the right" }] },
     { key: "alignment", label: "Alignment", type: "select", tab: "content", section: "Author Info", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "image_size", label: "Image Size", type: "number", tab: "style", section: "Image", responsive: true },
     { key: "name_color", label: "Color", type: "colour", tab: "style", section: "Author" },
     { key: "bio_color", label: "Color", type: "colour", tab: "style", section: "Author" },

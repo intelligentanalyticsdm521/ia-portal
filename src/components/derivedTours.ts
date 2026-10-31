@@ -81,7 +81,7 @@ function describeItem(product: string, item: SubNavItem): string {
     // One "Insights" row since 23 Oct 2026: the home, then each area and its report tabs.
     oliver_ia_insights_health: "Your OLIVER scores first, then each area and its reports, three clicks to any of them.",
     oliver_ia_insights_trends: "An OLIVER Trends area: its Summary, then a tab per section and per report.",
-    oliver_ia_insights_intelligence: "An OLIVER Intelligence area: modelled churn risk, cash pressure and demand, each report on its own tab.",
+    oliver_ia_insights_intelligence: "An OLIVER Intelligence area: modeled churn risk, cash pressure and demand, each report on its own tab.",
     oliver_reports: "Standard OLIVER reports — sales, receivables, job margin, worker productivity.",
     oliver_activity_log: "Audit trail — every edit, delete, send, and payment recorded.",
   };
@@ -109,7 +109,7 @@ function describeItem(product: string, item: SubNavItem): string {
     consulting_projects: "Every consulting.project — filter by client, status, milestone.",
     consulting_service_requests: "Client-side inbound requests before they become projects.",
     consulting_deliverables: "Every deliverable across every project — approve, request revisions, mark paid.",
-    consulting_clients: "Your active client tenants — jump into their portal via Access Portal.",
+    consulting_clients: "Your active client businesses — jump into their portal via Access Portal.",
     consulting_document_library: "Master library of onboarding forms, contracts, deliverable templates.",
     consulting_onboard_client: "Wizard to onboard a new client end-to-end.",
     consulting_tickets: "Support tickets your consulting clients raised.",

@@ -168,7 +168,7 @@ export const TOTALS_DEF: WidgetDef = {
     },
     {
       key: "tax_rate", label: "Rate for this document", type: "number", section: "Tax",
-      help: "A per cent — 8.25 means 8.25%. Only used while Tax is “This document only”.",
+      help: "A percent — 8.25 means 8.25%. Only used while Tax is “This document only”.",
     },
     { key: "tax_label", label: "What the rate is called", type: "text", section: "Tax", help: "Printed beside it — “Ohio state + Franklin”." },
     ...BINDING_CONTROLS,

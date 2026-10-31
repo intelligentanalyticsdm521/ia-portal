@@ -278,7 +278,7 @@ export const PRICE_TABLE_DEF: FamilyWidgetDef = {
     { key: "features_list_color", label: "Color", type: "colour", tab: "style", section: "Features" },
     {
       key: "features_list_alignment", label: "Alignment", type: "select", tab: "style", section: "Features",
-      options: [{ value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }],
+      options: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }],
     },
     { key: "footer_bg_color", label: "Background Color", type: "colour", tab: "style", section: "Footer" },
     { key: "button_background_color", label: "Color", type: "colour", tab: "style", section: "Footer" },

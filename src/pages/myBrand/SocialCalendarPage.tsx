@@ -120,7 +120,7 @@ const STATUS_META: Record<PostStatus, { label: string; className: string }> = {
   published:        { label: "Published",      className: "bg-emerald-100 text-emerald-800" },
   failed:           { label: "Failed",         className: "bg-rose-100 text-rose-700" },
   draft:            { label: "Draft",          className: "bg-slate-100 text-slate-700" },
-  cancelled:        { label: "Cancelled",      className: "bg-slate-100 text-slate-500 line-through" },
+  cancelled:        { label: "Canceled",      className: "bg-slate-100 text-slate-500 line-through" },
   // F-MB.SOC.7 — amber dot is conveyed by the same warm palette as scheduled,
   // plus the "Pending approval" label so calendar viewers can distinguish a
   // submitted-but-unreleased post from one that's locked into the dispatcher.
@@ -1119,7 +1119,7 @@ function PostDetailModal({
                 disabled={busy}
                 className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors disabled:opacity-50"
               >
-                {busy ? "Cancelling…" : "Cancel post"}
+                {busy ? "Canceling…" : "Cancel post"}
               </button>
             </>
           }

@@ -83,7 +83,7 @@ const IMAGE_POSITIONS = [
    still draws exactly as it did. */
 const ALIGNMENTS = [
   { value: "start", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "end", label: "Right" },
 ];
 

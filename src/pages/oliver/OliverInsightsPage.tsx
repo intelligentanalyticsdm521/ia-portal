@@ -363,7 +363,7 @@ export function OliverInsightsPage() {
     if ((c.total_scheduled || 0) > 10) {
       const cancelPct = Math.round((c.cancelled || 0) * 100 / Math.max(1, c.total_scheduled || 0));
       if (cancelPct > 5) {
-        observations.push(`${cancelPct}% of jobs scheduled in the last 90 days were cancelled. Industry target is under 5% — review cancellation reasons and consider a deposit policy.`);
+        observations.push(`${cancelPct}% of jobs scheduled in the last 90 days were canceled. Industry target is under 5% — review cancellation reasons and consider a deposit policy.`);
         actions.push(`Require a deposit on bookings worth more than $${500}. This reduces no-show / late-cancel rates by 40-60% in service businesses.`);
       }
     }
@@ -793,7 +793,7 @@ export function OliverInsightsPage() {
               <strong style={{ color: "#0B1C24" }}>Job completion (last 90 days):</strong>{" "}
               {seasonal.completion.completed ?? 0} of {seasonal.completion.total_scheduled ?? 0} completed
               {(seasonal.completion.cancelled ?? 0) > 0 && (
-                <> · <span style={{ color: "#D97706" }}>{seasonal.completion.cancelled} cancelled</span></>
+                <> · <span style={{ color: "#D97706" }}>{seasonal.completion.cancelled} canceled</span></>
               )}
             </div>
           )}

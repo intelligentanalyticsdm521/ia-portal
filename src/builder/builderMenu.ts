@@ -202,7 +202,7 @@ export function menuFor(f: MenuFacts): MenuItem[] {
     action: "pasteInteractions",
     label: "Paste interactions",
     disabled: true,
-    reason: "Nothing on this page has a hover or click behaviour to copy yet.",
+    reason: "Nothing on this page has a hover or click behavior to copy yet.",
   });
   /* PRESSABLE, ALWAYS (D-172, round 2). Driven on 2026-09-19: with an empty
      clipboard the reference greys Paste and Paste style and leaves THIS row

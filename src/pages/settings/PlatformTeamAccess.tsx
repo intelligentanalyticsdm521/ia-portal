@@ -125,7 +125,7 @@ export function PlatformTeamAccess() {
           <div className="iadm-card-body">
             <h2 className="text-lg font-semibold">Team access</h2>
             <p className="mt-2 text-sm text-gray-600">
-              Only tenant admins can manage team access. Your current role is{" "}
+              Only account admins can manage team access. Your current role is{" "}
               <span className="font-medium">{access.role}</span>.
             </p>
           </div>

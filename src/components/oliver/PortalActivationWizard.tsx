@@ -172,7 +172,7 @@ export function PortalActivationWizard({
                 <strong>What you'll choose:</strong>
                 <ul className="list-disc list-inside mt-1 space-y-0.5">
                   <li>One of five styles: Fresh, Friendly, Sturdy, Grounded or Polished</li>
-                  <li>Your own brand colours and fonts on top (Standard and above)</li>
+                  <li>Your own brand colors and fonts on top (Standard and above)</li>
                   <li>Which buttons and functions your customers get</li>
                   <li>All of it in a live phone preview before you save</li>
                 </ul>

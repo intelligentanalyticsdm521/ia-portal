@@ -50,7 +50,7 @@ const STAGE_LABEL: Record<string, string> = {
   client_revision_review: "Awaiting your review",
   approved: "Approved — deploying soon",
   completed: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Canceled",
 };
 
 const STAGE_COLOR: Record<string, { bg: string; fg: string }> = {
@@ -254,7 +254,7 @@ export function ClientConsultingServiceRequestsPage() {
             <option value="active">Active</option>
             <option value="all">All</option>
             <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="cancelled">Canceled</option>
           </select>
           <button
             type="button"

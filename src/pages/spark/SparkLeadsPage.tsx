@@ -512,7 +512,7 @@ export function SparkLeadsPage() {
                           </span>
                         )}
                         {l.is_from_cache && (
-                          <span title={`From cache (${l.cache_age_days ?? "?"}d old) — reused from another tenant's earlier discovery, saving Hunter cost.`}
+                          <span title={`From cache (${l.cache_age_days ?? "?"}d old) — reused from another business's earlier discovery, saving Hunter cost.`}
                                 className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-slate-100 text-slate-600">
                             Cached
                           </span>

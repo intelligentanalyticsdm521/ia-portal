@@ -153,7 +153,7 @@ export function StellaSalesTaxPage() {
 
       <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24", marginBottom: 4 }}>What you charge tax on</div>
       <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 10 }}>
-        Nothing is taxable until you say so. In most states labour is not taxed and parts and
+        Nothing is taxable until you say so. In most states labor is not taxed and parts and
         materials are — your accountant will know which of yours are. {taxableCount} of {offerings.length} marked taxable.
       </div>
       {!offerings.length ? (

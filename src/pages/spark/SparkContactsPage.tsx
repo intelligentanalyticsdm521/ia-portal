@@ -1101,7 +1101,7 @@ export function SparkContactsPage() {
                       <li>
                         {bulkCascadeTotals.subs} subscription{bulkCascadeTotals.subs === 1 ? "" : "s"}
                         {!!bulkCascadeTotals.stripe_subs_to_cancel && (
-                          <> ({bulkCascadeTotals.stripe_subs_to_cancel} Stripe sub{bulkCascadeTotals.stripe_subs_to_cancel === 1 ? "" : "s"} will be cancelled at period end)</>
+                          <> ({bulkCascadeTotals.stripe_subs_to_cancel} Stripe sub{bulkCascadeTotals.stripe_subs_to_cancel === 1 ? "" : "s"} will be canceled at period end)</>
                         )}
                       </li>
                     )}
@@ -1165,7 +1165,7 @@ function SubscriptionPill({ status }: { status?: MixedCustomerRow["subscription_
     );
   }
   const styles: Record<string, { label: string; cls: string }> = {
-    cancelled:  { label: "Cancelled",  cls: "bg-rose-50 text-rose-700 ring-rose-200" },
+    cancelled:  { label: "Canceled",  cls: "bg-rose-50 text-rose-700 ring-rose-200" },
     past_due:   { label: "Past due",   cls: "bg-amber-50 text-amber-700 ring-amber-200" },
     unpaid:     { label: "Unpaid",     cls: "bg-amber-50 text-amber-700 ring-amber-200" },
     trialing:   { label: "Trialing",   cls: "bg-blue-50 text-blue-700 ring-blue-200" },

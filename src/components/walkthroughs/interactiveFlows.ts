@@ -112,7 +112,7 @@ export const SPARK_CREATE_FIRST_CAMPAIGN: InteractiveFlow = {
       targetSelector: 'select[data-tour="campaign-sender"]',
       advance: "next",
       title: "Confirm the From address",
-      body: "SPARK prefills your tenant's default sender, or the IA shared noreply if you haven't added your own yet. Click Next when it looks right.",
+      body: "SPARK prefills your business's default sender, or the IA shared noreply if you haven't added your own yet. Click Next when it looks right.",
       placement: "bottom",
     },
     {

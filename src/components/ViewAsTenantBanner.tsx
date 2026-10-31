@@ -43,7 +43,7 @@ export function ViewAsTenantBanner() {
   return (
     <div
       role="status"
-      aria-label="Viewing tenant in read-only mode"
+      aria-label="Viewing business in read-only mode"
       className="w-full border-b border-slate-700 bg-slate-800 text-slate-100 shadow-sm"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">

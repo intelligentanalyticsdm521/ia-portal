@@ -78,7 +78,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
         return `At an average position of ${pos.toFixed(1)}, industry benchmark CTR is ~${expCtr}%. Your actual CTR is ${ctr.toFixed(2)}% — a ${gap.toFixed(2)}-point gap representing approximately ${fmt(missed)} additional monthly clicks you could recover by rewriting the title tags and meta descriptions on your top-impression pages.`;
       }
       if (gap < -0.5) {
-        return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Your snippets are working — focus optimisation on moving positions up rather than on snippet tweaks.`;
+        return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Your snippets are working — focus optimization on moving positions up rather than on snippet tweaks.`;
       }
       return `Your CTR (${ctr.toFixed(2)}%) matches the industry benchmark (${expCtr}%) at position ${pos.toFixed(1)}. Snippet quality is on-par; focus on raising position, not on rewriting titles.`;
     },
@@ -128,7 +128,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const mShare = Math.round((Number(mobile.impressions || 0) / total) * 100);
       if (mShare > 60) return `${mShare}% of your search impressions come from mobile devices. Mobile UX, page speed, and tap-target size directly drive conversion at this share — desktop-only QA is no longer sufficient.`;
       if (mShare < 30) return `Only ${mShare}% of your search impressions come from mobile, well below the ~60% global average. Either your audience skews professional/B2B (which is expected at low mobile share), or your site has technical issues preventing Google from serving you in mobile results.`;
-      return `${mShare}% of search impressions come from mobile, ${100 - mShare}% from desktop — a balanced mix that suggests your audience uses both contexts. Keep both responsive QA and desktop-conversion-path optimisation on the roadmap.`;
+      return `${mShare}% of search impressions come from mobile, ${100 - mShare}% from desktop — a balanced mix that suggests your audience uses both contexts. Keep both responsive QA and desktop-conversion-path optimization on the roadmap.`;
     },
   },
   {
@@ -152,7 +152,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const gap = Number((dCtr - mCtr).toFixed(2));
       if (gap > 0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is ${gap.toFixed(2)} points lower than desktop (${dCtr.toFixed(2)}%). Mobile SERPs truncate titles earlier — shorter, benefit-forward titles (under 55 chars) tend to close this gap.`;
       if (gap < -0.3) return `Your mobile CTR (${mCtr.toFixed(2)}%) is OUTPERFORMING desktop (${dCtr.toFixed(2)}%). Your title tags are working harder on mobile than desktop — this is unusual and worth preserving.`;
-      return `Mobile and desktop CTR are within 0.3 points of each other — snippets are performing uniformly. Optimise for position improvement, not device-specific snippet tests.`;
+      return `Mobile and desktop CTR are within 0.3 points of each other — snippets are performing uniformly. Optimize for position improvement, not device-specific snippet tests.`;
     },
   },
 
@@ -208,9 +208,9 @@ export const VISIBILITY_RULES: InsightRule[] = [
     observation: (c) => {
       const ses = Number(c.ga4?.summary?.totalSessions || 0);
       if (ses === 0) return `Google Analytics 4 reports 0 sessions this period. Either GA4 is misconfigured (the tracking tag is missing or filtering everything) or the site genuinely has no traffic — check the GA4 Realtime view to verify.`;
-      if (ses < 100) return `${ses} total website sessions this period — at this scale every change you make is statistically noisy. Focus on getting to 500+ sessions/month before A/B testing or sweating conversion-rate optimisation.`;
+      if (ses < 100) return `${ses} total website sessions this period — at this scale every change you make is statistically noisy. Focus on getting to 500+ sessions/month before A/B testing or sweating conversion-rate optimization.`;
       if (ses < 1000) return `${ses} total sessions this period — you're past the noise floor for trend analysis but still small enough that one viral mention or one campaign can double traffic. Capture every visit (forms, capture pages) because the absolute count of opportunities is low.`;
-      return `${fmt(ses)} total sessions this period — meaningful scale. Conversion-rate optimisation, A/B testing, and channel attribution analysis all become statistically reliable at this volume.`;
+      return `${fmt(ses)} total sessions this period — meaningful scale. Conversion-rate optimization, A/B testing, and channel attribution analysis all become statistically reliable at this volume.`;
     },
   },
 
@@ -287,8 +287,8 @@ export const VISIBILITY_RULES: InsightRule[] = [
       const gscImp = Number(c.gsc?.summary?.impressions || 0);
       const total = gbpImp + gscImp;
       const gbpShare = total > 0 ? Math.round((gbpImp / total) * 100) : 0;
-      if (gbpImp > gscImp) return `Your Google Business Profile delivered ${fmt(gbpImp)} impressions vs ${fmt(gscImp)} from organic search — your local listing is more visible than your search presence. This is typical for service-area businesses. Spend optimisation effort on GBP categories, photos, and posting cadence before sweating organic.`;
-      return `Your Google Business Profile contributed ${fmt(gbpImp)} impressions (${gbpShare}% of total Google surface area). Your search presence outweighs your local listing — there's headroom to optimise GBP categories, photos, and posting cadence.`;
+      if (gbpImp > gscImp) return `Your Google Business Profile delivered ${fmt(gbpImp)} impressions vs ${fmt(gscImp)} from organic search — your local listing is more visible than your search presence. This is typical for service-area businesses. Spend optimization effort on GBP categories, photos, and posting cadence before sweating organic.`;
+      return `Your Google Business Profile contributed ${fmt(gbpImp)} impressions (${gbpShare}% of total Google surface area). Your search presence outweighs your local listing — there's headroom to optimize GBP categories, photos, and posting cadence.`;
     },
   },
   {
@@ -374,7 +374,7 @@ export const VISIBILITY_RULES: InsightRule[] = [
     dataSources: ["bing"],
     priority: 4,
     appliesWhen: (c) => c.bing?.connected !== true,
-    observation: () => `Bing Webmaster Tools is not connected. Bing accounts for ~6-8% of US search traffic — connecting takes 5 minutes and adds a second visibility channel you can monitor and optimise.`,
+    observation: () => `Bing Webmaster Tools is not connected. Bing accounts for ~6-8% of US search traffic — connecting takes 5 minutes and adds a second visibility channel you can monitor and optimize.`,
     action: () => `Submit your sitemap to Bing Webmaster Tools — with 0 Bing visibility currently, even basic indexing could add 10-15% additional search traffic.`,
   },
 

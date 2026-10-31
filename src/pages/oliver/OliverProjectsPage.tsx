@@ -42,7 +42,7 @@ const STATUS_LABEL: Record<string, string> = {
   active: "Active",
   on_hold: "On hold",
   completed: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Canceled",
 };
 
 const STATUS_PILL: Record<string, { bg: string; color: string }> = {

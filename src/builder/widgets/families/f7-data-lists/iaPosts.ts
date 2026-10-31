@@ -296,7 +296,7 @@ const LAYOUT_CONTROLS = (withSkin: boolean, responsive: boolean): WidgetControl[
   {
     key: "image_mode", label: "Card Header Style", type: "select", tab: "content", section: "Layout",
     options: [
-      { value: "color_block", label: "Colour block" },
+      { value: "color_block", label: "Color block" },
       { value: "featured_image", label: "The post's own picture" },
       { value: "none", label: "No header" },
     ],

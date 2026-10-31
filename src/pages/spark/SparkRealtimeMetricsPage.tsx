@@ -114,7 +114,7 @@ export function SparkRealtimeMetricsPage() {
     <SparkPageShell
       title="Real-Time Activity"
       subtitle={lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : "Loading…"}
-      help="Live tenant activity counters polled from the LUMEN-API. Today's running totals plus per-minute sparklines for the last hour. Pause polling when the tab is in the background to save bandwidth."
+      help="Live business activity counters polled from the LUMEN-API. Today's running totals plus per-minute sparklines for the last hour. Pause polling when the tab is in the background to save bandwidth."
       actions={
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 text-[10px] text-slate-500">

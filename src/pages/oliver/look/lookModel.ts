@@ -391,8 +391,8 @@ export interface LookProblem {
 }
 
 const CHECKS: Array<{ pair: LookProblem["pair"]; fg: keyof LookColors; bg: keyof LookColors; fgLabel: string; bgLabel: string }> = [
-  { pair: "primary_on_surface", fg: "primary", bg: "surface", fgLabel: "main colour", bgLabel: "card background" },
-  { pair: "text_on_background", fg: "text", bg: "background", fgLabel: "text colour", bgLabel: "page background" },
+  { pair: "primary_on_surface", fg: "primary", bg: "surface", fgLabel: "main color", bgLabel: "card background" },
+  { pair: "text_on_background", fg: "text", bg: "background", fgLabel: "text color", bgLabel: "page background" },
 ];
 
 /** The two pairs the save refuses under 4.5:1 (contract §5.1), worded as the API words them. */

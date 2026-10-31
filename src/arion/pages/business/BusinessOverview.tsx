@@ -186,7 +186,7 @@ export function BusinessOverview() {
       {locCount > 1 && (
         <Card title="Multiple business locations detected">
           <p style={{ margin: 0, marginBottom: 10, fontSize: 13, color: '#334155' }}>
-            {locCount} Google Business Profile location{locCount === 1 ? '' : 's'} are imported for this tenant.
+            {locCount} Google Business Profile location{locCount === 1 ? '' : 's'} are imported for this business.
             {primaryLocId ? ' The current primary anchors the Overview, Reviews, and Insights tabs.' : ' Pick a primary to anchor the Overview, Reviews, and Insights tabs.'}
           </p>
           <Link to="/app/services/arion_business_locations" className="abtn abtn-sky" style={{ textDecoration: 'none', display: 'inline-block' }}>

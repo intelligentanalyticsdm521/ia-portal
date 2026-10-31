@@ -374,8 +374,8 @@ export const CARD_DEF: WidgetDef = {
       help: "Only one card in a row can be the Recommended one.",
     },
     { key: "ribbon_title", label: "Your own words", type: "text", section: "Ribbon" },
-    { key: "ribbon_color", label: "Ribbon colour", type: "colour", section: "Ribbon" },
-    { key: "ribbon_text_color", label: "Ribbon text colour", type: "colour", section: "Ribbon" },
+    { key: "ribbon_color", label: "Ribbon color", type: "colour", section: "Ribbon" },
+    { key: "ribbon_text_color", label: "Ribbon text color", type: "colour", section: "Ribbon" },
     {
       key: "ribbon_horizontal_position", label: "Which side", type: "select", section: "Ribbon",
       options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }],

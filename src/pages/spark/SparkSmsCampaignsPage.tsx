@@ -99,7 +99,7 @@ const STATUS_COLORS: Record<CampaignStatus, { bg: string; fg: string; label: str
   scheduled: { bg: "#DBEAFE", fg: "#1E40AF", label: "Scheduled" },
   sending: { bg: "#FEF3C7", fg: "#92400E", label: "Sending" },
   sent: { bg: "#D1FAE5", fg: "#065F46", label: "Sent" },
-  cancelled: { bg: "#F1F5F9", fg: "#475569", label: "Cancelled" },
+  cancelled: { bg: "#F1F5F9", fg: "#475569", label: "Canceled" },
   failed: { bg: "#FEE2E2", fg: "#991B1B", label: "Failed" },
 };
 

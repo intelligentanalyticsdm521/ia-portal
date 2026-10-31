@@ -129,7 +129,7 @@ export const PROPOSAL_SECTION_TEMPLATES: ProposalSectionTemplate[] = [
   {
     key: "about_us",
     name: "About us",
-    description: "A few lines about your business, with your own name, number and licence under them.",
+    description: "A few lines about your business, with your own name, number and license under them.",
     tags: ["Words"],
     build: () => sec([
       h("About us"),

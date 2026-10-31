@@ -47,7 +47,7 @@ const buyBtn = 'rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-w
 /** The page's notice after a checkout came back (?purchased=kind:key / ?cancelled=1). */
 function returnNotice(search: string): string | null {
   const q = new URLSearchParams(search);
-  if (q.get('cancelled')) return 'The checkout was cancelled. Nothing was charged.';
+  if (q.get('cancelled')) return 'The checkout was canceled. Nothing was charged.';
   const p = q.get('purchased');
   if (!p) return null;
   return 'Thank you. It shows here as soon as the payment is confirmed, usually within a minute.';

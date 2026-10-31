@@ -54,7 +54,7 @@ export const POST_INFO_DEF: FamilyWidgetDef = {
     },
     { key: "space_between", label: "Space Between", type: "number", tab: "style", section: "List", responsive: true },
     { key: "icon_align", label: "Alignment", type: "select", tab: "style", section: "List", responsive: true, options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "divider", label: "Divider", type: "toggle", tab: "style", section: "List", help: "A line between each fact" },
     { key: "divider_color", label: "Color", type: "colour", tab: "style", section: "List" },
     { key: "icon_color", label: "Color", type: "colour", tab: "style", section: "Icon" },

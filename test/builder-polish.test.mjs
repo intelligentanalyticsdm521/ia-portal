@@ -211,7 +211,7 @@ describe("M-8 · one menu, wherever it is opened from", () => {
     // The two rows the reference greys for a reason of its own.
     const interactions = menuFor({ kind: "widget" }).find((i) => i.action === "pasteInteractions");
     assert.equal(interactions.disabled, true);
-    assert.match(interactions.reason, /hover or click behaviour/);
+    assert.match(interactions.reason, /hover or click behavior/);
     const global = menuFor({ kind: "widget" }).find((i) => i.action === "saveGlobal");
     assert.equal(global.disabled, true);
     assert.match(global.reason, /not on this plan/);
@@ -569,7 +569,7 @@ describe("M-24 · nothing waits on the catalogue before the page is on screen", 
     // it the "still loading" flag, so the two halves are asserted apart.
     const picker = SRC("components/oliver/ProposalCatalogPicker.tsx");
     assert.match(picker, /data-catalogue-loading="1"/);
-    assert.match(picker, /Loading your catalogue…/);
+    assert.match(picker, /Loading your catalog…/);
     assert.match(builder, /loading=\{catalogueLoading\}/);
     // And it stops saying it when the read fails, or it says it for ever.
     assert.match(builder, /\.finally\(\(\) => setCatalogueLoading\(false\)\)/);

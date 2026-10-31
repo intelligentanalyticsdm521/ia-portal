@@ -74,7 +74,7 @@ export function HeaderBar() {
               <FounderTenantPicker />
             </div>
           ) : (
-            <div className="hidden md:block iadm-header-tenant" aria-label="Tenant greeting">
+            <div className="hidden md:block iadm-header-tenant" aria-label="Business greeting">
               <span className="text-white/70">Welcome,</span> <span className="font-medium text-white">{tenantLabel}</span>
             </div>
           )}

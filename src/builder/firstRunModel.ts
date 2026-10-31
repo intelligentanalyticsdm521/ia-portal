@@ -43,7 +43,7 @@ export interface FirstRunStep {
 export const FIRST_RUN_STEPS: FirstRunStep[] = [
   {
     title: "Add things with +",
-    body: "Every gap on the page has a + on it. Press one and pick what goes there — your customer and property, lines from your catalogue, words, pictures. It lands where you pressed.",
+    body: "Every gap on the page has a + on it. Press one and pick what goes there — your customer and property, lines from your catalog, words, pictures. It lands where you pressed.",
   },
   {
     title: "Type straight on the page",

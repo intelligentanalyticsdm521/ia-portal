@@ -71,7 +71,7 @@ export const THEME_SITE_LOGO_DEF: FamilyWidgetDef = {
     { key: "open_lightbox", label: "Lightbox", type: "select", tab: "content", section: "Site Logo", options: LIGHTBOX_OPTIONS },
     { key: "align", label: "Alignment", type: "select", tab: "style", section: "Image", responsive: true, options: [
       { value: "", label: "Default" }, { value: "left", label: "Left" },
-      { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
   ],
 };
 
@@ -123,7 +123,7 @@ export const THEME_POST_FEATURED_IMAGE_DEF: FamilyWidgetDef = {
     { key: "open_lightbox", label: "Lightbox", type: "select", tab: "content", section: "Image", options: LIGHTBOX_OPTIONS },
     { key: "align", label: "Alignment", type: "select", tab: "style", section: "Image", responsive: true, options: [
       { value: "", label: "Default" }, { value: "left", label: "Left" },
-      { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
   ],
 };
 

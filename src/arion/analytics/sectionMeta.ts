@@ -50,12 +50,12 @@ export const SECTION_META: Record<string, SectionMeta> = {
   // ── Audience & Conversion ──
   engagement_rate:       S("Engagement Rate", "percent", true, "gauge", "How many visitors actually did something instead of leaving immediately."),
   bounce_rate:           S("Bounce Rate", "percent", false, "gauge", "Visitors who left without interacting. Lower is better."),
-  mobile_share:          S("Mobile Share", "percent", true, "donut", "How much of your audience is on a phone — it changes what to optimise."),
+  mobile_share:          S("Mobile Share", "percent", true, "donut", "How much of your audience is on a phone — it changes what to optimize."),
   new_returning_balance: S("New vs Returning", "percent", true, "donut", "A healthy business grows new visitors while keeping the old ones coming back."),
   session_quality:       S("Session Quality", "score", true, "line", "How deeply people engage once they arrive."),
-  visit_to_submit:       S("Visit to Enquiry Rate", "percent", true, "line", "Of everyone who visits, how many contact you. The number that becomes revenue."),
+  visit_to_submit:       S("Visit to Inquiry Rate", "percent", true, "line", "Of everyone who visits, how many contact you. The number that becomes revenue."),
   form_completion:       S("Form Completion", "percent", true, "bar", "How many people who start your form actually finish it."),
-  form_to_contact:       S("Enquiry to Contact Rate", "percent", true, "gauge", "How many form submissions became a real contact record."),
+  form_to_contact:       S("Inquiry to Contact Rate", "percent", true, "gauge", "How many form submissions became a real contact record."),
   cta_placement:         S("Call-to-Action Coverage", "score", true, "stat", "Whether your key pages actually ask the visitor to do something."),
 
   // ── Local Presence ──

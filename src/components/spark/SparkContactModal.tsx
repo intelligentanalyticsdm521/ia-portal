@@ -1286,7 +1286,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                             <li>
                               {cascadePreview.subs} subscription{cascadePreview.subs === 1 ? "" : "s"}
                               {!!cascadePreview.stripe_subs_to_cancel && (
-                                <> ({cascadePreview.stripe_subs_to_cancel} Stripe sub{cascadePreview.stripe_subs_to_cancel === 1 ? "" : "s"} will be cancelled at period end)</>
+                                <> ({cascadePreview.stripe_subs_to_cancel} Stripe sub{cascadePreview.stripe_subs_to_cancel === 1 ? "" : "s"} will be canceled at period end)</>
                               )}
                             </li>
                           )}

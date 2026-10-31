@@ -442,7 +442,7 @@ export function CatalogueMultiPicker({ offerings, what, loading, onAdd, onCancel
     <div data-catalogue-multi="1" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <span style={PICK_LBL}>Pick what goes on the page</span>
       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-        {scopeBtn("all", "Whole catalogue", "Add every product and service you sell, at its catalogue price")}
+        {scopeBtn("all", "Whole catalog", "Add every product and service you sell, at its catalog price")}
         {scopeBtn("category", "One category", "Add everything in one category")}
         {scopeBtn("picked", "Just these", "Add only the ones you tick below")}
       </div>
@@ -459,7 +459,7 @@ export function CatalogueMultiPicker({ offerings, what, loading, onAdd, onCancel
       <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
         {loading && !offerings.length && (
           <div data-catalogue-loading="1" style={{ fontSize: 11, color: "#5A7A8A", padding: "6px 2px" }}>
-            Loading your catalogue…
+            Loading your catalog…
           </div>
         )}
         {!loading && !offerings.length && (
@@ -492,8 +492,8 @@ export function CatalogueMultiPicker({ offerings, what, loading, onAdd, onCancel
       <div style={{ display: "flex", gap: 6 }}>
         <button type="button" data-add-picked="1" disabled={!chosen.length}
           title={chosen.length
-            ? `Put ${chosen.length} ${what} on the page, at their catalogue prices`
-            : "Tick something first, or choose the whole catalogue"}
+            ? `Put ${chosen.length} ${what} on the page, at their catalog prices`
+            : "Tick something first, or choose the whole catalog"}
           style={{ ...PICK_BTN, borderColor: "#EF6C33", color: chosen.length ? "#EF6C33" : "#94A3B8", fontWeight: 700 }}
           onClick={() => onAdd(chosen)}>
           {chosen.length ? `Add ${chosen.length} ${what}` : `Add ${what}`}
@@ -520,7 +520,7 @@ export function CatalogPicker({ offerings, label, onPick, onPickAll, bulkLabel, 
       <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
         {loading && !offerings.length && (
           <div data-catalogue-loading="1" style={{ fontSize: 11, color: "#5A7A8A", padding: "6px 2px" }}>
-            Loading your catalogue…
+            Loading your catalog…
           </div>
         )}
         {!loading && !offerings.length && (
@@ -536,7 +536,7 @@ export function CatalogPicker({ offerings, label, onPick, onPickAll, bulkLabel, 
                 <button key={pr?.price_id || i} type="button" style={PICK_BTN}
                   title={pr
                     ? `Adds at ${fmtMoney(Number(pr.unit_amount ?? 0))}${cadenceOf(pr) ? `, ${cadenceOf(pr)}` : ""} — the basis is written onto the line`
-                    : "No catalogue price — starts at $0 and you type it"}
+                    : "No catalog price — starts at $0 and you type it"}
                   onClick={() => onPick(o, pr)}>
                   {pr ? `${pr.label ? `${pr.label} · ` : ""}${fmtMoney(Number(pr.unit_amount ?? 0))}` : "No price — type one"}
                 </button>
@@ -544,7 +544,7 @@ export function CatalogPicker({ offerings, label, onPick, onPickAll, bulkLabel, 
               {onPickAll && (o.prices?.length ?? 0) > 1 && (
                 <button type="button" data-add-all={o.offering_id}
                   style={{ ...PICK_BTN, borderColor: "#0B6E8C", color: "#0B6E8C" }}
-                  title={`Add every priced tier of ${o.name} as its own card, filled from the catalogue`}
+                  title={`Add every priced tier of ${o.name} as its own card, filled from the catalog`}
                   onClick={() => onPickAll(o)}>
                   {bulkLabel ? bulkLabel(o) : `Add all ${o.prices?.length}`}
                 </button>

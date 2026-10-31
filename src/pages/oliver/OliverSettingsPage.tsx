@@ -319,7 +319,7 @@ export function OliverSettingsPage() {
       const raw = bizDraft.brandColor.trim();
       const normalized = /^[0-9A-Fa-f]{6}$/.test(raw) ? `#${raw}` : raw;
       if (!/^#[0-9A-Fa-f]{6}$/.test(normalized)) {
-        setBizMessage("Brand colour must be a hex value like #FF0000 or FF0000.");
+        setBizMessage("Brand color must be a hex value like #FF0000 or FF0000.");
         return;
       }
       if (normalized !== bizDraft.brandColor) {
@@ -361,7 +361,7 @@ export function OliverSettingsPage() {
   }
 
   return (
-    <OliverPageWrapper title="Business Setup" subtitle="Tenant configuration" error={error} loading={loading}>
+    <OliverPageWrapper title="Business Setup" subtitle="Business configuration" error={error} loading={loading}>
       <PageHeader
         title="Business Setup"
         subtitle="Stripe Connect, invoice template, and business profile"

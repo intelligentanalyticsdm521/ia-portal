@@ -88,7 +88,7 @@ export const RECORD_FIELDS: Readonly<Record<RecordKind, readonly RecordFieldDef[
     { key: "name", label: "Business", placeholder: "Your business name" },
     { key: "phone", label: "Phone", placeholder: "Your number" },
     { key: "email", label: "Email", placeholder: "Your email" },
-    { key: "licence", label: "Licence", placeholder: "Your licence number" },
+    { key: "licence", label: "License", placeholder: "Your license number" },
   ],
 };
 
