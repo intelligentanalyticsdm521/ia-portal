@@ -3,7 +3,7 @@
 //
 // Scope SCOPE_DEFAULT_COLD_LEAD_JOURNEY_2026-10-28, Brandon's decision D9:
 // once the cold sending domain and mailboxes are ready, ONE card walks the
-// business through (1) its four journey emails (Publish | Edit | Save & decide
+// business through (1) its three journey emails, two a lead (Publish | Edit | Save & decide
 // later), (2) its Lead Journey in plain words, read from the flow's own saved
 // definition (Publish turns it on | Edit opens the flow builder | Save &
 // decide later leaves it off), (3) the Call list, and (4) the first leads run
@@ -222,8 +222,8 @@ export function LeadJourneyWalkthrough() {
           <div className="space-y-2">
             <p className="text-slate-600">
               Your sending domain and mailboxes are ready. Next: your Lead Journey, the emails that go to your new
-              leads and the steps that follow up. We make four emails and the journey for you, switched off, so you can
-              read them first.
+              leads and the steps that follow up: two emails over four weeks, then checks for your Call list. We make
+              the emails (Email 1, then 2A or 2B) and the journey for you, switched off, so you can read them first.
             </p>
             <button type="button" onClick={setUp} disabled={busy === "setup"} className={BTN_PRIMARY} data-walk="setup">
               {busy === "setup" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
@@ -265,7 +265,8 @@ export function LeadJourneyWalkthrough() {
                       {s.key === "emails" && (
                         <>
                           <p className="text-xs text-slate-600">
-                            These are the emails your Lead Journey sends. Read each one: Publish makes it Ready to send,
+                            These are the emails your Lead Journey sends. Each lead gets two: Email 1, then Email 2A or
+                            Email 2B a week later. Read each one: Publish makes it Ready to send,
                             Edit opens it in the email editor, and Save &amp; decide later keeps it a draft. A draft is never sent.
                           </p>
                           <ul className="rounded border border-slate-100">
@@ -305,6 +306,7 @@ export function LeadJourneyWalkthrough() {
                           {!words && !defError && <div className="flex items-center gap-2 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Reading your journey…</div>}
                           {words && (
                             <div className="space-y-2" data-walk="journey-words">
+                              <p className="text-xs font-medium text-slate-900" data-walk="journey-summary">{words.summary}</p>
                               <ul className="list-disc pl-5 text-xs text-slate-700 space-y-0.5">
                                 {words.schedule.map((l) => <li key={l}>{l}</li>)}
                               </ul>

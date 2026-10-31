@@ -522,7 +522,7 @@ interface Lead {
   first_name?: string | null;
   last_name?: string | null;
   review_flag: string | null;
-  // 28 Oct 2026 (the default cold Lead Journey, D5): flagged for review at day 21
+  // 28 Oct 2026 (the default cold Lead Journey, D5): flagged for review at day 28 (moved from 21 on 31 Oct)
   // by the journey's "Flag for review" step; never deleted, never emailed again.
   review_flagged_at?: string | null;
   review_flag_reason?: string | null;

@@ -11,25 +11,25 @@
 //
 // MUTATIONS RUN (edit -> node --test this file -> restore; each RED):
 //   M1 emailState: "decide later" checked before Ready (later wins)    -> W "Ready wins" RED
-//   M2 walkSteps: emails done without the four emails made (drop the length check) -> W "not made yet" RED
+//   M2 walkSteps: emails done without the three emails made (drop the length check) -> W "not made yet" RED
 //   M3 journeyState: a status that could not be read reads as Off (to_review) -> W "the journey step" RED
 //   M4 canRunNow: true for a paused journey                            -> W "Run it now" RED
 //   M5 dayAfter: wait_same_time adds its weeks to the day so far       -> J "the days" RED
 //   M6 visibleFields: ignore the chooser's default                     -> F "Due" RED
+//   M7 (31 Oct 2026) the fixture with a third email back on day 14     -> J "two emails over four weeks" RED
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   normalizeLeadJourney, withCampaign, walkSteps, firstOpenStep, emailState, journeyState, canRunNow, readMemory, rememberEmail,
   memoryKey, journeyWords, scheduleLines, leavesWords, dayTitle, emailWhen, runAnswerWords, isNoLeadsPackage, refusalSentences,
-  EMAIL_ORDER, HOLIDAYS, holidayList,
+  EMAIL_ORDER, HOLIDAYS, holidayList, CALL_LIST_WHEN, EMAIL_LABEL,
 } from "../src/lib/coldLeadJourney.ts";
 import { parseDefinition, parseForm, visibleFields, fromFormValue, toFormValue, defaultConfig, fieldTypeOf, sameDefinition } from "../src/lib/flowDefinition.ts";
 
 const CAMPAIGNS = [
-  { key: "email_3", campaign_id: 104, name: "Last note", subject: "Should I close your file?", lifecycle_status: "draft" },
+  { key: "email_2b", campaign_id: 103, name: "New angle", subject: "A different idea", lifecycle_status: "draft" },
   { key: "email_1", campaign_id: 101, name: "Hello", subject: "Quick question", lifecycle_status: "draft" },
   { key: "email_2a", campaign_id: 102, name: "Follow up", subject: "Following up", lifecycle_status: "draft" },
-  { key: "email_2b", campaign_id: 103, name: "New angle", subject: "A different idea", lifecycle_status: "draft" },
 ];
 const answer = (over = {}) => normalizeLeadJourney({
   ok: true, set_up: true, flow: { flow_id: "F1", status: "paused" }, campaigns: CAMPAIGNS,
@@ -37,7 +37,8 @@ const answer = (over = {}) => normalizeLeadJourney({
 });
 const mem = (over = {}) => ({ ...readMemory(null), ...over });
 
-// The default journey as platform-api lib/flows/coldLeadJourney.js builds it (shape from the brief).
+// The default journey as platform-api lib/flows/coldLeadJourney.js builds it (31 Oct 2026: two emails, checks on
+// days 14 and 21, the flag on day 28). over.thirdEmail puts a third email back on day 14 (mutation M7).
 const START = {
   step_key: "spark.start_schedule",
   config: { repeat: "weekly_days", weekdays: [2, 3, 4], time: "09:00", rule: "new_leads_days", days: 30, include_inbox_leads: true, never_emailed: true, batch_from_cold_mailboxes: true, skip_holidays: true, send_on_holidays: [], max_per_run: 50 },
@@ -62,15 +63,18 @@ function journey(over = {}) {
       { id: "n11", step_key: "global.wait", config: { days: 2 }, next: "n12" },
       cond("n12", "n13", "n14"),
       { id: "n13", step_key: "spark.create_call_task", config: { title: "Call", priority: "normal", skip_if_on_call_list: true }, next: "n14" },
-      { id: "n14", step_key: "global.wait_same_time", config: { weeks: 2 }, next: "n15" },
-      { id: "n15", step_key: "spark.send_campaign", config: { campaign_id: 104 }, next: "n16" },
-      { id: "n16", step_key: "global.wait", config: { days: 2 }, next: "n17" },
-      cond("n17", "n18", "n19"),
-      { id: "n18", step_key: "spark.create_call_task", config: { title: "Call", priority: "low" }, next: "n19" },
-      { id: "n19", step_key: "global.wait", config: { days: 5 }, next: "n20" },
-      cond("n20", "n22", "n21"),
-      { id: "n21", step_key: "spark.flag_for_review", config: {}, next: "n22" },
-      { id: "n22", step_key: "global.end", config: {} },
+      ...(over.thirdEmail
+        ? [{ id: "n14", step_key: "global.wait_same_time", config: { weeks: 2 }, next: "n14x" }, { id: "n14x", step_key: "spark.send_campaign", config: { campaign_id: 104 }, next: "n15" }]
+        : [{ id: "n14", step_key: "global.wait", config: { days: 5 }, next: "n15" }]),
+      cond("n15", "n16", "n17"),
+      { id: "n16", step_key: "spark.create_call_task", config: { title: "Call", priority: "low", skip_if_on_call_list: true }, next: "n17" },
+      { id: "n17", step_key: "global.wait", config: { days: 7 }, next: "n18" },
+      cond("n18", "n19", "n20"),
+      { id: "n19", step_key: "spark.create_call_task", config: { title: "Call", priority: "low", skip_if_on_call_list: true }, next: "n20" },
+      { id: "n20", step_key: "global.wait", config: { days: 7 }, next: "n21" },
+      cond("n21", "n23", "n22"),
+      { id: "n22", step_key: "spark.flag_for_review", config: {}, next: "n23" },
+      { id: "n23", step_key: "global.end", config: {} },
     ],
     entry: "n1",
     exit_tags: ["booked_a_call", "booked", "not interested", "not_interested"],
@@ -94,16 +98,16 @@ test("W: the answer is read tolerantly; the emails come in the walkthrough's ord
 test("W: a fresh journey: no step is done and the emails open first", () => {
   const steps = walkSteps(answer(), mem());
   assert.deepEqual(steps.map((s) => [s.key, s.done]), [["emails", false], ["journey", false], ["call_list", false], ["first_run", false]]);
-  assert.equal(steps[0].status, "4 to review");
+  assert.equal(steps[0].status, "3 to review");
   assert.equal(firstOpenStep(steps), "emails");
 });
 
 test("W: the emails step is done when each email is Ready or saved to decide later; one still to review keeps it open", () => {
   const s = answer({ campaigns: CAMPAIGNS.map((c) => ({ ...c, lifecycle_status: c.key === "email_1" || c.key === "email_2a" ? "ready" : "draft" })) });
-  assert.equal(walkSteps(s, mem({ emails_later: ["email_2b"] }))[0].done, false, "Email 3 is still to review");
-  const done = walkSteps(s, mem({ emails_later: ["email_2b", "email_3"] }));
+  assert.equal(walkSteps(s, mem())[0].done, false, "Email 2B is still to review");
+  const done = walkSteps(s, mem({ emails_later: ["email_2b"] }));
   assert.equal(done[0].done, true);
-  assert.equal(done[0].status, "2 of 4 Ready");
+  assert.equal(done[0].status, "2 of 3 Ready");
   assert.equal(firstOpenStep(done), "journey", "the next step opens");
 });
 
@@ -167,7 +171,7 @@ test("W: the memory is per journey and read tolerantly", () => {
 test("W: a publish or draft answer updates that one email", () => {
   const list = answer().campaigns;
   const next = withCampaign(list, { ok: true, campaign: { key: "email_2b", campaign_id: 103, name: "New angle", subject: "A different idea", lifecycle_status: "ready" } });
-  assert.deepEqual(next.map((c) => c.lifecycle_status), ["draft", "draft", "ready", "draft"]);
+  assert.deepEqual(next.map((c) => c.lifecycle_status), ["draft", "draft", "ready"]);
   assert.equal(withCampaign(list, { ok: true }), list, "an answer without a campaign changes nothing");
 });
 
@@ -186,27 +190,40 @@ test("W: the run's answer: the server's sentence, else the counts", () => {
 
 /* ── J: the journey in words ──────────────────────────────────────────── */
 
-test("J: the days: 0, 2, 5, 7, 9, 14, 16 and 21, each with what happens", () => {
+test("J: the days: 0, 2, 5, 7, 9, 14, 21 and 28, each with what happens; two emails, nothing sent after day 7", () => {
   const w = journeyWords(journey(), answer().campaigns);
-  assert.deepEqual(w.days.map((d) => d.day), [0, 2, 5, 7, 9, 14, 16, 21]);
+  assert.deepEqual(w.days.map((d) => d.day), [0, 2, 5, 7, 9, 14, 21, 28]);
   const at = (day) => w.days.find((d) => d.day === day).lines.join(" ");
   assert.match(at(0), /Email 1 goes out, spread across your cold mailboxes/);
   assert.match(at(2), /Call list, high priority/);
   assert.match(at(5), /opened or clicked Email 1 means Email 2A, no open means Email 2B/);
   assert.match(at(7), /Email 2A goes to people who opened or clicked Email 1; Email 2B, with a new subject/);
   assert.match(at(9), /normal priority \(unless they are on it already\)/);
-  assert.match(at(14), /Email 3 goes out/);
-  assert.match(at(16), /low priority/);
-  assert.match(at(21), /flagged for review in your Lead Inbox. Nobody is deleted, and they are never emailed again/);
+  assert.match(at(14), /Call list, low priority \(unless they are on it already\)/);
+  assert.match(at(21), /Call list, low priority \(unless they are on it already\)/);
+  assert.match(at(28), /flagged for review in your Lead Inbox. Nobody is deleted, and they are never emailed again/);
+  for (const d of w.days.filter((x) => x.day > 7)) assert.doesNotMatch(d.lines.join(" "), /goes out|goes to people/, `no email on day ${d.day}`);
   assert.equal(dayTitle(w.days[0], "09:00"), "Day 0, 9:00 AM", "a send day carries the time");
   assert.equal(dayTitle(w.days[1], "09:00"), "Day 2");
 });
 
 test("J: the days follow the saved waits (a 3-day first wait moves the first call to day 3; the second email stays on the same weekday)", () => {
   const w = journeyWords(journey({ firstWait: 3 }), answer().campaigns);
-  assert.deepEqual(w.days.map((d) => d.day), [0, 3, 6, 7, 9, 14, 16, 21]);
+  assert.deepEqual(w.days.map((d) => d.day), [0, 3, 6, 7, 9, 14, 21, 28]);
   const long = journeyWords(journey({ firstWait: 8 }), answer().campaigns);
   assert.equal(long.days.find((d) => /Email 2A goes/.test(d.lines.join(" "))).day, 14, "past a week: the next same weekday");
+});
+
+test("J (31 Oct 2026, 'Lets skip the week 3 email'): two emails over four weeks; the Call list through day 21; no Email 3 anywhere", () => {
+  const w = journeyWords(journey(), answer().campaigns);
+  assert.equal(w.summary, "Each lead gets two emails over four weeks. After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, who to flag for review.");
+  assert.deepEqual(EMAIL_ORDER, ["email_1", "email_2a", "email_2b"]);
+  assert.deepEqual(Object.values(EMAIL_LABEL), ["Email 1", "Email 2A", "Email 2B"]);
+  assert.deepEqual(CALL_LIST_WHEN.map((c) => [c.day, c.priority]), [[2, "High"], [9, "Normal"], [14, "Low"], [21, "Low"]]);
+  assert.doesNotMatch(JSON.stringify(CALL_LIST_WHEN), /Email 3/);
+  // M7: a business that adds its own third email sees it counted (the words follow the saved journey).
+  const three = journeyWords(journey({ thirdEmail: true }), answer().campaigns);
+  assert.match(three.summary, /^Each lead gets three emails over four weeks\./);
 });
 
 test("J: when it sends, who and how many, in the saved words", () => {

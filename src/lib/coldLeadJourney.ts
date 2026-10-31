@@ -2,7 +2,10 @@
 // walkthrough (Settings -> SPARK -> Senders, under the sending domain card).
 //
 // Scope: SCOPE_DEFAULT_COLD_LEAD_JOURNEY_2026-10-28, Brandon's decision D9:
-// after the cold sending domain and mailboxes, (1) review the four emails
+// after the cold sending domain and mailboxes, (1) review the three emails
+// (Email 1, 2A, 2B: two a person; no Email 3 since Brandon's 31 Oct 2026 change,
+// "Lets skip the week 3 email. If they haven't booked or engaged after 2 then I
+// don't need to send them another one. The client can if they want to.")
 // (Publish | Edit | Save & decide later), (2) the journey in plain words
 // (Publish | Edit | Save & decide later), (3) the Call list, (4) the first
 // leads run ("Run it now?").
@@ -18,7 +21,7 @@ import { WEEKDAYS, timeWords, scheduleWords, weekdayList, holidayList, holidayLa
 
 // -- the answer ----------------------------------------------------------------
 
-export type JourneyEmailKey = "email_1" | "email_2a" | "email_2b" | "email_3";
+export type JourneyEmailKey = "email_1" | "email_2a" | "email_2b";
 export type CampaignLife = "draft" | "ready" | "archived";
 
 export interface JourneyCampaign {
@@ -41,11 +44,11 @@ export interface LeadJourneyState {
   message?: string | null;
 }
 
-/** The four emails in the order the walkthrough shows them. */
-export const EMAIL_ORDER: JourneyEmailKey[] = ["email_1", "email_2a", "email_2b", "email_3"];
+/** The three emails in the order the walkthrough shows them (each lead gets Email 1, then 2A or 2B). */
+export const EMAIL_ORDER: JourneyEmailKey[] = ["email_1", "email_2a", "email_2b"];
 
 export const EMAIL_LABEL: Record<JourneyEmailKey, string> = {
-  email_1: "Email 1", email_2a: "Email 2A", email_2b: "Email 2B", email_3: "Email 3",
+  email_1: "Email 1", email_2a: "Email 2A", email_2b: "Email 2B",
 };
 
 /** When each email goes, in one short line (D9 step 1). */
@@ -53,7 +56,6 @@ export const EMAIL_WHEN: Record<JourneyEmailKey, string> = {
   email_1: "The first email, on a send day at 9:00.",
   email_2a: "A week later, to people who opened or clicked Email 1.",
   email_2b: "A week later, to people who did not open Email 1, with a new subject.",
-  email_3: "Two weeks after Email 1, a short last note.",
 };
 
 /** Email 1's line with the journey's own time ("on a send day at 9:00 AM"). */
@@ -129,6 +131,8 @@ export function listWords(words: string[], last = "and"): string {
 export interface JourneyDay { day: number; lines: string[] }
 
 export interface JourneyWords {
+  /** How many emails each lead gets over how many weeks ("Each lead gets two emails over four weeks."). */
+  summary: string;
   /** When it sends, who enters and how many (the Trigger in words). */
   schedule: string[];
   /** Day 0, 2, 5, 7 ... each with what happens that day. */
@@ -278,7 +282,39 @@ export function journeyWords(def: FlowDefinition, campaigns: JourneyCampaign[] =
     }
   }
   const days = [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([day, l]) => ({ day, lines: l }));
-  return { schedule: scheduleLines(def.start.config || {}), days, leaves: leavesWords(def) };
+  const lastSendDay = Math.max(-1, ...[...sendsByDay.keys()]);
+  return { summary: summaryWords(mostSendsOnAWay(firstId, byId), days, lastSendDay), schedule: scheduleLines(def.start.config || {}), days, leaves: leavesWords(def) };
+}
+
+const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const countWords = (n: number, one: string, many: string) => `${COUNT_WORDS[n] ?? String(n)} ${n === 1 ? one : many}`;
+
+/** The most emails one person gets on any way through the journey (a person takes one way at each branch). */
+function mostSendsOnAWay(entry: string | null, byId: Map<string, FlowNodeDef>): number {
+  const memo = new Map<string, number>();
+  const walk = (id: string | null | undefined, seen: Set<string>): number => {
+    if (!id || seen.has(id)) return 0;
+    if (memo.has(id)) return memo.get(id)!;
+    const n = byId.get(id);
+    if (!n) return 0;
+    const next = new Set([...seen, id]);
+    const ways = [n.next, ...Object.values(n.outcomes || {})].filter((x): x is string => !!x);
+    const best = Math.max(0, ...ways.map((to) => walk(to, next)));
+    const total = (n.step_key === "spark.send_campaign" ? 1 : 0) + best;
+    memo.set(id, total);
+    return total;
+  };
+  return walk(entry, new Set());
+}
+
+/** "Each lead gets two emails over four weeks. After the second, it sends nothing more: ..." PURE. */
+export function summaryWords(sends: number, days: JourneyDay[], lastSendDay: number): string {
+  const lastDay = days.length ? days[days.length - 1].day : 0;
+  const weeks = Math.max(1, Math.ceil(lastDay / 7));
+  let out = `Each lead gets ${countWords(sends, "email", "emails")} over ${countWords(weeks, "week", "weeks")}.`;
+  const laterChecks = days.some((d) => d.day > lastSendDay && d.lines.some((l) => /Call list|flagged for review/.test(l)));
+  if (sends > 0 && laterChecks) out += " After the last email it sends nothing more; it only checks who goes on your Call list and, at the end, who to flag for review.";
+  return out;
 }
 
 function capital(s: string): string {
@@ -454,11 +490,12 @@ export function runAnswerWords(a: { message?: string; matched?: number; entered?
   return `${matched} lead${matched === 1 ? "" : "s"} matched; ${entered} entered the journey${already ? ` (${already} ${already === 1 ? "was" : "were"} in it already)` : ""}. Email 1 goes to them now.`;
 }
 
-/** The Call list's three checks (D7), in words, by priority. */
+/** The Call list's checks (D7) through week 4, in words, by priority. No email after Email 2 (31 Oct 2026). */
 export const CALL_LIST_WHEN: Array<{ day: number; priority: string; words: string }> = [
   { day: 2, priority: "High", words: "two days after Email 1, anyone who opened or clicked it and has not booked" },
   { day: 9, priority: "Normal", words: "two days after Email 2, anyone who opened or clicked either email and is not on the list already" },
-  { day: 16, priority: "Low", words: "two days after Email 3, anyone who opened anything and has not booked" },
+  { day: 14, priority: "Low", words: "a week after Email 2, anyone who opened or clicked either email, has not booked and is not on the list already" },
+  { day: 21, priority: "Low", words: "two weeks after Email 2, the same check again" },
 ];
 
 /** The status of a refused SPARK call ("SPARK API 409: {...}" -> 409), or null. */
