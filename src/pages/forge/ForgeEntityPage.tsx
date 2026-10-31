@@ -987,6 +987,18 @@ function FormField({ field, value, formValues, lookups, onChange }: {
        labeled "Record ID" — attaching a service to a client meant knowing
        the client was number 147. The old system let you choose from a list;
        asking someone to memorise ids was a regression, not a simplification. */
+    const scope = field.pickerFilter ? formValues?.[field.pickerFilter.from] : undefined;
+    if (field.pickerFilter && (scope === undefined || scope === null || scope === '')) {
+      /* With no client chosen the Assistance box offered every client's
+         awards (21 of them, clicked 31 Oct, Test 28.4): say what comes first. */
+      const first = field.pickerFilter.from.replace(/_id$/, '').replace(/_/g, ' ');
+      return (
+        <label>
+          {label}
+          <input className={cls} disabled placeholder={`Pick the ${first} first`} />
+        </label>
+      );
+    }
     return (
       <label>
         {label}

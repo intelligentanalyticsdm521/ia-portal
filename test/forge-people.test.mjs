@@ -351,3 +351,11 @@ test("a picker line with nothing else to show gives the record's number, so same
   const picker = read("src/pages/forge/ForgeEntityPicker.tsx");
   assert.match(picker, /\.join\(' · '\)\s*\/\*[\s\S]*?\*\/\s*\|\| \(r\[cfg\.pk\] != null \? `#\$\{String\(r\[cfg\.pk\]\)\}` : ''\);/);
 });
+
+/* With no client chosen the Assistance box offered every client's awards (21,
+   clicked 31 Oct, Test 28.4). It now waits, saying what to pick first. */
+test("a picker narrowed by another field says to fill that field first while it is empty", () => {
+  const page = read("src/pages/forge/ForgeEntityPage.tsx");
+  assert.match(page, /if \(field\.pickerFilter && \(scope === undefined \|\| scope === null \|\| scope === ''\)\) \{/);
+  assert.match(page, /<input className=\{cls\} disabled placeholder=\{`Pick the \$\{first\} first`\} \/>/);
+});
