@@ -38,7 +38,11 @@ export function useAgentKnowledge() {
     async (role: string, documentId: string, which: 'approve' | 'reject') => postKnowledgeDecision({ ...(await platform()), role, documentId, which }),
     [platform],
   );
-  const questions = useCallback(async (agentKey: string) => normalizeQuestions(await getAgentSetupQuestions({ ...(await platform()), agentKey })), [platform]);
+  /** The setup questions of an agent, or of one of its roles (platform-api ?role=). */
+  const questions = useCallback(
+    async (agentKey: string, role?: string | null) => normalizeQuestions(await getAgentSetupQuestions({ ...(await platform()), agentKey, role })),
+    [platform],
+  );
   const confirm = useCallback(
     async (agentKey: string, body: unknown, label?: (k: string) => string) =>
       normalizeConfirmAnswer(await postAgentSetupConfirm({ ...(await platform()), agentKey, body }), label),

@@ -15,17 +15,28 @@
 //   4. Save and switch on: platform-api POST /me/agents/arion/setup/confirm with
 //      the proposal as edited; the answer's two lists (what was written, what
 //      was left) are shown as they came back, then the page reads its roles again.
+//
+// Every other role that reads its Playbook (lib/agentKnowledge.ts
+// PLAYBOOK_READERS; Brandon, 31 Oct 2026: "allow them to add the process
+// document, or answer a few questions"), opened from its banner with `role`:
+// the owner's own words ARE its Playbook (setupReader "as_given"): the
+// document as given, or the answers under their questions (GET
+// /me/agents/:agent/setup/questions?role=). No model reads it and nothing is
+// spent; the owner reads it (Edit to change the words), then Save writes it
+// through the same confirm (POST /me/agents/:agent/setup/confirm, that one
+// role's playbook_md, no settings and no switch) as a new active version.
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronRight, FileText, Loader2, MessageSquare, Pencil } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { FIELD_LABELS } from "../../../lib/businessProfileForm";
 import {
-  DAY_KEYS, DAY_NAMES, SETTING_LABELS, acceptsSourceFile, confirmBody, daysOf, interviewAnswers, interviewText, knowledgeRoleName,
-  proposalRoleKeys, settingValueWords, settingLabel,
+  DAY_KEYS, DAY_NAMES, SETTING_LABELS, acceptsSourceFile, asGivenProposal, confirmBody, daysOf, interviewAnswers, interviewPlaybook, interviewText,
+  knowledgeAgentName, knowledgeRoleName, proposalRoleKeys, settingValueWords, settingLabel, setupReader,
   type ConfirmAnswer, type SetupProposal, type SetupQuestion,
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
+import { agentOfJob } from "../../../lib/team";
 
 type Step = "choose" | "document" | "interview" | "reading" | "review" | "saving" | "saved";
 
@@ -111,7 +122,7 @@ function RoleSettings({ settings, onChange }: { settings: Record<string, unknown
   );
 }
 
-export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
+export function ArionSetupPanel({ onSaved, onNotice, start, onClose, role = null, roleName }: {
   onSaved: () => void;
   onNotice?: (words: string) => void;
   /**
@@ -120,8 +131,15 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
    */
   start?: "document" | "interview";
   onClose?: () => void;
+  /** The role whose banner opened it. ARION's Blog and Social (or none): ARION's reader; any other role: its own words as its Playbook. */
+  role?: string | null;
+  roleName?: string;
 }) {
   const api = useAgentKnowledge();
+  const asGiven = !!role && setupReader(role) === "as_given";
+  const agentKey = asGiven ? agentOfJob(role) || AGENT_KEY : AGENT_KEY;
+  const agentName = asGiven ? knowledgeAgentName(role) : "ARION";
+  const name = roleName || (role ? knowledgeRoleName(role) : "");
   const [open, setOpen] = useState(true);
   const [step, setStep] = useState<Step>(start || "choose");
   const [text, setText] = useState("");
@@ -143,15 +161,15 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
   // The interview's questions, read the first time that way in is picked.
   useEffect(() => {
     if (step !== "interview" || questions !== null || !api.ready) return;
-    api.questions(AGENT_KEY)
+    api.questions(agentKey, asGiven ? role : null)
       .then(setQuestions)
       .catch((err) => { setQuestions([]); setError(`We couldn't load the questions just now. ${apiErrorMessage(err)}`); });
-  }, [step, questions, api]);
+  }, [step, questions, api, agentKey, asGiven, role]);
 
   const pickFile = async (file: File | undefined) => {
     setFileError(null);
     if (!file) return;
-    if (!acceptsSourceFile(file.name)) { setFileError("ARION reads .md and .txt files. Save the document as one of those, or paste its words below."); return; }
+    if (!acceptsSourceFile(file.name)) { setFileError(`${agentName} reads .md and .txt files. Save the document as one of those, or paste its words below.`); return; }
     try {
       setText(await file.text());
       setFilename(file.name);
@@ -169,6 +187,13 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
     setError(null);
     setSource(way);
     setSentText(body.text);
+    // Any other role: the owner's own words are its Playbook, shown at once to read and edit.
+    if (asGiven && role) {
+      setProposal(asGivenProposal(role, way === "document" ? body.text : interviewPlaybook(qs, answers)));
+      setEditing({});
+      setStep("review");
+      return;
+    }
     setStep("reading");
     setSeconds(0);
     timer.current = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -191,10 +216,10 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
     setError(null);
     setStep("saving");
     try {
-      const answer = await api.confirm(AGENT_KEY, confirmBody({ sourceText: sentText, filename: source === "document" ? filename : null, source, proposal }), fieldLabel);
+      const answer = await api.confirm(agentKey, confirmBody({ sourceText: sentText, filename: source === "document" ? filename : null, source, proposal }), fieldLabel);
       setResult(answer);
       setStep("saved");
-      onNotice?.("ARION is set up. Its roles below show what was saved.");
+      onNotice?.(asGiven ? `Saved as a new version. ${agentName} uses it from its next piece of work.` : "ARION is set up. Its roles below show what was saved.");
       onSaved();
     } catch (err) {
       setError(`Nothing was saved. ${apiErrorMessage(err)}`);
@@ -215,25 +240,32 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
   const fields = proposal ? Object.keys(proposal.profile) : [];
 
   return (
-    <section className="mb-5 rounded-xl bg-white p-4 ring-1 ring-sky-200" aria-label="Set up ARION" data-arion-setup data-tour="arion-setup">
+    <section className="mb-5 rounded-xl bg-white p-4 ring-1 ring-sky-200" aria-label={asGiven ? `Set up ${name}` : "Set up ARION"} data-arion-setup data-setup-reader={asGiven ? "as_given" : "arion"} data-tour="arion-setup">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-1.5 text-left">
         {open ? <ChevronDown className="h-4 w-4 text-slate-500" /> : <ChevronRight className="h-4 w-4 text-slate-500" />}
-        <h2 className="text-sm font-bold text-slate-900">Set up ARION</h2>
+        <h2 className="text-sm font-bold text-slate-900">{asGiven ? `Set up ${name}` : "Set up ARION"}</h2>
       </button>
       {open && (
         <div className="mt-2 space-y-3">
-          <p className="text-xs text-slate-600">
-            Tell ARION how you work and it writes down how each role should work, and its schedule. It takes 5 to 10 minutes.
-            You read everything before anything is saved.
-          </p>
+          {asGiven ? (
+            <p className="text-xs text-slate-600" data-setup-as-given>
+              {agentName} follows your document, or your answers, as {name}&rsquo;s Playbook from its next piece of work.
+              You read it before anything is saved.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-600">
+              Tell ARION how you work and it writes down how each role should work, and its schedule. It takes 5 to 10 minutes.
+              You read everything before anything is saved.
+            </p>
+          )}
 
           {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
 
           {step === "choose" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <button type="button" onClick={() => setStep("document")} className="rounded-lg border border-slate-300 p-3 text-left hover:bg-slate-50" data-setup-way="document">
-                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><FileText className="h-4 w-4" />Give ARION your process document</span>
-                <span className="mt-1 block text-[11px] text-slate-600">A .md or .txt file, or paste the words. ARION keeps your own rules and numbers.</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><FileText className="h-4 w-4" />Give {agentName} your process document</span>
+                <span className="mt-1 block text-[11px] text-slate-600">A .md or .txt file, or paste the words. {agentName} keeps your own rules and numbers.</span>
               </button>
               <button type="button" onClick={() => setStep("interview")} className="rounded-lg border border-slate-300 p-3 text-left hover:bg-slate-50" data-setup-way="interview">
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900"><MessageSquare className="h-4 w-4" />Answer a few questions</span>
@@ -311,13 +343,14 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
 
           {(step === "review" || step === "saving") && proposal && (
             <div className="space-y-4" data-setup-review>
-              <h3 className="text-[13px] font-bold text-slate-900">Here&rsquo;s what I understood</h3>
+              {!asGiven && <h3 className="text-[13px] font-bold text-slate-900">Here&rsquo;s what I understood</h3>}
               {proposal.understood.length > 0 && (
                 <ul className="list-disc space-y-0.5 pl-5 text-xs text-slate-800" data-setup-understood>
                   {proposal.understood.map((l, i) => <li key={i}>{l}</li>)}
                 </ul>
               )}
 
+              {!asGiven && (
               <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200" data-setup-profile>
                 <h4 className="text-xs font-bold text-slate-900">Your business details</h4>
                 <p className="mt-0.5 text-[11px] text-slate-600">
@@ -339,6 +372,7 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
                   ))}
                 </div>
               </div>
+              )}
 
               {proposalRoleKeys(proposal).map((key) => {
                 const role = proposal.roles[key];
@@ -369,10 +403,14 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
                         </div>
                       )}
                     </div>
-                    <h5 className="mt-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">{name}: schedule</h5>
-                    <div className="mt-1">
-                      <RoleSettings settings={role.settings} onChange={(settings) => setRole(key, { settings })} />
-                    </div>
+                    {!asGiven && (
+                      <>
+                        <h5 className="mt-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">{name}: schedule</h5>
+                        <div className="mt-1">
+                          <RoleSettings settings={role.settings} onChange={(settings) => setRole(key, { settings })} />
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -387,7 +425,7 @@ export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void save()} disabled={step === "saving"} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40" data-setup-save>
-                  {step === "saving" ? "Saving…" : "Save and switch on"}
+                  {step === "saving" ? "Saving…" : asGiven ? "Save" : "Save and switch on"}
                 </button>
                 <button type="button" onClick={startAgain} disabled={step === "saving"} className="rounded border border-slate-300 px-3 py-1.5 text-xs">Start again</button>
               </div>

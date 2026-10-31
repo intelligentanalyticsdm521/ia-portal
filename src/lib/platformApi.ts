@@ -1118,8 +1118,8 @@ export function postKnowledgeDecision(params: TeamCallParams & { role: string; d
   return teamRequest<unknown>(params, KNOWLEDGE_PATHS.decide(params.role, params.documentId, params.which), { method: 'POST', body: {} });
 }
 
-export function getAgentSetupQuestions(params: TeamCallParams & { agentKey: string }) {
-  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.questions(params.agentKey));
+export function getAgentSetupQuestions(params: TeamCallParams & { agentKey: string; role?: string | null }) {
+  return teamRequest<unknown>(params, KNOWLEDGE_PATHS.questions(params.agentKey, params.role));
 }
 
 export function postAgentSetupConfirm(params: TeamCallParams & { agentKey: string; body: unknown }) {

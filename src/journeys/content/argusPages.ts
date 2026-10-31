@@ -187,6 +187,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // RoleSchedule.tsx (lib/roleSchedule.ts SCHEDULE_WORDS), RoleSettingsPanel.tsx,
   // RoleChanges.tsx, NeedsYouCard.tsx, knowledge/ArionSetupPanel.tsx,
   // RoleKnowledgeModal.tsx (RoleKnowledgePanel) and ContentPlanPanel.tsx.
+  // How it learns your business on every role that reads its Playbook (31 Oct
+  // 2026: lib/agentKnowledge.ts PLAYBOOK_READERS, lib/roleBanner.ts offersSetup).
   argus_agents: {
     title: "Agents — who works for you, and what they did",
     body:
@@ -315,12 +317,12 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_spark: {
     body:
-      "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Social Marketing, Promotions and SE Marketing (boosted posts, promotions and ads) are coming, and will spend only within the budget you set. Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Learnings shows what SPARK found, like a better Send day, with Approve or Not now.",
+      "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Social Marketing, Promotions and SE Marketing (boosted posts, promotions and ads) are coming, and will spend only within the budget you set. Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Learnings shows what SPARK found, like a better Send day, with Approve or Not now. On Bulk Marketing, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   argus_agent_oliver: {
     body:
-      "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there. The Playbook tab shows each role's steps; Learnings shows what OLIVER found, with Approve or Not now.",
+      "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there. The Playbook tab shows each role's steps; Learnings shows what OLIVER found, with Approve or Not now. On Customer Outreach and the Virtual Assistant, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   argus_agent_stella: {
@@ -331,7 +333,7 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_argus: {
     body:
-      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside AI Projects and Chat: the banner's Open AI Projects and Chat goes there. It never acts on its own.",
+      "Research answers questions from your own data and the web, with where each answer came from, and drafts work the other agents can take. It works inside AI Projects and Chat: the banner's Open AI Projects and Chat goes there. It never acts on its own. How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   // Settings → ARGUS (2026-10-08) — replaced the argus_coming placeholder.

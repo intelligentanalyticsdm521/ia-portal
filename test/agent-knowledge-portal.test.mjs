@@ -123,7 +123,8 @@ test("setup: the interview's answers go as text and as answers; blank answers ar
   const ans = { a: "How-tos for homeowners", b: "  " };
   assert.equal(interviewText(qs, ans), "What do you write?\nHow-tos for homeowners");
   assert.deepEqual(interviewAnswers(qs, ans), [{ key: "a", question: "What do you write?", answer: "How-tos for homeowners" }]);
-  assert.match(setup, /api\.questions\(AGENT_KEY\)/);
+  // ARION's questions, or one role's (31 Oct 2026: every role that reads its Playbook has the setup).
+  assert.match(setup, /api\.questions\(agentKey, asGiven \? role : null\)/);
   assert.match(setup, /api\.readSetup\(body\)/);
 });
 
@@ -214,7 +215,8 @@ test("Plan next month: propose, edit / remove by PATCH, write the kept ids, poll
 
 test("ARION's Blog and Social pages (31 Oct 2026): the setup is the banner's How it learns, Playbook / Learnings / Plan are tabs", () => {
   // How it learns your business: the two ways in open the setup panel at that way.
-  assert.match(page, /onSetup=\{agent === "arion" && plannedRole && !notOwned && standing !== "coming_soon" \? \(way\) => setSetup\(way\) : null\}/);
+  // 31 Oct 2026: on every role that reads its Playbook, not only Blog and Social (test/argus-every-role-setup.test.mjs).
+  assert.match(page, /onSetup=\{offersSetup\(roleKey, standing\) \? \(way\) => setSetup\(way\) : null\}/);
   assert.match(page, /<ArionSetupPanel start=\{setup\} onClose=\{\(\) => setSetup\(null\)\}/);
   assert.match(banner, /data-setup-way="document"[^]*Add your process document|BANNER_WORDS\.addDocument/);
   assert.match(setup, /const \[step, setStep\] = useState<Step>\(start \|\| "choose"\);/);

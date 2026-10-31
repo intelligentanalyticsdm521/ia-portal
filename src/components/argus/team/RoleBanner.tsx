@@ -6,9 +6,10 @@
 //                                switch and mode, one write: useJobWriter), or
 //                                the switch where the role lives (OLIVER's doors)
 //   How it learns your business  Add your process document | Answer a few
-//                                questions (ARION's setup, components/argus/
-//                                knowledge/ArionSetupPanel.tsx), and where its
-//                                Playbook came from
+//                                questions (the setup, components/argus/
+//                                knowledge/ArionSetupPanel.tsx), on every role
+//                                that reads its Playbook (Research too, under
+//                                its chat line), and where its Playbook came from
 //   When it writes               its schedule in words, the next run and what it
 //                                writes, Schedule (RoleSchedule.tsx) and Write now;
 //                                a role on an event says what starts it
@@ -51,7 +52,7 @@ export interface RoleBannerProps {
   doors?: ReactNode;
   /** Lines about the run under How it works (stopped itself, held, today's share, waiting for the Brief). */
   status?: ReactNode;
-  /** How it learns: the two ways in, when the role has a setup (ARION's Blog and Social). */
+  /** How it learns: the two ways in, when the role reads its Playbook (lib/agentKnowledge.ts PLAYBOOK_READERS). */
   onSetup?: ((way: "document" | "interview") => void) | null;
   /** Where its Playbook came from ("Playbook version 4, from your document, Oct 28, 2026"). */
   setupLine?: string | null;
@@ -129,9 +130,10 @@ export function RoleBanner(p: RoleBannerProps) {
         </Part>
 
         <Part title={BANNER_WORDS.learns} data="learns">
-          {p.isChat ? (
+          {p.isChat && (
             <p className="text-xs text-slate-700">It reads your own data and the web, and a project&rsquo;s instructions and documents.</p>
-          ) : p.onSetup ? (
+          )}
+          {p.onSetup ? (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => p.onSetup!("document")} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100" data-setup-way="document">
                 <FileText className="h-3.5 w-3.5" />{BANNER_WORDS.addDocument}
@@ -140,7 +142,7 @@ export function RoleBanner(p: RoleBannerProps) {
                 <MessageSquare className="h-3.5 w-3.5" />{BANNER_WORDS.answerQuestions}
               </button>
             </div>
-          ) : (
+          ) : !p.isChat && (
             <p className="text-xs text-slate-600" data-setup-later>{BANNER_WORDS.noSetupYet}</p>
           )}
           {p.setupLine && <p className="text-[11px] text-slate-600" data-setup-line>{p.setupLine}</p>}

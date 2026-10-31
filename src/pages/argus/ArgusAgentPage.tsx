@@ -46,8 +46,13 @@
 //
 // Data: one load on arrival (GET /me/team, the agent's roles, its products'
 // runs and settings, the waiting items), then the role's latest change, its
-// flow's run line and, for ARION's Blog and Social, its Playbook's source. No
-// polling (convention_data_fetching).
+// flow's run line and, for a role that reads its Playbook, its Playbook's
+// source. No polling (convention_data_fetching).
+//
+// How it learns your business is offered on every role whose agent reads its
+// written Playbook before it works (lib/agentKnowledge.ts PLAYBOOK_READERS;
+// Brandon, 31 Oct 2026: "allow them to add the process document, or answer a
+// few questions"), not only ARION's Blog and Social.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ChevronRight, ListTree, X } from "lucide-react";
@@ -75,7 +80,7 @@ import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, role
 import { ArionSetupPanel } from "../../components/argus/knowledge/ArionSetupPanel";
 import { RoleKnowledgePanel } from "../../components/argus/knowledge/RoleKnowledgeModal";
 import { ContentPlanPanel } from "../../components/argus/knowledge/ContentPlanPanel";
-import { hasKnowledge, showsKnowledgePanel } from "../../lib/agentKnowledge";
+import { hasKnowledge, readsPlaybook, showsKnowledgePanel } from "../../lib/agentKnowledge";
 // The one builder, for a role's steps (loaded when Open the steps is pressed).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -97,7 +102,7 @@ import {
   type AgentKey, type JobView, type NeedsSource, type TeamEmployee,
 } from "../../lib/team";
 import { ARGUS_CHAT_ROUTE, ROLE_TABS, chatViewRoute, roleNavLabel, roleNavOf, roleTabFrom, rolesOf, type RoleTab } from "../../lib/agentNav";
-import { BANNER_WORDS, planTabWords, setupLine } from "../../lib/roleBanner";
+import { BANNER_WORDS, offersSetup, planTabWords, setupLine } from "../../lib/roleBanner";
 import { SCHEDULED_ROLES, whenItWrites } from "../../lib/roleSchedule";
 
 /** The keyword source, in words — the founder's knob, never a vendor's name. */
@@ -160,6 +165,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const [setup, setSetup] = useState<"document" | "interview" | null>(null);
   const [source, setSource] = useState<string | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  // The setup belongs to the role it was opened on: another role's page starts closed.
+  useEffect(() => { setSetup(null); }, [roleKey]);
 
   const fns = useRef({ arion, spark, oliver });
   fns.current = { arion, spark, oliver };
@@ -233,9 +240,9 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     }
   }, []);
 
-  /** ARION's Blog and Social: where the Playbook in use came from (GET /me/team/:role/knowledge). */
+  /** A role that reads its Playbook: where the Playbook in use came from (GET /me/team/:role/knowledge). */
   const loadSource = useCallback(async () => {
-    if (!hasKnowledge(roleKey)) { setSource(null); return; }
+    if (!readsPlaybook(roleKey)) { setSource(null); return; }
     try {
       const k = await knowledgeApi.knowledge(roleKey);
       const active = k.playbook?.active || null;
@@ -599,7 +606,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           onNotice={setNotice}
           doors={doorControls}
           status={statusLines}
-          onSetup={agent === "arion" && plannedRole && !notOwned && standing !== "coming_soon" ? (way) => setSetup(way) : null}
+          onSetup={offersSetup(roleKey, standing) ? (way) => setSetup(way) : null}
           setupLine={source || (versionLine(job?.playbook) ? `Playbook: ${versionLine(job?.playbook)}` : null)}
           isChat={isChat}
           chatRoute={chatViewRoute("chats")}
@@ -614,9 +621,10 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         <p className="-mt-2 mb-4 text-xs text-slate-600" data-role-soon={roleKey}>This role is coming soon. Its page is here so you can see what it will do.</p>
       )}
 
-      {/* How it learns: ARION's setup, from the owner's process document or a few questions (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING §3.3). */}
+      {/* How it learns: the setup, from the owner's process document or a few questions (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING §3.3);
+          ARION's reader for Blog and Social, the owner's own words as the Playbook for every other role that reads one. */}
       {setup && (
-        <ArionSetupPanel start={setup} onClose={() => setSetup(null)} onSaved={() => void load()} onNotice={setNotice} />
+        <ArionSetupPanel start={setup} onClose={() => setSetup(null)} onSaved={() => void load()} onNotice={setNotice} role={roleKey} roleName={label} />
       )}
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">

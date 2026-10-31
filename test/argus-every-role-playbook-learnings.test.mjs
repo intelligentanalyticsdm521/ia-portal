@@ -31,7 +31,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import {
-  hasKnowledge, knowledgeAgentName, learningsEmptyWords, normalizeKnowledge, showsKnowledgePanel, showsWrittenPlaybook,
+  hasKnowledge, knowledgeAgentName, learningsEmptyWords, normalizeKnowledge, readsPlaybook, showsKnowledgePanel, showsWrittenPlaybook,
 } from "../src/lib/agentKnowledge.ts";
 import { planTabWords, BANNER_WORDS } from "../src/lib/roleBanner.ts";
 import { whenItWrites } from "../src/lib/roleSchedule.ts";
@@ -115,10 +115,14 @@ test("the 12 roles: ARION 4, SPARK 4, OLIVER 3, ARGUS 1", () => {
 
 test("MUTATION guard (K1): every role with its row has the Playbook and Learnings panel, not only Blog Posts and Social Media", () => {
   for (const role of ROLE_KEYS) assert.equal(showsKnowledgePanel(role, true), true, role);
-  // Blog and Social keep it while their row is still loading; a role with no row shows none.
+  // A role that reads its Playbook keeps it while its row is still loading (and Research, which has no row
+  // on its page: it is the chat); any other role with no row shows none (31 Oct 2026: readsPlaybook).
   assert.equal(showsKnowledgePanel("arion.blog", false), true);
   assert.equal(showsKnowledgePanel("arion.social_posts", false), true);
-  assert.equal(showsKnowledgePanel("spark.bulk", false), false);
+  assert.equal(showsKnowledgePanel("spark.bulk", false), true);
+  assert.equal(showsKnowledgePanel("argus.research", false), true);
+  assert.equal(showsKnowledgePanel("oliver.scheduling", false), false);
+  assert.equal(showsKnowledgePanel("arion.seo", false), false);
   // The page draws the panel on both tabs by it.
   assert.match(page, /const knowledgePanel = showsKnowledgePanel\(roleKey, !!job\);/);
   assert.match(page, /tab === "playbook"[^]*\{knowledgePanel && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="playbook"/);
@@ -127,7 +131,7 @@ test("MUTATION guard (K1): every role with its row has the Playbook and Learning
   assert.match(page, /tab === "learnings"[^]*data-what-i-changed[^]*What it changed/);
 });
 
-test("Playbook tab, no written Playbook: ARION's Blog and Social offer Write one; every other role shows its job description's steps, never an empty page", () => {
+test("Playbook tab, no written Playbook: every role that reads its Playbook offers Write one; every other role shows its job description's steps, never an empty page", () => {
   for (const role of ROLE_KEYS) {
     const html = playbookTab(role, answer());
     const agent = knowledgeAgentName(role);
@@ -135,9 +139,12 @@ test("Playbook tab, no written Playbook: ARION's Blog and Social offer Write one
     assert.match(html, new RegExp(`<li>${NAME[role]}: reads what came in</li>`), role);
     assert.match(html, /What I&#x27;m allowed to do[^]*Write a draft/, role);
     assert.match(html, /What I never do[^]*Send without your yes/, role);
-    if (hasKnowledge(role)) {
+    // 31 Oct 2026: every role whose agent reads its Playbook (lib/agentKnowledge.ts PLAYBOOK_READERS), so
+    // "it follows the new version from its next piece of work" is true for each of them.
+    if (readsPlaybook(role)) {
       assert.match(html, new RegExp(`${agent}’s Playbook for this job`), role);
       assert.match(html, /data-playbook-edit="true">Write one</, role);
+      assert.match(html, /follows the new version from its next piece of work/, role);
     } else {
       assert.doesNotMatch(html, /data-playbook-active/, role);
       assert.doesNotMatch(html, /Write one|Nothing written yet/, role);
@@ -159,9 +166,10 @@ test("MUTATION guard (K2): Playbook tab, a written Playbook: every role shows it
     // The job description's steps stay under it.
     assert.match(html, /data-role-steps/, role);
   }
-  assert.equal(showsWrittenPlaybook("spark.bulk", { body_md: "   " }), false, "blank words are not a Playbook");
-  assert.equal(showsWrittenPlaybook("spark.bulk", null), false);
+  assert.equal(showsWrittenPlaybook("oliver.scheduling", { body_md: "   " }), false, "blank words are not a Playbook");
+  assert.equal(showsWrittenPlaybook("oliver.scheduling", null), false);
   assert.equal(showsWrittenPlaybook("arion.blog", null), true);
+  assert.equal(showsWrittenPlaybook("spark.bulk", null), true, "Bulk Marketing reads its Playbook (31 Oct 2026)");
 });
 
 test("Playbook tab: a suggested change to the Playbook shows on every role with Approve / Not now", () => {

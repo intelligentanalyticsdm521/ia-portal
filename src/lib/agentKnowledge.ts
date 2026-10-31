@@ -31,25 +31,74 @@ export function hasKnowledge(jobKey: string | null | undefined): boolean {
 }
 
 /**
+ * The roles whose agent reads the written Playbook and Learnings before every
+ * piece of work (Brandon, 31 Oct 2026: "allow them to add the process
+ * document, or answer a few questions"), each where its work is written:
+ *   arion.blog, arion.social  arion-api lib/contentPlan/layers.js (and they plan the month)
+ *   arion.reviews             arion-api lib/gbpReplyRunner.js -> lib/gbpAiReply.js buildPrompt
+ *   spark.bulk                LUMEN src/lib/campaignAgent/runner.js -> drafting.js
+ *   oliver.outreach           oliver-api lib/qtcAgent/runner.js -> drafting.js
+ *   oliver.assistant          LUMEN src/services/responder/drafting.js draftReply
+ *   argus.research            LUMEN src/services/argus/research.js answerPrompt
+ * Not here: a role that does no work yet (ARION's SEO; SPARK's Social
+ * Marketing, Promotions and SE Marketing: Not built yet) and OLIVER's
+ * Scheduling, whose pick calls no model, so there is nothing to read it.
+ */
+export const PLAYBOOK_READERS: readonly string[] = Object.freeze([
+  "arion.blog", "arion.social", "arion.reviews", "spark.bulk", "oliver.outreach", "oliver.assistant", "argus.research",
+]);
+
+/** Does this role's agent read its written Playbook before it works? PURE. */
+export function readsPlaybook(jobKey: string | null | undefined): boolean {
+  return PLAYBOOK_READERS.includes(roleKeyOf(jobKey));
+}
+
+/**
  * Whether a role's page shows its Playbook and Learnings panel: every role
  * with its job row (platform-api's knowledge routes read any role of any
- * agent, routes/me/team.js readRole), and ARION's Blog and Social always
+ * agent, routes/me/team.js readRole), and every role that reads its Playbook
+ * always (Research has no job row on its page: it is the chat)
  * (SCOPE_ARGUS_NAVIGATION_2026-10-31: every role page has Playbook and
  * Learnings; until 31 Oct 2026 only Blog Posts and Social Media had them). PURE.
  */
 export function showsKnowledgePanel(roleKey: string | null | undefined, hasJob: boolean): boolean {
-  return hasJob || hasKnowledge(roleKey);
+  return hasJob || readsPlaybook(roleKey);
 }
 
 /**
  * Whether the Playbook tab shows the written Playbook (with Edit, or Write
  * one when it is empty): the role has one, or its agent reads one before it
- * works (arion-api lib/contentPlan/layers.js loadLayers: ARION's Blog and
- * Social). Otherwise the job description's steps (RoleSteps) are the role's
- * Playbook, never an empty page beside them. PURE.
+ * works (PLAYBOOK_READERS), so "it follows the new version from its next
+ * piece of work" is true. Otherwise the job description's steps (RoleSteps)
+ * are the role's Playbook, never an empty page beside them. PURE.
  */
 export function showsWrittenPlaybook(roleKey: string | null | undefined, active: { body_md?: string | null } | null | undefined): boolean {
-  return !!(active && (active.body_md || "").trim()) || hasKnowledge(roleKey);
+  return !!(active && (active.body_md || "").trim()) || readsPlaybook(roleKey);
+}
+
+/**
+ * How the banner's setup reads what the owner gave: ARION's Blog and Social
+ * through ARION's reader (arion-api /arion/agent-setup/read: it writes both
+ * roles' Playbooks and schedules from one document); every other role keeps
+ * the owner's own words as its Playbook (the document as given, or the
+ * answers under their questions), no model reads it and nothing is spent.
+ * The owner reads and can edit it before anything is saved. PURE.
+ */
+export function setupReader(roleKey: string | null | undefined): "arion" | "as_given" {
+  return !roleKey || hasKnowledge(roleKey) ? "arion" : "as_given";
+}
+
+/** The answers as a Playbook: each question a heading, the owner's answer under it. PURE. */
+export function interviewPlaybook(questions: SetupQuestion[], answers: Record<string, string>): string {
+  return questions
+    .filter((q) => (answers[q.key] || "").trim())
+    .map((q) => `## ${q.text}\n\n${answers[q.key].trim()}`)
+    .join("\n\n");
+}
+
+/** One role's Playbook, in the owner's own words, as the review step shows it (nothing read by a model). PURE. */
+export function asGivenProposal(roleKey: string, playbookMd: string): SetupProposal {
+  return { profile: {}, roles: { [roleKeyOf(roleKey)]: { playbook_md: playbookMd.trim(), settings: {} } }, understood: [], missing: [] };
 }
 
 /** The Learnings tab with nothing learned yet: ARION's Blog and Social say how they learn; any other role says so plainly. PURE. */
@@ -93,7 +142,8 @@ export const KNOWLEDGE_PATHS = Object.freeze({
   playbook: (role: string) => `/me/team/${enc(roleKeyOf(role))}/playbook`,
   decide: (role: string, documentId: string, which: "approve" | "reject") =>
     `/me/team/${enc(roleKeyOf(role))}/knowledge/${enc(documentId)}/${which}`,
-  questions: (agent: string) => `/me/agents/${enc(agent)}/setup/questions`,
+  questions: (agent: string, role?: string | null) =>
+    `/me/agents/${enc(agent)}/setup/questions${role ? `?role=${enc(roleKeyOf(role))}` : ""}`,
   confirm: (agent: string) => `/me/agents/${enc(agent)}/setup/confirm`,
 });
 

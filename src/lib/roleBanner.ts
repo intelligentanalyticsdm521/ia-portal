@@ -17,7 +17,7 @@
 //
 // PURE: no React, no MSAL, no import.meta (test/argus-role-page.test.mjs).
 import { jobRowState, shownMode, NEEDS_BUSINESS_WORDS, AUTOMATIC_NEEDS_BUSINESS_WORDS, type JobMode, type JobView } from "./team";
-import { DOC_SOURCE_WORDS } from "./agentKnowledge";
+import { DOC_SOURCE_WORDS, readsPlaybook } from "./agentKnowledge";
 
 export type HowItWorks = "off" | "ask" | "automatic";
 
@@ -99,6 +99,17 @@ export function howPatch(job: Pick<JobView, "enabled" | "mode" | "mode_rule">, c
   if (!on) patch.enabled = true;
   if (mode !== want) patch.mode = want;
   return Object.keys(patch).length ? patch : null;
+}
+
+/**
+ * Whether the banner's How it learns your business offers Add your process
+ * document | Answer a few questions: every role whose agent reads its written
+ * Playbook before it works (lib/agentKnowledge.ts PLAYBOOK_READERS), unless
+ * the business does not have the product or the agent is coming soon. Any
+ * other role says its setup comes later (BANNER_WORDS.noSetupYet). PURE.
+ */
+export function offersSetup(roleKey: string | null | undefined, standing: string | null | undefined): boolean {
+  return readsPlaybook(roleKey) && standing !== "not_owned" && standing !== "coming_soon";
 }
 
 /** The setup source line ("Playbook version 4, from your document, Oct 28, 2026"), in lib/agentKnowledge.ts's words. */
