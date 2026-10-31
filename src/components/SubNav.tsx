@@ -1,11 +1,11 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Monitor, Server, BarChart2, TrendingUp,
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
-  Wallet, Tag,
+  Wallet, Tag, MessageSquare,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -26,11 +26,22 @@ import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 // A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
 import { pageEntitled } from "../arion/arionNavMap";
+import { ROLE_NAV, navRowActive } from "../lib/agentNav";
+import { waitingByJob } from "../lib/team";
+import { useNeedsYou } from "../hooks/useNeedsYou";
 
 export interface SubNavItem extends VisibilityRules {
   key: string;
   label: string;
   route: string;
+  /**
+   * The row's own name when several rows share one feature key (ARGUS's
+   * Agents: one row per role, each gated by its product's agent key; AI
+   * Projects and Chat: three views of ARGUS AI). Defaults to `key`.
+   */
+  id?: string;
+  /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
+  needRole?: string;
   intelligence?: boolean; // (legacy) — no longer changes the label color; harmless if set.
   crossPlatform?: boolean; // (legacy) — no longer changes the label color; harmless if set.
   /** @deprecated 2026-06-22 — use `crossPlatform`. Kept for back-compat with older callers. */
@@ -1031,46 +1042,70 @@ const ARGUS_NAV: SubNavConfig = {
   productName: "ARGUS",
   tagline: "AI & Agents",
   groups: [
-    // ARGUS → ARGUS AI (agents phase B, scope SCOPE_PLATFORM_AGENTS §2.6-2.7;
-    // renamed 21 Oct 2026, catalog key argus_chat unchanged so old links land
-    // here): the AI assistant (projects and chats, the agents do the work), metered. "Ask ARGUS" is the chat bubble on
-    // every page (components/argus/ArgusChatbot.tsx), not a menu row.
-    // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): ARGUS AI was a section
-    // of one row; it is the first row of Agents (the agents do its work), and
-    // still what the ARGUS rail icon opens (first item wins).
-    // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5, the ARGUS
-    // menu Brandon gave on 13 Oct): the Overview, then one page per agent, each
-    // always shown — an agent not switched on, or a product not owned, says why
-    // on its page (show, don't hide). Replaced the "Your team" group and its
-    // three employee rows (argus_team_web / _marketer / _office, deleted; their
-    // links redirect to the agent that does that work).
+    // 31 Oct 2026 (Brandon, SCOPE_ARGUS_NAVIGATION_2026-10-31, approved "yes,
+    // build it"): "Lets do like AI Projects & Chat. Then put the chats in here,
+    // maybe add a projects navigation section where they can create new ones,
+    // remove/archive old ones. Then it should be Agents. That should have like
+    // ARION - Social, ARION - Blog, etc, right? Then it should follow the same
+    // flow as the rest of the navigation. I'm not sure why there is the
+    // italicized agents and workflows."
+    // Collapsible sections like OLIVER's, no italic headings. The rows' keys
+    // are the catalog keys they always were (argus_chat, argus_agent_<agent>),
+    // so the plan wall and the product gate are unchanged; `id` names each row.
     {
-      label: "Agents", icon: Users, collapsible: false, sectionId: "argus_agents",
+      label: "AI Projects and Chat", icon: MessageSquare, collapsible: true, sectionId: "argus_ai_chat",
+      // ARGUS AI (argus_chat): the chats and projects, each a view of the one
+      // page (lib/agentNav.ts CHAT_VIEWS). Written out, not mapped, so the help
+      // index and the tours read the rows (scripts/gen-help-index.mjs readMenus);
+      // test/argus-navigation.test.mjs holds them to lib/agentNav.ts.
       items: [
-        { key: "argus_chat",         label: "ARGUS AI",             route: "/app/services/argus_chat" },
-        // IA Insights (23 Oct 2026): ARGUS has no Dashboard, so "Insights" is
-        // the second row of its top group, under ARGUS AI. It opens the ARGUS
-        // home: the Business Pulse first, then every product's areas. Trends
-        // and Cross-Platform hold its areas (merged rows, their keys gate them).
-        { key: "argus_health",       label: "Insights",             route: "/app/services/argus_health", activeRoutes: ["/app/services/argus_trends", "/app/services/argus_cross_platform", "/app/services/argus_ia_insights"] },
-        { key: "argus_trends",       label: "Trends",               route: "/app/services/argus_trends", merged: true },
-        { key: "argus_cross_platform", label: "Cross-Platform Intelligence", route: "/app/services/argus_cross_platform", merged: true },
-        { key: "argus_agents",       label: "Overview",             route: "/app/services/argus_agents" },
-        { key: "argus_agent_arion",  label: "ARION",                route: "/app/services/argus_agent_arion" },
-        { key: "argus_agent_spark",  label: "SPARK",                route: "/app/services/argus_agent_spark" },
-        { key: "argus_agent_oliver", label: "OLIVER",               route: "/app/services/argus_agent_oliver" },
-        { key: "argus_agent_stella", label: "STELLA (coming soon)", route: "/app/services/argus_agent_stella" },
-        { key: "argus_agent_argus",  label: "ARGUS",                route: "/app/services/argus_agent_argus" },
+        { key: "argus_chat", id: "argus_chat_new",      label: "New chat", route: "/app/services/argus_chat?view=new" },
+        { key: "argus_chat", id: "argus_chat_chats",    label: "Chats",    route: "/app/services/argus_chat?view=chats" },
+        { key: "argus_chat", id: "argus_chat_projects", label: "Projects", route: "/app/services/argus_chat?view=projects" },
       ],
     },
     {
-      label: "Workflows", icon: Zap, collapsible: false, sectionId: "argus_workflow",
+      label: "Agents", icon: Users, collapsible: true, sectionId: "argus_agents",
+      // The Overview, then one row per role (lib/agentNav.ts ROLE_NAV, written
+      // out for the help index as above), every one shown: a role that is off,
+      // not built or not in the plan says why on its page (show, don't hide).
+      // The old per-product rows redirect to the product's first role
+      // (lib/agentNav.ts agentPageRedirect).
+      items: [
+        { key: "argus_agents", label: "Overview", route: "/app/services/argus_agents" },
+        { key: "argus_agent_arion", id: "role_arion.social", label: "ARION - Social", route: "/app/services/argus_agent_arion?role=arion.social", needRole: "arion.social" },
+        { key: "argus_agent_arion", id: "role_arion.blog", label: "ARION - Blog", route: "/app/services/argus_agent_arion?role=arion.blog", needRole: "arion.blog" },
+        { key: "argus_agent_arion", id: "role_arion.reviews", label: "ARION - Reviews", route: "/app/services/argus_agent_arion?role=arion.reviews", needRole: "arion.reviews" },
+        { key: "argus_agent_arion", id: "role_arion.seo", label: "ARION - SEO", route: "/app/services/argus_agent_arion?role=arion.seo", needRole: "arion.seo" },
+        { key: "argus_agent_spark", id: "role_spark.bulk", label: "SPARK - Bulk Marketing", route: "/app/services/argus_agent_spark?role=spark.bulk", needRole: "spark.bulk" },
+        { key: "argus_agent_spark", id: "role_spark.paid_social", label: "SPARK - Social Marketing", route: "/app/services/argus_agent_spark?role=spark.paid_social", needRole: "spark.paid_social" },
+        { key: "argus_agent_spark", id: "role_spark.promotions", label: "SPARK - Promotions", route: "/app/services/argus_agent_spark?role=spark.promotions", needRole: "spark.promotions" },
+        { key: "argus_agent_spark", id: "role_spark.sem", label: "SPARK - SE Marketing", route: "/app/services/argus_agent_spark?role=spark.sem", needRole: "spark.sem" },
+        { key: "argus_agent_oliver", id: "role_oliver.outreach", label: "OLIVER - Customer Outreach", route: "/app/services/argus_agent_oliver?role=oliver.outreach", needRole: "oliver.outreach" },
+        { key: "argus_agent_oliver", id: "role_oliver.scheduling", label: "OLIVER - Scheduling", route: "/app/services/argus_agent_oliver?role=oliver.scheduling", needRole: "oliver.scheduling" },
+        { key: "argus_agent_oliver", id: "role_oliver.assistant", label: "OLIVER - Virtual Assistant", route: "/app/services/argus_agent_oliver?role=oliver.assistant", needRole: "oliver.assistant" },
+        { key: "argus_agent_argus", id: "role_argus.research", label: "ARGUS - Research", route: "/app/services/argus_agent_argus?role=argus.research", needRole: "argus.research" },
+      ],
+    },
+    {
+      label: "Workflows", icon: Zap, collapsible: true, sectionId: "argus_workflow",
       items: [
         { key: "argus_workflows",      label: "Workflows", route: "/app/services/argus_workflows", tag: { label: "ARGUS", color: "#84CC16" } },
         // Flow phase 3 fix round (15 Oct 2026): every per-feature setting that
         // makes something happen on its own, its own row (catalog key
         // argus_automations, platform-api 059), no longer a tab on Workflows.
         { key: "argus_automations",    label: "Automations", route: "/app/services/argus_automations" },
+      ],
+    },
+    {
+      // IA Insights (23 Oct 2026): "Insights" opens the ARGUS home, the Business
+      // Pulse first, then every product's areas. Trends and Cross-Platform hold
+      // its areas (merged rows, their keys gate them).
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "argus_insights",
+      items: [
+        { key: "argus_health",       label: "Insights",             route: "/app/services/argus_health", activeRoutes: ["/app/services/argus_trends", "/app/services/argus_cross_platform", "/app/services/argus_ia_insights"] },
+        { key: "argus_trends",       label: "Trends",               route: "/app/services/argus_trends", merged: true },
+        { key: "argus_cross_platform", label: "Cross-Platform Intelligence", route: "/app/services/argus_cross_platform", merged: true },
       ],
     },
   ],
@@ -1133,7 +1168,9 @@ const ROUTE_TO_SECTION: Record<string, string> = (() => {
         // the Settings hub (oliver_service_categories, oliver_workflow_settings,
         // stella_coming); main nav is declared first and is where users expect
         // to be shown, so don't let the settings entry overwrite it.
-        if (item.route && !map[item.route]) map[item.route] = sid;
+        // A row whose address carries a query (ARGUS's role and chat rows) opens its group by its path.
+        const path = item.route ? item.route.split("?")[0] : "";
+        if (path && !map[path]) map[path] = sid;
       }
     }
   }
@@ -1256,9 +1293,35 @@ export function productOfConfig(config: SubNavConfig): ProductKey | undefined {
 // shared with FeatureLocked (ServiceRouter) so the menu and the page never
 // disagree about which plan a surface needs.
 
+/**
+ * ARGUS → Agents: each role row's Needs you count (lib/team.ts waitingByJob over
+ * every product's waiting items, the same read the role page makes). Read
+ * when the menu opens and again on each ARGUS page, never polled.
+ */
+const NEED_SOURCES: Array<"arion" | "spark" | "oliver"> = ["arion", "spark", "oliver"];
+
+function ArgusNeedCounts({ onCounts, pathname }: { onCounts: (c: Record<string, number>) => void; pathname: string }) {
+  const needs = useNeedsYou(NEED_SOURCES);
+  const reload = useRef(needs.reload);
+  reload.current = needs.reload;
+  const seen = useRef(pathname);
+  useEffect(() => {
+    // The hook reads once on its own; each later ARGUS page reads again (a decision there moves the count).
+    if (seen.current === pathname) return;
+    seen.current = pathname;
+    void reload.current();
+  }, [pathname]);
+  useEffect(() => {
+    if (needs.loading) return;
+    onCounts(waitingByJob(needs.rows, ROLE_NAV.map((r) => r.role)));
+  }, [needs.rows, needs.loading, onCounts]);
+  return null;
+}
+
 export function SubNav({ config }: SubNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [needCounts, setNeedCounts] = useState<Record<string, number>>({});
 
   // ── Feature wall ────────────────────────────────────────────────────────
   // Every row names its feature key and nothing else. Whether the plan
@@ -1398,7 +1461,7 @@ export function SubNav({ config }: SubNavProps) {
   const [expanded, setExpanded] = useState<Set<number>>(() => {
     const initial = new Set<number>();
     config.groups.forEach((group, gi) => {
-      if (group.collapsible && group.items.some(item => location.pathname.startsWith(item.route))) {
+      if (group.collapsible && group.items.some(item => location.pathname.startsWith(item.route.split("?")[0]))) {
         initial.add(gi);
       }
     });
@@ -1475,12 +1538,14 @@ export function SubNav({ config }: SubNavProps) {
         </div>
       )}
 
+      {productKey === "argus" && <ArgusNeedCounts onCounts={setNeedCounts} pathname={location.pathname + location.search} />}
+
       {/* Scrollable nav groups */}
       <nav className="flex-1 overflow-y-auto px-2 py-2" data-tour="sub-nav">
         {config.groups.map((group, gi) => {
           const sid = group.sectionId;
           const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
-          const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route));
+          const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route.split("?")[0]));
           const Icon = group.icon;
 
           return (
@@ -1523,7 +1588,7 @@ export function SubNav({ config }: SubNavProps) {
               {isExpanded && (
                 <ul className="space-y-0.5">
                   {group.items.map((item, itemIdx) => (
-                    <li key={item.key}>
+                    <li key={item.id || item.key}>
                       {item.externalHref ? (
                         <a
                           href={item.externalHref}
@@ -1537,9 +1602,12 @@ export function SubNav({ config }: SubNavProps) {
                       ) : (
                       <NavLink
                         to={item.route}
+                        data-subnav-row={item.id || undefined}
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
-                            isActive || (item.activeRoutes || []).some((r) => location.pathname.startsWith(r))
+                            // A row whose address carries a query (?role=, ?view=) is open only on its own values.
+                            (item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive)
+                              || (item.activeRoutes || []).some((r) => location.pathname.startsWith(r))
                               ? "bg-white/10 font-medium text-white"
                               : "text-[#D5E8F0]/80 hover:bg-white/5 hover:text-white"
                           }`
@@ -1570,6 +1638,16 @@ export function SubNav({ config }: SubNavProps) {
                             }}
                           >
                             <Lock size={11} />
+                          </span>
+                        )}
+                        {item.needRole && !item.locked && (needCounts[item.needRole] || 0) > 0 && (
+                          <span
+                            data-need-count={item.needRole}
+                            aria-label={`${needCounts[item.needRole]} need you`}
+                            title="Needs you"
+                            className="ml-auto flex-shrink-0 rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-[#0B1C24]"
+                          >
+                            {needCounts[item.needRole]}
                           </span>
                         )}
                         {item.tag && !item.locked && (

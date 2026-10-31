@@ -16,10 +16,11 @@ const platformApi = read("lib/platformApi.ts");
 const arionApi = read("lib/arionApi.ts");
 const setup = read("components/argus/knowledge/ArionSetupPanel.tsx");
 const knowledgeModal = read("components/argus/knowledge/RoleKnowledgeModal.tsx");
-const planModal = read("components/argus/knowledge/ContentPlanModal.tsx");
+// The month plan is the Plan tab of the Blog and Social role pages (31 Oct 2026, SCOPE_ARGUS_NAVIGATION).
+const planModal = read("components/argus/knowledge/ContentPlanPanel.tsx");
 const page = read("pages/argus/ArgusAgentPage.tsx");
 const card = read("components/argus/team/NeedsYouCard.tsx");
-const jobRow = read("components/argus/team/JobRow.tsx");
+const banner = read("components/argus/team/RoleBanner.tsx");
 
 // ── the routes ──────────────────────────────────────────────────────────────
 
@@ -211,12 +212,22 @@ test("Plan next month: propose, edit / remove by PATCH, write the kept ids, poll
 
 // ── the page and the cards ──────────────────────────────────────────────────
 
-test("ARION's page: the setup panel at the top, the three buttons on Blog Posts and Social Media only", () => {
-  assert.match(page, /agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && \(\s*<ArionSetupPanel/);
-  assert.ok(page.indexOf("<ArionSetupPanel") < page.indexOf('aria-label="Roles"'), "the setup panel sits above the role cards");
-  assert.match(page, /extra=\{agent === "arion" && hasKnowledge\(job\.job_key\) \? knowledgeButtons\(job\) : null\}/);
-  assert.match(page, /Playbook[^]*What I&rsquo;ve learned[^]*Plan next month/);
-  assert.match(jobRow, /\{extra && <div[^>]*data-role-extra>\{extra\}<\/div>\}/);
+test("ARION's Blog and Social pages (31 Oct 2026): the setup is the banner's How it learns, Playbook / Learnings / Plan are tabs", () => {
+  // How it learns your business: the two ways in open the setup panel at that way.
+  assert.match(page, /onSetup=\{agent === "arion" && plannedRole && !notOwned && standing !== "coming_soon" \? \(way\) => setSetup\(way\) : null\}/);
+  assert.match(page, /<ArionSetupPanel start=\{setup\} onClose=\{\(\) => setSetup\(null\)\}/);
+  assert.match(banner, /data-setup-way="document"[^]*Add your process document|BANNER_WORDS\.addDocument/);
+  assert.match(setup, /const \[step, setStep\] = useState<Step>\(start \|\| "choose"\);/);
+  // The Playbook, Learnings and the month plan are the role's own tabs, for the roles that keep them.
+  const plannedRole = /const plannedRole = hasKnowledge\(roleKey\);/;
+  assert.match(page, plannedRole);
+  assert.match(page, /tab === "playbook"[^]*plannedRole && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="playbook"/);
+  assert.match(page, /tab === "learnings"[^]*plannedRole && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="learnings"/);
+  assert.match(page, /tab === "plan"[^]*plannedRole \? \(\s*<ContentPlanPanel role=\{roleKey\}/);
+  // The old windows are gone (replace means delete).
+  assert.equal(fs.existsSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url)), false);
+  const code = page.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+  assert.doesNotMatch(code, /Plan next month|knowledgeButtons|data-open-plan/);
 });
 
 // ── Needs you: a planned draft ──────────────────────────────────────────────
@@ -289,7 +300,7 @@ test("a row that could not be written can be tried again; a written one cannot",
     { item_id: "e", status: "removed", output_id: null },
   ];
   assert.deepEqual(writableIds(rows), ["a", "b"]);
-  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url), "utf8");
+  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanPanel.tsx", import.meta.url), "utf8");
   assert.match(modal, /onlyRetries \? "Try these again" : "Write these drafts"/);
 });
 
@@ -307,6 +318,6 @@ test("a draft's check notes show on the card before the buttons", () => {
 });
 
 test("a plan with rows not written yet can be planned again", () => {
-  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url), "utf8");
+  const modal = fs.readFileSync(new URL("../src/components/argus/knowledge/ContentPlanPanel.tsx", import.meta.url), "utf8");
   assert.match(modal, /items\.some\(\(i\) => i\.status === "proposed"\) && !planning[\s\S]*onClick=\{\(\) => void propose\(\)\}[\s\S]*data-plan-again>Plan again</);
 });

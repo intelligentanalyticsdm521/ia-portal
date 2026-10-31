@@ -359,15 +359,14 @@ test("MUTATION guard: a role at its daily share says it goes on tomorrow", () =>
   assert.equal(roleRunNote([run("held", "2026-10-16T07:37:00Z", ["out_of_credits"])]), null);
 });
 
-test("the agent page reads each live role's runs once and the card draws the line", () => {
+test("the role page reads its role's runs once and the banner draws the line", () => {
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): one role per page; its card is the banner.
   const page = read("src/pages/argus/ArgusAgentPage.tsx");
-  assert.match(page, /const live = list\.filter\(\(j\) => offersSteps\(j\)\);/);
-  assert.match(page, /const id = roleFlowId\(j\) \|\| \(await flowsRef\.current\.settingFlow\(roleFlowSource\(j\.job_key\)\)\)\.flow\?\.flow_id \|\| null;/);
-  assert.match(page, /return id \? roleRunNote\(await flowsRef\.current\.runs\(id, \{ limit: ROLE_NOTE_RUNS \}\)\) : null;/);
-  assert.match(page, /loadChanges\(mine\),\n\s+loadRunNotes\(mine\),/);
-  assert.match(page, /runNote=\{runNotes\[job\.job_key\] \|\| null\}/);
-  const row = read("src/components/argus/team/JobRow.tsx");
-  assert.match(row, /\{runNote && <span className=\{`mt-1 block text-\[11px\] font-semibold \$\{TONE\.warn\.strong\}`\} data-role-run-note>\{runNote\}<\/span>\}/);
+  assert.match(page, /if \(!job \|\| !offersSteps\(job\)\) \{ setFlowId\(roleFlowId\(job\)\); setRunNote\(null\); return; \}/);
+  assert.match(page, /const id = roleFlowId\(job\) \|\| \(await flowsRef\.current\.settingFlow\(roleFlowSource\(job\.job_key\)\)\)\.flow\?\.flow_id \|\| null;/);
+  assert.match(page, /setRunNote\(id \? roleRunNote\(await flowsRef\.current\.runs\(id, \{ limit: ROLE_NOTE_RUNS \}\)\) : null\);/);
+  assert.match(page, /loadFlow\(roleJob\),/);
+  assert.match(page, /\{runNote && <StatusLine tone="warn" data="run-note">\{runNote\}<\/StatusLine>\}/);
 });
 
 /* ── phase C round 1, the skeptic's two majors ───────────────────────────── */

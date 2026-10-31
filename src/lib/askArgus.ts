@@ -218,6 +218,12 @@ export interface Project {
   created_at: string;
   /** The last change (name, instructions, a pin): the newer copy wins a merge. Older saved projects have none (created_at counts). */
   updated_at?: string;
+  /**
+   * Put away (AI Projects and Chat → Projects, 31 Oct 2026, Brandon: "where
+   * they can create new ones, remove/archive old ones"): out of the chat list
+   * and the Project picker, its chats and documents kept, Restore brings it back.
+   */
+  archived_at?: string | null;
 }
 
 export interface AskArgusState {
@@ -375,6 +381,24 @@ export function updateProject(state: AskArgusState, projectId: string, patch: { 
       return { ...p, name, instructions, updated_at: now };
     }),
   };
+}
+
+/** Puts a project away (archived), or brings it back (null); its chats and documents stay with it. */
+export function archiveProject(state: AskArgusState, projectId: string, archived: boolean, now: string = isoNow()): AskArgusState {
+  return {
+    ...state,
+    projects: state.projects.map((p) => (p.id !== projectId ? p : { ...p, archived_at: archived ? now : null, updated_at: now })),
+  };
+}
+
+/** The projects in use (not archived), in the order they were made. */
+export function activeProjects(state: AskArgusState): Project[] {
+  return state.projects.filter((p) => !p.archived_at);
+}
+
+/** The archived projects, most recently put away first. */
+export function archivedProjects(state: AskArgusState): Project[] {
+  return state.projects.filter((p) => !!p.archived_at).sort((a, b) => ((a.archived_at || "") < (b.archived_at || "") ? 1 : -1));
 }
 
 /** Deletes a project; its chats stay, out of any project. */

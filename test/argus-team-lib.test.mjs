@@ -27,7 +27,7 @@ import {
   AGENT_KEYS, AGENT_SERVICE_KEY, AGENT_NAME, AGENT_SOURCES, AGENT_JOB_HOMES, OLD_TEAM_PAGES, ROLES,
   agentFromServiceKey, agentRoute, agentName, agentKeyOf, agentOfJob, agentOfJobView, agentOfRow, roleKeyOf, sameRole,
   roleCards, roleName, nextRunWords, serverKeyFor, teamKeysFor, jobNameMap, agentStanding, agentRow, notBoughtWords,
-  needsPlanWords, comingSoonWords, agentTabFrom, agentLoadWords, runnerOfJob, agentLine, AGENT_LINE,
+  needsPlanWords, comingSoonWords, agentLoadWords, runnerOfJob, agentLine, AGENT_LINE,
   jobRowState, shownMode, modeToast, enabledToast, needCountWords, lastDidWords, haltedLine,
   notOnTeamWords, productNotOwnedWords, versionLine, briefCitedLine, briefPhrase, briefFieldRoute,
   waitingForBriefWords, knowFields, sourceResult, mergeNeedsYou, sourceFailedWords, statusOfError,
@@ -74,14 +74,15 @@ test("five agents, five pages, the products' own names", () => {
   assert.equal(agentFromServiceKey("argus_agent_oliver"), "oliver");
   assert.equal(agentFromServiceKey("argus_team_office"), null, "the old page key is not a page");
   assert.equal(agentRoute("spark"), "/app/services/argus_agent_spark");
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): a link that names a role opens the role's page (?role=).
   assert.equal(agentRoute("arion", "needs-you"), "/app/services/argus_agent_arion?tab=needs-you");
-  assert.equal(agentRoute("oliver", null, "oliver.assistant"), "/app/services/argus_agent_oliver?job=oliver.assistant");
+  assert.equal(agentRoute("oliver", null, "oliver.assistant"), "/app/services/argus_agent_oliver?role=oliver.assistant");
+  assert.equal(agentRoute("arion", "needs-you", "arion.review_replies"), "/app/services/argus_agent_arion?role=arion.reviews", "an old job key opens the role that absorbed it");
+  assert.equal(agentRoute("arion", "know", "arion.blog"), "/app/services/argus_agent_arion?role=arion.blog&tab=settings");
   assert.equal(agentName("oliver"), "OLIVER");
   assert.equal(madeByWords({ job_key: "oliver.assistant", employee_key: "oliver", display_name: "Virtual Assistant" }), "Made by: OLIVER, Virtual Assistant");
   assert.equal(madeByWords({ job_key: "spark.inquiry_reply", employee_key: "marketer", display_name: "" }), "Made by: OLIVER, Virtual Assistant", "an old key reads as the role that absorbed it");
-  assert.equal(agentTabFrom("know"), "know");
-  assert.equal(agentTabFrom("jobs"), "today", "the old Jobs tab is the role cards now, above every tab");
-  assert.equal(agentTabFrom(null), "today");
+  // The role page's tabs read the old names (lib/agentNav.ts roleTabFrom; test/argus-navigation.test.mjs).
 });
 
 test("the old pages redirect to the agent that does that work now", () => {

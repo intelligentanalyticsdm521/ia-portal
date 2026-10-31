@@ -3,6 +3,7 @@ import { ForgeLinePage } from './forge/ForgeLinePage';
 import { LEGACY_FORGE_ROUTES } from './forge/forgeSoftware';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { AGENTS_OVERVIEW_KEY, OLD_TEAM_PAGES, agentFromServiceKey } from '../lib/team';
+import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
@@ -929,9 +930,15 @@ function ServiceRouterInner() {
   }
   const agentPage = agentFromServiceKey(service.key);
   if (agentPage) {
+    // Each role has its own page since 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): an
+    // address that names no role (an old menu row, an alert, an email) lands
+    // on the role it names (?job=), else the agent's first role; STELLA's on
+    // the Overview.
+    const roleTarget = agentPageRedirect(agentPage, search);
+    if (roleTarget) return <Navigate to={roleTarget} replace />;
     return (
       <PageErrorBoundary scope={`argus/${service.key}`}>
-        <Suspense fallback={<RouteLoading />}><ArgusAgentPage key={agentPage} agent={agentPage} /></Suspense>
+        <Suspense fallback={<RouteLoading />}><ArgusAgentPage key={`${agentPage}:${new URLSearchParams(search).get('role')}`} agent={agentPage} /></Suspense>
       </PageErrorBoundary>
     );
   }

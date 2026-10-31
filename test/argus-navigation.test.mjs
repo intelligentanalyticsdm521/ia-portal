@@ -1,0 +1,210 @@
+// test/argus-navigation.test.mjs — the ARGUS menu Brandon approved on 31 Oct 2026
+// (knowledge-base scopes-and-research/SCOPE_ARGUS_NAVIGATION_2026-10-31.md: "yes,
+// build it"). Brandon: "Lets do like AI Projects & Chat. Then put the chats in
+// here, maybe add a projects navigation section where they can create new ones,
+// remove/archive old ones. Then it should be Agents. That should have like ARION
+// - Social, ARION - Blog, etc, right? Then it should follow the same flow as the
+// rest of the navigation. I'm not sure why there is the italicized agents and
+// workflows."
+//
+// Each block goes red when that comes apart:
+//   1. the sections: collapsible, with an icon and a sectionId, no italic heading;
+//      AI Projects and Chat (New chat, Chats, Projects), Agents (Overview, then one
+//      row per role), Workflows, Insights
+//   2. one row per role, "<PRODUCT> - <short name>", each on its product's agent
+//      key (the plan wall and the product gate read what they read before), each
+//      with its Needs you count; the rows written out equal lib/agentNav.ts
+//   3. the old addresses still land: an agent page with no role opens the role it
+//      names (?job=) or the agent's first role, its tab kept; STELLA opens the
+//      Overview; argus_chat with no view is the chats
+//   4. the row that is open: a row whose address carries a query is open only on
+//      its own values
+//   5. Projects: archive and restore keep the project, its chats and its place
+//
+// MUTATIONS RUN (edit -> this file -> restore):
+//   M1 SubNav ARGUS_NAV: Agents back to collapsible: false     -> 1 "every ARGUS section is collapsible" RED
+//   M2 agentNav agentPageRedirect: ignore ?job=                 -> 3 "an alert's ?job= opens that role" RED
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { readMenus } from "../scripts/gen-help-index.mjs";
+import {
+  ROLE_NAV, ROLE_TABS, CHAT_VIEWS, agentPageRedirect, chatViewFrom, chatViewRoute, navRowActive, roleNavLabel, roleNavOf, roleNavRoute,
+  roleRoute, roleTabFrom, rolesOf,
+} from "../src/lib/agentNav.ts";
+import { AGENT_SERVICE_KEY, ROLES } from "../src/lib/team.ts";
+import { activeProjects, archiveProject, archivedProjects, createProject, deleteProject, mergeStates, newChat, EMPTY_STATE } from "../src/lib/askArgus.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+const subnav = read("src/components/SubNav.tsx");
+const MENU = readMenus().argus;
+
+describe("1. the sections", () => {
+  test("every ARGUS section is collapsible, with an icon and a sectionId: no italic heading (MUTATION M1)", () => {
+    assert.deepEqual(MENU.groups.map((g) => g.label), ["AI Projects and Chat", "Agents", "Workflows", "Insights"]);
+    for (const g of MENU.groups) {
+      assert.equal(g.collapsible, true, `${g.label} is collapsible`);
+      assert.ok(g.sectionId, `${g.label} has a sectionId`);
+    }
+    const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
+    assert.equal(/collapsible: false/.test(argus), false);
+    for (const label of ["AI Projects and Chat", "Agents", "Workflows", "Insights"]) {
+      assert.match(argus, new RegExp(`label: "${label}", icon: [A-Za-z0-9]+, collapsible: true, sectionId: "argus_[a-z_]+"`), label);
+    }
+  });
+
+  test("AI Projects and Chat: New chat, Chats, Projects, each a view of ARGUS AI (argus_chat)", () => {
+    const chat = MENU.groups[0];
+    assert.deepEqual(chat.items.map((i) => [i.label, i.key, i.route]), CHAT_VIEWS.map((v) => [v.label, "argus_chat", chatViewRoute(v.key)]));
+    assert.deepEqual(chat.items.map((i) => i.route), [
+      "/app/services/argus_chat?view=new", "/app/services/argus_chat?view=chats", "/app/services/argus_chat?view=projects",
+    ]);
+  });
+
+  test("Workflows: Workflows and Automations; Insights: the one Insights row, Trends and Cross-Platform merged", () => {
+    assert.deepEqual(MENU.groups[2].items.map((i) => i.key), ["argus_workflows", "argus_automations"]);
+    const insights = MENU.groups[3];
+    assert.deepEqual(insights.items.filter((i) => !i.merged).map((i) => [i.key, i.label]), [["argus_health", "Insights"]]);
+    assert.deepEqual(insights.items.filter((i) => i.merged).map((i) => i.key), ["argus_trends", "argus_cross_platform"]);
+  });
+});
+
+describe("2. Agents: the Overview, then one row per role", () => {
+  test("the rows are the mockup's, in its order, named '<PRODUCT> - <short name>'", () => {
+    const rows = MENU.groups[1].items;
+    assert.equal(rows[0].key, "argus_agents");
+    assert.equal(rows[0].label, "Overview");
+    assert.deepEqual(rows.slice(1).map((r) => r.label), [
+      "ARION - Social", "ARION - Blog", "ARION - Reviews", "ARION - SEO",
+      "SPARK - Bulk Marketing", "SPARK - Social Marketing", "SPARK - Promotions", "SPARK - SE Marketing",
+      "OLIVER - Customer Outreach", "OLIVER - Scheduling", "OLIVER - Virtual Assistant", "ARGUS - Research",
+    ]);
+  });
+
+  test("the rows written out in SubNav are lib/agentNav.ts's (the help index reads the written rows)", () => {
+    const rows = MENU.groups[1].items.slice(1);
+    assert.equal(rows.length, ROLE_NAV.length);
+    ROLE_NAV.forEach((r, i) => {
+      assert.equal(rows[i].label, roleNavLabel(r));
+      assert.equal(rows[i].route, roleNavRoute(r));
+      assert.equal(rows[i].key, AGENT_SERVICE_KEY[r.agent], `${r.role} is gated by its product's agent page key`);
+      assert.equal(rows[i].id, `role_${r.role}`);
+      assert.equal(rows[i].needRole, r.role, `${r.role} shows its Needs you count`);
+    });
+  });
+
+  test("every role of the one role list has a row (all shown: the page says why one is off), STELLA's coming-soon roles aside", () => {
+    const roles = ROLES.filter((r) => r.agent !== "stella").map((r) => r.key).sort();
+    assert.deepEqual(ROLE_NAV.map((r) => r.role).sort(), roles);
+  });
+
+  test("each row's Needs you count is read once for the menu and drawn beside the row", () => {
+    assert.match(subnav, /const needs = useNeedsYou\(NEED_SOURCES\);/);
+    assert.match(subnav, /onCounts\(waitingByJob\(needs\.rows, ROLE_NAV\.map\(\(r\) => r\.role\)\)\);/);
+    assert.match(subnav, /\{item\.needRole && !item\.locked && \(needCounts\[item\.needRole\] \|\| 0\) > 0 && \(/);
+    assert.match(subnav, /\{productKey === "argus" && <ArgusNeedCounts onCounts=\{setNeedCounts\}/);
+    assert.equal(/setInterval\s*\(/.test(subnav), false, "never polled");
+  });
+
+  test("a row's React key and the open section read the row's own id and its path", () => {
+    assert.match(subnav, /<li key=\{item\.id \|\| item\.key\}>/);
+    assert.match(subnav, /const path = item\.route \? item\.route\.split\("\?"\)\[0\] : "";/);
+  });
+});
+
+describe("3. the old addresses still land", () => {
+  test("an agent page with no role opens the agent's first role", () => {
+    assert.equal(agentPageRedirect("arion", ""), "/app/services/argus_agent_arion?role=arion.social");
+    assert.equal(agentPageRedirect("spark", ""), "/app/services/argus_agent_spark?role=spark.bulk");
+    assert.equal(agentPageRedirect("oliver", ""), "/app/services/argus_agent_oliver?role=oliver.outreach");
+    assert.equal(agentPageRedirect("argus", ""), "/app/services/argus_agent_argus?role=argus.research");
+    assert.equal(agentPageRedirect("stella", ""), "/app/services/argus_agents", "STELLA has no role row yet: the Overview");
+  });
+
+  test("MUTATION guard (M2): an alert's ?job= opens that role, an old job key the role that absorbed it, its tab kept", () => {
+    assert.equal(agentPageRedirect("arion", "?tab=needs-you&job=arion.blog"), "/app/services/argus_agent_arion?role=arion.blog");
+    assert.equal(agentPageRedirect("arion", "?job=arion.review_replies&tab=history"), "/app/services/argus_agent_arion?role=arion.reviews&tab=history");
+    assert.equal(agentPageRedirect("oliver", "?tab=know"), "/app/services/argus_agent_oliver?role=oliver.outreach&tab=settings");
+    assert.equal(agentPageRedirect("oliver", "?tab=today"), "/app/services/argus_agent_oliver?role=oliver.outreach");
+    // Another agent's role is not this page's: the agent's first role.
+    assert.equal(agentPageRedirect("arion", "?job=spark.bulk"), "/app/services/argus_agent_arion?role=arion.social");
+  });
+
+  test("an address that already names one of the agent's roles stays", () => {
+    assert.equal(agentPageRedirect("arion", "?role=arion.blog&tab=plan"), null);
+    assert.equal(agentPageRedirect("arion", "?role=arion.blog_posts"), "/app/services/argus_agent_arion?role=arion.blog", "an old key is put right");
+  });
+
+  test("the router sends them before the page draws, with the role in the page's key", () => {
+    const router = read("src/pages/ServiceRouter.tsx");
+    assert.match(router, /const roleTarget = agentPageRedirect\(agentPage, search\);\s*if \(roleTarget\) return <Navigate to=\{roleTarget\} replace \/>;/);
+  });
+
+  test("argus_chat with no view (an old ARGUS AI link) is the chats; the views read their own names", () => {
+    assert.equal(chatViewFrom(null), "chats");
+    assert.equal(chatViewFrom("projects"), "projects");
+    assert.equal(chatViewFrom("nonsense"), "chats");
+  });
+
+  test("the role page's tabs, and the old tab names read as their new homes", () => {
+    assert.deepEqual(ROLE_TABS.map((t) => t.label), ["Needs you", "Plan", "History", "Playbook", "Learnings", "Settings"]);
+    assert.equal(roleTabFrom(null), "needs-you");
+    assert.equal(roleTabFrom("today"), "needs-you");
+    assert.equal(roleTabFrom("know"), "settings");
+    assert.equal(roleRoute("arion.social", "plan"), "/app/services/argus_agent_arion?role=arion.social&tab=plan");
+    assert.equal(roleRoute("oliver.assistant", "needs-you"), "/app/services/argus_agent_oliver?role=oliver.assistant");
+    assert.deepEqual(rolesOf("arion").map((r) => r.short), ["Social", "Blog", "Reviews", "SEO"]);
+    assert.equal(roleNavOf("spark.campaign_from_brief").role, "spark.bulk");
+  });
+});
+
+describe("4. the row that is open", () => {
+  test("a row with a query is open only on its own values; Chats is open on the bare chat address", () => {
+    const social = "/app/services/argus_agent_arion?role=arion.social";
+    assert.equal(navRowActive(social, "/app/services/argus_agent_arion", "?role=arion.social&tab=plan"), true);
+    assert.equal(navRowActive(social, "/app/services/argus_agent_arion", "?role=arion.blog"), false, "ARION - Blog's page does not light ARION - Social");
+    assert.equal(navRowActive("/app/services/argus_chat?view=chats", "/app/services/argus_chat", ""), true);
+    assert.equal(navRowActive("/app/services/argus_chat?view=new", "/app/services/argus_chat", ""), false);
+    assert.equal(navRowActive("/app/services/argus_agents", "/app/services/argus_agents", "?x=1"), true);
+    assert.match(subnav, /\(item\.route\.includes\("\?"\) \? navRowActive\(item\.route, location\.pathname, location\.search\) : isActive\)/);
+  });
+});
+
+describe("5. Projects: create, archive, restore, delete", () => {
+  const T = "2026-10-31T12:00:00.000Z";
+  test("archive puts a project away with its chats; restore brings it back; delete keeps the chats under Chats", () => {
+    let s = createProject(EMPTY_STATE, { id: "p1", now: T, name: "Spring promotion" });
+    s = createProject(s, { id: "p2", now: T, name: "Hiring" });
+    s = newChat(s, { id: "c1", now: T, projectId: "p1" });
+    s = archiveProject(s, "p1", true, "2026-10-31T13:00:00.000Z");
+    assert.deepEqual(activeProjects(s).map((p) => p.id), ["p2"]);
+    assert.deepEqual(archivedProjects(s).map((p) => p.id), ["p1"]);
+    assert.equal(s.chats.find((c) => c.id === "c1").project_id, "p1", "its chats stay with it");
+    s = archiveProject(s, "p1", false, "2026-10-31T14:00:00.000Z");
+    assert.deepEqual(activeProjects(s).map((p) => p.id), ["p1", "p2"]);
+    s = deleteProject(s, "p2");
+    assert.deepEqual(s.projects.map((p) => p.id), ["p1"]);
+  });
+
+  test("an archive on one device wins over the older copy on another (the newer updated_at)", () => {
+    const base = createProject(EMPTY_STATE, { id: "p1", now: T, name: "Spring promotion" });
+    const archived = archiveProject(base, "p1", true, "2026-10-31T13:00:00.000Z");
+    assert.ok(mergeStates(base, archived).projects[0].archived_at);
+    assert.ok(mergeStates(archived, base).projects[0].archived_at);
+  });
+
+  test("the page: New chat, Chats and Projects views; Projects lists archived ones apart with Restore; the picker hides them", () => {
+    const page = read("src/pages/argus/AskArgusPage.tsx");
+    assert.match(page, /const view = chatViewFrom\(params\.get\("view"\)\);/);
+    assert.match(page, /\{view === "projects" \? \(\s*<ProjectsView/);
+    assert.match(page, /onArchive=\{\(p, archived\) => setState\(\(s\) => archiveProject\(s, p\.id, archived\)\)\}/);
+    assert.match(page, /data-projects-archived/);
+    assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \{/, "the chat list shows projects in use");
+    assert.match(page, /state\.projects\.filter\(\(p\) => !p\.archived_at \|\| p\.id === chat\.project_id\)/);
+    assert.match(page, /if \(!loaded \|\| view !== "new" \|\| newArrival\.current === location\.key\) return;/, "New chat opens empty each time");
+  });
+});

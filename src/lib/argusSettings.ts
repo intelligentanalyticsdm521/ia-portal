@@ -9,7 +9,8 @@
 //
 // PURE: no React, no MSAL, no import.meta, so test/argus-settings.test.mjs
 // imports it directly. Every word an owner reads on the page lives here.
-import { AGENTS_OVERVIEW_ROUTE, AGENT_KEYS, AGENT_NAME, agentRoute } from "./team";
+import { AGENTS_OVERVIEW_ROUTE } from "./team";
+import { ROLE_NAV, roleNavLabel, roleRoute } from "./agentNav";
 import { WORKFLOWS_ROUTE, NEEDS_YOU_ROUTE } from "./chatWorkflows";
 import { USAGE_PLAN_ROUTE } from "./usagePlan";
 
@@ -34,8 +35,11 @@ export const ARGUS_SETTINGS_LINKS: ReadonlyArray<ArgusSettingsLink> = Object.fre
   {
     label: "Agents",
     to: AGENTS_OVERVIEW_ROUTE,
-    sentence: "One page for each agent, where you switch each of its roles on or off and choose whether it asks you first.",
-    more: AGENT_KEYS.map((k) => ({ label: AGENT_NAME[k], to: agentRoute(k) })),
+    // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): each role has its own page; its
+    // settings are that page's Settings tab, and its Off | Ask me first |
+    // Automatic and its Schedule are on the card at the top.
+    sentence: "One page for each role, where you choose Off, Ask me first or Automatic, when it writes, and its settings.",
+    more: ROLE_NAV.map((r) => ({ label: roleNavLabel(r), to: roleRoute(r.role, "settings") })),
   },
   {
     label: "Workflows",

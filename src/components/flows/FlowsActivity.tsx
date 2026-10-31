@@ -51,8 +51,8 @@ function useStepNames() {
   return useCallback((key: string | null) => (key ? index.get(key)?.display_name || valueWords(key.split(".").pop() || key) : "A step"), [index]);
 }
 
-/** Which flows a list reads: every flow, or only those whose tags pass (an agent's page). */
-export type FlowTagFilter = (tags: string[]) => boolean;
+/** Which flows a list reads: every flow, or only those that pass (an agent's tags; a role page also by its flow's id). */
+export type FlowTagFilter = (tags: string[], flowId?: string) => boolean;
 
 interface ListWords { title?: string; empty?: string }
 
@@ -70,7 +70,7 @@ export function FlowsNeedsYou({ onCount, only, words }: { onCount?: (n: number) 
     if (!flows.ready) return;
     setError(null);
     try {
-      const list = (await flows.list(null)).filter((f) => !only || only(f.tags));
+      const list = (await flows.list(null)).filter((f) => !only || only(f.tags, f.flow_id));
       const reads = await Promise.allSettled(list.map(async (f) => {
         const ref: FlowRef = { flow_id: f.flow_id, name: f.name, tags: f.tags };
         const [approvals, heldRuns] = await Promise.all([flows.approvals(f.flow_id), flows.runs(f.flow_id, { status: "held", limit: 50 })]);
@@ -175,7 +175,7 @@ export function FlowsHistory({ only, words }: { only?: FlowTagFilter; words?: Li
     if (!flows.ready) return;
     setError(null);
     try {
-      const list = (await flows.list(null)).filter((f) => !only || only(f.tags));
+      const list = (await flows.list(null)).filter((f) => !only || only(f.tags, f.flow_id));
       const reads = await Promise.allSettled(list.map(async (f) => ({ flow: { flow_id: f.flow_id, name: f.name, tags: f.tags }, runs: await flows.runs(f.flow_id, { limit: 20 }) })));
       const ok = reads.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
       setFailed(reads.length - ok.length);

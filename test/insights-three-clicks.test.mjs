@@ -297,9 +297,14 @@ describe("5. the menu: one Insights row per product, second under Dashboard", ()
   const want = { arion: "arion_ia_insights_health", spark: "spark_ia_insights_health", oliver: "oliver_ia_insights_health", stella: "stella_ia_insights_trends", argus: "argus_health" };
   for (const [product, key] of Object.entries(want)) {
     test(product, () => {
-      const top = MENUS[product].groups[0];
+      // ARGUS (31 Oct 2026, SCOPE_ARGUS_NAVIGATION, approved): Insights is its own
+      // section after Workflows, its one row the same Insights row as before.
+      const argus = product === "argus";
+      const top = argus ? MENUS.argus.groups.find((g) => g.sectionId === "argus_insights") : MENUS[product].groups[0];
       const shown = top.items.filter((i) => !i.merged);
-      assert.equal(shown[1]?.label, "Insights", `${product}'s second top row is ${shown[1]?.label}`);
+      const at = argus ? 0 : 1;
+      assert.equal(shown[at]?.label, "Insights", `${product}'s Insights row is ${shown[at]?.label}`);
+      shown[1] = shown[at];
       assert.equal(shown[1].key, key);
       assert.equal(shown[1].route, `/app/services/${key}`);
       assert.equal(MENUS[product].groups.some((g) => /IA Insights/.test(g.label || "")), false, `${product} still has an IA Insights group`);

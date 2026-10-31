@@ -1,5 +1,10 @@
-// ContentPlanModal — "Plan next month" on the Blog Posts and Social Media
-// cards (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3).
+// ContentPlanPanel — the Plan tab of the Blog and Social role pages
+// (ARGUS → Agents → ARION - Blog / ARION - Social, SCOPE_ARGUS_NAVIGATION_2026-10-31;
+// it was the "Plan next month" window on the role cards, scope
+// SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3). A role on a monthly
+// Schedule plans and writes the month by itself on its day (arion-api
+// lib/roles/contentRoles.js planNextMonth); this tab shows that plan and is
+// where the owner plans or changes it by hand.
 //
 //   Open      reads next month's plan for this role (arion-api GET
 //             /arion/content-plan?month=YYYY-MM). None yet: "Plan next month"
@@ -16,7 +21,6 @@
 //             drafts are waiting in Needs you.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
-import { IadmModal } from "../../IadmModal";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import {
@@ -113,10 +117,9 @@ function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove }: {
   );
 }
 
-export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
+export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   role: string;
   roleName: string;
-  onClose: () => void;
   /** Go to Needs you (and read it again) once drafts are written. */
   onOpenNeedsYou: () => void;
 }) {
@@ -226,11 +229,12 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
   const when = monthWords(month);
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${when}`} size="info">
-      <div className="space-y-3 p-1">
+    <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200" aria-label={`${roleName}: ${when}`} data-plan-panel>
+      <h2 className="text-sm font-bold text-slate-900">{when}</h2>
+      <div className="space-y-3">
         <p className="text-xs text-slate-600">
           ARION plans the month from how this role works, what it already wrote, and what it learned. Times are your business&rsquo;s own
-          {tz ? ` (${tz})` : ""}. Nothing is written or posted until you press Write these drafts, and each draft waits for you in Needs you.
+          {tz ? ` (${tz})` : ""}. Nothing is written or posted until you press Write these drafts (or its Schedule writes the month on its day), and each draft waits for you in Needs you.
         </p>
 
         {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
@@ -240,7 +244,7 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
         {planning && (
           <div className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-3 text-xs text-slate-800 ring-1 ring-sky-200" role="status" data-plan-working>
             <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin text-sky-700" />
-            <span>ARION is planning {when}. This usually takes 30 to 90 seconds; keep this open. ({seconds} s)</span>
+            <span>ARION is planning {when}. This usually takes 30 to 90 seconds; keep this page open. ({seconds} s)</span>
           </div>
         )}
 
@@ -296,8 +300,8 @@ export function ContentPlanModal({ role, roleName, onClose, onOpenNeedsYou }: {
           </div>
         )}
       </div>
-    </IadmModal>
+    </section>
   );
 }
 
-export default ContentPlanModal;
+export default ContentPlanPanel;

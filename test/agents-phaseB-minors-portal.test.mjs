@@ -80,10 +80,12 @@ test("MUTATION guard: a role with a flow says the start in its steps wins over i
   assert.equal(roleNextRunWords(door({ flow: { flow_id: "f-3" } }), now), `Next run: when a quote or invoice is sent, ${BUILDER_START_WINS}.`);
 });
 
-test("the agent page offers the steps through offersSteps and says the next run through roleNextRunWords", () => {
+test("the role page offers the steps through offersSteps, and When it writes says the schedule, its next run and what it writes", () => {
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): the card is the role page; its next run is the banner's When it writes.
   const page = read("src/pages/argus/ArgusAgentPage.tsx");
-  assert.match(page, /onOpenSteps=\{offersSteps\(job\) && stepsBusy !== job\.job_key \? \(\) => void openSteps\(job\) : null\}/);
-  assert.match(page, /nextRun=\{roleNextRunWords\(job\)\}/);
+  assert.match(page, /\{offersSteps\(job\) && \(\s*<button type="button" onClick=\{\(\) => void openSteps\(\)\}/);
+  assert.match(page, /const when = whenItWrites\(job, roleKey\);/);
+  assert.match(page, /when=\{when\}/);
 });
 
 test("MUTATION guard: a door save that OLIVER changed (more than three reminder days) says OLIVER's sentence after Saved", () => {

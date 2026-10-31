@@ -316,7 +316,7 @@ export function ResponderSettingsPage() {
                 A short answer grounded in what you told us about your business — never a price you don't charge, never
                 a date you didn't promise. This is OLIVER's Virtual Assistant role.
               </span>
-              <Link to={agentRoute('oliver')} className="mt-1 inline-block text-xs font-medium text-gray-600 underline">
+              <Link to={agentRoute('oliver', null, 'oliver.assistant')} className="mt-1 inline-block text-xs font-medium text-gray-600 underline">
                 See it with OLIVER's other roles
               </Link>
             </span>

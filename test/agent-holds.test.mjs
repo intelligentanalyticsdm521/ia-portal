@@ -148,18 +148,21 @@ test("Customer Outreach's doors are the view's list; the Portal adds none of its
 
 /* -- the screens (React, source-pinned) --------------------------------- */
 
-test("the role card passes the hold to canRunNow and draws it in the warn tone", () => {
-  const row = read("components/argus/team/JobRow.tsx");
-  assert.match(row, /canRunNow\(\{[^}]*held: held \|\| null \}\)/);
-  assert.match(row, /const holdWords = cardHoldWords\(job, held \|\| null\);/);
-  assert.match(row, /\{holdWords && \(\s*<div className=\{`[^`]*TONE\.warn\.border[^`]*`\} role="status" data-role-hold>/);
+test("the role page passes the hold to canRunNow and draws it in the warn tone on its banner card", () => {
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): the role card is the role page's banner card.
+  const page = read("pages/argus/ArgusAgentPage.tsx");
+  const banner = read("components/argus/team/RoleBanner.tsx");
+  assert.match(page, /canRunNow\(\{[^}]*held: held \|\| null \}\)/);
+  assert.match(page, /const holdWords = job \? cardHoldWords\(job, held \|\| null\) : null;/);
+  assert.match(page, /\{holdWords && <StatusLine tone="warn" data="hold">\{holdWords\}<\/StatusLine>\}/);
+  assert.match(banner, /export function StatusLine[\s\S]*?tone === "warn" \? `\$\{TONE\.warn\.border\} \$\{TONE\.warn\.box\}`[\s\S]*?role="status" data-role-status=\{data\}/);
 });
 
 test("the OLIVER page: a held run is the warn tone, each card gets its hold, Needs you and History say it", () => {
   const page = read("pages/argus/ArgusAgentPage.tsx");
   assert.match(page, /else if \(result\.tone === "warn"\) setPageHold\(result\.words\);/);
   assert.match(page, /\{pageHold && \(\s*<div className=\{`[^`]*TONE\.warn\.box/);
-  assert.match(page, /held=\{roleHold\(job\.job_key, settings\.oliver\?\.agents, myHolds\)\}/);
+  assert.match(page, /const held = job \? roleHold\(job\.job_key, settings\.oliver\?\.agents, myHolds\) : null;/);
   assert.match(page, /mergeHolds\(holdsFromSettings\(settings\.oliver\?\.agents\), needs\.holds\)/);
   assert.match(page, /holds=\{myHolds\}/);
   assert.match(page, /\{heldLine && \(\s*<div[^>]*data-history-hold>/);

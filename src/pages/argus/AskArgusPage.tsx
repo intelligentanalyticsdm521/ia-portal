@@ -1,4 +1,13 @@
-// AskArgusPage - ARGUS -> ARGUS AI (catalog key argus_chat; it was called
+// AskArgusPage - ARGUS -> AI Projects and Chat (31 Oct 2026,
+// SCOPE_ARGUS_NAVIGATION: New chat | Chats | Projects are its three views,
+// ?view=new|chats|projects; lib/agentNav.ts). Brandon: "Lets do like AI
+// Projects & Chat. Then put the chats in here, maybe add a projects navigation
+// section where they can create new ones, remove/archive old ones."
+//   New chat  an empty chat, made when the first question is sent
+//   Chats     the chats, the newest open (no ?view=: an old ARGUS AI link)
+//   Projects  every project: New project, Open, Edit, Archive (Restore), Delete
+//
+// ARGUS AI (catalog key argus_chat; it was called
 // "Ask ARGUS" until 21 Oct 2026, which is now the chat bubble,
 // components/argus/ArgusChatbot.tsx): the AI assistant for
 // the whole business (scope SCOPE_PLATFORM_AGENTS_2026-10-15 sections 2.6 and
@@ -35,11 +44,12 @@
 // project and says so once; a chat that keeps coming back is offered as a
 // project once.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
+  AlertTriangle, Archive, ArchiveRestore, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
   Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
+import { chatViewFrom, chatViewRoute } from "../../lib/agentNav";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { RoleKnowledgeModal } from "../../components/argus/knowledge/RoleKnowledgeModal";
@@ -70,7 +80,7 @@ import { TONE, productColor } from "../../config/productTheme";
 import {
   ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, ARGUS_AI_TITLE, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
-  actionCall, actionDoneWords, answerProjectOffer, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
+  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
   researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
   type AskArgusState, type Chat, type ChatMessage, type Draft, type ChatSaver, type PinnedThing, type Project, type StorageLike,
@@ -294,8 +304,64 @@ function Bubble({ m, project, onConfirm, onDecline, onPin, onTour, onTicket, onA
   );
 }
 
+/** AI Projects and Chat -> Projects: every project, with Open, Edit, Archive (Restore) and Delete. */
+function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
+  state: AskArgusState;
+  onNew: () => void;
+  onOpen: (p: Project) => void;
+  onEdit: (p: Project) => void;
+  onArchive: (p: Project, archived: boolean) => void;
+  onDelete: (p: Project) => void;
+}) {
+  const active = activeProjects(state);
+  const archived = archivedProjects(state);
+  const row = (p: Project, isArchived: boolean) => {
+    const count = chatsIn(state, p.id).length;
+    return (
+      <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-project-row={p.id}>
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Folder className="h-3.5 w-3.5 flex-shrink-0" /><span className="truncate">{p.name}</span></p>
+          <p className="text-[11px] text-slate-500">{count === 1 ? "1 chat" : `${count} chats`}{p.instructions ? ` · ${p.instructions.slice(0, 80)}${p.instructions.length > 80 ? "…" : ""}` : ""}</p>
+        </div>
+        <span className="flex flex-shrink-0 items-center gap-2 text-xs">
+          {!isArchived && <button type="button" onClick={() => onOpen(p)} className="font-semibold text-slate-700 underline" data-project-open={p.id}>Open</button>}
+          {!isArchived && <button type="button" onClick={() => onEdit(p)} className="inline-flex items-center gap-0.5 font-semibold text-slate-700 underline"><Pencil className="h-3 w-3" />Edit</button>}
+          <button type="button" onClick={() => onArchive(p, !isArchived)} className="inline-flex items-center gap-0.5 font-semibold text-slate-700 underline" data-project-archive={isArchived ? "restore" : "archive"}>
+            {isArchived ? <><ArchiveRestore className="h-3 w-3" />Restore</> : <><Archive className="h-3 w-3" />Archive</>}
+          </button>
+          <button type="button" onClick={() => onDelete(p)} className={`inline-flex items-center gap-0.5 font-semibold ${TONE.bad.text}`} data-project-delete={p.id}><Trash2 className="h-3 w-3" />Delete</button>
+        </span>
+      </li>
+    );
+  };
+  return (
+    <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" aria-label="Projects" data-projects-view>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">Projects</h2>
+          <p className="text-xs text-slate-600">A project is a folder for chats that belong together. Its instructions and documents go with every question asked in it.</p>
+        </div>
+        <button type="button" onClick={onNew} className="inline-flex items-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-project-view>
+          <FolderPlus className="h-3.5 w-3.5" />New project
+        </button>
+      </div>
+      {active.length === 0 && <p className="mt-3 text-xs text-slate-500">No projects yet. Make one for chats that belong together.</p>}
+      <ul className="mt-2 divide-y divide-slate-100">{active.map((p) => row(p, false))}</ul>
+      {archived.length > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3" data-projects-archived>
+          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">Archived</h3>
+          <p className="text-[11px] text-slate-500">Put away: not in your chat list or the Project picker. Their chats and documents are kept. Restore brings one back.</p>
+          <ul className="mt-1 divide-y divide-slate-100">{archived.map((p) => row(p, true))}</ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function AskArgusPage() {
   const location = useLocation();
+  const [params] = useSearchParams();
+  const view = chatViewFrom(params.get("view"));
   // ARGUS's switch-on, from the plan answer (as the agent pages read it): while
   // it is off, the data suggestions hide (the tour and "I'm stuck" stay).
   const { payload } = useProductAccess(location.pathname);
@@ -321,6 +387,8 @@ export function AskArgusPage() {
   const prunedShown = useRef(false);
   const saver = useRef<ChatSaver | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -365,7 +433,8 @@ export function AskArgusPage() {
         },
       });
       setState(r.state);
-      setActiveId(r.state.chats.find((c) => !isBubbleChat(c))?.id || null);
+      // New chat opens empty; otherwise the newest chat.
+      setActiveId(viewRef.current === "new" ? null : r.state.chats.find((c) => !isBubbleChat(c))?.id || null);
       setLoadNotice(r.notice);
       setNotSaved(r.notSaved ? notSavedWords(true, r.notSaved.sentence) : null);
       if (r.pruned) sayPruned();
@@ -384,6 +453,15 @@ export function AskArgusPage() {
   useEffect(() => {
     if (loaded) saver.current?.change(state);
   }, [state, loaded]);
+
+  // New chat (the menu row, each time it is opened): an empty chat; it is made when the first question is sent.
+  const newArrival = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loaded || view !== "new" || newArrival.current === location.key) return;
+    newArrival.current = location.key;
+    setActiveId(null);
+    setTicketOpen(false);
+  }, [loaded, view, location.key]);
 
   const chat: Chat | null = state.chats.find((c) => c.id === activeId && !isBubbleChat(c)) || null;
   const project: Project | null = chat?.project_id ? state.projects.find((p) => p.id === chat.project_id) || null : null;
@@ -548,7 +626,7 @@ export function AskArgusPage() {
     <li key={c.id}>
       <button
         type="button"
-        onClick={() => { setActiveId(c.id); setTicketOpen(false); }}
+        onClick={() => { setActiveId(c.id); setTicketOpen(false); if (view !== "chats") navigate(chatViewRoute("chats")); }}
         aria-current={c.id === activeId ? "true" : undefined}
         className={`w-full truncate rounded px-2 py-1 text-left text-xs ${c.id === activeId ? "bg-slate-900 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"}`}
         data-chat-row={c.id}
@@ -580,7 +658,7 @@ export function AskArgusPage() {
 
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-label="Your chats">
-          <button type="button" onClick={() => startChat()} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat data-tour="argus-new-chat">
+          <button type="button" onClick={() => { if (view === "new") setActiveId(null); else navigate(chatViewRoute("new")); }} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat data-tour="argus-new-chat">
             <Plus className="h-3.5 w-3.5" />New chat
           </button>
 
@@ -591,9 +669,9 @@ export function AskArgusPage() {
                 <FolderPlus className="h-3 w-3" />New project
               </button>
             </div>
-            {state.projects.length === 0 && <p className="mt-1 text-[11px] text-slate-500">None yet. Make one for chats that belong together.</p>}
+            {activeProjects(state).length === 0 && <p className="mt-1 text-[11px] text-slate-500">None yet. Make one for chats that belong together.</p>}
             <ul className="mt-1 space-y-1">
-              {state.projects.map((p) => {
+              {activeProjects(state).map((p) => {
                 const isOpen = openProjects[p.id] !== false;
                 const inside = chatsIn(state, p.id);
                 return (
@@ -627,6 +705,25 @@ export function AskArgusPage() {
           </div>
         </aside>
 
+        {view === "projects" ? (
+          <ProjectsView
+            state={state}
+            onNew={() => setEditing("new")}
+            onEdit={(p) => setEditing(p)}
+            onOpen={(p) => {
+              // Its newest chat, or a new one in it.
+              const first = chatsIn(state, p.id)[0];
+              if (first) setActiveId(first.id); else startChat({ projectId: p.id });
+              setOpenProjects((o) => ({ ...o, [p.id]: true }));
+              navigate(chatViewRoute("chats"));
+            }}
+            onArchive={(p, archived) => setState((s) => archiveProject(s, p.id, archived))}
+            onDelete={(p) => {
+              if (!window.confirm(`Delete the project "${p.name}"? Its chats stay, under Chats.`)) return;
+              setState((s) => deleteProject(s, p.id));
+            }}
+          />
+        ) : (
         <section className="flex min-h-[520px] flex-col rounded-xl bg-white ring-1 ring-slate-200" aria-label="Chat">
           {chat && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
@@ -647,7 +744,7 @@ export function AskArgusPage() {
                   <span>Project</span>
                   <select value={chat.project_id || ""} onChange={(e) => setState((s) => moveChat(s, chat.id, e.target.value || null))} className="rounded border border-slate-300 px-1.5 py-0.5 text-xs" aria-label="Project">
                     <option value="">None</option>
-                    {state.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    {state.projects.filter((p) => !p.archived_at || p.id === chat.project_id).map((p) => <option key={p.id} value={p.id}>{p.name}{p.archived_at ? " (archived)" : ""}</option>)}
                   </select>
                 </label>
                 <button type="button" onClick={rename} aria-label="Rename this chat" title="Rename" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Pencil className="h-3.5 w-3.5" /></button>
@@ -724,6 +821,7 @@ export function AskArgusPage() {
             />
           )}
         </section>
+        )}
       </div>
 
       {editing && (

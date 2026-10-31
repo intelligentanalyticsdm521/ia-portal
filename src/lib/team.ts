@@ -86,11 +86,20 @@ export function agentFromServiceKey(serviceKey: string | null | undefined): Agen
   return null;
 }
 
+/**
+ * An agent's page, for links that name an agent (and maybe a role and a
+ * tab). Since 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION) each role has its own page:
+ * the address names the role (?role=); an address with none lands on the
+ * agent's first role (lib/agentNav.ts agentPageRedirect). The old tab names
+ * map onto the role page's tabs (Today -> Needs you, What I know -> Settings).
+ */
 export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null): string {
   const base = `/app/services/${AGENT_SERVICE_KEY[key]}`;
   const q = new URLSearchParams();
-  if (tab && tab !== "today") q.set("tab", tab);
-  if (roleKey) q.set("job", roleKey);
+  if (roleKey) q.set("role", roleKeyOf(roleKey));
+  const roleTab = tab === "know" ? "settings" : tab === "today" ? null : tab;
+  if (roleTab && roleTab !== "needs-you") q.set("tab", roleTab);
+  else if (roleTab === "needs-you" && !roleKey) q.set("tab", roleTab);
   const s = q.toString();
   return s ? `${base}?${s}` : base;
 }
@@ -410,6 +419,8 @@ export interface JobView {
   problem?: string | null;
   /** When the role runs next, when the server says (the role's flow, phase B). */
   next_run_at?: string | null;
+  /** A scheduled role's schedule (platform-api lib/team/roleSchedule.js; lib/roleSchedule.ts); null for a role on an event. */
+  schedule?: import("./roleSchedule").ServerSchedule | null;
 }
 
 export interface TeamJobChange { at: string; words: string; actor?: string | null }
@@ -423,20 +434,14 @@ export const TEAM_PATHS = Object.freeze({
   changes: (jobKey: string) => `/me/team/jobs/${encodeURIComponent(jobKey)}/changes`,
 });
 
-// ── the agent page's tabs (?tab=) ───────────────────────────────────────────
+// ── the old agent page's tabs (?tab=), as links still name them ─────────────
 
+/**
+ * The tab names links used before each role had its own page (31 Oct 2026).
+ * agentRoute maps them onto the role page's tabs (lib/agentNav.ts RoleTab):
+ * Today -> Needs you, What I know -> Settings.
+ */
 export type AgentTab = "today" | "needs-you" | "history" | "know";
-export const AGENT_TABS: ReadonlyArray<{ key: AgentTab; label: string }> = Object.freeze([
-  { key: "today", label: "Today" },
-  { key: "needs-you", label: "Needs you" },
-  { key: "history", label: "History" },
-  { key: "know", label: "What I know" },
-]);
-
-/** ?tab= → the tab. The old Jobs tab is the role cards now, which sit above every tab: it opens Today. */
-export function agentTabFrom(v: string | null | undefined): AgentTab {
-  return AGENT_TABS.some((t) => t.key === v) ? (v as AgentTab) : "today";
-}
 
 // ── dates, in the owner's words ─────────────────────────────────────────────
 

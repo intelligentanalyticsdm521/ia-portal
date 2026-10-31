@@ -78,10 +78,12 @@ test("the page links to Agents, Workflows and the usage plan, one plain sentence
   assert.deepEqual(ARGUS_SETTINGS_LINKS.map((l) => l.label), ["Agents", "Workflows", "AI and agent usage"]);
   const byLabel = Object.fromEntries(ARGUS_SETTINGS_LINKS.map((l) => [l.label, l]));
   assert.equal(byLabel["Agents"].to, "/app/services/argus_agents");
-  assert.deepEqual(byLabel["Agents"].more.map((m) => m.to),
-    ["/app/services/argus_agent_arion", "/app/services/argus_agent_spark", "/app/services/argus_agent_oliver",
-      "/app/services/argus_agent_stella", "/app/services/argus_agent_argus"]);
-  assert.deepEqual(byLabel["Agents"].more.map((m) => m.label), ["ARION", "SPARK", "OLIVER", "STELLA", "ARGUS"]);
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): Settings > ARGUS sends each role to its page's Settings tab.
+  assert.equal(byLabel["Agents"].more.length, 12);
+  assert.equal(byLabel["Agents"].more[0].label, "ARION - Social");
+  assert.equal(byLabel["Agents"].more[0].to, "/app/services/argus_agent_arion?role=arion.social&tab=settings");
+  assert.equal(byLabel["Agents"].more[11].to, "/app/services/argus_agent_argus?role=argus.research&tab=settings");
+  assert.ok(byLabel["Agents"].more.every((m) => /\?role=[a-z]+\.[a-z_]+&tab=settings$/.test(m.to)));
   assert.equal(byLabel["Workflows"].to, "/app/services/argus_workflows");
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.label), ["All", "Needs you", "History"]);
   assert.deepEqual(byLabel["Workflows"].more.map((m) => m.to),
