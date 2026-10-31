@@ -11,7 +11,12 @@
 //              and its History: every version with its date, who made it and
 //              who approved it, the reason, and each change as Was / Now (a
 //              change asked for in the chat, 27 Oct 2026).
-//   Learnings  the active learnings and the proposed ones, the same way.
+//   Learnings  the active learnings and the proposed ones, the same way: a
+//              day or time to try (with the numbers) is one of them.
+//
+// Every word that names who found or suggested something names the role's own
+// agent (knowledgeAgentName: ARION, SPARK, OLIVER...), never a fixed one
+// (31 Oct 2026: the card said "ARION found something" on every role).
 //
 // One read on open (GET /me/team/:role/knowledge) and again after each save
 // or decision, so the panel shows what the server holds, never a guess.
@@ -21,25 +26,29 @@ import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { relativeTime } from "../../../lib/team";
 import {
-  DOC_SOURCE_WORDS, evidenceLines, historyDate, historyOf, settingsLines, versionLine,
+  docSourceWords, evidenceLines, historyDate, historyOf, knowledgeAgentName, proposedHeading, settingsLines, versionLine,
   type KnowledgeDoc, type RoleKnowledge,
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
 
 export type KnowledgeTab = "playbook" | "learnings";
 
-function ProposedChange({ doc, kind, busy, onDecide }: {
+export function ProposedChange({ doc, kind, agentName, role, busy, onDecide }: {
   doc: KnowledgeDoc;
   kind: KnowledgeTab;
+  /** The role (its own words for a day or time: SPARK's "Send day"). */
+  role?: string;
+  /** The role's own agent (knowledgeAgentName). */
+  agentName: string;
   busy: boolean;
   onDecide: (which: "approve" | "reject") => void;
 }) {
   const [showBody, setShowBody] = useState(kind === "learnings");
   const evidence = evidenceLines(doc.evidence);
-  const settings = settingsLines(doc.settings);
+  const settings = settingsLines(doc.settings, role);
   return (
     <div className="rounded-lg bg-amber-50 p-3 text-xs ring-1 ring-amber-200" data-proposed-doc={doc.document_id}>
-      <p className="font-bold text-amber-900">{kind === "playbook" ? "ARION suggests a change to this playbook" : "ARION found something"}</p>
+      <p className="font-bold text-amber-900" data-proposed-heading>{proposedHeading(kind, agentName)}</p>
       {doc.reason && <p className="mt-1 text-slate-800" data-proposed-reason>{doc.reason}</p>}
       {evidence.length > 0 && (
         <div className="mt-1" data-proposed-evidence>
@@ -76,6 +85,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
   onNotice?: (words: string) => void;
 }) {
   const api = useAgentKnowledge();
+  const agentName = knowledgeAgentName(role);
   const [data, setData] = useState<RoleKnowledge | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +116,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
     try {
       await api.savePlaybook(role, draft);
       setEditing(false);
-      setSaid("Saved as a new version. ARION uses it from its next piece of work.");
+      setSaid(`Saved as a new version. ${agentName} uses it from its next piece of work.`);
       onNotice?.(`${roleName}: the Playbook is saved.`);
       await load();
     } catch (err) {
@@ -120,7 +130,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
     setBusy(true); setError(null); setSaid(null);
     try {
       await api.decide(role, doc.document_id, which);
-      setSaid(which === "approve" ? "Approved. It is in use now." : "Left as it was. ARION won't use that change.");
+      setSaid(which === "approve" ? "Approved. It is in use now." : `Left as it was. ${agentName} won't use that change.`);
       await load();
     } catch (err) {
       setError(apiErrorMessage(err));
@@ -148,7 +158,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
         {data && kind && kind.proposed.length > 0 && (
           <div className="space-y-2" data-proposed-list>
             {kind.proposed.map((doc) => (
-              <ProposedChange key={doc.document_id} doc={doc} kind={tab} busy={busy} onDecide={(w) => void decide(doc, w)} />
+              <ProposedChange key={doc.document_id} doc={doc} kind={tab} agentName={agentName} role={role} busy={busy} onDecide={(w) => void decide(doc, w)} />
             ))}
           </div>
         )}
@@ -157,15 +167,15 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
           <section data-playbook-active>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">ARION&rsquo;s Playbook for this job</h3>
+                <h3 className="text-sm font-bold text-slate-900">{agentName}&rsquo;s Playbook for this job</h3>
                 <p className="text-[11px] text-slate-600" data-playbook-about data-tour="playbook-about">
-                  This is ARION&rsquo;s knowledge base for {roleName}: the steps, rules and settings it follows every time it works for you.
-                  Change anything you like. ARION follows the new version from its next piece of work.
+                  This is {agentName}&rsquo;s knowledge base for {roleName}: the steps, rules and settings it follows every time it works for you.
+                  Change anything you like. {agentName} follows the new version from its next piece of work.
                 </p>
                 {active && (
                   <p className="text-[11px] text-slate-500">
                     {active.version != null ? `Version ${active.version}` : "In use"}
-                    {active.source ? `, ${DOC_SOURCE_WORDS[active.source] || active.source}` : ""}
+                    {active.source ? `, ${docSourceWords(active.source, agentName)}` : ""}
                     {active.created_at && relativeTime(active.created_at) ? ` · ${relativeTime(active.created_at)}` : ""}
                   </p>
                 )}
@@ -199,11 +209,11 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
 
         {data && tab === "learnings" && (
           <section data-learnings-active>
-            <h3 className="text-sm font-bold text-slate-900">What ARION has learned</h3>
+            <h3 className="text-sm font-bold text-slate-900">What {agentName} has learned</h3>
             <div className="mt-2 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
               <MarkdownView
                 markdown={active?.body_md}
-                empty="Nothing learned yet. Once a week ARION looks at how your posts did, and says so here when a difference is clear (at least 4 posts in each group). Too little to go on changes nothing."
+                empty={`Nothing learned yet. Once a week ${agentName} looks at how your posts did, and says so here when a difference is clear (at least 4 posts in each group). Too little to go on changes nothing.`}
               />
             </div>
           </section>
@@ -216,7 +226,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
               {historyOf(data.history, tab).map((h, i) => (
                 <li key={`${h.document_id || h.version}-${i}`} className="py-1.5" data-history-version={h.version ?? ""}>
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span className="font-semibold text-slate-800">{versionLine(h)}</span>
+                    <span className="font-semibold text-slate-800">{versionLine(h, agentName)}</span>
                     <span className="text-[11px] text-slate-500" data-history-date>{historyDate(h.created_at)}</span>
                   </div>
                   <p className="text-[11px] text-slate-600" data-history-who>
@@ -254,7 +264,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
 }) {
   const [tab, setTab] = useState<KnowledgeTab>(initialTab);
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ${knowledgeAgentName(role)} · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
       <div className="space-y-4 p-1">
         <div className="flex gap-2" role="tablist">
           {(["playbook", "learnings"] as const).map((t) => (

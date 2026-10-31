@@ -17,7 +17,7 @@
 // Every reader takes the { data: … } envelope or the bare answer (the platform
 // team routes answer bare, arion-api wraps), and a missing field is null, never
 // a guess.
-import { ROLES, roleKeyOf } from "./team";
+import { AGENT_NAME, ROLES, agentOfJob, roleKeyOf } from "./team";
 
 /** The roles that carry a playbook, learnings and a month plan (scope §3.3). */
 export const KNOWLEDGE_ROLES: readonly string[] = Object.freeze(["arion.blog", "arion.social"]);
@@ -35,6 +35,21 @@ export function roleIsBlog(roleKey: string): boolean {
 export function knowledgeRoleName(roleKey: string): string {
   const k = roleKeyOf(roleKey);
   return ROLES.find((r) => r.key === k)?.name || k;
+}
+
+/**
+ * The agent whose role this is, by its product name ("ARION", "SPARK",
+ * "OLIVER"...): the role's own agent, never a fixed one (31 Oct 2026: the
+ * Learnings card said "ARION found something" on every role). PURE.
+ */
+export function knowledgeAgentName(roleKey: string | null | undefined): string {
+  const agent = agentOfJob(roleKey);
+  return agent ? AGENT_NAME[agent] : "Your agent";
+}
+
+/** The heading of a suggested change: "SPARK found something", "ARION suggests a change to this playbook". PURE. */
+export function proposedHeading(kind: "playbook" | "learnings", agentName: string): string {
+  return kind === "playbook" ? `${agentName} suggests a change to this playbook` : `${agentName} found something`;
 }
 
 const enc = encodeURIComponent;
@@ -166,8 +181,19 @@ export const SETTING_LABELS: Readonly<Record<string, string>> = Object.freeze({
   tone_linkedin: "Tone on LinkedIn",
 });
 
-export function settingLabel(key: string): string {
-  return SETTING_LABELS[key] || key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+/**
+ * A role's own name for its day and time where it is not "Post day" / "Post
+ * time" (platform-api lib/team/learning.js OWNER_TIMING), so a SPARK
+ * suggestion reads "Send day", never "Post day".
+ */
+export const ROLE_SETTING_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  "spark.bulk": Object.freeze({ run_day: "Send day", run_time: "Send time" }),
+  "arion.seo": Object.freeze({ run_day: "Check day", run_time: "Check time" }),
+});
+
+export function settingLabel(key: string, roleKey?: string | null): string {
+  const own = roleKey ? ROLE_SETTING_LABELS[roleKeyOf(roleKey)]?.[key] : undefined;
+  return own || SETTING_LABELS[key] || key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
 export function settingValueWords(key: string, v: unknown): string {
@@ -183,11 +209,11 @@ export function settingValueWords(key: string, v: unknown): string {
 }
 
 /** A settings object as plain lines ("Posts a week: 3"). */
-export function settingsLines(settings: unknown): string[] {
+export function settingsLines(settings: unknown, roleKey?: string | null): string[] {
   const s = obj(jsonish(settings));
   return Object.entries(s)
     .filter(([, v]) => v !== null && v !== undefined && v !== "")
-    .map(([k, v]) => `${settingLabel(k)}: ${settingValueWords(k, v)}`);
+    .map(([k, v]) => `${settingLabel(k, roleKey)}: ${settingValueWords(k, v)}`);
 }
 
 /** Evidence (sample size, period, groups) as plain lines; never the raw object. */
@@ -343,12 +369,18 @@ export function historyDate(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
 }
 
-/** "Version 3 · In use · edited by you" */
-export function versionLine(row: Pick<KnowledgeHistoryRow, "version" | "status" | "source">): string {
+/** Where a version came from, the agent's own suggestion named by its agent ("suggested by SPARK"). PURE. */
+export function docSourceWords(source: string | null | undefined, agentName = "ARION"): string {
+  if (!source) return "";
+  return source === "agent" ? `suggested by ${agentName}` : DOC_SOURCE_WORDS[source] || source;
+}
+
+/** "Version 3 · In use · edited by you" (the agent's own suggestion: "suggested by <agentName>") */
+export function versionLine(row: Pick<KnowledgeHistoryRow, "version" | "status" | "source">, agentName = "ARION"): string {
   const parts = [
     row.version != null ? `Version ${row.version}` : "A version",
     DOC_STATUS_WORDS[row.status] || row.status,
-    row.source ? DOC_SOURCE_WORDS[row.source] || row.source : "",
+    docSourceWords(row.source, agentName),
   ].filter(Boolean);
   return parts.join(" · ");
 }

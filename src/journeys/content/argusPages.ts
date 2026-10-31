@@ -246,7 +246,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Learnings",
-        body: "What ARION has learned from your results; a change it suggests to the Playbook, or a better day or time to post (with the numbers), waits for your Approve or Not now. It never changes its day or time by itself. What it changed lists each change it made to its own settings, with Undo; Lock keeps a setting from ever being changed by it.",
+        body: "What ARION has learned from your results; a change it suggests to the Playbook, or a better day or time to post (with the numbers, and only when at least 4 posts on each day or time of day compared clearly say so), waits for your Approve or Not now. It never changes its day or time by itself. What it changed lists each change it made to its own settings, with Undo; Lock keeps a setting from ever being changed by it.",
         targetSelector: '[data-role-tab="learnings"]',
         placement: "bottom",
       },
