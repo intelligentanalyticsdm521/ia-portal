@@ -30,10 +30,15 @@
 //   Plan next month               -> the Plan tab (and the Schedule writes it on its day)
 //   the drawer (How much, What I  -> the Settings tab (RoleSettingsPanel)
 //   read, Notes and activity)
-//   the steps, allowed, never     -> the Playbook tab (RoleSteps), under ARION's Playbook
+//   the steps, allowed, never     -> the Playbook tab (RoleSteps), under the role's written Playbook
 //   What I changed (and Undo)     -> the Learnings tab (RoleChanges), with What I've learned
 //   What I did, the runs          -> the History tab
 //   Open the steps                -> the Settings tab
+//
+// Every role's Playbook and Learnings tabs carry the knowledge panel
+// (RoleKnowledgePanel: its written Playbook, its suggestions with Approve /
+// Not now, its History), not only ARION's Blog and Social (31 Oct 2026); a
+// role with no written Playbook shows its job description's steps.
 //
 // The agent's standing (not owned, not switched on, a trial, coming soon) is
 // said once above the banner; a role that is off, not built or held says why
@@ -70,7 +75,7 @@ import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, role
 import { ArionSetupPanel } from "../../components/argus/knowledge/ArionSetupPanel";
 import { RoleKnowledgePanel } from "../../components/argus/knowledge/RoleKnowledgeModal";
 import { ContentPlanPanel } from "../../components/argus/knowledge/ContentPlanPanel";
-import { hasKnowledge } from "../../lib/agentKnowledge";
+import { hasKnowledge, showsKnowledgePanel } from "../../lib/agentKnowledge";
 // The one builder, for a role's steps (loaded when Open the steps is pressed).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -92,7 +97,7 @@ import {
   type AgentKey, type JobView, type NeedsSource, type TeamEmployee,
 } from "../../lib/team";
 import { ARGUS_CHAT_ROUTE, ROLE_TABS, chatViewRoute, roleNavLabel, roleNavOf, roleTabFrom, rolesOf, type RoleTab } from "../../lib/agentNav";
-import { BANNER_WORDS, setupLine } from "../../lib/roleBanner";
+import { BANNER_WORDS, planTabWords, setupLine } from "../../lib/roleBanner";
 import { SCHEDULED_ROLES, whenItWrites } from "../../lib/roleSchedule";
 
 /** The keyword source, in words — the founder's knob, never a vendor's name. */
@@ -470,6 +475,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const canRun = !!job && canRunNow({ hasRunRoute: !!call, isOn, paused: !!st?.paused, halted: !!halted, problem: job.problem, held: held || null });
   const canSchedule = !!job && SCHEDULED_ROLES.has(job.job_key) && job.state === "live" && st?.control === "switch";
   const plannedRole = hasKnowledge(roleKey);
+  // Every role with its row has the Playbook and Learnings panel (SCOPE_ARGUS_NAVIGATION: every role page).
+  const knowledgePanel = showsKnowledgePanel(roleKey, !!job);
   const soon = !job && !isChat;
 
   const doorControls = doorList.length === 1
@@ -653,7 +660,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           <ContentPlanPanel role={roleKey} roleName={label} onOpenNeedsYou={() => { setTab("needs-you"); void needs.reload(); }} />
         ) : (
           <section className="rounded-xl bg-white p-4 text-xs text-slate-700 ring-1 ring-slate-200" data-plan-none>
-            <p>{label} does not plan a month ahead. {when.scheduled ? `It writes ${when.schedule.charAt(0).toLowerCase()}${when.schedule.slice(1)}.` : when.schedule}</p>
+            <p>{planTabWords(label, when, isChat)}</p>
           </section>
         )
       )}
@@ -684,14 +691,14 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
 
       {!loading && !loadError && tab === "playbook" && (
         <div className="space-y-4">
-          {plannedRole && <RoleKnowledgePanel role={roleKey} roleName={label} tab="playbook" onNotice={setNotice} />}
+          {knowledgePanel && <RoleKnowledgePanel role={roleKey} roleName={label} tab="playbook" onNotice={setNotice} />}
           {job ? <RoleSteps job={job} /> : <p className="text-xs text-slate-600">{isChat ? BANNER_WORDS.researchIsChat : "This role is coming soon."}</p>}
         </div>
       )}
 
       {!loading && !loadError && tab === "learnings" && (
         <div className="space-y-4">
-          {plannedRole && <RoleKnowledgePanel role={roleKey} roleName={label} tab="learnings" onNotice={setNotice} />}
+          {knowledgePanel && <RoleKnowledgePanel role={roleKey} roleName={label} tab="learnings" onNotice={setNotice} />}
           {agent === "arion" && plannedRole && <LearnedVoice voice={voice} />}
           {job && job.state === "live" && showsRoleChanges(st?.control || "none") && (
             <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-what-i-changed>
@@ -700,7 +707,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
               <RoleChanges job={job} onChanged={replaceJob} onNotice={setNotice} />
             </section>
           )}
-          {!plannedRole && !(job && job.state === "live") && <p className="text-xs text-slate-600">Nothing learned yet.</p>}
+          {!knowledgePanel && <p className="text-xs text-slate-600">Nothing learned yet.</p>}
         </div>
       )}
 

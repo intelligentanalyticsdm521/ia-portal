@@ -10,7 +10,8 @@ import type { HelpTopic } from "./types";
 // activity), src/components/argus/team/RoleChanges.tsx (What it changed: Undo, Lock),
 // src/components/argus/team/NeedsYouCard.tsx with DraftEditor.tsx and TellArion.tsx (the editor's When it
 // goes out and Tell ARION what to change), src/components/argus/knowledge/ArionSetupPanel.tsx,
-// RoleKnowledgeModal.tsx (RoleKnowledgePanel) and ContentPlanPanel.tsx.
+// RoleKnowledgeModal.tsx (RoleKnowledgePanel, on every role since 31 Oct 2026: lib/agentKnowledge.ts
+// showsKnowledgePanel / showsWrittenPlaybook, lib/roleBanner.ts planTabWords) and ContentPlanPanel.tsx.
 //
 // Choosing Off, Ask me first or Automatic (and Save and switch on in the setup) is the owner's own step:
 // this How To explains it, and the Self Guided (argus.role_arion.social) never changes anything.
@@ -87,6 +88,7 @@ export const TOPIC: HelpTopic = {
         "History: every time the role ran, and what each run did.",
         "Playbook: ARION's knowledge base for the role, the steps, rules and settings it follows every time it works for you. Edit changes it (Write one if it is empty); Save keeps it as a new version. History lists every version: when, who made and approved it, the reason, and each Was and Now. Under it: When I do it, The steps, What I'm allowed to do and What I never do.",
         "Learnings: What ARION has learned from your results. When it suggests a change to the Playbook, or a new day or time to post, read it (the reason says which days or times did better, with the numbers; it suggests one only when at least 4 of your posts on each day or time of day it compares clearly say so; on Social Media it suggests the day it writes, the day before the posts go out, and the time they go out) and press Approve or Not now. Approve saves it as your own change; Not now leaves everything as it is. What it changed lists each change the role made to its own settings.",
+        "Every other role has the same Playbook and Learnings tabs. Its Playbook shows its written Playbook when it has one (with Edit), otherwise When I do it, The steps, What I'm allowed to do and What I never do. Its Learnings shows what its own agent found, like SPARK found something on SPARK - Bulk Marketing with a better Send day, with Approve or Not now, and What it changed. Its Plan says what starts its work, like When a new Google review comes in, it writes the reply.",
         "Settings: How much (its limits, then Save), What I read about your business (each Set or Not set, with Change it beside it) and Notes and activity (every change to the role). Open the steps shows the workflow the role runs.",
       ],
     },

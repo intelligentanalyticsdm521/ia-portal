@@ -315,12 +315,12 @@ export const ARGUS_PAGES: PageContentMap = {
 
   argus_agent_spark: {
     body:
-      "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Social Marketing, Promotions and SE Marketing (boosted posts, promotions and ads) are coming, and will spend only within the budget you set. Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings.",
+      "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Social Marketing, Promotions and SE Marketing (boosted posts, promotions and ads) are coming, and will spend only within the budget you set. Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Learnings shows what SPARK found, like a better Send day, with Approve or Not now.",
   },
 
   argus_agent_oliver: {
     body:
-      "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there.",
+      "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there. The Playbook tab shows each role's steps; Learnings shows what OLIVER found, with Approve or Not now.",
   },
 
   argus_agent_stella: {

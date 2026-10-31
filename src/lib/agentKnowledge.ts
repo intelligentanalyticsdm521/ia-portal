@@ -19,11 +19,44 @@
 // a guess.
 import { AGENT_NAME, ROLES, agentOfJob, roleKeyOf } from "./team";
 
-/** The roles that carry a playbook, learnings and a month plan (scope §3.3). */
+/**
+ * The roles that plan a month and whose agent reads the written Playbook and
+ * Learnings before it works (scope §3.3). Every role has the Playbook and
+ * Learnings tabs (showsKnowledgePanel); these two also have the Plan.
+ */
 export const KNOWLEDGE_ROLES: readonly string[] = Object.freeze(["arion.blog", "arion.social"]);
 
 export function hasKnowledge(jobKey: string | null | undefined): boolean {
   return KNOWLEDGE_ROLES.includes(roleKeyOf(jobKey));
+}
+
+/**
+ * Whether a role's page shows its Playbook and Learnings panel: every role
+ * with its job row (platform-api's knowledge routes read any role of any
+ * agent, routes/me/team.js readRole), and ARION's Blog and Social always
+ * (SCOPE_ARGUS_NAVIGATION_2026-10-31: every role page has Playbook and
+ * Learnings; until 31 Oct 2026 only Blog Posts and Social Media had them). PURE.
+ */
+export function showsKnowledgePanel(roleKey: string | null | undefined, hasJob: boolean): boolean {
+  return hasJob || hasKnowledge(roleKey);
+}
+
+/**
+ * Whether the Playbook tab shows the written Playbook (with Edit, or Write
+ * one when it is empty): the role has one, or its agent reads one before it
+ * works (arion-api lib/contentPlan/layers.js loadLayers: ARION's Blog and
+ * Social). Otherwise the job description's steps (RoleSteps) are the role's
+ * Playbook, never an empty page beside them. PURE.
+ */
+export function showsWrittenPlaybook(roleKey: string | null | undefined, active: { body_md?: string | null } | null | undefined): boolean {
+  return !!(active && (active.body_md || "").trim()) || hasKnowledge(roleKey);
+}
+
+/** The Learnings tab with nothing learned yet: ARION's Blog and Social say how they learn; any other role says so plainly. PURE. */
+export function learningsEmptyWords(roleKey: string | null | undefined, agentName: string): string {
+  return hasKnowledge(roleKey)
+    ? `Nothing learned yet. Once a week ${agentName} looks at how your posts did, and says so here when a difference is clear (at least 4 posts in each group). Too little to go on changes nothing.`
+    : "Nothing learned yet.";
 }
 
 /** The blog role: its rows carry the website's category and tags. */

@@ -111,3 +111,15 @@ export function setupLine(active: { version: number | null; source: string | nul
   if (d && !Number.isNaN(d.getTime())) parts.push(d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }));
   return parts.join(", ");
 }
+
+/**
+ * The Plan tab of a role that does not plan a month ahead (every role but
+ * ARION's Blog and Social): what starts its work, in the banner's When it
+ * writes words (lib/roleSchedule.ts whenItWrites), and Research's chat line. PURE.
+ */
+export function planTabWords(roleName: string, when: { scheduled: boolean; schedule: string }, isChat = false): string {
+  const why = isChat
+    ? BANNER_WORDS.researchIsChat
+    : when.scheduled ? `It writes ${when.schedule.charAt(0).toLowerCase()}${when.schedule.slice(1)}.` : when.schedule;
+  return `${roleName} does not plan a month ahead. ${why}`;
+}

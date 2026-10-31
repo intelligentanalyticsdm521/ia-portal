@@ -1,6 +1,6 @@
 // RoleKnowledgePanel — a role's Playbook and Learnings (scope
 // SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3): the Playbook and
-// Learnings tabs of the role's page (ARGUS → Agents → ARION - Blog / Social,
+// Learnings tabs of every role's page (ARGUS → Agents → <PRODUCT> - <role>,
 // SCOPE_ARGUS_NAVIGATION_2026-10-31), and RoleKnowledgeModal, the same panel
 // in a window for Ask ARGUS's "Open the Playbook".
 //
@@ -26,7 +26,7 @@ import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { relativeTime } from "../../../lib/team";
 import {
-  docSourceWords, evidenceLines, historyDate, historyOf, knowledgeAgentName, proposedHeading, settingsLines, versionLine,
+  docSourceWords, evidenceLines, historyDate, historyOf, knowledgeAgentName, learningsEmptyWords, proposedHeading, settingsLines, showsWrittenPlaybook, versionLine,
   type KnowledgeDoc, type RoleKnowledge,
 } from "../../../lib/agentKnowledge";
 import { MarkdownView } from "./MarkdownView";
@@ -90,12 +90,10 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // A new tab starts out of the editor, with no old message.
-  useEffect(() => { setEditing(false); setSaid(null); setError(null); }, [tab]);
+  // A new tab starts with no old message.
+  useEffect(() => { setSaid(null); setError(null); }, [tab]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -111,16 +109,17 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
     void load();
   }, [api.ready, load]);
 
-  const saveEdit = async () => {
+  const saveEdit = async (draft: string): Promise<boolean> => {
     setBusy(true); setError(null); setSaid(null);
     try {
       await api.savePlaybook(role, draft);
-      setEditing(false);
       setSaid(`Saved as a new version. ${agentName} uses it from its next piece of work.`);
       onNotice?.(`${roleName}: the Playbook is saved.`);
       await load();
+      return true;
     } catch (err) {
       setError(`Not saved. ${apiErrorMessage(err)}`);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -139,6 +138,49 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
     }
   };
 
+  return (
+    <RoleKnowledgeView
+      role={role} roleName={roleName} tab={tab} data={data} loadError={loadError} error={error} said={said} busy={busy}
+      onRetry={() => void load()} onSave={saveEdit} onDecide={(doc, w) => void decide(doc, w)} onEditStart={() => setSaid(null)}
+    />
+  );
+}
+
+// What the panel shows, from what the server holds (no reads of its own, so
+// the tests draw it for every role). Every role (31 Oct 2026,
+// SCOPE_ARGUS_NAVIGATION: every role page has Playbook and Learnings):
+//   Playbook   the written Playbook when the role has one, or when its agent
+//              reads one before it works (lib/agentKnowledge.ts
+//              showsWrittenPlaybook: Edit / Write one); otherwise the job
+//              description's steps under it (RoleSteps) are the role's
+//              Playbook, and only a suggested change and the History show here.
+//   Learnings  the active learnings, the suggestions (Approve / Not now) and
+//              the History, on every role.
+export function RoleKnowledgeView({ role, roleName, tab, data, loadError, error, said, busy, onRetry, onSave, onDecide, onEditStart }: {
+  role: string;
+  roleName: string;
+  tab: KnowledgeTab;
+  data: RoleKnowledge | null;
+  loadError: string | null;
+  error: string | null;
+  said: string | null;
+  busy: boolean;
+  onRetry: () => void;
+  onSave: (draft: string) => Promise<boolean>;
+  onDecide: (doc: KnowledgeDoc, which: "approve" | "reject") => void;
+  onEditStart?: () => void;
+}) {
+  const agentName = knowledgeAgentName(role);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  // A new tab starts out of the editor.
+  useEffect(() => { setEditing(false); }, [tab]);
+
+  const saveEdit = async () => {
+    if (await onSave(draft)) setEditing(false);
+  };
+
   const kind = tab === "playbook" ? data?.playbook : data?.learnings;
   const active = kind?.active || null;
 
@@ -148,7 +190,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
         {loadError && (
           <div className="flex flex-wrap items-center gap-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
             <span className="flex-1">{loadError}</span>
-            <button type="button" onClick={() => void load()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button>
+            <button type="button" onClick={onRetry} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button>
           </div>
         )}
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
@@ -158,12 +200,12 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
         {data && kind && kind.proposed.length > 0 && (
           <div className="space-y-2" data-proposed-list>
             {kind.proposed.map((doc) => (
-              <ProposedChange key={doc.document_id} doc={doc} kind={tab} agentName={agentName} role={role} busy={busy} onDecide={(w) => void decide(doc, w)} />
+              <ProposedChange key={doc.document_id} doc={doc} kind={tab} agentName={agentName} role={role} busy={busy} onDecide={(w) => onDecide(doc, w)} />
             ))}
           </div>
         )}
 
-        {data && tab === "playbook" && (
+        {data && tab === "playbook" && showsWrittenPlaybook(role, active) && (
           <section data-playbook-active>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -183,7 +225,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
               {!editing && (
                 <button
                   type="button"
-                  onClick={() => { setDraft(active?.body_md || ""); setEditing(true); setSaid(null); }}
+                  onClick={() => { setDraft(active?.body_md || ""); setEditing(true); onEditStart?.(); }}
                   className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700"
                   data-playbook-edit
                 >{active ? "Edit" : "Write one"}</button>
@@ -213,7 +255,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
             <div className="mt-2 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
               <MarkdownView
                 markdown={active?.body_md}
-                empty={`Nothing learned yet. Once a week ${agentName} looks at how your posts did, and says so here when a difference is clear (at least 4 posts in each group). Too little to go on changes nothing.`}
+                empty={learningsEmptyWords(role, agentName)}
               />
             </div>
           </section>

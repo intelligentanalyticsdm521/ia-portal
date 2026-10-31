@@ -54,7 +54,7 @@ test("ARION routes: /arion/… first, the scope's /api/v1 spelling only when the
   assert.match(arionApi, /ARION_PLAN_PATHS\.setupRead, method: 'POST', body, timeoutMs: SLOW_MODEL_MS/);
 });
 
-test("only Blog Posts and Social Media carry a playbook, learnings and a plan", () => {
+test("only Blog Posts and Social Media plan a month and read a written playbook (every role has the Playbook and Learnings tabs)", () => {
   assert.equal(hasKnowledge("arion.blog"), true);
   assert.equal(hasKnowledge("arion.social_posts"), true);
   assert.equal(hasKnowledge("arion.reviews"), false);
@@ -218,11 +218,12 @@ test("ARION's Blog and Social pages (31 Oct 2026): the setup is the banner's How
   assert.match(page, /<ArionSetupPanel start=\{setup\} onClose=\{\(\) => setSetup\(null\)\}/);
   assert.match(banner, /data-setup-way="document"[^]*Add your process document|BANNER_WORDS\.addDocument/);
   assert.match(setup, /const \[step, setStep\] = useState<Step>\(start \|\| "choose"\);/);
-  // The Playbook, Learnings and the month plan are the role's own tabs, for the roles that keep them.
+  // The month plan is the Plan tab of the roles that plan; the Playbook and Learnings are every role's
+  // tabs (test/argus-every-role-playbook-learnings.test.mjs draws them for all 12).
   const plannedRole = /const plannedRole = hasKnowledge\(roleKey\);/;
   assert.match(page, plannedRole);
-  assert.match(page, /tab === "playbook"[^]*plannedRole && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="playbook"/);
-  assert.match(page, /tab === "learnings"[^]*plannedRole && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="learnings"/);
+  assert.match(page, /tab === "playbook"[^]*knowledgePanel && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="playbook"/);
+  assert.match(page, /tab === "learnings"[^]*knowledgePanel && <RoleKnowledgePanel role=\{roleKey\} roleName=\{label\} tab="learnings"/);
   assert.match(page, /tab === "plan"[^]*plannedRole \? \(\s*<ContentPlanPanel role=\{roleKey\}/);
   // The old windows are gone (replace means delete).
   assert.equal(fs.existsSync(new URL("../src/components/argus/knowledge/ContentPlanModal.tsx", import.meta.url)), false);
