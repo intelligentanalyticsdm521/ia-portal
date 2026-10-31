@@ -207,6 +207,10 @@ test("after a merge the kept record says it is done (found clicking 11 Oct: it o
   assert.match(modal, /else \{ setSaved\(said\); setRefreshKey\(\(k\) => k \+ 1\); \}/);
   const merge = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgePersonMerge.tsx"), "utf8");
   assert.match(merge, /onMerged\(r\.keep\.id, mergedNotice\(plan\)\)/);
+  /* Keeping the OTHER record opens it with the same sentence (found clicking 31 Oct, Test 27.8). */
+  assert.match(modal, /if \(keptId !== Number\(recordId\)\) onOpenRecord\?\.\(keptId, said\);/);
+  const list = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeEntityPage.tsx"), "utf8");
+  assert.match(list, /if \(text\) setPersonNote\(\{ id: String\(rid\), text \}\);/);
 });
 
 test("a flagged person's 'who this might be' becomes merge buttons — never itself, never twice", () => {

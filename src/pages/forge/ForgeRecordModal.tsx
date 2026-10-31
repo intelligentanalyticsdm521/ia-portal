@@ -61,7 +61,8 @@ export function ForgeRecordModal({
   /** Told when this record was written, so the list underneath can refetch. */
   onChanged?: () => void;
   /** Open another record of the same type — after a merge that kept the OTHER record. */
-  onOpenRecord?: (id: number) => void;
+  /** Open another record; `notice` is the sentence it opens with (a merge that kept the other record). */
+  onOpenRecord?: (id: number, notice?: string) => void;
   /** Said at the top when the record opens: what happened to its person when it was created. */
   notice?: string | null;
   /** Drawn at the top of the Overview tab — an intake request's steps (Start
@@ -697,7 +698,9 @@ export function ForgeRecordModal({
           onMerged={(keptId, said) => {
             setMerging(null);
             onChanged?.();
-            if (keptId !== Number(recordId)) onOpenRecord?.(keptId);
+            /* Keeping the other record opens it, still saying the merge is done
+               (found clicking 31 Oct, book Test 27.8: it opened in silence). */
+            if (keptId !== Number(recordId)) onOpenRecord?.(keptId, said);
             else { setSaved(said); setRefreshKey((k) => k + 1); }
           }}
         />
