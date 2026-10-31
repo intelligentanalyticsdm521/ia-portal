@@ -444,7 +444,9 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
                         <td className="px-2.5 py-2">
                           <div className={it.decision ? 'font-medium text-slate-900' : 'text-slate-500'}>{decisionLine(it)}</div>
                           {it.decided_by && (
-                            <div className="text-xs text-slate-500">
+                            /* An email is one long word; let it wrap so this column does not
+                               push Record the decision off the card at 1024 px. */
+                            <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">
                               {it.decided_by}{it.decided_at ? ` · ${new Date(it.decided_at).toLocaleString()}` : ''}
                             </div>
                           )}
