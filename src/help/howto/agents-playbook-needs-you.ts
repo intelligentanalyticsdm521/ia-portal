@@ -78,7 +78,7 @@ export const TOPIC: HelpTopic = {
       heading: "The tabs: Today, Needs you, History and What I know",
       steps: [
         "Today: What I did in the last 7 days, What needs you, and What I changed (each change to a role's settings and who made it).",
-        "Needs you: every draft waiting for you, shown as it will look. Approve sends it on (a post asks when it should go out), Edit opens the builder it belongs to, Skip drops it.",
+        "Needs you: every draft waiting for you, shown as it will look. Approve sends it on (a post asks when it should go out), Skip drops it. Edit opens it: change the words; When it goes out moves its date and time; Tell ARION what to change takes a note, then Rewrite this post writes it again with your note, or Keep this post, write a new one for this slot moves this post to the new date and writes a new one for the old slot. Whatever ARION writes comes back to Needs you for your approval.",
         "History: every time the agent's steps ran, and what each did.",
         "What I know: What I know about your business. The agent only uses what you saved on Your business; each line says Set or Not set, with Change it beside it.",
       ],

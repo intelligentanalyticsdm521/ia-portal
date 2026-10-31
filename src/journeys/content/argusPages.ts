@@ -184,7 +184,7 @@ export const ARGUS_PAGES: PageContentMap = {
       },
       {
         title: "Needs you",
-        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens the builder it belongs to, Skip drops it.",
+        body: "Every draft waiting for you, shown as it will look. Approve sends it on, Edit opens it (change the words, change When it goes out, or Tell ARION what to change to have it written again), Skip drops it.",
         targetSelector: '[data-tour="agent-tab-needs-you"]',
         placement: "bottom",
       },
@@ -236,7 +236,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 4000,
         title: "Open Needs you",
-        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip.",
+        body: "Press Needs you. The number beside it is how many drafts are waiting. Each shows as it will look, with Approve, Edit and Skip. In Edit you can move its date or tell ARION what to change.",
         placement: "bottom",
       },
       {
