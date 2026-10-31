@@ -451,7 +451,7 @@ function ReviewPage({ id, onBack }: { id: number; onBack: () => void }) {
                         </td>
                         <td className="px-2.5 py-2 pr-5">
                           {can.decide ? (
-                            <div className="flex min-w-[260px] flex-col gap-2">
+                            <div className="flex min-w-[170px] flex-col gap-2">
                               <div className="flex flex-wrap gap-2">
                                 <select aria-label={`Decision on ${awardLine(it)}`} className={`${inputCls} w-auto`}
                                   value={d.decision} onChange={(e) => set({ decision: e.target.value as BoardDecision | '' })}>

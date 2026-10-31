@@ -177,3 +177,15 @@ test("Apply's problems about money already paid read as words, with what to do (
   assert.match(page, /const paymentsOn = !featuresLoaded \|\| featureOn\(features, 'assistance_payments'\);/);
   assert.match(page, /problemsAdvice\(detail\.problems, words\.waiting, paymentsOn\)/);
 });
+
+// Clicked 31 Oct (book Test 30.13) at 1024 px: the "Record the decision" column
+// was held at 260 px, so the awards table (637 px) overflowed its 562 px card and
+// the refusal "Pick Approved, Declined or Deferred first." was cut off at the
+// card edge behind a sideways scroll. Measured after the fix: 562 in 562.
+// MUTATION-TESTED: min-w back to 260px -> red.
+test("the decision column fits the card at 1024 px", () => {
+  const page = readFileSync(path.join(process.cwd(), "src/pages/forge/ForgeBoardReviewPage.tsx"), "utf8");
+  const m = page.match(/can\.decide \? \(\s*<div className="flex min-w-\[(\d+)px\] flex-col gap-2">/);
+  assert.ok(m, "the decision controls keep a minimum width");
+  assert.ok(Number(m[1]) <= 180, `decision column min width ${m[1]}px pushes the table past a 1024 px card`);
+});
