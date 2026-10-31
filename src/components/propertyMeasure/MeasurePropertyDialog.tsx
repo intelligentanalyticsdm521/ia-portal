@@ -33,6 +33,7 @@ import { boxMiddle, fitZoom, type TileSource } from "../../lib/propertyMeasure/m
 import { MeasureMap, colourOf, type DrawMode } from "./MeasureMap";
 import { composeExhibit } from "./exhibit";
 import { PROPERTY_MEASURE_KEY, useSalesFeature } from "./useSalesFeature";
+import { unitsLine } from "./unitsLine";
 import type { CatalogOffering } from "../oliver/ProposalCatalogPicker";
 
 interface Place { label: string; display_name: string; lat: number; lon: number; county: string | null; state: string | null; city?: string | null }
@@ -43,6 +44,8 @@ interface Facts {
   lot_size_from: string | null; property_class: string | null; assessed_total: number | null; assessment_year: number | null;
   last_deeded: string | null; building_sq_ft: number | null; year_built: number | null; not_available_note?: string;
   assessor_url?: string; source_name: string; notice?: string;
+  /** At a condominium building: how many unit parcels share the lot line (oliver-api counts them); the figures are one unit's. */
+  unit_count?: number | null;
 }
 interface SavedRow { measure_id: string; address: string; shape_count: number; updated_at: string; deal_id: number | null; has_exhibit: boolean }
 
@@ -391,10 +394,13 @@ function FactsCard({ facts }: { facts: Facts | null }) {
   if (!facts) {
     return <div className="rounded-md border border-slate-200 p-2 text-xs text-slate-500" data-county-facts="none">No county facts for this address. We read the county's own records where the county publishes them free, and this county is not covered yet.</div>;
   }
+  // D-MEASURE-CONDO-UNITS: a condominium's county figures are one unit's; the line says so above them.
+  const units = unitsLine(facts);
   const row = (k: string, v: string | null) => (v ? <div className="flex justify-between gap-2"><span className="text-slate-500">{k}</span><span className="text-right font-medium text-slate-900">{v}</span></div> : null);
   return (
     <div className="rounded-md border border-slate-200 p-2 text-xs" data-county-facts={facts.county}>
       <div className="mb-1 font-semibold text-slate-700">{facts.county}</div>
+      {units && <p className="mb-1 rounded bg-amber-50 px-1.5 py-1 text-[11px] font-medium text-amber-800" data-county-units={facts.unit_count}>{units}</p>}
       {row("Parcel", facts.parcel_number)}
       {row("Address on record", facts.address)}
       {row("Lot size", facts.lot_sq_ft ? `${facts.lot_sq_ft.toLocaleString("en-US")} sq ft (${facts.lot_acres?.toLocaleString("en-US")} acres)` : null)}

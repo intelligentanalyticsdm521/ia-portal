@@ -10,6 +10,7 @@ import { project, unproject, tilesFor, tileUrl, fitZoom } from "../src/lib/prope
 import { measuredNodes, measuredLanding } from "../src/components/propertyMeasure/measuredNodes.ts";
 import { priceLineUnitNote } from "../src/builder/widgets/priceLine.ts";
 import { pricedLinesOf } from "../src/components/propertyMeasure/smartPricingLines.ts";
+import { unitsLine } from "../src/components/propertyMeasure/unitsLine.ts";
 import { lineTotals } from "../src/builder/totals.ts";
 import { pricedOnOneBasis } from "../src/builder/templates.ts";
 import { emptyDocument, makeSection, emptyColumn, addSection } from "../src/builder/model.ts";
@@ -118,4 +119,21 @@ test("found clicking it (22 Oct 2026): a sub-cent rate prints its own digits, an
   assert.equal(at.kind, "widget");
   assert.equal(at.id, priced[0].id, "after the last priced line, not under the signature");
   assert.equal(measuredLanding(emptyDocument()), null);
+});
+
+test("D-MEASURE-CONDO-UNITS (31 Oct 2026): at a condominium the panel says the figures are one unit's; one parcel, no line", () => {
+  // oliver-api's facts at 431 7th St S, Minneapolis: 304 unit parcels drawn with the tower's outline.
+  assert.equal(unitsLine({ unit_count: 304 }), "This building has 304 units on the county's records. The figures below are for one unit.");
+  assert.equal(unitsLine({ unit_count: 1304 }), "This building has 1,304 units on the county's records. The figures below are for one unit.");
+  assert.equal(unitsLine({ unit_count: 2 }), "This building has 2 units on the county's records. The figures below are for one unit.");
+  assert.equal(unitsLine({ unit_count: null }), null, "one parcel, or neighbors with outlines of their own");
+  assert.equal(unitsLine({ unit_count: 1 }), null);
+  assert.equal(unitsLine({}), null, "a measurement saved before the count carries none");
+  assert.equal(unitsLine(null), null);
+  const dialog = src("src/components/propertyMeasure/MeasurePropertyDialog.tsx");
+  const card = dialog.slice(dialog.indexOf("function FactsCard"), dialog.indexOf("function ShapeRow"));
+  assert.match(card, /const units = unitsLine\(facts\);/);
+  const line = card.indexOf("data-county-units");
+  assert.ok(line > card.indexOf("{facts.county}</div>") && line < card.indexOf('row("Parcel"'), "the line sits above the figures it describes");
+  assert.match(dialog, /unit_count\?: number \| null;/);
 });
