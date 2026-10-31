@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
         "If it isn't set up yet, the card finds a domain for you and shows it under We'll set up.",
         "Under Your sending mailboxes (change any of them), check the names before the @. They are suggested from your name; click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. It shows .com and .net names that are free.",
-        "When you are ready, click OK, set up (it shows the domain's name). We set up the domain and its mailboxes for your business; it is included in your Leads plan. In a Pick your own search, each result's Use this one button shows its monthly price ($5.00 a month), which is added to your plan if you choose that name instead.",
+        "When you are ready, click OK, set up (it shows the domain's name). We set up the domain and its mailboxes for your business; it is included in your Leads plan. In a Pick your own search, each result's Use this one button shows its monthly price, which is added to your plan if you choose that name instead. That is a real monthly charge, so press Use this one only when you mean to.",
         "Wait while it is set up. The status reads, in turn, Bought. Setting up its email records, then Email records set. Making the mailboxes, then Ready to send.",
       ],
     },
