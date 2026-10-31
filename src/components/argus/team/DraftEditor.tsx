@@ -13,7 +13,14 @@
 // Saving never approves: Approve stays on the card. A draft whose product has
 // no edit route yet (an older campaign row with no edit_path, or a server
 // answering 404) keeps the changes on the card, and they go with Approve.
-import { useState } from "react";
+//
+// An ARION social or blog draft also gets "When it goes out" and "Tell ARION
+// what to change" (TellArion, Brandon's approved mockup, 31 Oct 2026): Save
+// the draft moves a planned post's date (PATCH /arion/content-plan/:item) or
+// sets an unplanned social post's time on the card; the two buttons send the
+// note (and a new date) to ARION. Once ARION has the note, Save is off and
+// closing the window reads Needs you again.
+import { useMemo, useState, type ReactNode } from "react";
 import { Loader2, Save } from "lucide-react";
 import { IadmModal, IadmButton } from "../../IadmModal";
 import { SocialComposerModal, type Platform } from "../../myBrand/SocialComposerModal";
@@ -25,9 +32,13 @@ import { useSparkApi } from "../../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { statusOfError, type DecideEdits } from "../../../lib/team";
 import {
-  arionEditPath, blogBodyHtml, blogPatchBody, emailPatchBody, plainCaption, socialPatchBody,
+  arionEditPath, arionKeepPath, arionPlanItemPath, arionRewritePath, answerWords, blogBodyHtml, blogPatchBody,
+  canTellArion, emailPatchBody, plainCaption, samePickerTime, socialPatchBody, tellBody, whenBoxOf, TELL_WORDS,
   type DraftKind, type DraftView,
 } from "../../../lib/draftPreview";
+import { formatInZone, isoToZoneInput, zoneInputToIso } from "../../../lib/agentKnowledge";
+import { localToIso } from "../../../lib/team";
+import { TellArion } from "./TellArion";
 import type { MockupBrand } from "./DraftPreview";
 
 export interface DraftSaved {
@@ -47,19 +58,73 @@ function noRoute(err: unknown): boolean {
   return s === 404 || s === 405;
 }
 
-export function DraftEditor({ kind, view, brand, onClose, onSaved }: {
+export function DraftEditor({ kind, view, brand, onClose, onSaved, row = null, scheduleWhen = "", onScheduleWhen, onAsked }: {
   kind: DraftKind;
   view: DraftView;
   brand: MockupBrand;
   onClose: () => void;
   onSaved: (s: DraftSaved) => void;
+  /** The Needs you row (its plan, its buttons): an ARION draft gets the TellArion boxes. */
+  row?: unknown;
+  /** An unplanned social post's time on the card ("YYYY-MM-DDTHH:mm", this browser's clock), and its setter. */
+  scheduleWhen?: string;
+  onScheduleWhen?: (v: string) => void;
+  /** ARION took the note: Needs you is read again when this window closes. */
+  onAsked?: () => void;
 }) {
   const arion = useArionTeam();
   const spark = useSparkApi();
 
+  // "When it goes out": a planned post on the business's clock, an unplanned social post on the card's.
+  const box = useMemo(() => (row && canTellArion(row, kind) ? whenBoxOf(row, kind) : null), [row, kind]);
+  const tell = !!row && canTellArion(row, kind);
+  const oldInput = box?.mode === "planned" ? isoToZoneInput(box.plannedAt, box.timeZone) : scheduleWhen;
+  const [when, setWhen] = useState(oldInput);
+  const changed = !!box && !!when && !samePickerTime(when, oldInput);
+  const oldWords = box?.mode === "planned"
+    ? formatInZone(box.plannedAt, box.timeZone)
+    : oldInput ? formatInZone(localToIso(oldInput), null) : null;
+  const movedTo = box?.mode === "planned" && changed ? zoneInputToIso(when, box.timeZone) : null;
+  const [done, setDone] = useState<string | null>(null);
+
+  const close = () => { onClose(); if (done) onAsked?.(); };
+
+  /** Save the draft also moves the date: the plan row's, or the card's time for Approve and schedule. */
+  const moveDate = async () => {
+    if (box?.mode === "planned" && movedTo) await arion.patch(arionPlanItemPath(box.itemId), { planned_at: movedTo });
+    if (box?.mode === "schedule" && changed) onScheduleWhen?.(when);
+  };
+  const ask = async (path: string, note: string): Promise<string> => {
+    const out = await arion.post(path, tellBody(note, movedTo));
+    if (box?.mode === "schedule" && changed) onScheduleWhen?.(when);
+    const words = answerWords(out, TELL_WORDS.line);
+    setDone(words);
+    return words;
+  };
+  const extra: ReactNode = tell ? (
+    <TellArion
+      box={box}
+      when={when}
+      onWhen={setWhen}
+      oldWords={oldWords}
+      changed={changed}
+      done={done}
+      onRewrite={(note) => ask(arionRewritePath(view.id), note)}
+      onKeep={(note) => {
+        if (!movedTo) return Promise.reject(new Error(TELL_WORDS.keepNeedsDate));
+        return ask(arionKeepPath(view.id), note);
+      }}
+    />
+  ) : null;
+
   /** One save: the product's PATCH, or, with no route, the changes kept for Approve. */
   const save = async (run: (() => Promise<unknown>) | null, edits: DecideEdits) => {
     if (!run) { onSaved({ edits, words: KEPT_FOR_APPROVE_WORDS, saved: false }); return; }
+    try {
+      await moveDate();
+    } catch (err) {
+      throw new Error(`The date wasn't moved, so nothing was saved. ${apiErrorMessage(err)}`);
+    }
     try {
       await run();
       onSaved({ edits, words: SAVED_WORDS, saved: true });
@@ -73,8 +138,10 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved }: {
     return (
       <SocialComposerModal
         open
-        onClose={onClose}
+        onClose={close}
         draft={{
+          extra,
+          locked: !!done,
           body: plainCaption(view.body),
           captions: view.captions ? Object.fromEntries(Object.entries(view.captions).map(([k, v]) => [k, plainCaption(v)])) : null,
           channels: view.channels,
@@ -93,7 +160,7 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved }: {
       />
     );
   }
-  if (kind === "blog") return <BlogDraftEditor view={view} onClose={onClose} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
+  if (kind === "blog") return <BlogDraftEditor view={view} onClose={close} extra={extra} locked={!!done} onSave={(b) => save(() => arion.patch(arionEditPath(view.id), b), { title: b.title, body_html: b.body_html })} />;
   if (kind === "email") {
     return (
       <EmailStudio
@@ -116,10 +183,14 @@ export function DraftEditor({ kind, view, brand, onClose, onSaved }: {
 }
 
 /** The post editor (the same TipTap editor as Website > Posts) in a modal, with the title and the search description. */
-function BlogDraftEditor({ view, onClose, onSave }: {
+function BlogDraftEditor({ view, onClose, onSave, extra = null, locked = false }: {
   view: DraftView;
   onClose: () => void;
   onSave: (b: { title: string; body_html: string; meta_description: string }) => Promise<void>;
+  /** "When it goes out" and "Tell ARION what to change", under the post. */
+  extra?: ReactNode;
+  /** Save is off: ARION has the note and this draft is being written again. */
+  locked?: boolean;
 }) {
   const [title, setTitle] = useState(view.title || "");
   const [html, setHtml] = useState(() => blogBodyHtml(view));
@@ -150,7 +221,7 @@ function BlogDraftEditor({ view, onClose, onSave }: {
       footer={
         <>
           <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
-          <IadmButton variant="accent" product="arion" onClick={() => void go()} disabled={busy || !title.trim() || !html.trim()}
+          <IadmButton variant="accent" product="arion" onClick={() => void go()} disabled={busy || locked || !title.trim() || !html.trim()}
             icon={busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
             title="Saves your changes to the draft. It is not approved or published.">
             {busy ? "Saving…" : "Save the draft"}
@@ -175,6 +246,7 @@ function BlogDraftEditor({ view, onClose, onSave }: {
           <div className="mb-1 text-xs font-semibold text-slate-700">The post</div>
           <PostBodyEditor value={html} mediaBase="" onChange={setHtml} />
         </div>
+        {extra}
       </div>
     </IadmModal>
   );

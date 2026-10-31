@@ -46,7 +46,7 @@
 // host + x-tenant-key header) — but its failure is surfaced as a "channels
 // unavailable" notice instead of being silently swallowed.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Image as ImageIcon, Upload, X as XIcon,
@@ -189,6 +189,10 @@ export interface ComposerDraft {
   brand: MockupBrand;
   /** Save: the body, and each channel's caption when "Customize per platform" is on. */
   onSave: (out: { body: string; perPlatform: Partial<Record<Platform, string>>; channels: Platform[] }) => Promise<void>;
+  /** The Needs you editor's "When it goes out" and "Tell ARION what to change" (drawn where Schedule is). */
+  extra?: ReactNode;
+  /** Save is off: ARION has the note and this draft is being written again. */
+  locked?: boolean;
 }
 
 interface SocialComposerModalProps {
@@ -737,7 +741,7 @@ export function SocialComposerModal({
             variant="accent"
             product="spark"
             onClick={submit}
-            disabled={!canSubmit || submitting}
+            disabled={!canSubmit || submitting || !!draft?.locked}
             icon={submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
           >
             {submitting ? (draft ? "Saving…" : "Submitting…") : submitLabel}
@@ -1027,7 +1031,7 @@ export function SocialComposerModal({
               </section>
             )}
 
-            {draft && <p className="text-xs text-slate-500">When it goes out is set on the card in Needs you, when you approve it.</p>}
+            {draft && (draft.extra ?? <p className="text-xs text-slate-500">When it goes out is set on the card in Needs you, when you approve it.</p>)}
 
             {/* Schedule */}
             {!draft && <section>
