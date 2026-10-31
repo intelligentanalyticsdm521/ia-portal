@@ -75,8 +75,11 @@ export function documentDetail(d: Pick<DocumentRow, 'uploaded_by' | 'uploaded_at
 
 /** What the tab says after a save, so a save is never silent. */
 export const addedNotice = (fileName: string) => `Saved. “${fileName}” was added.`;
-export const archivedNotice = (fileName: string) =>
-  `“${fileName}” was archived. It no longer shows here; tick “Show archived” to see it or bring it back.`;
+/* With "Show archived" ticked the file stays in view, so "It no longer shows
+   here" was untrue (clicked 31 Oct, book Test 28.10). */
+export const archivedNotice = (fileName: string, showingArchived = false) => showingArchived
+  ? `“${fileName}” was archived. It stays listed here, marked Archived, while “Show archived” is ticked; Restore brings it back.`
+  : `“${fileName}” was archived. It no longer shows here; tick “Show archived” to see it or bring it back.`;
 export const restoredNotice = (fileName: string) => `“${fileName}” is back in the list.`;
 
 /**

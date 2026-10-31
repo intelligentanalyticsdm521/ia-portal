@@ -71,6 +71,10 @@ test("each document says who added it, when, and how big it is", () => {
   assert.equal(documentDetail({ uploaded_by: null, uploaded_at: "not a date", size_bytes: 10 }), "Added by someone · 10 bytes");
   assert.equal(addedNotice("Signed lease.pdf"), "Saved. “Signed lease.pdf” was added.");
   assert.match(archivedNotice("x.pdf"), /no longer shows here; tick “Show archived”/);
+  /* Archived with "Show archived" ticked, the file is still on screen (31 Oct, Test 28.10). */
+  assert.equal(archivedNotice("x.pdf", true), "“x.pdf” was archived. It stays listed here, marked Archived, while “Show archived” is ticked; Restore brings it back.");
+  const tab = readFileSync(new URL("../src/pages/forge/ForgeDocumentsTab.tsx", import.meta.url), "utf8");
+  assert.match(tab, /archivedNotice\(d\.file_name, showArchived\)/);
   assert.match(NO_SCAN_NOTE, /not scanned for viruses/);
 });
 

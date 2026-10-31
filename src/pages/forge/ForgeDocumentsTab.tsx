@@ -109,7 +109,7 @@ export function ForgeDocumentsTab({
     setRowMsg((m) => ({ ...m, [d.document_id]: { busy: true } }));
     try {
       await withParams((p) => setDocumentArchived(p, d.document_id, !d.is_archived));
-      setUploadMsg({ saved: d.is_archived ? restoredNotice(d.file_name) : archivedNotice(d.file_name) });
+      setUploadMsg({ saved: d.is_archived ? restoredNotice(d.file_name) : archivedNotice(d.file_name, showArchived) });
       setRowMsg((m) => ({ ...m, [d.document_id]: {} }));
       await load();
       onChanged?.();
@@ -117,7 +117,7 @@ export function ForgeDocumentsTab({
       setRowMsg((m) => ({ ...m, [d.document_id]: { error: describeError(e, 'this document') } }));
       console.error(e);
     }
-  }, [withParams, load, onChanged]);
+  }, [withParams, load, onChanged, showArchived]);
 
   return (
     <div>
