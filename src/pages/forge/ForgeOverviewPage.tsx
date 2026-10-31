@@ -166,7 +166,7 @@ export function ForgeOverviewPage() {
             <StatTile
               label="Volunteer hours this year"
               value={pp.volunteer_hours_this_year.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-              hint={`1 January to 31 December ${pp.year}`}
+              hint={`January 1 to December 31, ${pp.year}`}
               to={R('volunteers')}
             />
           )}

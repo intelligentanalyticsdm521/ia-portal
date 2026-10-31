@@ -302,7 +302,7 @@ export function ForgeReceiptsPage() {
           </Button>
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          Acknowledgements must reach the donor before they file — in practice by 31 January.
+          Acknowledgements must reach the donor before they file — in practice by January 31.
           Preview renders the exact wording without issuing anything or using a receipt number.
         </p>
         {notice && <div className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{notice}</div>}
