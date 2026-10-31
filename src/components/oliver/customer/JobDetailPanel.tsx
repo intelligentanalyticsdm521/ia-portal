@@ -79,7 +79,7 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
   { key: "completed",   label: "Completed" },
   { key: "invoiced",    label: "Invoiced" },
   { key: "paid",        label: "Paid" },
-  { key: "cancelled",   label: "Cancelled" },
+  { key: "cancelled",   label: "Canceled" },
 ];
 
 // Always with cents ("$643.50", never "$643.5" — pane walk 1 Oct, B3). The

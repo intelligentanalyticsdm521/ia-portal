@@ -32,10 +32,10 @@ interface EngineDoc {
 
 const ARION_ENGINES: EngineDoc[] = [
   { key: "visibility", label: "Visibility & Reach", question: "Are people finding me?", icon: Eye, weight: 0.20, product: "ARION",
-    description: "Top-of-funnel. Pulls GA4 sessions + GSC impressions + GBP visibility + Bing impressions; performs a geographic relevance check against the tenant's configured service area (Singapore-traffic detection).",
+    description: "Top-of-funnel. Pulls GA4 sessions + GSC impressions + GBP visibility + Bing impressions; performs a geographic relevance check against the business's configured service area (Singapore-traffic detection).",
     scoreInputs: [
       { key: "impression_to_visit", weight: 0.40, source: "GSC impressions ÷ GA4 sessions, recomputed using local-only when geo data is available", benchmark: "Per service category from arion.ia_insights_benchmark" },
-      { key: "local_traffic_share", weight: 0.25, source: "GA4 country/city breakdown vs tenant service_area_json" },
+      { key: "local_traffic_share", weight: 0.25, source: "GA4 country/city breakdown vs business service_area_json" },
       { key: "channel_diversity", weight: 0.20, source: "1 - max(channel share) across GA4 channels" },
       { key: "non_brand_impressions", weight: 0.15, source: "GSC queries that don't match brand/keyword patterns" },
     ] },
@@ -167,7 +167,7 @@ const OLIVER_ENGINES: EngineDoc[] = [
     scoreInputs: [
       { key: "completion_rate_pct", weight: 0.30, source: "Completed jobs ÷ all jobs" },
       { key: "on_time_rate_pct", weight: 0.35, source: "On-time ÷ (on-time + late)", benchmark: "on_time_completion_pct (80% home services)" },
-      { key: "cancel_rate_pct", weight: 0.20, source: "Cancelled ÷ total (inverted)" },
+      { key: "cancel_rate_pct", weight: 0.20, source: "Canceled ÷ total (inverted)" },
       { key: "avg_completion_hours", weight: 0.15, source: "Mean(completed_date − scheduled_date) in hours" },
     ] },
   { key: "revenue_perf", label: "Revenue Performance", question: "Revenue trending + drivers?", icon: DollarSign, weight: 0.18, product: "OLIVER",
@@ -198,7 +198,7 @@ const OLIVER_ENGINES: EngineDoc[] = [
       { key: "at_risk_rate_pct", weight: 0.55, source: "Customers >60 days since last job (inverted)" },
       { key: "avg_jobs_per_customer", weight: 0.45, source: "Total jobs ÷ distinct customers", benchmark: "repeat_jobs_per_customer (2)" },
     ] },
-  { key: "crew_capacity", label: "Crew & Capacity", question: "Crew utilisation + resourcing?", icon: Users, weight: 0.10, product: "OLIVER",
+  { key: "crew_capacity", label: "Crew & Capacity", question: "Crew utilization + resourcing?", icon: Users, weight: 0.10, product: "OLIVER",
     description: "Avg jobs per worker + active worker count.",
     scoreInputs: [
       { key: "avg_jobs_per_worker", weight: 0.60, source: "Total assignments ÷ workers with any assignment" },
@@ -253,7 +253,7 @@ export function SparkEngineDocsPage() {
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 mb-3">
         <strong>Synthesis weighting:</strong> The {tab} Trend Score is a weighted composite of the 8 reports below.
         Total weight sums to {Math.round(totalWeight * 100)}% (the synthesis "presence" report itself doesn't contribute weight; it IS the composite).
-        Industry benchmarks for the inputs marked "benchmark:" come from <code className="font-mono">arion.ia_insights_benchmark</code> and switch automatically per the tenant's <strong>service_category</strong> setting.
+        Industry benchmarks for the inputs marked "benchmark:" come from <code className="font-mono">arion.ia_insights_benchmark</code> and switch automatically per the business's <strong>service_category</strong> setting.
       </div>
 
       {engines.map((e) => {

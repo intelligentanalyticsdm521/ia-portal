@@ -1,4 +1,4 @@
-// @deprecated 2026-06-12 — orphan after refactor. Superseded by components/spark/SparkPageShell.tsx (every SPARK page uses Shell directly). Confirm with founder before deletion (task #174).
+// @deprecated 2026-06-12 ï¿½ orphan after refactor. Superseded by components/spark/SparkPageShell.tsx (every SPARK page uses Shell directly). Confirm with founder before deletion (task #174).
 import type { PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
 import type { PortalService, ServiceStatus } from "../../config/serviceCatalog";
@@ -81,7 +81,7 @@ function SparkUpsellOverlay({ status, service }: SparkUpsellOverlayProps) {
     {
       icon: "segment",
       title: "Customer Segmentation",
-      description: "Group contacts by behaviour, value, or intent.",
+      description: "Group contacts by behavior, value, or intent.",
     },
     {
       icon: "leads",

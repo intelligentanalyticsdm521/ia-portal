@@ -398,7 +398,7 @@ describe("R3-F · Style on a selection sets the look, not just pastes one", () =
 
   test("words in a group take a typeface, a size, a weight and a colour", () => {
     const panel = src.slice(src.indexOf("function ManyStyle("), src.indexOf("function GroupBox("));
-    for (const control of ["data-many-font", "data-many-weight", "Words colour", "Size"]) {
+    for (const control of ["data-many-font", "data-many-weight", "Words color", "Size"]) {
       assert.ok(panel.includes(control), `no ${control} on a multi-selection`);
     }
     // Written to EVERY set of words in the selection, not to the first one.

@@ -104,7 +104,7 @@ export function SparkAudienceSyncPage() {
             <button onClick={() => loadPreview(null)} disabled={previewing}
               className={`w-full text-left p-3 rounded border ${selected === null ? "border-[#EF6C33] bg-[#FFF6F0]" : "border-slate-200"} disabled:opacity-50`}>
               <div className="text-sm font-semibold">All contacts</div>
-              <div className="text-xs text-slate-500">Every non-deleted contact in your tenant</div>
+              <div className="text-xs text-slate-500">Every non-deleted contact in your business</div>
             </button>
             {segments.map(s => (
               <button key={s.id} onClick={() => loadPreview(s.id)} disabled={previewing}

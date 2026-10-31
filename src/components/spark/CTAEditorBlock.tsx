@@ -309,7 +309,7 @@ export function CTAEditorBlock({
                     <div className="text-[10px] text-slate-400 mt-0.5">
                       {kit.sources?.accent === "tenant"
                         ? `Using your brand accent (${accent}).`
-                        : "No brand colour set yet — pick one under Settings → Brand Identity and every builder follows."}
+                        : "No brand color set yet — pick one under Settings → Brand Identity and every builder follows."}
                     </div>
                   )}
                 </div>

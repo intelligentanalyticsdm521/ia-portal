@@ -43,7 +43,7 @@ export const ARION_ANSWERS: Record<string, string> = {
   top_pages: "What content actually gets read?",
   channel_breakdown: "Where does my traffic come from?",
   geography: "Where are my visitors?",
-  conversion_by_source: "Which channels turn into enquiries?",
+  conversion_by_source: "Which channels turn into inquiries?",
   gbp_search_keywords: "What did people type to find my listing?",
   referring_domains: "Who links to me?",
   competitor_rankings: "How do I compare to who I lose work to?",

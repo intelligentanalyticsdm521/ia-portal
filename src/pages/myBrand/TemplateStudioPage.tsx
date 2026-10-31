@@ -336,7 +336,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       <h3 className="text-lg font-semibold text-slate-900">Nothing here yet</h3>
       <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
         Start a new design and pick what you are making — the studio opens with a template already in your
-        colours, your fonts and your logo.
+        colors, your fonts and your logo.
       </p>
       <button
         type="button"

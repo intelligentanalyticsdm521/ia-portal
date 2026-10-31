@@ -171,7 +171,7 @@ describe("contrast arithmetic (WCAG 2 relative luminance)", () => {
     assert.equal(probs[0].pair, "primary_on_surface");
     assert.equal(
       probs[0].message,
-      `The main colour (#FFE08A) on the card background (#FFFFFF) is too hard to read: ${probs[0].ratio} to 1, and it needs at least 4.5 to 1.`,
+      `The main color (#FFE08A) on the card background (#FFFFFF) is too hard to read: ${probs[0].ratio} to 1, and it needs at least 4.5 to 1.`,
       "the same sentence oliver-api's 400 look_unreadable carries",
     );
     assert.equal(probs[0].ratio, Math.floor(contrastRatio("#FFE08A", "#FFFFFF") * 10) / 10);

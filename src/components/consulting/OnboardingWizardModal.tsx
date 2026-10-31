@@ -1540,7 +1540,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             <div className="flex-1">
               <div className="text-sm font-semibold text-emerald-900">ARION site already provisioned</div>
               <div className="text-xs text-emerald-800 mt-1">
-                {existingSite.domain ? <>Site for <code className="font-mono">{existingSite.domain}</code> is set up.</> : "A site is set up for this tenant."}
+                {existingSite.domain ? <>Site for <code className="font-mono">{existingSite.domain}</code> is set up.</> : "A site is set up for this business."}
                 {" "}Skip the questionnaire and head straight to integrations — Google Business Profile, Search Console, Bing and SEO tracking.
               </div>
               <button
@@ -1561,7 +1561,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
     <div className="space-y-4">
       {existingSite && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <b>Heads up:</b> An ARION site is already provisioned for this tenant. Editing here won't re-provision —
+          <b>Heads up:</b> An ARION site is already provisioned for this business. Editing here won't re-provision —
           it just updates the brand voice + content seeds used by future AI generation.
           <button type="button" onClick={() => setForceEdit(false)} className="ml-2 underline font-semibold">Back to provisioned view</button>
         </div>
@@ -1739,7 +1739,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             )}
             {v.domain_choice === "migrate" && (
               <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <b>Note:</b> automated WP migration tooling is queued for build. Selecting this flags the tenant for a guided manual migration —
+                <b>Note:</b> automated WP migration tooling is queued for build. Selecting this flags the business for a guided manual migration —
                 IA Consulting will reach out within 1 business day to schedule the cutover.
               </div>
             )}
@@ -1894,7 +1894,7 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
             </div>
             <div className="text-xs text-sky-800 mt-1">
               {v.domain_choice === "migrate" && (
-                <>Save &amp; Continue will flag your tenant for a guided migration — IA Consulting reaches out within 1 business day. No automated provisioning runs for migrations.</>
+                <>Save &amp; Continue will flag your business for a guided migration — IA Consulting reaches out within 1 business day. No automated provisioning runs for migrations.</>
               )}
               {(v.domain_choice === "byo" || v.domain_choice === "hostinger_existing") && (
                 <>Save &amp; Continue will install the IA Plugin on your existing WordPress site, set up your account, and connect Google + Bing. You'll see the live progress on the next step.</>
@@ -2971,7 +2971,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         <div className="rounded-lg border-2 border-indigo-200 bg-indigo-50 p-4">
           <div className="text-sm font-semibold text-indigo-900">Migration queued for our consulting team</div>
           <div className="text-xs text-indigo-800 mt-1">
-            Your tenant has been flagged for a guided WordPress migration. IA Consulting reaches out within 1 business day to schedule the cutover — no automated provisioning runs for migrations.
+            Your business has been flagged for a guided WordPress migration. IA Consulting reaches out within 1 business day to schedule the cutover — no automated provisioning runs for migrations.
           </div>
           <div className="text-xs text-indigo-800 mt-2">
             You can keep moving through onboarding — integrations will connect after your site is migrated and live in our system.
@@ -3023,7 +3023,7 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
           <div className="text-sm font-semibold text-amber-900">No ARION site detected yet</div>
           <div className="text-xs text-amber-800 mt-1">
-            The site provisioning may still be running, or this tenant hasn't been pushed through ARION setup yet.
+            The site provisioning may still be running, or this business hasn't been pushed through ARION setup yet.
             Integrations connect after a site exists in our system.
           </div>
           <div className="text-xs text-amber-800 mt-2">
@@ -3548,7 +3548,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
 
       {/* ─── Step 5 ─── Default CTA colour ─────────────────────────────── */}
       <div>
-        {sectionHeader(5, "Default CTA button colour", "Used when you click \"Insert CTA\" in the SPARK Composer.")}
+        {sectionHeader(5, "Default CTA button color", "Used when you click \"Insert CTA\" in the SPARK Composer.")}
         <div className="flex items-center gap-3">
           <input
             type="color"
@@ -3563,7 +3563,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
             placeholder="#1A7DB5"
             className="w-28 rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
           />
-          <div className="text-[11px] text-slate-500">Prefilled from your business profile's accent colour. You can override per-campaign later.</div>
+          <div className="text-[11px] text-slate-500">Prefilled from your business profile's accent color. You can override per-campaign later.</div>
         </div>
         <div
           className="mt-2 inline-block px-4 py-2 rounded-lg text-white text-sm font-semibold"
@@ -3894,8 +3894,8 @@ function ConsultingModeShell({ tenantId, tenantName, onClose }: { tenantId: stri
     >
       <div className="px-6 py-5 space-y-4">
         <div className="rounded-xl bg-sky-50 border border-sky-200 p-4 text-sm">
-          <div className="font-bold text-sky-900 flex items-center gap-2"><Building2 className="h-4 w-4" /> Working in client tenant</div>
-          <div className="text-xs text-sky-800 mt-1">Tenant ID <code className="text-[10px]">{tenantId}</code>. Coming next: sidebar with the skinnied sections + embedded page components scoped to this tenant.</div>
+          <div className="font-bold text-sky-900 flex items-center gap-2"><Building2 className="h-4 w-4" /> Working in client business</div>
+          <div className="text-xs text-sky-800 mt-1">Business ID <code className="text-[10px]">{tenantId}</code>. Coming next: sidebar with the skinnied sections + embedded page components scoped to this business.</div>
         </div>
         <HelpFooter />
       </div>

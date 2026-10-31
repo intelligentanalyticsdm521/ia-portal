@@ -116,7 +116,7 @@ export function BusinessLocations() {
         <InfoCard title="No Business Profile locations connected yet">
           <p style={{ margin: 0, marginBottom: 12 }}>
             Connect your Google Business Profile to import every location your account manages.
-            Multi-location tenants will see one row per listing, and you can pick which is the tenant's primary.
+            Multi-location businesses will see one row per listing, and you can pick which is the business's primary.
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a

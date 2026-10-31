@@ -230,7 +230,7 @@ export function OliverServiceRequestsPage() {
     { key: "open", label: "Open", count: requests.length },
     { key: "confirmed", label: "Confirmed", count: decidedCount("confirmed") },
     { key: "declined", label: "Declined", count: decidedCount("declined") },
-    { key: "cancelled", label: "Cancelled", count: decidedCount("cancelled") },
+    { key: "cancelled", label: "Canceled", count: decidedCount("cancelled") },
   ];
 
   function changeView(next: string) {
@@ -383,7 +383,7 @@ export function OliverServiceRequestsPage() {
     }
     const label = r.outcome === "declined"
       ? (r.cancelled_by === "customer" ? "Withdrawn by the customer" : "Declined")
-      : `Cancelled${r.cancelled_by === "customer" ? " by the customer" : r.cancelled_by === "business" ? " by your team" : ""}`;
+      : `Canceled${r.cancelled_by === "customer" ? " by the customer" : r.cancelled_by === "business" ? " by your team" : ""}`;
     return (
       <div style={{ fontSize: 11, fontWeight: 600, color: "#B91C1C" }} title={exact}>
         {label} {when}
@@ -411,7 +411,7 @@ export function OliverServiceRequestsPage() {
   const decidedEmpty: Record<Exclude<RequestView, "open">, string> = {
     confirmed: "No requests were confirmed in the last 30 days.",
     declined: "No requests were declined in the last 30 days.",
-    cancelled: "No confirmed requests were cancelled in the last 30 days.",
+    cancelled: "No confirmed requests were canceled in the last 30 days.",
   };
 
   return (
@@ -551,7 +551,7 @@ export function OliverServiceRequestsPage() {
       {view !== "open" ? (
         decidedFailed ? (
           <div className="card" style={{ background: "#FEF3C7", border: "1px solid #FCD34D", fontSize: 12, color: "#92400E" }}>
-            Confirmed, declined and cancelled requests could not be loaded just now. Reload the page to try again.
+            Confirmed, declined and canceled requests could not be loaded just now. Reload the page to try again.
           </div>
         ) : (
           <>
@@ -579,7 +579,7 @@ export function OliverServiceRequestsPage() {
           {bulkResult && (
             <div className="card" style={{ background: "#D1FAE5", border: "1px solid #6EE7B7", marginBottom: 8 }}>
               <div style={{ fontSize: 12, color: "#065F46" }}>
-                {bulkResult.ok} request{bulkResult.ok === 1 ? "" : "s"} {bulkResult.kind === "quote" ? "advanced to quoted" : "cancelled"}
+                {bulkResult.ok} request{bulkResult.ok === 1 ? "" : "s"} {bulkResult.kind === "quote" ? "advanced to quoted" : "canceled"}
                 {bulkResult.failed > 0 ? ` · ${bulkResult.failed} failed` : ""}.
               </div>
             </div>
@@ -607,7 +607,7 @@ export function OliverServiceRequestsPage() {
                   <div style={{ display: "flex", gap: 6 }}>
                     <Button variant="secondary" onClick={() => setSelected(new Set())}>Clear</Button>
                     <Button variant="ghost" onClick={() => setBulkAsk("cancelled")} disabled={!!bulkBusy}>
-                      {bulkBusy === "cancel" ? "Cancelling…" : `Cancel ${selected.size}`}
+                      {bulkBusy === "cancel" ? "Canceling…" : `Cancel ${selected.size}`}
                     </Button>
                     <Button variant="primary" onClick={() => setBulkAsk("quoted")} disabled={!!bulkBusy}>
                       {bulkBusy === "quote" ? "Updating…" : `Mark ${selected.size} as quoted`}

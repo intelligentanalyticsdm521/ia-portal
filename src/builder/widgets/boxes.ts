@@ -79,7 +79,7 @@ export const IMAGE_BOX_DEF: WidgetDef = {
     { key: "position", label: "Image Position", type: "select", tab: "style", section: "Image Box", options: [
       { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }] },
     { key: "text_align", label: "Alignment", type: "select", tab: "style", section: "Image Box", options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "image_size", label: "Width", type: "number", tab: "style", section: "Image" },
   ],
 };

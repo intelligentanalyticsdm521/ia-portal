@@ -1255,7 +1255,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         onClose={onClose}
         product="oliver"
         title="Start your document"
-        subtitle="Every one of these opens in your colours with your details already on it. Pick the one closest to the job, change anything, and save it as your own."
+        subtitle="Every one of these opens in your colors with your details already on it. Pick the one closest to the job, change anything, and save it as your own."
         entries={libraryEntries}
         onPick={startFrom}
       />
@@ -1691,7 +1691,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
                 placePicked(nodes as Widget[],
                   pickingCatalogue === "product_cards" ? "What we recommend" : "Your pricing");
                 setPickingCatalogue(null);
-                setSaved(`Added ${nodes.length === 1 && pickingCatalogue === "product_cards" ? picks.length : nodes.length} from your catalogue.`);
+                setSaved(`Added ${nodes.length === 1 && pickingCatalogue === "product_cards" ? picks.length : nodes.length} from your catalog.`);
               }}
             />
           </div>
@@ -1783,7 +1783,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
       {namingTemplate && (
         <NameBlockDialog
           title="Save this as a template"
-          intro="It goes in your gallery, in your colours, with your details already on it — pick it as the starting point for your next document."
+          intro="It goes in your gallery, in your colors, with your details already on it — pick it as the starting point for your next document."
           defaultName={title.trim() || "Untitled document"}
           nameLabel="What do you call it?"
           noteLabel="One line about when to use it"
@@ -2485,7 +2485,7 @@ function TagControls({ widget, patch }: { widget: Widget; patch: (props: Record<
         }} />
       {tag && (
         <select style={INPUT} value={tag.colour || ""} data-tag-colour="1"
-          title="The colour of the ribbon"
+          title="The color of the ribbon"
           onChange={(e) => patch({ ribbon_color: e.target.value })}>
           {TAG_COLOURS.map((c) => <option key={c.label} value={c.value}>{c.label}</option>)}
         </select>
@@ -2608,8 +2608,8 @@ function CatalogCardPanel({
         <>
           <div style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.45 }} data-catalog-source={resolved.source}>
             {resolved.source === "live"
-              ? `Showing ${live?.offering.name} at today's catalogue price. Change the price in Products & Services and this card follows it.`
-              : "This card is showing the price it was loaded with — your catalogue is not open here. Reopen the builder to refresh it."}
+              ? `Showing ${live?.offering.name} at today's catalog price. Change the price in Products & Services and this card follows it.`
+              : "This card is showing the price it was loaded with — your catalog is not open here. Reopen the builder to refresh it."}
           </div>
           <button type="button" style={miniBtn} data-use-plan={widget.id}
             title="Put this plan on the document as a priced line, so it counts towards the total"
@@ -2624,10 +2624,10 @@ function CatalogCardPanel({
             <div style={FIELD_COL} data-overridden={overridden.join(",")}>
               <span style={{ fontSize: 11, color: "#B45309", lineHeight: 1.45 }}>
                 {TYPED_NOT_LIVE} — {overridden.map(plainFieldName).join(", ")}.
-                {" "}These stay as you typed them and no longer follow your catalogue.
+                {" "}These stay as you typed them and no longer follow your catalog.
               </span>
               <button type="button" style={miniBtn} data-clear-overrides="1"
-                title="Throw away the words you typed over this card and show the catalogue's own again"
+                title="Throw away the words you typed over this card and show the catalog's own again"
                 onClick={() => patch(putItBackProps())}>
                 {PUT_IT_BACK}
               </button>
@@ -2666,7 +2666,7 @@ function CatalogCardPanel({
           <button type="button" style={miniBtn} data-unbind="1"
             title="Stop this card following a product. What is on it stays as typed words."
             onClick={() => patch(selectionProps("oliver:catalogue", {}))}>
-            Unlink from the catalogue
+            Unlink from the catalog
           </button>
         </>
       )}
@@ -2722,7 +2722,7 @@ function TotalsPanel({ widget, patch, businessTax, lookupCoupon }: {
           title="A percentage off the subtotal"
           value={Number(s.discountPercent || 0)}
           onChange={(e) => patch({ discountPercent: Number(e.target.value) || 0 })} />
-        <span style={{ fontSize: 10, color: "#94A3B8" }}>Per cent off the subtotal. Leave it at 0 for none.</span>
+        <span style={{ fontSize: 10, color: "#94A3B8" }}>Percent off the subtotal. Leave it at 0 for none.</span>
       </div>
 
       <div style={FIELD_COL}>

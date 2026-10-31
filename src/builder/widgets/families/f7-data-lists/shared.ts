@@ -133,7 +133,7 @@ export const PAGINATION_WITHOUT_JS = new Set([
 
 export const ALIGN_OPTIONS = [
   { value: "start", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "end", label: "Right" },
 ];
 

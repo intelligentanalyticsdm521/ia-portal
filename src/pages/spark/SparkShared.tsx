@@ -1,4 +1,4 @@
-// @deprecated 2026-06-12 — orphan after refactor. Superseded by components/spark/SparkPageShell.tsx + spark/SparkContactModal. Confirm with founder before deletion (task #174).
+// @deprecated 2026-06-12 ï¿½ orphan after refactor. Superseded by components/spark/SparkPageShell.tsx + spark/SparkContactModal. Confirm with founder before deletion (task #174).
 import { ReactNode } from "react";
 import { FeatureGate, FeatureState } from "../../components/FeatureGate";
 import { useAppState } from "../../app/AppState";
@@ -21,7 +21,7 @@ export function SparkFrame({
   const { active } = useAppState();
 
   const tenantName =
-    active?.tenant?.tenantFullName || active?.tenant?.tenantName || "your tenant";
+    active?.tenant?.tenantFullName || active?.tenant?.tenantName || "your business";
 
   const handleOpenSpark = () => {
     const target = import.meta.env.VITE_SPARK_APP_URL;

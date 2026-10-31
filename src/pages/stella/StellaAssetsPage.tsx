@@ -304,7 +304,7 @@ function AssetForm({ onClose, onSaved, post }: {
           </select>
           <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4 }}>
             Bank or loan puts the cost on the balance sheet under Equipment &amp; Vehicles the day you bought it.
-            Pick "already in my books" when the purchase is a transaction STELLA has categorised, so it is not counted twice.
+            Pick "already in my books" when the purchase is a transaction STELLA has categorized, so it is not counted twice.
           </div>
         </div>
       </div>

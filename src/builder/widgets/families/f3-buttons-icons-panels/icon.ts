@@ -63,7 +63,7 @@ export function renderIcon(w: Widget, ctx: RenderContext): string {
 export const ICON_DEF: FamilyWidgetDef = {
   kind: "icon",
   label: "Icon",
-  description: "One symbol — a tick, a star, a phone — in the colour you choose.",
+  description: "One symbol — a tick, a star, a phone — in the color you choose.",
   icon: "Star",
   picture: pictureFrom(`<path d="M32 10l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#94A3B8" stroke="none"/>`),
   category: "Basic",
@@ -88,7 +88,7 @@ export const ICON_DEF: FamilyWidgetDef = {
     { key: "align", label: "Alignment", type: "select", tab: "style", section: "Icon", responsive: RESPONSIVE, options: START_CENTER_END },
     { key: "primary_color", label: "Primary Color", type: "colour", tab: "style", section: "Icon" },
     { key: "secondary_color", label: "Secondary Color", type: "colour", tab: "style", section: "Icon",
-      help: "The symbol's own colour once the shape behind it is filled." },
+      help: "The symbol's own color once the shape behind it is filled." },
     { key: "size", label: "Size", type: "number", tab: "style", section: "Icon", responsive: RESPONSIVE, units: ["px"], max: 300 },
     { key: "icon_padding", label: "Padding", type: "number", tab: "style", section: "Icon", units: ["px"], max: 100 },
     { key: "rotate", label: "Rotate", type: "number", tab: "style", section: "Icon", responsive: RESPONSIVE, units: ["deg"], max: 360,

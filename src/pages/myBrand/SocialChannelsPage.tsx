@@ -471,7 +471,7 @@ function ApprovalWorkflowToggle() {
           {state.locked && (
             <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
               <Lock className="h-3 w-3" />
-              Locked on — this tenant is agency-managed
+              Locked on — this business is agency-managed
             </div>
           )}
           {error && (

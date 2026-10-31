@@ -397,7 +397,7 @@ const JOBBER_CONTACTS: CsvPreset = {
     notes: ['Client notes', 'Notes'],
     external_id: ['Client ID', 'Client id', 'ID'],
   },
-  notes: 'Jobber pluralises some columns ("Emails", "Phone numbers"). Both spellings are mapped.',
+  notes: 'Jobber pluralizes some columns ("Emails", "Phone numbers"). Both spellings are mapped.',
 };
 
 const JOBBER_JOBS: CsvPreset = {

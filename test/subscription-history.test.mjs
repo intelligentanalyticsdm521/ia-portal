@@ -30,10 +30,10 @@ test("an active one and a cancelled one, in plain words", () => {
   assert.equal(periodLine(ANNUAL), "Started June 17, 2026, renews June 17, 2027");
   assert.equal(stateWord(ANNUAL.state), "Active");
   assert.equal(priceLine(MONTHLY), "$149.00 a month");
-  assert.equal(periodLine(MONTHLY), "Started June 30, 2026, cancelled July 24, 2026");
-  assert.equal(stateWord(MONTHLY.state), "Cancelled");
+  assert.equal(periodLine(MONTHLY), "Started June 30, 2026, canceled July 24, 2026");
+  assert.equal(stateWord(MONTHLY.state), "Canceled");
   assert.equal(periodLine({ ...ANNUAL, state: "ending" }), "Started June 17, 2026, ends June 17, 2027");
-  assert.equal(periodLine({ ...MONTHLY, started_at: null }), "Cancelled July 24, 2026");
+  assert.equal(periodLine({ ...MONTHLY, started_at: null }), "Canceled July 24, 2026");
 });
 
 test("live ones first, then the newest", () => {

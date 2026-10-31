@@ -52,7 +52,7 @@ const RECS: Record<string, string> = {
   content_gap_count: "Create pages for the searches you get impressions for but don't yet answer.",
   content_fresh_ratio: "Refresh your oldest high-traffic pages — decayed content loses rankings.",
   psi_mobile_perf: "Compress the hero image and defer non-critical scripts to lift mobile speed.",
-  lcp_ms: "Your largest element is loading slowly — optimise the hero image or the web font it waits on.",
+  lcp_ms: "Your largest element is loading slowly — optimize the hero image or the web font it waits on.",
   cwv_pass: "Fix the failing Core Web Vital (usually LCP) — it's a direct ranking factor.",
   security_vulns: "Update the flagged plugins immediately; out-of-date plugins are the top compromise route.",
   broken_links: "Fix or redirect the dead links — they waste crawl budget and frustrate visitors.",

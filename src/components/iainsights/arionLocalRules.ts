@@ -102,7 +102,7 @@ export const LOCAL_RULES: InsightRule[] = [
       const mobile = Number(m.impressionsMobileMaps || 0) + Number(m.impressionsMobileSearch || 0);
       const desktop = Number(m.impressionsDesktopMaps || 0) + Number(m.impressionsDesktopSearch || 0);
       const mobilePct = imp > 0 ? Math.round((mobile / imp) * 100) : 0;
-      if (mobilePct > 70) return `${mobilePct}% of GBP impressions are mobile — local discovery is overwhelmingly happening on phones. Your photos, business hours, and description are the first impression for almost everyone who finds you. Optimise for mobile-first viewing.`;
+      if (mobilePct > 70) return `${mobilePct}% of GBP impressions are mobile — local discovery is overwhelmingly happening on phones. Your photos, business hours, and description are the first impression for almost everyone who finds you. Optimize for mobile-first viewing.`;
       if (mobilePct < 30) return `Only ${mobilePct}% of GBP impressions are mobile (${100 - mobilePct}% desktop). Unusual for a local business — verify the listing is correctly serving in mobile search.`;
       return `${mobilePct}% mobile / ${100 - mobilePct}% desktop GBP impressions — typical mix.`;
     },
@@ -285,9 +285,9 @@ export const LOCAL_RULES: InsightRule[] = [
       const gbpImp = Number(c.gbp?.metrics?.impressions || 0);
       const gscImp = Number(c.gsc?.summary?.impressions || 0);
       const ratio = gscImp > 0 ? gbpImp / gscImp : 0;
-      if (ratio > 2) return `Your GBP delivers ${ratio.toFixed(1)}x more impressions than your organic search. Local visibility is significantly outpacing your search presence — this is typical for service-area businesses and means optimisation effort on GBP categories, posts, and photos has more leverage than blog content.`;
-      if (ratio < 0.5) return `GBP impressions (${fmt(gbpImp)}) are less than half of organic search impressions (${fmt(gscImp)}). Your search presence outweighs your local presence — there's significant headroom to grow Maps visibility with better GBP optimisation.`;
-      return `GBP (${fmt(gbpImp)} impressions) and organic search (${fmt(gscImp)}) are within range of each other — balanced Google surface area. Continue optimising both equally.`;
+      if (ratio > 2) return `Your GBP delivers ${ratio.toFixed(1)}x more impressions than your organic search. Local visibility is significantly outpacing your search presence — this is typical for service-area businesses and means optimization effort on GBP categories, posts, and photos has more leverage than blog content.`;
+      if (ratio < 0.5) return `GBP impressions (${fmt(gbpImp)}) are less than half of organic search impressions (${fmt(gscImp)}). Your search presence outweighs your local presence — there's significant headroom to grow Maps visibility with better GBP optimization.`;
+      return `GBP (${fmt(gbpImp)} impressions) and organic search (${fmt(gscImp)}) are within range of each other — balanced Google surface area. Continue optimizing both equally.`;
     },
   },
 

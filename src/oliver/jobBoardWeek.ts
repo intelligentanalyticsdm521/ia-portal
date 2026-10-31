@@ -105,5 +105,5 @@ export function cancelledLine(j: { cancelledBy?: string | null; cancelledAt?: st
     ? `${WD[t.getDay()]} ${t.getDate()} ${MON[t.getMonth()]}, ${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
     : "";
   if (!who && !when) return null;
-  return ["Cancelled" + (who ? ` ${who}` : ""), when].filter(Boolean).join(" · ");
+  return ["Canceled" + (who ? ` ${who}` : ""), when].filter(Boolean).join(" · ");
 }

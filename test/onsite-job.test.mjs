@@ -91,7 +91,7 @@ test("the list: unwrapped, { data }, or { data: { change_orders } }; newest firs
 
 test("status in plain words, signed line, signed money", () => {
   assert.equal(lib.changeOrderStatusLabel("presented"), "Waiting for the customer");
-  assert.equal(lib.changeOrderStatusLabel("void"), "Cancelled");
+  assert.equal(lib.changeOrderStatusLabel("void"), "Canceled");
   assert.equal(lib.changeOrderStatusLabel("accepted"), "Accepted");
   assert.equal(lib.changeOrderSignedLine({ signedBy: null, signedAt: null }), null);
   assert.equal(lib.changeOrderSignedLine({ signedBy: "Dana", signedAt: null }), "Signed by Dana");

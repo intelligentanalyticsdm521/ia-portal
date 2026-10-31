@@ -48,7 +48,7 @@ const LAYOUTS = [
 
 const ALIGN_ITEMS = [
   { value: "start", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "end", label: "Right" },
   { value: "justify", label: "Stretch" },
 ];
@@ -71,7 +71,7 @@ const BREAKPOINTS = [
 
 const TEXT_ALIGN = [
   { value: "aside", label: "Aside" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
 ];
 
 const TOGGLE = [
@@ -81,7 +81,7 @@ const TOGGLE = [
 
 const TOGGLE_ALIGN = [
   { value: "left", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "right", label: "Right" },
 ];
 

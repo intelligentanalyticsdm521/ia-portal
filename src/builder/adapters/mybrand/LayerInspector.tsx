@@ -163,7 +163,7 @@ export function LayerInspector(p: LayerInspectorProps) {
 function TabStrip({ tab, onTab }: { tab: InspectorTab; onTab: (t: InspectorTab) => void }) {
   const tabs: Array<[InspectorTab, string, string]> = [
     ["content", "Content", "What this is — the words, the picture, the numbers"],
-    ["style", "Style", "How it looks — type, colour, effects, borders"],
+    ["style", "Style", "How it looks — type, color, effects, borders"],
     ["advanced", "Advanced", "Where it sits, what it sits in front of, and how it lines up"],
   ];
   return (
@@ -248,7 +248,7 @@ function NothingSelected(p: LayerInspectorProps & { tab: InspectorTab }) {
           Click anything on the design to edit it, or add something from the left.
         </div>
         <ColourField
-          label="Colour"
+          label="Color"
           value={transparent ? "" : (p.doc.background_color || "")}
           brand={p.brand}
           onChange={p.onSetBackground}
@@ -439,7 +439,7 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
             </label>
           </div>
           <ColourField
-            label="Words colour" brand={p.brand}
+            label="Words color" brand={p.brand}
             value={shared(words, (l: TextLayer) => l.color || "")}
             onChange={(c) => setAll(words, { color: c } as Partial<Layer>)}
           />
@@ -453,7 +453,7 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
             onChange={(c) => setAll(shapes, { fill: c, gradient: undefined, pattern: undefined } as Partial<Layer>)}
           />
           <ColourField
-            label="Outline colour" brand={p.brand}
+            label="Outline color" brand={p.brand}
             value={shared(shapes, (l: ShapeLayer) => l.stroke || "")}
             onChange={(c) => setAll(shapes, { stroke: c } as Partial<Layer>)}
           />
@@ -467,7 +467,7 @@ function ManyStyle(p: LayerInspectorProps & { tab: InspectorTab }) {
       {pictures.length > 0 && (
         <Section title={pictures.length === 1 ? "The picture's frame" : `The frame of all ${pictures.length} pictures`}>
           <ColourField
-            label="Border colour" brand={p.brand}
+            label="Border color" brand={p.brand}
             value={shared(pictures, (l: ImageLayer) => l.frameStroke || "")}
             onChange={(c) => setAll(pictures, { frameStroke: c } as Partial<Layer>)}
           />
@@ -612,7 +612,7 @@ function OneLayer(p: LayerInspectorProps & { tab: InspectorTab; layer: Layer }) 
         {layer.kind === "shape" && (layer as ShapeLayer).shape !== "icon" && (
           <Section title="Shape">
             <div className="rounded border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-600">
-              A {kindLabel.toLowerCase()}. Its colour, its outline and its corners are under <strong>Style</strong>.
+              A {kindLabel.toLowerCase()}. Its color, its outline and its corners are under <strong>Style</strong>.
             </div>
           </Section>
         )}
@@ -634,9 +634,9 @@ function OneLayer(p: LayerInspectorProps & { tab: InspectorTab; layer: Layer }) 
         {layer.kind === "shape" && <ShapeStyle layer={layer as ShapeLayer} brand={brand} update={update} />}
         {layer.kind === "image" && <ImageStyle layer={layer as ImageLayer} brand={brand} update={update} />}
         {layer.kind === "chart" && (
-          <Section title="Colours">
+          <Section title="Colors">
             <div className="rounded border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-600">
-              A chart is drawn in your brand colours. Change them under My Brand › Brand Identity.
+              A chart is drawn in your brand colors. Change them under My Brand › Brand Identity.
             </div>
           </Section>
         )}
@@ -645,7 +645,7 @@ function OneLayer(p: LayerInspectorProps & { tab: InspectorTab; layer: Layer }) 
             <button
               type="button"
               onClick={() => p.onCopyStyle(layer.id)}
-              title="Copy this look — the font, colours, effects and borders, never the words or where it sits"
+              title="Copy this look — the font, colors, effects and borders, never the words or where it sits"
               className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Copy className="h-3 w-3" /> Copy this look
@@ -727,10 +727,10 @@ function ArrangeSections(p: LayerInspectorProps & { ids: string[]; grouped: bool
         <div className="flex gap-1">
           {([
             ["left", AlignStartVertical, p.many ? "Line their left edges up" : "Push it to the left edge"],
-            ["hcenter", AlignCenterVertical, p.many ? "Line their middles up, left to right" : "Centre it left to right"],
+            ["hcenter", AlignCenterVertical, p.many ? "Line their middles up, left to right" : "Center it left to right"],
             ["right", AlignEndVertical, p.many ? "Line their right edges up" : "Push it to the right edge"],
             ["top", AlignStartHorizontal, p.many ? "Line their tops up" : "Push it to the top"],
-            ["vcenter", AlignCenterHorizontal, p.many ? "Line their middles up, top to bottom" : "Centre it top to bottom"],
+            ["vcenter", AlignCenterHorizontal, p.many ? "Line their middles up, top to bottom" : "Center it top to bottom"],
             ["bottom", AlignEndHorizontal, p.many ? "Line their bottoms up" : "Push it to the bottom"],
           ] as const).map(([which, Icon, title]) => (
             <button
@@ -903,7 +903,7 @@ function TextStyle({ layer, brand, update }: {
             <Strikethrough className="h-3 w-3" />
           </ToggleButton>
           <div className="mx-0.5 h-4 w-px bg-slate-200" />
-          {([["left", AlignLeft, "Line the words up on the left"], ["center", AlignCenter, "Centre the words"], ["right", AlignRight, "Line the words up on the right"]] as const).map(([a, Icon, title]) => (
+          {([["left", AlignLeft, "Line the words up on the left"], ["center", AlignCenter, "Center the words"], ["right", AlignRight, "Line the words up on the right"]] as const).map(([a, Icon, title]) => (
             <ToggleButton key={a} title={title} active={layer.align === a} onClick={() => update({ align: a } as Partial<Layer>)}>
               <Icon className="h-3 w-3" />
             </ToggleButton>
@@ -914,7 +914,7 @@ function TextStyle({ layer, brand, update }: {
           Capitals
           <select
             value={layer.textCase || "none"}
-            title="Show the words in capitals, in small letters, or with Every Word Capitalised. What you typed is kept, so turning this off gives it straight back."
+            title="Show the words in capitals, in small letters, or with Every Word Capitalized. What you typed is kept, so turning this off gives it straight back."
             aria-label="Capitals"
             onChange={(e) => update({ textCase: e.target.value as TextCase } as Partial<Layer>)}
             className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case"
@@ -953,7 +953,7 @@ function TextStyle({ layer, brand, update }: {
       </Section>
 
       <Section title="Fill">
-        <ColourField label="Colour" value={layer.color} brand={brand} onChange={(c) => update({ color: c } as Partial<Layer>)} />
+        <ColourField label="Color" value={layer.color} brand={brand} onChange={(c) => update({ color: c } as Partial<Layer>)} />
       </Section>
 
       <Section title="Effects">
@@ -983,11 +983,11 @@ function TextStyle({ layer, brand, update }: {
           {TEXT_EFFECTS.find((e) => e.value === effectValue)?.hint}
         </div>
         {layer.outline && (
-          <ColourField label="Outline colour" value={layer.outline} brand={brand} onChange={(c) => update({ outline: c } as Partial<Layer>)} />
+          <ColourField label="Outline color" value={layer.outline} brand={brand} onChange={(c) => update({ outline: c } as Partial<Layer>)} />
         )}
         {usesSecond && (
           <ColourField
-            label={layer.effect === "neon" ? "Glow colour" : "Second colour"}
+            label={layer.effect === "neon" ? "Glow color" : "Second color"}
             value={layer.effectColor || layer.color || ""}
             brand={brand}
             onChange={(c) => update({ effectColor: c } as Partial<Layer>)}
@@ -1222,7 +1222,7 @@ function ImageStyle({ layer, brand, update }: {
         arch-shaped rule rather than a rectangle balanced on top of it.
       */}
       <Section title="Frame border" startOpen={false}>
-        <ColourField label="Border colour" value={layer.frameStroke} brand={brand}
+        <ColourField label="Border color" value={layer.frameStroke} brand={brand}
           onChange={(c) => update({ frameStroke: c } as Partial<Layer>)} />
         <div className="grid grid-cols-2 gap-1.5">
           <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -1268,13 +1268,13 @@ function ImageStyle({ layer, brand, update }: {
           </label>
         )}
         {!layer.src && (
-          <ColourField label="Empty frame colour" value={layer.frameFill} brand={brand}
+          <ColourField label="Empty frame color" value={layer.frameFill} brand={brand}
             onChange={(c) => update({ frameFill: c } as Partial<Layer>)} />
         )}
       </Section>
       <Section title="Adjust">
         <Slider label="Brightness" title="Lighter or darker" min={50} max={150} value={Math.round((f.brightness ?? 1) * 100)} onChange={(v) => setF({ brightness: v / 100 })} />
-        <Slider label="Colour strength" title="More or less colour" min={0} max={200} value={Math.round((f.saturation ?? 1) * 100)} onChange={(v) => setF({ saturation: v / 100 })} />
+        <Slider label="Color strength" title="More or less color" min={0} max={200} value={Math.round((f.saturation ?? 1) * 100)} onChange={(v) => setF({ saturation: v / 100 })} />
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500" title="Black and white">
             <input type="checkbox" checked={f.grayscale === true} onChange={(e) => setF({ grayscale: e.target.checked })} />
@@ -1282,7 +1282,7 @@ function ImageStyle({ layer, brand, update }: {
           </label>
           <label
             className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500"
-            title="Tint the picture in your brand colour, so a stock photo stops looking like a stock photo"
+            title="Tint the picture in your brand color, so a stock photo stops looking like a stock photo"
           >
             <input type="checkbox" checked={!!f.tint} onChange={(e) => setF({ tint: e.target.checked ? brand.colours.primary : undefined })} />
             Brand tint
@@ -1315,8 +1315,8 @@ function ShapeStyle({ layer, brand, update }: {
                 <button
                   key={m}
                   type="button"
-                  title={m === "solid" ? "One flat colour"
-                    : m === "gradient" ? "Fade between two colours"
+                  title={m === "solid" ? "One flat color"
+                    : m === "gradient" ? "Fade between two colors"
                       : "A repeating texture — stripes, dots, a grid or a check"}
                   onClick={() => update(
                     m === "gradient"
@@ -1356,7 +1356,7 @@ function ShapeStyle({ layer, brand, update }: {
               >
                 {PATTERN_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
               </select>
-              <ColourField label="Texture colour" value={layer.pattern.colour} brand={brand}
+              <ColourField label="Texture color" value={layer.pattern.colour} brand={brand}
                 onChange={(c) => update({ pattern: { ...layer.pattern!, colour: c } } as Partial<Layer>)} />
               <ColourField label="Behind it" value={layer.pattern.background} brand={brand}
                 onChange={(c) => update({ pattern: { ...layer.pattern!, background: c } } as Partial<Layer>)} />
@@ -1401,13 +1401,13 @@ function ShapeStyle({ layer, brand, update }: {
               </div>
             </>
           ) : (
-            <ColourField label="Colour" value={layer.fill} brand={brand} onChange={(c) => update({ fill: c } as Partial<Layer>)} />
+            <ColourField label="Color" value={layer.fill} brand={brand} onChange={(c) => update({ fill: c } as Partial<Layer>)} />
           )}
         </Section>
       )}
 
       <Section title="Border">
-        <ColourField label="Outline colour" value={layer.stroke} brand={brand} onChange={(c) => update({ stroke: c } as Partial<Layer>)} />
+        <ColourField label="Outline color" value={layer.stroke} brand={brand} onChange={(c) => update({ stroke: c } as Partial<Layer>)} />
         <div className="grid grid-cols-2 gap-1.5">
           <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             Outline width
@@ -1536,8 +1536,8 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
             <input
               type="color"
               value={/^#[0-9a-fA-F]{6}$/.test(v.colour || "") ? v.colour : brand.colours.primary}
-              title="This bar's own colour. Clear it to go back to the brand cycle."
-              aria-label="This bar's colour"
+              title="This bar's own color. Clear it to go back to the brand cycle."
+              aria-label="This bar's color"
               data-chart-row-colour={i}
               onChange={(e) => setRow(i, { colour: e.target.value })}
               className="h-5 w-5 cursor-pointer rounded border border-slate-300 p-0"
@@ -1572,7 +1572,7 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
       */}
       <div className="flex items-center gap-1.5">
         <label className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500"
-          title="Every bar you have not picked out is drawn in tints of this one colour, palest first">
+          title="Every bar you have not picked out is drawn in tints of this one color, palest first">
           <input
             type="color"
             data-chart-ramp
@@ -1614,7 +1614,7 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
           <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             After
             <input type="text" value={layer.valueSuffix ?? ""} placeholder="%" maxLength={4}
-              title="Written after every number — a per cent sign or a k, usually"
+              title="Written after every number — a percent sign or a k, usually"
               aria-label="Written after the number"
               onChange={(e) => onUpdate({ valueSuffix: e.target.value })}
               className="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] font-normal normal-case" />
@@ -1622,7 +1622,7 @@ function ChartDataPanel({ layer, brand, onUpdate }: {
         </div>
       )}
       <div className="flex items-center gap-1 text-[10px] text-slate-400">
-        <Sparkles className="h-3 w-3" /> Downloads come out in your brand colours automatically.
+        <Sparkles className="h-3 w-3" /> Downloads come out in your brand colors automatically.
       </div>
     </Section>
   );
@@ -1663,7 +1663,7 @@ export function ColourField({ label, value, brand, onChange }: {
           type="text"
           value={current}
           placeholder="#RRGGBB"
-          title="Any colour you like — type its hex code"
+          title="Any color you like — type its hex code"
           aria-label={`${label} hex code`}
           data-colour-hex
           onChange={(e) => {
@@ -1675,8 +1675,8 @@ export function ColourField({ label, value, brand, onChange }: {
         <input
           type="color"
           value={valid ? current : "#000000"}
-          title="Pick any colour"
-          aria-label={`${label} colour picker`}
+          title="Pick any color"
+          aria-label={`${label} color picker`}
           onChange={(e) => onChange(e.target.value)}
           className="h-6 w-7 cursor-pointer rounded border border-slate-200"
         />

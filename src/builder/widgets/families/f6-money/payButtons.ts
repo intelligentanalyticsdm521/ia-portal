@@ -119,7 +119,7 @@ const BUTTON_STYLE: Def["controls"] = [
   {
     key: "align", label: "Position", type: "select", tab: "style", section: "Button", responsive: true,
     options: [
-      { value: "left", label: "Left" }, { value: "center", label: "Centre" },
+      { value: "left", label: "Left" }, { value: "center", label: "Center" },
       { value: "right", label: "Right" }, { value: "justify", label: "Full width" },
     ],
   },

@@ -436,7 +436,7 @@ export function StudioBuilder(p: StudioBuilderProps) {
         return;
       case "colour_block":
         setChooser({
-          kind: "colour_block", title: "Which of your colours?",
+          kind: "colour_block", title: "Which of your colors?",
           options: brandSwatches(brand).map((s, i) => ({
             value: ["primary", "secondary", "accent", "text", "background"][i],
             label: s.label, hint: s.colour, swatch: s.colour,
@@ -446,8 +446,8 @@ export function StudioBuilder(p: StudioBuilderProps) {
       case "background":
         setChooser({
           kind: "background", title: "What should the background be?", options: [
-            { value: "fade", label: "A fade between two of your colours", swatch: brand.colours.primary },
-            { value: "solid", label: "One of your colours, flat", swatch: brand.colours.primary },
+            { value: "fade", label: "A fade between two of your colors", swatch: brand.colours.primary },
+            { value: "solid", label: "One of your colors, flat", swatch: brand.colours.primary },
           ],
         });
         return;
@@ -1490,10 +1490,10 @@ export function StudioBuilder(p: StudioBuilderProps) {
           title="Which product?"
           onClose={() => setPickingProduct(false)}>
           <div style={{ padding: 16 }} data-studio-productpicker>
-            {catalogue === null && <div className="text-xs text-slate-500">Reading your catalogue…</div>}
+            {catalogue === null && <div className="text-xs text-slate-500">Reading your catalog…</div>}
             {catalogue?.length === 0 && (
               <div className="text-xs text-slate-600">
-                Nothing in your catalogue yet. Add a product or service in OLIVER and it will be here.
+                Nothing in your catalog yet. Add a product or service in OLIVER and it will be here.
               </div>
             )}
             <div className="space-y-1">

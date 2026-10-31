@@ -76,7 +76,7 @@ const DEFAULT_CREW_HOST = "crew.ia-dm.com";
  */
 function portalUrl(p: PortalStatus, kind: PortalKind): string {
   if (p.custom_domain && p.custom_domain_status === "ready") return `https://${p.custom_domain}`;
-  const slug = p.subdomain_slug || "your-tenant-slug";
+  const slug = p.subdomain_slug || "your-business-slug";
   return `https://${kind === "customer" ? DEFAULT_CUSTOMER_HOST : DEFAULT_CREW_HOST}/${slug}/`;
 }
 
@@ -416,7 +416,7 @@ function PortalEditorModal({
                 onClick={() => { void look.save(); }}
                 disabled={saveBlocked}
                 title={look.problems.length > 0
-                  ? "Some colours are too hard to read to save; see the warning above"
+                  ? "Some colors are too hard to read to save; see the warning above"
                   : wordingBlocked
                     ? "A wording line can't be saved as it is; see the note under it in Wording"
                     : "Save this look for your customers"}

@@ -31,7 +31,7 @@ export const THEME_POST_EXCERPT_DEF: FamilyWidgetDef = {
       help: "Leave it empty to use each story's own summary.",
     },
     { key: "align", label: "Alignment", type: "select", tab: "style", section: "Style", responsive: true, options: [
-      { value: "start", label: "Left" }, { value: "center", label: "Centre" },
+      { value: "start", label: "Left" }, { value: "center", label: "Center" },
       { value: "end", label: "Right" }, { value: "justify", label: "Justified" }] },
     { key: "title_color", label: "Text Color", type: "colour", tab: "style", section: "Style" },
     { key: "link_color", label: "Link Color", type: "colour", tab: "style", section: "Style" },

@@ -93,7 +93,7 @@ export type OnEmpty = "hide" | "placeholder" | "last_snapshot";
 
 export const REFRESH_MODES: ReadonlyArray<{ value: RefreshMode; label: string; help: string }> = [
   {
-    value: "live", label: "Follow the catalogue",
+    value: "live", label: "Follow the catalog",
     help: "Change the price in Products & Services and this follows it",
   },
   {

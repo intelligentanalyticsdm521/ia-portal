@@ -587,7 +587,7 @@ export function SparkLeadSourcesPage() {
     <SparkPageShell
       title="Lead sources"
       subtitle="Connect the places your leads already come from. Every one of them lands in your Lead Inbox."
-      help="A lead source is a platform that already collects enquiries for you — a Google Ads lead form, and soon Local Services Ads, Facebook and Instagram. Connect one and its leads arrive here automatically, scored, next to the ones we find for you."
+      help="A lead source is a platform that already collects inquiries for you — a Google Ads lead form, and soon Local Services Ads, Facebook and Instagram. Connect one and its leads arrive here automatically, scored, next to the ones we find for you."
       error={error}
       loading={loading}
     >
@@ -1012,7 +1012,7 @@ export function SparkLeadSourcesPage() {
         <div className="pt-1">
           <h2 className="font-semibold text-slate-900">Intake — platforms you connect</h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Somebody else collects the enquiry and hands it to us through their own API.
+            Somebody else collects the inquiry and hands it to us through their own API.
           </p>
         </div>
 
@@ -1169,7 +1169,7 @@ export function SparkLeadSourcesPage() {
         product="spark"
         eyebrow="SPARK · LEAD SOURCES"
         title={connectFor ? `Connect ${connectFor.label}` : ""}
-        subtitle="Give it a name you will recognise in your inbox."
+        subtitle="Give it a name you will recognize in your inbox."
         size="info"
         footer={
           <div className="flex justify-end gap-2">

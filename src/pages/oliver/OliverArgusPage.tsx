@@ -123,7 +123,7 @@ export function OliverArgusPage() {
       </div>
 
       <div className="text-[10px] text-slate-400 mt-4 text-center italic">
-        ARGUS analyzes anonymized aggregates of your tenant's last 14 days. Recommendations are guidance, not financial or legal advice.
+        ARGUS analyzes anonymized aggregates of your business's last 14 days. Recommendations are guidance, not financial or legal advice.
       </div>
     </OliverPageWrapper>
   );

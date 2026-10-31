@@ -78,12 +78,12 @@ export const JOB_COLORS: Record<JobColorKey, JobColor> = {
     solid: "#0D9488", onSolid: "#FFFFFF", soft: "#CCFBF1", softText: "#115E59",
   },
   done: {
-    key: "done", name: "Grey", label: "Done",
+    key: "done", name: "Gray", label: "Done",
     meaning: "Completed, invoiced or paid.",
     solid: "#64748B", onSolid: "#FFFFFF", soft: "#F1F5F9", softText: "#334155",
   },
   cancelled: {
-    key: "cancelled", name: "Red", label: "Cancelled",
+    key: "cancelled", name: "Red", label: "Canceled",
     meaning: "Called off.",
     solid: "#FEE2E2", onSolid: "#991B1B", soft: "#FEE2E2", softText: "#991B1B",
   },

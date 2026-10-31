@@ -233,7 +233,7 @@ export const CALL_TO_ACTION_DEF: FamilyWidgetDef = {
 
     /* ── Style tab: Elementor's five sections, its core control from each ── */
     { key: "alignment", label: "Alignment", type: "select", tab: "style", section: "Box", responsive: true, options: [
-      { value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }] },
+      { value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
     { key: "min-height", label: "Height", type: "number", tab: "style", section: "Box", responsive: true },
     { key: "icon_primary_color", label: "Primary Color", type: "colour", tab: "style", section: "Graphic Element" },
     { key: "icon_size", label: "Icon Size", type: "number", tab: "style", section: "Graphic Element" },

@@ -50,7 +50,7 @@ const FILTER_PILLS = [
   { key: "open", label: "Open" },
   { key: "claimed", label: "Claimed" },
   { key: "expired", label: "Expired" },
-  { key: "cancelled", label: "Cancelled" },
+  { key: "cancelled", label: "Canceled" },
 ];
 
 export function OliverJobOffersPage() {
@@ -86,7 +86,7 @@ export function OliverJobOffersPage() {
     if (!confirm(`Cancel offer for "${o.job_title}"?`)) return;
     try {
       await post(`/job-offers/${o.offer_id}/cancel`);
-      setFlash("Offer cancelled.");
+      setFlash("Offer canceled.");
       setTimeout(() => setFlash(null), 3000);
       reload();
     } catch (e) {

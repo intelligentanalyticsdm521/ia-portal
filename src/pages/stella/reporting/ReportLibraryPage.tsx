@@ -132,7 +132,7 @@ export function StellaReportLibraryPage() {
                       display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
                       border: `1px solid ${STELLA_LAVENDER}`, borderRadius: 8,
                     }}>
-                      <button onClick={() => toggleFav(r)} title={r.is_favorite ? "Remove from favourites" : "Add to favourites"}
+                      <button onClick={() => toggleFav(r)} title={r.is_favorite ? "Remove from favorites" : "Add to favorites"}
                         style={{ background: "none", border: 0, cursor: "pointer", padding: 0, lineHeight: 1 }}>
                         <Star size={15} color={r.is_favorite ? "#F79009" : "#CBD5E1"} fill={r.is_favorite ? "#F79009" : "none"} />
                       </button>

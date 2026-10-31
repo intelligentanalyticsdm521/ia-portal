@@ -599,7 +599,7 @@ function BillDetailModal({
               </select>
             </div>
             <div>
-              <label style={label}>Cheque / reference</label>
+              <label style={label}>Check / reference</label>
               <input value={reference} onChange={(e) => setReference(e.target.value)} style={input} />
             </div>
           </div>

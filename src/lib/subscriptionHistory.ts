@@ -33,7 +33,7 @@ const STATE_WORD: Record<HistoryState, string> = {
   active: "Active",
   ending: "Ending",
   past_due: "Payment failed",
-  ended: "Cancelled",
+  ended: "Canceled",
   paused: "Paused",
   unpaid: "Payment failed",
   payment_incomplete: "Payment pending",
@@ -76,7 +76,7 @@ export function periodLine(row: Pick<SubscriptionHistoryRow, "state" | "started_
   const ended = longDate(row.ended_at);
   const from = started ? `Started ${started}` : null;
   let tail: string | null = null;
-  if (row.state === "ended") tail = ended ? `cancelled ${ended}` : "cancelled";
+  if (row.state === "ended") tail = ended ? `canceled ${ended}` : "canceled";
   else if (row.state === "ending") tail = end ? `ends ${end}` : null;
   else if (row.state === "active" || row.state === "past_due") tail = end ? `renews ${end}` : null;
   if (!from) return tail ? tail.charAt(0).toUpperCase() + tail.slice(1) : "";

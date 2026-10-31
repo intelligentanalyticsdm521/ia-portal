@@ -248,7 +248,7 @@ export function ConsultingRequestsBoardPage() {
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-slate-600">
             <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
-            Show cancelled
+            Show canceled
           </label>
           <button
             type="button"

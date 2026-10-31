@@ -121,7 +121,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "ig_post",
     label: "Instagram post",
-    blurb: "A square announcement — your name, one headline, your colours.",
+    blurb: "A square announcement — your name, one headline, your colors.",
     group: "Social",
     w: 1080, h: 1080,
     build: (b) => doc(1080, 1080, b.colours.background, [
@@ -207,7 +207,7 @@ export const PREMADE_DESIGNS: PremadeDesign[] = [
   {
     key: "business_card",
     label: "Business card",
-    blurb: "Standard 3.5 × 2 — print-ready, both sides in your colours.",
+    blurb: "Standard 3.5 × 2 — print-ready, both sides in your colors.",
     group: "Print",
     w: 1050, h: 600,
     build: (b) => doc(1050, 600, b.colours.background, [

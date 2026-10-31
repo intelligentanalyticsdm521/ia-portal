@@ -101,7 +101,7 @@ export function InsightsFrame({ model, address, children }: { model: ProductInsi
         {trends.map(item)}
         {intel.length > 0 && head("Intelligence")}
         {intel.map(item)}
-        {head("Catalogue")}
+        {head("Catalog")}
         {item(catalogue)}
       </nav>
       <div className="min-w-0 flex-1">

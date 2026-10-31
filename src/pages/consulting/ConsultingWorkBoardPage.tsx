@@ -533,7 +533,7 @@ export function ConsultingWorkBoardPage() {
         </label>
         {mode === "board" && (
           <label className="flex items-center gap-1 text-xs text-slate-600">
-            <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Cancelled
+            <input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Canceled
           </label>
         )}
       </div>

@@ -191,7 +191,7 @@ export function AppLinksCard({ slug }: { slug: string | null }) {
       </div>
       <p className="mt-1 text-xs text-slate-500">
         Three addresses, each one installable to a phone's home screen with your name, your logo and
-        your colour on the icon. Print the QR code on an invoice, a van or a door hanger.
+        your color on the icon. Print the QR code on an invoice, a van or a door hanger.
       </p>
 
       <div className="mt-4 grid gap-3">

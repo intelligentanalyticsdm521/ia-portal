@@ -69,7 +69,7 @@ export interface ConsultingMergeTag {
 
 export const CONSULTING_MERGE_TAGS: ConsultingMergeTag[] = [
   // Client
-  { token: "{{client.business_name}}", label: "Client business name",  category: "Client",   description: "The client tenant's business name." },
+  { token: "{{client.business_name}}", label: "Client business name",  category: "Client",   description: "The client's business name." },
   { token: "{{client.first_name}}",    label: "Client first name",     category: "Client",   description: "Primary contact's first name." },
   { token: "{{client.last_name}}",     label: "Client last name",      category: "Client",   description: "Primary contact's last name." },
   { token: "{{client.email}}",         label: "Client email",          category: "Client" },

@@ -128,7 +128,7 @@ export function nodesForPicks(
 export const PRODUCT_CARDS_DEF: WidgetDef = {
   kind: "product_cards",
   label: "Product Cards",
-  description: "Pick what you sell and drop it on the page as cards, at your catalogue prices.",  icon: "LayoutGrid",
+  description: "Pick what you sell and drop it on the page as cards, at your catalog prices.",  icon: "LayoutGrid",
   picture: pictureFrom(box(3, 6, 12, 22) + box(18, 6, 12, 22) + bar(5, 26, 8) + bar(20, 26, 8)),
   category: "Intelligent Analytics",
   /* PROPOSAL ONLY. The tile drops `catalog_card` / `price_line`, and the

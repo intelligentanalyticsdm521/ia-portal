@@ -30,7 +30,7 @@ export const TECHNICAL_RULES: InsightRule[] = [
       const score = Number(latest?.mobileScore ?? latest?.mobile?.performance ?? 0);
       const desktop = Number(latest?.desktopScore ?? latest?.desktop?.performance ?? 0);
       if (score >= 90) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — excellent. Your site is faster than 90% of the web on mobile. Maintain with quarterly PSI reviews.`;
-      if (score >= 75) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — good, with meaningful headroom. The biggest gains usually come from image optimisation + render-blocking resource elimination.`;
+      if (score >= 75) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — good, with meaningful headroom. The biggest gains usually come from image optimization + render-blocking resource elimination.`;
       if (score >= 50) return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — middle of the pack. Google uses mobile speed as a ranking signal, so this is dragging on every keyword you rank for.`;
       return `Mobile PageSpeed score is ${score}${desktop > 0 ? ` (desktop ${desktop})` : ""} — critical. Most users abandon pages that take >3s; you're likely losing visitors before they see your content. This is also actively suppressing your search rankings.`;
     },

@@ -113,7 +113,7 @@ export function ConsultingTenantWorkspacePage() {
     setErr(null);
     getFounder<TenantWorkspaceResp>(`/admin/tenant-workspace/${encodeURIComponent(tenantId)}`)
       .then((r) => { if (!cancelled) setData(r); })
-      .catch((e: Error) => { if (!cancelled) setErr(e.message || "Failed to load tenant workspace"); })
+      .catch((e: Error) => { if (!cancelled) setErr(e.message || "Failed to load business workspace"); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [tenantId, getFounder]);
@@ -200,7 +200,7 @@ export function ConsultingTenantWorkspacePage() {
   if (!tenantId) {
     return (
       <div className="p-6">
-        <div className="text-sm text-rose-700">Missing tenant id in URL.</div>
+        <div className="text-sm text-rose-700">Missing business id in URL.</div>
       </div>
     );
   }
@@ -208,7 +208,7 @@ export function ConsultingTenantWorkspacePage() {
   if (loading) {
     return (
       <div className="p-6 flex items-center gap-2 text-slate-500 text-sm">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading tenant workspace…
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading business workspace…
       </div>
     );
   }
@@ -258,7 +258,7 @@ export function ConsultingTenantWorkspacePage() {
               </div>
             )}
             <div>
-              <div className="text-xs uppercase tracking-wide opacity-80">Tenant Workspace</div>
+              <div className="text-xs uppercase tracking-wide opacity-80">Business Workspace</div>
               <div className="text-2xl font-bold">{tenant.business_name}</div>
               <div className="mt-1 text-xs opacity-80 flex items-center gap-3 flex-wrap">
                 {tenant.primary_contact_email && (
@@ -328,7 +328,7 @@ export function ConsultingTenantWorkspacePage() {
           ))}
         {products.filter((p) => p.in_cart || p.setupTaskCount > 0).length === 0 && (
           <div className="text-sm text-slate-500 italic col-span-2">
-            No purchased products detected for this tenant. Check the cart in the onboarding wizard.
+            No purchased products detected for this business. Check the cart in the onboarding wizard.
           </div>
         )}
       </div>
@@ -340,7 +340,7 @@ export function ConsultingTenantWorkspacePage() {
       {/* ── Footer CTA ─────────────────────────────────────────────── */}
       <div className="mt-8 border-t pt-5 flex items-center justify-between gap-3 flex-wrap">
         <div className="text-xs text-slate-500">
-          Finishing sends the tenant-branded welcome email to the client. Idempotent — safe to click after re-opening the modal.
+          Finishing sends the business-branded welcome email to the client. Idempotent — safe to click after re-opening the modal.
         </div>
         <button
           onClick={handleFinishAndSendWelcome}
@@ -523,12 +523,12 @@ function ProductSetupCard({
           className="flex-1 px-3 py-1.5 rounded-md text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
           style={{ background: CORE_BLUE }}
         >
-          Open as this tenant <ChevronRight className="h-3 w-3" />
+          Open as this business <ChevronRight className="h-3 w-3" />
         </button>
         <button
           onClick={onNavigateToSetup}
           className="px-3 py-1.5 rounded-md border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 hover:bg-slate-50"
-          title="Open the product setup page in your own session (founder tenant)"
+          title="Open the product setup page in your own session (founder business)"
         >
           <ExternalLink className="h-3 w-3" /> Founder view
         </button>

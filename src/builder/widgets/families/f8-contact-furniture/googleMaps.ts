@@ -203,7 +203,7 @@ export const GOOGLE_MAPS_DEF: FamilyWidgetDef = {
 
     /* ── Style · "Google Maps" (section_map_style), Normal ────────────── */
     { key: "css_filters_css_filter", label: "CSS Filters", type: "toggle", tab: "style",
-      section: "Google Maps", help: "Recolour the map" },
+      section: "Google Maps", help: "Recolor the map" },
     { key: "css_filters_blur", label: "Blur", type: "number", tab: "style", section: "Google Maps" },
     { key: "css_filters_brightness", label: "Brightness", type: "number", tab: "style", section: "Google Maps" },
     { key: "css_filters_contrast", label: "Contrast", type: "number", tab: "style", section: "Google Maps" },
@@ -212,7 +212,7 @@ export const GOOGLE_MAPS_DEF: FamilyWidgetDef = {
 
     /* ── …and the same six under Elementor's Hover tab ────────────────── */
     { key: "css_filters_hover_css_filter", label: "CSS Filters (hover)", type: "toggle", tab: "style",
-      section: "Google Maps", help: "Recolour it while the pointer is on it" },
+      section: "Google Maps", help: "Recolor it while the pointer is on it" },
     { key: "css_filters_hover_blur", label: "Hover Blur", type: "number", tab: "style", section: "Google Maps" },
     { key: "css_filters_hover_brightness", label: "Hover Brightness", type: "number", tab: "style", section: "Google Maps" },
     { key: "css_filters_hover_contrast", label: "Hover Contrast", type: "number", tab: "style", section: "Google Maps" },

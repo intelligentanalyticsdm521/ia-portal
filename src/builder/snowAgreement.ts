@@ -477,12 +477,12 @@ function acceptance(): Section {
   return clauseSection("Acceptance", [
     factRow([
       ["Customer / legal entity", "{{customer.legal_name}}"],
-      ["Authorised representative", "{{customer.contact_name}}"],
+      ["Authorized representative", "{{customer.contact_name}}"],
     ]),
     makeWidget("signature", {
       heading: "",
-      body: "By signing below the customer confirms it has read the scope of services, the pricing schedule, the trigger depth, the billing terms and the general conditions, and authorises {{business.name}} to provide the snow and ice management services chosen above at this property for the service term shown.",
-      customerLabel: "Customer / authorised representative",
+      body: "By signing below the customer confirms it has read the scope of services, the pricing schedule, the trigger depth, the billing terms and the general conditions, and authorizes {{business.name}} to provide the snow and ice management services chosen above at this property for the service term shown.",
+      customerLabel: "Customer / authorized representative",
       /* NOT `"For {{business.name}}"`. The signature renderer prints the two
          side labels with `esc()` and not through the merge filler, so a token
          here would reach the customer's page as four braces. It already falls

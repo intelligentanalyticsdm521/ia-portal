@@ -50,7 +50,7 @@ const TAGS = [
 
 const POSITIONS = [
   { value: "left", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "right", label: "Right" },
 ];
 

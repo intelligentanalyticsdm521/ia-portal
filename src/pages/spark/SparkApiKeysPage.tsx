@@ -76,7 +76,7 @@ export function SparkApiKeysPage() {
     <SparkPageShell
       title="API keys"
       subtitle={`${list.filter(k => k.is_active).length} active · ${list.length} total`}
-      help="Issue API keys for Zapier, n8n, or your own integrations. Keys carry tenant + scope context — share them like passwords. Revoke any key instantly if it leaks."
+      help="Issue API keys for Zapier, n8n, or your own integrations. Keys carry business + scope context — share them like passwords. Revoke any key instantly if it leaks."
       actions={
         <button onClick={() => setCreating(true)} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New key

@@ -90,8 +90,8 @@ export function SparkConfigBackupPage() {
   return (
     <SparkPageShell
       title="Configuration Backup"
-      subtitle="Export and import tenant configuration"
-      help="Download your tenant's SPARK configuration as a JSON file: dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours, and rate-limit settings. Import is additive — it skips items whose name/key already exists."
+      subtitle="Export and import business configuration"
+      help="Download your business's SPARK configuration as a JSON file: dashboards, reports, custom fields, saved searches, workflow triggers, anomaly rules, templates, quiet hours, and rate-limit settings. Import is additive — it skips items whose name/key already exists."
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Export card */}
@@ -101,7 +101,7 @@ export function SparkConfigBackupPage() {
             <h3 className="text-sm font-bold text-slate-900">Export</h3>
           </div>
           <p className="text-xs text-slate-600 mb-4">
-            Download all user-defined SPARK configuration for this tenant as a single JSON file.
+            Download all user-defined SPARK configuration for this business as a single JSON file.
             Contact/activity data is NOT included.
           </p>
           <button

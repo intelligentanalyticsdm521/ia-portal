@@ -38,7 +38,7 @@ export const SEARCH_RULES: InsightRule[] = [
         const missed = Math.round((gap / 100) * imp);
         return `At avg position ${pos.toFixed(1)}, industry benchmark CTR is ~${exp}%. Your actual CTR is ${ctr.toFixed(2)}% across ${fmt(imp)} impressions (${clicks} clicks). This ${gap.toFixed(2)}-point gap represents approximately ${fmt(missed)} additional monthly clicks recoverable through title tag + meta description rewrites — no ranking improvement required.`;
       }
-      if (gap < -0.5) return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING benchmark (${exp}%) at position ${pos.toFixed(1)}. Snippets are working — focus optimisation on moving positions up, not on rewriting titles.`;
+      if (gap < -0.5) return `Your CTR (${ctr.toFixed(2)}%) is OUTPERFORMING benchmark (${exp}%) at position ${pos.toFixed(1)}. Snippets are working — focus optimization on moving positions up, not on rewriting titles.`;
       return `Your CTR (${ctr.toFixed(2)}%) matches the industry benchmark (${exp}%) at position ${pos.toFixed(1)}. Snippet quality is on-par; the recoverable upside is position movement, not snippet tweaks.`;
     },
     action: (c) => {
@@ -93,7 +93,7 @@ export const SEARCH_RULES: InsightRule[] = [
       const queries = c.gsc?.breakdowns?.queries || [];
       const beyond = queries.filter((q: any) => Number(q.position || q.avgPosition) > 20).length;
       const pct = Math.round((beyond / queries.length) * 100);
-      if (pct > 70) return `${pct}% of your tracked queries rank beyond position 20 (${beyond} of ${queries.length}). Page 3+ rankings capture <1% of clicks regardless of impression count — these queries are exposure-only until you can promote them. Focus optimisation effort on the page-2 quick-wins instead.`;
+      if (pct > 70) return `${pct}% of your tracked queries rank beyond position 20 (${beyond} of ${queries.length}). Page 3+ rankings capture <1% of clicks regardless of impression count — these queries are exposure-only until you can promote them. Focus optimization effort on the page-2 quick-wins instead.`;
       if (pct > 50) return `${pct}% of queries rank beyond position 20. There's a long tail of low-value rankings; the bulk of your SEO ROI will come from the smaller set of page-1 and page-2 keywords.`;
       return "";
     },
@@ -167,7 +167,7 @@ export const SEARCH_RULES: InsightRule[] = [
         const p = Number(k.currentPosition || 0);
         return p >= 11 && p <= 20;
       }).sort((a: any, b: any) => (Number(b.searchVolume || 0)) - Number(a.searchVolume || 0));
-      if (kws.length === 0) return `All tracked keywords are either on page 1 or deeper than position 20. Add more tracked keywords on SEO > Keywords to surface new page-2 opportunities that would benefit from focused optimisation.`;
+      if (kws.length === 0) return `All tracked keywords are either on page 1 or deeper than position 20. Add more tracked keywords on SEO > Keywords to surface new page-2 opportunities that would benefit from focused optimization.`;
       const top = kws[0];
       const estClicks = Math.round((Number(top.searchVolume || 0)) * 0.23);
       return `${kws.length} tracked keyword${kws.length === 1 ? "" : "s"} rank in position 11-20 — your fastest path to page 1. "${top.keyword}" has ${fmt(Number(top.searchVolume || 0))} monthly searches at position ${top.currentPosition}. A focused content update + 2-3 internal links could push it into the top 10, generating an estimated ${estClicks} additional monthly visits.`;

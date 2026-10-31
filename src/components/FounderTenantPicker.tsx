@@ -67,7 +67,7 @@ export function FounderTenantPicker() {
   const activeTenantLabel =
     appState.active?.tenant?.tenantFullName ||
     appState.active?.tenant?.tenantName ||
-    "(no tenant)";
+    "(no business)";
 
   // Lazy-load the tenant list the first time the picker opens. Re-load on
   // every open is overkill — refresh button below covers manual refresh.
@@ -281,7 +281,7 @@ export function FounderTenantPicker() {
         title={
           emergency
             ? "Founder super-user: EMERGENCY (read-only) mode"
-            : "Founder super-user: switch active tenant"
+            : "Founder super-user: switch active business"
         }
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -302,7 +302,7 @@ export function FounderTenantPicker() {
           role="listbox"
         >
           <div className="border-b border-gray-100 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-            Founder · Switch tenant
+            Founder · Switch business
           </div>
 
           <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
@@ -319,7 +319,7 @@ export function FounderTenantPicker() {
               type="button"
               onClick={handleRefresh}
               className="text-[10px] uppercase tracking-wide text-gray-500 hover:text-gray-700"
-              title="Reload tenant list"
+              title="Reload business list"
             >
               Refresh
             </button>
@@ -328,7 +328,7 @@ export function FounderTenantPicker() {
           {loading && (
             <div className="flex items-center gap-2 px-3 py-6 text-sm text-gray-500">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading tenants…
+              Loading businesses…
             </div>
           )}
 
@@ -341,7 +341,7 @@ export function FounderTenantPicker() {
 
           {!loading && !error && filtered.length === 0 && (
             <div className="px-3 py-6 text-sm text-gray-500">
-              No tenants match "{filter}".
+              No businesses match "{filter}".
             </div>
           )}
 
@@ -480,7 +480,7 @@ function EmergencyActAsModal({
         </div>
         <div className="space-y-3 px-4 py-4 text-sm text-gray-800">
           <div>
-            <div className="text-xs uppercase tracking-wide text-gray-500">Target tenant</div>
+            <div className="text-xs uppercase tracking-wide text-gray-500">Target business</div>
             <div className="mt-0.5 font-medium">{tenantLabel}</div>
             <div className="text-xs text-gray-500">{tenant.tenant_id}</div>
           </div>

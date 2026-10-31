@@ -130,7 +130,7 @@ export const PROGRESS_TRACKER_DEF: FamilyWidgetDef = {
 
     /* ── Style › Tracker ─────────────────────────────────────────────────── */
     { key: "align", label: "Alignment", type: "select", tab: "style", section: "Tracker",
-      options: [{ value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
+      options: [{ value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }] },
     { key: "horizontal_color_color", label: "Color", type: "colour", tab: "style", section: "Tracker" },
     { key: "horizontal_background_color_color", label: "Background Color", type: "colour", tab: "style", section: "Tracker" },
     { key: "horizontal_height", label: "Height", type: "number", tab: "style", section: "Tracker" },

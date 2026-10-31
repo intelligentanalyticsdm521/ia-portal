@@ -167,7 +167,7 @@ const CLIENT_TASK_STAGE: Record<string, string> = {
   client_revision_review: "Your review",
   approved: "Approved",
   completed: "Completed",
-  cancelled: "Cancelled",
+  cancelled: "Canceled",
 };
 
 function phaseDot(status: string) {

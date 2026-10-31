@@ -777,9 +777,9 @@ export function ConsultingOnboardClientPageV2() {
             setClientModal({ tenantId: t.tenant_id, tenantName: t.business_name, mode: "onboarding" });
           }}
           onCancel={async (t) => {
-            if (!window.confirm(`Cancel onboarding for ${t.business_name}? This will cancel all Stripe subscriptions and mark the tenant cancelled.`)) return;
+            if (!window.confirm(`Cancel onboarding for ${t.business_name}? This will cancel all Stripe subscriptions and mark the business canceled.`)) return;
             try {
-              await post("/admin/onboard-client/cancel", { tenant_id: t.tenant_id, reason: "Founder cancelled from onboard-client list" });
+              await post("/admin/onboard-client/cancel", { tenant_id: t.tenant_id, reason: "Founder canceled from onboard-client list" });
               setInProgress((rows) => rows.filter((r) => r.tenant_id !== t.tenant_id));
             } catch (e) {
               alert(`Cancel failed: ${(e as Error).message}`);
@@ -1307,10 +1307,10 @@ function Step1Customer({ mode, setMode, searchEmail, setSearchEmail, results, lo
 }) {
   return (
     <StepShell>
-      <p className="text-xs text-slate-500">Existing = already has a Stripe customer record (we'll link the new tenant to them).</p>
+      <p className="text-xs text-slate-500">Existing = already has a Stripe customer record (we'll link the new business to them).</p>
       <div className="grid grid-cols-2 gap-3">
         <ModeCard active={mode === "new"} onClick={() => setMode("new")} title="New" desc="Brand new client. We'll create a Stripe customer + send onboarding link." />
-        <ModeCard active={mode === "existing"} onClick={() => setMode("existing")} title="Existing" desc="Already in Stripe. We'll link a new tenant to the existing customer record." />
+        <ModeCard active={mode === "existing"} onClick={() => setMode("existing")} title="Existing" desc="Already in Stripe. We'll link a new business to the existing customer record." />
       </div>
       {mode === "existing" && (
         <div className="space-y-2 mt-4 p-4 bg-slate-50 rounded-xl">
@@ -1338,7 +1338,7 @@ function Step1Customer({ mode, setMode, searchEmail, setSearchEmail, results, lo
                   <div className="text-sm font-semibold">{c.name || "(no name)"} · {c.email}</div>
                   <div className="text-[10px] text-slate-500">
                     {c.id} · {(c.subscriptions || []).length} active subs
-                    {c.tenant_id ? ` · tenant ${c.tenant_id.slice(0, 8)}…` : " · no IA tenant yet"}
+                    {c.tenant_id ? ` · business ${c.tenant_id.slice(0, 8)}…` : " · no IA business yet"}
                   </div>
                 </button>
               ))}
@@ -1528,7 +1528,7 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
       </ProductSection>
 
       {/* Consulting — founder-only, separate from /pricing */}
-      <ProductSection title="Consulting" tagline="Retainer engagements — sourced from OLIVER service offerings. Founder picks engagement; price overridable per tenant. Cycle toggle above changes the default."
+      <ProductSection title="Consulting" tagline="Retainer engagements — sourced from OLIVER service offerings. Founder picks engagement; price overridable per business. Cycle toggle above changes the default."
         inCart={!!consultingPick} onRemove={() => setConsultingPick(null)}>
         {!consultingProducts || consultingProducts.length === 0 ? (
           <div className="text-xs space-y-1">
@@ -1537,7 +1537,7 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
               <div className="text-rose-600">Endpoint error: <code className="text-[11px]">{consultingError}</code></div>
             ) : (
               <div className="text-slate-600">
-                Endpoint returned an empty list. Make sure OLIVER has offerings under the founder tenant
+                Endpoint returned an empty list. Make sure OLIVER has offerings under the founder business
                 whose name starts with "Build Your" or contains "Consulting", and that they're set to is_active.
               </div>
             )}
@@ -1792,7 +1792,7 @@ function ConsultingPicker({ products, pick, setPick, cycle }: {
             </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                Price (this tenant only) — USD
+                Price (this business only) — USD
               </label>
               <input type="number" min={0} step={0.01} value={(pick.unitAmount / 100).toFixed(2)}
                 onChange={(e) => updateAmount(Math.round(parseFloat(e.target.value || "0") * 100))}
@@ -2008,9 +2008,9 @@ function Step5Account({ account, setAccount, fallbackEmail }: {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Display name" value={account.display_name} onChange={(v) => setAccount({ ...account, display_name: v })} hint="How they're addressed across products"
-          tip="Optional friendly name shown in OLIVER chat, SPARK personalisation, and customer-portal greetings (e.g. 'Cam'). Defaults to first name if blank." />
+          tip="Optional friendly name shown in OLIVER chat, SPARK personalization, and customer-portal greetings (e.g. 'Cam'). Defaults to first name if blank." />
         <Field label="Title / role" value={account.title} onChange={(v) => setAccount({ ...account, title: v })} placeholder="Owner, Founder, GM…"
-          tip="Shown on internal admin views + on the team-members list inside their tenant. Helps staff know who's in charge." />
+          tip="Shown on internal admin views + on the team-members list inside their business. Helps staff know who's in charge." />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -2125,9 +2125,9 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
   return (
     <div className="space-y-4">
       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
-        <div className="font-bold text-emerald-900">✓ {businessName} tenant created</div>
+        <div className="font-bold text-emerald-900">✓ {businessName} business created</div>
         <div className="text-xs text-emerald-800 mt-1">
-          Tenant ID <code className="text-[10px]">{result.tenant_id}</code>
+          Business ID <code className="text-[10px]">{result.tenant_id}</code>
           {result.stripe_customer_id && <> · Stripe customer <code className="text-[10px]">{result.stripe_customer_id}</code></>}
         </div>
         <div className="text-xs text-emerald-800 mt-1">
@@ -2174,7 +2174,7 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
 
       <Card title="Continue setup">
         <div className="text-xs text-slate-600 mb-2">
-          Move on to product-specific setup while payment is in flight. Each link opens that product's onboarding for {businessName} (acting-as-tenant).
+          Move on to product-specific setup while payment is in flight. Each link opens that product's onboarding for {businessName} (acting as this business).
         </div>
         <div className="grid grid-cols-2 gap-2">
           {arionInCart && (
@@ -2213,7 +2213,7 @@ function Step7Progress({ result, checkoutUrl, businessName, contactEmail, cart, 
       </Card>
 
       <Card>
-        <div className="text-sm"><strong>Tenant ID:</strong> <code className="text-xs">{result.tenant_id}</code></div>
+        <div className="text-sm"><strong>Business ID:</strong> <code className="text-xs">{result.tenant_id}</code></div>
         <div className="text-sm"><strong>Slug:</strong> {result.slug}</div>
         {result.stripe_customer_id && <div className="text-sm"><strong>Stripe customer:</strong> <code className="text-xs">{result.stripe_customer_id}</code></div>}
       </Card>

@@ -118,7 +118,7 @@ export function SparkQuietHoursPage() {
       <SparkPageShell
         title="Quiet Hours"
         subtitle="Loading…"
-        help="Tenant-wide outbound-SMS quiet hours. During the configured window, SMS sends are either queued for later delivery or rejected outright."
+        help="Business-wide outbound-SMS quiet hours. During the configured window, SMS sends are either queued for later delivery or rejected outright."
         loading={loading}
         error={error}
       >
@@ -133,7 +133,7 @@ export function SparkQuietHoursPage() {
     <SparkPageShell
       title="Quiet Hours"
       subtitle={config.enabled ? `Active · ${hourLabel(config.start_hour)} – ${hourLabel(config.end_hour)} · ${config.timezone}` : "Disabled"}
-      help="Tenant-wide outbound-SMS quiet hours. During the configured window, SMS sends are either queued for later delivery or rejected outright. The live status below shows the decision the gating service would make right now."
+      help="Business-wide outbound-SMS quiet hours. During the configured window, SMS sends are either queued for later delivery or rejected outright. The live status below shows the decision the gating service would make right now."
       actions={
         <button onClick={loadAll} className="text-sm px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1">
           <RefreshCw className="h-4 w-4" /> Refresh

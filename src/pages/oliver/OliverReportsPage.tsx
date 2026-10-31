@@ -131,7 +131,7 @@ export function OliverReportsPage() {
 
   const completionPie = comp ? [
     { name: "Completed", value: comp.completed_jobs },
-    { name: "Cancelled", value: comp.cancelled_jobs },
+    { name: "Canceled", value: comp.cancelled_jobs },
     { name: "In progress", value: Math.max(0, comp.total_jobs - comp.completed_jobs - comp.cancelled_jobs) },
   ] : [];
   const jobsBarData = jobs?.by_status?.map((s) => ({ status: s.status, count: s.count })) || [];
@@ -235,7 +235,7 @@ export function OliverReportsPage() {
           <div className="card-hdr">
             <div>
               <div className="card-ttl">Completion breakdown</div>
-              <div className="card-sub">Completed vs. cancelled vs. in-flight</div>
+              <div className="card-sub">Completed vs. canceled vs. in-flight</div>
             </div>
           </div>
           {completionPie.every((d) => d.value === 0) ? <Empty /> : (

@@ -227,7 +227,7 @@ export function OliverServiceCatalogPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Service Catalog" subtitle="Tenant-defined services" error={error} loading={loading}>
+    <OliverPageWrapper title="Service Catalog" subtitle="Business-defined services" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_service_catalog', label: 'What you sell' },
         { id: 'oliver_revenue_by_service', label: 'Revenue by service' },

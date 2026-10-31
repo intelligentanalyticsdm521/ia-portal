@@ -100,7 +100,7 @@ export function productData(
     { key: "trend", label: "Trend Score", score: h.trendScore, prior: h.trendPrior, sentence: "Where you are and which way you are moving, across the Trends areas below." },
     // The mirror carries no prior of its own; last month's is the mirror re-run
     // without the last month (priorIntelligence), as the platform's previous is.
-    { key: "intelligence", label: "Intelligence Score", score: h.intelScore, prior: h.intelPrior ?? rollupScore(intelPrior).score, sentence: "Modelled: where the business is heading, across the Intelligence areas below." },
+    { key: "intelligence", label: "Intelligence Score", score: h.intelScore, prior: h.intelPrior ?? rollupScore(intelPrior).score, sentence: "Modeled: where the business is heading, across the Intelligence areas below." },
   ];
   return { model, tiles };
 }

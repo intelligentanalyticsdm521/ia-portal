@@ -176,7 +176,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         const tenants = v.tenants || [];
         if (!tenants.length) {
           setError(
-            'Your account is authenticated, but no tenants are assigned. Contact IADM support.'
+            'Your account is authenticated, but no businesses are assigned. Contact IADM support.'
           );
           appState.setActive(null);
           bootstrapDoneRef.current = true;
@@ -379,7 +379,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
             setError('Authentication failed (401). Your token was rejected by platform-api.');
           } else if (err.status === 403) {
             setError(
-              'Not authorized (403). Your account is authenticated but not allowed for the requested tenant.'
+              'Not authorized (403). Your account is authenticated but not allowed for the requested business.'
             );
           } else if (err.status === 408) {
             setError(
@@ -451,7 +451,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
             console.error('[AppGate MSAL error]', err);
             setError(
               `Authentication error: [${err.errorCode}] ${err.errorMessage || err.message}.\n\n` +
-              `Click Retry or Switch Tenant to reset. If this persists, contact support.`
+              `Click Retry or Switch Business to reset. If this persists, contact support.`
             );
           }
         } else {
@@ -530,7 +530,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         setError(`platform-api error (${err.status}).`);
         console.error('platform-api error body:', err.body);
       } else {
-        setError('Unexpected error selecting tenant.');
+        setError('Unexpected error selecting business.');
         console.error(err);
       }
       appState.setActive(null);
@@ -625,7 +625,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
               startOver();
             }}
           >
-            Switch Tenant
+            Switch Business
           </button>
         </div>
         <p className="mt-4 text-xs text-gray-500">
@@ -663,9 +663,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
   if (!appState.active) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-16">
-        <h1 className="text-lg font-semibold">Select a tenant</h1>
+        <h1 className="text-lg font-semibold">Select a business</h1>
         <p className="mt-2 text-sm text-gray-700">
-          Choose which tenant you want to work with in this session.
+          Choose which business you want to work with in this session.
         </p>
         <div className="mt-4 space-y-2">
           {tenantOptions.map((t) => (

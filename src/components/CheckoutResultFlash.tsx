@@ -70,7 +70,7 @@ export function CheckoutResultFlash({ product }: Props) {
       <div className="text-2xl leading-none" aria-hidden>⚠</div>
       <div className="flex-1 min-w-0">
         <div className="text-sm font-semibold text-amber-900">
-          Checkout cancelled — nothing was charged.
+          Checkout canceled — nothing was charged.
         </div>
         <div className="mt-0.5 text-xs text-amber-800">
           Your previous plan is unchanged. Pick a tier below to try again.

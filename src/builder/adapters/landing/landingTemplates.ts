@@ -193,7 +193,7 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
     purpose: "Lead capture",
     businessTypes: ["Any business"],
     tags: ["enquiry", "form", "leads", "campaign", "contact"],
-    useCase: "Headline, what you do, why you, and a form. The page most campaigns should point at, because everything on it is arranged to get one enquiry out of one visitor.",
+    useCase: "Headline, what you do, why you, and a form. The page most campaigns should point at, because everything on it is arranged to get one inquiry out of one visitor.",
     bestFor: "Any advert, email or postcard where the only thing you want back is a name and a number.",
     featured: true,
     build: (business, accent) => {
@@ -232,11 +232,11 @@ export const LANDING_TEMPLATES: LandingTemplate[] = [
       const doc = emptyDocument({ style: "landing", accent });
       doc.sections = withFooter([
         premadeSaying("lp_hero", {
-          headline: "Ten per cent off, booked this month",
+          headline: "Ten percent off, booked this month",
           sub: "The same work, the same crew, a better price — if the job goes in the diary before the month is out.",
         }),
         say(premadeSaying("lp_words", { text: "What is on offer" }, 0), {
-          text: "Book any job before the end of the month and we will take ten per cent off the quoted price. Nothing to print, no code to remember: the discount is on the quote when it reaches you.",
+          text: "Book any job before the end of the month and we will take ten percent off the quoted price. Nothing to print, no code to remember: the discount is on the quote when it reaches you.",
         }, 1),
         premadeSaying("lp_cta", { label: "Get my price" }), premade("lp_form"),
       ], business);

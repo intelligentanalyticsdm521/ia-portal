@@ -448,7 +448,7 @@ function NotificationsTab() {
         <h3 className="text-sm font-semibold text-gray-900">Alerts</h3>
         <p className="mt-1 text-sm text-gray-600">
           We can pop a notification on this device when something happens in your business — a new
-          enquiry, or a lead search finishing. Nothing else is sent here.
+          inquiry, or a lead search finishing. Nothing else is sent here.
         </p>
       </div>
 

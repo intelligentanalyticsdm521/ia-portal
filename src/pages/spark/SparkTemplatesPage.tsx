@@ -346,7 +346,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">No templates yet</h3>
       <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-        Pre-built system templates appear here too — start one to customise it for your tenant.
+        Pre-built system templates appear here too — start one to customize it for your business.
       </p>
       <button onClick={onNew} className="mt-4 inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]">
         <Plus className="h-3.5 w-3.5" /> New template

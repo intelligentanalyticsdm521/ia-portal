@@ -117,12 +117,12 @@ export const ARION_DASHBOARDS: DashboardDef[] = [
         m("ga_pages_per_session", "Pages / Session", "number", "line", true, 0.15, "How much of the site people explore."),
       ]},
       { key: "audience_mix", label: "Audience Mix", weight: 0.15, metrics: [
-        m("ga_mobile_share", "Mobile Share", "percent", "donut", true, 0.5, "Share of visitors on a phone — it changes what to optimise."),
+        m("ga_mobile_share", "Mobile Share", "percent", "donut", true, 0.5, "Share of visitors on a phone — it changes what to optimize."),
         m("ga_returning_share", "Returning Share", "percent", "donut", true, 0.5, "Share of visitors coming back."),
       ]},
       { key: "conversions", label: "Conversions", weight: 0.35, metrics: [
-        m("ga_conversion_rate", "Conversion Rate", "percent", "gauge", true, 0.45, "Share of visits that became an enquiry — the number that becomes revenue.", { value: 2.5, kind: "cohort" }),
-        m("form_submissions", "Form Submissions", "count", "line", true, 0.35, "Enquiries submitted through your forms.", undefined, 3),
+        m("ga_conversion_rate", "Conversion Rate", "percent", "gauge", true, 0.45, "Share of visits that became an inquiry — the number that becomes revenue.", { value: 2.5, kind: "cohort" }),
+        m("form_submissions", "Form Submissions", "count", "line", true, 0.35, "Inquiries submitted through your forms.", undefined, 3),
         m("ga_conversions", "Total Conversions", "count", "line", true, 0.2, "All tracked conversion events.", undefined, 3),
       ]},
     ],

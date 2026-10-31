@@ -116,7 +116,7 @@ export const EMAIL_PREMADE_SECTIONS: PremadeSection[] = [
   {
     key: "email_products",
     name: "Products & prices",
-    description: "Two or three things you sell, each with its price and how it is billed, from your catalogue.",
+    description: "Two or three things you sell, each with its price and how it is billed, from your catalog.",
     tags: ["Offer"],
     build: () => sec([
       makeWidget("product_card", { items: [blankProduct(), blankProduct()], layout: "Cards side by side" }),
@@ -321,8 +321,8 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
     build: (business, accent) => {
       const doc = emptyDocument({ style: "newsletter", accent });
       const offer = premade("email_offer");
-      say(offer, { text: "Ten per cent off, this month only" }, 0);
-      say(offer, { text: "Book anything before the end of the month and we will take ten per cent off the bill. No code to remember — the price comes off when we quote." }, 1);
+      say(offer, { text: "Ten percent off, this month only" }, 0);
+      say(offer, { text: "Book anything before the end of the month and we will take ten percent off the bill. No code to remember — the price comes off when we quote." }, 1);
       say(offer, { label: "Claim the offer" }, 2);
       doc.sections = [
         headerSection(business, accent),
@@ -492,7 +492,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
           align: "Left",
         })], { label: "A note from you" }),
         sec([
-          makeWidget("paragraph", { text: "Book anything in the next thirty days and we will take ten per cent off the bill. No code to remember — just reply or use the button.", align: "Centre" }),
+          makeWidget("paragraph", { text: "Book anything in the next thirty days and we will take ten percent off the bill. No code to remember — just reply or use the button.", align: "Centre" }),
           makeWidget("button", { label: "Book again", url: "", style: "Solid", align: "Centre" }),
         ], { label: "The offer", padding: 24 }),
         premade("email_review"),
@@ -520,7 +520,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
         sec([makeWidget("heading", { text: "We do this now too", level: "Page title", align: "Left" })], { label: "Title" }),
         sec([makeWidget("personal_note", {
           greeting: "Hi {{first name}},",
-          text: "Enough of you have asked that we have gone and set it up properly — trained, equipped and insured for it, not doing it as a favour on the side. Here is what it is and what it costs.",
+          text: "Enough of you have asked that we have gone and set it up properly — trained, equipped and insured for it, not doing it as a favor on the side. Here is what it is and what it costs.",
           signoff: "",
           align: "Left",
         })], { label: "A note from you" }),

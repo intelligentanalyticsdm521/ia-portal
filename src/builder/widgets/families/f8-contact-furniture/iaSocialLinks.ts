@@ -64,7 +64,7 @@ export const ICON_COLUMNS = [
 
 export const ICON_ALIGNS = [
   { value: "left", label: "Left" },
-  { value: "center", label: "Centre" },
+  { value: "center", label: "Center" },
   { value: "right", label: "Right" },
 ];
 

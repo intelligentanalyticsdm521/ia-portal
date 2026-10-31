@@ -82,14 +82,14 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
   ),
   device_breakdown: N(
     "Your visitors split by phone, desktop, and tablet.",
-    "If most visitors are on phones but your enquiries come from desktop, your mobile experience is losing customers — check speed and form usability on a phone first.",
+    "If most visitors are on phones but your inquiries come from desktop, your mobile experience is losing customers — check speed and form usability on a phone first.",
   ),
   geography: N(
     "Which cities your visitors are in, tracked monthly.",
     "Traffic from outside your service area rarely becomes a customer. Growth in the cities you actually serve is the number that matters — out-of-area growth can hide a real local decline.",
   ),
   conversion_by_source: N(
-    "Which traffic sources produce actual enquiries, not just visits.",
+    "Which traffic sources produce actual inquiries, not just visits.",
     "A source can send lots of visitors and no customers. Judge each channel by its conversion column — that's the difference between traffic and business.",
   ),
   engagement_by_channel: N(
@@ -108,7 +108,7 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
   ),
   content_age: N(
     "How old your content is, grouped into age bands.",
-    "Google favours fresh, maintained content. If most pages sit in the '1 year+' band, rankings decay quietly — refreshing your best old pages beats writing new ones.",
+    "Google favors fresh, maintained content. If most pages sit in the '1 year+' band, rankings decay quietly — refreshing your best old pages beats writing new ones.",
   ),
   word_count_dist: N(
     "How substantial your pages are, grouped by length.",
@@ -280,7 +280,7 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
   ),
   spark_contact_scoring: N(
     "Your contacts grouped by engagement score.",
-    "Scores let you prioritise, route and segment by value. A large unscored group means none of that is working for those contacts — they are invisible to every rule you have written.",
+    "Scores let you prioritize, route and segment by value. A large unscored group means none of that is working for those contacts — they are invisible to every rule you have written.",
   ),
   spark_accounts: N(
     "Your accounts with their health score, how many contacts each holds, and when you last heard from them.",
@@ -312,7 +312,7 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
   ),
   oliver_crew_roster: N(
     "Who is on your crew, their type and status, their rate, and their weekly hours.",
-    "Anyone without weekly hours set cannot be included in capacity planning, so the scheduler is working from a smaller team than you actually have. Inactive crew still occupy licences and still show up in pickers.",
+    "Anyone without weekly hours set cannot be included in capacity planning, so the scheduler is working from a smaller team than you actually have. Inactive crew still occupy licenses and still show up in pickers.",
   ),
   // ══ SPARK / OLIVER — 2026-08-14 ══
   spark_list_health: N(
@@ -325,7 +325,7 @@ export const REPORT_NOTES: Record<string, ReportNote> = {
   ),
   oliver_subscription_health: N(
     "Your recurring revenue by service, with how many subscriptions are active and how many are set to cancel.",
-    "The cancelling column is the most actionable number in the product: those customers have already decided to leave and have not told you, and the period has not ended yet. A phone call today still changes the outcome.",
+    "The canceling column is the most actionable number in the product: those customers have already decided to leave and have not told you, and the period has not ended yet. A phone call today still changes the outcome.",
   ),
   oliver_job_status: N(
     "Your jobs grouped by where they are in the workflow.",
@@ -537,7 +537,7 @@ const TEMPLATES: Record<"forecast" | "anomaly" | "opportunity", (base?: ReportNo
   opportunity: (base) => N(
     base
       ? `Line items ranked by where attention pays off most. Underneath: ${lc(base.about)}`
-      : "Line items ranked by modelled impact — movement times the volume it carries.",
+      : "Line items ranked by modeled impact — movement times the volume it carries.",
     "'Impact' weighs how much something moved by how much it matters. A small drop in a big line item outranks a big drop in a tiny one — work from the top of this list down.",
   ),
 };

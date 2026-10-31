@@ -203,7 +203,7 @@ export const TEXT_EDITOR_DEF: FamilyWidgetDef = {
     { key: "link_color", label: "Link Color", type: "colour", tab: "style", section: "Text Editor" },
     { key: "link_hover_color", label: "Link Hover Color", type: "colour", tab: "style", section: "Text Editor" },
     { key: "link_hover_color_transition_duration", label: "Transition Duration", type: "number", tab: "style", section: "Text Editor",
-      help: "Seconds. How long the colour takes to change." },
+      help: "Seconds. How long the color takes to change." },
 
     /* Style ▸ Drop Cap — Elementor's own second section. */
     { key: "drop_cap_view", label: "View", type: "select", tab: "style", section: "Drop Cap", options: DROP_CAP_VIEWS },

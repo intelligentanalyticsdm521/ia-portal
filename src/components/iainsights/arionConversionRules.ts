@@ -85,7 +85,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       if (gap > 20) return `${scrolls} users scrolled past 90% of a page — these are your most interested visitors. With only ${forms} form submission${forms === 1 ? "" : "s"}, ${gap} highly-interested visitors found nothing to do at the bottom of the page.`;
       return `${scrolls} deep-scroll events recorded — visitors are reading. Make sure there's a conversion mechanism at the scroll point (in-page CTA, sticky form, exit-intent overlay).`;
     },
-    action: () => `Add an in-page CTA or short form 70% of the way down each top-traffic page. Deep-scrollers are pre-qualified by their behaviour; not asking them to act is a measurable miss.`,
+    action: () => `Add an in-page CTA or short form 70% of the way down each top-traffic page. Deep-scrollers are pre-qualified by their behavior; not asking them to act is a measurable miss.`,
   },
   {
     id: "conv.intent.session_duration_strong",
@@ -174,7 +174,7 @@ export const CONVERSION_RULES: InsightRule[] = [
       const forms = Number(c.ga4?.summary?.formSubmissions || 0);
       if (calls === 0 && forms === 0) return `Zero phone calls from GBP and zero form submissions this period — there is no measured conversion happening through either channel. Verify the call-tracking conversion is configured in GA4 + that the contact form fires a form_submit event.`;
       if (calls > forms * 2) return `GBP generated ${calls} phone calls vs ${forms} form submissions. Phone is your dominant conversion channel — your website is awareness, the actual buyer handoff happens on a call. Track phone as a primary conversion in GA4 + SPARK, and keep click-to-call prominent above the fold.`;
-      if (forms > calls * 2) return `Forms (${forms}) are out-converting GBP phone calls (${calls}) by 2:1. Web-form is your primary conversion path; keep phone visible for click-to-call but optimise CRO around the form.`;
+      if (forms > calls * 2) return `Forms (${forms}) are out-converting GBP phone calls (${calls}) by 2:1. Web-form is your primary conversion path; keep phone visible for click-to-call but optimize CRO around the form.`;
       return `Phone (${calls}) and form (${forms}) volumes are comparable — both channels deserve equal weight in your lead-source reporting.`;
     },
   },
@@ -338,7 +338,7 @@ export const CONVERSION_RULES: InsightRule[] = [
     dataSources: ["ga4"],
     priority: 10,
     appliesWhen: (c) => !c.ga4 || c.ga4?.connected === false || c.ga4?.summary == null,
-    observation: () => `Google Analytics 4 is not connected (or hasn't returned data yet). Without GA4 there's no visibility into sessions, engagement, form submissions, scroll depth, device breakdown, or any other behavioural conversion signal.`,
+    observation: () => `Google Analytics 4 is not connected (or hasn't returned data yet). Without GA4 there's no visibility into sessions, engagement, form submissions, scroll depth, device breakdown, or any other behavioral conversion signal.`,
     action: () => `Connect Google Analytics 4 in Settings → Connected Accounts. GA4 is the foundation for every Conversion Intelligence observation — connect it first, then ARION starts emitting real insights within 24 hours of data arriving.`,
   },
   {

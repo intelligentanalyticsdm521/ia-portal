@@ -245,7 +245,7 @@ export const FLIP_BOX_DEF: FamilyWidgetDef = {
        every LABEL stays exactly the word Elementor uses. */
     { key: "background_a_color", label: "Color", type: "colour", tab: "style", section: "Front" },
     { key: "alignment_a", label: "Alignment", type: "select", tab: "style", section: "Front", options: [
-      { value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }] },
+      { value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
     { key: "icon_primary_color", label: "Primary Color", type: "colour", tab: "style", section: "Front · Icon" },
     { key: "icon_size", label: "Icon Size", type: "number", tab: "style", section: "Front · Icon" },
     { key: "title_color_a", label: "Text Color", type: "colour", tab: "style", section: "Front · Title" },
@@ -253,7 +253,7 @@ export const FLIP_BOX_DEF: FamilyWidgetDef = {
 
     { key: "background_b_color", label: "Color", type: "colour", tab: "style", section: "Back" },
     { key: "alignment_b", label: "Alignment", type: "select", tab: "style", section: "Back", options: [
-      { value: "start", label: "Left" }, { value: "center", label: "Centre" }, { value: "end", label: "Right" }] },
+      { value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
     { key: "title_color_b", label: "Text Color", type: "colour", tab: "style", section: "Back · Title" },
     { key: "description_color_b", label: "Text Color", type: "colour", tab: "style", section: "Back · Description" },
     { key: "button_text_color", label: "Text Color", type: "colour", tab: "style", section: "Back · Button" },

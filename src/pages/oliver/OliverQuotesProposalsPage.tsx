@@ -440,7 +440,7 @@ export function OliverQuotesProposalsPage() {
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a proposal</span>
             <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
               A pitch document — written sections, services pulled from your
-              catalogue with their descriptions, tracked send and
+              catalog with their descriptions, tracked send and
               click-to-accept. Use it when you're selling the work, not just
               pricing it.
             </span>

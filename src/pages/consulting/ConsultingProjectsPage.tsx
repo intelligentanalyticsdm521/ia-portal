@@ -172,7 +172,7 @@ function statusBadgeColor(status: string): { bg: string; fg: string; label: stri
     case "action_needed":     return { bg: "#fee2e2", fg: "#b91c1c", label: "Action Needed" };
     case "completed":         return { bg: "#d1fae5", fg: "#047857", label: "Completed" };
     case "closed":            return { bg: "#e2e8f0", fg: "#475569", label: "Closed" };
-    case "cancelled":         return { bg: "#e2e8f0", fg: "#475569", label: "Cancelled" };
+    case "cancelled":         return { bg: "#e2e8f0", fg: "#475569", label: "Canceled" };
     // CS-5 — the consulting.project.status CHECK values that previously fell to
     // the generic default pill.
     case "paused":                   return { bg: "#fef3c7", fg: "#a16207", label: "Paused" };
@@ -969,7 +969,7 @@ function NewProjectModal({
                 onChange={(e) => setClientKey(e.target.value)}
                 className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white"
               >
-                <option value="">Internal (no client tenant)</option>
+                <option value="">Internal (no client business)</option>
                 {clients.map((c) => {
                   const key = clientOptionKey(c);
                   return (

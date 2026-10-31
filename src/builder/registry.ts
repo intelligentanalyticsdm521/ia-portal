@@ -833,7 +833,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
       { key: "label", label: "Button text", type: "text" },
       { key: "url", label: "Where it goes", type: "link" },
       { key: "style", label: "Style", type: "select", options: ["Solid", "Outline", "Plain link"] },
-      { key: "colour", label: "Colour", type: "colour", help: "Starts as your brand accent. Any colour you like." },
+      { key: "colour", label: "Color", type: "colour", help: "Starts as your brand accent. Any color you like." },
     ],
   },
   {
@@ -1001,7 +1001,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     defaults: { shape: "rect", fill: "", radius: 0 },
     controls: [
       { key: "shape", label: "Which shape", type: "select", options: ["Rectangle", "Circle", "Line"] },
-      { key: "fill", label: "Colour", type: "colour", help: "Starts as one of your brand colours. Any colour you like." },
+      { key: "fill", label: "Color", type: "colour", help: "Starts as one of your brand colors. Any color you like." },
       { key: "radius", label: "Rounded corners", type: "number" },
     ],
   },
@@ -1012,15 +1012,15 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        document already carrying it still draws; deleting the renderer would
        blank a page a customer has. See test/builder-offers.test.mjs. */
     hidden: true,
-    label: "Brand colour block",
-    description: "A band of one of your brand colours — the fastest way to look designed.",
+    label: "Brand color block",
+    description: "A band of one of your brand colors — the fastest way to look designed.",
     icon: "PaintBucket",
     picture: pictureFrom(solid(6, 8, 24, 24) + `<rect x="34" y="8" width="11" height="24" rx="2" fill="#CBD5E1" stroke="none"/>` + `<rect x="48" y="8" width="10" height="24" rx="2" fill="#E2E8F0" stroke="none"/>`),
     category: "General",
     adapters: CANVAS,
     defaults: { slot: "primary", band: "left" },
     controls: [
-      { key: "slot", label: "Which colour", type: "select", options: ["Primary", "Secondary", "Accent", "Text", "Background"] },
+      { key: "slot", label: "Which color", type: "select", options: ["Primary", "Secondary", "Accent", "Text", "Background"] },
       { key: "band", label: "Where", type: "select", options: ["Left third", "Right third", "Top band", "Bottom band", "Middle"] },
     ],
   },
@@ -1032,14 +1032,14 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        blank a page a customer has. See test/builder-offers.test.mjs. */
     hidden: true,
     label: "Background",
-    description: "Fills the whole square behind everything — a colour, a fade or a photo.",
+    description: "Fills the whole square behind everything — a color, a fade or a photo.",
     icon: "Frame",
     picture: pictureFrom(`<rect x="4" y="4" width="56" height="32" rx="3" fill="#CBD5E1" stroke="none"/>` + bar(16, 16, 32, 8)),
     category: "General",
     adapters: CANVAS,
     defaults: { fill: "gradient" },
     controls: [
-      { key: "fill", label: "Fill", type: "select", options: ["Brand colour", "Fade between two brand colours", "A photo"] },
+      { key: "fill", label: "Fill", type: "select", options: ["Brand color", "Fade between two brand colors", "A photo"] },
     ],
   },
   {
@@ -1076,7 +1076,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     adapters: CANVAS,
     defaults: { colour: "", thickness: 6 },
     controls: [
-      { key: "colour", label: "Colour", type: "colour", help: "Starts as one of your brand colours." },
+      { key: "colour", label: "Color", type: "colour", help: "Starts as one of your brand colors." },
       { key: "thickness", label: "Thickness", type: "number" },
     ],
   },
@@ -1098,7 +1098,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
     defaults: { mask: "circle", ring: "" },
     controls: [
       { key: "mask", label: "Shape", type: "select", options: ["Circle", "Rounded", "Arch", "Hexagon"] },
-      { key: "ring", label: "Ring colour", type: "colour" },
+      { key: "ring", label: "Ring color", type: "colour" },
     ],
   },
   {
@@ -1404,7 +1404,7 @@ const LEGACY_WIDGETS: WidgetDef[] = [
        name says Cards and whose press places one card is a tile that lied. */
     labels: { brand: "Product card" },
     description: {
-      email: "What you sell, with the price and how it is billed, straight from your catalogue.",
+      email: "What you sell, with the price and how it is billed, straight from your catalog.",
       brand: "One thing you sell, with its real name and price, as a promo card.",
     },
     icon: "ShoppingBag",

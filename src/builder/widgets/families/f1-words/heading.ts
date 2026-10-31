@@ -190,9 +190,9 @@ export const HEADING_DEF: FamilyWidgetDef = {
     { key: "text_shadow_text_shadow_color", label: "Shadow Color", type: "colour", tab: "style", section: "Heading" },
     { key: "blend_mode", label: "Blend Mode", type: "select", tab: "style", section: "Heading", options: BLEND_MODES },
     { key: "title_hover_color", label: "Link Color", type: "colour", tab: "style", section: "Heading",
-      help: "The colour the words turn when somebody points at the link." },
+      help: "The color the words turn when somebody points at the link." },
     { key: "title_hover_color_transition_duration", label: "Transition Duration", type: "number", tab: "style", section: "Heading",
-      help: "Seconds. How long the colour takes to change." },
+      help: "Seconds. How long the color takes to change." },
   ],
 };
 

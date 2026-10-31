@@ -121,7 +121,7 @@ export function SparkSmsTemplatesPage() {
     <SparkPageShell
       title="SMS templates"
       subtitle={`${list.length} template${list.length === 1 ? "" : "s"}`}
-      help="Build reusable SMS templates with {{contact.first_name}}-style variables. System templates (locked) are available to every tenant. Use Clone to fork one as your own customizable copy."
+      help="Build reusable SMS templates with {{contact.first_name}}-style variables. System templates (locked) are available to every business. Use Clone to fork one as your own customizable copy."
       actions={
         <button onClick={createNew} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New SMS template

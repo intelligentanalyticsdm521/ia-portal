@@ -225,7 +225,7 @@ export function ScalarField({ spec, value, siblings, onChange, onPatch, ctx }: {
           {shown
             ? spec.help
             : 'We do not have an email address for your business yet, so this form has nowhere '
-              + 'to send enquiries. Add one under Settings → Your business.'}
+              + 'to send inquiries. Add one under Settings → Your business.'}
         </div>
       </div>
     );

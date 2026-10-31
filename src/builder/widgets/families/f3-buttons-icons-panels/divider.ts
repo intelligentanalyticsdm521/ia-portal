@@ -126,7 +126,7 @@ export const DIVIDER_DEF: FamilyWidgetDef = {
       { value: "solid", label: "Solid" }, { value: "double", label: "Double" },
       { value: "dotted", label: "Dotted" }, { value: "dashed", label: "Dashed" }] },
     { key: "width", label: "Width", type: "number", tab: "content", section: "Divider", responsive: RESPONSIVE, units: ["%"], max: 100,
-      help: "Per cent of the space it sits in." },
+      help: "Percent of the space it sits in." },
     { key: "align", label: "Alignment", type: "select", tab: "content", section: "Divider", responsive: RESPONSIVE, options: LEFT_CENTER_RIGHT },
     { key: "look", label: "Add Element", type: "select", tab: "content", section: "Divider", options: [
       { value: "line", label: "None" }, { value: "line_text", label: "Text" },

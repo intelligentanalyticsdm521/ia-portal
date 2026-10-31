@@ -194,7 +194,7 @@ export function CsvImportWidget({ product, source, onDone, onSkip }: Props) {
         {preset && (
           <p className="text-xs text-slate-500 mt-1">
             Where to get the file: {preset.export_path}
-            {autoDetected && <span className="ml-1 text-emerald-700">· we recognised this from your column names</span>}
+            {autoDetected && <span className="ml-1 text-emerald-700">· we recognized this from your column names</span>}
           </p>
         )}
       </div>

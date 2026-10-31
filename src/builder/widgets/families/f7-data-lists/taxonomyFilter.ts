@@ -52,7 +52,7 @@ export const TAXONOMY_FILTER_DEF: FamilyWidgetDef = {
     { key: "direction", label: "Direction", type: "select", tab: "content", section: "Layout", responsive: true, options: [
       { value: "horizontal", label: "Across" }, { value: "vertical", label: "Down" }] },
     { key: "item_alignment_horizontal", label: "Item Alignment", type: "select", tab: "content", section: "Layout", responsive: true, options: [
-      { value: "start", label: "Left" }, { value: "center", label: "Centre" },
+      { value: "start", label: "Left" }, { value: "center", label: "Center" },
       { value: "end", label: "Right" }, { value: "stretch", label: "Full width" }] },
     { key: "multiple_selection", label: "Multiple Selection", type: "toggle", tab: "content", section: "Settings", help: "Let more than one be pressed at once" },
     { key: "logical_combination", label: "Logical Combination", type: "select", tab: "content", section: "Settings", options: [

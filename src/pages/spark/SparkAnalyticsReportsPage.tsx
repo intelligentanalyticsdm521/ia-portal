@@ -233,7 +233,7 @@ export function SparkAnalyticsReportsPage() {
     <SparkPageShell
       title="Analytics Reports"
       subtitle={`${list.length} saved`}
-      help="Build saved analytics reports out of named sections — activity, health, SMS, email, contacts, and anomalies. Run a report to fetch fresh data; star one as default; share with the tenant."
+      help="Build saved analytics reports out of named sections — activity, health, SMS, email, contacts, and anomalies. Run a report to fetch fresh data; star one as default; share with the business."
       actions={
         <button onClick={openCreate} className="text-sm px-3 py-1.5 rounded bg-[#EF6C33] text-white flex items-center gap-1">
           <Plus className="h-4 w-4" /> New report
@@ -665,7 +665,7 @@ function ReportEditor(props: {
         </label>
         <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={form.is_shared} onChange={(e) => setForm({ ...form, is_shared: e.target.checked })} />
-          Share with my whole tenant
+          Share with my whole business
         </label>
       </div>
 

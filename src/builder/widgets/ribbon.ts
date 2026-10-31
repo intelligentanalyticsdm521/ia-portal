@@ -111,7 +111,7 @@ export const TAG_PRESETS: ReadonlyArray<{ text: string; colour: string }> =
  * the rest of the document unless somebody deliberately makes it shout.
  */
 export const TAG_COLOURS: ReadonlyArray<{ label: string; value: string }> = [
-  { label: "Your brand colour", value: "" },
+  { label: "Your brand color", value: "" },
   { label: "Orange", value: "#C2410C" },
   { label: "Green", value: "#15803D" },
   { label: "Purple", value: "#6D28D9" },
