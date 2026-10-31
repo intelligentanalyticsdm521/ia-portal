@@ -190,7 +190,7 @@ export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
                 </div>
               ) : (
                 <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
-                  <MarkdownView markdown={active?.body_md} empty="Nothing written yet. Set up ARION at the top of the page, or write it here." />
+                  <MarkdownView markdown={active?.body_md} empty="Nothing written yet. Use How it learns your business at the top of the page, or write it here." />
                 </div>
               )}
             </div>

@@ -368,7 +368,7 @@ test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): m
   // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): its menu rows are AI Projects and Chat's New chat, Chats and Projects, the same key.
   assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat", id: "argus_chat_new",\s+label: "New chat", route: "\/app\/services\/argus_chat\?view=new" \}/);
   assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask ARGUS"/, "Ask ARGUS is the bubble, never a menu row");
-  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'ARGUS AI', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
+  assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'AI Projects and Chat', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
   assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ARGUS_AI_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
   // 31 Oct 2026 (Brandon: "Lets do like AI Projects & Chat"): the page's title and heading are the menu section's name; its assistant is still ARGUS AI.
   assert.match(chatPage, /<OliverPageWrapper title=\{AI_PROJECTS_AND_CHAT\}/);

@@ -683,7 +683,7 @@ export function AskArgusPage() {
                         <Folder className="h-3 w-3 flex-shrink-0" /><span className="truncate">{p.name}</span>
                       </button>
                       <span className="flex flex-shrink-0 items-center gap-1">
-                        <button type="button" onClick={() => startChat({ projectId: p.id })} aria-label={`New chat in ${p.name}`} title="New chat here" className="rounded p-0.5 text-slate-500 hover:bg-slate-100"><Plus className="h-3 w-3" /></button>
+                        <button type="button" onClick={() => { startChat({ projectId: p.id }); if (view === "projects") navigate(chatViewRoute("chats")); }} aria-label={`New chat in ${p.name}`} title="New chat here" className="rounded p-0.5 text-slate-500 hover:bg-slate-100"><Plus className="h-3 w-3" /></button>
                         <button type="button" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`} title="Edit" className="rounded p-0.5 text-slate-500 hover:bg-slate-100"><Pencil className="h-3 w-3" /></button>
                       </span>
                     </div>
