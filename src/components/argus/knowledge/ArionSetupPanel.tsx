@@ -111,10 +111,19 @@ function RoleSettings({ settings, onChange }: { settings: Record<string, unknown
   );
 }
 
-export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; onNotice?: (words: string) => void }) {
+export function ArionSetupPanel({ onSaved, onNotice, start, onClose }: {
+  onSaved: () => void;
+  onNotice?: (words: string) => void;
+  /**
+   * Opened from a role page's banner (How it learns your business): straight
+   * into that way in, and Back closes it. None: the two ways to choose from.
+   */
+  start?: "document" | "interview";
+  onClose?: () => void;
+}) {
   const api = useAgentKnowledge();
   const [open, setOpen] = useState(true);
-  const [step, setStep] = useState<Step>("choose");
+  const [step, setStep] = useState<Step>(start || "choose");
   const [text, setText] = useState("");
   const [filename, setFilename] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -194,7 +203,10 @@ export function ArionSetupPanel({ onSaved, onNotice }: { onSaved: () => void; on
   };
 
   const startAgain = () => {
-    setStep("choose"); setProposal(null); setResult(null); setError(null); setEditing({});
+    setProposal(null); setResult(null); setError(null); setEditing({});
+    // From the banner there is nothing to choose: Back closes the panel.
+    if (start && onClose) { onClose(); return; }
+    setStep("choose");
   };
 
   const setRole = (key: string, patch: Partial<SetupProposal["roles"][string]>) =>

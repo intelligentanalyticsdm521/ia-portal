@@ -53,8 +53,14 @@ const visible = (g) => g.items.filter((i) => !i.merged);
 // Lone on purpose (decided 23 Oct 2026): Settings > ARGUS stays (each product
 // has its own settings group). The product Dashboards were lone too until the
 // IA Insights redesign put "Insights" under each one (23 Oct 2026).
+// ARGUS > Insights (31 Oct 2026): the approved ARGUS menu (SCOPE_ARGUS_NAVIGATION,
+// "yes, build it") lists Insights as its own section after Workflows, holding the
+// one Insights row (Trends and Cross-Platform merged into it). That is lone by
+// the 23 Oct rule above; whether it stays a section or joins another is an open
+// question for Brandon (named in the build's report).
 const WAITING = new Set([
   "settings:ARGUS",
+  "argus:Insights",
 ]);
 
 describe("1. nothing on its own", () => {
@@ -126,12 +132,14 @@ describe("3. the groups say what they hold", () => {
     assert.match(plan, /\{ownedProducts\.has\('oliver'\) && \(\s*<div className="mt-6 border-t pt-5">\s*<OliverAddonsPanel \/>/);
     assert.equal(existsSync(path.join(ROOT, "src/pages/oliver/OliverAddonsPage.tsx")), false);
   });
-  test("ARGUS: ARGUS AI is the first row of Agents, so the ARGUS icon still opens it", () => {
+  test("ARGUS (31 Oct 2026): AI Projects and Chat is the first section and New chat its first row, so the ARGUS icon opens the chat", () => {
     const groups = MENUS.argus.groups;
     assert.equal(groups.some((g) => g.label === "ARGUS AI"), false);
-    assert.equal(groups[0].label, "Agents");
+    assert.equal(groups[0].label, "AI Projects and Chat");
+    assert.deepEqual(groups[0].items.map((i) => i.label), ["New chat", "Chats", "Projects"]);
     assert.equal(groups[0].items[0].key, "argus_chat");
-    assert.equal(groups[0].items[0].route, "/app/services/argus_chat");
+    assert.equal(groups[0].items[0].route, "/app/services/argus_chat?view=new");
+    assert.equal(groups[1].label, "Agents");
   });
   test("Settings: no FORGE group (it held one Coming Soon row)", () => {
     assert.equal(MENUS.settings.groups.some((g) => g.sectionId === "settings_forge"), false);

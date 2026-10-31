@@ -1,6 +1,8 @@
-// RoleKnowledgeModal — a role's Playbook and Learnings (scope
-// SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3), opened from the Blog
-// Posts and Social Media cards on ARION's page.
+// RoleKnowledgePanel — a role's Playbook and Learnings (scope
+// SCOPE_AGENT_KNOWLEDGE_AND_LEARNING_2026-10-26 §3.3): the Playbook and
+// Learnings tabs of the role's page (ARGUS → Agents → ARION - Blog / Social,
+// SCOPE_ARGUS_NAVIGATION_2026-10-31), and RoleKnowledgeModal, the same panel
+// in a window for Ask ARGUS's "Open the Playbook".
 //
 //   Playbook   the active playbook, read as a page; Edit saves a new version
 //              (PUT /me/team/:role/playbook); the changes ARION proposes, each
@@ -67,15 +69,13 @@ function ProposedChange({ doc, kind, busy, onDecide }: {
   );
 }
 
-export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNotice }: {
+export function RoleKnowledgePanel({ role, roleName, tab, onNotice }: {
   role: string;
   roleName: string;
-  initialTab: KnowledgeTab;
-  onClose: () => void;
+  tab: KnowledgeTab;
   onNotice?: (words: string) => void;
 }) {
   const api = useAgentKnowledge();
-  const [tab, setTab] = useState<KnowledgeTab>(initialTab);
   const [data, setData] = useState<RoleKnowledge | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +83,9 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // A new tab starts out of the editor, with no old message.
+  useEffect(() => { setEditing(false); setSaid(null); setError(null); }, [tab]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -130,17 +133,7 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
   const active = kind?.active || null;
 
   return (
-    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
-      <div className="space-y-4 p-1">
-        <div className="flex gap-2" role="tablist">
-          {(["playbook", "learnings"] as const).map((t) => (
-            <button
-              key={t} type="button" role="tab" aria-selected={tab === t}
-              onClick={() => { setTab(t); setEditing(false); setSaid(null); setError(null); }}
-              className={`rounded-lg border px-3 py-1 text-[13px] font-semibold ${tab === t ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
-            >{t === "playbook" ? "Playbook" : "What I've learned"}</button>
-          ))}
-        </div>
+    <div className="space-y-4" data-knowledge-panel={tab}>
 
         {loadError && (
           <div className="flex flex-wrap items-center gap-2 rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
@@ -246,6 +239,33 @@ export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNoti
             </ul>
           </section>
         )}
+    </div>
+  );
+}
+
+
+/** The Playbook and Learnings in a window (Ask ARGUS's "Open the Playbook"); the role page shows the panel in its tabs. */
+export function RoleKnowledgeModal({ role, roleName, initialTab, onClose, onNotice }: {
+  role: string;
+  roleName: string;
+  initialTab: KnowledgeTab;
+  onClose: () => void;
+  onNotice?: (words: string) => void;
+}) {
+  const [tab, setTab] = useState<KnowledgeTab>(initialTab);
+  return (
+    <IadmModal open onClose={onClose} product="argus" eyebrow={`ARGUS · ARION · ${roleName}`} title={`${roleName}: ${tab === "playbook" ? "Playbook" : "What I've learned"}`} size="info">
+      <div className="space-y-4 p-1">
+        <div className="flex gap-2" role="tablist">
+          {(["playbook", "learnings"] as const).map((t) => (
+            <button
+              key={t} type="button" role="tab" aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`rounded-lg border px-3 py-1 text-[13px] font-semibold ${tab === t ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+            >{t === "playbook" ? "Playbook" : "What I've learned"}</button>
+          ))}
+        </div>
+        <RoleKnowledgePanel role={role} roleName={roleName} tab={tab} onNotice={onNotice} />
       </div>
     </IadmModal>
   );

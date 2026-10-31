@@ -1,14 +1,13 @@
-// JobRow — one role's card on an agent's page (ARGUS → Agents → <agent>), and
 // JobControls — the role's On switch and its mode, wherever the switch is
 // shown (scope SCOPE_PLATFORM_AGENTS_2026-10-15 §2.6; contract ARGUS employees
-// phase 1 §F.2, §F.4, §F.5).
-//
-// The card carries only what §2.6 lets it: On / Off, Ask me first | Automatic,
-// the next run, and what it last changed. Its parameters sit behind the gear
-// (the drawer). JobControls is the ONE control for a team-home role. The agent
-// page, ARGUS → Workflows, Settings → The Responder and ARION → My Business →
-// Reviews all render it, and it writes PUT /me/team/jobs/:key, so the four
-// places read and write the same row. What it shows is decided by lib/team.ts
+// phase 1 §F.2, §F.4, §F.5), and the door controls (the switch where a role
+// lives). The role card that lived here is gone (31 Oct 2026,
+// SCOPE_ARGUS_NAVIGATION): each role has its own page, whose banner card
+// (RoleBanner.tsx) is Off | Ask me first | Automatic on the same write.
+// JobControls is the ONE control for a team-home role elsewhere: ARGUS →
+// Workflows, Settings → The Responder and ARION → My Business → Reviews render
+// it, and it writes PUT /me/team/jobs/:key, so every place reads and writes
+// the same row. What it shows is decided by lib/team.ts
 // jobRowState:
 //   · planned / locked / no switch of its own → the words, no switch
 //   · an agent not on the team                → no switch (the page says why once)
@@ -20,19 +19,16 @@
 // A held role (its agent is not switched on, or the plan could not be read:
 // lib/team.ts roleHold) offers no Run it now, and the card says why in the
 // warn tone, with the contact line when it is a switch-on to ask for.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ListTree, Lock, Play, Settings2 } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
 import { useJobWriter } from "../../../hooks/useTeam";
 import { useProductAccess } from "../../../hooks/useProductAccess";
-import { TONE } from "../../../config/productTheme";
 import {
   AUTOMATIC_NEEDS_BUSINESS_WORDS, NEEDS_BUSINESS_WORDS,
-  briefFieldRoute, canRunNow, cardHoldWords, jobRowState, lastDidWords, needCountWords, pausedWords, planAutomaticFor, relativeTime, roleName, shownMode,
-  waitingForBriefWords, type JobMode, type JobView, type RoleHold,
+  jobRowState, pausedWords, planAutomaticFor, relativeTime, shownMode,
+  type JobMode, type JobView,
 } from "../../../lib/team";
-import { RoleChanges } from "./RoleChanges";
-import { showsRoleChanges } from "../../../lib/roleCard";
 import type { DoorKnob, DoorRowView, DoorState } from "./doors";
 
 function GateLink({ line }: { line: { words: string; link?: { label: string; to: string } } }) {
@@ -274,154 +270,4 @@ export function DoorKnobs({ knobs, values, busy, onKnob }: {
   );
 }
 
-interface RowProps {
-  job: JobView;
-  onChanged: (job: JobView) => void;
-  onNotice: (words: string) => void;
-  /** Open the job's drawer (When I do it, the steps, How much, …). */
-  onOpen: () => void;
-  lastDidIso?: string | null;
-  needCount?: number;
-  /** The halted line, from the product's own settings. */
-  halted?: { words: string; onResume?: () => void } | null;
-  /** Run it now, where the job has a run route. */
-  onRunNow?: (() => void) | null;
-  running?: boolean;
-  /** The role's doors: one, or one per part (OLIVER's Customer Outreach: follow-ups and review asks). */
-  doors?: DoorView[] | null;
-  /** "Next run: every Monday morning" (lib/team.ts nextRunWords). */
-  nextRun?: string | null;
-  /** What it last changed, in the server's words ("Switched on by Dana Ruiz"); null when nothing yet. */
-  changed?: string | null;
-  /** Held: its agent is not switched on, or the plan could not be read (lib/team.ts roleHold). */
-  held?: RoleHold | null;
-  /** Open the role's flow in the one builder (agents phase B: a role is a flow). */
-  onOpenSteps?: (() => void) | null;
-  /** "What I changed": the role's changes with Undo and a lock per setting (RoleChanges). */
-  showChanges?: boolean;
-  /** The live run's line: a skipped weekly start, or today's share used (lib/roleCard.ts roleRunNote). */
-  runNote?: string | null;
-  /** The role's own buttons under the card (ARION's Blog Posts and Social Media: Playbook, Learnings, Plan next month). */
-  extra?: ReactNode;
-}
-
-export function JobRow({ job, onChanged, onNotice, onOpen, lastDidIso, needCount, halted, onRunNow, running, doors, nextRun, changed, held, onOpenSteps, showChanges, runNote, extra }: RowProps) {
-  const st = jobRowState(job);
-  const last = lastDidWords(lastDidIso || null);
-  const need = needCountWords(needCount || 0);
-  const doorList = st.control === "door" ? doors || [] : [];
-  // One door: its switch sits on the card. Several: each part gets its own row below.
-  const door = doorList.length === 1 ? doorList[0] : null;
-  const parts = doorList.length > 1 ? doorList : [];
-  const isOn = st.control === "door" ? doorList.some((d) => d.state.enabled === true) : job.enabled === true;
-  const canRun = canRunNow({ hasRunRoute: !!onRunNow, isOn, paused: st.paused, halted: !!halted, problem: job.problem, held: held || null });
-  const holdWords = cardHoldWords(job, held || null);
-  const name = roleName(job);
-
-  return (
-    <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200" id={`job-${job.job_key}`} data-role-card={job.job_key}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <button type="button" onClick={onOpen} className="text-left text-[15px] font-bold text-slate-900 hover:underline">{name}</button>
-            <button type="button" onClick={onOpen} aria-label={`${name}: settings`} title="Settings" className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-              <Settings2 className="h-4 w-4" />
-            </button>
-          </span>
-          <span className="mt-0.5 block text-xs text-slate-600">{job.description_plain}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-            {nextRun && <span className="font-semibold text-slate-700" data-next-run>{nextRun}</span>}
-            {last && <span>· {last}</span>}
-            {need && <span className="font-semibold text-amber-800">· {need}</span>}
-          </span>
-          {changed && <span className="mt-1 block text-[11px] text-slate-500" data-role-changed>What it changed: {changed}</span>}
-          {runNote && <span className={`mt-1 block text-[11px] font-semibold ${TONE.warn.strong}`} data-role-run-note>{runNote}</span>}
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          {st.control === "door" ? (door ? <DoorControls job={job} door={door} /> : null) : (
-            <JobControls job={job} onChanged={onChanged} onNotice={onNotice} />
-          )}
-          {st.control === "door" && st.problemLine && <ProblemLine words={st.problemLine} />}
-          {onOpenSteps && (
-            <button
-              type="button"
-              onClick={onOpenSteps}
-              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
-              data-open-steps={job.job_key}
-            >
-              <ListTree className="h-3 w-3" />Open the steps
-            </button>
-          )}
-          {canRun && (
-            <button
-              type="button"
-              onClick={onRunNow!}
-              disabled={running}
-              className="inline-flex items-center gap-1 rounded border border-violet-300 bg-white px-2 py-1 text-[11px] font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-40"
-            >
-              <Play className="h-3 w-3" />{running ? "Running…" : "Run it now"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {st.control === "door" && door && door.row.control === "switch" && door.state.enabled === true && door.state.knobs.length > 0 && (
-        <div className="mt-3 border-t border-slate-100 pt-3">
-          <DoorKnobs knobs={door.state.knobs} values={door.state.values} busy={door.busy} onKnob={door.onKnob} />
-        </div>
-      )}
-
-      {parts.length > 0 && (
-        <div className="mt-3 space-y-3 border-t border-slate-100 pt-3" data-role-parts>
-          {job.lock_words && <p className="text-[11px] text-slate-600">{job.lock_words}</p>}
-          {parts.map((part) => (
-            <div key={part.label || ""} className="space-y-2" data-role-part={part.label || ""}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <span className="text-xs font-semibold text-slate-800">{part.label}</span>
-                <DoorControls job={job} door={part} />
-              </div>
-              {part.row.control === "switch" && part.state.enabled === true && part.state.knobs.length > 0 && (
-                <DoorKnobs knobs={part.state.knobs} values={part.state.values} busy={part.busy} onKnob={part.onKnob} />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {holdWords && (
-        <div className={`mt-2 flex items-start gap-2 rounded border p-2 text-[11px] ${TONE.warn.border} ${TONE.warn.box}`} role="status" data-role-hold>
-          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
-          <span className="flex-1">{holdWords}</span>
-        </div>
-      )}
-
-      {halted && (
-        <div className="mt-2 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900">
-          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
-          <span className="flex-1">{halted.words}</span>
-          {halted.onResume && (
-            <button type="button" onClick={halted.onResume} className="flex-shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 font-medium text-amber-800">
-              Start it again
-            </button>
-          )}
-        </div>
-      )}
-
-      {extra && <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3" data-role-extra>{extra}</div>}
-
-      {showChanges && showsRoleChanges(st.control) && <RoleChanges job={job} onChanged={onChanged} onNotice={onNotice} />}
-
-      {(job.waiting_for_brief || []).length > 0 && (
-        <ul className="mt-2 space-y-1">
-          {job.waiting_for_brief.map((w) => (
-            <li key={w.field} className="text-[11px] text-amber-900">
-              <Link to={briefFieldRoute(w.field)} className="underline">{waitingForBriefWords(w)}</Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-export default JobRow;
+export default JobControls;

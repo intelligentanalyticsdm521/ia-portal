@@ -84,7 +84,8 @@ export function buildPageSteps(
       const c = content[item.key];
       if (!c) continue; // unauthored pages are reported, never filled with noise
       steps.push({
-        id: `${product}.${item.key}`,
+        // A row that shares its feature key with others (ARGUS's role rows) is its own step.
+        id: `${product}.${item.id || item.key}`,
         label: item.label,
         sectionLabel,
         route: item.route,

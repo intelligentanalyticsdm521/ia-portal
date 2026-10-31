@@ -41,7 +41,7 @@ function ReviewRepliesCard() {
     <Card title="Google review replies">
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
         {reviewRepliesIntro(job ? job.enabled : null)}{' '}
-        <Link to={agentRoute('arion', 'needs-you')} style={{ textDecoration: 'underline' }}>See the replies waiting for you</Link>
+        <Link to={agentRoute('arion', 'needs-you', 'arion.reviews')} style={{ textDecoration: 'underline' }}>See the replies waiting for you</Link>
       </div>
       {!job && !reply.error && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading…</div>}
       {reply.error && <div role="alert" style={{ fontSize: 12, color: '#B71C1C' }}>{reply.error}</div>}

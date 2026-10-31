@@ -1,64 +1,51 @@
-// ArgusAgentPage — ARGUS → Agents → {ARION | SPARK | OLIVER | STELLA | ARGUS}
-// (scope SCOPE_PLATFORM_AGENTS_2026-10-15 §2.5-2.6; contract ARGUS employees
-// phase 1 §F.2 for the parts it keeps).
+// ArgusAgentPage — one role's page: ARGUS → Agents → <PRODUCT> - <role>
+// (SCOPE_ARGUS_NAVIGATION_2026-10-31, approved 31 Oct 2026: "yes, build it").
 //
-// One page per agent, the same page for all five (service keys
-// argus_agent_arion … argus_agent_argus). It replaced, and deleted, the three
-// employee pages (the web person, the marketer, the office administrator):
-// their old links redirect here (ServiceRouter OLD_TEAM_PAGES).
+// Brandon, 31 Oct 2026: "Then it should be Agents. That should have like ARION
+// - Social, ARION - Blog, etc ... I'd suggest we also bring in the settings and
+// allow them to add the process document, or answer a few questions, as well
+// as turning on the ask me or automatic or off, similar to what you have now
+// but just like a top banner card. Then the plan next month, that can be like
+// the schedule ..."
 //
-//   Role cards  one per role (§2.1): On / Off, Ask me first | Automatic, the
-//               next run and what it last changed; the gear opens its
-//               settings (the drawer, ?job=). A role with no job yet is shown
-//               as coming soon, never hidden.
-//   Today       What I did (the last 7 days of runs, one line each, by role),
-//               What needs you (the count and the first three), and What I
-//               changed (each role's latest change, in the server's words)
-//   Needs you   the cards, this agent only (each product's own activity
-//               endpoint, ?waiting=1; each button calls that product's route)
-//   History     every run of this agent's roles, newest first
-//   What I know the Business Brief answers its live roles read, set or not
-//               set, each linked to its box on Your business; for ARION also
-//               what it has learned about your writing
+// The address names the agent and the role (/app/services/argus_agent_arion
+// ?role=arion.social&tab=plan), so Back works; an address with no role (an old
+// menu row, an alert, an email) lands on the role it names or the agent's
+// first role (lib/agentNav.ts agentPageRedirect, in ServiceRouter).
 //
-// Held roles (verdict M8): while OLIVER is not switched on for the business (or
-// the plan can't be read), oliver-api holds Customer Outreach and Scheduling.
-// Each held role's card offers no Run it now and says why (agents[].held from
-// GET /agents/settings, else /agents/activity's meta.holds); Needs you and
-// History say it in one sentence above the list; a Run it now that comes back
-// held is said in the warn tone, never as a green "nothing to do".
+//   Breadcrumb   ARGUS > Agents > ARION - Social
+//   Banner card  How it works (Off | Ask me first | Automatic) · How it learns
+//                your business (Add your process document | Answer a few
+//                questions, and where its Playbook came from) · When it writes
+//                (its schedule, next run, what it writes, Schedule, Write now)
+//                (components/argus/team/RoleBanner.tsx)
+//   Tabs         Needs you (count) | Plan | History | Playbook | Learnings | Settings
 //
-// The switch and the mode write ONE row (PUT /me/team/jobs/:key on
-// platform-api) — the same row ARGUS → Workflows writes. OLIVER's follow-ups
-// and crew suggestions are doors onto the switches OLIVER already has
-// (components/argus/team/doors.ts).
+// It replaced the agent page of 15 Oct (one product's roles as cards, with
+// Today | Needs you | History | What I know and the Playbook / Learnings /
+// Plan next month windows); each part moved to one place here:
+//   the card's switch and mode    -> the banner's How it works
+//   Run it now                    -> the banner's Write now / Run it now
+//   Set up ARION                  -> the banner's How it learns your business
+//   Plan next month               -> the Plan tab (and the Schedule writes it on its day)
+//   the drawer (How much, What I  -> the Settings tab (RoleSettingsPanel)
+//   read, Notes and activity)
+//   the steps, allowed, never     -> the Playbook tab (RoleSteps), under ARION's Playbook
+//   What I changed (and Undo)     -> the Learnings tab (RoleChanges), with What I've learned
+//   What I did, the runs          -> the History tab
+//   Open the steps                -> the Settings tab
 //
-// Keys, read tolerantly: platform-api is renaming web → arion, marketer →
-// spark, office → oliver, and the old job keys into §2.1's roles. This page
-// asks GET /me/team for the key the server knows the agent by, reads the rows
-// of every agent that may still hold one of its roles (the Virtual Assistant's
-// inquiry replies were SPARK's), and keeps only its own (lib/team.ts).
-//
-// Agents phase B: a role is a flow on the one engine. Each card opens its flow
-// in the one builder ("Open the steps") and carries "What I changed" (the
-// role's own changes with Undo, and a lock per setting: RoleChanges; a role
-// switched where it lives, OLIVER's Customer Outreach, too). Needs
-// you and History also read the engine: the held runs and runs of this agent's
-// flows (lib/roleCard.ts isAgentFlow), so an agent's draft waits where the
-// journeys' drafts do. ARGUS's Research role is the chat: its card opens
-// ARGUS -> Ask ARGUS.
+// The agent's standing (not owned, not switched on, a trial, coming soon) is
+// said once above the banner; a role that is off, not built or held says why
+// in the banner (show, don't hide: every role has its row and its page).
 //
 // Data: one load on arrival (GET /me/team, the agent's roles, its products'
-// runs and settings, and the waiting items together), then each role's latest
-// change; What I know's learned voice loads on its first open. No polling
-// (convention_data_fetching).
-//
-// Back sits top left (convention_back_button_top_left) and pops one level: a
-// role's drawer closes, otherwise it goes to ARGUS → Agents → Overview. The
-// tab and the open role are in the URL, so the browser's Back does the same.
+// runs and settings, the waiting items), then the role's latest change, its
+// flow's run line and, for ARION's Blog and Social, its Playbook's source. No
+// polling (convention_data_fetching).
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, Clock, Lightbulb, MessageSquare, X } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { AlertTriangle, CheckCircle2, ChevronRight, ListTree, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -67,21 +54,24 @@ import { featuresOf } from "../../lib/entitlements";
 import { useArionTeam, useTeamApi } from "../../hooks/useTeam";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
+import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { AgentRunHistoryPanel } from "../../components/agents/AgentRunHistoryPanel";
 import { NameBlockDialog } from "../../builder/NameBlockDialog";
-import { JobRow, type DoorView } from "../../components/argus/team/JobRow";
-import { JobDrawer } from "../../components/argus/team/JobDrawer";
+import { DoorControls, type DoorView } from "../../components/argus/team/JobRow";
+import { RoleSettingsPanel, RoleSteps } from "../../components/argus/team/RoleSettingsPanel";
+import { RoleBanner, StatusLine } from "../../components/argus/team/RoleBanner";
+import { RoleScheduleWindow } from "../../components/argus/team/RoleSchedule";
+import { RoleChanges } from "../../components/argus/team/RoleChanges";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
 import { LearnedVoice } from "../../components/argus/team/LearnedVoice";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
-import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleNextRunWords, roleRunNote } from "../../lib/roleCard";
-import { ARGUS_AI_ROUTE, CHAT_ROLE_KEY } from "../../lib/askArgus";
+import { ROLE_NOTE_RUNS, isAgentFlow, noFlowWords, offersSteps, roleFlowId, roleFlowSource, roleRunNote, showsRoleChanges } from "../../lib/roleCard";
 import { ArionSetupPanel } from "../../components/argus/knowledge/ArionSetupPanel";
-import { RoleKnowledgeModal, type KnowledgeTab } from "../../components/argus/knowledge/RoleKnowledgeModal";
-import { ContentPlanModal } from "../../components/argus/knowledge/ContentPlanModal";
-import { hasKnowledge, knowledgeRoleName } from "../../lib/agentKnowledge";
-// The one builder, for a role's steps (loaded when a card opens it).
+import { RoleKnowledgePanel } from "../../components/argus/knowledge/RoleKnowledgeModal";
+import { ContentPlanPanel } from "../../components/argus/knowledge/ContentPlanPanel";
+import { hasKnowledge } from "../../lib/agentKnowledge";
+// The one builder, for a role's steps (loaded when Open the steps is pressed).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
   doorId, doorLabel, doorRefusalWords, doorRowView, doorState, doorWrite, roleDoors, ruleDoorSource, type DoorSettingFlow,
@@ -92,16 +82,18 @@ import { USAGE_PLAN_ROUTE } from "../../lib/usagePlan";
 import type { ArionLearnedVoice } from "../../lib/arionApi";
 import type { AgentRunRow, AgentRunsPayload, AgentSettingsResponse } from "../../components/agents/types";
 import {
-  AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_NAME, AGENT_SOURCES, AGENT_TABS, agentLine, agentTrial,
+  AGENTS_OVERVIEW_ROUTE, AGENT_FEATURE_KEY, AGENT_JOB_HOMES, AGENT_SOURCES, agentTrial,
   NOT_SWITCHED_ON_WORDS, trialWords,
   PLAN_PRICING_ROUTE, RUNS_PATHS, agentLoadWords, agentName, agentOfHold, agentOfJobView, agentOfRow, agentRow, agentStanding,
-  holdLine, holdsFromSettings, mergeHolds, roleHold,
-  agentTabFrom, belongsTo, briefFieldRoute, comingSoonWords, haltedLine, jobNameMap, knowFields, knownJobKeys,
-  lastRunByJob, needCountWords, needsPlanWords, notBoughtWords, notOnTeamWords, productNotOwnedWords, relativeTime,
-  roleCards, runNowCall, runNowFailure, runResult, runnerOfJob, sameRole, serverKeyFor, statusOfError, waitingByJob,
-  whatIDid,
-  type AgentKey, type AgentTab, type JobView, type NeedsSource, type TeamEmployee, type TeamJobChange,
+  holdLine, holdsFromSettings, mergeHolds, roleHold, roleDef,
+  belongsTo, canRunNow, cardHoldWords, comingSoonWords, haltedLine, jobNameMap, jobRowState, knownJobKeys,
+  notBoughtWords, notOnTeamWords, productNotOwnedWords, needsPlanWords,
+  briefFieldRoute, runNowCall, runNowFailure, runResult, runnerOfJob, sameRole, serverKeyFor, statusOfError, versionLine, waitingForBriefWords,
+  type AgentKey, type JobView, type NeedsSource, type TeamEmployee,
 } from "../../lib/team";
+import { ARGUS_CHAT_ROUTE, ROLE_TABS, chatViewRoute, roleNavLabel, roleNavOf, roleTabFrom, rolesOf, type RoleTab } from "../../lib/agentNav";
+import { BANNER_WORDS, setupLine } from "../../lib/roleBanner";
+import { SCHEDULED_ROLES, whenItWrites } from "../../lib/roleSchedule";
 
 /** The keyword source, in words — the founder's knob, never a vendor's name. */
 const KEYWORD_SOURCES: Array<{ value: string; label: string }> = [
@@ -114,11 +106,15 @@ const KEYWORD_SOURCES: Array<{ value: string; label: string }> = [
 
 type SettingsBySource = Partial<Record<NeedsSource, AgentSettingsResponse | null>>;
 
+/** The roles whose writing is Write now (the content roles); the rest Run it now. */
+const WRITES = new Set(["arion.blog", "arion.social", "spark.bulk"]);
+
 export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = agentTabFrom(params.get("tab"));
-  const openJobKey = params.get("job");
+  const nav = roleNavOf(params.get("role")) || rolesOf(agent)[0] || null;
+  const roleKey = nav?.role || "";
+  const label = nav ? roleNavLabel(nav) : agentName(agent);
+  const tab = roleTabFrom(params.get("tab"));
   const isFounder = useIsFounder();
   const { payload } = useProductAccess(useLocation().pathname);
   const features = featuresOf(payload);
@@ -128,6 +124,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const arion = useArionTeam();
   const spark = useSparkApi();
   const oliver = useOliverApi();
+  const knowledgeApi = useAgentKnowledge();
   const needs = useNeedsYou(sources);
 
   const [employee, setEmployee] = useState<TeamEmployee | null>(null);
@@ -139,27 +136,25 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   const [runsError, setRunsError] = useState<string | null>(null);
   const [settings, setSettings] = useState<SettingsBySource>({});
   const [ruleFlow, setRuleFlow] = useState<DoorSettingFlow | null>(null);
-  const [changes, setChanges] = useState<Record<string, TeamJobChange | null | false>>({});
-  // Each live role's run line (a skipped weekly start, today's share used), by job key.
-  const [runNotes, setRunNotes] = useState<Record<string, string | null>>({});
+  // The role's own flow on the engine (its view names it, else the flow its setting owns), and its run line.
+  const [flowId, setFlowId] = useState<string | null>(null);
+  const [runNote, setRunNote] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pageAlert, setPageAlert] = useState<string | null>(null);
   // A Run it now that came back held: the warn tone, never green.
   const [pageHold, setPageHold] = useState<string | null>(null);
   const [doorBusy, setDoorBusy] = useState<string | null>(null);
   const [doorRefusal, setDoorRefusal] = useState<Record<string, string | null>>({});
-  const [running, setRunning] = useState<string | null>(null);
-  const [askingBrief, setAskingBrief] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [askingBrief, setAskingBrief] = useState(false);
   const [voice, setVoice] = useState<ArionLearnedVoice | null>(null);
   const voiceAsked = useRef(false);
-  // The role flow open in the builder ("Open the steps"), by its flow id.
-  const [stepsFlow, setStepsFlow] = useState<string | null>(null);
-  const [stepsBusy, setStepsBusy] = useState<string | null>(null);
-  // ARION's Blog Posts and Social Media: the Playbook / Learnings panel and the month plan, by role key.
-  const [knowledgeOpen, setKnowledgeOpen] = useState<{ role: string; tab: KnowledgeTab } | null>(null);
-  const [planOpen, setPlanOpen] = useState<string | null>(null);
-  // This agent's flows on the engine (Needs you, History): stable, so the lists read once.
-  const onlyMine = useCallback((tags: string[]) => isAgentFlow(tags, agent), [agent]);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const [stepsBusy, setStepsBusy] = useState(false);
+  // How it learns: the setup open in the banner, and the Playbook's source line.
+  const [setup, setSetup] = useState<"document" | "interview" | null>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const fns = useRef({ arion, spark, oliver });
   fns.current = { arion, spark, oliver };
@@ -168,19 +163,16 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
   flowsRef.current = flowsApi;
   const ready = team.ready && arion.ready && spark.ready && oliver.ready;
 
-  const setTab = (t: AgentTab) => setParams(t === "today" ? {} : { tab: t }, { replace: true });
-  const openJob = (k: string) => setParams(tab === "today" ? { job: k } : { tab, job: k });
-  const closeJob = () => setParams(tab === "today" ? {} : { tab });
-  const back = () => (openJobKey ? closeJob() : navigate(AGENTS_OVERVIEW_ROUTE));
+  const setTab = (t: RoleTab) => setParams(t === "needs-you" ? { role: roleKey } : { role: roleKey, tab: t }, { replace: true });
 
   /** One product's runs, read with its own client. */
   const runsFrom = useCallback(async (s: NeedsSource): Promise<AgentRunRow[]> => {
     const { arion: a, spark: sp, oliver: o } = fns.current;
-    let payload: AgentRunsPayload | null;
-    if (s === "arion") payload = await a.runs();
-    else if (s === "spark") payload = (await sp.get<{ data: AgentRunsPayload }>(RUNS_PATHS.spark)).data;
-    else payload = await o.get<AgentRunsPayload>(RUNS_PATHS.oliver);
-    return payload?.rows || [];
+    let p: AgentRunsPayload | null;
+    if (s === "arion") p = await a.runs();
+    else if (s === "spark") p = (await sp.get<{ data: AgentRunsPayload }>(RUNS_PATHS.spark)).data;
+    else p = await o.get<AgentRunsPayload>(RUNS_PATHS.oliver);
+    return p?.rows || [];
   }, []);
 
   /** The runs of every product this agent's roles run in (OLIVER reads SPARK too, for the Virtual Assistant). */
@@ -220,50 +212,38 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     try {
       setRuleFlow(await flowsRef.current.settingFlow(ruleDoorSource(ruleKey)));
     } catch {
-      // Unknown, not "off".
       setRuleFlow(null);
     }
   }, []);
 
-  /** Each role's latest change, in the server's words: read once its roles are known. */
-  const loadChanges = useCallback(async (list: JobView[]) => {
-    const live = list.filter((j) => j.state === "live");
-    const settled = await Promise.allSettled(live.map((j) => team.changes(j.job_key)));
-    const out: Record<string, TeamJobChange | null | false> = {};
-    live.forEach((j, i) => {
-      const r = settled[i];
-      out[j.job_key] = r.status === "fulfilled" ? (r.value[0] || null) : false;
-    });
-    setChanges(out);
-  }, [team]);
-
-  /**
-   * Each live role's run line, from its flow's newest History row (lib/roleCard.ts
-   * roleRunNote). The page reads no engine runs of its own otherwise, so this is
-   * the one added read: the role's flow (named by the view, else found by its
-   * setting) and its last few runs.
-   */
-  const loadRunNotes = useCallback(async (list: JobView[]) => {
-    const live = list.filter((j) => offersSteps(j));
-    const settled = await Promise.allSettled(live.map(async (j) => {
-      const id = roleFlowId(j) || (await flowsRef.current.settingFlow(roleFlowSource(j.job_key))).flow?.flow_id || null;
-      return id ? roleRunNote(await flowsRef.current.runs(id, { limit: ROLE_NOTE_RUNS })) : null;
-    }));
-    const out: Record<string, string | null> = {};
-    live.forEach((j, i) => {
-      const r = settled[i];
-      out[j.job_key] = r.status === "fulfilled" ? r.value : null;
-    });
-    setRunNotes(out);
+  /** The role's flow (named by the view, else found by its setting) and its newest run line (lib/roleCard.ts roleRunNote). */
+  const loadFlow = useCallback(async (job: JobView | null) => {
+    if (!job || !offersSteps(job)) { setFlowId(roleFlowId(job)); setRunNote(null); return; }
+    try {
+      const id = roleFlowId(job) || (await flowsRef.current.settingFlow(roleFlowSource(job.job_key))).flow?.flow_id || null;
+      setFlowId(id);
+      setRunNote(id ? roleRunNote(await flowsRef.current.runs(id, { limit: ROLE_NOTE_RUNS })) : null);
+    } catch {
+      setRunNote(null);
+    }
   }, []);
+
+  /** ARION's Blog and Social: where the Playbook in use came from (GET /me/team/:role/knowledge). */
+  const loadSource = useCallback(async () => {
+    if (!hasKnowledge(roleKey)) { setSource(null); return; }
+    try {
+      const k = await knowledgeApi.knowledge(roleKey);
+      const active = k.playbook?.active || null;
+      setSource(setupLine(active ? { version: active.version, source: active.source, created_at: active.created_at } : null));
+    } catch {
+      setSource(null);
+    }
+  }, [knowledgeApi, roleKey]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      // GET /me/team says which key the server files the agent under, whether
-      // the business has the product, and whether the agent is on the team. A
-      // list that can't be read leaves those unknown (nothing is said either way).
       const [list] = await Promise.all([
         team.list().then((r) => r.employees).catch((err) => { console.error("[agents] GET /me/team", err); return null; }),
         loadRuns(), loadSettings(),
@@ -279,53 +259,48 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       const mine = all.filter((j, i) => agentOfJobView(j) === agent && all.findIndex((x) => x.job_key === j.job_key) === i);
       setEmployee(own.status === "fulfilled" ? own.value.employee : null);
       setJobs(mine);
+      const roleJob = mine.find((j) => j.job_key === roleKey) || mine.find((j) => sameRole(j.job_key, roleKey)) || null;
       // The review ask's flow, wherever it hangs: its own row (old keys) or Customer Outreach (roleDoors).
-      const ruleDoor = mine.flatMap((j) => roleDoors(j)).find((d) => d.kind === "oliver_rule");
+      const ruleDoor = (roleJob ? roleDoors(roleJob) : []).find((d) => d.kind === "oliver_rule");
       await Promise.all([
         ruleDoor?.rule_key ? loadRule(ruleDoor.rule_key) : Promise.resolve(),
-        loadChanges(mine),
-        loadRunNotes(mine),
+        loadFlow(roleJob),
+        loadSource(),
       ]);
     } catch (err) {
       setLoadError(agentLoadWords(agent, err));
     } finally {
       setLoading(false);
     }
-  }, [team, agent, loadRuns, loadSettings, loadRule, loadChanges, loadRunNotes]);
+  }, [team, agent, roleKey, loadRuns, loadSettings, loadRule, loadFlow, loadSource]);
 
   useEffect(() => {
     if (!ready) return;
     void load();
   }, [ready, load]);
 
-  // What I know → ARION's learned voice, read the first time the tab opens.
+  // Learnings → ARION's learned voice, read the first time the tab opens.
   useEffect(() => {
-    if (!ready || tab !== "know" || agent !== "arion" || voiceAsked.current) return;
+    if (!ready || tab !== "learnings" || agent !== "arion" || voiceAsked.current) return;
     voiceAsked.current = true;
     fns.current.arion.voice().then(setVoice).catch(() => setVoice(null));
   }, [ready, tab, agent]);
 
-  // When the role list could not be read, the runs and waiting items still show, by the jobs this agent's roles run.
-  const jobKeys = useMemo(() => (jobs.length ? jobs.map((j) => j.job_key) : knownJobKeys(agent)), [jobs, agent]);
+  // This role's job rows (one after the rename; several while old keys remain), its main one first.
+  const roleJobs = useMemo(() => jobs.filter((j) => sameRole(j.job_key, roleKey)), [jobs, roleKey]);
+  const job = roleJobs.find((j) => j.job_key === roleKey) || roleJobs[0] || null;
+  const jobKeys = useMemo(() => (roleJobs.length ? roleJobs.map((j) => j.job_key) : knownJobKeys(agent).filter((k) => sameRole(k, roleKey))), [roleJobs, agent, roleKey]);
   const jobNames = useMemo(() => jobNameMap(jobs), [jobs]);
-  const myRows = useMemo(() => needs.rows.filter((r) => agentOfRow(r) === agent), [needs.rows, agent]);
+  const myRows = useMemo(() => needs.rows.filter((r) => agentOfRow(r) === agent && belongsTo(r, jobKeys)), [needs.rows, agent, jobKeys]);
   const myRuns = useMemo(() => (runs || []).filter((r) => belongsTo(r, jobKeys)), [runs, jobKeys]);
-  const lastRun = useMemo(() => lastRunByJob(myRuns, jobKeys), [myRuns, jobKeys]);
-  const waitingCount = useMemo(() => waitingByJob(myRows, jobKeys), [myRows, jobKeys]);
-  const cards = useMemo(() => roleCards(agent, jobs), [agent, jobs]);
+  // This role's flow on the engine: the Needs you and History of its steps.
+  const onlyMine = useCallback((tags: string[], id?: string) => isAgentFlow(tags, agent) && !!flowId && id === flowId, [agent, flowId]);
 
-  const replaceJob = (next: JobView) => {
-    setJobs((list) => list.map((j) => (j.job_key === next.job_key ? next : j)));
-    // The switch or the mode was just written, so the role's newest change is new too:
-    // read it again, or the card's "What it changed" line and the "What I changed" list
-    // keep the old row until the page is reloaded (dev click, 15 Oct 2026).
-    void team.changes(next.job_key)
-      .then((rows) => setChanges((c) => ({ ...c, [next.job_key]: rows[0] || null })))
-      .catch(() => undefined);
-  };
+  const replaceJob = (next: JobView) => setJobs((list) => list.map((j) => (j.job_key === next.job_key ? next : j)));
 
-  /** The stopped-itself line for a role, from its runner's product settings. */
-  const haltedFor = (job: JobView) => {
+  /** The stopped-itself line for the role, from its runner's product settings. */
+  const halted = (() => {
+    if (!job) return null;
     const runner = runnerOfJob(job.job_key);
     if (!runner) return null;
     const agentSettings = settings[runner.source]?.agents?.find((a) => a.key === runner.agentKey);
@@ -350,33 +325,27 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     };
     // The Responder's own stop lives on its page; its switch-back-on is there.
     return { words: haltedLine(agentSettings.paused_reason, agentSettings.halted_at), onResume: agentSettings.settings_href ? undefined : resume };
-  };
+  })();
 
   // The plan answer about this agent: payload.agents (bought, allowed, needs), else the catalog's agent_<key> entry.
   const switchOn = payload?.agents?.[agent] || features?.[AGENT_FEATURE_KEY[agent]] || null;
   const row = agentRow(agent, listed) || (employee ? { ...employee } : null);
   const standing = agentStanding(agent, listed ? row : null, jobs, switchOn);
-  // The two-week trial (scope §0): on until its date, then "Not switched on" with the contact line.
   const trial = agentTrial(switchOn);
   const notOwned = standing === "not_owned";
 
-  /**
-   * The doors onto the switches OLIVER already has: one per home the role
-   * keeps a switch in (Customer Outreach: the quote and invoice follow-ups and
-   * the review asks, each with its own switch and its own name).
-   */
-  const doorsFor = (job: JobView): DoorView[] => {
-    const list = roleDoors(job);
-    return list.map((door) => doorView(job, door, list.length > 1 ? doorLabel(door) : null));
+  /** The doors onto the switches OLIVER already has: one per home the role keeps a switch in. */
+  const doorsFor = (j: JobView): DoorView[] => {
+    const list = roleDoors(j);
+    return list.map((door) => doorView(j, door, list.length > 1 ? doorLabel(door) : null));
   };
 
   /** One door onto the switch OLIVER already has. */
-  const doorView = (job: JobView, door: NonNullable<JobView["door"]>, label: string | null): DoorView => {
-    const id = `${job.job_key}|${doorId(door)}`;
-    const part = label || job.display_name;
+  const doorView = (j: JobView, door: NonNullable<JobView["door"]>, doorName: string | null): DoorView => {
+    const id = `${j.job_key}|${doorId(door)}`;
+    const part = doorName || j.display_name;
     const state = doorState(door, settings.oliver ?? null, ruleFlow);
-    // A business without the product is told so, not that its switch "couldn't be read".
-    const view = doorRowView(label ? { ...job, display_name: label } : job, state, notOwned ? productNotOwnedWords(agent) : null);
+    const view = doorRowView(doorName ? { ...j, display_name: doorName } : j, state, notOwned ? productNotOwnedWords(agent) : null);
     const writeDoor = async (change: Parameters<typeof doorWrite>[1], done: string) => {
       const w = doorWrite(door, change);
       if (!w) return;
@@ -386,7 +355,6 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         if (w.method === "PUT") {
           const next = await fns.current.oliver.put<AgentSettingsResponse>(w.path, w.body);
           setSettings((s) => ({ ...s, oliver: next }));
-          // OLIVER kept fewer reminder days than were typed: its sentence says which.
           const said = typeof next?.notice === "string" ? next.notice.trim() : "";
           if (said) { setNotice(`${done} ${said}`); return; }
         } else {
@@ -395,30 +363,30 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         }
         setNotice(done);
       } catch (err) {
-        setDoorRefusal((r) => ({ ...r, [id]: doorRefusalWords(err, job) }));
+        setDoorRefusal((r) => ({ ...r, [id]: doorRefusalWords(err, j) }));
       } finally {
         setDoorBusy(null);
       }
     };
     return {
-      label,
+      label: doorName,
       state,
       row: view,
       busy: doorBusy === id,
       refusal: doorRefusal[id] || null,
-      // OLIVER trims reminder days saved before the three-day cap on read too (fix round 5); its sentence shows on load, not only after a save.
       note: door.section === "qtc" && typeof settings.oliver?.notice === "string" && settings.oliver.notice.trim() ? settings.oliver.notice.trim() : null,
       onToggle: (enabled) => void writeDoor({ enabled }, enabled ? `Switched on: ${part}.` : `Switched off: ${part}.`),
       onKnob: (field, value) => void writeDoor({ knob: { field, value } }, `Saved: ${part}.`),
     };
   };
 
-  const runNow = async (job: JobView, brief?: string) => {
+  const runNow = async (brief?: string) => {
+    if (!job) return;
     const call = runNowCall(job.job_key, brief);
     if (!call) return;
-    if (call.asksBrief && !brief) { setAskingBrief(job.job_key); return; }
-    setAskingBrief(null);
-    setRunning(job.job_key);
+    if (call.asksBrief && !brief) { setAskingBrief(true); return; }
+    setAskingBrief(false);
+    setRunning(true);
     setNotice(null);
     setPageAlert(null);
     setPageHold(null);
@@ -433,14 +401,11 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       if (result.ok) setNotice(result.words);
       else if (result.tone === "warn") setPageHold(result.words);
       else setPageAlert(result.words);
-      // A held run means the holds changed: read them again with the lists.
       await Promise.all([needs.reload(), loadRuns(), result.tone === "warn" ? loadSettings() : Promise.resolve()]);
     } catch (err) {
-      // The runner's own refusal sentence; a fault (5xx) or a body that is not
-      // the runner's words is one plain sentence, never the body.
       setPageAlert(runNowFailure(err));
     } finally {
-      setRunning(null);
+      setRunning(false);
     }
   };
 
@@ -455,32 +420,35 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
     }
   };
 
-  /** "Open the steps": the role's flow, named by its view, else the flow its setting owns (GET /me/flows/by-source). */
-  const openSteps = async (job: JobView) => {
+  /** "Open the steps": the role's flow in the one builder. */
+  const openSteps = async () => {
+    if (!job) return;
     setPageAlert(null);
     setPageHold(null);
-    let id = roleFlowId(job);
+    let id = flowId || roleFlowId(job);
     if (!id) {
-      setStepsBusy(job.job_key);
+      setStepsBusy(true);
       try {
         id = (await flowsRef.current.settingFlow(roleFlowSource(job.job_key))).flow?.flow_id || null;
       } catch (err) {
         setPageAlert(`We couldn't open its steps just now. ${apiErrorMessage(err)}`);
         return;
       } finally {
-        setStepsBusy(null);
+        setStepsBusy(false);
       }
     }
-    if (id) setStepsFlow(id);
+    if (id) { setFlowId(id); setStepsOpen(true); }
     else setPageHold(`${job.display_name}: ${noFlowWords(job)}`);
   };
 
-  // The display name is the product's name (scope §2.1), whatever an un-renamed server still calls the row.
-  const name = AGENT_NAME[agent];
-  const line = agentLine(agent, employee);
-  const need = needCountWords(myRows.length);
-  const openJobView = openJobKey ? jobs.find((j) => sameRole(j.job_key, openJobKey)) || null : null;
+  // This role's held state: GET /agents/settings (agents[].held) and /agents/activity's meta.holds.
+  const myHolds = mergeHolds(holdsFromSettings(settings.oliver?.agents), needs.holds).filter((h) => agentOfHold(h) === agent);
+  const held = job ? roleHold(job.job_key, settings.oliver?.agents, myHolds) : null;
+  const heldLine = holdLine(myHolds.filter((h) => !h.role || sameRole(h.role, roleKey)));
+  const holdWords = job ? cardHoldWords(job, held || null) : null;
   const contentAgent = settings.arion?.agents?.find((a) => a.key === "content");
+  const accent = productColor(agent);
+  const isChat = roleKey === "argus.research";
   const runsPayload: AgentRunsPayload | null = runs === null ? null : {
     rows: myRuns,
     meta: {
@@ -492,78 +460,66 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
       degraded: [],
     },
   };
-  // This agent's held roles: GET /agents/settings (agents[].held) and /agents/activity's meta.holds.
-  const myHolds = mergeHolds(holdsFromSettings(settings.oliver?.agents), needs.holds).filter((h) => agentOfHold(h) === agent);
-  const heldLine = holdLine(myHolds);
-  const did = whatIDid(myRuns, Date.now(), jobNames);
-  const know = knowFields(jobs);
-  const changed = jobs
-    .map((j) => ({ job: j, change: changes[j.job_key] }))
-    .filter((c): c is { job: JobView; change: TeamJobChange } => !!c.change)
-    .sort((a, b) => Date.parse(b.change.at) - Date.parse(a.change.at));
-  const accent = productColor(agent);
 
-  /** Playbook, Learnings and Plan next month (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING §3.3). */
-  const knowledgeButtons = (job: JobView) => {
-    const btn = "inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50";
-    return (
-      <>
-        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "playbook" })} className={btn} data-open-playbook={job.job_key}>
-          <BookOpen className="h-3 w-3" />Playbook
-        </button>
-        <button type="button" onClick={() => setKnowledgeOpen({ role: job.job_key, tab: "learnings" })} className={btn} data-open-learnings={job.job_key}>
-          <Lightbulb className="h-3 w-3" />What I&rsquo;ve learned
-        </button>
-        <button type="button" onClick={() => setPlanOpen(job.job_key)} className={btn} data-open-plan={job.job_key}>
-          <CalendarDays className="h-3 w-3" />Plan next month
-        </button>
-      </>
-    );
-  };
+  // When it writes, and what the banner offers.
+  const when = whenItWrites(job, roleKey);
+  const st = job ? jobRowState(job) : null;
+  const doorList = job && st?.control === "door" ? doorsFor(job) : [];
+  const isOn = st?.control === "door" ? doorList.some((d) => d.state.enabled === true) : job?.enabled === true;
+  const call = job ? runNowCall(job.job_key) : null;
+  const canRun = !!job && canRunNow({ hasRunRoute: !!call, isOn, paused: !!st?.paused, halted: !!halted, problem: job.problem, held: held || null });
+  const canSchedule = !!job && SCHEDULED_ROLES.has(job.job_key) && job.state === "live" && st?.control === "switch";
+  const plannedRole = hasKnowledge(roleKey);
+  const soon = !job && !isChat;
 
-  const roleRow = (job: JobView) => {
-    const call = runNowCall(job.job_key);
-    const ch = changes[job.job_key];
-    return (
-      <JobRow
-        key={job.job_key}
-        job={job}
-        onChanged={replaceJob}
-        onNotice={setNotice}
-        onOpen={() => openJob(job.job_key)}
-        lastDidIso={lastRun[job.job_key] || null}
-        needCount={waitingCount[job.job_key] || 0}
-        halted={haltedFor(job)}
-        onRunNow={call ? () => void runNow(job) : null}
-        running={running === job.job_key}
-        doors={doorsFor(job)}
-        nextRun={roleNextRunWords(job)}
-        changed={ch === false ? "we couldn't read it just now." : ch ? ch.words : null}
-        held={roleHold(job.job_key, settings.oliver?.agents, myHolds)}
-        onOpenSteps={offersSteps(job) && stepsBusy !== job.job_key ? () => void openSteps(job) : null}
-        showChanges={job.state === "live"}
-        runNote={runNotes[job.job_key] || null}
-        extra={agent === "arion" && hasKnowledge(job.job_key) ? knowledgeButtons(job) : null}
-      />
-    );
-  };
+  const doorControls = doorList.length === 1
+    ? <DoorControls job={job!} door={doorList[0]} />
+    : doorList.length > 1 ? (
+      <div className="space-y-2" data-role-parts>
+        {doorList.map((part) => (
+          <div key={part.label || ""} className="space-y-1" data-role-part={part.label || ""}>
+            <span className="text-xs font-semibold text-slate-800">{part.label}</span>
+            <DoorControls job={job!} door={part} />
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  const statusLines = (
+    <>
+      {holdWords && <StatusLine tone="warn" data="hold">{holdWords}</StatusLine>}
+      {halted && (
+        <div className="flex items-start gap-2 rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900" data-role-status="halted">
+          <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0" />
+          <span className="flex-1">{halted.words}</span>
+          {halted.onResume && (
+            <button type="button" onClick={halted.onResume} className="flex-shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 font-medium text-amber-800">Start it again</button>
+          )}
+        </div>
+      )}
+      {runNote && <StatusLine tone="warn" data="run-note">{runNote}</StatusLine>}
+      {(job?.waiting_for_brief || []).map((w) => (
+        <p key={w.field} className="text-[11px] text-amber-900"><Link to={briefFieldRoute(w.field)} className="underline">{waitingForBriefWords(w)}</Link></p>
+      ))}
+    </>
+  );
 
   return (
-    <OliverPageWrapper title={name} loading={false} error={null}>
-      <div className="mb-3">
-        <button type="button" onClick={back} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
-          <ChevronLeft className="h-3.5 w-3.5" />Back
-        </button>
-      </div>
+    <OliverPageWrapper title={label} loading={false} error={null}>
+      <nav className="mb-3 flex items-center gap-1 text-xs text-slate-600" aria-label="Breadcrumb" data-breadcrumb>
+        <span>ARGUS</span>
+        <ChevronRight className="h-3 w-3" />
+        <Link to={AGENTS_OVERVIEW_ROUTE} className="font-semibold text-slate-700 hover:underline">Agents</Link>
+        <ChevronRight className="h-3 w-3" />
+        <span className="font-semibold text-slate-900" aria-current="page">{label}</span>
+      </nav>
 
       <header className="mb-4 border-l-4 pl-3" style={{ borderColor: accent }}>
-        <h1 className="text-xl font-bold text-slate-900">{name}</h1>
-        <p className="mt-0.5 text-sm text-slate-600">{line}</p>
-        {need && (
-          <button type="button" onClick={() => setTab("needs-you")} className="mt-1 text-xs font-semibold text-amber-800 underline">{need}</button>
-        )}
+        <h1 className="text-xl font-bold text-slate-900">{label}</h1>
+        <p className="mt-0.5 text-sm text-slate-600">{(job?.description_plain || "").trim() || roleDef(roleKey)?.line || ""}</p>
       </header>
 
+      {/* The agent's standing, said once. */}
       {standing === "coming_soon" && (
         <div className="mb-3 rounded-lg bg-slate-50 px-4 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200" data-agent-standing="coming_soon">{comingSoonWords(agent)}</div>
       )}
@@ -628,89 +584,36 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
         </div>
       )}
 
-      {/* Set up ARION: from the owner's process document or a few questions (scope §3.3). */}
-      {agent === "arion" && !loading && !loadError && !notOwned && standing !== "coming_soon" && (
-        <ArionSetupPanel onSaved={() => void load()} onNotice={setNotice} />
+      {!loading && !loadError && (
+        <RoleBanner
+          roleName={label}
+          job={job}
+          onChanged={replaceJob}
+          onNotice={setNotice}
+          doors={doorControls}
+          status={statusLines}
+          onSetup={agent === "arion" && plannedRole && !notOwned && standing !== "coming_soon" ? (way) => setSetup(way) : null}
+          setupLine={source || (versionLine(job?.playbook) ? `Playbook: ${versionLine(job?.playbook)}` : null)}
+          isChat={isChat}
+          chatRoute={chatViewRoute("chats")}
+          when={when}
+          onSchedule={canSchedule ? () => setScheduleOpen(true) : null}
+          onRunNow={canRun ? () => void runNow() : null}
+          runLabel={WRITES.has(roleKey) ? BANNER_WORDS.writeNow : BANNER_WORDS.runNow}
+          running={running}
+        />
+      )}
+      {soon && !loading && !loadError && (
+        <p className="-mt-2 mb-4 text-xs text-slate-600" data-role-soon={roleKey}>This role is coming soon. Its page is here so you can see what it will do.</p>
       )}
 
-      {/* The role cards: what each role is, whether it is on, and how it runs. */}
-      {!loading && !loadError && (
-        <section className="mb-5" aria-label="Roles">
-          <h2 className="mb-2 text-sm font-bold text-slate-900">Roles</h2>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {cards.map((c) => {
-              if (c.soon && c.key === CHAT_ROLE_KEY) {
-                // Research is the chat (scope 2.6): its card opens it, it is never "coming soon".
-                return (
-                  <div key={c.key} className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-role-card={c.key}>
-                    <span className="text-[15px] font-bold text-slate-900">{c.name}</span>
-                    <p className="mt-0.5 text-xs text-slate-600">{c.line}</p>
-                    <Link to={ARGUS_AI_ROUTE} className="mt-2 inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50" data-open-chat>
-                      <MessageSquare className="h-3 w-3" />Open ARGUS AI
-                    </Link>
-                  </div>
-                );
-              }
-              if (c.soon) {
-                return (
-                  <div key={c.key} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200" data-role-soon={c.key}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[15px] font-bold text-slate-700">{c.name}</span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-                        <Clock className="h-3 w-3" />Coming soon
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-600">{c.line}</p>
-                  </div>
-                );
-              }
-              if (c.jobs.length === 1) return roleRow(c.jobs[0]);
-              return (
-                <div key={c.key} className="space-y-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 lg:col-span-2">
-                  <div className="px-1">
-                    <span className="text-[15px] font-bold text-slate-900">{c.name}</span>
-                    <p className="text-xs text-slate-600">{c.line}</p>
-                  </div>
-                  {c.jobs.map((j) => roleRow(j))}
-                </div>
-              );
-            })}
-          </div>
-
-          {agent === "arion" && isFounder && contentAgent && (
-            <section className="mt-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-300">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">For you only (founder)</h3>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs">
-                  <span className="font-medium text-slate-800">What this business pays for it</span>
-                  <span className="mt-0.5 block text-[11px] text-slate-500">Dollars a month. Left blank, we cannot tell you whether it is earning its keep.</span>
-                  <input
-                    type="text"
-                    defaultValue={contentAgent.settings.price_usd_monthly == null ? "" : String(contentAgent.settings.price_usd_monthly)}
-                    placeholder="e.g. 199"
-                    onBlur={(e) => void saveFounderKnob({ price_usd_monthly: e.target.value.trim() === "" ? null : e.target.value.trim() })}
-                    className="mt-1 w-32 rounded border border-slate-300 px-2 py-1 text-xs"
-                  />
-                </label>
-                <label className="block text-xs">
-                  <span className="font-medium text-slate-800">Where its keywords come from</span>
-                  <select
-                    defaultValue={String(contentAgent.settings.keyword_provider || "auto")}
-                    onChange={(e) => void saveFounderKnob({ keyword_provider: e.target.value })}
-                    className="mt-1 block rounded border border-slate-300 px-2 py-1 text-xs"
-                  >
-                    {KEYWORD_SOURCES.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-                  </select>
-                </label>
-              </div>
-              {contentAgent.margin && <p className="mt-2 text-[11px] text-slate-600">{contentAgent.margin.message}</p>}
-            </section>
-          )}
-        </section>
+      {/* How it learns: ARION's setup, from the owner's process document or a few questions (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING §3.3). */}
+      {setup && (
+        <ArionSetupPanel start={setup} onClose={() => setSetup(null)} onSaved={() => void load()} onNotice={setNotice} />
       )}
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
-        {AGENT_TABS.map((t) => (
+        {ROLE_TABS.map((t) => (
           <button
             key={t.key}
             type="button"
@@ -720,79 +623,38 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
             className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold ${tab === t.key
               ? "border-slate-900 bg-slate-900 text-white"
               : "border-slate-300 bg-white text-slate-700"}`}
+            data-role-tab={t.key}
           >
             {t.key === "needs-you" ? `Needs you (${myRows.length})` : t.label}
           </button>
         ))}
       </div>
 
-      {!loading && tab === "today" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-            <h2 className="text-sm font-bold text-slate-900">What I did</h2>
-            {runsError && !notOwned && <p className="mt-1 text-xs text-rose-700" role="alert">{runsError}</p>}
-            {(!runsError || notOwned) && did.length === 0 && <p className="mt-1 text-xs text-slate-600">Nothing in the last 7 days.</p>}
-            <ul className="mt-2 space-y-1.5">
-              {did.map((d) => (
-                <li key={d.id} className="flex justify-between gap-2 text-xs">
-                  <span className="text-slate-800">{d.words}</span>
-                  <span className="flex-shrink-0 text-[11px] text-slate-500">{relativeTime(d.at)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-            <h2 className="text-sm font-bold text-slate-900">What needs you</h2>
-            {needs.failures.map((f) => <p key={f.source} className="mt-1 text-xs text-rose-700" role="alert">{f.words}</p>)}
-            <p className="mt-1 text-xs text-slate-600">
-              {myRows.length === 0 ? "Nothing needs you right now." : `${myRows.length} waiting for you.`}
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {myRows.slice(0, 3).map((r) => (
-                <li key={`${r.agent}:${r.id}`}>
-                  <button type="button" onClick={() => setTab("needs-you")} className="text-left text-xs font-semibold text-slate-800 underline">
-                    {r.summary}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200 md:col-span-2" data-what-i-changed>
-            <h2 className="text-sm font-bold text-slate-900">What I changed</h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              Each change to a role&rsquo;s settings, and who made it. Your rules on Your business never change by themselves.
-            </p>
-            {changed.length === 0 && <p className="mt-2 text-xs text-slate-600">Nothing has changed yet.</p>}
-            <ul className="mt-2 space-y-1.5">
-              {changed.map(({ job, change }) => (
-                <li key={job.job_key} className="flex justify-between gap-2 text-xs">
-                  <button type="button" onClick={() => openJob(job.job_key)} className="text-left text-slate-800">
-                    <span className="font-semibold">{jobNames[job.job_key]}:</span> {change.words}
-                  </button>
-                  <span className="flex-shrink-0 text-[11px] text-slate-500">{relativeTime(change.at)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+      {!loading && tab === "needs-you" && (
+        <>
+          {flowId && (
+            <FlowsNeedsYou only={onlyMine} words={{ title: `From ${label}'s steps`, empty: `Nothing from ${label}'s steps needs you right now.` }} />
+          )}
+          <NeedsYouList
+            rows={myRows}
+            failures={needs.failures}
+            loading={needs.loading}
+            jobNames={jobNames}
+            onDecide={needs.decide}
+            onRetry={() => void needs.reload()}
+            holds={myHolds}
+          />
+        </>
       )}
 
-      {!loading && tab === "needs-you" && (
-        <FlowsNeedsYou
-          only={onlyMine}
-          words={{ title: `From ${name}'s steps`, empty: `Nothing from ${name}'s steps needs you right now.` }}
-        />
-      )}
-      {!loading && tab === "needs-you" && (
-        <NeedsYouList
-          rows={myRows}
-          failures={needs.failures}
-          loading={needs.loading}
-          jobNames={jobNames}
-          onDecide={needs.decide}
-          onRetry={() => void needs.reload()}
-          holds={myHolds}
-        />
+      {!loading && tab === "plan" && (
+        plannedRole ? (
+          <ContentPlanPanel role={roleKey} roleName={label} onOpenNeedsYou={() => { setTab("needs-you"); void needs.reload(); }} />
+        ) : (
+          <section className="rounded-xl bg-white p-4 text-xs text-slate-700 ring-1 ring-slate-200" data-plan-none>
+            <p>{label} does not plan a month ahead. {when.scheduled ? `It writes ${when.schedule.charAt(0).toLowerCase()}${when.schedule.slice(1)}.` : when.schedule}</p>
+          </section>
+        )
       )}
 
       {!loading && tab === "history" && (
@@ -809,81 +671,107 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
               <button type="button" onClick={() => void loadRuns()} className="rounded border border-rose-300 px-2 py-0.5 font-semibold">Try again</button>
             </div>
           )}
-          <FlowsHistory only={onlyMine} words={{ title: `${name}'s steps`, empty: `${name}'s steps haven't run yet.` }} />
+          {flowId && <FlowsHistory only={onlyMine} words={{ title: `${label}'s steps`, empty: `${label}'s steps haven't run yet.` }} />}
           <AgentRunHistoryPanel
             runs={runsPayload}
             loading={runs === null}
             defaultOpen
-            emptyBody={notOwned
-              ? productNotOwnedWords(agent)
-              : `${agentName(agent)} hasn't done anything yet. Switch a role on, then press Run it now on its card.`}
+            emptyBody={notOwned ? productNotOwnedWords(agent) : `${label} hasn't done anything yet. Switch it on in the card above.`}
           />
         </div>
       )}
 
-      {!loading && !loadError && tab === "know" && (
+      {!loading && !loadError && tab === "playbook" && (
         <div className="space-y-4">
-          <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-            <h2 className="text-sm font-bold text-slate-900">What I know about your business</h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              I only use what you saved on Your business. Anything we filled in for you is a suggestion until you press Save there.
-              Your hard rules there (what never to say, names that stay private, work you won&rsquo;t take) never change by themselves.
-            </p>
-            {know.length === 0 && <p className="mt-2 text-xs text-slate-600">None of my roles read your business details yet.</p>}
-            <ul className="mt-2 divide-y divide-slate-100">
-              {know.map((f) => (
-                <li key={f.field} className="flex items-center justify-between gap-2 py-1.5 text-xs">
-                  <span className="text-slate-800">{f.label}</span>
-                  <span className="flex items-center gap-3">
-                    <span className={f.set ? "text-emerald-700" : "text-amber-800"}>{f.set ? "Set" : "Not set"}</span>
-                    <Link to={briefFieldRoute(f.field)} className="font-semibold underline">Change it</Link>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          {agent === "arion" && <LearnedVoice voice={voice} />}
+          {plannedRole && <RoleKnowledgePanel role={roleKey} roleName={label} tab="playbook" onNotice={setNotice} />}
+          {job ? <RoleSteps job={job} /> : <p className="text-xs text-slate-600">{isChat ? BANNER_WORDS.researchIsChat : "This role is coming soon."}</p>}
         </div>
       )}
 
-      {openJobView && (
-        <JobDrawer
-          job={openJobView}
-          onClose={closeJob}
-          onChanged={replaceJob}
-          onNotice={setNotice}
-          runs={myRuns.filter((r) => belongsTo(r, [openJobView.job_key]))}
-          doors={doorsFor(openJobView)}
-          loadChanges={team.changes}
-        />
+      {!loading && !loadError && tab === "learnings" && (
+        <div className="space-y-4">
+          {plannedRole && <RoleKnowledgePanel role={roleKey} roleName={label} tab="learnings" onNotice={setNotice} />}
+          {agent === "arion" && plannedRole && <LearnedVoice voice={voice} />}
+          {job && job.state === "live" && showsRoleChanges(st?.control || "none") && (
+            <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-what-i-changed>
+              <h2 className="text-sm font-bold text-slate-900">What it changed</h2>
+              <p className="mt-0.5 text-xs text-slate-600">Each change it made to its own settings from its results, and why. Undo puts it back; a locked setting never changes by itself.</p>
+              <RoleChanges job={job} onChanged={replaceJob} onNotice={setNotice} />
+            </section>
+          )}
+          {!plannedRole && !(job && job.state === "live") && <p className="text-xs text-slate-600">Nothing learned yet.</p>}
+        </div>
       )}
 
-      {stepsFlow && (
+      {!loading && !loadError && tab === "settings" && (
+        job ? (
+          <RoleSettingsPanel
+            job={job}
+            onChanged={replaceJob}
+            onNotice={setNotice}
+            doors={doorList.length ? doorList : null}
+            loadChanges={team.changes}
+            extra={(
+              <>
+                {offersSteps(job) && (
+                  <button type="button" onClick={() => void openSteps()} disabled={stepsBusy} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40" data-open-steps={job.job_key}>
+                    <ListTree className="h-3 w-3" />Open the steps
+                  </button>
+                )}
+                {agent === "arion" && plannedRole && isFounder && contentAgent && (
+                  <section className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-300" data-founder-knobs>
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">For you only (founder)</h3>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      <label className="block text-xs">
+                        <span className="font-medium text-slate-800">What this business pays for it</span>
+                        <span className="mt-0.5 block text-[11px] text-slate-500">Dollars a month. Left blank, we cannot tell you whether it is earning its keep.</span>
+                        <input
+                          type="text"
+                          defaultValue={contentAgent.settings.price_usd_monthly == null ? "" : String(contentAgent.settings.price_usd_monthly)}
+                          placeholder="e.g. 199"
+                          onBlur={(e) => void saveFounderKnob({ price_usd_monthly: e.target.value.trim() === "" ? null : e.target.value.trim() })}
+                          className="mt-1 w-32 rounded border border-slate-300 px-2 py-1 text-xs"
+                        />
+                      </label>
+                      <label className="block text-xs">
+                        <span className="font-medium text-slate-800">Where its keywords come from</span>
+                        <select
+                          defaultValue={String(contentAgent.settings.keyword_provider || "auto")}
+                          onChange={(e) => void saveFounderKnob({ keyword_provider: e.target.value })}
+                          className="mt-1 block rounded border border-slate-300 px-2 py-1 text-xs"
+                        >
+                          {KEYWORD_SOURCES.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    {contentAgent.margin && <p className="mt-2 text-[11px] text-slate-600">{contentAgent.margin.message}</p>}
+                  </section>
+                )}
+              </>
+            )}
+          />
+        ) : (
+          <p className="text-xs text-slate-600">{isChat ? <>Research has no settings of its own. <Link to={ARGUS_CHAT_ROUTE} className="font-semibold underline">Open AI Projects and Chat</Link></> : "This role is coming soon."}</p>
+        )
+      )}
+
+      {stepsOpen && flowId && (
         <Suspense fallback={null}>
-          <FlowBuilderModal open flowId={stepsFlow} eyebrow={`ARGUS · ${name}`} product="argus" noun="workflow" onClose={() => setStepsFlow(null)} />
+          <FlowBuilderModal open flowId={flowId} eyebrow={`ARGUS · ${label}`} product="argus" noun="workflow" onClose={() => setStepsOpen(false)} />
         </Suspense>
       )}
 
-      {knowledgeOpen && (
-        <RoleKnowledgeModal
-          role={knowledgeOpen.role}
-          roleName={jobNames[knowledgeOpen.role] || knowledgeRoleName(knowledgeOpen.role)}
-          initialTab={knowledgeOpen.tab}
-          onClose={() => setKnowledgeOpen(null)}
-          onNotice={setNotice}
+      {scheduleOpen && job && (
+        <RoleScheduleWindow
+          job={job}
+          roleName={label}
+          zone={job.schedule?.zone || null}
+          onClose={() => setScheduleOpen(false)}
+          onSaved={(next, words) => { replaceJob(next); setNotice(words); setScheduleOpen(false); }}
         />
       )}
 
-      {planOpen && (
-        <ContentPlanModal
-          role={planOpen}
-          roleName={jobNames[planOpen] || knowledgeRoleName(planOpen)}
-          onClose={() => setPlanOpen(null)}
-          onOpenNeedsYou={() => { setPlanOpen(null); setTab("needs-you"); void needs.reload(); }}
-        />
-      )}
-
-      {askingBrief && (
+      {askingBrief && job && (
         <NameBlockDialog
           title="What should it be about?"
           intro="One line is enough. It writes the draft from it and leaves it in Needs you for you to read — nothing is sent."
@@ -891,11 +779,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           namePlaceholder="Spring clean-ups, booking from the first week of April"
           askNote={false}
           confirmLabel="Write the draft"
-          onSave={(brief) => {
-            const job = jobs.find((j) => j.job_key === askingBrief);
-            if (job) void runNow(job, brief);
-          }}
-          onClose={() => setAskingBrief(null)}
+          onSave={(brief) => void runNow(brief)}
+          onClose={() => setAskingBrief(false)}
         />
       )}
     </OliverPageWrapper>

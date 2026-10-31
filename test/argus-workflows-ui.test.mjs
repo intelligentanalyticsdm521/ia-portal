@@ -146,7 +146,8 @@ test("History: what it did, with the report link", () => {
 test("the catalog, the menu and the page guide say Workflows", () => {
   assert.match(catalog, /\{ key: 'argus_workflows', displayName: 'ARGUS — Workflows', section: 'ARGUS',[^\n]*description: 'Every process that runs for your business in one list: what starts it, whether it runs automatically or waits for you, and what it did\.' \}/);
   assert.equal(/key: 'argus_automation'/.test(catalog), false, "the 'coming soon' Automation placeholder is deleted");
-  assert.match(subnav, /label: "Workflows", icon: Zap, collapsible: false, sectionId: "argus_workflow"/);
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION, Brandon: "I'm not sure why there is the italicized agents and workflows"): a collapsible section like the rest.
+  assert.match(subnav, /label: "Workflows", icon: Zap, collapsible: true, sectionId: "argus_workflow"/);
   assert.match(subnav, /\{ key: "argus_workflows",\s+label: "Workflows", route: "\/app\/services\/argus_workflows"/);
   assert.match(guide, /title: "Workflows — what runs for you, and what needs you"/);
   assert.match(guide, /Needs you is where those wait, along with chat messages ARGUS couldn't place\./);

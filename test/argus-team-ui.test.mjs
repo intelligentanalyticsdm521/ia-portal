@@ -24,7 +24,12 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 const page = read("src/pages/argus/ArgusAgentPage.tsx");
 const overview = read("src/pages/argus/ArgusAgentsOverviewPage.tsx");
 const jobRow = read("src/components/argus/team/JobRow.tsx");
-const drawer = read("src/components/argus/team/JobDrawer.tsx");
+// 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): each role has its own page; its card at the top is the banner.
+const banner = read("src/components/argus/team/RoleBanner.tsx");
+const bannerLib = read("src/lib/roleBanner.ts");
+const agentNav = read("src/lib/agentNav.ts");
+// The drawer is the role page's Settings tab since 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION).
+const drawer = read("src/components/argus/team/RoleSettingsPanel.tsx");
 const list = read("src/components/argus/team/NeedsYouList.tsx");
 const cardSrc = read("src/components/argus/team/NeedsYouCard.tsx");
 const voice = read("src/components/argus/team/LearnedVoice.tsx");
@@ -55,7 +60,7 @@ const AGENT_PAGES = [
 
 /* ── where it lives ──────────────────────────────────────────────────── */
 
-test("the Overview and five agent pages are in the catalog; the agent pages are all the same page", () => {
+test("the Overview and five agent pages are in the catalog; the agent pages are all the same page, one role at a time", () => {
   assert.match(catalog, /\{ key: 'argus_agents', displayName: 'Agents — Overview', section: 'ARGUS', route: '\/app\/services\/argus_agents'/);
   for (const [key, name] of AGENT_PAGES) {
     assert.match(catalog, new RegExp(`\\{ key: '${key}', displayName: '${name}', section: 'ARGUS', route: '/app/services/${key}'`));
@@ -64,7 +69,9 @@ test("the Overview and five agent pages are in the catalog; the agent pages are 
   assert.match(router, /const ArgusAgentsOverviewPage = lazyNamed\(\(\) => import\('\.\/argus\/ArgusAgentsOverviewPage'\), 'ArgusAgentsOverviewPage'\);/);
   assert.match(router, /if \(service\.key === AGENTS_OVERVIEW_KEY\) \{/);
   assert.match(router, /const agentPage = agentFromServiceKey\(service\.key\);/);
-  assert.match(router, /<ArgusAgentPage key=\{agentPage\} agent=\{agentPage\} \/>/);
+  // An address with no role (an old menu row, an alert, an email) lands on a role's page first.
+  assert.match(router, /const roleTarget = agentPageRedirect\(agentPage, search\);\s*if \(roleTarget\) return <Navigate to=\{roleTarget\} replace \/>;/);
+  assert.match(router, /<ArgusAgentPage key=\{`\$\{agentPage\}:\$\{new URLSearchParams\(search\)\.get\('role'\)\}`\} agent=\{agentPage\} \/>/);
 });
 
 test("replace means delete: the employee page, its routes, catalog rows, menu rows, knobs and guides are gone", () => {
@@ -82,15 +89,16 @@ test("replace means delete: the employee page, its routes, catalog rows, menu ro
   assert.equal(/employeeFromServiceKey|EMPLOYEE_NAME|EMPLOYEE_KEYS|yourEmployee/.test(stripComments(lib + router + list + workflows)), false);
 });
 
-test("the menu: an Agents group first in ARGUS — Overview, then one row per agent; no Your team group", () => {
+test("the menu (31 Oct 2026): AI Projects and Chat, then Agents — Overview, then one row per role; no Your team group", () => {
   const argus = subnav.slice(subnav.indexOf("const ARGUS_NAV"), subnav.indexOf("export const SUB_NAV_CONFIGS"));
+  const chat = argus.indexOf('label: "AI Projects and Chat"');
   const agents = argus.indexOf('label: "Agents"');
-  assert.ok(agents > 0 && agents < argus.indexOf('label: "Workflows"'), "Agents is the first ARGUS group");
+  assert.ok(chat > 0 && chat < agents && agents < argus.indexOf('label: "Workflows"'), "AI Projects and Chat, then Agents, then Workflows");
   assert.equal(/label: "Your team"/.test(argus), false);
-  assert.match(argus, /\{ key: "argus_agents",\s+label: "Overview",\s+route: "\/app\/services\/argus_agents" \}/);
-  const order = AGENT_PAGES.map(([k]) => argus.indexOf(`key: "${k}"`));
-  assert.ok(order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])), "ARION, SPARK, OLIVER, STELLA, ARGUS, in that order");
-  assert.match(argus, /label: "STELLA \(coming soon\)"/);
+  assert.match(argus, /\{ key: "argus_agents", label: "Overview", route: "\/app\/services\/argus_agents" \}/);
+  // Each role row is gated by its product's agent page key, as the agent rows were.
+  for (const [k] of AGENT_PAGES.filter(([k]) => k !== "argus_agent_stella")) assert.match(argus, new RegExp(`key: "${k}", id: "role_`), k);
+  assert.equal(/STELLA \(coming soon\)/.test(argus), false, "STELLA has no role to show yet: its old address opens the Overview");
   assert.equal(/key: "(arion|oliver|spark)_agents"/.test(subnav), false);
   assert.equal(/\/app\/services\/(arion|oliver|spark)_agents/.test(settingsRoutes), false, "the Settings index has no Agents tiles");
 });
@@ -124,55 +132,51 @@ test("each agents page has its page guide; the Automations list points at the ag
 
 /* ── the agent page ──────────────────────────────────────────────────── */
 
-test("Back is the first thing top left, and pops one level: the drawer, else the Overview", () => {
+test("the breadcrumb is the first thing top left: ARGUS > Agents > the role, Agents opens the Overview; the role and tab are in the address, so Back works", () => {
   const ret = page.slice(page.indexOf("  return (\n    <OliverPageWrapper"));
-  const firstButton = ret.indexOf("<button");
-  assert.ok(firstButton > 0 && firstButton < ret.indexOf("<header"), "Back comes before the header");
-  assert.match(ret.slice(firstButton, firstButton + 200), /onClick=\{back\}/);
-  assert.match(page, /const back = \(\) => \(openJobKey \? closeJob\(\) : navigate\(AGENTS_OVERVIEW_ROUTE\)\);/);
+  const crumb = ret.indexOf("data-breadcrumb");
+  assert.ok(crumb > 0 && crumb < ret.indexOf("<header"), "the breadcrumb comes before the header");
+  assert.match(ret, /<span>ARGUS<\/span>[\s\S]*<Link to=\{AGENTS_OVERVIEW_ROUTE\}[^>]*>Agents<\/Link>[\s\S]*aria-current="page">\{label\}<\/span>/);
+  assert.match(page, /const nav = roleNavOf\(params\.get\("role"\)\) \|\| rolesOf\(agent\)\[0\] \|\| null;/);
+  assert.match(page, /const tab = roleTabFrom\(params\.get\("tab"\)\);/);
 });
 
-test("four tabs, in the URL; the role cards sit above them; the open role is in the URL too", () => {
-  assert.match(lib, /\{ key: "today", label: "Today" \},\s*\{ key: "needs-you", label: "Needs you" \},\s*\{ key: "history", label: "History" \},\s*\{ key: "know", label: "What I know" \},/);
-  assert.match(page, /const tab = agentTabFrom\(params\.get\("tab"\)\);/);
-  assert.match(page, /const openJobKey = params\.get\("job"\);/);
-  assert.match(page, /const openJobView = openJobKey \? jobs\.find\(\(j\) => sameRole\(j\.job_key, openJobKey\)\) \|\| null : null;/, "an old ?job= link opens the role that absorbed it");
+test("six tabs, in the address: Needs you (count) | Plan | History | Playbook | Learnings | Settings; the banner card sits above them", () => {
+  assert.match(agentNav, /\{ key: "needs-you", label: "Needs you" \},\s*\{ key: "plan", label: "Plan" \},\s*\{ key: "history", label: "History" \},\s*\{ key: "playbook", label: "Playbook" \},\s*\{ key: "learnings", label: "Learnings" \},\s*\{ key: "settings", label: "Settings" \},/);
   assert.match(page, /\{t\.key === "needs-you" \? `Needs you \(\$\{myRows\.length\}\)` : t\.label\}/);
-  const roles = page.indexOf('aria-label="Roles"');
+  const bannerAt = page.indexOf("<RoleBanner");
   const tabs = page.indexOf('role="tablist"');
-  assert.ok(roles > 0 && roles < tabs, "the role cards come before the tabs");
+  assert.ok(bannerAt > 0 && bannerAt < tabs, "the banner card comes before the tabs");
+  assert.match(page, /const setTab = \(t: RoleTab\) => setParams\(t === "needs-you" \? \{ role: roleKey \} : \{ role: roleKey, tab: t \}, \{ replace: true \}\);/);
 });
 
-test("the header: the product's name (whatever an un-renamed server calls the row), its line, '{n} need you'", () => {
-  assert.match(page, /const name = AGENT_NAME\[agent\];/);
-  assert.match(page, /const line = agentLine\(agent, employee\);/);
+test("the header: the role's menu name (ARION - Social) and its line; the Overview keeps the product's name and line", () => {
+  assert.match(page, /const label = nav \? roleNavLabel\(nav\) : agentName\(agent\);/);
+  assert.match(page, /<h1 className="text-xl font-bold text-slate-900">\{label\}<\/h1>/);
+  assert.match(page, /\{\(job\?\.description_plain \|\| ""\)\.trim\(\) \|\| roleDef\(roleKey\)\?\.line \|\| ""\}/);
   assert.match(overview, /<span className="text-\[15px\] font-bold text-slate-900">\{AGENT_NAME\[a\]\}<\/span>/);
   assert.match(overview, /\{agentLine\(a, row\)\}/);
-  assert.match(page, /const need = needCountWords\(myRows\.length\);/);
 });
 
-test("the role cards: every role of 2.1, a role with no job shown as coming soon, each through JobRow with its next run and what it changed", () => {
-  assert.match(page, /const cards = useMemo\(\(\) => roleCards\(agent, jobs\), \[agent, jobs\]\);/);
-  assert.match(page, /if \(c\.soon\) \{/);
-  assert.match(page, /<Clock className="h-3 w-3" \/>Coming soon/);
-  assert.match(page, /<JobRow\s+key=\{job\.job_key\}/);
-  assert.match(page, /nextRun=\{roleNextRunWords\(job\)\}/);
-  assert.match(page, /changed=\{ch === false \? "we couldn't read it just now\." : ch \? ch\.words : null\}/, "a change that couldn't be read is said, never a quiet blank");
-  assert.match(page, /lastDidIso=\{lastRun\[job\.job_key\] \|\| null\}/);
-  assert.match(page, /needCount=\{waitingCount\[job\.job_key\] \|\| 0\}/);
-  assert.match(page, /halted=\{haltedFor\(job\)\}/);
-  assert.match(page, /onRunNow=\{call \? \(\) => void runNow\(job\) : null\}/);
-  assert.match(page, /doors=\{doorsFor\(job\)\}/);
+test("one role per page: its job rows by role (old keys too), a role with no job says coming soon, the banner carries its run and its state", () => {
+  assert.match(page, /const roleJobs = useMemo\(\(\) => jobs\.filter\(\(j\) => sameRole\(j\.job_key, roleKey\)\), \[jobs, roleKey\]\);/);
+  assert.match(page, /const soon = !job && !isChat;/);
+  assert.match(page, /This role is coming soon\./);
+  assert.match(page, /<RoleBanner\s+roleName=\{label\}\s+job=\{job\}/);
+  assert.match(page, /when=\{when\}/);
+  assert.match(page, /status=\{statusLines\}/);
+  assert.match(page, /doors=\{doorControls\}/);
+  assert.match(page, /onRunNow=\{canRun \? \(\) => void runNow\(\) : null\}/);
+  assert.equal(existsSync(path.join(ROOT, "src/components/argus/team/JobDrawer.tsx")), false, "the drawer is the Settings tab (replace means delete)");
+  assert.equal(/export function JobRow\b/.test(jobRow), false, "the role card is the banner card (replace means delete)");
 });
 
-test("the card carries only on/off, Ask me first | Automatic, the next run and what it changed; its settings sit behind the gear", () => {
-  assert.match(jobRow, /<Settings2 className="h-4 w-4" \/>/);
-  assert.match(jobRow, /aria-label=\{`\$\{name\}: settings`\}/);
-  assert.match(jobRow, /\{nextRun && <span className="font-semibold text-slate-700" data-next-run>\{nextRun\}<\/span>\}/);
-  assert.match(jobRow, /\{changed && <span className="mt-1 block text-\[11px\] text-slate-500" data-role-changed>What it changed: \{changed\}<\/span>\}/);
-  // Agents phase B: the mode is two buttons in the card's order, Ask me first | Automatic.
-  assert.match(jobRow, /\{ value: "review", label: "Ask me first" \},\s*\{ value: "automatic", label: "Automatic" \},/);
-  assert.equal(/Send me first/.test(stripComments(jobRow)), false, "Brandon's words: Ask me first");
+test("the banner card: How it works is Off | Ask me first | Automatic; How it learns; When it writes with the next run", () => {
+  assert.match(bannerLib, /off: "Off",\s*ask: "Ask me first",\s*automatic: "Automatic",/);
+  assert.match(bannerLib, /how: "How it works",\s*learns: "How it learns your business",\s*when: "When it writes",/);
+  assert.match(banner, /data-how-it-works/);
+  assert.match(banner, /\{p\.when\.next && <p[^>]*data-next-run>\{BANNER_WORDS\.nextRun\}: \{p\.when\.next\}<\/p>\}/);
+  assert.equal(/Send me first/.test(stripComments(banner + bannerLib + jobRow)), false, "Brandon's words: Ask me first");
 });
 
 test("the page finds the agent by the key the server knows, and reads the rows of every agent that may hold its roles", () => {
@@ -198,20 +202,19 @@ test("show, don't hide: coming soon, product not owned, not switched on, below i
 });
 
 test("a business without the product: its doors and its History say so, never 'couldn't read'", () => {
-  assert.match(page, /const view = doorRowView\(label \? \{ \.\.\.job, display_name: label \} : job, state, notOwned \? productNotOwnedWords\(agent\) : null\);/);
+  assert.match(page, /const view = doorRowView\(doorName \? \{ \.\.\.j, display_name: doorName \} : j, state, notOwned \? productNotOwnedWords\(agent\) : null\);/);
   assert.match(page, /\{runsError && !notOwned && \(/);
   assert.match(page, /emptyBody=\{notOwned\s*\? productNotOwnedWords\(agent\)/);
   assert.match(jobRow, /\{view\.control === "locked" && \(/);
   assert.match(jobRow, /\{view\.control === "unread" && \(/);
-  assert.match(page, /setDoorRefusal\(\(r\) => \(\{ \.\.\.r, \[id\]: doorRefusalWords\(err, job\) \}\)\);/, "a door's refusal is a plain sentence, on its own part");
+  assert.match(page, /setDoorRefusal\(\(r\) => \(\{ \.\.\.r, \[id\]: doorRefusalWords\(err, j\) \}\)\);/, "a door's refusal is a plain sentence, on its own part");
 });
 
-test("one load on arrival; each role's latest change once its roles are known; the learned voice on its first open; no polling", () => {
+test("one load on arrival; the role's flow line and its Playbook's source once its job is known; the learned voice on Learnings' first open; no polling", () => {
   assert.match(page, /const \[list\] = await Promise\.all\(\[\s*team\.list\(\)[^\n]*\n\s*loadRuns\(\), loadSettings\(\),\s*\]\);/);
-  assert.match(page, /loadChanges\(mine\),/);
-  assert.match(page, /const settled = await Promise\.allSettled\(live\.map\(\(j\) => team\.changes\(j\.job_key\)\)\);/);
-  assert.match(page, /if \(!ready \|\| tab !== "know" \|\| agent !== "arion" \|\| voiceAsked\.current\) return;/);
-  for (const [name, src] of [["page", page], ["overview", overview], ["useNeedsYou", useNeeds], ["useTeam", useTeam], ["JobDrawer", drawer]]) {
+  assert.match(page, /loadFlow\(roleJob\),\s*loadSource\(\),/);
+  assert.match(page, /if \(!ready \|\| tab !== "learnings" \|\| agent !== "arion" \|\| voiceAsked\.current\) return;/);
+  for (const [name, src] of [["page", page], ["overview", overview], ["useNeedsYou", useNeeds], ["useTeam", useTeam], ["RoleSettingsPanel", drawer], ["RoleBanner", banner]]) {
     assert.equal(/setInterval\s*\(/.test(stripComments(src)), false, `${name} must not poll`);
   }
   assert.match(useTeam, /return useMemo\(\s*\(\) => \(\{ ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo \}\),\s*\[ready, list, employee, jobs, jobsOn, putJob, changes, roleChanges, undo\],/, "a stable api object");
@@ -221,24 +224,25 @@ test("runs and waiting items come from every product the agent's roles run in (O
   assert.match(page, /const sources = AGENT_SOURCES\[agent\];/);
   assert.match(page, /const needs = useNeedsYou\(sources\);/);
   assert.match(page, /const settled = await Promise\.allSettled\(sources\.map\(\(s\) => runsFrom\(s\)\)\);/);
-  assert.match(page, /const myRows = useMemo\(\(\) => needs\.rows\.filter\(\(r\) => agentOfRow\(r\) === agent\), \[needs\.rows, agent\]\);/);
+  // A role's page: this agent's waiting items for this role only (old job keys read as their role).
+  assert.match(page, /const myRows = useMemo\(\(\) => needs\.rows\.filter\(\(r\) => agentOfRow\(r\) === agent && belongsTo\(r, jobKeys\)\), \[needs\.rows, agent, jobKeys\]\);/);
   assert.match(page, /const myRuns = useMemo\(\(\) => \(runs \|\| \[\]\)\.filter\(\(r\) => belongsTo\(r, jobKeys\)\), \[runs, jobKeys\]\);/);
 });
 
-test("Today: what I did (by role), the first three that need you, and what I changed", () => {
-  assert.match(page, /const did = whatIDid\(myRuns, Date\.now\(\), jobNames\);/);
-  assert.match(page, /myRows\.slice\(0, 3\)\.map/);
-  assert.match(page, /onClick=\{\(\) => setTab\("needs-you"\)\}/);
-  assert.match(page, /<h2 className="text-sm font-bold text-slate-900">What I changed<\/h2>/);
-  assert.match(page, /Your rules on Your business never change by themselves\./);
+test("the old Today's parts have one home each: an old ?tab=today opens Needs you, What I did is History, What I changed is Learnings", async () => {
+  const { roleTabFrom } = await import("../src/lib/agentNav.ts");
+  assert.equal(roleTabFrom("today"), "needs-you");
+  assert.equal(roleTabFrom("know"), "settings");
+  assert.match(page, /tab === "learnings"[\s\S]*data-what-i-changed[\s\S]*<RoleChanges job=\{job\} onChanged=\{replaceJob\} onNotice=\{setNotice\} \/>/);
+  assert.match(page, /tab === "history"[\s\S]*<AgentRunHistoryPanel\s+runs=\{runsPayload\}/);
 });
 
 test("Run it now: what came of it is green only when it worked, rose otherwise; the button follows canRunNow", () => {
   // A held run (verdict M8) goes to the warn tone; every other ok:false to rose.
   assert.match(page, /const result = runResult\(out\);\s*if \(result\.ok\) setNotice\(result\.words\);\s*else if \(result\.tone === "warn"\) setPageHold\(result\.words\);\s*else setPageAlert\(result\.words\);/);
   assert.equal(/setNotice\(runResult/.test(page), false);
-  assert.match(jobRow, /const canRun = canRunNow\(\{ hasRunRoute: !!onRunNow, isOn, paused: st\.paused, halted: !!halted, problem: job\.problem, held: held \|\| null \}\);/);
-  assert.match(jobRow, /\{canRun && \(/);
+  assert.match(page, /const canRun = !!job && canRunNow\(\{ hasRunRoute: !!call, isOn, paused: !!st\?\.paused, halted: !!halted, problem: job\.problem, held: held \|\| null \}\);/);
+  assert.match(page, /onRunNow=\{canRun \? \(\) => void runNow\(\) : null\}/);
 });
 
 test("Run it now refused or broken: the page says runNowFailure's sentence, never the server's body", () => {
@@ -250,7 +254,7 @@ test("Run it now refused or broken: the page says runNowFailure's sentence, neve
 test("On, but it can't read its job description: the row and the drawer say the server's sentence in rose", () => {
   assert.match(jobRow, /export function ProblemLine\(\{ words \}: \{ words: string \}\) \{\s*return \(\s*<div className="[^"]*bg-rose-50[^"]*text-rose-800[^"]*" role="alert" data-job-problem>\s*<AlertTriangle[^>]*\/>\s*<span>\{words\}<\/span>/);
   assert.match(jobRow, /\{st\.problemLine && !hideSwitch && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on the switch, wherever the switch is shown");
-  assert.match(jobRow, /\{st\.control === "door" && st\.problemLine && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on a door role's card too");
+  assert.match(banner, /\{st\?\.problemLine && <ProblemLine words=\{st\.problemLine\} \/>\}/, "on the role's banner card, a door role's too");
   assert.match(drawer, /const problem = jobProblem\(job\);/);
   assert.match(drawer, /\{problem && \(\s*<div className="[^"]*bg-rose-50[^"]*text-rose-800[^"]*" role="alert" data-job-problem>\s*<AlertTriangle[^>]*\/>\s*<span>\{problem\}<\/span>/);
 });
@@ -263,23 +267,23 @@ test("What I never do: the drawer shows the server's sentences as sent and write
 
 test("Run it now: the runners' own routes; a campaign from one line asks in the app's dialog", () => {
   assert.match(page, /const call = runNowCall\(job\.job_key, brief\);/);
-  assert.match(page, /if \(call\.asksBrief && !brief\) \{ setAskingBrief\(job\.job_key\); return; \}/);
+  assert.match(page, /if \(call\.asksBrief && !brief\) \{ setAskingBrief\(true\); return; \}/);
   assert.match(page, /title="What should it be about\?"/);
   assert.match(page, /<NameBlockDialog/);
   assert.equal(/(?<![.\w$])(?:window\s*\.\s*)?(confirm|prompt|alert)\s*\(/.test(stripComments(page)), false);
 });
 
 test("the founder's knobs show only for the founder, on ARION's page", () => {
-  assert.match(page, /\{agent === "arion" && isFounder && contentAgent && \(/);
+  assert.match(page, /\{agent === "arion" && plannedRole && isFounder && contentAgent && \(/, "on ARION's Blog and Social pages, in Settings");
   assert.match(page, /saveFounderKnob\(\{ price_usd_monthly:/);
   assert.match(page, /saveFounderKnob\(\{ keyword_provider: e\.target\.value \}\)/);
 });
 
-test("What I know: the answers the live roles read, set or not set, each linked to its box; the hard rules never move", () => {
-  assert.match(page, /const know = knowFields\(jobs\);/);
-  assert.match(page, /<Link to=\{briefFieldRoute\(f\.field\)\} className="font-semibold underline">Change it<\/Link>/);
-  assert.match(page, /\{agent === "arion" && <LearnedVoice voice=\{voice\} \/>\}/);
-  assert.match(page, /never change by themselves\./);
+test("What I know is each role's Settings: the answers it reads, set or not set, each linked to its box; the hard rules never move", () => {
+  assert.match(drawer, /<Section title="What I read about your business">/);
+  assert.match(drawer, /<Link to=\{briefFieldRoute\(r\.field\)\} className="font-semibold underline">Change it<\/Link>/);
+  assert.match(drawer, /Your hard rules on Your business never change by themselves\./);
+  assert.match(page, /\{agent === "arion" && plannedRole && <LearnedVoice voice=\{voice\} \/>\}/);
   assert.match(voice, /What I&apos;ve learned about your writing/);
 });
 
@@ -310,7 +314,9 @@ test("the Overview's card: the four answers the agents can't work without, done 
 /* ── the role card and the switch ────────────────────────────────────── */
 
 test("the card decides through jobRowState; the mode select exists only when it says so (M19)", () => {
-  assert.match(jobRow, /const st = jobRowState\(job\);/);
+  // The banner decides through jobRowState too, with the plan's answer (lib/roleBanner.ts howItWorks).
+  assert.match(bannerLib, /const st = jobRowState\(job, planAutomatic\);/);
+  assert.match(bannerLib, /if \(st\.modeControl\) \{/, "a role that always asks never shows Automatic (M19)");
   assert.match(jobRow, /\{st\.modeControl && !hideMode \? \(/);
   assert.match(jobRow, /const blocked = m\.value === "automatic" && !!st\.automaticLine;/);
   assert.match(jobRow, /disabled=\{busy \|\| blocked\}/);
@@ -333,10 +339,10 @@ test("a refusal shows in rose on the card; the green notice is only for what wor
   assert.match(jobRow, /bg-rose-50[^"]*" role="alert">\s*<AlertTriangle[^>]*\/>\s*<span>\{refusal\}<\/span>/);
 });
 
-test("the drawer: When I do it, the steps, allowed / never, How much, what it reads, the version, runs, notes", () => {
-  for (const t of ["When I do it", "The steps", "What I'm allowed to do", "What I never do", "How much",
-    "What I read about your business", "Last 20 runs", "Notes and activity"]) {
-    assert.match(drawer, new RegExp(`title="${t}"`), t);
+test("the drawer's parts have homes: Settings holds How much, what it reads and the notes; the Playbook tab the steps, allowed / never and the version; History the runs", () => {
+  for (const t of ["How much", "What I read about your business", "Notes and activity"]) assert.match(drawer, new RegExp(`title="${t}"`), t);
+  for (const t of ["When I do it", "The steps", "What I'm allowed to do", "What I never do"]) {
+    assert.match(drawer.slice(drawer.indexOf("export function RoleSteps"), drawer.indexOf("export function RoleSettingsPanel")), new RegExp(`title="${t}"`), t);
   }
   assert.match(drawer, /versionLine\(pb\)/);
   assert.match(drawer, /const checked = varsPayload\(defs, only\);/);
@@ -345,6 +351,9 @@ test("the drawer: When I do it, the steps, allowed / never, How much, what it re
   assert.match(drawer, /<DoorKnobs knobs=\{door\.state\.knobs\}/, "a door role shows its door's knobs");
   assert.match(drawer, /\{doors\.map\(\(door\) => \(/, "every door of the role, each part under its name");
   assert.match(drawer, /\{door\.label && <p className="mb-1 text-xs font-semibold text-slate-800">\{door\.label\}<\/p>\}/);
+  // The schedule's settings are the Schedule window's, never offered twice.
+  assert.match(drawer, /\.filter\(\(\[k\]\) => !SCHEDULE_VAR_KEYS\.has\(k\)\)/);
+  assert.match(page, /tab === "playbook"[\s\S]*<RoleSteps job=\{job\} \/>/);
 });
 
 test("doors write the home the switch already has, never the team table: OLIVER's agent settings, or the review ask's flow (flow phase 3)", () => {
@@ -436,14 +445,14 @@ test("Settings → The Responder: draft and send-by-itself are OLIVER's Virtual 
   assert.match(responder, /const reply = useTeamJob\('oliver', 'oliver\.assistant'\);/);
   assert.match(responder, /<JobControls job=\{reply\.job\} hideMode onChanged=\{reply\.setJob\} onNotice=\{setJobNotice\} \/>/);
   assert.match(responder, /<JobControls job=\{reply\.job\} hideSwitch onChanged=\{reply\.setJob\} onNotice=\{setJobNotice\} \/>/);
-  assert.match(responder, /<Link to=\{agentRoute\('oliver'\)\}/);
+  assert.match(responder, /<Link to=\{agentRoute\('oliver', null, 'oliver\.assistant'\)\}/, "the Virtual Assistant's own page");
 });
 
 test("ARION → Reviews: the Reviews role's switch, mode and star limit; the old auto-reply is gone", () => {
   assert.match(reviews, /const reply = useTeamJob\('arion', 'arion\.reviews'\);/);
   assert.match(reviews, /<JobControls job=\{job\} onChanged=\{reply\.setJob\} onNotice=\{setNotice\} \/>/);
   assert.match(reviews, /writer\.write\(job, \{ vars: \{ automatic_min_stars: n \} \}\)/);
-  assert.match(reviews, /<Link to=\{agentRoute\('arion', 'needs-you'\)\}/);
+  assert.match(reviews, /<Link to=\{agentRoute\('arion', 'needs-you', 'arion\.reviews'\)\}/, "the Reviews role's own Needs you");
   for (const [name, src] of [["BusinessReviews", reviews], ["arionApi", arionApi], ["useArionContext", arionCtx]]) {
     assert.equal(/GbpAutoReply|reviews\/auto-reply/.test(src), false, `${name} must not keep the old auto-reply`);
   }
@@ -480,7 +489,9 @@ const SCREENS = [
   "src/pages/argus/ArgusAgentPage.tsx",
   "src/pages/argus/ArgusAgentsOverviewPage.tsx",
   "src/components/argus/team/JobRow.tsx",
-  "src/components/argus/team/JobDrawer.tsx",
+  "src/components/argus/team/RoleSettingsPanel.tsx",
+  "src/components/argus/team/RoleBanner.tsx",
+  "src/components/argus/team/RoleSchedule.tsx",
   "src/components/argus/team/NeedsYouList.tsx",
   "src/components/argus/team/NeedsYouCard.tsx",
   "src/components/argus/team/LearnedVoice.tsx",
@@ -499,7 +510,7 @@ test("the words checklist: no jargon, no account-record word, no vendor or model
   // generic spanning code (get<{ … }>(…) … get<); those fragments are code, not words.
   const isCode = (w) => /;\s*\n|\bawait\b|\)\)\.|: [A-Z][A-Za-z]+(\[\])? \| null;/.test(w);
   const words = [...SCREENS.map(read), ...slices].flatMap(screenWords).filter((w) => !isCode(w));
-  assert.ok(words.some((w) => w.includes("What I know about your business")), "the extractor must see the page's words");
+  assert.ok(words.some((w) => w.includes("This role is coming soon")), "the extractor must see the page's words");
   assert.ok(words.some((w) => w.includes("What your agents may use")));
   assert.ok(words.some((w) => w.includes("Tell your agents about the business")));
   // "Agents" is Brandon's word for the menu and the pages now (13 and 15 Oct); the rest stay banned.
@@ -576,22 +587,21 @@ test("a role card whose plan keeps it on Ask me first says 'Automatic needs the 
 });
 
 test("Customer Outreach's door points at both its homes: quote and invoice follow-ups, and review asks", () => {
-  assert.match(page, /const list = roleDoors\(job\);/);
-  assert.match(page, /return list\.map\(\(door\) => doorView\(job, door, list\.length > 1 \? doorLabel\(door\) : null\)\);/);
-  assert.match(page, /const ruleDoor = mine\.flatMap\(\(j\) => roleDoors\(j\)\)\.find\(\(d\) => d\.kind === "oliver_rule"\);/,
+  assert.match(page, /const list = roleDoors\(j\);/);
+  assert.match(page, /return list\.map\(\(door\) => doorView\(j, door, list\.length > 1 \? doorLabel\(door\) : null\)\);/);
+  assert.match(page, /const ruleDoor = \(roleJob \? roleDoors\(roleJob\) : \[\]\)\.find\(\(d\) => d\.kind === "oliver_rule"\);/,
     "the review ask's flow is read wherever its door hangs");
-  assert.match(page, /const id = `\$\{job\.job_key\}\|\$\{doorId\(door\)\}`;/, "each part is busy and refused on its own");
-  assert.match(jobRow, /const parts = doorList\.length > 1 \? doorList : \[\];/);
-  assert.match(jobRow, /\{parts\.map\(\(part\) => \(/);
-  assert.match(jobRow, /<DoorControls job=\{job\} door=\{part\} \/>/);
-  assert.match(jobRow, /const isOn = st\.control === "door" \? doorList\.some\(\(d\) => d\.state\.enabled === true\) : job\.enabled === true;/);
+  assert.match(page, /const id = `\$\{j\.job_key\}\|\$\{doorId\(door\)\}`;/, "each part is busy and refused on its own");
+  assert.match(page, /\{doorList\.map\(\(part\) => \(/);
+  assert.match(page, /<DoorControls job=\{job!\} door=\{part\} \/>/);
+  assert.match(page, /const isOn = st\?\.control === "door" \? doorList\.some\(\(d\) => d\.state\.enabled === true\) : job\?\.enabled === true;/);
   assert.match(jobRow, /aria-label=\{`\$\{door\.label \|\| job\.display_name\} on`\}/, "each part's switch has its own name");
 });
 
 test("no old employee words on screen: the web person, the marketer, the office administrator", () => {
   const files = [
     "src/pages/argus/ArgusAgentPage.tsx", "src/pages/argus/ArgusAgentsOverviewPage.tsx", "src/pages/argus/ArgusWorkflowsPage.tsx",
-    "src/components/argus/team/JobRow.tsx", "src/components/argus/team/JobDrawer.tsx", "src/components/argus/team/doors.ts",
+    "src/components/argus/team/JobRow.tsx", "src/components/argus/team/RoleSettingsPanel.tsx", "src/components/argus/team/doors.ts",
     "src/components/flows/FlowsActivity.tsx", "src/lib/team.ts", "src/lib/usagePlan.ts", "src/pages/settings/UsagePlanPage.tsx",
   ];
   for (const f of files) {
@@ -606,6 +616,8 @@ test("no old employee words on screen: the web person, the marketer, the office 
 // written, the card's "What it changed" line and the "What I changed" list showed
 // the old row until the page was reloaded. replaceJob now re-reads the role's
 // newest change. MUTATION: drop the team.changes call from replaceJob -> red.
-test("after a switch or a mode change, the agent page re-reads the role's newest change (source pin)", () => {
-  assert.match(page, /const replaceJob = \(next: JobView\) => \{\n\s+setJobs\(\(list\) => list\.map\(\(j\) => \(j\.job_key === next\.job_key \? next : j\)\)\);[\s\S]{0,400}?void team\.changes\(next\.job_key\)\n\s+\.then\(\(rows\) => setChanges\(\(c\) => \(\{ \.\.\.c, \[next\.job_key\]: rows\[0\] \|\| null \}\)\)\)/);
+test("after a switch, a mode change or a save, the role's Notes and activity read its newest change again (source pin)", () => {
+  assert.match(drawer, /const stamp = `\$\{job\.job_key\}\|\$\{job\.enabled\}\|\$\{job\.mode\}\|\$\{JSON\.stringify\(job\.vars \|\| \{\}\)\}`;/);
+  assert.match(drawer, /if \(asked\.current === stamp\) return;\s*asked\.current = stamp;[\s\S]{0,120}loadChanges\(job\.job_key\)/);
+  assert.match(page, /const replaceJob = \(next: JobView\) => setJobs\(\(list\) => list\.map\(\(j\) => \(j\.job_key === next\.job_key \? next : j\)\)\);/);
 });

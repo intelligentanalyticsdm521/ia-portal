@@ -330,14 +330,13 @@ test("the card: Ask me first | Automatic, Automatic blocked with 'Needs the Busi
   assert.match(jobRow, /const st = jobRowState\(job, planAutomaticFor\(payload\?\.agents, job\.job_key\)\);/, "the plan answer decides it");
 });
 
-test("the card opens its flow in the one builder and carries What I changed", () => {
-  assert.match(jobRow, /\{onOpenSteps && \(\s*<button[\s\S]*?onClick=\{onOpenSteps\}[\s\S]*?Open the steps/);
-  assert.match(jobRow, /\{showChanges && showsRoleChanges\(st\.control\) && <RoleChanges job=\{job\} onChanged=\{onChanged\} onNotice=\{onNotice\} \/>\}/);
-  assert.match(jobRow, /import \{ showsRoleChanges \} from "\.\.\/\.\.\/\.\.\/lib\/roleCard";/);
-  assert.match(agentPage, /onOpenSteps=\{offersSteps\(job\) && stepsBusy !== job\.job_key \? \(\) => void openSteps\(job\) : null\}/);
-  assert.match(agentPage, /let id = roleFlowId\(job\);/);
+test("the role page opens its flow in the one builder (Settings) and carries What it changed (Learnings)", () => {
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): the card is the role's page; Open the steps is in its Settings tab.
+  assert.match(agentPage, /\{offersSteps\(job\) && \(\s*<button type="button" onClick=\{\(\) => void openSteps\(\)\}[\s\S]*?Open the steps/);
+  assert.match(agentPage, /showsRoleChanges\(st\?\.control \|\| "none"\) && \([\s\S]*?<RoleChanges job=\{job\} onChanged=\{replaceJob\} onNotice=\{setNotice\} \/>/);
+  assert.match(agentPage, /let id = flowId \|\| roleFlowId\(job\);/);
   assert.match(agentPage, /id = \(await flowsRef\.current\.settingFlow\(roleFlowSource\(job\.job_key\)\)\)\.flow\?\.flow_id \|\| null;/);
-  assert.match(agentPage, /<FlowBuilderModal open flowId=\{stepsFlow\}/);
+  assert.match(agentPage, /<FlowBuilderModal open flowId=\{flowId\}/);
 });
 
 test("What I changed: Undo only through canUndo; a lock through lockPatch on the one writer", () => {
@@ -348,11 +347,11 @@ test("What I changed: Undo only through canUndo; a lock through lockPatch on the
   assert.match(read("src/lib/platformApi.ts"), /if \(!\(err instanceof PlatformApiError\) \|\| err\.status !== 404\) throw err;/, "only a missing route falls back to the old path");
 });
 
-test("Needs you and History on an agent's page read the engine, this agent's flows only", () => {
-  assert.match(agentPage, /const onlyMine = useCallback\(\(tags: string\[\]\) => isAgentFlow\(tags, agent\), \[agent\]\);/);
-  assert.match(agentPage, /<FlowsNeedsYou\s+only=\{onlyMine\}/);
+test("Needs you and History on a role's page read the engine, this role's own flow only", () => {
+  assert.match(agentPage, /const onlyMine = useCallback\(\(tags: string\[\], id\?: string\) => isAgentFlow\(tags, agent\) && !!flowId && id === flowId, \[agent, flowId\]\);/);
+  assert.match(agentPage, /<FlowsNeedsYou only=\{onlyMine\}/);
   assert.match(agentPage, /<FlowsHistory only=\{onlyMine\}/);
-  assert.equal((activity.match(/\(await flows\.list\(null\)\)\.filter\(\(f\) => !only \|\| only\(f\.tags\)\)/g) || []).length, 2, "both lists filter");
+  assert.equal((activity.match(/\(await flows\.list\(null\)\)\.filter\(\(f\) => !only \|\| only\(f\.tags, f\.flow_id\)\)/g) || []).length, 2, "both lists filter");
 });
 
 /* ── SOURCE-PINNED: Ask ARGUS ───────────────────────────────────────────── */
@@ -365,7 +364,8 @@ test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): m
   assert.equal(ARGUS_AI_TITLE, "ARGUS AI");
   assert.equal(ARGUS_AI_INTRO, "Your AI assistant. Uses your AI usage.");
   assert.equal(ARGUS_AI_BUBBLE_LINE, "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.");
-  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat",\s+label: "ARGUS AI",\s+route: "\/app\/services\/argus_chat" \}/);
+  // 31 Oct 2026 (SCOPE_ARGUS_NAVIGATION): its menu rows are AI Projects and Chat's New chat, Chats and Projects, the same key.
+  assert.match(read("src/components/SubNav.tsx"), /\{ key: "argus_chat", id: "argus_chat_new",\s+label: "New chat", route: "\/app\/services\/argus_chat\?view=new" \}/);
   assert.doesNotMatch(read("src/components/SubNav.tsx"), /label: "Ask ARGUS"/, "Ask ARGUS is the bubble, never a menu row");
   assert.match(read("src/config/serviceCatalog.ts"), /\{ key: 'argus_chat', displayName: 'ARGUS AI', section: 'ARGUS', route: '\/app\/services\/argus_chat'/);
   assert.match(read("src/pages/ServiceRouter.tsx"), /if \(service\.key === ARGUS_AI_KEY\) \{[\s\S]*?<AskArgusPage \/>/);
@@ -403,8 +403,10 @@ test("an entry point carries its thing in the router's state, never in the addre
   assert.match(read("src/arion/pages/website/WebsiteInquiries.tsx"), /<AskArgusButton context=\{\{ kind: 'inquiry', id: r\.id,/);
 });
 
-test("ARGUS's Research role is ARGUS AI: its card opens it, the Overview says so", () => {
-  assert.match(agentPage, /if \(c\.soon && c\.key === CHAT_ROLE_KEY\) \{[\s\S]*?<Link to=\{ARGUS_AI_ROUTE\}[\s\S]*?Open ARGUS AI/);
+test("ARGUS's Research role is ARGUS AI: its page's banner opens it, the Overview says so", () => {
+  assert.match(agentPage, /const isChat = roleKey === "argus\.research";/);
+  assert.match(agentPage, /isChat=\{isChat\}\s+chatRoute=\{chatViewRoute\("chats"\)\}/);
+  assert.match(read("src/components/argus/team/RoleBanner.tsx"), /<Link to=\{p\.chatRoute \|\| "\/app\/services\/argus_chat\?view=chats"\}[\s\S]*?\{BANNER_WORDS\.openChat\}/);
   assert.match(read("src/pages/argus/ArgusAgentsOverviewPage.tsx"), /c\.key === CHAT_ROLE_KEY \? "in ARGUS AI"/);
 });
 
