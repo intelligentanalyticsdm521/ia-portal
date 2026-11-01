@@ -22,6 +22,9 @@
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
 import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
+
+/** How long a stop waits for its own target before lighting a fallback. */
+export const FALLBACK_GRACE_MS = 1500;
 import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -178,6 +181,14 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       }
       if (elapsed < minWait) {
         raf = window.setTimeout(measure, 16);
+        return;
+      }
+      // Only a fallback answered (the stop's own box has not rendered yet):
+      // give the real target a moment before settling for the fallback.
+      // Brandon's Lead Gen tour 1 Nov 2026: Step 3 and Step 4 lit the Cold
+      // Emails card because the Lead Journey box loads a moment later.
+      if (!isFirstChoice(step.targetSelector, el) && elapsed < FALLBACK_GRACE_MS) {
+        raf = window.setTimeout(measure, 50);
         return;
       }
       const initialRect = el.getBoundingClientRect();
