@@ -90,11 +90,11 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: Add a section on the left, the page in the middle, its settings on the right. Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
     onPage: [
       {
         title: "The Design Builder",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), Add a section on the left, click anything on the page to change it, Undo and Redo, Theme for the look of every page. Save keeps your work in this browser.",
+        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Save keeps your work in this browser.",
         targetSelector: '[data-tour="design-builder-open"]',
         placement: "bottom",
       },
@@ -128,8 +128,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ds-widgets"]',
         advance: "click",
         waitForMs: 6000,
-        title: "Add a section",
-        body: "Under Add a section, press 1 column. An empty section appears on the page; the parts below it (a heading, text, a picture, a button) go into a section the same way.",
+        title: "Add a widget",
+        body: "The left side is the list of widgets. Type heading in Search widgets, then click Heading: it goes onto the page. New sections are added on the page itself, with + Add section under the last section.",
         placement: "right",
       },
       {
@@ -137,7 +137,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 4000,
         title: "Take it back out",
-        body: "Press Undo. The section goes away. Undo and Redo work for every change you make here.",
+        body: "Press Undo. The heading goes away. Undo and Redo (or Ctrl+Z) work for every change you make here; the trash on a selected widget, or the Delete key, deletes it.",
         placement: "bottom",
       },
       {

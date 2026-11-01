@@ -227,7 +227,7 @@ export const MAP: WidgetDef = {
  */
 export const GROUP: WidgetDef = {
   type: "group", label: "Container", group: "Layout", modes: ["website", "document", "designhub", "social", "logo", "email"], elementor: ["container", "section", "column", "inner-section", "container:grid"],
-  hint: "Holds widgets: under each other, side by side or in a grid.",
+  hint: "A box that holds other widgets. Drop widgets inside it and set them side by side, stacked or in a grid.",
   slots: {},
   options: {
     direction: { label: "Lay out", type: "select", default: "column", choices: [{ value: "column", label: "Under each other" }, { value: "row", label: "Side by side" }, { value: "grid", label: "Grid" }] },

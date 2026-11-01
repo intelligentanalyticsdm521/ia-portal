@@ -371,7 +371,9 @@ export class PageCompiler {
 
     // ── CSS ──────────────────────────────────────────────────────────────
     const theme: ThemeRef = this.doc.theme ?? site?.theme;
-    const tokens = tokenCss(theme, this.kit) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "");
+    const tokens = tokenCss(theme, this.kit) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
+      // Page settings > Style > Page background (absent: the theme's, and the bytes are as before).
+      + (cssColor(this.doc.background) ? `body{background:${cssColor(this.doc.background)}}` : "");
     const order = Object.keys(WIDGETS);
     const typeCss = (set: Set<string>) => order.filter((t) => set.has(t)).map((t) => WIDGETS[t].css).filter(Boolean).join("");
     const restTypes = new Set([...this.typesUsed].filter((t) => !this.foldTypes.has(t)));

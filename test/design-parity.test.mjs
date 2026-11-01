@@ -161,3 +161,108 @@ describe("item 1: delete, duplicate, copy, paste, paste style, reset style, keys
     assert.doesNotMatch(html, /Drop widgets here|data-ds-act/);
   });
 });
+
+import { panelGroups, panelLock, matchesSearch, panelGroupOf, DESIGN_WIDGET_TIERS, BUILDER_FEATURE, PANEL_GROUP_ORDER } from "../src/design/panel.ts";
+import { MODES, widgetsForMode } from "../src/design/modes.ts";
+import { WIDGETS } from "../src/design/widgets/index.ts";
+
+describe("item 2: the left panel is widgets only, searchable, locked by plan", () => {
+  test("every mode's panel holds only widget tiles: no Add section, no templates, no help paragraph", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    const aside = src.slice(src.indexOf('aria-label="Widgets"'), src.indexOf("{/* ── Canvas ── */}"));
+    assert.doesNotMatch(aside, /Add a section|Add template|1 column|Grid of 3|Drag a widget onto the page|Coming in a later phase/);
+    assert.match(aside, /<WidgetPanel /);
+    assert.match(read("src/design/ui/WidgetPanel.tsx"), /Search widgets/);
+  });
+
+  test("groups in one order, Container first in Basic; every mode's widgets have a group", () => {
+    for (const mode of Object.keys(MODES)) {
+      const groups = panelGroups(widgetsForMode(mode));
+      for (const g of groups) assert.ok(PANEL_GROUP_ORDER.includes(g.group), `${mode}: ${g.group}`);
+      const order = groups.map((g) => PANEL_GROUP_ORDER.indexOf(g.group));
+      assert.deepEqual(order, [...order].sort((a, b) => a - b), mode);
+    }
+    const web = panelGroups(widgetsForMode("website"));
+    assert.equal(web[0].group, "Basic");
+    assert.equal(web[0].tiles[0].type, "group");
+    assert.ok(!web.some((g) => g.group === "Layout" || g.group === "Media"), "no one-tile Layout group, no Media group");
+    assert.equal(panelGroupOf(WIDGETS.video), "Basic");
+    assert.equal(panelGroupOf(WIDGETS.form), "Site");
+  });
+
+  test("search: typing form finds Form; words in any order; nothing found says so", () => {
+    const hits = panelGroups(widgetsForMode("website"), "form").flatMap((g) => g.tiles.map((t) => t.type));
+    assert.ok(hits.includes("form"));
+    assert.ok(!hits.includes("heading"));
+    assert.ok(matchesSearch(WIDGETS["icon-box"], "box icon"));
+    assert.equal(panelGroups(widgetsForMode("website"), "zzzz").length, 0);
+  });
+
+  test("locks: silence locks nothing; a decided refusal locks only higher-plan widgets and names the plan", () => {
+    for (const mode of Object.keys(MODES)) for (const d of widgetsForMode(mode)) assert.equal(panelLock(d, mode, null), null, `${mode} ${d.type} offered while the server says nothing`);
+    assert.equal(panelLock(WIDGETS.form, "website", { allowed: true }), null);
+    const lock = panelLock(WIDGETS.form, "website", { allowed: false });
+    assert.equal(lock.reason, "plan");
+    assert.equal(lock.sentence, "Not on your plan. It comes with ARION Standard and above.");
+    assert.equal(panelLock(WIDGETS.heading, "website", { allowed: false }), null, "a free widget is never locked");
+    assert.match(panelLock(WIDGETS.cta, "email", { allowed: false }).sentence, /SPARK/);
+    assert.match(panelLock(WIDGETS.form, "website", { allowed: false, needs: "ARION Pro" }).sentence, /ARION Pro/);
+  });
+
+  test("the split is ONE config map, marked as a proposal for Brandon; no client screen names a vendor", () => {
+    const src = read("src/design/panel.ts");
+    assert.match(src, /proposal, Brandon decides/);
+    assert.equal(Object.keys(BUILDER_FEATURE).length, Object.keys(MODES).length);
+    for (const t of Object.keys(DESIGN_WIDGET_TIERS)) assert.ok(WIDGETS[t], t);
+    for (const f of ["src/design/ui/WidgetPanel.tsx", "src/design/ui/EditorMenus.tsx"]) assert.doesNotMatch(read(f), /Elementor|Wix|Canva\b/);
+  });
+});
+
+describe("item 3: sections are added on the page only", () => {
+  test("the canvas keeps + Add section and Add template; the template gallery draws a picture of each section", () => {
+    const chrome = read("src/design/ui/CanvasChrome.ts");
+    assert.match(chrome, /data-ds-act="pick"/);
+    assert.match(chrome, /data-ds-act="template"/);
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /function SectionThumb/);
+    assert.match(src, /preview=\{\(tsite, sec\) =>/);
+    assert.doesNotMatch(src, /data-ds-drawer-templates/, "the phone drawer no longer holds Add template");
+  });
+
+  test("dropping a tile on an empty page makes a section and puts the widget in it", () => {
+    const s = site([]);
+    const r = ops.addSectionAt(s, 0, [1], 0);
+    const w = ops.insertWidgetAt(r.site, 0, "heading", { ownerId: `${r.id}-c1`, index: 0 });
+    assert.equal(w.site.pages[0].sections[0].columns[0].widgets[0].type, "heading");
+  });
+});
+
+describe("item 4: Layout explained, the right panel's structure, page settings", () => {
+  test("Container: its name, its words, and the widget's own options group carries the widget's name", () => {
+    assert.equal(WIDGETS.group.label, "Container");
+    assert.match(WIDGETS.group.hint, /A box that holds other widgets/);
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /<Group title=\{w\.type === "group" \? "Container layout" : def\.label\}>/);
+    assert.match(src, /function Breadcrumb/);
+    assert.doesNotMatch(src, />Its section</);
+  });
+
+  test("page settings fields reach the published page: slug, share picture, hide from search, canonical, background, content width", () => {
+    const s = site([{ id: "s1", columns: [{ id: "s1-c1", widgets: [W("a")] }] }]);
+    const doc = { ...s.pages[0], meta: { slug: "about-us", image: "https://x.test/share.jpg", noindex: true, canonical: "https://x.test/about-us/" }, background: "#fafafa", contentWidth: 1000 };
+    const html = compilePage(doc).html;
+    assert.match(html, /<meta property="og:image" content="https:\/\/x\.test\/share\.jpg">/);
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.match(html, /<link rel="canonical" href="https:\/\/x\.test\/about-us\/">/);
+    assert.match(html, /body\{background:#fafafa\}/);
+    assert.match(html, /--ds-content:1000px/);
+    const site2 = { ...s, pages: [s.pages[0], doc] };
+    assert.equal(ops.findInSite(site2, 1, "a") !== null, true);
+    assert.match(read("src/design/compile.ts"), /pagePathOf/);
+  });
+
+  test("no page background, no new bytes (determinism for older designs)", () => {
+    const s = site([{ id: "s1", columns: [{ id: "s1-c1", widgets: [W("a")] }] }]);
+    assert.doesNotMatch(compilePage(s.pages[0]).html, /body\{background:/);
+  });
+});

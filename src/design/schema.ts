@@ -326,6 +326,8 @@ export interface DesignDoc {
   meta?: PageMeta;
   /** Content max width (website) in px. Default 1200. */
   contentWidth?: number;
+  /** Page settings > Style: the page's own background (a token or a color). Absent = the theme's. */
+  background?: ColorValue;
   size?: PageSize;
   theme: ThemeRef;
   sections: Section[];
@@ -441,6 +443,7 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   };
   if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
   if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
+  if (typeof o.background === "string" && o.background) doc.background = o.background;
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
   if (isObj(o.email)) doc.email = o.email as EmailMeta;
   if (isObj(o.ext)) doc.ext = o.ext;

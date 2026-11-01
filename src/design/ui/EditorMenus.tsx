@@ -14,7 +14,7 @@ export interface MenuItem {
   disabled?: boolean;
 }
 
-/** The items for what was right-clicked (Elementor's menu, in our words). */
+/** The items for what was right-clicked, in our words. */
 export function menuItems(o: { kind: "widget" | "box" | "column" | "section" | null; canPaste: boolean; canPasteStyle: boolean; canSaveTemplate: boolean; canStructure: boolean; canvas?: boolean }): MenuItem[] {
   if (!o.kind) return [
     { action: "paste", label: "Paste", disabled: !o.canPaste },
