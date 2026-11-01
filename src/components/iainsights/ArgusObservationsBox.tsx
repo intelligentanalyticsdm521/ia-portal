@@ -9,6 +9,8 @@
 // observations + actions (from evaluateRules()). This component is now
 // pure presentation.
 
+import { productColor } from "../../config/productTheme";
+
 interface Props {
   /** Pre-computed observation strings (max 5-8 typically). */
   observations: string[];
@@ -34,7 +36,7 @@ export function ArgusObservationsBox({
       <div className="flex items-center gap-2 mb-3">
         <span
           className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded"
-          style={{ background: "#84CC1620", color: "#A3E635" }}
+          style={{ background: `${productColor("argus")}20`, color: "#A3E635" }}
         >
           ARGUS
         </span>
