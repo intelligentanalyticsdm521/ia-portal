@@ -544,7 +544,9 @@ function ServiceRouterInner() {
   if (movedTo) return <Navigate to={movedTo} replace />;
 
   // IA Insights (23 Oct 2026): Trends / Intelligence with no area open land on
-  // the product's Insights home, whose area cards they were; the ARGUS aliases
+  // the product's Insights home, whose area cards they were (STELLA and ARGUS;
+  // since 1 Nov 2026 ARION, SPARK and OLIVER open their Trends and
+  // Intelligence Overview landings instead, analytics/insightsBI); the ARGUS aliases
   // open Cross-Platform (analytics/insightsNav insightsRedirect). Keeps the query.
   const insightsMovedTo = insightsRedirect(serviceKey, search);
   if (insightsMovedTo) return <Navigate to={insightsMovedTo} replace />;

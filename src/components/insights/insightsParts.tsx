@@ -15,6 +15,7 @@ import { LineChart, BarChart, Donut, Gauge, StatBlock } from "../iainsights/Sect
 import type { SectionScore, DataPointScore, ValueFormat } from "../../analytics/scoring";
 import { scoreDataPoint, fmtMoney } from "../../analytics/scoring";
 import { itemMom, pluralize, type DetailReport } from "../../analytics/detail";
+import { BAND_DOT_COLORS } from "../../config/chartPalette";
 
 // ── formatting ──
 export function formatValue(v: number | string | null, format: ValueFormat): string {
@@ -41,6 +42,20 @@ export function band(score: number | null): { color: string; bg: string; label: 
   if (score >= 65) return { color: "#4d7c0f", bg: "#f7fee7", label: "Good" };
   if (score >= 45) return { color: "#b45309", bg: "#fffbeb", label: "Fair" };
   return { color: "#b91c1c", bg: "#fef2f2", label: "Needs work" };
+}
+
+/**
+ * The score-band dot (IA Insights BI, 1 Nov 2026): the same bands as band(),
+ * drawn green, yellow, orange and red as on the approved mockups.
+ */
+export function bandDotColor(score: number | null): string {
+  switch (band(score).label) {
+    case "Excellent": return BAND_DOT_COLORS.green;
+    case "Good": return BAND_DOT_COLORS.yellow;
+    case "Fair": return BAND_DOT_COLORS.orange;
+    case "Needs work": return BAND_DOT_COLORS.red;
+    default: return BAND_DOT_COLORS.none;
+  }
 }
 
 export function ScoreRing({ score, size = 56 }: { score: number | null; size?: number }) {

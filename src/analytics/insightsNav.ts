@@ -164,6 +164,10 @@ export function insightsRedirect(serviceKey: string | null | undefined, search =
   if (!role) return null;
   const k = INSIGHTS_KEYS[role.product];
   const p = new URLSearchParams(qs.slice(1));
+  // ARION, SPARK and OLIVER (IA Insights BI, approved 1 Nov 2026): Trends and
+  // Intelligence with no area open are their own Overview landing pages
+  // (analytics/insightsBI), so they no longer send you to the home.
+  if (role.product === "arion" || role.product === "spark" || role.product === "oliver") return null;
   // Trends / Intelligence with no area open: the old overview of area cards is the home's.
   if ((role.role === "trends" || role.role === "intelligence") && serviceKey !== k.home && !p.get("area")) {
     return `${SERVICES}${k.home}${qs}`;

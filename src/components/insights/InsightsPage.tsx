@@ -38,7 +38,7 @@ const ORANGE = "#EF6C33";
 const SKY = "#2D9CDB";
 
 /** Is the product's Intelligence key outside this plan? (The page itself walls it too.) */
-function useIntelligenceLock(product: ProductInsightsModel["product"]): { locked: boolean; needs: string } {
+export function useIntelligenceLock(product: ProductInsightsModel["product"]): { locked: boolean; needs: string } {
   const { pathname } = useLocation();
   const { payload } = useProductAccess(pathname);
   const key = INSIGHTS_KEYS[product].intelligence;

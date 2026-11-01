@@ -19,7 +19,9 @@
 //   3. the old addresses land on the matching place (the redirect map);
 //   4. the rendered home, area Summary, section and catalogue draw exactly
 //      those links;
-//   5. the menu: one "Insights" row, second under Dashboard, per product.
+//   5. the menu: one "Insights" row, second under Dashboard (STELLA; ARGUS
+//      its own section). ARION, SPARK and OLIVER have the Insights dropdown,
+//      last, since 1 Nov 2026: test/insights-bi.test.mjs.
 //
 // Fixtures: test/fixtures/arion-insights-metrics.json is the dev arion-api's
 // answer for the Summit Lawn fixture site (source "demo", synthetic, captured
@@ -181,13 +183,9 @@ describe("2. one report, one address", () => {
 });
 
 describe("3. the old addresses land on the matching place", () => {
+  // ARION, SPARK and OLIVER Trends / Intelligence with no area are their own
+  // Overview landings since 1 Nov 2026 (IA Insights BI): test/insights-bi.test.mjs.
   const OLD_TO_NEW = {
-    "arion_ia_insights_trends": "/app/services/arion_ia_insights_health",
-    "arion_ia_insights_intelligence": "/app/services/arion_ia_insights_health",
-    "spark_ia_insights_trends": "/app/services/spark_ia_insights_health",
-    "spark_ia_insights_intelligence": "/app/services/spark_ia_insights_health",
-    "oliver_ia_insights_trends": "/app/services/oliver_ia_insights_health",
-    "oliver_ia_insights_intelligence": "/app/services/oliver_ia_insights_health",
     "stella_ia_insights_intelligence": "/app/services/stella_ia_insights_trends",
     "argus_trends": "/app/services/argus_health",
     "argus_cross_platform": "/app/services/argus_health",
@@ -250,7 +248,9 @@ const hrefs = (html) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].re
 const draw = (product, a) => ui.render({ model: MODELS[product], tiles: product === "argus" ? argus.tiles : [], address: a, answers: {} });
 
 describe("4. the page draws exactly the walked links", () => {
-  for (const product of ["arion", "spark", "stella", "argus"]) {
+  // STELLA and ARGUS still draw InsightsView; ARION, SPARK and OLIVER draw the
+  // BI pages since 1 Nov 2026 (test/insights-bi.test.mjs walks those).
+  for (const product of ["stella", "argus"]) {
     const model = MODELS[product];
     test(`${product}: home`, () => {
       const a = parseInsightsHref(homeHref(model));
@@ -285,16 +285,17 @@ describe("4. the page draws exactly the walked links", () => {
     });
   }
   test("on a phone the side list is a row of buttons: both are drawn, each shown at its width", () => {
-    const html = draw("arion", parseInsightsHref(homeHref(MODELS.arion)));
+    const html = draw("argus", parseInsightsHref(homeHref(MODELS.argus)));
     assert.match(html, /<nav[^>]*class="[^"]*hidden[^"]*xl:block/);
     assert.match(html, /<nav[^>]*class="[^"]*xl:hidden/);
-    assert.equal((html.match(/data-insights-chip=/g) || []).length, sideLinks(MODELS.arion).length);
+    assert.equal((html.match(/data-insights-chip=/g) || []).length, sideLinks(MODELS.argus).length);
   });
 });
 
-describe("5. the menu: one Insights row per product, second under Dashboard", () => {
+describe("5. the menu: one Insights row per product, second under Dashboard (STELLA; ARGUS its own section)", () => {
   const MENUS = readMenus();
-  const want = { arion: "arion_ia_insights_health", spark: "spark_ia_insights_health", oliver: "oliver_ia_insights_health", stella: "stella_ia_insights_trends", argus: "argus_health" };
+  // ARION, SPARK and OLIVER: the Insights dropdown, last (1 Nov 2026), test/insights-bi.test.mjs.
+  const want = { stella: "stella_ia_insights_trends", argus: "argus_health" };
   for (const [product, key] of Object.entries(want)) {
     test(product, () => {
       // ARGUS (31 Oct 2026, SCOPE_ARGUS_NAVIGATION, approved): Insights is its own

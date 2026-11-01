@@ -58,9 +58,17 @@ const visible = (g) => g.items.filter((i) => !i.merged);
 // one Insights row (Trends and Cross-Platform merged into it). That is lone by
 // the 23 Oct rule above; whether it stays a section or joins another is an open
 // question for Brandon (named in the build's report).
+// The product Dashboards (1 Nov 2026): the approved IA Insights BI mockups
+// (MOCKUP_{ARION,SPARK,OLIVER}_INSIGHTS_BI_2026-11-01) show Dashboard as the
+// first row and the Insights dropdown as the last, so ARION's, SPARK's and
+// OLIVER's unlabeled top section holds Dashboard alone again, as it did
+// before 23 Oct 2026. Approved by Brandon ("approved, build it").
 const WAITING = new Set([
   "settings:ARGUS",
   "argus:Insights",
+  "arion:",
+  "spark:",
+  "oliver:",
 ]);
 
 describe("1. nothing on its own", () => {
@@ -146,10 +154,11 @@ describe("3. the groups say what they hold", () => {
   });
   test("SPARK: no AI Tools; Contact Scoring and Activity Stream are merged rows beside Insights", () => {
     assert.equal(MENUS.spark.groups.some((g) => g.label === "AI Tools" || g.sectionId === "spark_intelligence"), false);
-    // IA Insights is the "Insights" row under Dashboard since 23 Oct 2026; the
-    // rows it merged sit with it, and its home links to each.
-    const ia = MENUS.spark.groups[0];
-    assert.ok(ia.items.some((i) => i.key === "spark_ia_insights_health" && i.label === "Insights" && !i.merged));
+    // IA Insights is the last section, a dropdown, since 1 Nov 2026 (it was the
+    // "Insights" row under Dashboard from 23 Oct); the rows it merged sit with
+    // it, and its Overview links to each.
+    const ia = MENUS.spark.groups.find((g) => g.sectionId === "spark_insights");
+    assert.ok(ia.items.some((i) => i.key === "spark_ia_insights_health" && i.label === "Overview" && !i.merged));
     for (const k of ["spark_intelligence", "spark_activity_stream", "spark_anomaly_alerts"]) {
       const row = ia.items.find((i) => i.key === k);
       assert.ok(row && row.merged, `${k} is a merged row beside Insights`);

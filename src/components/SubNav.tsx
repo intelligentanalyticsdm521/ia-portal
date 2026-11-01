@@ -143,15 +143,6 @@ const OLIVER_NAV: SubNavConfig = {
       label: "",
       items: [
         { key: "oliver_dashboard", label: "Dashboard", route: "/app/services/oliver_dashboard" },
-        // IA Insights (23 Oct 2026, Brandon; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
-        // the Health / Trends / Intelligence / Reports group is ONE row, "Insights",
-        // second under Dashboard. It opens the product's Insights home; its areas,
-        // tabs and catalogue live on the old rows' keys (analytics/insightsNav), so
-        // those rows stay here merged (no row of their own) and keep their gates.
-        { key: "oliver_ia_insights_health", label: "Insights", route: "/app/services/oliver_ia_insights_health", activeRoutes: ["/app/services/oliver_ia_insights_trends", "/app/services/oliver_ia_insights_intelligence", "/app/services/oliver_ia_insights_reports"] },
-        { key: "oliver_ia_insights_trends", label: "Trends", route: "/app/services/oliver_ia_insights_trends", merged: true },
-        { key: "oliver_ia_insights_intelligence", label: "Intelligence", route: "/app/services/oliver_ia_insights_intelligence", merged: true },
-        { key: "oliver_ia_insights_reports", label: "Reports", route: "/app/services/oliver_ia_insights_reports", merged: true },
       ],
     },
     {
@@ -256,8 +247,24 @@ const OLIVER_NAV: SubNavConfig = {
     // the IA Insights funnel now. Route/page stay so deep links don't 500.
     // 2026-07-26 (Brandon): the leftover "Activity" group dissolved too —
     // Activity Log is reachable from IA Insights → Reports (route unchanged).
-    // IA Insights was the bottom section (cosmetic pass 2026-07-22); since 23
-    // Oct 2026 it is the "Insights" row under Dashboard (see the top group).
+    // IA Insights was the bottom section (cosmetic pass 2026-07-22), one row
+    // under Dashboard from 23 Oct 2026, and the bottom group again since 1 Nov 2026.
+    // IA Insights BI (approved by Brandon 1 Nov 2026, MOCKUP_OLIVER_INSIGHTS_BI_2026-11-01):
+    // Insights is a dropdown and the LAST group of the menu: Overview (the
+    // Business Pulse), Trends and Intelligence. It replaces the one "Insights"
+    // row under Dashboard of 23 Oct 2026 (c0a3f6ae). The keys are the old
+    // Health / Trends / Intelligence keys, so every plan sees what it did and
+    // every old address opens its matching page (analytics/insightsBI).
+    // Reports (the searchable catalogue) keeps its address as a merged row.
+    {
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "oliver_insights",
+      items: [
+        { key: "oliver_ia_insights_health", label: "Overview", route: "/app/services/oliver_ia_insights_health", activeRoutes: ["/app/services/oliver_ia_insights_reports"] },
+        { key: "oliver_ia_insights_trends", label: "Trends", route: "/app/services/oliver_ia_insights_trends" },
+        { key: "oliver_ia_insights_intelligence", label: "Intelligence", route: "/app/services/oliver_ia_insights_intelligence" },
+        { key: "oliver_ia_insights_reports", label: "Reports", route: "/app/services/oliver_ia_insights_reports", merged: true },
+      ],
+    },
   ],
 };
 
@@ -288,15 +295,6 @@ const ARION_NAV: SubNavConfig = {
         // command center. A permanent "Get Started" nav entry was clutter once
         // onboarding completed.
         { key: "arion_dashboard", label: "Dashboard", route: "/app/services/arion_dashboard" },
-        // IA Insights (23 Oct 2026, Brandon; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
-        // the Health / Trends / Intelligence / Reports group is ONE row, "Insights",
-        // second under Dashboard. It opens the product's Insights home; its areas,
-        // tabs and catalogue live on the old rows' keys (analytics/insightsNav), so
-        // those rows stay here merged (no row of their own) and keep their gates.
-        { key: "arion_ia_insights_health", label: "Insights", route: "/app/services/arion_ia_insights_health", activeRoutes: ["/app/services/arion_ia_insights_trends", "/app/services/arion_ia_insights_intelligence", "/app/services/arion_ia_insights_reports"] },
-        { key: "arion_ia_insights_trends", label: "Trends", route: "/app/services/arion_ia_insights_trends", merged: true },
-        { key: "arion_ia_insights_intelligence", label: "Intelligence", route: "/app/services/arion_ia_insights_intelligence", merged: true },
-        { key: "arion_ia_insights_reports", label: "Reports", route: "/app/services/arion_ia_insights_reports", merged: true },
       ],
     },
     {
@@ -430,8 +428,24 @@ const ARION_NAV: SubNavConfig = {
     // ARION, linked from the ARION Dashboard ("Workflows for your website");
     // /app/services/arion_flows redirects there (arion/arionNavMap) and the key
     // still gates it.
-    // IA Insights (Health / Trends / Intelligence / Reports) is the "Insights"
-    // row under Dashboard since 23 Oct 2026 (see the top group).
+    // IA Insights was one row under Dashboard from 23 Oct 2026; since 1 Nov
+    // 2026 it is the bottom group again (below).
+    // IA Insights BI (approved by Brandon 1 Nov 2026, MOCKUP_ARION_INSIGHTS_BI_2026-11-01):
+    // Insights is a dropdown and the LAST group of the menu: Overview (the
+    // Business Pulse), Trends and Intelligence. It replaces the one "Insights"
+    // row under Dashboard of 23 Oct 2026 (c0a3f6ae). The keys are the old
+    // Health / Trends / Intelligence keys, so every plan sees what it did and
+    // every old address opens its matching page (analytics/insightsBI).
+    // Reports (the searchable catalogue) keeps its address as a merged row.
+    {
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "arion_insights",
+      items: [
+        { key: "arion_ia_insights_health", label: "Overview", route: "/app/services/arion_ia_insights_health", activeRoutes: ["/app/services/arion_ia_insights_reports"] },
+        { key: "arion_ia_insights_trends", label: "Trends", route: "/app/services/arion_ia_insights_trends" },
+        { key: "arion_ia_insights_intelligence", label: "Intelligence", route: "/app/services/arion_ia_insights_intelligence" },
+        { key: "arion_ia_insights_reports", label: "Reports", route: "/app/services/arion_ia_insights_reports", merged: true },
+      ],
+    },
   ],
 };
 
@@ -468,25 +482,6 @@ const SPARK_NAV: SubNavConfig = {
       label: "",
       items: [
         { key: "spark_overview", label: "Dashboard", route: "/app/services/spark_overview" },
-        // IA Insights (23 Oct 2026, Brandon; SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23):
-        // the Health / Trends / Intelligence / Reports group is ONE row, "Insights",
-        // second under Dashboard. It opens the product's Insights home; its areas,
-        // tabs and catalogue live on the old rows' keys (analytics/insightsNav), so
-        // those rows stay here merged (no row of their own) and keep their gates.
-        { key: "spark_ia_insights_health", label: "Insights", route: "/app/services/spark_ia_insights_health", activeRoutes: ["/app/services/spark_ia_insights_trends", "/app/services/spark_ia_insights_intelligence", "/app/services/spark_ia_insights_reports", "/app/services/spark_anomaly_alerts", "/app/services/spark_intelligence", "/app/services/spark_activity_stream"] },
-        { key: "spark_ia_insights_trends", label: "Trends", route: "/app/services/spark_ia_insights_trends", merged: true },
-        // IA INSIGHTS MODEL (Brandon 2026-08-06, applies to ARION/OLIVER/SPARK
-        // identically): Health + Trends + Reports at EVERY tier. Only the
-        // MODELLED layer (forecasts, anomaly detection, weighted-impact
-        // opportunity) is a paid unlock at Pro: the Intelligence key walls it.
-        { key: "spark_ia_insights_intelligence", label: "Intelligence", route: "/app/services/spark_ia_insights_intelligence", merged: true },
-        { key: "spark_ia_insights_reports", label: "Reports", route: "/app/services/spark_ia_insights_reports", merged: true },
-        // Opened from the SPARK Insights home, merged (no row of their own):
-        // Alerts (moved from Journeys & Automations 2026-10-13: an alert is a
-        // report), Contact Scoring and Activity Stream (from AI Tools, 23 Oct 2026).
-        { key: "spark_anomaly_alerts", label: "Alerts", route: "/app/services/spark_anomaly_alerts", merged: true },
-        { key: "spark_intelligence", label: "Contact Scoring", route: "/app/services/spark_intelligence", merged: true },
-        { key: "spark_activity_stream", label: "Activity Stream", route: "/app/services/spark_activity_stream", merged: true },
       ],
     },
     {
@@ -668,7 +663,30 @@ const SPARK_NAV: SubNavConfig = {
     // Cosmetic pass 2026-07-22 (Brandon): IA Insights is ALWAYS the bottom
     // section of every platform nav. Pure analytics; Service Category is in
     // Settings.
-    // IA Insights is the "Insights" row under Dashboard since 23 Oct 2026.
+    // IA Insights was one row under Dashboard from 23 Oct 2026; since 1 Nov
+    // 2026 it is the bottom group again (below).
+    // IA Insights BI (approved by Brandon 1 Nov 2026, MOCKUP_SPARK_INSIGHTS_BI_2026-11-01):
+    // Insights is a dropdown and the LAST group of the menu: Overview (the
+    // Business Pulse), Trends and Intelligence. It replaces the one "Insights"
+    // row under Dashboard of 23 Oct 2026 (c0a3f6ae). The keys are the old
+    // Health / Trends / Intelligence keys, so every plan sees what it did and
+    // every old address opens its matching page (analytics/insightsBI).
+    // Reports (the searchable catalogue) keeps its address as a merged row.
+    {
+      label: "Insights", icon: BarChart2, collapsible: true, sectionId: "spark_insights",
+      items: [
+        { key: "spark_ia_insights_health", label: "Overview", route: "/app/services/spark_ia_insights_health", activeRoutes: ["/app/services/spark_ia_insights_reports", "/app/services/spark_anomaly_alerts", "/app/services/spark_intelligence", "/app/services/spark_activity_stream"] },
+        { key: "spark_ia_insights_trends", label: "Trends", route: "/app/services/spark_ia_insights_trends" },
+        { key: "spark_ia_insights_intelligence", label: "Intelligence", route: "/app/services/spark_ia_insights_intelligence" },
+        { key: "spark_ia_insights_reports", label: "Reports", route: "/app/services/spark_ia_insights_reports", merged: true },
+        // Opened from the SPARK Insights Overview, merged (no row of their own):
+        // Alerts (moved from Journeys & Automations 2026-10-13: an alert is a
+        // report), Contact Scoring and Activity Stream (from AI Tools, 23 Oct 2026).
+        { key: "spark_anomaly_alerts", label: "Alerts", route: "/app/services/spark_anomaly_alerts", merged: true },
+        { key: "spark_intelligence", label: "Contact Scoring", route: "/app/services/spark_intelligence", merged: true },
+        { key: "spark_activity_stream", label: "Activity Stream", route: "/app/services/spark_activity_stream", merged: true },
+      ],
+    },
   ],
 };
 
@@ -1252,11 +1270,11 @@ function getDefaultSection(path: string): string | null {
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
   if (path.includes("/spark_leads") || path.includes("/spark_call_list") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
-  // Insights is one row under Dashboard (23 Oct 2026); its merged pages
-  // (Contact Scoring, Activity Stream, Alerts) and the operational report
-  // pages that lived under IA Insights have no group to open.
-  if (path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return null;
-  if (path.includes("/spark_ia_insights_") || path.includes("/spark_stella") || path.includes("/spark_anomaly_alerts")) return null;
+  // Insights is the last group again (IA Insights BI, 1 Nov 2026): its pages
+  // and its merged ones (Contact Scoring, Activity Stream, Alerts) open it.
+  if (path.includes("/spark_intelligence") || path.includes("/spark_activity_stream")) return "spark_insights";
+  if (path.includes("/spark_ia_insights_") || path.includes("/spark_anomaly_alerts")) return "spark_insights";
+  if (path.includes("/spark_stella")) return null;
   if (path.includes("/spark_dashboards") || path.includes("/spark_analytics_reports") || path.includes("/spark_scheduled_reports") || path.includes("/spark_realtime_metrics") || path.includes("/spark_usage_report") || path.includes("/spark_audit_log")) return null;
   // OLIVER sections (simplified nav 2026-05-25 — see OLIVER_NAV comment)
   //   - Removed entries for retired nav items (Projects, Schedule, Dispatch,
@@ -1275,8 +1293,9 @@ function getDefaultSection(path: string): string | null {
   if (path.includes("/oliver_quotes") || path.includes("/oliver_proposals") || path.includes("/oliver_invoices") || path.includes("/oliver_payments") || path.includes("/oliver_recurring") || path.includes("/oliver_disputes") || path.includes("/oliver_reminders")) return "oliver_billing";
   // F-114 — Portals hub + legacy Portals & Domains live in Customers since 23 Oct 2026. (The Portal Designer page was deleted 2026-09-25; its job is the hub's Look tab.)
   if (path.includes("/oliver_portals_hub") || path.includes("/oliver_portal_domains")) return "oliver_customers";
-  // Insights is one row under Dashboard (23 Oct 2026): no IA Insights group to open.
-  if (path.includes("/oliver_ia_insights") || path.includes("/oliver_reports") || path.includes("/oliver_activity_log")) return null;
+  // Insights is the last group again (IA Insights BI, 1 Nov 2026).
+  if (path.includes("/oliver_ia_insights")) return "oliver_insights";
+  if (path.includes("/oliver_reports") || path.includes("/oliver_activity_log")) return null;
   // MY BRAND sections REMOVED 2026-06-22 — top-level slot pulled from
   // IconRail/SubNav (Q4 2026 deferred product). ARION's internal arion_brand
   // is handled by the settings_arion auto-expand above.

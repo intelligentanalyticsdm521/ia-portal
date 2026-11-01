@@ -1,5 +1,8 @@
 // ProductInsightsPages — each product's IA Insights (redesign of 23 Oct 2026,
-// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). One component per product,
+// SCOPE_INSIGHTS_DASHBOARD_REDESIGN_2026-10-23). Since 1 Nov 2026 ARION, SPARK
+// and OLIVER draw the approved BI pages (components/insights/InsightsBI:
+// Overview, Trends, Intelligence); STELLA and ARGUS keep InsightsView until
+// their own mockups are approved. One component per product,
 // because each fetches what that product's old Health / Trends / Intelligence /
 // Reports pages fetched, once per visit (convention_data_fetching): moving
 // between the home, an area and its tabs only changes the address.
@@ -18,6 +21,8 @@ import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featureContext } from "../../components/navVisibility";
 import { InsightsView } from "../../components/insights/InsightsPage";
+import { InsightsBIView } from "../../components/insights/InsightsBI";
+import { parseBIAddress, type BIAddress, type BIProduct } from "../../analytics/insightsBI";
 import { InsightsEmpty, InsightsError, InsightsLoading, SampleDataBadge } from "../../components/insights/InsightsStateView";
 import { insightsDemoAllowed } from "../../components/insights/insightsDemo";
 import { SPARK_INSIGHT_SOURCES } from "../../components/insights/sparkInsightSources";
@@ -41,6 +46,16 @@ function useInsightsAddress(product: InsightsProduct): InsightsAddress {
   );
 }
 
+/** ARION, SPARK and OLIVER (IA Insights BI, approved 1 Nov 2026): the address as the BI pages read it. */
+function useBIAddress(product: BIProduct): BIAddress {
+  const { serviceKey } = useParams<{ serviceKey: string }>();
+  const { search } = useLocation();
+  return useMemo(
+    () => parseBIAddress(serviceKey, search) || { product, view: "overview", range: 3, compare: "prev" },
+    [serviceKey, search, product],
+  );
+}
+
 const linkCls = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50";
 
 function Page({ children }: { children: ReactNode }) {
@@ -50,7 +65,7 @@ function Page({ children }: { children: ReactNode }) {
 // ── ARION ───────────────────────────────────────────────────────────────────
 
 export function ArionIAInsights() {
-  const address = useInsightsAddress("arion");
+  const address = useBIAddress("arion");
   const { activeSiteId, arionApi } = useArionContext();
   const { activeTenantId } = useAppState();
   const [payload, setPayload] = useState<MetricsPayload | null>(null);
@@ -85,25 +100,22 @@ export function ArionIAInsights() {
       </Page>
     );
   }
-  return (
-    <InsightsView
-      model={data.model} tiles={data.tiles} address={address} answers={REPORT_ANSWERS.arion}
-      catalogueExtras={
-        // ARION navigation (22 Oct 2026): SEO > Reports left the SEO menu; the
-        // SEO report and its schedule open from here (its address still works).
-        <div data-tour="seo-report-link" className="mt-2 text-xs text-slate-500">
-          Your SEO report, its schedule and past reports:{" "}
-          <Link to="/app/services/arion_seo_reports" className="font-semibold text-sky-700">Open the SEO report →</Link>
-        </div>
-      }
-    />
+  // ARION navigation (22 Oct 2026): SEO > Reports left the SEO menu; the SEO
+  // report and its schedule open from Insights (its address still works). With
+  // the catalogue out of the menu (1 Nov 2026) the link is on the Overview too.
+  const seoLink = (
+    <div data-tour="seo-report-link" className="mt-4 text-xs text-slate-500">
+      Your SEO report, its schedule and past reports:{" "}
+      <Link to="/app/services/arion_seo_reports" className="font-semibold text-sky-700">Open the SEO report →</Link>
+    </div>
   );
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.arion} overviewExtras={seoLink} catalogueExtras={seoLink} />;
 }
 
 // ── SPARK ───────────────────────────────────────────────────────────────────
 
 export function SparkIAInsights() {
-  const address = useInsightsAddress("spark");
+  const address = useBIAddress("spark");
   const { activeTenantId } = useAppState();
   const state = useProductInsightsPayload("spark");
   const arionPayload = useArionInsightsPayload();
@@ -133,9 +145,9 @@ export function SparkIAInsights() {
   return (
     <>
       {demo && !state.payload && <div className="mx-auto max-w-[1500px] px-1"><SampleDataBadge /></div>}
-      <InsightsView
-        model={data.model} tiles={data.tiles} address={address} answers={REPORT_ANSWERS.spark}
-        homeExtras={
+      <InsightsBIView
+        data={data} address={address} answers={REPORT_ANSWERS.spark}
+        overviewExtras={
           <>
             {/* "Lead pool this month": the monthly re-score's section, the same payload as the monthly email. */}
             <SparkLeadPoolCard className="mt-4" />
@@ -157,7 +169,7 @@ export function SparkIAInsights() {
 // ── OLIVER ──────────────────────────────────────────────────────────────────
 
 export function OliverIAInsights() {
-  const address = useInsightsAddress("oliver");
+  const address = useBIAddress("oliver");
   const { activeTenantId } = useAppState();
   const state = useProductInsightsPayload("oliver");
   const arionPayload = useArionInsightsPayload();
@@ -169,7 +181,7 @@ export function OliverIAInsights() {
   // The seeded series used to draw while the request was in flight, then jump
   // to the real numbers; now the page waits for the answer first.
   if (state.status === "loading") return <Page><InsightsLoading /></Page>;
-  return <InsightsView model={data.model} tiles={data.tiles} address={address} answers={REPORT_ANSWERS.oliver} />;
+  return <InsightsBIView data={data} address={address} answers={REPORT_ANSWERS.oliver} />;
 }
 
 // ── STELLA ──────────────────────────────────────────────────────────────────

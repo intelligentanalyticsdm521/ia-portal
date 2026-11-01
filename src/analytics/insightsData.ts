@@ -30,7 +30,8 @@ import { buildArgusDashboards, demoArgusMetrics, type PlatformRollup } from "./a
 import { demoArgusDetail } from "./argusDetail";
 import { STELLA_DASHBOARDS } from "./stellaDashboards";
 import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
-import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, type DemoPulse } from "./healthSummary";
+import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, blend5050, withoutLastMonth, type DemoPulse } from "./healthSummary";
+import { monthLabels } from "./deepReport";
 import { businessPulse } from "./scoring";
 import { rankMovers } from "./insightGen";
 import { productWhy, pulseWhy } from "./whySentence";
@@ -52,6 +53,48 @@ export interface ScoreTile {
 export interface ProductInsightsData {
   model: ProductInsightsModel;
   tiles: ScoreTile[];
+  /**
+   * The Platform Score month by month, oldest first (ARION, SPARK, OLIVER):
+   * the same blend of Trend and Intelligence, re-run on the data as it stood
+   * at the end of each month (withoutLastMonth, as last month's previous is).
+   * null where that month had too little data to score.
+   */
+  history?: Array<{ label: string; score: number | null }>;
+}
+
+/**
+ * The Platform Score for each of the last `months` months: the payload cut
+ * back one month at a time, scored by the same engine. Months come from the
+ * payload when it names them.
+ */
+export function platformHistory(
+  metrics: MetricsPayload,
+  build: (p: MetricsPayload) => DashboardScore[],
+  cfg: MirrorConfig,
+  months = 12,
+): Array<{ label: string; score: number | null }> {
+  const out: Array<{ label: string; score: number | null }> = [];
+  let p: MetricsPayload = metrics;
+  const names = Array.isArray(metrics?.months) ? metrics.months : [];
+  const len = Math.max(0, ...Object.values(metrics?.metrics || {}).map((s) => (Array.isArray(s) ? s.length : 0)));
+  const fallback = monthLabels(Math.min(12, len || 12));
+  for (let k = 0; k < months; k++) {
+    const seriesLeft = len - k;
+    if (seriesLeft < 2) break;
+    const t = rollupScore(build(p)).score;
+    const i = rollupScore(buildIntelligenceMirror(p, cfg).dashboards).score;
+    const at = names.length >= len ? names[seriesLeft - 1] : fallback[fallback.length - 1 - k];
+    out.unshift({ label: shortMonth(at), score: blend5050(t, i) });
+    p = withoutLastMonth(p);
+  }
+  return out;
+}
+
+/** "2026-10" or "2026-10-01" -> "Oct"; anything else as it is. */
+function shortMonth(m: string | undefined): string {
+  const x = /^(\d{4})-(\d{2})/.exec(String(m || ""));
+  if (!x) return String(m || "");
+  return new Date(Date.UTC(Number(x[1]), Number(x[2]) - 1, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 }
 
 const diff = (a: number | null, b: number | null) => (a != null && b != null ? a - b : null);
@@ -120,7 +163,9 @@ export function arionData(
   if (!payload) return null;
   const { intel, prior } = mirror(payload, ARION_MIRROR);
   const pulse = demoBusinessPulse(others.seed || "arion", { arionPayload: payload, sparkPayload: others.sparkPayload, oliverPayload: others.oliverPayload });
-  return productData("arion", buildArionDashboards(payload), payload.detail, intel, prior, pulse);
+  const data = productData("arion", buildArionDashboards(payload), payload.detail, intel, prior, pulse);
+  data.history = platformHistory(payload, buildArionDashboards, ARION_MIRROR);
+  return data;
 }
 
 // ── SPARK ───────────────────────────────────────────────────────────────────
@@ -143,7 +188,9 @@ export function sparkData(
   const pulse = crossProductReal || opts.demo
     ? demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: real, oliverPayload: opts.oliverPayload })
     : null;
-  return productData("spark", buildSparkDashboards(metrics), detail, intel, prior, pulse);
+  const data = productData("spark", buildSparkDashboards(metrics), detail, intel, prior, pulse);
+  data.history = platformHistory(metrics, buildSparkDashboards, SPARK_MIRROR);
+  return data;
 }
 
 // ── OLIVER ──────────────────────────────────────────────────────────────────
@@ -160,7 +207,9 @@ export function oliverData(
     : demoOliverDetail(seed);
   const { intel, prior } = mirror(metrics, OLIVER_MIRROR, detail || {});
   const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: real });
-  return productData("oliver", buildOliverDashboards(metrics), detail, intel, prior, pulse);
+  const data = productData("oliver", buildOliverDashboards(metrics), detail, intel, prior, pulse);
+  data.history = platformHistory(metrics, buildOliverDashboards, OLIVER_MIRROR);
+  return data;
 }
 
 // ── STELLA ──────────────────────────────────────────────────────────────────
