@@ -1,0 +1,124 @@
+/**
+ * design/pagesOps.ts — the Pages manager (parity spec item 25, S5, S6): rename
+ * (the address and every link to it follow), duplicate, delete, reorder, set
+ * as home, and the pictures that still need words for search engines and
+ * screen readers. Pure: site in, NEW site out (one undo step each).
+ */
+import type { DesignDoc, DesignSite, SlotValue } from "./schema";
+import { pagePathOf } from "./compile";
+import { copySection } from "./editOps";
+
+/** An address made from a page's name, not used by another page. */
+export function slugFor(site: DesignSite, title: string, except = -1): string {
+  const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
+  const taken = new Set(site.pages.map((p, i) => (i === except ? "" : String(p.meta?.slug ?? (i === 0 ? "" : p.id)))));
+  let s = base;
+  let n = 2;
+  while (taken.has(s)) s = `${base}-${n++}`;
+  return s;
+}
+
+/** Every link in the site that goes to `from` now goes to `to` (menus, buttons, any link slot). */
+export function relink(site: DesignSite, from: string, to: string): DesignSite {
+  if (from === to) return site;
+  const fix = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(fix);
+    if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(o)) out[k] = k === "href" && x === from ? to : fix(x);
+      return out;
+    }
+    return v;
+  };
+  const sections = (list: DesignDoc["sections"]) => list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map((w) => fix(w) as typeof w) })) }));
+  return { ...site, header: sections(site.header), footer: sections(site.footer), pages: site.pages.map((p) => ({ ...p, sections: sections(p.sections) })) };
+}
+
+/** Rename a page; with `moveAddress` (not the home page) its address follows the name and every link to it is updated. */
+export function renamePage(site: DesignSite, index: number, title: string, moveAddress = true): DesignSite {
+  const p = site.pages[index];
+  const t = title.trim();
+  if (!p || !t) return site;
+  let next: DesignSite = { ...site, pages: site.pages.map((x, i) => (i === index ? { ...x, title: t } : x)) };
+  if (moveAddress && index > 0) {
+    const before = pagePathOf(p, index);
+    const slug = slugFor(next, t, index);
+    next = { ...next, pages: next.pages.map((x, i) => (i === index ? { ...x, meta: { ...x.meta, slug } } : x)) };
+    next = relink(next, before, pagePathOf(next.pages[index], index));
+  }
+  return next;
+}
+
+/** A copy of the page right after it, "(copy)" on its name, its own address and fresh ids. */
+export function duplicatePage(site: DesignSite, index: number): { site: DesignSite; index: number } {
+  const p = site.pages[index];
+  if (!p) return { site, index };
+  const title = `${p.title} (copy)`;
+  const slug = slugFor(site, title);
+  let id = slug;
+  let n = 2;
+  while (site.pages.some((x) => x.id === id)) id = `${slug}-${n++}`;
+  const taken = new Set<string>();
+  const sections = p.sections.map((s) => copySection(site, s, taken));
+  const copy: DesignDoc = { ...JSON.parse(JSON.stringify(p)), id, title, meta: { ...p.meta, slug }, sections };
+  const pages = [...site.pages.slice(0, index + 1), copy, ...site.pages.slice(index + 1)];
+  return { site: { ...site, pages }, index: index + 1 };
+}
+
+/** Delete a page (never the last one). When the home page goes, the next page becomes home at "/". */
+export function deletePage(site: DesignSite, index: number): DesignSite {
+  if (site.pages.length <= 1 || !site.pages[index]) return site;
+  const pages = site.pages.filter((_, i) => i !== index);
+  if (index === 0) return setHomePage({ ...site, pages: [{ ...pages[0] }, ...pages.slice(1)] }, 0, pagePathOf(site.pages[1], 1));
+  return { ...site, pages };
+}
+
+/** Move a page up or down the list; the home page stays first (Set as home moves it). */
+export function movePage(site: DesignSite, index: number, delta: -1 | 1): DesignSite {
+  const to = index + delta;
+  if (index <= 0 || to <= 0 || to >= site.pages.length) return site;
+  const pages = [...site.pages];
+  [pages[index], pages[to]] = [pages[to], pages[index]];
+  return { ...site, pages };
+}
+
+/**
+ * The page at `index` becomes the home page ("/", first in the list); the old
+ * home page gets an address of its own. Links to the new home's old address
+ * now go to "/".
+ */
+export function setHomePage(site: DesignSite, index: number, oldPath?: string): DesignSite {
+  const p = site.pages[index];
+  if (!p) return site;
+  const before = oldPath ?? pagePathOf(p, index);
+  let pages = [...site.pages];
+  if (index > 0) {
+    const old = pages[0];
+    pages = [p, ...pages.filter((_, i) => i !== index)];
+    pages[1] = { ...old, meta: { ...old.meta, slug: slugFor({ ...site, pages }, old.title || "page", 1) } };
+  }
+  pages[0] = { ...pages[0], meta: { ...pages[0].meta, slug: "" } };
+  return relink({ ...site, pages }, before, "/");
+}
+
+/** Pictures on a page with no words for search engines and screen readers (alt text), by widget. */
+export function missingAlt(doc: DesignDoc): { id: string; type: string }[] {
+  const out: { id: string; type: string }[] = [];
+  const isImg = (v: SlotValue | undefined): v is { src: string; alt: string } => !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as { src?: unknown }).src === "string";
+  const scan = (v: SlotValue | undefined): boolean => {
+    if (isImg(v)) return !!v.src && !String(v.alt ?? "").trim();
+    if (Array.isArray(v)) return v.some((r) => Object.values(r ?? {}).some((x) => scan(x as SlotValue)));
+    return false;
+  };
+  const visit = (ws: DesignDoc["sections"][number]["columns"][number]["widgets"]) => {
+    for (const w of ws) {
+      // A background picture behind a call to action is decoration: it needs no words.
+      const slots = Object.entries(w.content ?? {}).filter(([k]) => !(w.type === "cta" && k === "image"));
+      if (slots.some(([, v]) => scan(v))) out.push({ id: w.id, type: w.type });
+      if (w.children) visit(w.children);
+    }
+  };
+  for (const s of doc.sections) for (const c of s.columns) visit(c.widgets);
+  return out;
+}

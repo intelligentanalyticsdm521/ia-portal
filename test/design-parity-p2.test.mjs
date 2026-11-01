@@ -412,3 +412,78 @@ describe("item 27: motion (more entrance effects, speed, delay, sticky)", () => 
     assert.match(read("src/design/ui/DesignBuilder.tsx"), /testId="ds-adv-sticky"[\s\S]*Stay at the top of the screen while the page scrolls/);
   });
 });
+
+import * as pg from "../src/design/pagesOps.ts";
+import { pagePathOf, compileSite } from "../src/design/compile.ts";
+
+describe("item 25: the Pages manager and the search checklist", () => {
+  const menu = { id: "m", type: "nav-menu", content: { items: [{ label: "Home", link: { href: "/" } }, { label: "About", link: { href: "/about/" } }, { label: "Prices", link: { href: "/prices/" } }] } };
+  const p = (id, title, slug, widgets = []) => ({ schema: "ia-design", version: 1, mode: "website", id, title, meta: slug === undefined ? undefined : { slug }, theme: { skin: "signal", scheme: "light", preset: "simple" }, sections: [{ id: `${id}-s`, columns: [{ id: `${id}-c`, widgets }] }] });
+  const base = () => normalizeSite({ schema: "ia-design-site", version: 1, id: "x", name: "X", theme: { skin: "signal", scheme: "light", preset: "simple" },
+    header: [{ id: "hd", columns: [{ id: "hd-c", widgets: [menu] }] }], footer: [],
+    pages: [p("home", "Home"), p("about", "About", "about", [{ id: "btn", type: "button", content: { label: "Read", link: { href: "/about/" } } }]), p("prices", "Prices", "prices")] });
+  const hrefs = (s) => JSON.stringify(s).match(/"href":"[^"]*"/g);
+
+  test("renaming a page moves its address, and the menu and every button follow (guard)", () => {
+    const s = pg.renamePage(base(), 1, "Our story");
+    assert.equal(s.pages[1].title, "Our story");
+    assert.equal(pagePathOf(s.pages[1], 1), "/our-story/");
+    assert.ok(hrefs(s).includes('"href":"/our-story/"'));
+    assert.ok(!hrefs(s).includes('"href":"/about/"'), "nothing still points at the old address");
+    assert.equal(findInSite(s, 1, "btn").widget.content.link.href, "/our-story/");
+    const files = Object.keys(compileSite(s).files);
+    assert.ok(files.some((f) => f.startsWith("our-story/")), "the published page moved");
+    assert.equal(pg.renamePage(base(), 0, "Welcome").pages[0].meta?.slug, undefined, "the home page keeps /");
+  });
+
+  test("duplicate: right after it, its own address, fresh ids", () => {
+    const r = pg.duplicatePage(base(), 1);
+    assert.equal(r.index, 2);
+    assert.equal(r.site.pages[2].title, "About (copy)");
+    assert.equal(r.site.pages[2].meta.slug, "about-copy");
+    const ids = JSON.stringify(r.site.pages[2]).match(/"id":"[^"]+"/g);
+    for (const id of ids) assert.ok(!JSON.stringify(r.site.pages[1]).includes(id), id);
+  });
+
+  test("delete: never the last page; deleting the home page makes the next one home at /", () => {
+    const s = pg.deletePage(base(), 0);
+    assert.equal(s.pages.length, 2);
+    assert.equal(pagePathOf(s.pages[0], 0), "/");
+    assert.ok(hrefs(s).includes('"href":"/"'));
+    const lone = pg.deletePage(pg.deletePage(s, 1), 0);
+    assert.equal(lone.pages.length, 1);
+  });
+
+  test("move up and down; the home page stays first", () => {
+    const s = pg.movePage(base(), 2, -1);
+    assert.deepEqual(s.pages.map((x) => x.id), ["home", "prices", "about"]);
+    assert.equal(pg.movePage(base(), 1, -1).pages[0].id, "home");
+    assert.equal(pg.movePage(base(), 0, 1).pages[0].id, "home");
+  });
+
+  test("set as home: first in the list at /, the old home gets an address, links to the new home go to /", () => {
+    const s = pg.setHomePage(base(), 2);
+    assert.deepEqual(s.pages.map((x) => x.id), ["prices", "home", "about"]);
+    assert.equal(pagePathOf(s.pages[0], 0), "/");
+    assert.equal(pagePathOf(s.pages[1], 1), "/home/");
+    assert.ok(!hrefs(s).includes('"href":"/prices/"'));
+  });
+
+  test("the checklist names each widget whose picture has no words (a call to action's background is decoration)", () => {
+    const doc = p("x", "X", undefined, [
+      { id: "i1", type: "image", content: { image: { src: "/a.jpg", alt: "" } } },
+      { id: "i2", type: "image", content: { image: { src: "/b.jpg", alt: "A van" } } },
+      { id: "g", type: "gallery", content: { images: [{ image: { src: "/c.jpg", alt: " " } }] } },
+      { id: "cta", type: "cta", content: { image: { src: "/d.jpg", alt: "" } } },
+    ]);
+    assert.deepEqual(pg.missingAlt(normalizeDoc(doc)).map((x) => x.id), ["i1", "g"]);
+  });
+
+  test("the builder has the Pages button and dialog, and the checklist on the page settings", () => {
+    const b = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(b, /data-testid="ds-pages-open"/);
+    assert.match(b, /data-testid="ds-alt-check"/);
+    const d = read("src/design/ui/PagesDialog.tsx");
+    for (const id of ["ds-pages-rename", "ds-pages-duplicate", "ds-pages-home", "ds-pages-delete", "ds-pages-delete-yes"]) assert.match(d, new RegExp(id));
+  });
+});

@@ -486,7 +486,7 @@ export function insertSections(site: DesignSite, page: number, sections: Section
   };
 }
 
-function copySection(site: DesignSite, sec: Section, taken: Set<string>): Section {
+export function copySection(site: DesignSite, sec: Section, taken: Set<string>): Section {
   const sid = freshId(site, "section", taken);
   taken.add(sid);
   const src: Section = JSON.parse(JSON.stringify(sec));

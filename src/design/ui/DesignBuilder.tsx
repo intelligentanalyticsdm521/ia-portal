@@ -32,6 +32,8 @@ import {
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
+import { missingAlt } from "../pagesOps";
+import { PagesDialog } from "./PagesDialog";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -295,6 +297,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [toast, setToast] = useState<{ text: string; undo?: boolean } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [structureOpen, setStructureOpen] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(false);
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -700,7 +703,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     const patches = distributeFrames(framesOf(doc).filter((i) => multi.includes(i.id)), axis);
     if (Object.keys(patches).length) commit(setFrames(site, page, patches));
   };
-  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking;
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen;
   actionsRef.current = {
     del: doDelete,
     undo,
@@ -769,6 +772,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
+        {!isEmail && !isCanvas && mode === "website" && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -1032,6 +1036,21 @@ export function DesignBuilder(props: DesignBuilderProps) {
                         </label>
                         <ImageSlotLike label="Social share picture (shown when the page is shared)" value={doc.meta?.image ? { src: doc.meta.image, alt: "" } : undefined} pick={pickImage} onChange={(img) => setMeta({ image: img?.src })} />
                         <Check label="Hide this page from search engines" checked={!!doc.meta?.noindex} testId="ds-page-noindex" onChange={(v) => setMeta({ noindex: v || undefined })} />
+                        {/* Search checklist (item 25, S5): pictures that still need words for search engines and screen readers. */}
+                        {(() => {
+                          const need = missingAlt(doc);
+                          return (
+                            <div data-testid="ds-alt-check" style={{ marginTop: 8, fontSize: 12 }}>
+                              <strong>Picture words (alt text)</strong>
+                              {need.length === 0 ? <p style={{ margin: "4px 0 0", color: "#166534" }}>Every picture on this page has words for search engines and screen readers.</p> : (
+                                <>
+                                  <p style={{ margin: "4px 0", color: "#B45309" }}>{need.length} {need.length === 1 ? "widget has a picture" : "widgets have pictures"} with no words. Click one, then fill in the picture words in its Content tab.</p>
+                                  {need.map((n) => <button key={n.id} type="button" style={{ ...smallBtn, margin: "0 4px 4px 0" }} onClick={() => setSelected(n.id)}>{WIDGETS[n.type]?.label ?? n.type}</button>)}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </>
                     )}
                     {isPage && (
@@ -1401,6 +1420,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
+      {pagesOpen && <PagesDialog site={site} current={page} onClose={() => setPagesOpen(false)} onOpen={(i) => { setPage(i); setSelected(null); setPagesOpen(false); }} onChange={(next, show) => { commit(next); setPage(Math.max(0, Math.min(show, next.pages.length - 1))); setSelected(null); }} />}
       {structureOpen && doc && !isCanvas && (
         <StructurePanel doc={doc} selected={selected} onClose={() => setStructureOpen(false)}
           onSelect={(id) => { setSelected(id); setTab("content"); }}
