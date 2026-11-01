@@ -242,7 +242,7 @@ describe("item 4: Layout explained, the right panel's structure, page settings",
     assert.equal(WIDGETS.group.label, "Container");
     assert.match(WIDGETS.group.hint, /A box that holds other widgets/);
     const src = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(src, /<Group title=\{w\.type === "group" \? "Container layout" : def\.label\}>/);
+    assert.match(src, /title=\{sec \|\| \(w\.type === "group" \? "Container layout" : def\.label\)\}/);
     assert.match(src, /function Breadcrumb/);
     assert.doesNotMatch(src, />Its section</);
   });
@@ -378,5 +378,311 @@ describe("item 7: the widget's own Style rule always wins over its type CSS (gua
 
   test("documents: the heading color rule weighs one class, so a heading's own color wins there too", () => {
     assert.match(read("src/design/compile.ts"), /:where\(main\) \.ds-h\{color:var\(--ds-action\)\}/);
+  });
+});
+
+import { svgIcon, sanitizeSvg, hasIcon } from "../src/design/icons.ts";
+import { ICON_LIBRARY, ICON_CATEGORIES } from "../src/design/iconLibrary.ts";
+import { hoverCss } from "../src/design/tokens.ts";
+import { FONT_CHOICES, webFontsUsed, emailFontFor } from "../src/design/fonts.ts";
+import { withAlpha, splitColor, parseSide } from "../src/design/ui/StyleControls.tsx";
+import { editTargetFor, editedValue } from "../src/design/ui/inlineEdit.ts";
+import { canvasSlotValue } from "../src/design/ui/CanvasParts.tsx";
+import { toLocalInput, fromLocalInput, videoCheck } from "../src/design/ui/SlotEditors.tsx";
+import { compileEmail } from "../src/design/email/compileEmail.ts";
+import { compileCanvas } from "../src/design/canvas.ts";
+
+const htmlCss = (w, mode = "website") => { const p = compilePage(one(w, mode)); return { html: p.html, css: cssOf(p) }; };
+
+describe("item 6: Button parity", () => {
+  test("icon before or after the words, its spacing and size; XS and XL sizes", () => {
+    const b = (options) => htmlCss({ id: "b", type: "button", content: { label: "Call", icon: "phone" }, options });
+    assert.match(b({ iconPosition: "before" }).html, /<a class="ds-btn[^"]*"[^>]*><svg class="ds-ic" width="18"[^>]*>.*<\/svg>Call<\/a>/);
+    assert.match(b({}).html, /Call<svg class="ds-ic"/);
+    assert.match(b({ iconGap: 20 }).css, /\.d-b\{gap:20px\}/);
+    assert.match(b({ iconSize: 30 }).html, /width="30" height="30"/);
+    assert.match(b({ size: "xl" }).html, /class="ds-btn ds-xl/);
+    assert.match(b({ size: "xs" }).css, /\.ds-btn:where\(\.ds-xs\)\{font-size:\.75rem/);
+  });
+
+  test("an older button (no icon options) draws exactly as before", () => {
+    const { html, css } = htmlCss({ id: "b", type: "button", content: { label: "Go", icon: "arrow-right" } });
+    assert.match(html, /Go<svg class="ds-ic" width="18" height="18"/);
+    assert.doesNotMatch(css, /\.d-b\{gap/);
+  });
+
+  test("links: nofollow, new tab, both", () => {
+    const { html } = htmlCss({ id: "b", type: "button", content: { label: "Go", link: { href: "https://x.test", newTab: true, nofollow: true } } });
+    assert.match(html, /target="_blank" rel="noopener nofollow"/);
+    assert.match(htmlCss({ id: "b", type: "button", content: { label: "Go", link: { href: "/a/" } } }).html, /href="\/a\/">/);
+  });
+
+  test("Button group: Look picked per button, an icon per button, alignment, gap, stack on a phone", () => {
+    assert.equal(WIDGETS.buttons.slots.items.item.variant.type, "choice");
+    const { html, css } = htmlCss({ id: "g", type: "buttons", content: { items: [{ label: "A", variant: "outline", icon: "check" }, { label: "B" }] }, options: { align: "center", gap: 24, stackPhone: true } });
+    assert.match(html, /class="ds-btns ds-stack d-g"/);
+    assert.match(html, /class="ds-btn ds-outline"[^>]*>A<svg/);
+    assert.match(css, /\.d-g\{justify-content:center;gap:24px\}/);
+  });
+});
+
+describe("item 8: the Icon library and icon parity", () => {
+  test("the library has 300 or more icons in categories; search finds phone icons", () => {
+    assert.ok(Object.keys(ICON_LIBRARY).length >= 300, String(Object.keys(ICON_LIBRARY).length));
+    assert.ok(Object.keys(ICON_CATEGORIES).length >= 10);
+    assert.ok(Object.keys(ICON_LIBRARY).filter((n) => n.includes("phone")).length >= 3);
+    for (const list of Object.values(ICON_CATEGORIES)) for (const n of list) assert.ok(ICON_LIBRARY[n], n);
+  });
+
+  test("an uploaded SVG is cleaned: no script, no event handler, no outside link; colors follow the Style tab", () => {
+    const r = sanitizeSvg('<svg viewBox="0 0 10 10" onload="x()"><script>alert(1)</script><path d="M1 1L9 9" fill="#f00" onclick="y()"/><a href="http://e"><circle r="2"/></a><use href="http://x#y"/><foreignObject><div>x</div></foreignObject></svg>');
+    assert.equal(r.viewBox, "0 0 10 10");
+    assert.doesNotMatch(r.svg, /script|onload|onclick|http|foreignObject|<a\b|<use/);
+    assert.match(r.svg, /fill="currentColor"/);
+  });
+
+  test("a library or uploaded icon draws from the design itself; the page carries only the icons used", () => {
+    const icon = { name: "truck", svg: ICON_LIBRARY.truck, viewBox: "0 0 24 24", paint: "stroke" };
+    assert.ok(hasIcon(icon) && hasIcon("star") && !hasIcon("") && !hasIcon(null));
+    const { html } = htmlCss({ id: "i", type: "icon", content: { icon } });
+    assert.ok(html.includes(ICON_LIBRARY.truck.slice(0, 40)));
+    assert.ok(!html.includes(ICON_LIBRARY.phone.slice(0, 40)), "no other library icon is on the page");
+    assert.match(svgIcon({ name: "u", svg: "<script>x</script><path d='M0 0'/>", paint: "fill" }, 10), /fill="currentColor" stroke="none"/);
+    assert.doesNotMatch(svgIcon({ name: "u", svg: "<script>x</script><path d='M0 0'/>" }, 10), /script/);
+  });
+
+  test("Icon: Stacked paints the shape, Framed draws an outline, Square, Rotate; In a circle (older designs) is Stacked", () => {
+    assert.match(htmlCss({ id: "i", type: "icon", content: { icon: "star" }, options: { view: "stacked", shape: "square" } }).html, /class="ds-icon ds-framed ds-sq/);
+    assert.match(htmlCss({ id: "i", type: "icon", content: { icon: "star" }, options: { view: "framed" } }).html, /class="ds-icon ds-ring/);
+    assert.match(htmlCss({ id: "i", type: "icon", content: { icon: "star" }, options: { framed: true } }).html, /class="ds-icon ds-framed/);
+    const r = htmlCss({ id: "i", type: "icon", content: { icon: "star" }, options: { rotate: 45 } });
+    assert.match(r.css, /--ds-rot:45deg/);
+    assert.match(r.html, /style="transform:rotate\(var\(--ds-rot\)\)"/);
+  });
+
+  test("icon sizes: Icon list and Icon box take their own size", () => {
+    assert.match(htmlCss({ id: "l", type: "icon-list", content: { items: [{ text: "A", icon: "check" }] }, options: { iconSize: 26 } }).html, /width="26"/);
+    assert.match(htmlCss({ id: "x", type: "icon-box", content: { icon: "star", title: "T" }, options: { iconSize: 60 } }).html, /width="60"/);
+  });
+
+  test("the picker replaces the plain list of names; the canvas draws a library icon too", () => {
+    assert.match(read("src/design/ui/SlotEditors.tsx"), /<IconPicker /);
+    assert.match(read("src/design/ui/IconPicker.tsx"), /Upload SVG/);
+    assert.match(read("src/design/ui/IconPicker.tsx"), /import\("\.\.\/iconLibrary"\)/, "the library loads only when the window opens");
+    assert.doesNotMatch(read("src/design/compile.ts") + read("src/design/icons.ts") + read("src/design/canvas.ts"), /iconLibrary/);
+    const doc = { ...one({ id: "i", type: "icon", content: { icon: { name: "truck", svg: ICON_LIBRARY.truck, paint: "stroke" } }, frame: { x: 0, y: 0, w: 100, h: 100 } }, "designhub"), size: { width: 200, height: 200, unit: "px" } };
+    assert.ok(compileCanvas(doc).svg.includes(ICON_LIBRARY.truck.slice(0, 30)));
+  });
+});
+
+describe("item 9: Normal and Hover", () => {
+  test("a hover color is a :hover rule inside @media (hover:hover), with a transition on the element", () => {
+    const { css } = htmlCss({ id: "b", type: "button", content: { label: "Go" }, style: { hover: { color: "#ffffff", background: "#000000" }, transition: 200 } });
+    assert.match(css, /\.d-b\{transition:all 200ms ease\}/);
+    assert.match(css, /@media \(hover:hover\)\{\.d-b:hover\{color:#ffffff;background-color:#000000\}\}/);
+  });
+
+  test("hover animations respect reduced motion; nothing set, nothing written (older designs keep their bytes)", () => {
+    const h = hoverCss(".d-x", { hoverAnimation: "grow" });
+    assert.match(h.raw, /prefers-reduced-motion:no-preference\)\{\.d-x:hover\{transform:scale\(1\.08\)\}/);
+    assert.match(hoverCss(".d-x", { hoverAnimation: "pulse" }).raw, /@keyframes ds-h-pulse/);
+    assert.deepEqual(hoverCss(".d-x", { base: { color: "#000" } }), { base: "", raw: "" });
+    assert.doesNotMatch(htmlCss({ id: "b", type: "button", content: { label: "Go" }, style: { base: { color: "#000" } } }).css, /:hover\{color|transition:all/);
+  });
+
+  test("the panel has Normal | Hover, hover colors, border, shadow, animation and its time", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /<StateTabs value=\{styleState\}/);
+    assert.match(src, /const slotKey = hovering \? "hover" : styleDevice;/);
+    assert.match(read("src/design/ui/StyleControls.tsx"), /\["pulse", "Pulse"\], \["push", "Push"\], \["bob", "Bob"\], \["hang", "Hang"\]/);
+    const s = ops.setStyle(site([{ id: "s", columns: [{ id: "c", widgets: [{ id: "b", type: "button", content: {} }] }] }]), 0, "b", "hover", { color: "#fff" });
+    assert.deepEqual(ops.findInSite(s, 0, "b").widget.style, { hover: { color: "#fff" } });
+  });
+});
+
+describe("item 10: the color picker", () => {
+  test("hex and transparency write a color the compiler accepts; a token stays a token", () => {
+    assert.equal(withAlpha("#1A2B3C", 1), "#1a2b3c");
+    assert.equal(withAlpha("#1a2b3c", 0.5), "rgba(26,43,60,0.5)");
+    assert.deepEqual(splitColor("rgba(26,43,60,0.5)"), { hex: "#1a2b3c", alpha: 0.5 });
+    assert.match(declarations({ color: withAlpha("#1a2b3c", 0.5) }).join(";"), /color:rgba\(26,43,60,0\.5\)/);
+    assert.deepEqual(declarations({ color: "@primary" }), ["color:var(--ds-primary)"]);
+  });
+  test("the control: swatches from the brand and theme, recent colors, hex box, transparency, eyedropper", () => {
+    const src = read("src/design/ui/StyleControls.tsx");
+    for (const w of ["ds-color-hex", "ds-color-alpha", "EyeDropper", "Recent", "Your brand and theme"]) assert.ok(src.includes(w), w);
+  });
+});
+
+describe("item 11: Typography", () => {
+  test("a web font loads only when chosen, in one link; system fonts never load anything", () => {
+    const poppins = FONT_CHOICES.find((f) => f.label === "Poppins").value;
+    const p = compilePage(one({ id: "h", type: "heading", content: { text: "T" }, style: { base: { fontFamily: poppins } } }));
+    assert.match(p.html, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Poppins:wght@100;200;300;400;500;600;700;800;900&amp;display=swap">/);
+    assert.match(cssOf(p), /font-family:'Poppins', ?sans-serif/);
+    assert.doesNotMatch(compilePage(one({ id: "h", type: "heading", content: { text: "T" }, style: { base: { fontFamily: "Georgia, 'Times New Roman', serif" } } })).html, /fonts\.googleapis/);
+    assert.doesNotMatch(compilePage(one({ id: "h", type: "heading", content: { text: "T" } })).html, /fonts\.googleapis/);
+    assert.deepEqual(webFontsUsed([poppins, poppins, "body"]).map((f) => f.label), ["Poppins"]);
+  });
+  test("size units, word spacing, lowercase, text shadow", () => {
+    assert.ok(declarations({ fontSize: 2, fontSizeUnit: "rem" }).includes("font-size:2rem"));
+    assert.ok(declarations({ wordSpacing: 4 }).includes("word-spacing:4px"));
+    assert.ok(declarations({ textTransform: "lowercase" }).includes("text-transform:lowercase"));
+    assert.ok(declarations({ textShadow: { x: 1, y: 2, blur: 3, color: "#000000" } }).includes("text-shadow:1px 2px 3px #000000"));
+  });
+  test("an email shows a safe font unless web fonts are on", () => {
+    const pop = FONT_CHOICES.find((f) => f.label === "Playfair Display").value;
+    assert.equal(emailFontFor(pop, false), "Georgia, 'Times New Roman', serif");
+    assert.equal(emailFontFor(pop, true), pop);
+  });
+});
+
+describe("item 12: Spacing", () => {
+  test("units and auto margins; numbers alone stay px (older designs keep their bytes)", () => {
+    assert.deepEqual(declarations({ padding: { top: 2, bottom: 2, unit: "em" } }), ["padding-top:2em", "padding-bottom:2em"]);
+    assert.deepEqual(declarations({ margin: { left: "auto", right: "auto" } }), ["margin-right:auto", "margin-left:auto"]);
+    assert.deepEqual(declarations({ margin: { top: -10 } }), ["margin-top:-10px"]);
+    assert.deepEqual(declarations({ padding: { left: "auto" } }), [], "auto is for margins only");
+    assert.equal(parseSide("auto", true), "auto");
+    assert.equal(parseSide("auto", false), undefined);
+    assert.equal(parseSide("-4", false), -4);
+  });
+  test("the control links the four sides and has a unit", () => {
+    const src = read("src/design/ui/StyleControls.tsx");
+    assert.match(src, /for \(const key of linked \? SIDE_KEYS : \[k\]\)/);
+    assert.match(src, /\["px", "%", "em", "rem", "vw"\]\.map/);
+  });
+});
+
+describe("item 13: Responsive", () => {
+  test("a Container's phone direction changes only the phone media query", () => {
+    const { css } = htmlCss({ id: "box", type: "group", content: {}, options: { direction: "row", "direction@phone": "column" }, children: [{ id: "a", type: "heading", content: { text: "A" } }] });
+    assert.match(css, /@media \(max-width:767px\)\{[^}]*\.d-box\{display:flex;flex-direction:column\}/);
+    assert.doesNotMatch(css.split("@media (max-width:767px)")[0], /\.d-box\{display:flex;flex-direction:column\}/);
+  });
+  test("Spacer: px or vh, and its own tablet height", () => {
+    const { css } = htmlCss({ id: "sp", type: "spacer", content: {}, options: { height: 20, unit: "vh", "height@tablet": 10 } });
+    assert.match(css, /\.d-sp\{height:20vh\}/);
+    assert.match(css, /@media \(max-width:1024px\)\{\.d-sp\{height:10vh\}\}/);
+  });
+  test("the device switch is pinned, shows what changed on smaller screens, and each can be reset", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /position: "sticky", top: 0/);
+    assert.match(src, /<DeviceOverrides style=\{nodeStyle\}/);
+    assert.match(src, /key@|`\$\{k\}@\$\{dev\}`/);
+    assert.match(read("src/design/ui/StyleControls.tsx"), /Changed for smaller screens/);
+  });
+});
+
+describe("item 14: typing on the page", () => {
+  test("which words a double-click edits", () => {
+    assert.deepEqual(editTargetFor("heading", [{ tag: "h2" }]), { selector: "", slot: "text", rich: false });
+    assert.equal(editTargetFor("text", [{ tag: "p" }]).rich, true);
+    assert.equal(editTargetFor("counter", [{ tag: "span" }]).slot, "label");
+    assert.equal(editTargetFor("counter", [{ tag: "b" }]).slot, "value");
+    assert.equal(editTargetFor("icon-list", [{ tag: "span" }, { tag: "li" }]).listItem.field, "text");
+    assert.equal(editTargetFor("image", [{ tag: "img" }]), null);
+  });
+  test("the typed words become the slot: plain words, rich text cleaned, one list line", () => {
+    const w = { id: "l", type: "icon-list", content: { items: [{ text: "A" }, { text: "B" }] } };
+    assert.deepEqual(editedValue(w, editTargetFor("icon-list", [{ tag: "li" }]), { textContent: "  New  words ", innerHTML: "" }, 1), [{ text: "A" }, { text: "New words" }]);
+    assert.equal(editedValue({ content: {} }, editTargetFor("text", []), { textContent: "", innerHTML: "<div>Hi <b>there</b></div>" }), "<p>Hi <strong>there</strong></p>");
+    assert.deepEqual(canvasSlotValue("text", "One\nTwo <3"), { slot: "body", value: "<p>One</p><p>Two &lt;3</p>" });
+    assert.deepEqual(canvasSlotValue("button", " Go  now "), { slot: "label", value: "Go now" });
+  });
+  test("the canvas layer hands a double-click to the builder; Esc and Enter end it", () => {
+    assert.match(read("src/design/ui/CanvasChrome.ts"), /addEventListener\("dblclick"/);
+    const src = read("src/design/ui/inlineEdit.ts");
+    assert.match(src, /e\.key === "Escape"\) \{ e\.preventDefault\(\); finish\(false\)/);
+    assert.match(src, /\["B", "bold"\], \["I", "italic"\], \["Link", "createLink"\]/);
+  });
+});
+
+describe("item 15: Image parity", () => {
+  test("shape (aspect ratio), fit, height, and click to see it large without a script", () => {
+    const img = { src: "/a.jpg", alt: "A", width: 800, height: 600 };
+    const r = htmlCss({ id: "im", type: "image", content: { image: img }, options: { ratio: "1/1", fit: "contain", height: 0, lightbox: true } });
+    assert.match(r.html, /class="ds-img ds-shape d-im"/);
+    assert.match(r.css, /\.d-im\{--ds-ratio:1\/1;--ds-fit:contain\}/);
+    assert.match(r.html, /<a href="#lb-im" aria-label="See the picture large">/);
+    assert.match(r.html, /<div class="ds-lb" id="lb-im" role="dialog"/);
+    assert.match(r.css, /\.ds-img \.ds-lb:target\{display:grid\}/);
+    assert.equal(compilePage(one({ id: "im", type: "image", content: { image: img }, options: { lightbox: true } })).js, "", "no script");
+  });
+  test("an older Fill the box picture keeps its 16:10 look", () => {
+    assert.match(htmlCss({ id: "im", type: "image", content: { image: { src: "/a.jpg", alt: "" } }, options: { fit: "cover" } }).html, /class="ds-img ds-cover/);
+  });
+  test("filters and opacity", () => {
+    assert.ok(declarations({ opacity: 0.5, filter: { blur: 2, grayscale: 100 } }).join(";").includes("opacity:0.5;filter:blur(2px) grayscale(100%)"));
+  });
+});
+
+describe("item 16: Divider and Spacer", () => {
+  test("line style, color that works, width, alignment, gap", () => {
+    const r = htmlCss({ id: "d", type: "divider", content: {}, options: { lineStyle: "dashed", lineColor: "#ff0000", width: 50, align: "start", gap: 30 } });
+    assert.match(r.css, /\.d-d\{border-top-style:dashed;border-top-color:#ff0000;width:50%;margin-left:0;margin-right:auto;margin-top:30px;margin-bottom:30px\}/);
+    assert.match(htmlCss({ id: "d", type: "divider", content: {}, style: { base: { color: "#00ff00" } } }).css, /border-top-color:currentColor/, "the Style tab's color paints the line");
+  });
+  test("words or an icon in the middle", () => {
+    const r = htmlCss({ id: "d", type: "divider", content: { text: "or" } });
+    assert.match(r.html, /<div class="ds-hr ds-hrt" role="separator"><span>or<\/span><\/div>/);
+  });
+  test("an older divider draws as before", () => {
+    const r = htmlCss({ id: "d", type: "divider", content: {}, options: { weight: 1 } });
+    assert.match(r.html, /<hr class="ds-hr">/);
+  });
+});
+
+describe("item 17: choices, never typed keywords", () => {
+  test("Button group Look, Social network, Form kind, Shape colors, Countdown date are picked", () => {
+    assert.equal(WIDGETS["social-icons"].slots.links.item.network.type, "network");
+    assert.equal(WIDGETS.form.slots.fields.item.kind.type, "choice");
+    assert.deepEqual(WIDGETS.form.slots.fields.item.kind.choices.map((c) => c.value).filter((v) => ["radio", "checkbox", "acceptance"].includes(v)), ["radio", "checkbox", "acceptance"]);
+    assert.equal(WIDGETS.shape.options.fill.type, "color");
+    assert.equal(WIDGETS.countdown.slots.until.type, "datetime");
+    assert.equal(fromLocalInput(toLocalInput("2026-12-31 17:00")), "2026-12-31 17:00");
+  });
+  test("the form draws round buttons, check boxes, an I agree box, placeholders and half-width fields", () => {
+    const { html } = htmlCss({ id: "f", type: "form", content: { fields: [
+      { label: "Size", name: "size", kind: "radio", choices: "Small, Large", required: true },
+      { label: "Extras", name: "extras", kind: "checkbox", choices: "A, B" },
+      { label: "I agree to be called", name: "ok", kind: "acceptance", required: true },
+      { label: "First", name: "first", kind: "text", placeholder: "Jane", width: "half" },
+    ] } });
+    assert.match(html, /<fieldset class="ds-fs"><legend>Size/);
+    assert.match(html, /type="radio" name="size" value="Small" required/);
+    assert.match(html, /type="checkbox" name="extras\[\]" value="B"/);
+    assert.match(html, /type="checkbox" id="f-ok" name="ok" value="yes" required> I agree to be called/);
+    assert.match(html, /<label for="f-first" class="ds-half">.*placeholder="Jane"/);
+  });
+  test("a video address is checked and shows its picture", () => {
+    assert.deepEqual(videoCheck("https://youtu.be/abcdefghijk"), { ok: true, thumb: "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" });
+    assert.equal(videoCheck("https://example.com/v").ok, false);
+  });
+});
+
+describe("item 18: Documents fields and page furniture", () => {
+  test("Insert field is offered in Documents, with the document's own fields; a Data field prints the value", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /const docFields = isPage \? \[/);
+    assert.match(read("src/design/ui/SlotEditors.tsx"), /data-testid="ds-insert-field"/);
+    const d = one({ id: "df", type: "data-field", content: { label: "Customer", text: "{{customer.name}}" } }, "document");
+    assert.match(compilePage(d, { data: { "customer.name": "Hope Ministries" } }).html, /Hope Ministries/);
+  });
+  test("words at the top and bottom of every printed page, and page numbers", () => {
+    const d = { ...one({ id: "h", type: "heading", content: { text: "Q" } }, "document"), print: { header: "Quote for {{customer.name}}", footer: "Acme \"Co\"", pageNumbers: true } };
+    const css = compilePage(d, { data: { "customer.name": "Hope" } }).criticalCss;
+    assert.match(css, /@top-center\{content:"Quote for Hope"/);
+    assert.match(css, /@bottom-left\{content:"Acme \\"Co\\""/);
+    assert.match(css, /@bottom-right\{content:"Page " counter\(page\) " of " counter\(pages\)/);
+    assert.doesNotMatch(compilePage(one({ id: "h", type: "heading", content: { text: "Q" } }, "document")).criticalCss, /@top-center|counter\(page\)/);
+  });
+});
+
+describe("the email compiler takes the new choices without breaking", () => {
+  test("an email with a hovered, gradient, web-font button still compiles and keeps its button", () => {
+    const d = { ...one({ id: "b", type: "button", content: { label: "Go" }, style: { hover: { color: "#fff" }, base: { fontFamily: FONT_CHOICES[10].value } } }, "email"), email: { subject: "S" } };
+    const e = compileEmail(d, {});
+    assert.match(e.html, /Go/);
   });
 });

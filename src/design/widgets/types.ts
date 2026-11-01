@@ -10,7 +10,7 @@
 import type { BrandKit } from "../../lib/brandKit";
 import type { DesignDoc, DesignSite, ModeId, SlotValue, WidgetNode } from "../schema";
 
-export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data";
+export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data" | "choice" | "datetime" | "network";
 
 export interface SlotSpec {
   type: SlotType;
@@ -21,15 +21,21 @@ export interface SlotSpec {
   placeholder?: string;
   /** Long text gets a text area. */
   multiline?: boolean;
+  /** "choice": the values a person picks from (never typed). */
+  choices?: { value: string; label: string }[];
 }
 
 export interface OptionSpec {
   label: string;
-  type: "select" | "number" | "bool" | "text";
+  type: "select" | "number" | "bool" | "text" | "color";
   choices?: { value: string; label: string }[];
   default: string | number | boolean;
   min?: number;
   max?: number;
+  /** The panel group it shows in ("Icon", "Layout"...); the widget's own name when absent. */
+  section?: string;
+  /** Tablet and phone may each have their own value, stored as `<key>@tablet` and `<key>@phone` (item 13). */
+  responsive?: boolean;
 }
 
 export interface ScriptPart {
@@ -49,6 +55,8 @@ export interface RenderCtx {
   root: (baseClass: string, extra?: string) => string;
   /** Declarations for THIS widget's own rule (.d-<id>). Call before root(). */
   rule: (declarations: string) => void;
+  /** The same, for tablets (<= 1024px) or phones (<= 767px) only: a Content-tab option with its own value per device (item 13). */
+  ruleAt?: (device: "tablet" | "phone", declarations: string) => void;
   /** Inside the first screen (header + first section): pictures load eagerly. */
   aboveFold: boolean;
   /** The first eager picture takes fetchpriority=high; later ones do not. */
@@ -102,6 +110,12 @@ export function slot(w: WidgetNode, def: WidgetDef, key: string): SlotValue {
   const v = w.content?.[key];
   if (v !== undefined && v !== null && v !== "") return v;
   return def.slots[key]?.default ?? null;
+}
+
+/** A responsive option's own value on a tablet or a phone, or undefined (it follows the larger screen). */
+export function optAt(w: WidgetNode, key: string, device: "tablet" | "phone"): string | number | boolean | undefined {
+  const v = w.options?.[`${key}@${device}`];
+  return v === "" ? undefined : v;
 }
 
 export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {

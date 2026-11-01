@@ -68,6 +68,23 @@ export interface LinkValue {
   href: string;
   /** Open in a new tab. */
   newTab?: boolean;
+  /** Ask search engines not to follow it (rel="nofollow"). */
+  nofollow?: boolean;
+}
+
+/**
+ * An icon from the library or an uploaded SVG (parity spec item 8): the
+ * drawing travels WITH the design, so the compiler and the published page
+ * never need the library (a plain string is one of the built-in names).
+ */
+export interface IconValue {
+  name: string;
+  /** Inner SVG markup, sanitized (no script, no events, no outside links), drawn in currentColor. */
+  svg: string;
+  /** "0 0 24 24" when absent. */
+  viewBox?: string;
+  /** "stroke" (drawn with lines, the library's) or "fill" (an uploaded mark). */
+  paint?: "stroke" | "fill";
 }
 
 /** A slot holds one of these. Lists hold records of the same. */
@@ -77,6 +94,7 @@ export type SlotValue =
   | boolean
   | ImageValue
   | LinkValue
+  | IconValue
   | SlotRecord[]
   | null;
 
@@ -94,11 +112,17 @@ export interface SlotRecord {
  */
 export type ColorValue = string;
 
+/**
+ * Four sides of a margin or padding. A number is in `unit` (px when absent, so
+ * older designs keep their bytes); a margin side may be "auto" (parity spec
+ * item 12: auto margins push a box over).
+ */
 export interface Sides {
-  top?: number;
-  right?: number;
-  bottom?: number;
-  left?: number;
+  top?: number | "auto";
+  right?: number | "auto";
+  bottom?: number | "auto";
+  left?: number | "auto";
+  unit?: "px" | "%" | "em" | "rem" | "vw";
 }
 
 export interface StyleProps {
@@ -114,7 +138,7 @@ export interface StyleProps {
   fontWeight?: number;
   lineHeight?: number;
   letterSpacing?: number;
-  textTransform?: "none" | "uppercase" | "capitalize";
+  textTransform?: "none" | "uppercase" | "capitalize" | "lowercase";
   align?: "left" | "center" | "right" | "justify";
   padding?: Sides;
   margin?: Sides;
@@ -164,8 +188,7 @@ export interface StyleProps {
   transform?: { rotate?: number; scale?: number; x?: number; y?: number };
 }
 
-/** A margin or padding side: a number is px (older designs), or a value with a unit, or "auto" (margin only). */
-export type SideValue = number | { v: number; u: "px" | "%" | "em" | "rem" | "vw" } | "auto";
+
 
 /**
  * Elementor's Flexbox Container settings, for a section's columns, a column's
@@ -215,7 +238,18 @@ export interface StyleSet {
    * `parts`; all screens.
    */
   parts?: Record<string, StyleProps>;
+  /**
+   * Style > Hover (parity spec item 9): the look while the pointer is over it
+   * (all screens that have a pointer), how long the change takes, and a hover
+   * animation. Absent = no CSS (older designs keep their bytes).
+   */
+  hover?: StyleProps;
+  /** ms, 0-3000; 300 when a hover is set and this is absent. */
+  transition?: number;
+  hoverAnimation?: HoverAnimation;
 }
+
+export type HoverAnimation = "grow" | "shrink" | "pulse" | "push" | "bob" | "hang" | "skew" | "rotate" | "float";
 
 /* ── The tree ────────────────────────────────────────────────────────────── */
 
@@ -355,6 +389,8 @@ export interface DesignDoc {
   contentWidth?: number;
   /** Page settings > Style: the page's own background (a token or a color). Absent = the theme's. */
   background?: ColorValue;
+  /** Documents: words at the top and bottom of every printed page, and page numbers (parity spec item 18, D2). */
+  print?: { header?: string; footer?: string; pageNumbers?: boolean };
   size?: PageSize;
   theme: ThemeRef;
   sections: Section[];
@@ -471,6 +507,7 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
   if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
   if (typeof o.background === "string" && o.background) doc.background = o.background;
+  if (isObj(o.print)) doc.print = o.print as DesignDoc["print"];
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
   if (isObj(o.email)) doc.email = o.email as EmailMeta;
   if (isObj(o.ext)) doc.ext = o.ext;

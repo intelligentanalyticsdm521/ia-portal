@@ -21,8 +21,9 @@ import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
-import { animationCss, declarations, flexDeclarations, hideOnCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
+import { webFontLink, webFontsUsed } from "./fonts";
 import { fill } from "../builder/merge";
 import type { RenderCtx } from "./widgets/types";
 
@@ -82,8 +83,16 @@ export function documentCss(doc: DesignDoc): string {
   const u = size.unit;
   const m = size.margin ?? (u === "in" ? 0.75 : u === "mm" ? 19 : 72);
   const toPx = (v: number) => (u === "in" ? v * 96 : u === "mm" ? (v * 96) / 25.4 : v);
+  // Page furniture (parity spec item 18): the printed page's own margin boxes, so they repeat on every page.
+  const cssStr = (s: string) => `"${s.replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ").slice(0, 200)}"`;
+  const pr = doc.print ?? {};
+  const boxes = [
+    pr.header ? `@top-center{content:${cssStr(pr.header)};font-size:9pt;color:#555}` : "",
+    pr.footer ? `@bottom-left{content:${cssStr(pr.footer)};font-size:9pt;color:#555}` : "",
+    pr.pageNumbers ? `@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#555}` : "",
+  ].join("");
   return minCss(`
-@page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}}
+@page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}${boxes}}
 body{font-size:13.5px}
 .ds-s{padding:18px 0}
 main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
@@ -142,6 +151,7 @@ function hasLook(s: StyleSet | undefined): boolean {
   if (!s) return false;
   return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
     || !!(s.phone && Object.keys(s.phone).length) || !!s.animation
+    || !!(s.hover && Object.keys(s.hover).length) || !!s.hoverAnimation
     || !!(s.hideOn && (s.hideOn.desktop || s.hideOn.tablet || s.hideOn.phone))
     || !!(s.parts && Object.values(s.parts).some((p) => p && Object.keys(p).length));
 }
@@ -202,14 +212,15 @@ export class PageCompiler {
   private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>) {
     const r = rulesFor(selector, style);
     const anim = style?.animation;
+    const hov = hoverCss(selector, style);
     const c: Collected = {
       fold,
-      base: r.base + (extra?.base ?? ""),
+      base: r.base + (extra?.base ?? "") + hov.base,
       tablet: r.tablet + (extra?.tablet ?? ""),
       phone: r.phone + (extra?.phone ?? ""),
       anim: anim ? animationCss(selector, anim) : "",
       keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
-      raw: hideOnCss(selector, style?.hideOn),
+      raw: hideOnCss(selector, style?.hideOn) + hov.raw,
     };
     if (c.base || c.tablet || c.phone || c.anim || c.raw) this.collected.push(c);
   }
@@ -224,6 +235,7 @@ export class PageCompiler {
     this.typesUsed.add(def.type);
     if (fold) this.foldTypes.add(def.type);
     let ownRule = "";
+    const ownAt = { tablet: "", phone: "" };
     let rootCalled = false;
     const sel = `.d-${w.id}`;
     const ctx: RenderCtx = {
@@ -249,9 +261,13 @@ export class PageCompiler {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
         ownRule += (ownRule ? ";" : "") + d;
       },
+      ruleAt: (device, d) => {
+        if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
+        ownAt[device] += (ownAt[device] ? ";" : "") + d;
+      },
       root: (base: string, extra?: string) => {
         rootCalled = true;
-        const needId = hasLook(w.style) || !!ownRule;
+        const needId = hasLook(w.style) || !!ownRule || !!ownAt.tablet || !!ownAt.phone;
         const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
         return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
       },
@@ -269,7 +285,11 @@ export class PageCompiler {
       if (part && d.length) partRules += part.selector.split(",").map((x) => `${sel} ${x.trim()}`).join(",") + `{${d.join(";")}}`;
     }
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
-    this.collect(sel, w.style, fold, baseExtra ? { base: baseExtra } : undefined);
+    const extra: Partial<Collected> = {};
+    if (baseExtra) extra.base = baseExtra;
+    if (ownAt.tablet) extra.tablet = `${sel}{${ownAt.tablet}}`;
+    if (ownAt.phone) extra.phone = `${sel}{${ownAt.phone}}`;
+    this.collect(sel, w.style, fold, Object.keys(extra).length ? extra : undefined);
     return html;
   }
 
@@ -417,6 +437,8 @@ export class PageCompiler {
       meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
+      // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
+      webFontLink(webFontsUsed(familiesOf([...(site?.header ?? []), ...this.doc.sections, ...(site?.footer ?? [])]))),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
@@ -442,6 +464,18 @@ export class PageCompiler {
   }
 }
 
+/** Every font family a style in these sections names (all devices, hover and parts). */
+export function familiesOf(sections: Section[]): string[] {
+  const out: string[] = [];
+  const add = (s: StyleSet | undefined) => {
+    if (!s) return;
+    for (const p of [s.base, s.tablet, s.phone, s.hover, ...Object.values(s.parts ?? {})]) if (p?.fontFamily) out.push(p.fontFamily);
+  };
+  const walk = (list: WidgetNode[]) => list.forEach((w) => { add(w.style); if (w.children) walk(w.children); });
+  for (const s of sections) { add(s.style); for (const c of s.columns) { add(c.style); walk(c.widgets); } }
+  return out;
+}
+
 export function compilePage(doc: DesignDoc, o: CompileOptions = {}): CompiledPage {
   // A document never shows a raw {{token}}: with no value it prints a blank line.
   const filled = o.data || doc.mode === "document" ? mergeDoc(doc, o.data ?? {}) : doc;
@@ -463,7 +497,7 @@ export function mergeDoc(doc: DesignDoc, data: Record<string, unknown>): DesignD
     return v;
   };
   const mergeW = (w: WidgetNode): WidgetNode => ({ ...w, content: walk(w.content) as WidgetNode["content"], ...(w.children ? { children: w.children.map(mergeW) } : {}) });
-  return { ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(mergeW) })) })) };
+  return { ...doc, ...(doc.print ? { print: walk(doc.print) as DesignDoc["print"] } : {}), sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(mergeW) })) })) };
 }
 
 /**

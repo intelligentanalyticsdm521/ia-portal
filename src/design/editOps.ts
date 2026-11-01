@@ -140,7 +140,10 @@ export function setSize(site: DesignSite, page: number, size: PageSize): DesignS
 
 /* ── Look ────────────────────────────────────────────────────────────────── */
 
-function patchStyle(style: StyleSet | undefined, device: "base" | "tablet" | "phone", patch: Partial<StyleProps>): StyleSet | undefined {
+/** A look's place: per device, or the Hover tab's (parity spec item 9). */
+export type StyleSlot = "base" | "tablet" | "phone" | "hover";
+
+function patchStyle(style: StyleSet | undefined, device: StyleSlot, patch: Partial<StyleProps>): StyleSet | undefined {
   const cur = { ...(style?.[device] ?? {}) } as Record<string, unknown>;
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined || v === "" || v === null) delete cur[k];
@@ -159,7 +162,7 @@ function withStyle<T extends { style?: StyleSet }>(o: T, style: StyleSet | undef
 }
 
 /** Set look on a section, column or widget. Content is never read or written. */
-export function setStyle(site: DesignSite, page: number, id: string, device: "base" | "tablet" | "phone", patch: Partial<StyleProps>): DesignSite {
+export function setStyle(site: DesignSite, page: number, id: string, device: StyleSlot, patch: Partial<StyleProps>): DesignSite {
   const hit = findInSite(site, page, id);
   if (!hit) return site;
   if (hit.kind === "widget") return mapWidget(site, page, id, (w) => withStyle(w, patchStyle(w.style, device, patch)));
@@ -245,9 +248,11 @@ export function setPartStyle(site: DesignSite, page: number, widgetId: string, p
 }
 
 /** Advanced: hide on desktop / tablet / phone, the CSS id and the CSS classes, on a section, column or widget. */
-export function setStyleMeta(site: DesignSite, page: number, id: string, patch: { hideOn?: StyleSet["hideOn"] | null; cssId?: string; className?: string }): DesignSite {
+export function setStyleMeta(site: DesignSite, page: number, id: string, patch: { hideOn?: StyleSet["hideOn"] | null; cssId?: string; className?: string; transition?: number; hoverAnimation?: StyleSet["hoverAnimation"] }): DesignSite {
   const apply = <T extends { style?: StyleSet }>(o: T): T => {
     const s: StyleSet = { ...(o.style ?? {}) };
+    if ("transition" in patch) { if (typeof patch.transition === "number") s.transition = patch.transition; else delete s.transition; }
+    if ("hoverAnimation" in patch) { if (patch.hoverAnimation) s.hoverAnimation = patch.hoverAnimation; else delete s.hoverAnimation; }
     if ("hideOn" in patch) {
       const h = { ...(s.hideOn ?? {}), ...(patch.hideOn ?? {}) } as Record<string, boolean | undefined>;
       for (const k of Object.keys(h)) if (!h[k]) delete h[k];

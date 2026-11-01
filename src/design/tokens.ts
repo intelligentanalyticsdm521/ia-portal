@@ -139,9 +139,11 @@ export function tokenCss(theme: ThemeRef, kit: BrandKit): string {
 function sides(prop: string, s: Sides | undefined): string[] {
   if (!s) return [];
   const out: string[] = [];
+  const unit = s.unit && ["px", "%", "em", "rem", "vw"].includes(s.unit) ? s.unit : "px";
   for (const k of ["top", "right", "bottom", "left"] as const) {
     const v = s[k];
-    if (typeof v === "number" && Number.isFinite(v)) out.push(`${prop}-${k}:${v}px`);
+    if (typeof v === "number" && Number.isFinite(v)) out.push(`${prop}-${k}:${v}${unit}`);
+    else if (v === "auto" && prop === "margin") out.push(`margin-${k}:auto`);
   }
   return out;
 }
@@ -297,6 +299,36 @@ export function rulesFor(selector: string, style: StyleSet | undefined): RuleSet
   const ph = declarations(style.phone);
   if (ph.length) out.phone = `${selector}{${ph.join(";")}}`;
   return out;
+}
+
+/* ── Hover (parity spec item 9) ──────────────────────────────────────────── */
+
+const HOVER_MOVE: Record<string, string> = {
+  grow: "transform:scale(1.08)", shrink: "transform:scale(.92)", push: "transform:scale(.95)", skew: "transform:skew(-8deg)",
+  rotate: "transform:rotate(4deg)", float: "transform:translateY(-6px)",
+};
+const HOVER_KEYFRAMES: Record<string, string> = {
+  pulse: "@keyframes ds-h-pulse{50%{transform:scale(1.06)}}",
+  bob: "@keyframes ds-h-bob{50%{transform:translateY(-6px)}}",
+  hang: "@keyframes ds-h-hang{50%{transform:translateY(6px)}}",
+};
+
+/**
+ * The Hover tab as CSS: the hover look inside @media (hover:hover), so a
+ * phone never keeps a stuck hover; the animation only without reduced
+ * motion; the transition on the element itself. "" when nothing is set.
+ */
+export function hoverCss(selector: string, style: StyleSet | undefined): { base: string; raw: string } {
+  if (!style) return { base: "", raw: "" };
+  const look = declarations(style.hover);
+  const anim = style.hoverAnimation;
+  if (!look.length && !anim && !num(style.transition)) return { base: "", raw: "" };
+  const ms = num(style.transition) ? Math.max(0, Math.min(3000, Math.round(style.transition))) : 300;
+  const base = `${selector}{transition:all ${ms}ms ease}`;
+  let raw = look.length ? `@media (hover:hover){${selector}:hover{${look.join(";")}}}` : "";
+  if (anim && HOVER_MOVE[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${selector}:hover{${HOVER_MOVE[anim]}}}`;
+  else if (anim && HOVER_KEYFRAMES[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${HOVER_KEYFRAMES[anim]}${selector}:hover{animation:ds-h-${anim} 1s ease-in-out infinite}}`;
+  return { base, raw };
 }
 
 /* ── Effects ─────────────────────────────────────────────────────────────── */

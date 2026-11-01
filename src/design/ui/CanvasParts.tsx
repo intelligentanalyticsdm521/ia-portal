@@ -12,7 +12,7 @@ import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
-export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, onContext }: {
+export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, onContext, onText }: {
   doc: DesignDoc;
   kit: BrandKit;
   selected: string | null;
@@ -23,7 +23,10 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, 
   onKey?: (e: KeyboardEvent) => void;
   /** Right-click: the element under the pointer, at the pointer in screen coordinates. */
   onContext?: (id: string | null, x: number, y: number) => void;
+  /** Double-click words on the design: the new words for that widget (heading, text, button, text mark). */
+  onText?: (id: string, words: string) => void;
 }) {
+  const [editing, setEditing] = useState<{ id: string; value: string; f: Frame } | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true }), [doc, kit]);
   const scale = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
@@ -44,6 +47,13 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, 
     const d = frame.current?.contentDocument;
     if (!d) return;
     d.addEventListener("keydown", (e) => onKey?.(e));
+    // Double-click words: an input over them (parity spec item 14, K15).
+    d.addEventListener("dblclick", (e) => {
+      const g = (e.target as Element).closest?.("[data-ds-id]");
+      const id = g?.getAttribute("data-ds-id");
+      const w = id ? canvasWords(doc, id) : null;
+      if (id && w && onText) setEditing({ id, value: w.words, f: w.frame });
+    });
     d.addEventListener("contextmenu", (e) => {
       if (!onContext) return;
       e.preventDefault();
@@ -85,9 +95,34 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, 
         <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={html} onLoad={onLoad} data-scale={scale.toFixed(3)}
           style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block" }} />
       </div>
+      {editing && (
+        <textarea autoFocus aria-label="Type the words" data-testid="ds-canvas-text"
+          value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+          onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setEditing(null); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onText?.(editing.id, editing.value); setEditing(null); } }}
+          onBlur={() => { onText?.(editing.id, editing.value); setEditing(null); }}
+          style={{ position: "absolute", left: `calc(50% - ${(compiled.width * scale) / 2}px + ${(editing.f.x + (compiled.width - compiled.box.width) / 2) * scale}px)`, top: `calc(50% - ${(compiled.height * scale) / 2}px + ${(editing.f.y + (compiled.height - compiled.box.height) / 2) * scale}px)`, width: Math.max(120, editing.f.w * scale), minHeight: Math.max(36, editing.f.h * scale), font: "16px Inter, system-ui, sans-serif", padding: 6, border: "2px solid #38BDF8", borderRadius: 4, background: "rgba(255,255,255,.96)", zIndex: 5, resize: "both" }} />
+      )}
       {compiled.box.bleed > 0 && <span style={{ position: "absolute", bottom: 8, left: 12, fontSize: 11, color: "#475569" }}>Includes {compiled.box.bleed}px bleed on each side; keep words inside the trim.</span>}
     </div>
   );
+}
+
+/** The words a canvas widget shows and where, for typing over them. */
+export function canvasWords(doc: DesignDoc, id: string): { words: string; frame: Frame } | null {
+  for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) {
+    if (w.id !== id || !w.frame) continue;
+    const slot = w.type === "heading" || w.type === "text-mark" ? "text" : w.type === "button" ? "label" : w.type === "text" ? "body" : "";
+    if (!slot) return null;
+    const v = String(w.content?.[slot] ?? "");
+    return { words: w.type === "text" ? v.replace(/<\/p>\s*<p>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">") : v, frame: w.frame };
+  }
+  return null;
+}
+
+/** The slot value for words typed on a canvas (a Text widget keeps paragraphs). */
+export function canvasSlotValue(type: string, words: string): { slot: string; value: string } {
+  if (type === "text") return { slot: "body", value: words.split(/\n+/).map((l) => `<p>${l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`).join("") };
+  return { slot: type === "button" ? "label" : "text", value: words.replace(/\s+/g, " ").trim() };
 }
 
 export function FrameFields({ w, onFrame }: { w: WidgetNode; onFrame: (patch: Partial<Frame>) => void }) {

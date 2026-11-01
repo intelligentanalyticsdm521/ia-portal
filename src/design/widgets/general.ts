@@ -26,14 +26,17 @@ export const ICON_LIST: WidgetDef = {
       default: [{ text: "First point", icon: "check" }, { text: "Second point", icon: "check" }, { text: "Third point", icon: "check" }],
     },
   },
-  options: { inline: { label: "In a row", type: "bool", default: false } },
+  options: { inline: { label: "In a row", type: "bool", default: false }, iconSize: { label: "Icon size (px)", type: "number", default: 18, min: 8, max: 64 }, gap: { label: "Space between items (px)", type: "number", default: 8, min: 0, max: 60 } },
   parts: { icon: { label: "Icons", selector: ".ds-ic", kind: "picture" }, text: { label: "Words", selector: "li>span", kind: "text" } },
   css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
   render(w, ctx) {
+    const iconPx = Math.max(8, Math.min(64, Number(opt(w, ICON_LIST, "iconSize")) || 18));
+    const gap = Number(opt(w, ICON_LIST, "gap"));
+    if (Number.isFinite(gap) && gap !== 8 && w.options?.gap !== undefined) ctx.rule(`gap:${Math.max(0, Math.min(60, gap))}px`);
     const rows = list(slot(w, ICON_LIST, "items")).map((r) => {
       const link = linkOf(r.link);
       const text = esc(str(r.text));
-      return `<li>${svgIcon(r.icon ?? "check", 18)}<span>${link ? `<a${linkAttrs(link)}>${text}</a>` : text}</span></li>`;
+      return `<li>${svgIcon(r.icon ?? "check", iconPx)}<span>${link ? `<a${linkAttrs(link)}>${text}</a>` : text}</span></li>`;
     }).join("");
     return `<ul${ctx.root(`ds-il${opt(w, ICON_LIST, "inline") === true ? " ds-row" : ""}`)}>${rows}</ul>`;
   },
@@ -47,14 +50,14 @@ export const ICON_BOX: WidgetDef = {
     body: { type: "richtext", label: "Text", default: "<p>One or two lines on why it matters.</p>", multiline: true },
     link: { type: "link", label: "Link" },
   },
-  options: { layout: { label: "Icon", type: "select", default: "top", choices: [{ value: "top", label: "Above" }, { value: "left", label: "Beside" }] } },
+  options: { layout: { label: "Icon", type: "select", default: "top", choices: [{ value: "top", label: "Above" }, { value: "left", label: "Beside" }] }, iconSize: { label: "Icon size (px)", type: "number", default: 36, min: 12, max: 160 } },
   parts: { icon: { label: "Icon", selector: ".ds-ic", kind: "picture" }, title: { label: "Title", selector: "h3", kind: "text" }, text: { label: "Text", selector: ".ds-t", kind: "text" } },
   css: ".ds-ib{display:grid;gap:.6em;align-content:start}.ds-ib.ds-left{grid-template-columns:auto 1fr;column-gap:1em}.ds-ib.ds-left>.ds-ic{grid-row:span 2}.ds-ib>.ds-ic{color:var(--ds-action)}.ds-ib h3{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);font-size:1.2rem;margin:0}.ds-ib h3 a{color:inherit;text-decoration:none}.ds-ib .ds-t{color:var(--ds-muted)}",
   render(w, ctx) {
     const link = linkOf(w.content.link);
     const title = esc(str(slot(w, ICON_BOX, "title")));
     const layout = String(opt(w, ICON_BOX, "layout"));
-    return `<div${ctx.root(`ds-ib${layout === "left" ? " ds-left" : ""}`)}>${svgIcon(slot(w, ICON_BOX, "icon"), 36)}<h3>${link ? `<a${linkAttrs(link)}>${title}</a>` : title}</h3><div class="ds-t">${sanitizeRich(str(slot(w, ICON_BOX, "body")))}</div></div>`;
+    return `<div${ctx.root(`ds-ib${layout === "left" ? " ds-left" : ""}`)}>${svgIcon(slot(w, ICON_BOX, "icon"), Math.max(12, Math.min(160, Number(opt(w, ICON_BOX, "iconSize")) || 36)))}<h3>${link ? `<a${linkAttrs(link)}>${title}</a>` : title}</h3><div class="ds-t">${sanitizeRich(str(slot(w, ICON_BOX, "body")))}</div></div>`;
   },
 };
 
@@ -89,7 +92,8 @@ export const SOCIAL: WidgetDef = {
   slots: {
     links: {
       type: "list", label: "Accounts",
-      item: { network: { type: "text", label: "Network" }, link: { type: "link", label: "Address" } },
+      // The network is picked from a list with its logo (parity spec item 17).
+      item: { network: { type: "network", label: "Network" }, link: { type: "link", label: "Address" } },
       default: [{ network: "facebook", link: { href: "#" } }, { network: "instagram", link: { href: "#" } }, { network: "linkedin", link: { href: "#" } }],
     },
   },
@@ -339,7 +343,7 @@ export const CTA: WidgetDef = {
 export const COUNTDOWN: WidgetDef = {
   type: "countdown", label: "Countdown", group: "General", modes: WEB, elementor: ["countdown"],
   hint: "Counts down to a date and time. Shows the date where scripts do not run.",
-  slots: { until: { type: "text", label: "Ends (YYYY-MM-DD HH:MM)", default: "2026-12-31 17:00" }, done: { type: "text", label: "Words when it ends", default: "It has started." } },
+  slots: { until: { type: "datetime", label: "Ends (date and time)", default: "2026-12-31 17:00" }, done: { type: "text", label: "Words when it ends", default: "It has started." } },
   parts: { number: { label: "Numbers", selector: "b", kind: "text" }, label: { label: "Labels", selector: "small", kind: "text" } },
   css: ".ds-cd{display:flex;gap:1em;flex-wrap:wrap}:where(.ds-col,.ds-box)>.ds-cd{width:fit-content;max-width:100%}.ds-cd>span{display:grid;justify-items:center;min-width:4em;padding:.6em .8em;border-radius:var(--ds-radius);background:var(--ds-surface);border:1px solid var(--ds-border)}.ds-cd b{font-family:var(--ds-font-heading);font-size:1.8rem;line-height:1}.ds-cd small{color:var(--ds-muted)}",
   js: {
