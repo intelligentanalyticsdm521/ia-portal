@@ -919,6 +919,13 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="sending-domain-ready"], [data-tour="sending-domain-card"]',
         placement: "bottom",
       },
+      {
+        title: "Set up your Lead Journey",
+        body:
+          "Under the card is Set up your Lead Journey. It starts once your sending domain and mailboxes are ready. Set up my Lead Journey makes your two cold emails (Email 1, then 2A or 2B) and the journey for you, switched off. Then four steps: 1 Review your emails (Publish, Edit or Save & decide later on each), 2 Your Lead Journey in plain words (Publish turns it on), 3 Your Call list, 4 Your first leads run (Run it now or Not now).",
+        targetSelector: '[data-tour="lead-journey-walkthrough"], [data-tour="sending-domain-card"]',
+        placement: "top",
+      },
     ],
     doIt: [
       {
@@ -955,8 +962,16 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="sending-domain-card"]',
         advance: "next",
         title: "What happens after",
-        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day. Next, set up your Lead Journey under CRM & Marketing, Journeys & Automations, Journeys.",
+        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-journey-walkthrough"], [data-tour="sending-domain-card"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Then: Set up your Lead Journey",
+        body: "Right under the card. Until your sending domain is ready it says the walkthrough starts then. Once it is ready, press Set up my Lead Journey: we make your two emails and the journey, switched off, and the four steps open here. Read each email, then Publish, Edit or Save & decide later; Publish on step 2 is what turns the journey on.",
+        placement: "top",
       },
     ],
   },
