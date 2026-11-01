@@ -12,16 +12,16 @@ export const TOPIC: HelpTopic = {
   title: "Your business profile and brand kit",
   short: "Business profile and brand kit",
   answer:
-    "Your business's name, address, phone, email, hours and logo are in {path}; they print on your invoices, quotes, portals and emails. Your brand (logo, colors, fonts, voice and tagline) is in Brand Identity, in the same menu, and the same settings show in Digital Presence → Creative Studio → Brand kit.",
+    "Your business's name, address, phone, email, hours and logo are in {path}; they print on your invoices, quotes, portals and emails. Your brand (logo, colors, fonts, voice and tagline) is in Brand Identity, in the same menu, and the same settings show in Settings (the gear) → ARION → Brand kit.",
   learn: "To learn how to change them:",
   path: ["Account menu (top right)", "Business settings", "Business Profile"],
   open: { label: "Open Business Profile", route: "/app/settings/business-profile" },
   tour: [
     "settings.settings_business_profile",
     "settings.settings_brand_identity",
-    "arion.my_brand_voice",
+    "settings.my_brand_voice",
   ],
-  selfGuided: ["arion.my_brand_voice"],
+  selfGuided: ["settings.my_brand_voice"],
   asks: [
     "where do I change my business address and logo",
     "where is my brand kit",
@@ -42,7 +42,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Business Profile is your business's details: its name, address, phone, email, hours and logo. They print on invoices, quotes, portals and emails across every product.",
         "Brand Identity is your look: logo, colors, typography (fonts), brand voice and tagline. Every builder, page, email and AI-written draft uses it.",
-        "Brand kit, in Digital Presence → Creative Studio → Brand kit, is the same Brand Identity page on its first tab (Logo, colors & text), plus a second tab, Voice & brand checks. Change it in either place: it is one setting.",
+        "Brand kit, in Settings (the gear) → ARION → Brand kit, is the same Brand Identity page on its first tab (Logo, colors & text), plus a second tab, Voice & brand checks. Change it in either place: it is one setting.",
       ],
     },
     {
@@ -60,7 +60,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: set your brand colors and fonts",
       steps: [
-        "Open Account menu (top right) → Business settings → Brand Identity, or Digital Presence → Creative Studio → Brand kit (its Logo, colors & text tab).",
+        "Open Account menu (top right) → Business settings → Brand Identity, or Settings (the gear) → ARION → Brand kit (its Logo, colors & text tab).",
         "Under Logo, pick your logo and press Save logo.",
         "Under Colors, type each color's code or click the swatch: Primary and Secondary always apply; Accent (optional) is for highlights. Press Save colors.",
         "Under Typography, pick your fonts and press Save typography.",

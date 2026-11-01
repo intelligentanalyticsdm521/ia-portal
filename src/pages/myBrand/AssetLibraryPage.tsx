@@ -29,6 +29,7 @@ import { acquireApiToken } from "../../lib/msalToken";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { getCurrentTenantOverride, useClientTenantIdOverride } from "../../lib/tenantContext";
 import { useActiveAccount } from "../../auth/useAccessToken";
+import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types — kept lenient so a backend that ships partial fields still renders.
@@ -375,8 +376,8 @@ export function AssetLibraryPage() {
 
   return (
     <SparkPageShell
-      title="Asset Library"
-      subtitle="Every brand asset in one place — images, templates, logos, palettes, fonts."
+      title="Media Studio"
+      subtitle="Your logo and icons, and every picture in one place: images, templates, logos, palettes, fonts."
       help="Filter by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB — drag-drop inside the upload window)."
       actions={
         <button
@@ -402,6 +403,8 @@ export function AssetLibraryPage() {
       loading={loading}
       error={error}
     >
+      {/* Media Studio (names decided 27 Oct 2026): logos and icons are made here. */}
+      <DesignHubDoor kinds={["logo"]} />
       {bulkSelected.size > 0 && (
         <BulkSelectToolbar
           count={bulkSelected.size}

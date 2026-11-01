@@ -404,15 +404,19 @@ const ARION_NAV: SubNavConfig = {
       // every post below it (Social Content merged in). Image Studio and Media
       // Library left the menu: Image Studio is a tool the image picker opens,
       // and both addresses still open.
+      // 1 Nov 2026 (Brandon; names decided 27 Oct): Creative Studio is Social Studio,
+      // Canvas Studio (the free-form canvas: flyers, posts) and Media Studio (logos,
+      // icons, the media library). Brand kit is a SETTING: it moved to Settings > ARION
+      // (same address, so every old link still opens it).
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      landingRoute: "/app/services/my_brand_voice",
+      landingRoute: "/app/services/my_brand_calendar",
       items: [
         // Matrix 10 + 13: every Creative Studio surface starts at Standard;
         // Pro and Business add depth INSIDE the pages, which LUMEN tierCheck
         // gates per action. Judged against platform-api's derived My Brand tier.
-        { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
-        { key: "my_brand_templates", label: "Design Studio", route: "/app/services/my_brand_templates" },
         { key: "my_brand_calendar", label: "Social Studio", route: "/app/services/my_brand_calendar" },
+        { key: "my_brand_templates", label: "Canvas Studio", route: "/app/services/my_brand_templates" },
+        { key: "my_brand_assets", label: "Media Studio", route: "/app/services/my_brand_assets" },
       ],
     },
     // REMOVED 2026-07-21 (Brandon, My Brand verification pass):
@@ -926,6 +930,8 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "arion_plugin_provisioning", label: "Plugin Provisioning", route: "/app/services/arion_plugin_provisioning" },
         // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Static or WordPress, and Tracking & scripts.
         { key: "arion_publishing", label: "Publishing", route: "/app/services/arion_publishing" },
+        // 1 Nov 2026: Brand kit is a setting (logo, colors, fonts, voice), not a studio.
+        { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
       ],
     },
     {
@@ -1190,7 +1196,7 @@ function getDefaultSection(path: string): string | null {
   // Coupons, Categories, Booking, etc.) are intentionally excluded —
   // they expand their main-nav group instead.
   if (path.includes("/oliver_settings") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
-  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing")) return "settings_arion";
+  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing") || path.includes("/my_brand_voice")) return "settings_arion";
   // My Brand is a FEATURE section in the ARION main nav (IA re-cut 2026-07-21)
   // — the hub (arion_brand) and every my_brand_* child expand it.
   if (path.includes("/arion_brand") || path.includes("/my_brand_")) return "arion_my_brand";

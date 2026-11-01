@@ -58,8 +58,8 @@ describe("Email Studio is a mode of the one Design Builder", () => {
     assert.deepEqual(plannedForMode("email"), []);
   });
 
-  test("Design Hub is Design Studio now (label), the mode key unchanged", () => {
-    assert.equal(MODES.designhub.label, "Design Studio");
+  test("Design Hub is Canvas Studio now (label, 1 Nov 2026), the mode key unchanged", () => {
+    assert.equal(MODES.designhub.label, "Canvas Studio");
   });
 
   test("an email document validates and keeps its subject through normalisation", () => {

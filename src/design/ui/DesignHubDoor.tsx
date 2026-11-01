@@ -1,7 +1,7 @@
 /**
  * design/ui/DesignHubDoor.tsx — the way in to the Design Builder's canvas
- * modes from Creative Studio → Design Studio (phase 3): a flyer (print, bleed,
- * print PDF), a social post, and the logo editor.
+ * modes from Creative Studio: Canvas Studio (a flyer with print bleed and
+ * print PDF, a social post) and Media Studio (the logo and icon editor).
  *
  * "Set as business logo" uploads the SVG through the same door Brand
  * Identity uses (oliver POST /settings/logo, which stores it and records it
@@ -28,7 +28,11 @@ const START: Record<Kind, { mode: ModeId; label: string; make: (name: string) =>
   logo: { mode: "logo", label: "Make or edit your logo", make: logoSample },
 };
 
-export function DesignHubDoor() {
+/**
+ * Canvas Studio shows the flyer and the social post; Media Studio shows the
+ * logo and icon (Brandon, 1 Nov 2026; names decided 27 Oct).
+ */
+export function DesignHubDoor({ kinds = ["flyer", "post", "logo"] }: { kinds?: Kind[] } = {}) {
   const { kit, save } = useBrandKit();
   const { active } = useAppState();
   const oliver = useOliverApi();
@@ -52,10 +56,10 @@ export function DesignHubDoor() {
     <>
       <div data-testid="design-hub-door" data-tour="design-hub-door" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: 10, padding: "10px 14px", margin: "0 0 14px" }}>
         <div style={{ flex: 1, minWidth: 220 }}>
-          <strong>Design Builder</strong> <span style={{ fontSize: 12, opacity: 0.75 }}>(new, preview)</span>
-          <div style={{ fontSize: 13, opacity: 0.8 }}>Flyers with print bleed, social posts and your logo, in your brand. PNG, JPG, PDF and SVG.</div>
+          <strong>{kinds.includes("logo") && kinds.length === 1 ? "Logo and icon" : "Canvas Studio"}</strong> <span style={{ fontSize: 12, opacity: 0.75 }}>(new, preview)</span>
+          <div style={{ fontSize: 13, opacity: 0.8 }}>{kinds.includes("logo") && kinds.length === 1 ? "Make or edit your logo and icon, in your brand: SVG and PNG, and Set as business logo." : "Flyers with print bleed and social posts, in your brand. PNG, JPG, PDF and SVG."}</div>
         </div>
-        {(Object.keys(START) as Kind[]).map((k) => (
+        {kinds.map((k) => (
           <button key={k} type="button" onClick={() => setOpen(k)} style={{ background: k === "logo" ? "#FEC82C" : "transparent", color: k === "logo" ? "#1A1A1A" : "inherit", border: k === "logo" ? "none" : "1px solid var(--border-color, #CBD5E1)", borderRadius: 6, padding: "8px 12px", fontWeight: 700, cursor: "pointer" }}>
             {START[k].label}
           </button>

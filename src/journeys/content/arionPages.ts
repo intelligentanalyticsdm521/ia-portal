@@ -338,9 +338,9 @@ export const ARION_PAGES: PageContentMap = {
 
   // ── Creative Studio ─────────────────────────────────────────────────
   my_brand_voice: {
-    title: "Brand kit — your brand, in one place",
+    title: "Brand kit (Settings): your brand, in one place",
     body:
-      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
+      "Brand kit is a setting, under Settings → ARION → Brand kit. Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
     onPage: [
       {
         title: "Logo, colors & text",
@@ -385,9 +385,9 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_templates: {
-    title: "Design Studio — designs already in your brand",
+    title: "Canvas Studio: designs already in your brand",
     body:
-      "Social posts, flyers, infographics, logos and icons, already in your brand colors and fonts. New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
     onPage: [
       {
         title: "New design",
@@ -396,8 +396,21 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "The Design Builder (new, preview)",
-        body: "Design a flyer (with print bleed), Design a social post, or Make or edit your logo, on a canvas in your brand. A design downloads as PNG, JPG, PDF or SVG.",
+        title: "Canvas Studio (new, preview)",
+        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG.",
+        targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
+  },
+  my_brand_assets: {
+    title: "Media Studio: your logo, icons and pictures",
+    body:
+      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo editor; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
+    onPage: [
+      {
+        title: "Make or edit your logo",
+        body: "Opens the logo and icon editor in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
         placement: "bottom",
       },

@@ -61,7 +61,7 @@ export const TOPIC: HelpTopic = {
         "Click anything on the page to change it. Its settings show on the right in three tabs: Content, Style and Advanced. The line at the top (Page › Section › Column › Container › Button) selects each level.",
         "The small bar on a selected widget has Edit (the pencil), Duplicate and Delete (the trash). The panel's header has Duplicate and Delete too. Deleted something by mistake? Press Undo on the Deleted message.",
         "Right-click anything for Edit, Duplicate, Copy, Paste, Paste style (the look only), Reset style and Delete. Keys: Delete, Ctrl+D duplicate, Ctrl+C copy, Ctrl+V paste, Ctrl+Shift+V paste style, Ctrl+Z undo, Ctrl+Shift+Z redo, Esc to let go of the selection.",
-        "A button is as wide as its words. To change that, select it and open Advanced → Layout: Width is Default, Full width, Inline or Custom (a number in px, % or vw), and Align self puts it at the Start, Center or End of its column. Style → Alignment does the same from the Style tab (Left, Center, Right, or Justified to fill the width). Max width takes px, % or vw too.",
+        "A button is as wide as its words. To change that, select it, open the Advanced tab and its Layout group: Width is Default, Full width, Inline or Custom (a number in px, % or vw), and Align self puts it at the Start, Center or End of its column. Alignment on the Style tab does the same (Left, Center, Right, or Justified to fill the width). Max width takes px, % or vw too.",
         "With nothing selected, the right side is the page's own settings: Page (title, search description, page address, social share picture, hide from search engines), Style (page background, content width) and Advanced (canonical address, language).",
         "Press Desktop, Tablet or Phone at the top to see the page at each size.",
         "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Good to know",
       text: [
-        "Your colors, fonts and logo come from Digital Presence → Creative Studio → Brand kit. Change them there and every page follows.",
+        "Your colors, fonts and logo come from Settings (the gear) → ARION → Brand kit. Change them there and every page follows.",
         "A new page needs a way in: add it to Digital Presence → Website → Menus, so people can find it.",
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
       ],
