@@ -98,7 +98,7 @@ export const TOPIC: HelpTopic = {
         "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
         "Click Won on a card to say why you won it, if you want to, and click Mark won.",
         "The Why deals are won and lost card counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
-        "Sales settings → Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
+        "In Sales settings, Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
       ],
     },
     {
