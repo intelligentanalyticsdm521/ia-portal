@@ -701,6 +701,48 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: "[data-booking-link], [data-sales-board]",
         placement: "left",
       },
+      {
+        title: "Sales settings",
+        body:
+          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start). With SPARK Sales Authority it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
+        targetSelector: "[data-open-sales-settings], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Call and Sequence",
+        body:
+          "SPARK Sales Growth. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Sequence sends up to six emails, days apart, from your business's address and signed by you, and stops by itself when they reply, book or accept a proposal.",
+        targetSelector: "[data-deal-call], [data-deal-sequence], [data-sales-board]",
+        placement: "left",
+      },
+      {
+        title: "Measure the property",
+        body:
+          "SPARK Sales Authority. Measure opens a map of the property's address: tick the parking lot, sidewalks, lawn or roof the county and the map show, or draw your own, put a price on each and press Save measurements. A proposal made from the card can add those lines with Use these.",
+        targetSelector: "[data-measure-deal], [data-sales-board]",
+        placement: "left",
+      },
+      {
+        title: "Why deals are lost and won",
+        body:
+          "SPARK Sales Authority. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. This card counts the reasons, the days deals spend in each step, and the deals that have stalled.",
+        targetSelector: "[data-forecast-reasons], [data-forecast], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Renewals and upsells",
+        body:
+          "SPARK Sales Growth with OLIVER. Renewal deals are made the days you choose (30 to start) before a yearly plan renews or ends, and a suggested upsell when a customer's history points to a service they don't have yet, with the reason on the card.",
+        targetSelector: "[data-growth-panel], [data-sales-board]",
+        placement: "top",
+      },
+      {
+        title: "AI deal assistant and History",
+        body:
+          "SPARK Sales Authority. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both read the deal's history, notes, emails and proposal, and use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
+        targetSelector: "[data-deal-summarize], [data-deal-history-open], [data-sales-board]",
+        placement: "left",
+      },
     ],
     doIt: [
       {
@@ -724,6 +766,21 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The rest, then Make the deal",
         body: "Give it a Deal name, a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
         placement: "top",
+      },
+      {
+        targetSelector: "[data-open-sales-settings]",
+        advance: "click",
+        title: "Sales settings",
+        body: "Click Sales settings. Nothing changes until you press Save.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-sales-settings], [data-authority-settings], [data-open-sales-settings]",
+        advance: "next",
+        waitForMs: 2000,
+        title: "When a deal goes quiet",
+        body: "The two numbers are the days before a sent proposal, and a deal, count as gone quiet; the deal's owner is told once. With SPARK Sales Authority, approval and round robin are below. For practice, change nothing and press Next.",
+        placement: "bottom",
       },
     ],
   },

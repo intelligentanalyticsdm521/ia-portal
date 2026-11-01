@@ -27,8 +27,8 @@ export const TOPIC: HelpTopic = {
     "how do I make a deal from a lead",
     "how do I set up my pipeline",
   ],
-  minutes: 4,
-  updated: "2026-10-31",
+  minutes: 7,
+  updated: "2026-11-02",
   sections: [
     {
       heading: "What it is",
@@ -62,6 +62,43 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Sales → Pipelines.",
         "Most businesses need one pipeline. New pipeline adds another, for a kind of customer with a different sales cycle.",
         "Pick the pipeline and add the columns of your sales process; mark one as Won and one as Lost. Four or five columns you would recognize is plenty.",
+      ],
+    },
+    {
+      heading: "With the SPARK Sales add-on: follow each proposal",
+      text: [
+        "Each card shows its proposal: Sent, Opened, Viewed again (how many times and when) or Gone quiet. \"Quiet N days\" means nothing has happened on the deal in that long, and its owner is told once.",
+      ],
+      steps: [
+        "Open CRM & Marketing → Sales → Deals.",
+        "Click Sales settings (top right) to set the days before a sent proposal, and a deal, count as gone quiet (5 and 7 to start), and click Save.",
+        "On a card, click Booking link, pick one of your booking pages and the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
+      ],
+    },
+    {
+      heading: "Call and Sequence (SPARK Sales Growth)",
+      steps: [
+        "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
+        "On a card, click Sequence to send up to six emails, days apart, from your business's address and signed by you. It stops by itself when they reply, book a time, accept a proposal, or the deal is won or lost.",
+        "The Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
+      ],
+    },
+    {
+      heading: "Measure the property (SPARK Sales Authority)",
+      steps: [
+        "On a card, click Measure.",
+        "Type the property's address and click Find the property.",
+        "Tick the parking lot, sidewalks, lawn or roof you will price, or click Draw a line or draw an area of your own.",
+        "Put a price on each, then click Save measurements. A proposal made from this card can add those lines with Use these.",
+      ],
+    },
+    {
+      heading: "Why a deal was lost (SPARK Sales Authority)",
+      steps: [
+        "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
+        "Click Won on a card to say why you won it, if you want to, and click Mark won.",
+        "The Why deals are won and lost card counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
+        "Sales settings → Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
       ],
     },
     {
