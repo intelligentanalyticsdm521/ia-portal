@@ -86,6 +86,7 @@ export const TOPIC: HelpTopic = {
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
         "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION - Social (or ARION - Blog), in Needs you, until you approve them.",
         "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, use Design a social post on Digital Presence → Creative Studio → Canvas Studio.",
+        "On the canvas (Design a flyer or Design a social post): click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the background and a size of your own.",
       ],
     },
   ],

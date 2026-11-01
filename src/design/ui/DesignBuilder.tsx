@@ -29,7 +29,7 @@ import {
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
-  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, type Clip,
+  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -842,6 +842,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {isCanvas && doc && (
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
+              onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
               onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
               onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
           )}
@@ -883,6 +884,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
               </label>
               <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
+              {doc!.size && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} data-testid="ds-custom-size">
+                  {(["width", "height"] as const).map((k) => (
+                    <label key={k} style={label}>{k === "width" ? "Width" : "Height"} ({doc!.size!.unit})
+                      <input type="number" min={doc!.size!.unit === "px" ? 16 : 0.5} step={doc!.size!.unit === "px" ? 1 : 0.125} style={field} value={doc!.size![k]}
+                        onChange={(e) => { const v = Number(e.target.value); if (v > 0) commit(setSize(site, page, { ...doc!.size!, name: undefined, [k]: v })); }} />
+                    </label>
+                  ))}
+                </div>
+              )}
               {mode === "social" && (
                 <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
               )}
@@ -1040,7 +1052,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                     <>
                       {isCanvas && (
                         <Group title="Position and size">
-                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} />
+                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
                         </Group>
                       )}
                       {Object.keys(def.slots).length > 0 && (
@@ -1175,7 +1187,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
                     )}
                     <Group title="Colors">
                       <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
-                      {web ? <BackgroundFields st={st} set={set} /> : <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
+                      {/* On a canvas only a button has a background of its own (the page's is under This design). */}
+                      {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
                       {hit.kind === "section" && web && styleDevice === "base" && (
                         <>
                           <ImageSlotLike label="Background picture" value={st.backgroundImage} pick={pickImage} onChange={(img) => set({ backgroundImage: img ?? undefined })} />

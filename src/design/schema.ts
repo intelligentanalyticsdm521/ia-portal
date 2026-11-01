@@ -280,6 +280,8 @@ export interface Frame {
   rotate?: number;
   /** 0–1. */
   opacity?: number;
+  /** Lock ratio: resizing keeps the width and height in step (canvas basics, K1). */
+  ratioLock?: boolean;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */

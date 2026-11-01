@@ -686,3 +686,60 @@ describe("the email compiler takes the new choices without breaking", () => {
     assert.match(e.html, /Go/);
   });
 });
+
+import { resizeFrame, rotateTo, snapFrame, alignToPage, arrangeOrder } from "../src/design/canvasTools.ts";
+
+describe("canvas basics: resize, lock ratio, turn, snap, align to page, arrange, delete by key", () => {
+  const f = { x: 100, y: 100, w: 200, h: 100 };
+  test("the eight handles resize from their side; a corner with Lock ratio keeps the shape", () => {
+    assert.deepEqual(resizeFrame(f, "e", 50, 0), { x: 100, y: 100, w: 250, h: 100 });
+    assert.deepEqual(resizeFrame(f, "nw", 20, 10), { x: 120, y: 110, w: 180, h: 90 });
+    const locked = resizeFrame(f, "se", 100, 0, true);
+    assert.equal(locked.w / locked.h, 2);
+    assert.deepEqual(resizeFrame(f, "w", 500, 0).w, 8, "never smaller than 8 px");
+  });
+  test("the round handle turns it; Shift snaps to 15 degrees", () => {
+    assert.equal(rotateTo(f, 200, 0), 0);
+    assert.equal(rotateTo(f, 400, 150), 90);
+    assert.equal(rotateTo(f, 300, 60, true) % 15, 0);
+  });
+  test("moving snaps to the page middle and to other elements within 6 px, with a guide line", () => {
+    const page = { width: 1080, height: 1080 };
+    const s = snapFrame({ x: 437, y: 20, w: 200, h: 100 }, page, []);
+    assert.equal(s.frame.x, 440);
+    assert.deepEqual(s.guides.x, [540]);
+    const o = snapFrame({ x: 703, y: 500, w: 50, h: 50 }, page, [{ x: 600, y: 0, w: 100, h: 100 }]);
+    assert.equal(o.frame.x, 700);
+    assert.deepEqual(snapFrame({ x: 300, y: 300, w: 50, h: 50 }, page, []).guides, { x: [], y: [] }, "far from everything: no snap");
+  });
+  test("align to page and arrange", () => {
+    assert.deepEqual(alignToPage(f, { width: 1000, height: 500 }, "center"), { x: 400, y: 100, w: 200, h: 100 });
+    assert.deepEqual(alignToPage(f, { width: 1000, height: 500 }, "bottom"), { x: 100, y: 400, w: 200, h: 100 });
+    assert.deepEqual(arrangeOrder(["a", "b", "c"], "a", "front"), ["b", "c", "a"]);
+    assert.deepEqual(arrangeOrder(["a", "b", "c"], "c", "back"), ["c", "a", "b"]);
+    assert.deepEqual(arrangeOrder(["a", "b", "c"], "a", "forward"), ["b", "a", "c"]);
+    const s = site([{ id: "s", columns: [{ id: "c", widgets: [{ id: "a", type: "shape", content: {}, frame: f }, { id: "b", type: "shape", content: {}, frame: f }] }] }], "designhub");
+    assert.deepEqual(ops.arrangeWidget(s, 0, "a", "front").pages[0].sections[0].columns[0].widgets.map((w) => w.id), ["b", "a"]);
+  });
+  test("a canvas shape deletes by key and duplicates beside itself; pasting puts the copy a little off", () => {
+    const s = site([{ id: "s", columns: [{ id: "c", widgets: [{ id: "a", type: "shape", content: {}, frame: f }] }] }], "designhub");
+    assert.equal(keyAction({ key: "Delete", target: { tagName: "svg" } }), "delete");
+    assert.equal(ops.deleteNode(s, 0, "a").what, "shape");
+    const p = ops.pasteNode(s, 0, ops.copyNode(s, 0, "a"), null);
+    assert.deepEqual(ops.findInSite(p.site, 0, p.id).widget.frame, { x: 120, y: 120, w: 200, h: 100 });
+    assert.equal(p.site.pages[0].sections.length, 1, "the copy stays on the one canvas");
+  });
+  test("the stage draws eight handles and the turn handle, and the panel has Lock ratio, Align to page, Arrange and custom size", () => {
+    const src = read("src/design/ui/CanvasParts.tsx");
+    assert.match(src, /data-ds-handle=\{hd\}/);
+    assert.match(src, /data-ds-handle="rotate"/);
+    for (const id of ["ds-ratio-lock", "ds-align-page", "ds-arrange"]) assert.match(src, new RegExp(id));
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-testid="ds-custom-size"/);
+  });
+  test("controls a canvas ignores are not shown there (spacing, width, border, italic)", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /\{!isCanvas && \(\s*<Group title="Spacing"/);
+    assert.match(src, /\{!isCanvas && \(\s*<Group title="Border and shadow"/);
+    assert.match(read("src/design/ui/StyleControls.tsx"), /\{!canvas && <Choice label="Style" value=\{st\.fontStyle\}/);
+  });
+});

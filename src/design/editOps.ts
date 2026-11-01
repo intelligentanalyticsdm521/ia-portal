@@ -13,6 +13,7 @@ import type { Column, DesignDoc, DesignSite, FlexSpec, Frame, PageSize, Section,
 import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
+import { arrangeOrder, type Arrange } from "./canvasTools";
 
 export type Region = "header" | "page" | "footer";
 
@@ -566,6 +567,16 @@ export function assetIdsOf(site: DesignSite): string[] {
   };
   walk(site);
   return [...out].sort();
+}
+
+/** Canvas modes: Bring to front, Bring forward, Send backward, Send to back (paint order = list order). */
+export function arrangeWidget(site: DesignSite, page: number, id: string, how: Arrange): DesignSite {
+  const hit = findInSite(site, page, id);
+  if (!hit || hit.kind !== "widget") return site;
+  return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => {
+    const order = arrangeOrder(l.map((w) => w.id), id, how);
+    return order.map((x) => l.find((w) => w.id === x)!);
+  });
 }
 
 /* ── Clipboard: copy, paste, paste style, reset style (1 Nov 2026, parity spec item 1) ── */
