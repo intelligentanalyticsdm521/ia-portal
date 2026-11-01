@@ -4,7 +4,7 @@
   "pages": 325,
   "pages_answerable": 228,
   "controls": 59,
-  "features": 137,
+  "features": 133,
   "pages_with_tour": 228,
   "topics": 28
  },
@@ -68,9 +68,7 @@
    "forge_hestia_providers": "custom software built for one business; its own menu and help",
    "forge_hestia_volunteers": "custom software built for one business; its own menu and help",
    "forge_hestia_funders": "custom software built for one business; its own menu and help",
-   "forge_hestia_applications": "custom software built for one business; its own menu and help",
-   "forge_database": "custom software built for one business; its own menu and help",
-   "forge_database_advanced": "custom software built for one business; its own menu and help"
+   "forge_hestia_applications": "custom software built for one business; its own menu and help"
   }
  },
  "entries": [
@@ -10660,7 +10658,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_projects",
-   "answer": "Projects.",
+   "answer": "Group multiple jobs into a single multi-stage customer engagement.",
    "asks": [
     "where is projects",
     "how do I use projects",
@@ -15423,35 +15421,6 @@
    "selector": "[data-tour=\"sending-domain-card\"]"
   },
   {
-   "id": "arion_seo_mention_finder",
-   "kind": "feature",
-   "name": "Mention finder",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Mention finder.",
-   "asks": [
-    "can I use mention finder",
-    "where is mention finder",
-    "do I have mention finder"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "arion_seo_mention_finder",
-    "product": "arion",
-    "min_tier": null,
-    "addon": "seo",
-    "availability": "live",
-    "plan": "the seo add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "spark_workflows_automations",
    "kind": "feature",
    "name": "Workflows & Automations",
@@ -15486,42 +15455,6 @@
    "tourStep": "spark.spark_journey_builder",
    "inMenu": false,
    "parent": "spark_journey_builder"
-  },
-  {
-   "id": "spark_outreach_mailboxes",
-   "kind": "feature",
-   "name": "Outreach mailboxes",
-   "product": "spark",
-   "area": "Settings (the gear)",
-   "section": "SPARK",
-   "path": [
-    "Settings (the gear)",
-    "SPARK",
-    "Senders",
-    "Outreach mailboxes"
-   ],
-   "route": "/app/services/spark_senders",
-   "answer": "Outreach mailboxes, on Senders.",
-   "asks": [
-    "can I use outreach mailboxes",
-    "where is outreach mailboxes",
-    "do I have outreach mailboxes"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_outreach_mailboxes",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "spark_senders"
-   ],
-   "tourStep": "settings.spark_senders",
-   "inMenu": false,
-   "parent": "spark_senders"
   },
   {
    "id": "spark_sales_essentials",
@@ -16044,7 +15977,7 @@
   {
    "id": "spark_sales_forecast_reasons",
    "kind": "feature",
-   "name": "Win and loss reasons, time in each step",
+   "name": "Win and loss reasons, time in stage",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Sales",
@@ -16052,16 +15985,16 @@
     "CRM & Marketing",
     "Sales",
     "Deals",
-    "Win and loss reasons, time in each step"
+    "Win and loss reasons, time in stage"
    ],
    "route": "/app/services/spark_deals",
    "answer": "Why deals are won and lost, the usual days in each pipeline step, and the open deals that have stalled (SPARK Sales Authority).",
    "asks": [
     "loss reasons",
     "time in each pipeline step",
-    "where is win and loss reasons, time in each step",
-    "how do I use win and loss reasons, time in each step",
-    "open win and loss reasons, time in each step"
+    "where is win and loss reasons, time in stage",
+    "how do I use win and loss reasons, time in stage",
+    "open win and loss reasons, time in stage"
    ],
    "synonyms": [],
    "feature": {
@@ -16192,151 +16125,6 @@
    "tourStep": "spark.spark_deals",
    "inMenu": false,
    "parent": "spark_deals"
-  },
-  {
-   "id": "spark_sales_property_measure",
-   "kind": "feature",
-   "name": "Measure the property",
-   "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Measure the property.",
-   "asks": [
-    "can I use measure the property",
-    "where is measure the property",
-    "do I have measure the property"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_property_measure",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "spark_sales_smart_pricing",
-   "kind": "feature",
-   "name": "Smart pricing from your own history",
-   "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Smart pricing from your own history.",
-   "asks": [
-    "can I use smart pricing from your own history",
-    "where is smart pricing from your own history",
-    "do I have smart pricing from your own history"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_smart_pricing",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_starter",
-   "kind": "feature",
-   "name": "FORGE Database: Starter",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Starter.",
-   "asks": [
-    "can I use forge database: starter",
-    "where is forge database: starter",
-    "do I have forge database: starter"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_starter",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (starter)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_standard",
-   "kind": "feature",
-   "name": "FORGE Database: Standard",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Standard.",
-   "asks": [
-    "can I use forge database: standard",
-    "where is forge database: standard",
-    "do I have forge database: standard"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_standard",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (Standard)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_pro",
-   "kind": "feature",
-   "name": "FORGE Database: Pro",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Pro.",
-   "asks": [
-    "can I use forge database: pro",
-    "where is forge database: pro",
-    "do I have forge database: pro"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_pro",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (Pro)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
   },
   {
    "id": "ai_features",
@@ -18023,64 +17811,6 @@
    "parent": "oliver_payments"
   },
   {
-   "id": "oliver_shop",
-   "kind": "feature",
-   "name": "Shop",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Shop.",
-   "asks": [
-    "can I use shop",
-    "where is shop",
-    "do I have shop"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_shop",
-    "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "ARION Pro"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "oliver_donations",
-   "kind": "feature",
-   "name": "Donations",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Donations.",
-   "asks": [
-    "can I use donations",
-    "where is donations",
-    "do I have donations"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_donations",
-    "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "ARION Pro"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "oliver_basic_reporting_30d",
    "kind": "feature",
    "name": "Basic ops reporting",
@@ -19477,6 +19207,151 @@
    "tourStep": "spark.spark_campaigns",
    "inMenu": false,
    "parent": "spark_campaigns"
+  },
+  {
+   "id": "oliver_donations",
+   "kind": "feature",
+   "name": "Donations",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Donations.",
+   "asks": [
+    "can I use donations",
+    "where is donations",
+    "do I have donations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_donations",
+    "product": "arion",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_seo_mention_finder",
+   "kind": "feature",
+   "name": "Mention finder",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Mention finder.",
+   "asks": [
+    "can I use mention finder",
+    "where is mention finder",
+    "do I have mention finder"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_seo_mention_finder",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "seo",
+    "availability": "live",
+    "plan": "the seo add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_smart_pricing",
+   "kind": "feature",
+   "name": "Smart pricing from your own history",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Smart pricing from your own history.",
+   "asks": [
+    "can I use smart pricing from your own history",
+    "where is smart pricing from your own history",
+    "do I have smart pricing from your own history"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_smart_pricing",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_property_measure",
+   "kind": "feature",
+   "name": "Measure the property",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Measure the property.",
+   "asks": [
+    "can I use measure the property",
+    "where is measure the property",
+    "do I have measure the property"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_property_measure",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_shop",
+   "kind": "feature",
+   "name": "Shop",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Shop.",
+   "asks": [
+    "can I use shop",
+    "where is shop",
+    "do I have shop"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_shop",
+    "product": "arion",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "spark_campaign_suggest",
