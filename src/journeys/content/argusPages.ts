@@ -92,6 +92,43 @@ export const ARGUS_PAGES: PageContentMap = {
         placement: "left",
       },
     ],
+    // Self Guided: "Write your first post" (Brandon 1 Nov 2026: the agent walkthrough
+    // includes writing your first post). The owner types and sends it themselves;
+    // the practice never sends for them, and nothing is posted until they say yes.
+    doIt: [
+      {
+        targetSelector: '[data-tour="argus-new-chat"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Write your first post: start a chat",
+        body: "Press New chat. This is where you ask ARGUS AI for work, like a social post or a blog article.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="argus-message"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Say what you want written",
+        body: "Type it in your own words, for example: Write a Thanksgiving holiday social post for my business with a fun fact about the holiday. Holiday posts follow your rule: a fun fact or statistic about the holiday, or a personal post.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="argus-send"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Send it",
+        body: "Press Send. ARGUS hands it to ARION - Social, which writes the draft from your business's Playbook. This uses your AI usage.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="argus-message"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Read it, change it, then say yes",
+        body: "The draft comes back here. Ask for any change in your own words, or answer its questions. Nothing is posted until you say yes; then it goes to Social Studio, where you pick when it goes out.",
+        placement: "top",
+      },
+    ],
   },
 
   argus_chat_chats: {

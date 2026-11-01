@@ -807,7 +807,7 @@ export function AskArgusPage() {
               aria-label="Message ARGUS"
               data-tour="argus-message"
             />
-            <button type="submit" disabled={busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+            <button type="submit" data-tour="argus-send" disabled={busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
               <Send className="h-3.5 w-3.5" />Send
             </button>
           </form>
