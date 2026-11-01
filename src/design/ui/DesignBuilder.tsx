@@ -147,6 +147,8 @@ const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
 const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
+/** Entrance effects (parity spec item 27): every one is CSS only, and none plays for people who ask for less motion. */
+export const ENTRANCE_EFFECTS: [string, string][] = [["", "None"], ["fade", "Fade in"], ["rise", "Rise"], ["fall", "Drop in"], ["zoom", "Zoom in"], ["zoom-out", "Zoom out"], ["slide-left", "Slide from the right"], ["slide-right", "Slide from the left"], ["bounce", "Bounce in"], ["flip", "Flip in"], ["turn", "Turn in"]];
 
 const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
   { key: "desktop", label: "Desktop (1280px)", width: 1280 },
@@ -1320,9 +1322,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
                         <TransformFields st={st} set={set} />
                       </Group>
                     )}
+                    {web && hit.kind === "section" && hit.region !== "footer" && (
+                      <Group title="Sticky" open={false} testId="ds-adv-sticky">
+                        <Check label="Stay at the top of the screen while the page scrolls" checked={st.position === "sticky"} testId="ds-sticky" onChange={(v) => set({ position: v ? "sticky" : undefined, offset: v ? st.offset : undefined })} />
+                        {st.position === "sticky" && <NumberIn label="Distance from the top (px)" value={typeof st.offset?.top === "number" ? st.offset.top : undefined} min={0} max={400} placeholder="0" onChange={(v) => set({ offset: v === undefined ? undefined : { top: v } })} />}
+                      </Group>
+                    )}
                     {web && w && (
                       <Group title="Position" open={false}>
-                        <Choice<"relative" | "absolute"> label="Position" value={st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
+                        <Choice<"relative" | "absolute"> label="Position" value={st.position === "sticky" ? undefined : st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
                         {st.position === "absolute" && <SidesIn label="Offset" value={st.offset} onChange={(v) => set({ offset: v })} />}
                         <NumberIn label="Stacking order (z-index)" value={st.zIndex} min={-10} max={9999} onChange={(v) => set({ zIndex: v })} />
                       </Group>
@@ -1337,9 +1345,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       <Group title="Motion effects" open={false}>
                         <label style={label}>Entrance effect
                           <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
-                            <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
+                            {ENTRANCE_EFFECTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                           </select>
                         </label>
+                        {anim && (
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }} data-testid="ds-motion-speed">
+                            <label style={label}>Speed
+                              <select style={field} value={(anim.duration ?? 600) >= 1000 ? "slow" : (anim.duration ?? 600) <= 300 ? "fast" : "normal"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, duration: e.target.value === "slow" ? 1000 : e.target.value === "fast" ? 300 : 600 }))}>
+                                <option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option>
+                              </select>
+                            </label>
+                            {(anim.trigger ?? "load") === "load" && <NumberIn label="Delay (ms)" value={anim.delay} min={0} max={3000} step={100} onChange={(v) => commit(setAnimation(site, page, selected!, { ...anim, delay: v }))} />}
+                          </div>
+                        )}
                         {anim && (
                           <label style={label}>When
                             <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>

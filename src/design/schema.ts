@@ -158,8 +158,8 @@ export interface StyleProps {
   width?: number;
   /** Advanced: stacking order (website and documents). */
   zIndex?: number;
-  /** Advanced: "relative" lets a z-index apply; "absolute" takes it out of the flow (website only). */
-  position?: "relative" | "absolute";
+  /** Advanced: "relative" lets a z-index apply; "absolute" takes it out of the flow; "sticky" stays on screen while the page scrolls (website only). */
+  position?: "relative" | "absolute" | "sticky";
   /** Advanced: offsets for an absolute position, in px. */
   offset?: Sides;
   /*
@@ -207,7 +207,9 @@ export interface FlexSpec {
   gap?: number;
 }
 
-export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right";
+export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right"
+  /* Added 1 Nov 2026 (parity spec item 27). */
+  | "fall" | "zoom-out" | "bounce" | "flip" | "turn";
 
 export interface AnimationSpec {
   name: AnimationName;

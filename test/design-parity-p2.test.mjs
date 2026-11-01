@@ -386,3 +386,29 @@ describe("item 22: canvas words break where the real font does", () => {
     assert.match(read("src/design/ui/textMeasure.ts"), /fonts\.addEventListener\?\.\("loadingdone", bump\)/);
   });
 });
+
+import { animationCss, declarations as decl27, KEYFRAMES } from "../src/design/tokens.ts";
+
+describe("item 27: motion (more entrance effects, speed, delay, sticky)", () => {
+  test("ten entrance effects, every one with its keyframes; the panel lists them all", () => {
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    const list = /export const ENTRANCE_EFFECTS[^=]*= (\[.*\]);/.exec(src)[1];
+    const names = [...list.matchAll(/\["([a-z-]*)", "/g)].map((m) => m[1]).filter(Boolean);
+    assert.equal(names.length, 10);
+    for (const n of names) assert.ok(KEYFRAMES[n], n);
+  });
+  test("speed and delay on load; speed on scroll is how far in it has arrived; an older effect keeps its bytes", () => {
+    assert.match(animationCss(".x", { name: "bounce", duration: 300, delay: 200, trigger: "load" }), /animation:ds-bounce 300ms ease-out 200ms both/);
+    assert.match(animationCss(".x", { name: "fade", duration: 1000, trigger: "scroll" }), /cover 50%/);
+    assert.match(animationCss(".x", { name: "fade", duration: 600, trigger: "scroll" }), /cover 30%/);
+    assert.match(animationCss(".x", { name: "fade", trigger: "scroll" }), /animation-range:entry 0% cover 30%/);
+    assert.match(animationCss(".x", { name: "flip", trigger: "load" }), /^@media \(prefers-reduced-motion:no-preference\)/);
+  });
+  test("sticky: stays at the top (with its distance), above what passes under it; the panel offers it on sections", () => {
+    assert.deepEqual(decl27({ position: "sticky" }), ["position:sticky", "top:0px", "z-index:50"]);
+    assert.deepEqual(decl27({ position: "sticky", offset: { top: 12 }, zIndex: 5 }), ["position:sticky", "top:12px", "z-index:5"]);
+    assert.deepEqual(decl27({ position: "relative" }), ["position:relative"], "relative keeps its bytes");
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-testid="ds-motion-speed"[\s\S]*Delay \(ms\)/);
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /testId="ds-adv-sticky"[\s\S]*Stay at the top of the screen while the page scrolls/);
+  });
+});
