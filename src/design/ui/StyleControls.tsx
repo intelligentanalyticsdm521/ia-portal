@@ -120,12 +120,74 @@ export function Typography({ st, set, fonts, compact }: { st: StyleProps; set: (
   );
 }
 
+/** A row of segment buttons (Elementor's choose control). "" is the inherited value. */
+export function Segments<T extends string>({ label: l, value, onChange, choices, testId }: { label: string; value: T | undefined; onChange: (v: T | undefined) => void; choices: readonly (readonly [T | "", string])[]; testId?: string }) {
+  return (
+    <div role="group" aria-label={l} style={label} data-testid={testId}>
+      <span>{l}</span>
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        {choices.map(([v, t]) => (
+          <button key={v} type="button" aria-pressed={(value ?? "") === v} data-value={v} style={{ ...smallBtn, flex: 1, minWidth: 0, padding: "4px 5px", background: (value ?? "") === v ? "#E0F2FE" : "#fff", borderColor: (value ?? "") === v ? "#38BDF8" : "#CBD5E1" }}
+            onClick={() => onChange((v || undefined) as T | undefined)}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A number with its unit (px, %, vw...), Elementor's slider unit switch. */
+export function UnitNumber({ label: l, value, unit, units, onChange, min, max, step, testId }: { label: string; value: number | undefined; unit: string | undefined; units: string[]; onChange: (v: number | undefined, unit: string) => void; min?: number; max?: number; step?: number; testId?: string }) {
+  const u = unit && units.includes(unit) ? unit : units[0];
+  return (
+    <label style={label}>{l}
+      <div style={{ display: "flex", gap: 4 }}>
+        <input type="number" data-testid={testId} style={field} min={min} max={max} step={step} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value), u)} />
+        <select aria-label={`${l}: unit`} style={{ ...field, width: 64 }} value={u} onChange={(e) => onChange(value, e.target.value)}>
+          {units.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </div>
+    </label>
+  );
+}
+
+/**
+ * Advanced > Layout (parity spec item 5): Width (Default, Full width, Inline,
+ * Custom), Align self, Max width, each with its unit. The fix for the
+ * full-width button: a button is its own width by default and these move it.
+ */
+export function LayoutFields({ st, set, widget }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; widget: boolean }) {
+  return (
+    <>
+      {widget && (
+        <Segments label="Width" testId="ds-adv-width" value={st.widthMode} onChange={(v) => set({ widthMode: v, ...(v !== "custom" ? { width: undefined, widthUnit: undefined } : { width: st.width ?? 300, widthUnit: st.widthUnit ?? "px" }) })}
+          choices={[["", "Default"], ["full", "Full width"], ["inline", "Inline"], ["custom", "Custom"]]} />
+      )}
+      {widget && st.widthMode === "custom" && (
+        <UnitNumber label="Custom width" testId="ds-adv-width-custom" value={st.width} unit={st.widthUnit} units={["px", "%", "vw"]} min={1} max={4000} onChange={(v, u) => set({ width: v, widthUnit: u as StyleProps["widthUnit"] })} />
+      )}
+      {widget && (
+        <Segments label="Align self" testId="ds-adv-align-self" value={st.alignSelf} onChange={(v) => set({ alignSelf: v })}
+          choices={[["", "Default"], ["start", "Start"], ["center", "Center"], ["end", "End"], ["stretch", "Stretch"]]} />
+      )}
+      <UnitNumber label="Max width" value={st.maxWidth} unit={st.maxWidthUnit} units={["px", "%", "vw"]} min={1} max={4000} onChange={(v, u) => set({ maxWidth: v, maxWidthUnit: v === undefined ? undefined : (u as StyleProps["maxWidthUnit"]) })} />
+    </>
+  );
+}
+
+/** Widgets whose Alignment moves the BOX (align-self), not the words inside it (spec C3). */
+export const BOX_ALIGN = new Set(["button", "image", "icon", "rating", "social-icons", "countdown", "qr-code", "site-logo", "video", "map"]);
+
+/** Style > Alignment for a box widget: left, center, right, or Justified (full width). Writes align-self. */
+export function BoxAlignment({ value, onChange }: { value: StyleProps["alignSelf"]; onChange: (v: StyleProps["alignSelf"]) => void }) {
+  return <Segments label="Alignment" testId="ds-style-box-align" value={value} onChange={onChange} choices={[["", "Default"], ["start", "Left"], ["center", "Center"], ["end", "Right"], ["stretch", "Justified"]]} />;
+}
+
 export function Alignment({ value, onChange }: { value: StyleProps["align"]; onChange: (v: StyleProps["align"]) => void }) {
   return (
     <div role="group" aria-label="Alignment" style={label}>
       <span>Alignment</span>
       <div style={{ display: "flex", gap: 4 }}>
-        {([["", "Theme"], ["left", "Left"], ["center", "Center"], ["right", "Right"]] as const).map(([v, t]) => (
+        {([["", "Theme"], ["left", "Left"], ["center", "Center"], ["right", "Right"], ["justify", "Justified"]] as const).map(([v, t]) => (
           <button key={v} type="button" aria-pressed={(value ?? "") === v} style={{ ...smallBtn, flex: 1, background: (value ?? "") === v ? "#E0F2FE" : "#fff" }} onClick={() => onChange((v || undefined) as StyleProps["align"])}>{t}</button>
         ))}
       </div>

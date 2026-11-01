@@ -89,7 +89,7 @@ body{font-size:13.5px}
 main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
 .ds-in{max-width:none;gap:1.25rem}
 .ds-pbb{break-before:page}
-main .ds-h{color:var(--ds-action)}
+:where(main) .ds-h{color:var(--ds-action)}
 .ds-eyebrow{grid-column:1/-1;margin:0;font-size:.72rem;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:var(--ds-action)}
 .ds-internal{outline:2px dashed #f59e0b;outline-offset:-2px}
 @media screen{html{background:#e5e7eb}body{max-width:${Math.round(toPx(size.width))}px;margin:24px auto;padding:${Math.round(toPx(m))}px;box-shadow:0 4px 24px rgba(0,0,0,.12)}}

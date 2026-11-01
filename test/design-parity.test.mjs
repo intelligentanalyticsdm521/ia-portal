@@ -266,3 +266,117 @@ describe("item 4: Layout explained, the right panel's structure, page settings",
     assert.doesNotMatch(compilePage(s.pages[0]).html, /body\{background:/);
   });
 });
+
+import { rules, specificity, cmp, subject } from "./helpers/cssSpecificity.mjs";
+import { blankWidget } from "../src/design/widgets/types.ts";
+import { normalizeDoc } from "../src/design/schema.ts";
+import { declarations } from "../src/design/tokens.ts";
+
+const one = (w, mode = "website") => normalizeDoc({ schema: "ia-design", version: 1, mode, id: "p", title: "P", theme: { skin: "signal", scheme: "light", preset: "simple" }, sections: [{ id: "s", columns: [{ id: "c", widgets: Array.isArray(w) ? w : [w] }] }] });
+const cssOf = (p) => p.criticalCss + p.css;
+
+describe("item 5: Width, Align self, Alignment, Max width (the full-width button)", () => {
+  test("a new Button in a column is as wide as its words", () => {
+    const p = compilePage(one({ id: "b", type: "button", content: { label: "Go" } }));
+    assert.match(cssOf(p), /:where\(\.ds-col,\.ds-box\)>\.ds-btn\{width:fit-content;max-width:100%\}/);
+  });
+
+  test("Width: Full width, Inline, Custom with px, % or vw", () => {
+    assert.deepEqual(declarations({ widthMode: "full" }), ["width:100%", "max-width:100%"]);
+    assert.deepEqual(declarations({ widthMode: "inline" }), ["width:fit-content"]);
+    assert.deepEqual(declarations({ widthMode: "custom", width: 300, widthUnit: "px" }), ["width:300px", "max-width:100%"]);
+    assert.deepEqual(declarations({ widthMode: "custom", width: 50, widthUnit: "%" }), ["width:50%", "max-width:100%"]);
+    assert.deepEqual(declarations({ widthMode: "custom", width: 40, widthUnit: "vw" }), ["width:40vw", "max-width:100%"]);
+  });
+
+  test("Align self Center centers the box; Justified (stretch) fills the column", () => {
+    assert.deepEqual(declarations({ alignSelf: "center" }), ["align-self:center", "justify-self:center"]);
+    assert.deepEqual(declarations({ alignSelf: "stretch" }), ["align-self:stretch", "justify-self:stretch", "width:auto"]);
+    const p = compilePage(one({ id: "b", type: "button", content: { label: "Go" }, style: { base: { alignSelf: "center" } } }));
+    assert.match(cssOf(p), /\.d-b\{align-self:center;justify-self:center\}/);
+  });
+
+  test("tablet and phone get their own width (media queries)", () => {
+    const p = compilePage(one({ id: "b", type: "button", content: { label: "Go" }, style: { phone: { widthMode: "full" }, tablet: { alignSelf: "end" } } }));
+    assert.match(cssOf(p), /@media \(max-width:767px\)\{\.d-b\{width:100%;max-width:100%\}\}/);
+    assert.match(cssOf(p), /@media \(max-width:1024px\)\{\.d-b\{align-self:flex-end;justify-self:end\}\}/);
+  });
+
+  test("max width: a new one with a unit does not force the box to the center; an older one keeps its bytes", () => {
+    assert.deepEqual(declarations({ maxWidth: 400, maxWidthUnit: "px" }), ["max-width:400px"]);
+    assert.deepEqual(declarations({ maxWidth: 60, maxWidthUnit: "%", alignSelf: "start" }), ["align-self:flex-start", "justify-self:start", "max-width:60%"]);
+    assert.deepEqual(declarations({ maxWidth: 400 }), ["max-width:400px", "margin-left:auto", "margin-right:auto"], "older designs compile byte for byte");
+    assert.deepEqual(declarations({ width: 120 }), ["width:120px", "max-width:100%"], "an older px width keeps its bytes");
+  });
+
+  test("Style > Alignment on a button, picture or icon moves the box (align-self); on words it is text-align, with Justified", () => {
+    const src = read("src/design/ui/StyleControls.tsx");
+    assert.match(src, /export const BOX_ALIGN = new Set\(\["button", "image", "icon", "rating", "social-icons"/);
+    assert.match(src, /\["stretch", "Justified"\]/);
+    assert.match(src, /\["justify", "Justified"\]/);
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /<LayoutFields /);
+  });
+});
+
+describe("item 7: the widget's own Style rule always wins over its type CSS (guard)", () => {
+  // Every CSS property the Style and Advanced tabs write.
+  const STYLE = /^(color|background|background-color|background-image|font|font-family|font-size|font-weight|line-height|letter-spacing|text-transform|text-align|padding(-\w+)?|margin(-\w+)?|border(-[\w-]+)?|box-shadow|max-width|min-height|gap|font-style|text-decoration|width|z-index|align-self|justify-self|opacity|filter|text-shadow|word-spacing|transform)$/;
+
+  /** For every widget type: [type, selector, specificity, props] of each type rule that out-weighs `.d-ID` on the widget's own box. */
+  function offenders() {
+    const defs = Object.values(WIDGETS);
+    const widgets = defs.map((d, i) => ({ ...blankWidget(d, `w${i}`), style: { base: { color: "#000" } } }));
+    const html = compilePage(one(widgets)).html;
+    const out = [];
+    for (const [i, d] of defs.entries()) {
+      const m = new RegExp(`class="([^"]*\\bd-w${i}\\b[^"]*)"`).exec(html);
+      if (!m) continue; // rootless (Menu anchor) or drawn by another builder (proposal part)
+      const main = m[1].split(/\s+/)[0];
+      const own = new RegExp(`\\.${main}(?![\\w-])`);
+      for (const r of rules(d.css)) {
+        if (/:(hover|focus|focus-visible|active|checked|target)|::/.test(r.selector)) continue;
+        if (!own.test(subject(r.selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, (x) => x.replace(/[\s>]/g, ""))))) continue;
+        const sp = specificity(r.selector);
+        if (cmp(sp, [0, 1, 0]) <= 0) continue;
+        const hits = r.decls.filter((p) => STYLE.test(p));
+        if (hits.length) out.push(`${d.type}: ${r.selector} (${sp.join(",")}) ${hits.join(" ")}`);
+      }
+    }
+    return out;
+  }
+
+  test("no Look, Size, Level or Kind class out-weighs the Style tab (button outline/ghost/small/large, h1-h6, framed icon, alert kinds)", () => {
+    assert.deepEqual(offenders(), []);
+  });
+
+  test("the guard sees an offender when one is planted (mutation check of the guard itself)", () => {
+    const real = WIDGETS.button.css;
+    try {
+      WIDGETS.button.css = real + ".ds-btn.ds-planted{color:red}";
+      assert.ok(offenders().some((x) => x.includes(".ds-btn.ds-planted")));
+    } finally { WIDGETS.button.css = real; }
+  });
+
+  test("specificity reader: :where scores zero, :is takes its argument", () => {
+    assert.deepEqual(specificity(".ds-btn:where(.ds-outline)"), [0, 1, 0]);
+    assert.deepEqual(specificity("h2.ds-h"), [0, 1, 1]);
+    assert.deepEqual(specificity(":is(#a,.b) p"), [1, 0, 1]);
+  });
+
+  test("Outline with a Style background shows it; Small with Style padding shows it; H2 with a Style size shows it (the rule order)", () => {
+    const p = compilePage(one([
+      { id: "o", type: "button", content: { label: "A" }, options: { variant: "outline" }, style: { base: { background: "#123456" } } },
+      { id: "sm", type: "button", content: { label: "B" }, options: { size: "s" }, style: { base: { padding: { top: 20 } } } },
+      { id: "h", type: "heading", content: { text: "T" }, options: { level: "h2" }, style: { base: { fontSize: 50 } } },
+    ]));
+    const css = cssOf(p);
+    // Same weight, later in the file: the widget's own rule wins.
+    assert.ok(css.indexOf(".ds-btn:where(.ds-outline)") < css.indexOf(".d-o{"));
+    assert.ok(css.indexOf(".ds-h:where(h2)") < css.indexOf(".d-h{font-size:50px"));
+    assert.match(css, /\.d-sm\{padding-top:20px\}/);
+  });
+
+  test("documents: the heading color rule weighs one class, so a heading's own color wins there too", () => {
+    assert.match(read("src/design/compile.ts"), /:where\(main\) \.ds-h\{color:var\(--ds-action\)\}/);
+  });
+});

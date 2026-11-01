@@ -34,7 +34,7 @@ import {
 import { keyAction } from "./keys";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
-import { Alignment, BorderFields, Check, Choice, ColorPick, FlexFields, Group, HideOnFields, NumberIn, PanelTabs, PartFields, SidesIn, Typography, h4 } from "./StyleControls";
+import { Alignment, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, FlexFields, Group, HideOnFields, LayoutFields, NumberIn, PanelTabs, PartFields, SidesIn, Typography, h4 } from "./StyleControls";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
@@ -1080,7 +1080,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       )}
                     </Group>
                     <Group title="Alignment">
-                      <Alignment value={st.align} onChange={(v) => set({ align: v })} />
+                      {/* A button, picture or icon moves as a box; words line up inside theirs (parity spec C3). */}
+                      {w && BOX_ALIGN.has(w.type) && web
+                        ? <BoxAlignment value={st.alignSelf} onChange={(v) => set({ alignSelf: v })} />
+                        : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
                     <Group title="Border and shadow" open={false}>
@@ -1102,9 +1105,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       <SidesIn label="Margin" value={st.margin} onChange={(v) => set({ margin: v })} />
                       <SidesIn label="Padding" value={st.padding} onChange={(v) => set({ padding: v })} />
                     </Group>
-                    <Group title="Size">
-                      {w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}
-                      <NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} />
+                    <Group title="Layout" testId="ds-adv-layout">
+                      {/* Older designs may hold a bare px width: it shows as Custom. */}
+                      {web ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
+                        : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
                       {!isEmail && <NumberIn label="Min height (px)" value={st.minHeight} min={0} max={4000} onChange={(v) => set({ minHeight: v })} />}
                     </Group>
                     {web && w && (

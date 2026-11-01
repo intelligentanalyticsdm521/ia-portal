@@ -115,7 +115,7 @@ export interface StyleProps {
   lineHeight?: number;
   letterSpacing?: number;
   textTransform?: "none" | "uppercase" | "capitalize";
-  align?: "left" | "center" | "right";
+  align?: "left" | "center" | "right" | "justify";
   padding?: Sides;
   margin?: Sides;
   radius?: number;
@@ -138,7 +138,34 @@ export interface StyleProps {
   position?: "relative" | "absolute";
   /** Advanced: offsets for an absolute position, in px. */
   offset?: Sides;
+  /*
+   * Added 1 Nov 2026 (parity spec items 5, 9, 11, 12, 15). Absent = no CSS, so
+   * older designs compile byte for byte; each is appended after the props above.
+   */
+  /** Advanced > Layout > Width: Default (as the widget is), Full width, Inline (as wide as its content), Custom (width + widthUnit). */
+  widthMode?: "default" | "full" | "inline" | "custom";
+  widthUnit?: "px" | "%" | "vw";
+  /** Advanced > Layout > Align self: where the box sits across its column or Container. */
+  alignSelf?: "start" | "center" | "end" | "stretch" | "baseline";
+  maxWidthUnit?: "px" | "%" | "vw";
+  /** Style > Typography: size unit (px when absent), word spacing (px), text shadow. */
+  fontSizeUnit?: "px" | "em" | "rem" | "vw";
+  wordSpacing?: number;
+  textShadow?: { x: number; y: number; blur: number; color: ColorValue };
+  /** Style: 0-1. */
+  opacity?: number;
+  /** Style > CSS filters (Image, Video, Map): blur px, the others in % (100 = as it is), hue in degrees. */
+  filter?: { blur?: number; brightness?: number; contrast?: number; saturate?: number; hue?: number; grayscale?: number };
+  /** Style > Background type: a two-color gradient (wins over the plain background color). */
+  gradient?: { from: ColorValue; to: ColorValue; angle?: number };
+  /** Style > Box shadow, custom: wins over the preset `shadow`. */
+  boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
+  /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */
+  transform?: { rotate?: number; scale?: number; x?: number; y?: number };
 }
+
+/** A margin or padding side: a number is px (older designs), or a value with a unit, or "auto" (margin only). */
+export type SideValue = number | { v: number; u: "px" | "%" | "em" | "rem" | "vw" } | "auto";
 
 /**
  * Elementor's Flexbox Container settings, for a section's columns, a column's

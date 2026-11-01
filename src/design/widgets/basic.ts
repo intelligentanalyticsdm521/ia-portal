@@ -30,8 +30,11 @@ export const HEADING: WidgetDef = {
     level: { label: "Level", type: "select", default: "h2", choices: ["h1", "h2", "h3", "h4", "h5", "h6", "p"].map((v) => ({ value: v, label: v.toUpperCase() })) },
     size: { label: "Size", type: "select", default: "auto", choices: [{ value: "auto", label: "Automatic" }, { value: "xl", label: "Extra large" }, { value: "l", label: "Large" }, { value: "m", label: "Medium" }, { value: "s", label: "Small" }] },
   },
-  css: ".ds-h{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);line-height:1.15;margin:0 0 .5em;color:inherit;text-wrap:balance}"
-    + "h1.ds-h,.ds-h.ds-xl{font-size:clamp(2.1rem,4.5vw,3.4rem)}h2.ds-h,.ds-h.ds-l{font-size:clamp(1.7rem,3vw,2.4rem)}h3.ds-h,.ds-h.ds-m{font-size:1.4rem}h4.ds-h,h5.ds-h,h6.ds-h,.ds-h.ds-s{font-size:1.1rem}"
+  // Level and Size weigh what one class weighs (:where), so the widget's own Style rule (.d-ID) always wins
+  // (parity spec item 7). Sizes come after levels: a Small H1 is small.
+  css: ".ds-h{font-family:var(--ds-font-heading);font-weight:var(--ds-heading-weight);line-height:1.15;margin:0 0 .5em;text-wrap:balance}"
+    + ".ds-h:where(h1){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(h2){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(h3){font-size:1.4rem}.ds-h:where(h4,h5,h6){font-size:1.1rem}"
+    + ".ds-h:where(.ds-xl){font-size:clamp(2.1rem,4.5vw,3.4rem)}.ds-h:where(.ds-l){font-size:clamp(1.7rem,3vw,2.4rem)}.ds-h:where(.ds-m){font-size:1.4rem}.ds-h:where(.ds-s){font-size:1.1rem}"
     + ".ds-h a{color:inherit;text-decoration:none}",
   render(w, ctx) {
     const level = String(opt(w, HEADING, "level"));
@@ -62,8 +65,11 @@ export const BUTTON: WidgetDef = {
   },
   css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"
-    + ".ds-btn.ds-outline{background:transparent;color:var(--ds-action)}.ds-btn.ds-ghost{background:transparent;border-color:transparent;color:var(--ds-action);padding-left:0;padding-right:0}"
-    + ".ds-btn.ds-s{font-size:.875rem;padding:.55em 1em}.ds-btn.ds-l{font-size:1.125rem;padding:1em 1.8em}",
+    // Look and Size weigh one class (:where), so the Style tab's color, background, padding and size always win (item 7).
+    + ".ds-btn:where(.ds-outline){background:transparent;color:var(--ds-action)}.ds-btn:where(.ds-ghost){background:transparent;border-color:transparent;color:var(--ds-action);padding-left:0;padding-right:0}"
+    + ".ds-btn:where(.ds-s){font-size:.875rem;padding:.55em 1em}.ds-btn:where(.ds-l){font-size:1.125rem;padding:1em 1.8em}"
+    // A button in a column or a Container is as wide as its words (item 5, the full-width button); Width > Full width stretches it.
+    + ":where(.ds-col,.ds-box)>.ds-btn{width:fit-content;max-width:100%}",
   render(w, ctx) {
     const variant = String(opt(w, BUTTON, "variant"));
     const size = String(opt(w, BUTTON, "size"));
@@ -155,7 +161,7 @@ export const ICON: WidgetDef = {
   type: "icon", label: "Icon", group: "Basic", modes: [...ALL_PAGES, "logo"], elementor: ["icon"],
   slots: { icon: { type: "icon", label: "Icon", default: "star" }, label: { type: "text", label: "What it means (for screen readers)" }, link: { type: "link", label: "Link" } },
   options: { size: { label: "Size (px)", type: "number", default: 40, min: 12, max: 200 }, framed: { label: "In a circle", type: "bool", default: false } },
-  css: ".ds-icon{display:inline-flex;color:var(--ds-action)}.ds-icon.ds-framed{padding:.5em;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}",
+  css: ".ds-icon{display:inline-flex;color:var(--ds-action)}.ds-icon:where(.ds-framed){padding:.5em;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}:where(.ds-col,.ds-box)>.ds-icon{width:fit-content}",
   render(w, ctx) {
     const size = Math.max(12, Math.min(200, Number(opt(w, ICON, "size")) || 40));
     const svg = svgIcon(slot(w, ICON, "icon"), size, str(w.content.label));

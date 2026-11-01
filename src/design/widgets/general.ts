@@ -28,7 +28,7 @@ export const ICON_LIST: WidgetDef = {
   },
   options: { inline: { label: "In a row", type: "bool", default: false } },
   parts: { icon: { label: "Icons", selector: ".ds-ic", kind: "picture" }, text: { label: "Words", selector: "li>span", kind: "text" } },
-  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il.ds-row{display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
+  css: ".ds-il{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.ds-il:where(.ds-row){display:flex;flex-wrap:wrap;gap:.5em 1.5em}.ds-il li{display:flex;align-items:flex-start;gap:.6em}.ds-il .ds-ic{flex:none;color:var(--ds-action);margin-top:.15em}.ds-il a{color:inherit}",
   render(w, ctx) {
     const rows = list(slot(w, ICON_LIST, "items")).map((r) => {
       const link = linkOf(r.link);
@@ -93,7 +93,7 @@ export const SOCIAL: WidgetDef = {
       default: [{ network: "facebook", link: { href: "#" } }, { network: "instagram", link: { href: "#" } }, { network: "linkedin", link: { href: "#" } }],
     },
   },
-  css: ".ds-soc{display:flex;gap:.6em;list-style:none;margin:0;padding:0}.ds-soc a{display:inline-flex;width:2.4em;height:2.4em;align-items:center;justify-content:center;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}",
+  css: ".ds-soc{display:flex;gap:.6em;list-style:none;margin:0;padding:0}:where(.ds-col,.ds-box)>.ds-soc{width:fit-content;max-width:100%}.ds-soc a{display:inline-flex;width:2.4em;height:2.4em;align-items:center;justify-content:center;border-radius:50%;background:var(--ds-action);color:var(--ds-on-action)}",
   render(w, ctx) {
     const items = list(slot(w, SOCIAL, "links")).map((r) => {
       const net = NETWORKS.includes(str(r.network)) ? str(r.network) : "website";
@@ -144,7 +144,7 @@ export const COUNTER: WidgetDef = {
 export const RATING: WidgetDef = {
   type: "rating", label: "Star rating", group: "General", modes: PAGES, elementor: ["rating", "star-rating"],
   slots: { value: { type: "number", label: "Stars", default: 5 }, label: { type: "text", label: "Words beside it", default: "" } },
-  css: ".ds-rate{display:inline-flex;gap:.5em;align-items:center}",
+  css: ".ds-rate{display:inline-flex;gap:.5em;align-items:center}:where(.ds-col,.ds-box)>.ds-rate{width:fit-content}",
   render(w, ctx) {
     const v = Math.max(0, Math.min(5, Number(slot(w, RATING, "value")) || 0));
     const full = Math.round(v);
@@ -304,7 +304,7 @@ export const ALERT: WidgetDef = {
   slots: { title: { type: "text", label: "Title", default: "Good to know" }, body: { type: "richtext", label: "Words", default: "<p>One line the reader should not miss.</p>", multiline: true } },
   options: { kind: { label: "Kind", type: "select", default: "info", choices: [{ value: "info", label: "Information" }, { value: "success", label: "Success" }, { value: "warning", label: "Warning" }, { value: "danger", label: "Danger" }] } },
   parts: { title: { label: "Title", selector: "strong", kind: "text" }, text: { label: "Words", selector: ".ds-t", kind: "text" } },
-  css: ".ds-alert{display:grid;gap:.35em;padding:1em 1.2em;border-radius:var(--ds-radius);border-left:4px solid var(--ds-action);background:var(--ds-surface)}.ds-alert strong{font-weight:700}.ds-alert.ds-success{border-color:#15803d}.ds-alert.ds-warning{border-color:#b45309}.ds-alert.ds-danger{border-color:#b91c1c}",
+  css: ".ds-alert{display:grid;gap:.35em;padding:1em 1.2em;border-radius:var(--ds-radius);border-left:4px solid var(--ds-action);background:var(--ds-surface)}.ds-alert strong{font-weight:700}.ds-alert:where(.ds-success){border-color:#15803d}.ds-alert:where(.ds-warning){border-color:#b45309}.ds-alert:where(.ds-danger){border-color:#b91c1c}",
   render(w, ctx) {
     const kind = String(opt(w, ALERT, "kind"));
     const title = str(slot(w, ALERT, "title"));
@@ -341,7 +341,7 @@ export const COUNTDOWN: WidgetDef = {
   hint: "Counts down to a date and time. Shows the date where scripts do not run.",
   slots: { until: { type: "text", label: "Ends (YYYY-MM-DD HH:MM)", default: "2026-12-31 17:00" }, done: { type: "text", label: "Words when it ends", default: "It has started." } },
   parts: { number: { label: "Numbers", selector: "b", kind: "text" }, label: { label: "Labels", selector: "small", kind: "text" } },
-  css: ".ds-cd{display:flex;gap:1em;flex-wrap:wrap}.ds-cd>span{display:grid;justify-items:center;min-width:4em;padding:.6em .8em;border-radius:var(--ds-radius);background:var(--ds-surface);border:1px solid var(--ds-border)}.ds-cd b{font-family:var(--ds-font-heading);font-size:1.8rem;line-height:1}.ds-cd small{color:var(--ds-muted)}",
+  css: ".ds-cd{display:flex;gap:1em;flex-wrap:wrap}:where(.ds-col,.ds-box)>.ds-cd{width:fit-content;max-width:100%}.ds-cd>span{display:grid;justify-items:center;min-width:4em;padding:.6em .8em;border-radius:var(--ds-radius);background:var(--ds-surface);border:1px solid var(--ds-border)}.ds-cd b{font-family:var(--ds-font-heading);font-size:1.8rem;line-height:1}.ds-cd small{color:var(--ds-muted)}",
   js: {
     id: "countdown",
     code: `document.querySelectorAll(".ds-cd[data-until]").forEach(function(c){

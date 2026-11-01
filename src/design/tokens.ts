@@ -175,19 +175,78 @@ export function declarations(p: StyleProps | undefined): string[] {
     d.push(`border:${p.border.width}px ${p.border.style ?? "solid"} ${bc}`);
   }
   if (p.shadow && SHADOW[p.shadow]) d.push(`box-shadow:${SHADOW[p.shadow]}`);
-  if (num(p.maxWidth)) d.push(`max-width:${p.maxWidth}px`, "margin-left:auto", "margin-right:auto");
+  // A max width set before 1 Nov 2026 centers the box (its bytes stay); one set with a unit or with Align self
+  // does not, so a narrow box can sit left, center or right (parity spec item 5, C4). That one is written below.
+  if (num(p.maxWidth) && !p.maxWidthUnit && !p.alignSelf && !p.widthMode) d.push(`max-width:${p.maxWidth}px`, "margin-left:auto", "margin-right:auto");
   if (num(p.minHeight)) d.push(`min-height:${p.minHeight}px`);
   if (num(p.gap)) d.push(`gap:${p.gap}px`);
   if (p.hidden) d.push("display:none");
   // Added 28 Oct 2026 (Style and Advanced tabs); appended so older designs keep their bytes.
   if (p.fontStyle === "italic" || p.fontStyle === "normal") d.push(`font-style:${p.fontStyle}`);
   if (p.textDecoration === "none" || p.textDecoration === "underline" || p.textDecoration === "line-through") d.push(`text-decoration:${p.textDecoration}`);
-  if (num(p.width)) d.push(`width:${p.width}px`, "max-width:100%");
+  if (num(p.width) && !p.widthMode) d.push(`width:${p.width}px`, "max-width:100%");
   if (p.position === "relative" || p.position === "absolute") {
     d.push(`position:${p.position}`);
     if (p.position === "absolute") d.push(...(["top", "right", "bottom", "left"] as const).filter((k) => num(p.offset?.[k])).map((k) => `${k}:${p.offset![k]}px`));
   }
   if (num(p.zIndex)) d.push(`z-index:${Math.round(p.zIndex)}`);
+  d.push(...layoutDeclarations(p), ...lookDeclarations(p));
+  return d;
+}
+
+const UNIT_OK = new Set(["px", "%", "vw", "em", "rem", "vh"]);
+const unitOf = (u: string | undefined, fallback = "px") => (u && UNIT_OK.has(u) ? u : fallback);
+const ALIGN_SELF: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch", baseline: "baseline" };
+
+/** Advanced > Layout (1 Nov 2026, parity spec item 5): Width, Align self, Max width with a unit. */
+export function layoutDeclarations(p: StyleProps): string[] {
+  const d: string[] = [];
+  if (p.widthMode === "full") d.push("width:100%", "max-width:100%");
+  else if (p.widthMode === "inline") d.push("width:fit-content");
+  else if (p.widthMode === "custom" && num(p.width)) d.push(`width:${p.width}${unitOf(p.widthUnit)}`, "max-width:100%");
+  if (p.alignSelf && ALIGN_SELF[p.alignSelf]) {
+    // align-self places the box across a column (stacked) or a Container; justify-self does the same in a grid.
+    d.push(`align-self:${ALIGN_SELF[p.alignSelf]}`, `justify-self:${p.alignSelf === "start" ? "start" : p.alignSelf === "end" ? "end" : p.alignSelf === "center" ? "center" : "stretch"}`);
+    if (p.alignSelf === "stretch" && !p.widthMode) d.push("width:auto");
+  }
+  if (num(p.maxWidth) && (p.maxWidthUnit || p.alignSelf || p.widthMode)) d.push(`max-width:${p.maxWidth}${unitOf(p.maxWidthUnit)}`);
+  return d;
+}
+
+/** Style additions (items 9, 11, 15): size unit, word spacing, text shadow, opacity, filters, gradient, custom shadow, transform. */
+export function lookDeclarations(p: StyleProps): string[] {
+  const d: string[] = [];
+  if (num(p.fontSize) && p.fontSizeUnit && p.fontSizeUnit !== "px" && UNIT_OK.has(p.fontSizeUnit)) d.push(`font-size:${p.fontSize}${p.fontSizeUnit}`);
+  if (num(p.wordSpacing)) d.push(`word-spacing:${p.wordSpacing}px`);
+  if (p.textShadow && num(p.textShadow.blur)) d.push(`text-shadow:${p.textShadow.x || 0}px ${p.textShadow.y || 0}px ${p.textShadow.blur}px ${cssColor(p.textShadow.color) || "rgba(0,0,0,.3)"}`);
+  if (num(p.opacity)) d.push(`opacity:${Math.max(0, Math.min(1, p.opacity))}`);
+  const f = p.filter;
+  if (f) {
+    const parts: string[] = [];
+    if (num(f.blur) && f.blur) parts.push(`blur(${f.blur}px)`);
+    if (num(f.brightness) && f.brightness !== 100) parts.push(`brightness(${f.brightness}%)`);
+    if (num(f.contrast) && f.contrast !== 100) parts.push(`contrast(${f.contrast}%)`);
+    if (num(f.saturate) && f.saturate !== 100) parts.push(`saturate(${f.saturate}%)`);
+    if (num(f.hue) && f.hue) parts.push(`hue-rotate(${f.hue}deg)`);
+    if (num(f.grayscale) && f.grayscale) parts.push(`grayscale(${f.grayscale}%)`);
+    if (parts.length) d.push(`filter:${parts.join(" ")}`);
+  }
+  if (p.gradient) {
+    const a = cssColor(p.gradient.from), b = cssColor(p.gradient.to);
+    if (a && b) d.push(`background-image:linear-gradient(${num(p.gradient.angle) ? p.gradient.angle : 180}deg,${a},${b})`);
+  }
+  if (p.boxShadow && num(p.boxShadow.blur)) {
+    const s = p.boxShadow;
+    d.push(`box-shadow:${s.inset ? "inset " : ""}${s.x || 0}px ${s.y || 0}px ${s.blur}px ${s.spread || 0}px ${cssColor(s.color) || "rgba(0,0,0,.2)"}`);
+  }
+  const t = p.transform;
+  if (t) {
+    const parts: string[] = [];
+    if (num(t.x) || num(t.y)) parts.push(`translate(${t.x || 0}px,${t.y || 0}px)`);
+    if (num(t.rotate) && t.rotate) parts.push(`rotate(${t.rotate}deg)`);
+    if (num(t.scale) && t.scale !== 1) parts.push(`scale(${t.scale})`);
+    if (parts.length) d.push(`transform:${parts.join(" ")}`);
+  }
   return d;
 }
 
