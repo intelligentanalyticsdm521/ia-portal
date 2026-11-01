@@ -1056,6 +1056,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <TemplatesDialog
           title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
           templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? [])]}
+          canSave={!!props.onSaveTemplate}
           onClose={() => setTemplatesAt(null)}
           onInsert={(sections) => {
             // An email keeps ONE footer: a template's footer section is left out when this email has one.
@@ -1084,7 +1085,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
  * this mode, the whole template or one of its sections, put on the page where
  * the button was pressed.
  */
-function TemplatesDialog({ title, templates, onInsert, onClose }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; onInsert: (sections: Section[]) => void; onClose: () => void }) {
+function TemplatesDialog({ title, templates, canSave, onInsert, onClose }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; onInsert: (sections: Section[]) => void; onClose: () => void }) {
   const [open, setOpen] = useState<string | null>(templates[0]?.id ?? null);
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="ds-templates" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1093,7 +1094,8 @@ function TemplatesDialog({ title, templates, onInsert, onClose }: { title: strin
           <strong style={{ fontSize: 16, flex: 1 }}>{title}</strong>
           <button type="button" style={smallBtn} onClick={onClose}>Close</button>
         </div>
-        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.</p>}
+        {/* Only a mode with Save as template in its top bar says so (1 Nov 2026: the website builder has none, and the words sent Brandon looking for it). */}
+        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>{canSave ? 'No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.' : "Insert our sample layout whole, or one section at a time."}</p>}
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
           {templates.map((t) => {
             const secs = t.site.pages[0]?.sections ?? [];
