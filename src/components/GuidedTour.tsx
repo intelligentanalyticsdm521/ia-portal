@@ -27,6 +27,8 @@ import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
 export const FALLBACK_GRACE_MS = 1500;
 /** A stop that opened another page waits longer: that page still has to load its data. */
 export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
+/** How long the highlight keeps re-checking where its target is after a stop opens. */
+export const TARGET_FOLLOW_MS = 6000;
 import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -224,10 +226,22 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     }
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
+    // The page keeps laying out after the stop is lit (a card above fills in
+    // with its data and pushes the target down), so follow the target as the
+    // page changes size, and keep checking for the first few seconds.
+    // Brandon's Lead Gen tour 1 Nov 2026: Step 4 lit a strip of the Cold
+    // Emails card where the Lead Journey box had been a moment earlier.
+    const layoutObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    layoutObserver?.observe(document.body);
+    const followTimer = window.setInterval(onResize, 250);
+    const followStop = window.setTimeout(() => clearInterval(followTimer), TARGET_FOLLOW_MS);
     return () => {
       cancelled = true;
       clearTimeout(raf);
       clearTimeout(reMeasureTimer);
+      clearInterval(followTimer);
+      clearTimeout(followStop);
+      layoutObserver?.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };

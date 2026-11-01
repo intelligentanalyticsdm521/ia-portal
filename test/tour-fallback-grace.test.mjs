@@ -24,3 +24,9 @@ test("a stop that opened another page waits longer for its own box (Step 4 after
   const ms = Number(SRC.match(/export const FALLBACK_GRACE_AFTER_ROUTE_MS = (\d+);/)?.[1]);
   assert.ok(ms >= 3000 && ms <= 6000, `FALLBACK_GRACE_AFTER_ROUTE_MS ${ms}`);
 });
+
+test("the highlight follows its target while the page is still laying out", () => {
+  assert.match(SRC, /new ResizeObserver\(onResize\)/, "re-measures when the page changes size");
+  assert.match(SRC, /setInterval\(onResize, \d+\)/, "re-checks for the first seconds");
+  assert.match(SRC, /layoutObserver\?\.disconnect\(\)/, "cleans up");
+});
