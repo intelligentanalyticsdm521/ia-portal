@@ -95,11 +95,11 @@ export function PageHelpButton({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={() => launchJourneyStep(step.id, "doIt")}
-          title={`Do it with me: ${step.label}`}
+          title={`Self Guided: ${step.label}`}
           className={HELP_BUTTON_CLASS}
         >
           <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-          Do it with me
+          Self Guided
         </button>
       )}
     </div>

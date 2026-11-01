@@ -193,8 +193,8 @@ export const START_JOURNEY: Journey = {
   accent: IA_CORE_BLUE,
   tourId: "journey_start_tour_v1",
   interactiveId: "journey_start_interactive_v1",
-  tourTitle: "Find your way around",
-  interactiveTitle: "Find your way around — do it with me",
+  tourTitle: "Getting started: Tour",
+  interactiveTitle: "Getting started: Self Guided",
   oneLiner: "The rail, the menus, the account menu, the gear, Help and Ask ARGUS",
   steps: STEPS,
 };

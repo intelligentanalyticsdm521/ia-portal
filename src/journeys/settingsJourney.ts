@@ -37,8 +37,8 @@ export const SETTINGS_JOURNEY: Journey = {
   accent: IA_CORE_BLUE,
   tourId: "journey_settings_tour_v1",
   interactiveId: "journey_settings_interactive_v1",
-  tourTitle: "Settings — guided by your consultant",
-  interactiveTitle: "Settings — do it with me",
+  tourTitle: "Settings: Tour",
+  interactiveTitle: "Settings: Self Guided",
   oneLiner: "The setup pages, explained in plain English",
   steps: [...buildPageSteps("settings", SETTINGS_PAGES), ...ACCOUNT_STEPS],
 };

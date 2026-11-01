@@ -14,8 +14,8 @@ export const OLIVER_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.oliver,
   tourId: "journey_oliver_tour_v2",
   interactiveId: "journey_oliver_interactive_v2",
-  tourTitle: "Invoicing & Administration — guided by your consultant",
-  interactiveTitle: "Invoicing & Administration — do it with me",
+  tourTitle: "Invoicing & Administration: Tour",
+  interactiveTitle: "Invoicing & Administration: Self Guided",
   oneLiner: "Every page of your operation, top to bottom",
   steps: buildPageSteps("oliver", OLIVER_PAGES),
 };

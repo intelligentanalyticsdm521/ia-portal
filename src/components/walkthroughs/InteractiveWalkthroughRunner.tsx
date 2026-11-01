@@ -260,7 +260,12 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_
         const onKey = (e: KeyboardEvent) => {
           const f = field(e);
           if (cancelled || !f) return;
-          if ((e.key === "Enter" || e.key === "Tab") && isDone(f)) {
+          // Enter in a multi-line box belongs to the page (Ask ARGUS sends the
+          // chat on Enter), so only Tab or Next finish a textarea step.
+          // Brandon's Agents walk 1 Nov 2026: Enter sent the post request and
+          // skipped his own Send step.
+          const enterOk = e.key === "Enter" && f.tagName !== "TEXTAREA";
+          if ((enterOk || e.key === "Tab") && isDone(f)) {
             e.preventDefault(); // don't let Tab move focus as well as advance
             setTimeout(nextOrFinish, 120);
           }
@@ -423,7 +428,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_
     if (notFound) return null; // nothing to click — see the note instead
     switch (step.advance ?? "click") {
       case "click": return "Click the highlighted element";
-      case "input": return "Type your answer, then press Enter";
+      case "input": return "Type your answer, then press Next";
       case "route": return "Follow the highlighted link";
       case "next": return null;
     }

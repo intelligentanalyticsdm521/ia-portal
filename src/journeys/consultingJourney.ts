@@ -14,8 +14,8 @@ export const CONSULTING_JOURNEY: Journey = {
   accent: IA_CORE_BLUE,
   tourId: "journey_consulting_tour_v1",
   interactiveId: "journey_consulting_interactive_v1",
-  tourTitle: "Consulting — guided by your consultant",
-  interactiveTitle: "Consulting — do it with me",
+  tourTitle: "Consulting: Tour",
+  interactiveTitle: "Consulting: Self Guided",
   oneLiner: "Everything we're building with you, page by page",
   steps: buildPageSteps("consulting", CONSULTING_PAGES),
 };

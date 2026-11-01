@@ -14,8 +14,8 @@ export const ARGUS_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.argus,
   tourId: "journey_argus_tour_v1",
   interactiveId: "journey_argus_interactive_v1",
-  tourTitle: "Agents & Automations — guided by your consultant",
-  interactiveTitle: "Agents & Automations — do it with me",
+  tourTitle: "Agents & Automations: Tour",
+  interactiveTitle: "Agents & Automations: Self Guided",
   oneLiner: "AI Projects and Chat, your agents, Workflows and Insights",
   steps: buildPageSteps("argus", ARGUS_PAGES),
 };

@@ -28,8 +28,8 @@ export const SPARK_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.spark,
   tourId: "journey_spark_tour_v2",
   interactiveId: "journey_spark_interactive_v2",
-  tourTitle: "CRM & Marketing — guided by your consultant",
-  interactiveTitle: "CRM & Marketing — do it with me",
+  tourTitle: "CRM & Marketing: Tour",
+  interactiveTitle: "CRM & Marketing: Self Guided",
   oneLiner: "Every page of your CRM and marketing, top to bottom",
   steps: withLeadGen(buildPageSteps("spark", SPARK_PAGES)),
 };

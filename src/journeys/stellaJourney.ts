@@ -70,8 +70,8 @@ export const STELLA_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.stella,
   tourId: "journey_stella_tour_v1",
   interactiveId: "journey_stella_interactive_v1",
-  tourTitle: "STELLA Ledger — guided by your consultant",
-  interactiveTitle: "Do your books with me",
+  tourTitle: "Ledger & Reporting: Tour",
+  interactiveTitle: "Ledger & Reporting: Self Guided",
   oneLiner: "Bring a statement in, read a report, clear an Inbox line, then record and reimburse your first expense",
   steps: [...buildPageSteps("stella", STELLA_PAGES), BANK_STEP],
 };

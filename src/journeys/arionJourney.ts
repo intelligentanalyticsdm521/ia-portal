@@ -19,8 +19,8 @@ export const ARION_JOURNEY: Journey = {
   accent: PRODUCT_COLORS.arion,
   tourId: "journey_arion_tour_v2",
   interactiveId: "journey_arion_interactive_v2",
-  tourTitle: "Digital Presence — guided by your consultant",
-  interactiveTitle: "Digital Presence — do it with me",
+  tourTitle: "Digital Presence: Tour",
+  interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
   steps: buildPageSteps("arion", ARION_PAGES),
 };
