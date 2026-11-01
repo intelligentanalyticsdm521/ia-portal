@@ -11,6 +11,7 @@ import type { DesignDoc, Frame, StyleProps, WidgetNode } from "../schema";
 import { alignToPage, HANDLES, resizeFrame, rotateTo, snapFrame, type Arrange, type Guides, type Handle, type PageAlign } from "../canvasTools";
 import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAlign } from "../multiSelect";
 import { WIDGETS } from "../widgets";
+import { browserMeasure, useFontsLoaded } from "./textMeasure";
 import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -55,7 +56,9 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   // Zoom (K12): "fit" follows the window; a number is a share of the real size.
   const [zoom, setZoom] = useState<number | "fit">("fit");
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true }), [doc, kit]);
+  // Words break where the real font does (item 22); re-wrapped when the page's fonts finish loading.
+  const fontsLoaded = useFontsLoaded();
+  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true, measure: browserMeasure() }), [doc, kit, fontsLoaded]);
   const fit = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
   const scale = zoom === "fit" ? fit : zoom;
   const html = useMemo(() => `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}[data-ds-id]{cursor:move}</style></head><body>${compiled.svg}</body></html>`, [compiled]);
@@ -468,7 +471,7 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
     const print = doc.size && doc.size.unit !== "px";
     const go = async (kind: "png" | "jpg") => {
       try {
-        const c = compileCanvas(doc, { kit, withBleed: false });
+        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() });
         const scale = print ? 300 / 96 : 2;
         const { blob, missing } = await rasterize(c, scale, kind === "png" ? "image/png" : "image/jpeg");
         saveBlob(`${name}.${kind}`, blob);
@@ -480,8 +483,8 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
     return {
       png: () => go("png"),
       jpg: () => go("jpg"),
-      pdf: () => { const c = compileCanvas(doc, { kit }); printHtml(canvasPrintHtml(c, doc)); },
-      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      pdf: () => { const c = compileCanvas(doc, { kit, measure: browserMeasure() }); printHtml(canvasPrintHtml(c, doc)); },
+      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
     };
   }, [doc, kit, setMessage]);
 }
@@ -492,7 +495,8 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
   onSetBusinessLogo?: (svg: string, version: LogoSet["version"]) => Promise<void>;
   onSaveIcon?: (svg: string) => Promise<void>;
 }) {
-  const sets = useMemo(() => logoVersions(doc, kit), [doc, kit]);
+  const fontsLoaded = useFontsLoaded();
+  const sets = useMemo(() => logoVersions(doc, kit, browserMeasure()), [doc, kit, fontsLoaded]);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const LABEL: Record<string, string> = { primary: "Primary", horizontal: "Horizontal", icon: "Icon", light: "On light", dark: "On dark" };

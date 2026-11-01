@@ -11,6 +11,7 @@ import { useAppState } from "../../app/AppState";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { compileCanvas } from "../canvas";
+import { browserMeasure } from "./textMeasure";
 import type { DesignSite } from "../schema";
 import { socialSample } from "../samples/canvas";
 import { DesignBuilder } from "./DesignBuilder";
@@ -38,7 +39,7 @@ export function SocialPostDoor({ onPost }: { onPost: (assetId: string) => void }
     setError(null);
     try {
       const doc = { ...site.pages[0], theme: site.theme };
-      const { blob } = await rasterize(compileCanvas(doc, { kit, withBleed: false }), 1, "image/png");
+      const { blob } = await rasterize(compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }), 1, "image/png");
       type Up = { asset_id?: string; assetId?: string };
       const r = await lumen.post<{ data?: Up } & Up>("/api/v1/my-brand/assets/upload", { data: await blobToDataUrl(blob), filename: `${(doc.title || "post").replace(/[^A-Za-z0-9 -]+/g, "").trim() || "post"}.png` });
       // The client may hand back the envelope or what is inside it.

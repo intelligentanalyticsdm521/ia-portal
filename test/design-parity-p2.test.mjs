@@ -330,3 +330,59 @@ describe("multi-select (canvas and page): Shift-click, a drag box, move, align, 
     assert.match(src, /if \(!e\.ctrlKey && !e\.metaKey\) return;/);
   });
 });
+
+import { wrapMeasured, wrapLines } from "../src/design/canvas.ts";
+
+describe("item 22: canvas words break where the real font does", () => {
+  const tenPx = (t) => t.length * 10;
+  test("lines fit the box by measured width; words stay whole; a long word gets its own line", () => {
+    assert.deepEqual(wrapMeasured("aa bb cc", 50, tenPx), ["aa bb", "cc"]);
+    assert.deepEqual(wrapMeasured("aa bb cc", 49, tenPx), ["aa", "bb", "cc"]);
+    assert.deepEqual(wrapMeasured("abcdefghij x", 30, tenPx), ["abcdefghij", "x"]);
+    assert.deepEqual(wrapMeasured("one\ntwo", 500, tenPx), ["one", "two"]);
+  });
+
+  const doc = (style = {}) => canvasSite([{ id: "t", type: "heading", content: { text: "Spring cleaning special this week" }, style: { base: { fontSize: 40, ...style } }, frame: F(0, 0, 400, 200) }]).pages[0];
+  const lines = (svg) => (svg.match(/<tspan/g) || []).length;
+
+  test("a narrow real font fits more on a line than the estimate; a wide one fewer", () => {
+    const est = lines(compileCanvas(doc()).svg);
+    const narrow = (t, f) => t.length * f.size * 0.3;
+    const wide = (t, f) => t.length * f.size * 0.9;
+    assert.ok(lines(compileCanvas(doc(), { measure: narrow }).svg) < est, "narrow font: fewer lines");
+    assert.ok(lines(compileCanvas(doc(), { measure: wide }).svg) > est, "wide font: more lines");
+  });
+
+  test("letter spacing counts after every letter, and capitals are measured as capitals (guard)", () => {
+    const seen = [];
+    const m = (t, f) => { seen.push(t); return t.length * f.size * 0.3; };
+    const plain = lines(compileCanvas(doc(), { measure: m }).svg);
+    const spaced = lines(compileCanvas(doc({ letterSpacing: 20 }), { measure: m }).svg);
+    assert.ok(spaced > plain, "letter spacing widens each line");
+    seen.length = 0;
+    compileCanvas(doc({ textTransform: "uppercase" }), { measure: m });
+    assert.ok(seen.every((t) => t === t.toUpperCase()));
+  });
+
+  test("the measure gets the real font: family, size and weight", () => {
+    const got = [];
+    compileCanvas(doc({ fontWeight: 600 }), { measure: (t, f) => { got.push(f); return 1; } });
+    assert.equal(got[0].size, 40);
+    assert.equal(got[0].weight, 600);
+    assert.ok(got[0].family.length > 0);
+  });
+
+  test("with no measure (the server, the tests) the estimate stays: the same bytes as before", () => {
+    assert.deepEqual(wrapLines("Spring cleaning special this week", 40, 400), ["Spring cleaning", "special this week"]);
+    assert.equal(compileCanvas(doc()).svg, compileCanvas(doc(), {}).svg);
+  });
+
+  test("the builder, its downloads and the logo versions hand in the browser's measuring, and re-wrap when fonts load", () => {
+    const parts = read("src/design/ui/CanvasParts.tsx");
+    assert.match(parts, /compileCanvas\(doc, \{ kit, annotate: true, measure: browserMeasure\(\) \}\), \[doc, kit, fontsLoaded\]/);
+    assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 4, "stage, PNG/JPG, PDF, SVG");
+    assert.match(parts, /logoVersions\(doc, kit, browserMeasure\(\)\)/);
+    assert.match(read("src/design/ui/SocialPostDoor.tsx"), /measure: browserMeasure\(\)/);
+    assert.match(read("src/design/ui/textMeasure.ts"), /fonts\.addEventListener\?\.\("loadingdone", bump\)/);
+  });
+});

@@ -63,9 +63,17 @@ export function colorResolver(theme: ThemeRef, kit: BrandKit): (v: string | unde
   };
 }
 
+/**
+ * How wide a line of words is in a real font (parity spec item 22, K14): the
+ * builder hands one in (the browser's own text measuring), so the lines break
+ * where the drawn letters do. Absent (the server, tests): the estimate.
+ */
+export type TextMeasure = (text: string, font: { family: string; size: number; weight: number }) => number;
+
 export interface SvgCtx {
   color: ReturnType<typeof colorResolver>;
   font: (f: string | undefined) => string;
+  measure?: TextMeasure;
   kit: BrandKit;
   annotate: boolean;
   /** Images seen, for the exporter to inline. */
@@ -93,13 +101,35 @@ export function wrapLines(text: string, fontSize: number, width: number, upper =
   return out;
 }
 
+/**
+ * Lines that fit `width` when each is as wide as `widthOf` says (the real
+ * font): words stay whole, a word wider than the box gets a line of its own.
+ */
+export function wrapMeasured(text: string, width: number, widthOf: (line: string) => number): string[] {
+  const out: string[] = [];
+  for (const para of text.split(/\n/)) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      if (!line) line = word;
+      else if (widthOf(`${line} ${word}`) <= width + 0.5) line += ` ${word}`;
+      else { out.push(line); line = word; }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 function textBlock(text: string, f: Frame, st: StyleProps, ctx: SvgCtx, defaults: { size: number; weight: number; font: string; color: string }): string {
   const size = typeof st.fontSize === "number" ? st.fontSize : defaults.size;
   const weight = typeof st.fontWeight === "number" ? st.fontWeight : defaults.weight;
   const lh = typeof st.lineHeight === "number" ? st.lineHeight : 1.2;
   const upper = st.textTransform === "uppercase";
   const spacing = typeof st.letterSpacing === "number" ? st.letterSpacing : 0;
-  const lines = wrapLines(upper ? text.toUpperCase() : text, size, f.w, upper, spacing / Math.max(1, size));
+  const shown = upper ? text.toUpperCase() : text;
+  const family = ctx.font(st.fontFamily ?? defaults.font);
+  // The real font when the builder can measure it (letter spacing adds after every letter); else the estimate.
+  const m = ctx.measure;
+  const lines = m ? wrapMeasured(shown, f.w, (l) => m(l, { family, size, weight }) + spacing * l.length) : wrapLines(shown, size, f.w, upper, spacing / Math.max(1, size));
   const align = st.align ?? "left";
   const anchor = align === "center" ? "middle" : align === "right" ? "end" : "start";
   const x = align === "center" ? f.w / 2 : align === "right" ? f.w : 0;
@@ -146,7 +176,11 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       const upper = o.case === "upper";
       const spacingEm = Number(o.spacing ?? 2) / 100;
       const tag = String(c.tagline ?? "");
-      const nameSize = typeof st.fontSize === "number" ? st.fontSize : Math.max(12, Math.min(f.h * (tag ? 0.62 : 0.8), f.w / Math.max(1, String(c.text ?? "").length * (ADVANCE + spacingEm))));
+      const markWords = upper ? String(c.text ?? "").toUpperCase() : String(c.text ?? "");
+      // Fit the name to the box: by the real font's width when measured, else the estimate.
+      const per100 = ctx.measure && markWords ? (ctx.measure(markWords, { family: ctx.font(st.fontFamily ?? "heading"), size: 100, weight }) + spacingEm * 100 * markWords.length) / 100 : 0;
+      const fitW = per100 > 0 ? f.w / per100 : f.w / Math.max(1, String(c.text ?? "").length * (ADVANCE + spacingEm));
+      const nameSize = typeof st.fontSize === "number" ? st.fontSize : Math.max(12, Math.min(f.h * (tag ? 0.62 : 0.8), fitW));
       const fill = ctx.color(st.color, ctx.color("@text"));
       const name = upper ? String(c.text ?? "").toUpperCase() : String(c.text ?? "");
       const align = st.align ?? "left";
@@ -218,6 +252,8 @@ export interface CanvasOptions {
   transparent?: boolean;
   /** Merge values for {{tokens}}. */
   data?: Record<string, string>;
+  /** The browser's text measuring, so lines break where the real font does (item 22). */
+  measure?: TextMeasure;
 }
 
 export interface CompiledCanvas {
@@ -244,7 +280,7 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const H = box.height + bleed * 2;
   const color = colorResolver(doc.theme, kit);
   const ctx: SvgCtx = {
-    color, kit, annotate: !!o.annotate, images: [],
+    color, kit, annotate: !!o.annotate, images: [], measure: o.measure,
     font: (f) => (f === "heading" ? fontStack(kit, "heading") : f === "body" || !f ? fontStack(kit, "body") : f),
   };
   const fill = (v: string) => (o.data ? v.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, k) => o.data![k] ?? "__________") : v);
