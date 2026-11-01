@@ -175,7 +175,7 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
     case "icon": {
       const size = Math.min(f.w, f.h);
       const fill = ctx.color(st.color, ctx.color("@action"));
-      const icon = svgIcon(iconName(c.icon), size).replace("<svg", `<svg x="${r((f.w - size) / 2)}" y="${r((f.h - size) / 2)}" style="color:${fill}"`).replace(/stroke="currentColor"/, `stroke="${esc(fill)}"`);
+      const icon = svgIcon(c.icon && typeof c.icon === "object" ? c.icon : iconName(c.icon), size).replace("<svg", `<svg x="${r((f.w - size) / 2)}" y="${r((f.h - size) / 2)}" style="color:${fill}"`).replace(/stroke="currentColor"/, `stroke="${esc(fill)}"`);
       return icon;
     }
     case "qr-code": {

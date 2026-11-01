@@ -3,7 +3,7 @@ import type { HelpTopic } from "./types";
 // Words read 31 Oct 2026 from src/arion/sites/PostsHub.tsx (Posts on a Design Builder website),
 // src/arion/pages/website/WebsitePages.tsx (Posts on a WordPress website),
 // src/pages/myBrand/SocialCalendarPage.tsx and src/components/myBrand/SocialComposerModal.tsx
-// (Social Studio and its composer), src/pages/myBrand/TemplateStudioPage.tsx (Design Studio)
+// (Social Studio and its composer), src/pages/myBrand/TemplateStudioPage.tsx (Canvas Studio), AssetLibraryPage.tsx (Media Studio)
 // and src/pages/myBrand/BrandKitPage.tsx (Brand kit).
 export const TOPIC: HelpTopic = {
   id: "creative-studio-posts",
@@ -11,12 +11,12 @@ export const TOPIC: HelpTopic = {
   title: "Blog and social posts in Creative Studio",
   short: "Blog and social posts",
   answer:
-    "Social posts are written and scheduled in {path}, part of Creative Studio with Brand kit and Design Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
+    "Social posts are written and scheduled in {path}, part of Creative Studio with Canvas Studio and Media Studio. That page is the calendar of what is scheduled and what went out, then every post and how it did, with New post to write one. Blog posts are under Digital Presence → Website → Posts.",
   learn: "To learn how to write and schedule a post:",
   path: ["Digital Presence", "Creative Studio", "Social Studio"],
   open: { label: "Open Social Studio", route: "/app/services/my_brand_calendar" },
   tour: [
-    "arion.my_brand_voice",
+    "settings.my_brand_voice",
     "arion.my_brand_templates",
     "arion.my_brand_calendar",
     "arion.arion_website_posts",
@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "What Creative Studio is",
       text: [
-        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Brand kit (your logo, colors, text styles and voice), Design Studio (social posts, flyers, infographics, logos and icons from templates in your brand) and Social Studio (the calendar of your social posts, and writing them).",
+        "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Social Studio (the calendar of your social posts, and writing them), Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo and icons, and every picture you keep). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
       ],
     },
@@ -85,7 +85,8 @@ export const TOPIC: HelpTopic = {
       text: [
         "On a WordPress website, Posts looks like WordPress's own list, and Add New Post makes a draft and opens it.",
         "Your website agent can write blog and social posts for you. They wait in Agents & Automations → Agents → ARION - Social (or ARION - Blog), in Needs you, until you approve them.",
-        "Every post uses your logo and colors from Digital Presence → Creative Studio → Brand kit. To make the picture for a post, use Design a social post on Digital Presence → Creative Studio → Design Studio.",
+        "Every post uses your logo and colors from Settings (the gear) → ARION → Brand kit. To make the picture for a post, use Design a social post on Digital Presence → Creative Studio → Canvas Studio.",
+        "On the canvas (Design a flyer or Design a social post): click a piece to select it, drag it to move it (it snaps to the middle and edges of the page and to the other pieces, with a line to show it; hold Alt to place it freely), drag a corner or side square to resize it (Shift, or Lock ratio, keeps its shape) and the round handle above it to turn it (Shift: 15 degree steps). Position and size has Align to page and Arrange (Bring to front, Send to back). Double-click words to type them in place. Delete, Ctrl+D, Ctrl+C, Ctrl+V, the arrow keys (Shift: 10 px) and right-click work here too. With nothing selected, This design sets the background and a size of your own.",
       ],
     },
   ],

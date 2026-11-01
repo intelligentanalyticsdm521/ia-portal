@@ -6,6 +6,7 @@
  * these, so a migrated page keeps its marks.
  */
 import { esc } from "./html";
+import type { IconValue } from "./schema";
 
 /** 24×24, stroke-drawn, currentColor. */
 const PATHS: Readonly<Record<string, string>> = {
@@ -60,14 +61,75 @@ export const FA_MAP: Readonly<Record<string, string>> = {
 };
 
 export function iconName(raw: unknown): string {
+  if (isIconValue(raw)) return raw.name;
   const s = typeof raw === "string" ? raw : String((raw as { value?: string } | null)?.value ?? "");
   if (PATHS[s]) return s;
   return FA_MAP[s] ?? "dot";
 }
 
-/** An inline icon. Decorative unless a label is given. */
+/** A library or uploaded icon (it carries its own drawing). */
+export function isIconValue(v: unknown): v is IconValue {
+  return !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as IconValue).svg === "string" && !!(v as IconValue).svg && typeof (v as IconValue).name === "string";
+}
+
+/** Is an icon chosen at all (a name or a drawing)? */
+export function hasIcon(v: unknown): boolean {
+  return isIconValue(v) || (typeof v === "string" && v.trim() !== "");
+}
+
+const VIEWBOX_OK = /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/;
+
+/**
+ * Clean an SVG for the page (an upload, or a library drawing): only drawing
+ * elements and their geometry and paint attributes; no script, no event
+ * handlers, no style, no outside link (href only to "#..."), no foreignObject.
+ * Colors become currentColor so the Style tab's color paints it. Answers the
+ * INNER markup and the viewBox.
+ */
+export function sanitizeSvg(raw: string): { svg: string; viewBox: string } {
+  const src = String(raw || "").slice(0, 200_000);
+  const vb = /<svg\b[^>]*\bviewBox="([^"]+)"/i.exec(src)?.[1]?.trim() ?? "";
+  const w = Number(/<svg\b[^>]*\bwidth="([\d.]+)/i.exec(src)?.[1]);
+  const h = Number(/<svg\b[^>]*\bheight="([\d.]+)/i.exec(src)?.[1]);
+  const viewBox = VIEWBOX_OK.test(vb) ? vb : w > 0 && h > 0 ? `0 0 ${w} ${h}` : "0 0 24 24";
+  const inner = (/<svg\b[^>]*>([\s\S]*)<\/svg>/i.exec(src)?.[1] ?? src)
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|foreignObject|iframe|image|use|a)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<(script|style|foreignObject|iframe|image|use|a)\b[^>]*\/?>/gi, "");
+  const TAGS = new Set(["path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "g"]);
+  const ATTRS = new Set(["d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points", "transform", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-rule", "clip-rule", "opacity", "fill-opacity", "stroke-opacity"]);
+  const out = inner.replace(/<\/?([a-zA-Z][\w:-]*)([^>]*)>/g, (m, tag: string, rest: string) => {
+    const t = tag.toLowerCase();
+    if (!TAGS.has(t)) return "";
+    if (m.startsWith("</")) return `</${t}>`;
+    const attrs: string[] = [];
+    rest.replace(/([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g, (_a: string, k: string, _q: string, v1?: string, v2?: string) => {
+      const key = k.toLowerCase();
+      let val = (v1 ?? v2 ?? "").trim();
+      if (!ATTRS.has(key) || /javascript:|url\(|expression|[<>]/i.test(val)) return "";
+      if ((key === "fill" || key === "stroke") && val !== "none") val = "currentColor";
+      attrs.push(`${key}="${val.replace(/"/g, "")}"`);
+      return "";
+    });
+    const self = /\/\s*$/.test(rest);
+    return `<${t}${attrs.length ? " " + attrs.join(" ") : ""}${self ? "/" : ""}>`;
+  });
+  return { svg: out.replace(/\s+/g, " ").trim(), viewBox };
+}
+
+/** An inline icon. Decorative unless a label is given. A library or uploaded icon draws its own markup. */
 export function svgIcon(raw: unknown, size = 24, label = ""): string {
-  const name = iconName(raw);
   const a11y = label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"';
+  if (isIconValue(raw)) {
+    const clean = sanitizeSvg(`<svg viewBox="${raw.viewBox ?? "0 0 24 24"}">${raw.svg}</svg>`);
+    const paint = raw.paint === "fill" ? 'fill="currentColor" stroke="none"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    return `<svg class="ds-ic" width="${size}" height="${size}" viewBox="${clean.viewBox}" ${paint}${a11y}>${clean.svg}</svg>`;
+  }
+  const name = iconName(raw);
   return `<svg class="ds-ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${a11y}>${PATHS[name]}</svg>`;
+}
+
+/** The built-in set's drawing for a name (the picker shows them as the Basic category). */
+export function builtInPath(name: string): string {
+  return PATHS[name] ?? "";
 }

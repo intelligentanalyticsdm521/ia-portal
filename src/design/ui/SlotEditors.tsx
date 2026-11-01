@@ -2,10 +2,11 @@
  * design/ui/SlotEditors.tsx — one editor per slot type. Content only: nothing
  * here can write a color, a size or a font.
  */
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ImageValue, LinkValue, SlotRecord, SlotValue } from "../schema";
 import type { SlotSpec } from "../widgets/types";
-import { ICON_NAMES } from "../icons";
+import { IconPicker, IconPreview } from "./IconPicker";
+import { ColorPick } from "./StyleControls";
 import { EMAIL_MERGE_TAGS } from "../email/mergeTags";
 
 export const field: React.CSSProperties = {
@@ -78,16 +79,17 @@ function insertAtCursor(el: HTMLInputElement | HTMLTextAreaElement | null, curre
   return next;
 }
 
-function TextSlot({ id, spec, value, onChange, tags, assist }: { id: string; spec: SlotSpec; value: string; onChange: (v: string) => void; tags?: boolean; assist?: React.ReactNode }) {
+function TextSlot({ id, spec, value, onChange, tags, assist, fields }: { id: string; spec: SlotSpec; value: string; onChange: (v: string) => void; tags?: boolean; assist?: React.ReactNode; fields?: { key: string; label: string }[] | null }) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   return (
     <div style={{ display: "grid", gap: 4 }}>
       <label style={label} htmlFor={id}>{spec.label}
         {spec.multiline
-          ? <textarea ref={ref} id={id} style={{ ...field, minHeight: 70 }} value={value} onChange={(e) => onChange(e.target.value)} />
-          : <input ref={ref} id={id} style={field} value={value} onChange={(e) => onChange(e.target.value)} />}
+          ? <textarea ref={ref} id={id} style={{ ...field, minHeight: 70 }} value={value} placeholder={spec.placeholder} onChange={(e) => onChange(e.target.value)} />
+          : <input ref={ref} id={id} style={field} value={value} placeholder={spec.placeholder} onChange={(e) => onChange(e.target.value)} />}
       </label>
       {tags && <DynamicTagPicker onInsert={(t) => onChange(insertAtCursor(ref.current, value, t))} />}
+      {fields && fields.length > 0 && <FieldPicker fields={fields} onInsert={(t) => onChange(insertAtCursor(ref.current, value, t))} />}
       {assist}
     </div>
   );
@@ -99,7 +101,7 @@ function TextSlot({ id, spec, value, onChange, tags, assist }: { id: string; spe
  * italic, underline, a link and bulleted or numbered lists. The HTML stays
  * the stored value (the compiler's allow-list cleans it either way).
  */
-export function RichTextEditor({ id, value, onChange, tags }: { id: string; value: string; onChange: (v: string) => void; tags?: boolean }) {
+export function RichTextEditor({ id, value, onChange, tags, fields }: { id: string; value: string; onChange: (v: string) => void; tags?: boolean; fields?: { key: string; label: string }[] | null }) {
   const [mode, setMode] = useState<"visual" | "html">("visual");
   const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -178,6 +180,12 @@ export function RichTextEditor({ id, value, onChange, tags }: { id: string; valu
         document.execCommand("insertText", false, t);
         read();
       }} />}
+      {fields && fields.length > 0 && <FieldPicker fields={fields} onInsert={(t) => {
+        if (mode === "html") { onChange(insertAtCursor(area.current, value, t)); return; }
+        back();
+        document.execCommand("insertText", false, t);
+        read();
+      }} />}
     </div>
   );
 }
@@ -195,6 +203,29 @@ export function cleanEditorHtml(html: string): string {
   return s;
 }
 
+/** The site's pages, for "Pick one of my pages" on every link (parity spec C30). */
+export const PagesForLinks = createContext<{ title: string; path: string }[]>([]);
+/** The merge fields a Documents widget can insert (parity spec item 18, D1): key and words. */
+export const DocumentFields = createContext<{ key: string; label: string }[] | null>(null);
+
+/** The networks Social icons can show, with their logos. */
+export const NETWORKS: { value: string; label: string }[] = [
+  { value: "facebook", label: "Facebook" }, { value: "instagram", label: "Instagram" }, { value: "linkedin", label: "LinkedIn" },
+  { value: "x-social", label: "X (Twitter)" }, { value: "youtube", label: "YouTube" }, { value: "tiktok", label: "TikTok" },
+  { value: "google", label: "Google" }, { value: "website", label: "Website (any other address)" },
+];
+
+/** "YYYY-MM-DD HH:MM" (what a Countdown stores) to and from the browser's date-and-time box. */
+export const toLocalInput = (v: string) => (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v) ? v.slice(0, 16).replace(" ", "T") : "");
+export const fromLocalInput = (v: string) => (v ? v.slice(0, 16).replace("T", " ") : "");
+
+/** Is this a YouTube or Vimeo address the Video widget can play? Answers its picture too. */
+export function videoCheck(url: string): { ok: boolean; thumb: string } {
+  const yt = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/.exec(url)?.[1];
+  if (yt) return { ok: true, thumb: `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` };
+  return { ok: /vimeo\.com\/(\d+)/.test(url), thumb: "" };
+}
+
 export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tags }: {
   name: string;
   spec: SlotSpec;
@@ -207,18 +238,58 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
   tags?: boolean;
 }) {
   const id = `slot-${name}`;
+  const docFields = useContext(DocumentFields);
   switch (spec.type) {
-    case "text":
-    case "data":
+    case "choice":
       return (
-        <TextSlot id={id} spec={spec} value={String(value ?? "")} onChange={(v) => onChange(v)} tags={tags && spec.type === "text"}
-          assist={assist && spec.type === "text" && spec.multiline ? assist(String(value ?? ""), (v) => onChange(v), false) : undefined} />
+        <label style={label} htmlFor={id}>{spec.label}
+          <select id={id} style={field} value={String(value ?? spec.choices?.[0]?.value ?? "")} onChange={(e) => onChange(e.target.value)}>
+            {(spec.choices ?? []).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {value && typeof value === "string" && !(spec.choices ?? []).some((c) => c.value === value) && <option value={value}>{value}</option>}
+          </select>
+        </label>
       );
+    case "datetime":
+      return (
+        <label style={label} htmlFor={id}>{spec.label}
+          <input id={id} type="datetime-local" style={field} value={toLocalInput(String(value ?? ""))} onChange={(e) => onChange(fromLocalInput(e.target.value))} />
+        </label>
+      );
+    case "network":
+      return (
+        <div style={{ display: "grid", gap: 4 }}>
+          <label style={label} htmlFor={id}>{spec.label}
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <IconPreview value={String(value ?? "website")} />
+              <select id={id} style={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
+                <option value="">Pick a network</option>
+                {NETWORKS.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
+              </select>
+            </div>
+          </label>
+        </div>
+      );
+    case "color":
+      return <ColorPick label={spec.label} value={typeof value === "string" ? value : undefined} onChange={(v) => onChange(v ?? null)} />;
+    case "text":
+    case "data": {
+      const isVideo = /YouTube or Vimeo/.test(spec.label);
+      const v = String(value ?? "");
+      const check = isVideo && v ? videoCheck(v) : null;
+      return (
+        <div style={{ display: "grid", gap: 4 }}>
+          <TextSlot id={id} spec={spec} value={v} onChange={(x) => onChange(x)} tags={tags && spec.type === "text"} fields={docFields}
+            assist={assist && spec.type === "text" && spec.multiline ? assist(v, (x) => onChange(x), false) : undefined} />
+          {check && !check.ok && <span role="alert" style={{ fontSize: 11, color: "#B91C1C" }}>That is not a YouTube or Vimeo address the video can play. Copy the address from the video's Share button.</span>}
+          {check?.thumb && <img src={check.thumb} alt="" style={{ width: "100%", maxHeight: 120, objectFit: "cover", borderRadius: 6 }} />}
+        </div>
+      );
+    }
     case "richtext":
       return (
         <div style={{ ...label }}>
           <span>{spec.label}</span>
-          <RichTextEditor id={id} value={String(value ?? "")} onChange={(v) => onChange(v)} tags={tags} />
+          <RichTextEditor id={id} value={String(value ?? "")} onChange={(v) => onChange(v)} tags={tags} fields={docFields} />
           {assist && assist(String(value ?? ""), (v) => onChange(v), true)}
         </div>
       );
@@ -241,14 +312,8 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
         </label>
       );
     case "icon":
-      return (
-        <label style={label} htmlFor={id}>{spec.label}
-          <select id={id} style={field} value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)}>
-            <option value="">None</option>
-            {ICON_NAMES.map((n) => <option key={n} value={n}>{n.replace(/-/g, " ")}</option>)}
-          </select>
-        </label>
-      );
+      // The Icon library: preview, categories, search, recent, Upload SVG (parity spec item 8).
+      return <IconPicker id={id} label={spec.label} value={value ?? null} onChange={onChange} />;
     case "link":
       return <LinkEditor id={id} spec={spec} value={value} onChange={onChange} />;
     case "image":
@@ -262,14 +327,50 @@ export function SlotEditor({ name, spec, value, onChange, pickImage, assist, tag
 
 function LinkEditor({ id, spec, value, onChange }: { id: string; spec: SlotSpec; value: SlotValue | undefined; onChange: (v: SlotValue) => void }) {
   const l: LinkValue = value && typeof value === "object" && !Array.isArray(value) ? (value as unknown as LinkValue) : { href: typeof value === "string" ? value : "" };
+  const pages = useContext(PagesForLinks);
+  const put = (patch: Partial<LinkValue>) => { const next = { ...l, ...patch }; onChange(next.href ? (next as unknown as SlotValue) : null); };
   return (
     <div style={{ display: "grid", gap: 4 }}>
       <label style={label} htmlFor={id}>{spec.label}
-        <input id={id} style={field} placeholder="/contact/ or https://…" value={l.href ?? ""} onChange={(e) => onChange(e.target.value ? ({ ...l, href: e.target.value } as unknown as SlotValue) : null)} />
+        <input id={id} style={field} placeholder="/contact/, https://…, mailto: or tel:" value={l.href ?? ""} onChange={(e) => put({ href: e.target.value })} />
+      </label>
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        {pages.length > 0 && (
+          <select aria-label={`${spec.label}: one of my pages`} style={{ ...field, width: "auto", flex: 1, padding: "4px 6px", fontSize: 12 }} value="" onChange={(e) => { if (e.target.value) put({ href: e.target.value }); }}>
+            <option value="">Pick one of my pages…</option>
+            {pages.map((p) => <option key={p.path} value={p.path}>{p.title} ({p.path})</option>)}
+          </select>
+        )}
+        <button type="button" style={{ ...smallBtn, fontSize: 11 }} onClick={() => put({ href: "mailto:" })}>Email</button>
+        <button type="button" style={{ ...smallBtn, fontSize: 11 }} onClick={() => put({ href: "tel:" })}>Phone</button>
+      </div>
+      <label style={{ fontSize: 12, display: "flex", gap: 6, alignItems: "center", color: "#475569" }}>
+        <input type="checkbox" checked={!!l.newTab} onChange={(e) => put({ newTab: e.target.checked || undefined })} />Open in a new tab
       </label>
       <label style={{ fontSize: 12, display: "flex", gap: 6, alignItems: "center", color: "#475569" }}>
-        <input type="checkbox" checked={!!l.newTab} onChange={(e) => onChange({ ...l, newTab: e.target.checked } as unknown as SlotValue)} />Open in a new tab
+        <input type="checkbox" checked={!!l.nofollow} onChange={(e) => put({ nofollow: e.target.checked || undefined })} />Search engines do not follow it (nofollow)
       </label>
+    </div>
+  );
+}
+
+/** Documents: "Insert field" (parity spec item 18, D1): pick a field, never type its {{token}}. */
+export function FieldPicker({ fields, onInsert }: { fields: { key: string; label: string }[]; onInsert: (token: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [key, setKey] = useState(fields[0]?.key ?? "");
+  if (!open) return <button type="button" style={{ ...smallBtn, justifySelf: "start" }} data-testid="ds-insert-field" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>Insert field</button>;
+  return (
+    <div style={{ display: "grid", gap: 6, padding: 8, border: "1px solid #CBD5E1", borderRadius: 6, background: "#F8FAFC" }} data-testid="ds-field-picker">
+      <label style={label}>Field
+        <select style={field} value={key} onChange={(e) => setKey(e.target.value)}>
+          {fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+        </select>
+      </label>
+      <span style={{ fontSize: 11, color: "#64748B" }}>Prints the real value when the document is made; a blank line when there is none.</span>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} onMouseDown={(e) => e.preventDefault()} onClick={() => { onInsert(`{{${key}}}`); setOpen(false); }}>Insert</button>
+        <button type="button" style={smallBtn} onClick={() => setOpen(false)}>Cancel</button>
+      </div>
     </div>
   );
 }

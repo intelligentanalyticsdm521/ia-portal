@@ -527,8 +527,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Renames 2026-07-22 (Brandon's re-cut, MY_BRAND_RECUT doc): Template
   // Studio → Design Studio, Asset Library → Media Library, Calendar+Composer
   // → Social Studio. Keys stay stable — routes and deep links are unchanged.
-  { key: 'my_brand_templates', displayName: 'Design Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
-  { key: 'my_brand_assets', displayName: 'Media Library', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Central library for logos, photos, generated images, and finished designs.' },
+  { key: 'my_brand_templates', displayName: 'Canvas Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
+  { key: 'my_brand_assets', displayName: 'Media Studio', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Make your logo and icons, and keep every logo, photo, generated image and finished design in one library.' },
   { key: 'my_brand_social_channels', displayName: 'Social Channels', section: 'MY_BRAND', route: '/app/services/my_brand_social_channels', description: 'Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.' },
   { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.' },
   { key: 'my_brand_calendar', displayName: 'Social Studio', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },

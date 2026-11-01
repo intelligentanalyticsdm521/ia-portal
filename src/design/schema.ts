@@ -68,6 +68,23 @@ export interface LinkValue {
   href: string;
   /** Open in a new tab. */
   newTab?: boolean;
+  /** Ask search engines not to follow it (rel="nofollow"). */
+  nofollow?: boolean;
+}
+
+/**
+ * An icon from the library or an uploaded SVG (parity spec item 8): the
+ * drawing travels WITH the design, so the compiler and the published page
+ * never need the library (a plain string is one of the built-in names).
+ */
+export interface IconValue {
+  name: string;
+  /** Inner SVG markup, sanitized (no script, no events, no outside links), drawn in currentColor. */
+  svg: string;
+  /** "0 0 24 24" when absent. */
+  viewBox?: string;
+  /** "stroke" (drawn with lines, the library's) or "fill" (an uploaded mark). */
+  paint?: "stroke" | "fill";
 }
 
 /** A slot holds one of these. Lists hold records of the same. */
@@ -77,6 +94,7 @@ export type SlotValue =
   | boolean
   | ImageValue
   | LinkValue
+  | IconValue
   | SlotRecord[]
   | null;
 
@@ -94,11 +112,17 @@ export interface SlotRecord {
  */
 export type ColorValue = string;
 
+/**
+ * Four sides of a margin or padding. A number is in `unit` (px when absent, so
+ * older designs keep their bytes); a margin side may be "auto" (parity spec
+ * item 12: auto margins push a box over).
+ */
 export interface Sides {
-  top?: number;
-  right?: number;
-  bottom?: number;
-  left?: number;
+  top?: number | "auto";
+  right?: number | "auto";
+  bottom?: number | "auto";
+  left?: number | "auto";
+  unit?: "px" | "%" | "em" | "rem" | "vw";
 }
 
 export interface StyleProps {
@@ -114,8 +138,8 @@ export interface StyleProps {
   fontWeight?: number;
   lineHeight?: number;
   letterSpacing?: number;
-  textTransform?: "none" | "uppercase" | "capitalize";
-  align?: "left" | "center" | "right";
+  textTransform?: "none" | "uppercase" | "capitalize" | "lowercase";
+  align?: "left" | "center" | "right" | "justify";
   padding?: Sides;
   margin?: Sides;
   radius?: number;
@@ -138,7 +162,33 @@ export interface StyleProps {
   position?: "relative" | "absolute";
   /** Advanced: offsets for an absolute position, in px. */
   offset?: Sides;
+  /*
+   * Added 1 Nov 2026 (parity spec items 5, 9, 11, 12, 15). Absent = no CSS, so
+   * older designs compile byte for byte; each is appended after the props above.
+   */
+  /** Advanced > Layout > Width: Default (as the widget is), Full width, Inline (as wide as its content), Custom (width + widthUnit). */
+  widthMode?: "default" | "full" | "inline" | "custom";
+  widthUnit?: "px" | "%" | "vw";
+  /** Advanced > Layout > Align self: where the box sits across its column or Container. */
+  alignSelf?: "start" | "center" | "end" | "stretch" | "baseline";
+  maxWidthUnit?: "px" | "%" | "vw";
+  /** Style > Typography: size unit (px when absent), word spacing (px), text shadow. */
+  fontSizeUnit?: "px" | "em" | "rem" | "vw";
+  wordSpacing?: number;
+  textShadow?: { x: number; y: number; blur: number; color: ColorValue };
+  /** Style: 0-1. */
+  opacity?: number;
+  /** Style > CSS filters (Image, Video, Map): blur px, the others in % (100 = as it is), hue in degrees. */
+  filter?: { blur?: number; brightness?: number; contrast?: number; saturate?: number; hue?: number; grayscale?: number };
+  /** Style > Background type: a two-color gradient (wins over the plain background color). */
+  gradient?: { from: ColorValue; to: ColorValue; angle?: number };
+  /** Style > Box shadow, custom: wins over the preset `shadow`. */
+  boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
+  /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */
+  transform?: { rotate?: number; scale?: number; x?: number; y?: number };
 }
+
+
 
 /**
  * Elementor's Flexbox Container settings, for a section's columns, a column's
@@ -188,7 +238,18 @@ export interface StyleSet {
    * `parts`; all screens.
    */
   parts?: Record<string, StyleProps>;
+  /**
+   * Style > Hover (parity spec item 9): the look while the pointer is over it
+   * (all screens that have a pointer), how long the change takes, and a hover
+   * animation. Absent = no CSS (older designs keep their bytes).
+   */
+  hover?: StyleProps;
+  /** ms, 0-3000; 300 when a hover is set and this is absent. */
+  transition?: number;
+  hoverAnimation?: HoverAnimation;
 }
+
+export type HoverAnimation = "grow" | "shrink" | "pulse" | "push" | "bob" | "hang" | "skew" | "rotate" | "float";
 
 /* ── The tree ────────────────────────────────────────────────────────────── */
 
@@ -208,6 +269,10 @@ export interface WidgetNode {
   children?: WidgetNode[];
   /** Canvas modes (Design Studio, Logo, Social): where the widget sits on the canvas, in px. */
   frame?: Frame;
+  /** A name only the author sees (Structure: double-click to rename). Never published. */
+  label?: string;
+  /** Structure's eye: hidden in the EDITOR only, to work around it; the published page still shows it. */
+  editorHidden?: boolean;
 }
 
 export interface Frame {
@@ -219,6 +284,8 @@ export interface Frame {
   rotate?: number;
   /** 0–1. */
   opacity?: number;
+  /** Lock ratio: resizing keeps the width and height in step (canvas basics, K1). */
+  ratioLock?: boolean;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */
@@ -235,6 +302,8 @@ export interface Column {
   style?: StyleSet;
   widgets: WidgetNode[];
   ext?: Record<string, unknown>;
+  /** Structure's eye: hidden in the editor only. */
+  editorHidden?: boolean;
 }
 
 export interface Section {
@@ -265,6 +334,8 @@ export interface Section {
    */
   flex?: FlexSpec;
   style?: StyleSet;
+  /** Structure's eye: hidden in the editor only. */
+  editorHidden?: boolean;
   columns: Column[];
   ext?: Record<string, unknown>;
 }
@@ -326,6 +397,10 @@ export interface DesignDoc {
   meta?: PageMeta;
   /** Content max width (website) in px. Default 1200. */
   contentWidth?: number;
+  /** Page settings > Style: the page's own background (a token or a color). Absent = the theme's. */
+  background?: ColorValue;
+  /** Documents: words at the top and bottom of every printed page, and page numbers (parity spec item 18, D2). */
+  print?: { header?: string; footer?: string; pageNumbers?: boolean };
   size?: PageSize;
   theme: ThemeRef;
   sections: Section[];
@@ -441,6 +516,8 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   };
   if (isObj(o.meta)) doc.meta = o.meta as PageMeta;
   if (typeof o.contentWidth === "number") doc.contentWidth = o.contentWidth;
+  if (typeof o.background === "string" && o.background) doc.background = o.background;
+  if (isObj(o.print)) doc.print = o.print as DesignDoc["print"];
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
   if (isObj(o.email)) doc.email = o.email as EmailMeta;
   if (isObj(o.ext)) doc.ext = o.ext;

@@ -3,7 +3,8 @@
  * Advanced tabs (Elementor's Content | Style | Advanced, D-BUILDER-PANEL-TABS,
  * 28 Oct 2026). Look only: nothing here reads or writes a slot.
  */
-import { useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { FONT_CHOICES, fontChoice } from "../fonts";
 import type { FlexSpec, Sides, StyleProps, StyleSet } from "../schema";
 import { field, label, smallBtn } from "./SlotEditors";
 
@@ -17,18 +18,99 @@ export const COLOR_TOKENS: { value: string; label: string }[] = [
 
 export const h4: React.CSSProperties = { margin: "14px 0 6px", fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase", color: "#64748B" };
 
+/**
+ * The look of a token on THIS design (brand kit + theme), so a swatch shows
+ * the real color. DesignBuilder provides it; without it swatches are grey.
+ */
+export const ColorResolve = createContext<(token: string) => string>(() => "#CBD5E1");
+
+const RECENT_COLORS = "ia.design.colors.recent.v1";
+function recentColors(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(RECENT_COLORS) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 10) : []; } catch { return []; }
+}
+function keepColor(c: string) {
+  try { localStorage.setItem(RECENT_COLORS, JSON.stringify([c, ...recentColors().filter((x) => x !== c)].slice(0, 10))); } catch { /* private window */ }
+}
+
+/** "#rrggbb" + alpha 0-1 as the stored value: hex when opaque, rgba() otherwise. */
+export function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6);
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return hex;
+  const a = Math.max(0, Math.min(1, Math.round(alpha * 100) / 100));
+  if (a >= 1) return `#${full.toLowerCase()}`;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/** A literal color read back into hex + alpha (for the picker's fields). */
+export function splitColor(v: string | undefined): { hex: string; alpha: number } {
+  const s = String(v ?? "").trim();
+  const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(s);
+  if (m) return { hex: `#${[m[1], m[2], m[3]].map((x) => Math.max(0, Math.min(255, Number(x))).toString(16).padStart(2, "0")).join("")}`, alpha: m[4] === undefined ? 1 : Number(m[4]) };
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return { hex: s.length === 4 ? `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}` : s.slice(0, 7), alpha: s.length === 9 ? parseInt(s.slice(7, 9), 16) / 255 : 1 };
+  return { hex: "#000000", alpha: 1 };
+}
+
+/**
+ * The color control (parity spec item 10): a swatch that opens your brand
+ * and theme colors, a hex box, transparency, your recent colors and the
+ * eyedropper (where the browser has one). A token follows the Brand kit
+ * when it changes; a hex is fixed (the brand check flags it).
+ */
 export function ColorPick({ label: l, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
+  const resolve = useContext(ColorResolve);
+  const [open, setOpen] = useState(false);
   const isToken = !value || value.startsWith("@");
+  const shown = !value ? "" : isToken ? resolve(value) : value;
+  const name = !value ? "As the theme" : isToken ? COLOR_TOKENS.find((t) => t.value === value)?.label ?? value : value;
+  const { hex, alpha } = splitColor(isToken ? (shown.startsWith("#") ? shown : "#000000") : value);
+  const [text, setText] = useState(hex);
+  useEffect(() => setText(hex), [hex]);
+  const pick = (v: string | undefined) => { if (v && !v.startsWith("@")) keepColor(v); onChange(v); };
+  const eye = typeof window !== "undefined" && "EyeDropper" in window;
   return (
-    <label style={label}>{l}
-      <div style={{ display: "flex", gap: 6 }}>
-        <select style={field} value={isToken ? value ?? "" : "custom"} onChange={(e) => onChange(e.target.value === "custom" ? "#000000" : e.target.value || undefined)}>
-          {COLOR_TOKENS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          <option value="custom">Other color…</option>
-        </select>
-        {!isToken && <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${l}: other color`} style={{ width: 40, height: 32, padding: 0, border: "1px solid #CBD5E1", borderRadius: 6 }} />}
-      </div>
-    </label>
+    <div style={label}>
+      <span>{l}</span>
+      <button type="button" aria-expanded={open} aria-label={`${l}: ${name}`} data-testid="ds-color" onClick={() => setOpen((o) => !o)}
+        style={{ ...smallBtn, display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", justifyContent: "flex-start" }}>
+        <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 5, border: "1px solid #CBD5E1", background: shown || "repeating-conic-gradient(#e2e8f0 0 25%,#fff 0 50%) 0 0/8px 8px" }} />
+        <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+      </button>
+      {open && (
+        <div data-testid="ds-color-popover" style={{ border: "1px solid #CBD5E1", borderRadius: 8, padding: 8, display: "grid", gap: 8, background: "#F8FAFC" }}>
+          <span style={{ fontSize: 11, color: "#64748B" }}>Your brand and theme (these follow your Brand kit)</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 4 }}>
+            {COLOR_TOKENS.map((t) => (
+              <button key={t.value || "theme"} type="button" title={t.label} aria-label={t.label} aria-pressed={(value ?? "") === t.value} onClick={() => pick(t.value || undefined)}
+                style={{ height: 26, borderRadius: 5, cursor: "pointer", border: (value ?? "") === t.value ? "2px solid #2563EB" : "1px solid #CBD5E1", background: t.value ? resolve(t.value) : "repeating-conic-gradient(#e2e8f0 0 25%,#fff 0 50%) 0 0/8px 8px" }} />
+            ))}
+          </div>
+          {recentColors().length > 0 && (
+            <>
+              <span style={{ fontSize: 11, color: "#64748B" }}>Recent</span>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                {recentColors().map((c) => <button key={c} type="button" title={c} aria-label={c} onClick={() => pick(c)} style={{ width: 24, height: 24, borderRadius: 5, border: "1px solid #CBD5E1", background: c, cursor: "pointer" }} />)}
+              </div>
+            </>
+          )}
+          <span style={{ fontSize: 11, color: "#64748B" }}>A color of your own</span>
+          <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+            <input type="color" aria-label={`${l}: pick a color`} value={hex} onChange={(e) => pick(withAlpha(e.target.value, alpha))} style={{ width: 36, height: 30, padding: 0, border: "1px solid #CBD5E1", borderRadius: 6 }} />
+            <input aria-label={`${l}: hex code`} data-testid="ds-color-hex" style={{ ...field, fontFamily: "Consolas, monospace" }} value={text} placeholder="#1a2b3c"
+              onChange={(e) => { setText(e.target.value); if (/^#?[0-9a-fA-F]{6}$/.test(e.target.value.trim())) pick(withAlpha(`#${e.target.value.trim().replace("#", "")}`, alpha)); }} />
+            {eye && <button type="button" style={smallBtn} title="Pick a color from the screen" onClick={async () => { try { const r = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open(); pick(withAlpha(r.sRGBHex, alpha)); } catch { /* cancelled */ } }}>Eyedropper</button>}
+          </div>
+          <label style={{ ...label, fontWeight: 500 }}>Transparency: {Math.round((1 - alpha) * 100)}%
+            <input type="range" min={0} max={100} value={Math.round(alpha * 100)} data-testid="ds-color-alpha" onChange={(e) => pick(withAlpha(hex, Number(e.target.value) / 100))} />
+          </label>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button type="button" style={smallBtn} onClick={() => pick(undefined)}>As the theme</button>
+            <button type="button" style={smallBtn} onClick={() => setOpen(false)}>Done</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -54,20 +136,60 @@ export function Check({ label: l, checked, onChange, testId }: { label: string; 
   return <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}><input type="checkbox" data-testid={testId} checked={checked} onChange={(e) => onChange(e.target.checked)} />{l}</label>;
 }
 
-/** Four sides, Elementor's linked box: top, right, bottom, left in px. */
-export function SidesIn({ label: l, value, onChange }: { label: string; value: Sides | undefined; onChange: (v: Sides | undefined) => void }) {
-  const set = (k: keyof Sides, v: string) => {
+const SIDE_KEYS = ["top", "right", "bottom", "left"] as const;
+
+/** One side's box: keeps what is being typed ("-", "au") until it reads as a value. */
+function SideBox({ label: l, value, auto, onText }: { label: string; value: number | "auto" | undefined; auto: boolean; onText: (t: string) => void }) {
+  const [t, setT] = useState(value === undefined ? "" : String(value));
+  useEffect(() => { if (parseSide(t, auto) !== value) setT(value === undefined ? "" : String(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input aria-label={l} inputMode={auto ? "text" : "decimal"} placeholder={auto ? "auto" : ""} style={{ ...field, padding: "6px 4px", textAlign: "center" }} value={t}
+      onChange={(e) => { setT(e.target.value); const p = parseSide(e.target.value, auto); if (p !== undefined || !e.target.value.trim()) onText(e.target.value); }} />
+  );
+}
+
+/** One side typed in a box: a number (negative allowed), "auto" (margin), or empty. */
+export function parseSide(v: string, auto: boolean): number | "auto" | undefined {
+  const s = v.trim().toLowerCase();
+  if (!s) return undefined;
+  if (auto && s === "auto") return "auto";
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Four sides with the link toggle and the unit (parity spec item 12):
+ * linked, one number sets all four; a margin side may be "auto".
+ */
+export function SidesIn({ label: l, value, onChange, auto = false }: { label: string; value: Sides | undefined; onChange: (v: Sides | undefined) => void; auto?: boolean }) {
+  const vals = SIDE_KEYS.map((k) => value?.[k]);
+  const [linked, setLinked] = useState(() => vals.every((x) => x === vals[0]) && vals[0] !== undefined);
+  const emit = (next: Sides) => {
+    const clean: Sides = {};
+    for (const k of SIDE_KEYS) if (next[k] !== undefined) clean[k] = next[k];
+    if (next.unit && next.unit !== "px" && Object.keys(clean).length) clean.unit = next.unit;
+    onChange(Object.keys(clean).length ? clean : undefined);
+  };
+  const set = (k: (typeof SIDE_KEYS)[number], raw: string) => {
+    const v = parseSide(raw, auto);
     const next: Sides = { ...(value ?? {}) };
-    if (v === "") delete next[k]; else next[k] = Number(v);
-    onChange(Object.keys(next).length ? next : undefined);
+    for (const key of linked ? SIDE_KEYS : [k]) { if (v === undefined) delete next[key]; else next[key] = v; }
+    emit(next);
   };
   return (
     <div style={label}>
-      <span>{l} (px)</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <span style={{ flex: 1 }}>{l}</span>
+        <select aria-label={`${l}: unit`} style={{ ...field, width: 62, padding: "3px 4px" }} value={value?.unit ?? "px"} onChange={(e) => emit({ ...(value ?? {}), unit: e.target.value as Sides["unit"] })}>
+          {["px", "%", "em", "rem", "vw"].map((u) => <option key={u} value={u}>{u}</option>)}
+        </select>
+        <button type="button" aria-pressed={linked} title={linked ? "Linked: one number sets all four sides" : "Not linked: each side on its own"} aria-label={`Link the four sides of ${l}`} data-testid={`ds-link-${l.toLowerCase()}`}
+          onClick={() => setLinked((x) => !x)} style={{ ...smallBtn, padding: "3px 7px", background: linked ? "#E0F2FE" : "#fff" }}>{linked ? "Linked" : "Link"}</button>
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 4 }}>
-        {(["top", "right", "bottom", "left"] as const).map((k) => (
+        {SIDE_KEYS.map((k) => (
           <label key={k} style={{ display: "grid", gap: 2, fontSize: 10, fontWeight: 500, color: "#64748B", textAlign: "center" }}>
-            <input type="number" aria-label={`${l} ${k}`} style={{ ...field, padding: "6px 4px", textAlign: "center" }} value={value?.[k] ?? ""} onChange={(e) => set(k, e.target.value)} />
+            <SideBox label={`${l} ${k}`} auto={auto} value={value?.[k]} onText={(t) => set(k, t)} />
             {k[0].toUpperCase() + k.slice(1)}
           </label>
         ))}
@@ -89,35 +211,273 @@ export function Group({ title, children, open: start = true, testId }: { title: 
   );
 }
 
-const WEIGHTS: ["" | string, string][] = [["", "As the theme"], ["300", "Light"], ["400", "Normal"], ["500", "Medium"], ["600", "Semi-bold"], ["700", "Bold"], ["800", "Extra bold"]];
+const WEIGHT_NAMES: Record<number, string> = { 100: "Thin", 200: "Extra light", 300: "Light", 400: "Normal", 500: "Medium", 600: "Semi-bold", 700: "Bold", 800: "Extra bold", 900: "Black" };
 
-export function Typography({ st, set, fonts, compact }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean }) {
+/**
+ * Typography (parity spec item 11): the brand's two fonts first, then fonts
+ * every computer has, then web fonts (only the ones used load); size with
+ * its unit; weight 100 to 900 for the chosen family; capitals (incl.
+ * lowercase), style, line; line height, letter and word spacing; text shadow.
+ */
+export function Typography({ st, set, fonts, compact, canvas }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string }; compact?: boolean; canvas?: boolean }) {
+  const chosen = fontChoice(st.fontFamily);
+  const weights = chosen?.weights ?? [300, 400, 500, 600, 700, 800, 900];
+  const sh = st.textShadow;
   return (
     <>
-      <Choice label="Font" value={st.fontFamily as "heading" | "body" | undefined} onChange={(v) => set({ fontFamily: v })} choices={[["", "As the theme"], ["heading", `Brand heading font (${fonts.heading})`], ["body", `Brand body font (${fonts.body})`]]} />
+      <label style={label}>Font
+        <select style={field} data-testid="ds-font-family" value={st.fontFamily ?? ""} onChange={(e) => set({ fontFamily: e.target.value || undefined })}>
+          <option value="">As the theme</option>
+          <optgroup label="Your brand">
+            <option value="heading">Brand heading font ({fonts.heading})</option>
+            <option value="body">Brand body font ({fonts.body})</option>
+          </optgroup>
+          <optgroup label="On every computer">{FONT_CHOICES.filter((f) => f.kind === "system").map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</optgroup>
+          {!canvas && <optgroup label="Web fonts (loaded only when used)">{FONT_CHOICES.filter((f) => f.kind === "web").map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}</optgroup>}
+          {st.fontFamily && st.fontFamily !== "heading" && st.fontFamily !== "body" && !chosen && <option value={st.fontFamily}>{st.fontFamily}</option>}
+        </select>
+      </label>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-        <NumberIn label="Size (px)" value={st.fontSize} onChange={(v) => set({ fontSize: v })} min={6} max={200} />
+        <UnitNumber label="Size" value={st.fontSize} unit={st.fontSizeUnit} units={canvas ? ["px"] : ["px", "em", "rem", "vw"]} min={1} max={400} step={st.fontSizeUnit && st.fontSizeUnit !== "px" ? 0.05 : 1}
+          onChange={(v, u) => set({ fontSize: v, fontSizeUnit: v === undefined || u === "px" ? undefined : (u as StyleProps["fontSizeUnit"]) })} />
         <label style={label}>Weight
           <select style={field} value={st.fontWeight ? String(st.fontWeight) : ""} onChange={(e) => set({ fontWeight: e.target.value ? Number(e.target.value) : undefined })}>
-            {WEIGHTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            <option value="">As the theme</option>
+            {weights.map((v) => <option key={v} value={v}>{v} {WEIGHT_NAMES[v] ?? ""}</option>)}
           </select>
         </label>
       </div>
       {!compact && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
             <NumberIn label="Line height" value={st.lineHeight} onChange={(v) => set({ lineHeight: v })} min={0.5} max={4} step={0.05} placeholder="1.5" />
             <NumberIn label="Letter spacing (px)" value={st.letterSpacing} onChange={(v) => set({ letterSpacing: v })} min={-5} max={20} step={0.5} />
+            {!canvas && <NumberIn label="Word spacing (px)" value={st.wordSpacing} onChange={(v) => set({ wordSpacing: v })} min={-10} max={50} step={0.5} />}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
-            <Choice label="Capitals" value={st.textTransform} onChange={(v) => set({ textTransform: v })} choices={[["", "As written"], ["uppercase", "ALL CAPS"], ["capitalize", "Title Case"], ["none", "None"]]} />
-            <Choice label="Style" value={st.fontStyle} onChange={(v) => set({ fontStyle: v })} choices={[["", "Normal"], ["italic", "Italic"]]} />
-            <Choice label="Line" value={st.textDecoration} onChange={(v) => set({ textDecoration: v })} choices={[["", "As the theme"], ["underline", "Underline"], ["line-through", "Strike"], ["none", "None"]]} />
+            <Choice label="Capitals" value={st.textTransform} onChange={(v) => set({ textTransform: v })} choices={[["", "As written"], ["uppercase", "ALL CAPS"], ["lowercase", "lowercase"], ["capitalize", "Title Case"], ["none", "None"]]} />
+            {!canvas && <Choice label="Style" value={st.fontStyle} onChange={(v) => set({ fontStyle: v })} choices={[["", "Normal"], ["italic", "Italic"]]} />}
+            {!canvas && <Choice label="Line" value={st.textDecoration} onChange={(v) => set({ textDecoration: v })} choices={[["", "As the theme"], ["underline", "Underline"], ["line-through", "Strike"], ["none", "None"]]} />}
           </div>
+          {!canvas && (
+            <div style={{ display: "grid", gap: 4 }}>
+              <Check label="Text shadow" checked={!!sh} onChange={(v) => set({ textShadow: v ? { x: 0, y: 2, blur: 4, color: "rgba(0,0,0,0.3)" } : undefined })} testId="ds-text-shadow" />
+              {sh && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+                  <NumberIn label="Across (px)" value={sh.x} onChange={(v) => set({ textShadow: { ...sh, x: v ?? 0 } })} min={-40} max={40} />
+                  <NumberIn label="Down (px)" value={sh.y} onChange={(v) => set({ textShadow: { ...sh, y: v ?? 0 } })} min={-40} max={40} />
+                  <NumberIn label="Blur (px)" value={sh.blur} onChange={(v) => set({ textShadow: { ...sh, blur: v ?? 0 } })} min={0} max={80} />
+                </div>
+              )}
+              {sh && <ColorPick label="Shadow color" value={sh.color} onChange={(c) => set({ textShadow: { ...sh, color: c ?? "rgba(0,0,0,0.3)" } })} />}
+            </div>
+          )}
         </>
       )}
     </>
   );
+}
+
+/** Style > Box shadow, your own (wins over the preset): across, down, blur, spread, color, inside. */
+export function ShadowFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
+  const b = st.boxShadow;
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <Check label="My own shadow" checked={!!b} testId="ds-box-shadow" onChange={(v) => set({ boxShadow: v ? { x: 0, y: 6, blur: 18, spread: 0, color: "rgba(0,0,0,0.18)" } : undefined })} />
+      {b && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 4 }}>
+            <NumberIn label="Across" value={b.x} min={-80} max={80} onChange={(v) => set({ boxShadow: { ...b, x: v ?? 0 } })} />
+            <NumberIn label="Down" value={b.y} min={-80} max={80} onChange={(v) => set({ boxShadow: { ...b, y: v ?? 0 } })} />
+            <NumberIn label="Blur" value={b.blur} min={0} max={160} onChange={(v) => set({ boxShadow: { ...b, blur: v ?? 0 } })} />
+            <NumberIn label="Spread" value={b.spread} min={-80} max={80} onChange={(v) => set({ boxShadow: { ...b, spread: v ?? 0 } })} />
+          </div>
+          <ColorPick label="Shadow color" value={b.color} onChange={(c) => set({ boxShadow: { ...b, color: c ?? "rgba(0,0,0,0.18)" } })} />
+          <Check label="Inside the box" checked={!!b.inset} onChange={(v) => set({ boxShadow: { ...b, inset: v || undefined } })} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Background type: one color or a two-color gradient. */
+export function BackgroundFields({ st, set, label: l = "Background" }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; label?: string }) {
+  const g = st.gradient;
+  return (
+    <>
+      <Segments label={`${l} type`} value={g ? "gradient" : undefined} onChange={(v) => set({ gradient: v === "gradient" ? { from: st.background ?? "@action", to: "@brand-accent", angle: 135 } : undefined })} choices={[["", "Color"], ["gradient", "Gradient"]]} />
+      {!g && <ColorPick label={l} value={st.background} onChange={(v) => set({ background: v })} />}
+      {g && (
+        <>
+          <ColorPick label="Gradient: first color" value={g.from} onChange={(v) => set({ gradient: { ...g, from: v ?? "@action" } })} />
+          <ColorPick label="Gradient: second color" value={g.to} onChange={(v) => set({ gradient: { ...g, to: v ?? "@brand-accent" } })} />
+          <NumberIn label="Angle (degrees)" value={g.angle} min={0} max={360} onChange={(v) => set({ gradient: { ...g, angle: v } })} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Opacity and CSS filters (Image, Video, Map and every box). */
+export function EffectsFields({ st, set, filters }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; filters: boolean }) {
+  const f = st.filter ?? {};
+  const setF = (k: keyof NonNullable<StyleProps["filter"]>, v: number | undefined) => {
+    const next = { ...f, [k]: v } as Record<string, number | undefined>;
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+    set({ filter: Object.keys(next).length ? next : undefined });
+  };
+  return (
+    <>
+      <label style={label}>Opacity: {Math.round((st.opacity ?? 1) * 100)}%
+        <input type="range" min={0} max={100} data-testid="ds-opacity" value={Math.round((st.opacity ?? 1) * 100)} onChange={(e) => set({ opacity: Number(e.target.value) >= 100 ? undefined : Number(e.target.value) / 100 })} />
+      </label>
+      {filters && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <NumberIn label="Blur (px)" value={f.blur} min={0} max={40} onChange={(v) => setF("blur", v)} />
+          <NumberIn label="Brightness (%)" value={f.brightness} min={0} max={300} placeholder="100" onChange={(v) => setF("brightness", v)} />
+          <NumberIn label="Contrast (%)" value={f.contrast} min={0} max={300} placeholder="100" onChange={(v) => setF("contrast", v)} />
+          <NumberIn label="Saturation (%)" value={f.saturate} min={0} max={300} placeholder="100" onChange={(v) => setF("saturate", v)} />
+          <NumberIn label="Hue (degrees)" value={f.hue} min={-180} max={180} onChange={(v) => setF("hue", v)} />
+          <NumberIn label="Black and white (%)" value={f.grayscale} min={0} max={100} onChange={(v) => setF("grayscale", v)} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Transform: rotate, scale, move (the Hover tab uses it for its own state too). */
+export function TransformFields({ st, set }: { st: StyleProps; set: (p: Partial<StyleProps>) => void }) {
+  const t = st.transform ?? {};
+  const setT = (k: keyof NonNullable<StyleProps["transform"]>, v: number | undefined) => {
+    const next = { ...t, [k]: v } as Record<string, number | undefined>;
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+    set({ transform: Object.keys(next).length ? next : undefined });
+  };
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+      <NumberIn label="Rotate (degrees)" value={t.rotate} min={-360} max={360} onChange={(v) => setT("rotate", v)} />
+      <NumberIn label="Scale (1 = as it is)" value={t.scale} min={0.1} max={4} step={0.05} onChange={(v) => setT("scale", v)} />
+      <NumberIn label="Move across (px)" value={t.x} min={-400} max={400} onChange={(v) => setT("x", v)} />
+      <NumberIn label="Move down (px)" value={t.y} min={-400} max={400} onChange={(v) => setT("y", v)} />
+    </div>
+  );
+}
+
+/** Normal | Hover, at the top of the Style tab (parity spec item 9). */
+export function StateTabs({ value, onChange }: { value: "normal" | "hover"; onChange: (v: "normal" | "hover") => void }) {
+  return (
+    <div role="tablist" aria-label="State" data-testid="ds-style-state" style={{ display: "flex", background: "#F1F5F9", borderRadius: 999, padding: 3, margin: "6px 0" }}>
+      {(["normal", "hover"] as const).map((s) => (
+        <button key={s} type="button" role="tab" aria-selected={value === s} data-testid={`ds-state-${s}`} onClick={() => onChange(s)}
+          style={{ flex: 1, border: 0, borderRadius: 999, padding: "5px 0", fontSize: 12, fontWeight: 700, cursor: "pointer", background: value === s ? "#fff" : "transparent", color: value === s ? "#0F1F2A" : "#64748B", boxShadow: value === s ? "0 1px 3px rgba(0,0,0,.15)" : "none" }}>
+          {s === "normal" ? "Normal" : "Hover"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The Hover tab's own extras: an animation and how long the change takes. */
+export function HoverExtras({ style, onChange }: { style: StyleSet | undefined; onChange: (p: { transition?: number; hoverAnimation?: StyleSet["hoverAnimation"] }) => void }) {
+  return (
+    <>
+      <Choice label="Hover animation" value={style?.hoverAnimation} onChange={(v) => onChange({ hoverAnimation: v })}
+        choices={[["", "None"], ["grow", "Grow"], ["shrink", "Shrink"], ["pulse", "Pulse"], ["push", "Push"], ["bob", "Bob"], ["hang", "Hang"], ["skew", "Skew"], ["rotate", "Rotate"], ["float", "Float"]]} />
+      <NumberIn label="Change takes (ms)" value={style?.transition} min={0} max={3000} step={50} placeholder="300" onChange={(v) => onChange({ transition: v })} />
+      <span style={{ fontSize: 11, color: "#64748B" }}>Shows when a mouse is over it. Phones and tablets without a mouse keep the normal look; people who turned off motion see no animation.</span>
+    </>
+  );
+}
+
+const PROP_NAMES: Partial<Record<keyof StyleProps, string>> = {
+  color: "Text color", background: "Background", fontFamily: "Font", fontSize: "Size", fontWeight: "Weight", lineHeight: "Line height",
+  letterSpacing: "Letter spacing", textTransform: "Capitals", align: "Alignment", padding: "Padding", margin: "Margin", radius: "Rounded corners",
+  border: "Border", shadow: "Shadow", maxWidth: "Max width", minHeight: "Min height", gap: "Gap", hidden: "Hidden", width: "Width",
+  widthMode: "Width", alignSelf: "Align self", opacity: "Opacity", filter: "Filters", gradient: "Gradient", boxShadow: "Shadow",
+  wordSpacing: "Word spacing", textShadow: "Text shadow", fontStyle: "Style", textDecoration: "Line", transform: "Transform",
+};
+
+/**
+ * What this element changes on tablets and phones (parity spec item 13):
+ * every override named, with Reset (back to the All screens value).
+ */
+export function DeviceOverrides({ style, device, onReset }: { style: StyleSet | undefined; device: "base" | "tablet" | "phone"; onReset: (dev: "tablet" | "phone", key: keyof StyleProps) => void }) {
+  const rows = (["tablet", "phone"] as const).flatMap((d) => Object.keys(style?.[d] ?? {}).map((k) => ({ d, k: k as keyof StyleProps })));
+  if (!rows.length) return null;
+  return (
+    <div data-testid="ds-device-overrides" style={{ fontSize: 11, color: "#475569", background: "#FFF7ED", border: "1px solid #FED7AA", borderRadius: 6, padding: "6px 8px", display: "grid", gap: 3 }}>
+      <strong style={{ color: "#9A3412" }}>Changed for smaller screens</strong>
+      {rows.map(({ d, k }) => (
+        <span key={`${d}-${k}`} style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: device === d ? 700 : 400 }}>
+          <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: d === "tablet" ? "#F59E0B" : "#EA580C" }} />
+          <span style={{ flex: 1 }}>{d === "tablet" ? "Tablet" : "Phone"}: {PROP_NAMES[k] ?? k}</span>
+          <button type="button" style={{ ...smallBtn, padding: "1px 6px", fontSize: 11 }} title="Use the All screens value again" onClick={() => onReset(d, k)}>Reset</button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A row of segment buttons (Elementor's choose control). "" is the inherited value. */
+export function Segments<T extends string>({ label: l, value, onChange, choices, testId }: { label: string; value: T | undefined; onChange: (v: T | undefined) => void; choices: readonly (readonly [T | "", string])[]; testId?: string }) {
+  return (
+    <div role="group" aria-label={l} style={label} data-testid={testId}>
+      <span>{l}</span>
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        {choices.map(([v, t]) => (
+          <button key={v} type="button" aria-pressed={(value ?? "") === v} data-value={v} style={{ ...smallBtn, flex: 1, minWidth: 0, padding: "4px 5px", background: (value ?? "") === v ? "#E0F2FE" : "#fff", borderColor: (value ?? "") === v ? "#38BDF8" : "#CBD5E1" }}
+            onClick={() => onChange((v || undefined) as T | undefined)}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A number with its unit (px, %, vw...), Elementor's slider unit switch. */
+export function UnitNumber({ label: l, value, unit, units, onChange, min, max, step, testId }: { label: string; value: number | undefined; unit: string | undefined; units: string[]; onChange: (v: number | undefined, unit: string) => void; min?: number; max?: number; step?: number; testId?: string }) {
+  const u = unit && units.includes(unit) ? unit : units[0];
+  return (
+    <label style={label}>{l}
+      <div style={{ display: "flex", gap: 4 }}>
+        <input type="number" data-testid={testId} style={field} min={min} max={max} step={step} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value), u)} />
+        <select aria-label={`${l}: unit`} style={{ ...field, width: 64 }} value={u} onChange={(e) => onChange(value, e.target.value)}>
+          {units.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </div>
+    </label>
+  );
+}
+
+/**
+ * Advanced > Layout (parity spec item 5): Width (Default, Full width, Inline,
+ * Custom), Align self, Max width, each with its unit. The fix for the
+ * full-width button: a button is its own width by default and these move it.
+ */
+export function LayoutFields({ st, set, widget }: { st: StyleProps; set: (p: Partial<StyleProps>) => void; widget: boolean }) {
+  return (
+    <>
+      {widget && (
+        <Segments label="Width" testId="ds-adv-width" value={st.widthMode} onChange={(v) => set({ widthMode: v, ...(v !== "custom" ? { width: undefined, widthUnit: undefined } : { width: st.width ?? 300, widthUnit: st.widthUnit ?? "px" }) })}
+          choices={[["", "Default"], ["full", "Full width"], ["inline", "Inline"], ["custom", "Custom"]]} />
+      )}
+      {widget && st.widthMode === "custom" && (
+        <UnitNumber label="Custom width" testId="ds-adv-width-custom" value={st.width} unit={st.widthUnit} units={["px", "%", "vw"]} min={1} max={4000} onChange={(v, u) => set({ width: v, widthUnit: u as StyleProps["widthUnit"] })} />
+      )}
+      {widget && (
+        <Segments label="Align self" testId="ds-adv-align-self" value={st.alignSelf} onChange={(v) => set({ alignSelf: v })}
+          choices={[["", "Default"], ["start", "Start"], ["center", "Center"], ["end", "End"], ["stretch", "Stretch"]]} />
+      )}
+      <UnitNumber label="Max width" value={st.maxWidth} unit={st.maxWidthUnit} units={["px", "%", "vw"]} min={1} max={4000} onChange={(v, u) => set({ maxWidth: v, maxWidthUnit: v === undefined ? undefined : (u as StyleProps["maxWidthUnit"]) })} />
+    </>
+  );
+}
+
+/** Widgets whose Alignment moves the BOX (align-self), not the words inside it (spec C3). */
+export const BOX_ALIGN = new Set(["button", "image", "icon", "rating", "social-icons", "countdown", "qr-code", "site-logo", "video", "map"]);
+
+/** Style > Alignment for a box widget: left, center, right, or Justified (full width). Writes align-self. */
+export function BoxAlignment({ value, onChange }: { value: StyleProps["alignSelf"]; onChange: (v: StyleProps["alignSelf"]) => void }) {
+  return <Segments label="Alignment" testId="ds-style-box-align" value={value} onChange={onChange} choices={[["", "Default"], ["start", "Left"], ["center", "Center"], ["end", "Right"], ["stretch", "Justified"]]} />;
 }
 
 export function Alignment({ value, onChange }: { value: StyleProps["align"]; onChange: (v: StyleProps["align"]) => void }) {
@@ -125,7 +485,7 @@ export function Alignment({ value, onChange }: { value: StyleProps["align"]; onC
     <div role="group" aria-label="Alignment" style={label}>
       <span>Alignment</span>
       <div style={{ display: "flex", gap: 4 }}>
-        {([["", "Theme"], ["left", "Left"], ["center", "Center"], ["right", "Right"]] as const).map(([v, t]) => (
+        {([["", "Theme"], ["left", "Left"], ["center", "Center"], ["right", "Right"], ["justify", "Justified"]] as const).map(([v, t]) => (
           <button key={v} type="button" aria-pressed={(value ?? "") === v} style={{ ...smallBtn, flex: 1, background: (value ?? "") === v ? "#E0F2FE" : "#fff" }} onClick={() => onChange((v || undefined) as StyleProps["align"])}>{t}</button>
         ))}
       </div>
@@ -158,7 +518,7 @@ export function PartFields({ kind, st, set, fonts }: { kind: "text" | "picture" 
       {kind === "text" && <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
       {kind === "picture" && <NumberIn label="Width (px)" value={st.width} min={8} max={2000} onChange={(v) => set({ width: v })} />}
       {kind !== "text" && <NumberIn label="Rounded corners (px)" value={st.radius} min={0} max={200} onChange={(v) => set({ radius: v })} />}
-      <NumberIn label="Space below (px)" value={st.margin?.bottom} onChange={(v) => set({ margin: { ...st.margin, bottom: v } })} />
+      <NumberIn label="Space below (px)" value={typeof st.margin?.bottom === "number" ? st.margin.bottom : undefined} onChange={(v) => set({ margin: { ...st.margin, bottom: v } })} />
     </>
   );
 }

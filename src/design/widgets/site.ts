@@ -98,8 +98,16 @@ export const FORM: WidgetDef = {
       type: "list", label: "Fields",
       item: {
         label: { type: "text", label: "Label" }, name: { type: "text", label: "Field name" },
-        kind: { type: "text", label: "Kind (text, email, tel, textarea, select)" }, required: { type: "bool", label: "Required" },
-        choices: { type: "text", label: "Choices (for a select, comma-separated)" },
+        // Picked, never typed (parity spec item 17), with radio, checkboxes and a consent box.
+        kind: { type: "choice", label: "Kind", choices: [
+          { value: "text", label: "Short text" }, { value: "email", label: "Email" }, { value: "tel", label: "Phone" }, { value: "textarea", label: "Long text" },
+          { value: "select", label: "Drop-down list" }, { value: "radio", label: "Pick one (round buttons)" }, { value: "checkbox", label: "Pick any (check boxes)" },
+          { value: "acceptance", label: "I agree (one check box)" }, { value: "number", label: "Number" }, { value: "date", label: "Date" },
+        ] },
+        required: { type: "bool", label: "Required" },
+        choices: { type: "text", label: "Choices (for a list, round buttons or check boxes, separated by commas)" },
+        placeholder: { type: "text", label: "Placeholder (shown in the empty box)" },
+        width: { type: "choice", label: "Width", choices: [{ value: "full", label: "Full row" }, { value: "half", label: "Half (two in a row)" }] },
       },
       default: [
         { label: "Name", name: "name", kind: "text", required: true },
@@ -114,7 +122,8 @@ export const FORM: WidgetDef = {
     purpose: { type: "text", label: "What it is for (contact, quote, newsletter)", default: "contact" },
     redirect: { type: "link", label: "After sending, go to (optional)" },
   },
-  css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}",
+  css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}"
+    + ".ds-form:has(.ds-half){grid-template-columns:repeat(2,minmax(0,1fr))}.ds-form:has(.ds-half)>:not(.ds-half){grid-column:1/-1}.ds-form .ds-fs{border:0;margin:0;padding:0;display:grid;gap:.35em}.ds-form .ds-fs legend{font-weight:500;font-size:.95rem;padding:0;margin-bottom:.35em}.ds-form .ds-opt{display:flex;align-items:center;gap:.5em;font-weight:400}.ds-form .ds-opt input{width:auto}@media (max-width:767px){.ds-form:has(.ds-half){grid-template-columns:1fr}}",
   js: {
     id: "form",
     code: `document.querySelectorAll("form.ds-form").forEach(function(f){
@@ -134,7 +143,7 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
     const fields = list(slot(w, FORM, "fields"));
     const used = new Set<string>();
     const rows = fields.map((f, i) => {
-      const kind = ["text", "email", "tel", "textarea", "select", "number", "date"].includes(str(f.kind)) ? str(f.kind) : "text";
+      const kind = ["text", "email", "tel", "textarea", "select", "number", "date", "radio", "checkbox", "acceptance"].includes(str(f.kind)) ? str(f.kind) : "text";
       let name = (str(f.name) || `field_${i + 1}`).toLowerCase().replace(/[^a-z0-9_]+/g, "_");
       while (used.has(name)) name += "_";
       used.add(name);
@@ -142,14 +151,22 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
       const id = `${w.id}-${name}`;
       const label = `<span>${esc(str(f.label) || name)}${req ? ' <span class="ds-req" aria-hidden="true">*</span>' : ""}</span>`;
       const auto = name === "email" ? "email" : name === "phone" || kind === "tel" ? "tel" : name === "name" ? "name" : "";
-      const common = ` id="${id}" name="${name}"${req ? " required" : ""}${auto ? ` autocomplete="${auto}"` : ""}`;
+      const ph = str(f.placeholder);
+      const common = ` id="${id}" name="${name}"${req ? " required" : ""}${auto ? ` autocomplete="${auto}"` : ""}${ph && kind !== "select" ? ` placeholder="${esc(ph)}"` : ""}`;
+      const half = f.width === "half" ? ' class="ds-half"' : "";
+      const choices = str(f.choices).split(",").map((c) => c.trim()).filter(Boolean);
+      // Round buttons and check boxes are a group with a legend, so a screen reader names the question.
+      if (kind === "radio" || kind === "checkbox") {
+        const opts = (choices.length ? choices : ["Yes", "No"]).map((c, j) => `<label class="ds-opt"><input type="${kind}" name="${name}${kind === "checkbox" ? "[]" : ""}" value="${esc(c)}"${req && kind === "radio" && j === 0 ? " required" : ""}> ${esc(c)}</label>`).join("");
+        return `<fieldset class="ds-fs${f.width === "half" ? " ds-half" : ""}"><legend>${esc(str(f.label) || name)}${req ? ' <span class="ds-req" aria-hidden="true">*</span>' : ""}</legend>${opts}</fieldset>`;
+      }
+      if (kind === "acceptance") return `<label class="ds-opt${f.width === "half" ? " ds-half" : ""}" for="${id}"><input type="checkbox" id="${id}" name="${name}" value="yes"${req ? " required" : ""}> ${esc(str(f.label) || "I agree")}</label>`;
       let control = "";
       if (kind === "textarea") control = `<textarea${common}></textarea>`;
       else if (kind === "select") {
-        const choices = str(f.choices).split(",").map((c) => c.trim()).filter(Boolean);
-        control = `<select${common}><option value="">Choose…</option>${choices.map((c) => `<option>${esc(c)}</option>`).join("")}</select>`;
+        control = `<select${common}><option value="">${esc(ph || "Choose…")}</option>${choices.map((c) => `<option>${esc(c)}</option>`).join("")}</select>`;
       } else control = `<input type="${kind}"${common}>`;
-      return `<label for="${id}">${label}${control}</label>`;
+      return `<label for="${id}"${half}>${label}${control}</label>`;
     }).join("");
     const action = ctx.formAction || "/__forms";
     const redirect = linkOf(w.content.redirect);

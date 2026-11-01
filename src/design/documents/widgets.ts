@@ -87,7 +87,7 @@ export const TOTALS: WidgetDef = {
 export const DATA_FIELD: WidgetDef = {
   type: "data-field", label: "Data field", group: "Document", modes: DOC, elementor: ["theme-post-custom-field"],
   hint: "A fact filled from the deal or the client: {{customer.name}}, {{property.address}}, {{contract.start_date}}.",
-  slots: { label: { type: "text", label: "Label", default: "Customer" }, text: { type: "text", label: "Value (type {{ to insert a field)", default: "{{customer.name}}" } },
+  slots: { label: { type: "text", label: "Label", default: "Customer" }, text: { type: "text", label: "Value (Insert field below picks one)", default: "{{customer.name}}" } },
   css: ".ds-field{margin:0;display:flex;gap:.6em}.ds-field b{min-width:9em;color:var(--ds-muted);font-weight:600}",
   render(w, ctx) {
     const label = str(w.content.label);

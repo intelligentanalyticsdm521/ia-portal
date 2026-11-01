@@ -29,19 +29,29 @@ import {
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
+  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
+import { keyAction } from "./keys";
+import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
+import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
+import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
-import { Alignment, BorderFields, Check, Choice, ColorPick, FlexFields, Group, HideOnFields, NumberIn, PanelTabs, PartFields, SidesIn, Typography, h4 } from "./StyleControls";
+import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
+import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
-import { MODES, widgetsForMode, plannedForMode } from "../modes";
-import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet } from "../schema";
+import { MODES, widgetsForMode } from "../modes";
+import { BUILDER_FEATURE } from "../panel";
+import { WidgetPanel } from "./WidgetPanel";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
 import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { openBuilder } from "../../builder/builderOpen";
-import { field, label, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
-import { CanvasStage, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
+import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
+import { BUILTIN_TAGS } from "../../builder/merge";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
@@ -134,6 +144,8 @@ const STRUCTURES: Structure[] = [
 const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 /** Widgets whose words have a typeface (the Style tab's Typography group). */
 const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
+/** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
+const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
 
 const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
   { key: "desktop", label: "Desktop (1280px)", width: 1280 },
@@ -229,6 +241,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [drawer, setDrawer] = useState<null | "widgets" | "settings">(null);
   const [device, setDevice] = useState<"desktop" | "tablet" | "phone">("desktop");
   const [styleDevice, setStyleDevice] = useState<"base" | "tablet" | "phone">("base");
+  const [styleState, setStyleState] = useState<"normal" | "hover">("normal");
   const [themeOpen, setThemeOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
@@ -254,6 +267,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
   const chromeRef = useRef<{ repaint: () => void } | null>(null);
+  // Copy keeps the element here (session state): it pastes on any page of this work.
+  const clipRef = useRef<Clip | null>(null);
+  const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
+  const [structureOpen, setStructureOpen] = useState(false);
+  /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
+  const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => actionsRef.current?.key(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
 
   const commit = useCallback((next: DesignSite) => {
     setSiteRaw((cur) => {
@@ -268,6 +294,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
   const lumen = useLumenApi();
+  // The server's answer for this builder's higher-plan widgets (panel.ts BUILDER_FEATURE). No entry = offered.
+  const gate = useFeatureGate();
+  const planEntry = gate.entry(BUILDER_FEATURE[mode].key);
+  const planAnswer = planEntry ? { allowed: planEntry.allowed, needs: planEntry.needs ?? null } : null;
   const refreshed = useRef(false);
   useEffect(() => {
     if (!site || refreshed.current || !lumen.ready) return;
@@ -387,7 +417,45 @@ export function DesignBuilder(props: DesignBuilderProps) {
       },
       onOpenTemplates: (index) => setTemplatesAt(index),
       onDuplicate: (id) => { const r = duplicateNode(cur(), pg(), id); commit(r.site); setSelected(r.id); },
-      onDelete: (id) => { commit(removeNode(cur(), pg(), id)); setSelected(null); },
+      onDelete: (id) => actionsRef.current?.del(id),
+      onKey: (e) => actionsRef.current?.key(e),
+      // Double-click words on the page to type them in place (parity spec item 14).
+      onEditText: (id, target) => {
+        const w = findInSite(cur(), pg(), id)?.widget;
+        const d = frame.current?.contentDocument;
+        if (!w || !d) return false;
+        const root = d.querySelector(`[data-ds-id="${id.replace(/["\\]/g, "\\$&")}"]`) as HTMLElement | null;
+        if (!root) return false;
+        const chain: { tag: string }[] = [];
+        for (let el: Element | null = target; el && el !== root.parentElement; el = el.parentElement) chain.push({ tag: el.tagName.toLowerCase() });
+        const t = editTargetFor(w.type, chain);
+        if (!t) return false;
+        let el: HTMLElement | null = null;
+        let index = 0;
+        if (t.listItem) {
+          const li = target.closest("li");
+          if (!li || !root.contains(li)) return false;
+          index = [...root.querySelectorAll("li")].indexOf(li);
+          el = li.querySelector("span");
+        } else el = t.selector ? root.querySelector(t.selector) : (w.type === "heading" ? root.querySelector("a") : null) ?? root;
+        if (!el) return false;
+        const target2 = el;
+        startEditing(d, target2, t.rich, (keep) => {
+          if (!keep) return;
+          const latest = findInSite(cur(), pg(), id)?.widget;
+          if (!latest) return;
+          const v = editedValue(latest, t, target2, index);
+          if (JSON.stringify(v) !== JSON.stringify(latest.content[t.slot])) commit(setSlot(cur(), pg(), id, t.slot, v));
+        });
+        return true;
+      },
+      onContext: (id, x, y) => {
+        // The canvas is scaled: its coordinates become the screen's.
+        const f = frame.current;
+        const r = f?.getBoundingClientRect();
+        const sc = Number(f?.getAttribute("data-scale") ?? 1) || 1;
+        setMenu({ id, x: (r?.left ?? 0) + x * sc, y: (r?.top ?? 0) + y * sc });
+      },
       onDropNew: (type, to) => {
         const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
         if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
@@ -435,8 +503,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
   }
 
   const hit = selected ? findInSite(site, page, selected) : null;
+  // Swatches show each token as it looks on THIS design (the brand kit and the theme).
+  const resolveColor = colorResolver(site.theme, props.kit);
+  const swatchColor = (t: string) => resolveColor(t, "#CBD5E1");
+  // Every link offers "Pick one of my pages" (website); Documents offer "Insert field" (item 18, D1).
+  const linkPages = !isCanvas && !isPage && !isEmail ? site.pages.map((p, i) => ({ title: p.title, path: pagePathOf(p, i) })) : [];
+  const docFields = isPage ? [
+    ...BUILTIN_TAGS.map((t) => ({ key: t.token, label: `${t.group}: ${t.label}` })),
+    ...Object.keys(props.data ?? {}).filter((k) => !BUILTIN_TAGS.some((t) => t.token === k)).sort().map((k) => ({ key: k, label: k.replace(/[._]/g, " ") })),
+  ] : null;
   const panel = widgetsForMode(mode).filter((d) => !isCanvas || CANVAS_TYPES.has(d.type));
-  const groups = [...new Set(panel.map((d) => d.group))];
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
   const stops = blockingGuards(guards);
@@ -527,6 +603,100 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
 
+  /* ── Edit actions: one set, reached from the handle, the right-click menu, the keys and the panel header (parity spec item 1). ── */
+  const doDelete = (id: string) => {
+    const was = findInSite(site, page, id);
+    const r = deleteNode(site, page, id);
+    if (!r.what) {
+      if (was?.kind === "column") setToast({ text: "A section keeps at least one column. Delete the section instead, or change its structure." });
+      return;
+    }
+    commit(r.site);
+    setSelected(null);
+    setToast({ text: `Deleted ${r.what}.`, undo: true });
+  };
+  const doDuplicate = (id: string) => {
+    const r = duplicateNode(site, page, id);
+    if (r.site === site) return;
+    commit(isCanvas ? nudgeCopy(r.site, page, r.id) : r.site);
+    setSelected(r.id);
+  };
+  const doCopy = (id: string) => {
+    const c = copyNode(site, page, id);
+    if (!c) { setToast({ text: "A column is copied with its section: copy the section." }); return; }
+    clipRef.current = c;
+    setClipKind(c.kind);
+    setToast({ text: `Copied. Paste with Ctrl+V, or Paste style with Ctrl+Shift+V.` });
+  };
+  const doPaste = () => {
+    const c = clipRef.current;
+    if (!c) return;
+    const r = pasteNode(site, page, c, selected);
+    commit(r.site);
+    setSelected(r.id);
+  };
+  const doPasteStyle = (id: string) => {
+    const c = clipRef.current;
+    if (!c) return;
+    commit(pasteStyle(site, page, c, id));
+    setToast({ text: "Style pasted.", undo: true });
+  };
+  const doResetStyle = (id: string) => { commit(resetStyle(site, page, id)); setToast({ text: "Style reset to the theme.", undo: true }); };
+  const nudge = (dx: number, dy: number) => {
+    const w = selected ? findInSite(site, page, selected)?.widget : null;
+    if (w?.frame) commit(setFrame(site, page, w.id, { x: w.frame.x + dx, y: w.frame.y + dy }));
+  };
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking;
+  actionsRef.current = {
+    del: doDelete,
+    undo,
+    key: (e: KeyboardEvent) => {
+      if (busyDialog) return;
+      const a = keyAction(e);
+      if (!a) return;
+      const sel = selected && findInSite(site, page, selected) ? selected : null;
+      const textChosen = () => { try { const s = (e.target as Node | null)?.ownerDocument?.getSelection?.() ?? window.getSelection(); return !!s && !s.isCollapsed && String(s).length > 0; } catch { return false; } };
+      const step = e.shiftKey ? 10 : 1;
+      switch (a) {
+        case "escape": if (menu) setMenu(null); else setSelected(null); return;
+        case "delete": if (sel) { e.preventDefault(); doDelete(sel); } return;
+        case "duplicate": if (sel) { e.preventDefault(); doDuplicate(sel); } return;
+        case "copy": if (sel && !textChosen()) { e.preventDefault(); doCopy(sel); } return;
+        case "paste": if (clipRef.current) { e.preventDefault(); doPaste(); } return;
+        case "paste-style": if (sel && clipRef.current) { e.preventDefault(); doPasteStyle(sel); } return;
+        case "undo": e.preventDefault(); undo(); return;
+        case "redo": e.preventDefault(); redo(); return;
+        case "save": e.preventDefault(); save(); return;
+        case "structure": if (!isCanvas) { e.preventDefault(); setStructureOpen((o) => !o); } return;
+        case "nudge-left": if (isCanvas && sel) { e.preventDefault(); nudge(-step, 0); } return;
+        case "nudge-right": if (isCanvas && sel) { e.preventDefault(); nudge(step, 0); } return;
+        case "nudge-up": if (isCanvas && sel) { e.preventDefault(); nudge(0, -step); } return;
+        case "nudge-down": if (isCanvas && sel) { e.preventDefault(); nudge(0, step); } return;
+        default: return;
+      }
+    },
+  };
+  const runMenu = (a: MenuAction, id: string | null) => {
+    if (a === "paste") { doPaste(); return; }
+    if (a === "structure") { setStructureOpen(true); return; }
+    if (!id) return;
+    if (a === "edit") { setSelected(id); setTab("content"); if (narrow) setDrawer("settings"); }
+    else if (a === "duplicate") doDuplicate(id);
+    else if (a === "copy") doCopy(id);
+    else if (a === "paste-style") doPasteStyle(id);
+    else if (a === "reset-style") doResetStyle(id);
+    else if (a === "delete") doDelete(id);
+    else if (a === "save-template" && props.onSaveTemplate) {
+      const h = findInSite(site, page, id);
+      const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
+      if (!sections.length) return;
+      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
+      if (!name) return;
+      const one: DesignSite = { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections }] };
+      void props.onSaveTemplate(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
+    }
+  };
+
   /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
      SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
      Send me a test · Save as template · Save draft · Publish (accent). */
@@ -582,6 +752,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {!newsletterBar && themeButton}
+        {!isCanvas && !newsletterBar && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
@@ -642,7 +813,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -652,51 +823,32 @@ export function DesignBuilder(props: DesignBuilderProps) {
           data-tour="ds-widgets"
           data-ds-drawer={narrow ? "widgets" : undefined}
         >
-          {narrow && <DrawerHead title="Add" onClose={() => setDrawer(null)} />}
-          {!isCanvas && <h4 style={h4}>Add a section</h4>}
-          {!isCanvas && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {(isEmail ? [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"]] : [[1, 0, "1 column"], [2, 0, "2 columns"], [3, 0, "3 columns"], [3, 3, "Grid of 3"], [4, 4, "Grid of 4"]]).map(([c, per, l]) => (
-              <button key={String(l)} type="button" style={smallBtn} onClick={() => { const r = addSection(site, page, Number(c), hit?.section.id ?? (isEmail ? aboveFooter(doc) : null), Number(per) || undefined); commit(r.site); setSelected(r.id); if (narrow) setDrawer(null); }}>{l}</button>
-            ))}
-            {/* Narrow: the page is scaled to fit, so the canvas's own "+ Add section | Add template" is small; the drawer offers the templates too (after the selected section, else where the canvas would add). */}
-            {narrow && <button type="button" style={smallBtn} data-ds-drawer-templates onClick={() => { const i = hit ? doc?.sections.findIndex((x) => x.id === hit.section.id) ?? -1 : -1; const end = chromeApi.addAreaIndex(); setDrawer(null); setTemplatesAt(i >= 0 ? Math.min(i + 1, end) : end); }}>Add template</button>}
-          </div>}
-          {!isCanvas && <p style={{ fontSize: 11, color: "#64748B", margin: "10px 0 0" }}>{narrow ? "Tap a widget to add it after what is selected." : "Drag a widget onto the page, into any section, column or container. A click adds it after what is selected."}</p>}
-          {groups.map((g) => (
-            <div key={g}>
-              <h4 style={h4}>{g}</h4>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {panel.filter((d) => d.group === g).map((d) => (
-                  <button key={d.type} type="button" title={d.hint ?? `Add ${d.label}`} data-ds-tile={d.type}
-                    draggable={!isCanvas && !narrow}
-                    onDragStart={(e) => {
-                      // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
-                      payloadRef.current = { kind: "new", type: d.type };
-                      try { e.dataTransfer.setData("text/plain", `ds-widget:${d.type}`); e.dataTransfer.effectAllowed = "copy"; } catch { /* the payload is kept in the ref */ }
-                    }}
-                    onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
-                    style={{ ...smallBtn, padding: "9px 6px", textAlign: "left", cursor: isCanvas ? "pointer" : "grab" }}
-                    onClick={() => {
-                      const f = isCanvas ? newFrame(doc, d.type) : undefined;
-                      // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
-                      const r = addWidget(site, page, d.type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(doc) : null), f);
-                      const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
-                      commit(placed); if (r.id) setSelected(r.id);
-                      if (narrow) { setDrawer(r.id ? "settings" : null); if (r.id) setTab("content"); }
-                    }}>
-                    {d.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          {plannedForMode(mode).length > 0 && <p style={{ fontSize: 11, color: "#64748B" }}>Coming in a later phase: {plannedForMode(mode).join(", ")}.</p>}
+          {narrow && <DrawerHead title="Widgets" onClose={() => setDrawer(null)} />}
+          {/* Widgets only (parity spec item 2): sections are made on the page itself. */}
+          <WidgetPanel defs={panel} mode={mode} answer={planAnswer} draggable={!isCanvas} narrow={narrow} upgradeHref="/app/settings/plan-pricing"
+            onDragStart={(type, e) => {
+              // D-BUILDER-DRAG-FROM-PANEL: the canvas layer reads what is being dragged from here.
+              payloadRef.current = { kind: "new", type };
+              try { e.dataTransfer.setData("text/plain", `ds-widget:${type}`); e.dataTransfer.effectAllowed = "copy"; } catch { /* the payload is kept in the ref */ }
+            }}
+            onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
+            onAdd={(type) => {
+              const f = isCanvas ? newFrame(doc, type) : undefined;
+              // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
+              const r = addWidget(site, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(doc) : null), f);
+              const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
+              commit(placed); if (r.id) setSelected(r.id);
+              if (narrow) { setDrawer(r.id ? "settings" : null); if (r.id) setTab("content"); }
+            }} />
         </aside>
 
         {/* ── Canvas ── */}
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
           {isCanvas && doc && (
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+              onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
+              onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
+              onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
               onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
           )}
           {!isCanvas && (() => {
@@ -737,6 +889,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
               </label>
               <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
+              {doc!.size && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} data-testid="ds-custom-size">
+                  {(["width", "height"] as const).map((k) => (
+                    <label key={k} style={label}>{k === "width" ? "Width" : "Height"} ({doc!.size!.unit})
+                      <input type="number" min={doc!.size!.unit === "px" ? 16 : 0.5} step={doc!.size!.unit === "px" ? 1 : 0.125} style={field} value={doc!.size![k]}
+                        onChange={(e) => { const v = Number(e.target.value); if (v > 0) commit(setSize(site, page, { ...doc!.size!, name: undefined, [k]: v })); }} />
+                    </label>
+                  ))}
+                </div>
+              )}
               {mode === "social" && (
                 <p style={{ fontSize: 12, color: "#475569" }}>Sized for {doc!.size?.name?.replace(/-/g, " ") ?? "social"}. "Use in a new post" opens the composer with this picture attached.</p>
               )}
@@ -780,48 +943,111 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything in the email to change it.</p>
             </>
           )}
-          {!hit && !isCanvas && !isEmail && (
-            <>
-              <h4 style={h4}>This page</h4>
-              <label style={label}>Page title
-                <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
-              </label>
-              <label style={{ ...label, marginTop: 8 }}>Search description
-                <textarea style={{ ...field, minHeight: 60 }} value={doc!.meta?.description ?? ""} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, meta: { ...p.meta, description: e.target.value } } : p)) })} />
-              </label>
-              <Readouts weight={weight} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
-              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it.</p>
-            </>
-          )}
+          {!hit && !isCanvas && !isEmail && doc && (() => {
+            // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
+            const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
+            const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
+              const m = { ...(doc.meta ?? {}), ...patch } as Record<string, unknown>;
+              for (const k of Object.keys(m)) if (m[k] === undefined || m[k] === "" || m[k] === false) delete m[k];
+              setDoc({ meta: Object.keys(m).length ? (m as DesignDoc["meta"]) : undefined });
+            };
+            return (
+              <>
+                <h4 style={h4} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
+                <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
+                {tab === "content" && (
+                  <>
+                    <label style={label}>{isPage ? "Title" : "Page title"}
+                      <input style={field} value={doc.title} onChange={(e) => setDoc({ title: e.target.value })} />
+                    </label>
+                    {!isPage && (
+                      <>
+                        <label style={{ ...label, marginTop: 8 }}>Search description
+                          <textarea style={{ ...field, minHeight: 60 }} value={doc.meta?.description ?? ""} onChange={(e) => setMeta({ description: e.target.value })} />
+                        </label>
+                        <label style={{ ...label, marginTop: 8 }}>Page address (slug){page === 0 ? " (this is the home page: it opens at /)" : ""}
+                          <input style={field} data-testid="ds-page-slug" value={doc.meta?.slug ?? ""} placeholder={page === 0 ? "" : doc.id} disabled={page === 0}
+                            onChange={(e) => setMeta({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-/]+/g, "-") })} />
+                        </label>
+                        <ImageSlotLike label="Social share picture (shown when the page is shared)" value={doc.meta?.image ? { src: doc.meta.image, alt: "" } : undefined} pick={pickImage} onChange={(img) => setMeta({ image: img?.src })} />
+                        <Check label="Hide this page from search engines" checked={!!doc.meta?.noindex} testId="ds-page-noindex" onChange={(v) => setMeta({ noindex: v || undefined })} />
+                      </>
+                    )}
+                    {isPage && (
+                      <Group title="Every printed page" testId="ds-print-furniture">
+                        {/* Page header, footer and numbers (item 18, D2): printed in the page margins, on every page. */}
+                        <SlotEditor name="print-header" spec={{ type: "text", label: "Words at the top" }} value={doc.print?.header ?? ""} onChange={(v) => setDoc({ print: { ...doc.print, header: String(v ?? "") || undefined } })} />
+                        <SlotEditor name="print-footer" spec={{ type: "text", label: "Words at the bottom" }} value={doc.print?.footer ?? ""} onChange={(v) => setDoc({ print: { ...doc.print, footer: String(v ?? "") || undefined } })} />
+                        <Check label="Page numbers (Page 1 of 3)" testId="ds-print-numbers" checked={!!doc.print?.pageNumbers} onChange={(v) => setDoc({ print: { ...doc.print, pageNumbers: v || undefined } })} />
+                        <span style={{ fontSize: 11, color: "#64748B" }}>They show when you press Print / Save as PDF.</span>
+                      </Group>
+                    )}
+                    <Readouts weight={weight} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
+                    <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it. Right-click for Copy, Paste and Delete.</p>
+                  </>
+                )}
+                {tab === "style" && (
+                  <>
+                    <Group title="Background">
+                      <ColorPick label="Page background" value={doc.background} onChange={(v) => setDoc({ background: v })} />
+                    </Group>
+                    {!isPage && (
+                      <Group title="Layout">
+                        <NumberIn label="Content width (px), for boxed sections" value={doc.contentWidth} min={600} max={2400} placeholder="1200" onChange={(v) => setDoc({ contentWidth: v })} />
+                      </Group>
+                    )}
+                  </>
+                )}
+                {tab === "advanced" && (
+                  <Group title="Search engines">
+                    <label style={label}>Canonical address (the one address search engines should list)
+                      <input style={field} value={doc.meta?.canonical ?? ""} placeholder="https://example.com/page/" onChange={(e) => setMeta({ canonical: e.target.value.trim() })} />
+                    </label>
+                    <label style={label}>Language (for example en, es, fr)
+                      <input style={field} value={doc.meta?.lang ?? ""} placeholder={site.lang ?? "en"} onChange={(e) => setMeta({ lang: e.target.value.trim().slice(0, 12) })} />
+                    </label>
+                  </Group>
+                )}
+              </>
+            );
+          })()}
           {hit && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
             const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
             const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;
-            const st = (nodeStyle?.[styleDevice] ?? {}) as StyleProps;
-            const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, styleDevice, patch));
+            // Normal | Hover (item 9): the Hover tab edits style.hover, all screens.
+            const hovering = tab === "style" && styleState === "hover" && !isEmail && !isCanvas;
+            const slotKey = hovering ? "hover" : styleDevice;
+            const st = (nodeStyle?.[slotKey] ?? {}) as StyleProps;
+            const set = (patch: Partial<StyleProps>) => commit(setStyle(site, page, nodeId, slotKey, patch));
             const fonts = { heading: props.kit.fonts.heading, body: props.kit.fonts.body };
             const web = !isEmail && !isCanvas;
             const structures = isEmail ? EMAIL_STRUCTURES : STRUCTURES;
-            const deviceSwitch = !isCanvas && !isEmail && (
-              <div role="group" aria-label="Device for the look" style={{ display: "flex", gap: 4, margin: "6px 0" }}>
-                {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => setStyleDevice(d)}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
+            // The device switch is pinned at the top of the panel (item 13): it does not scroll away. Choosing a
+            // device also shows the page at that width, as the top bar's Desktop / Tablet / Phone do.
+            const deviceSwitch = !isCanvas && !isEmail && !hovering && (
+              <div style={{ position: "sticky", top: 0, zIndex: 3, background: "#fff", padding: "6px 0", display: "grid", gap: 6 }}>
+                <div role="group" aria-label="Device for the look" data-testid="ds-device-switch" style={{ display: "flex", gap: 4 }}>
+                  {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={styleDevice === d} style={{ ...smallBtn, flex: 1, background: styleDevice === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
+                </div>
+                <DeviceOverrides style={nodeStyle} device={styleDevice} onReset={(dev, key) => commit(setStyle(site, page, nodeId, dev, { [key]: undefined } as Partial<StyleProps>))} />
               </div>
             );
             const w = hit.kind === "widget" ? hit.widget! : null;
             const def = w ? WIDGETS[w.type] : null;
             return (
               <>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
                   <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
-                  <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
+                  {/* Always in sight, as on the handle: Duplicate and Delete (trash). */}
+                  {hit.kind !== "column" && <button type="button" style={iconBtn} title="Duplicate (Ctrl+D)" aria-label="Duplicate" data-testid="ds-panel-duplicate" onClick={() => doDuplicate(nodeId)}><IconDup /></button>}
+                  <button type="button" style={{ ...iconBtn, color: "#B91C1C" }} title="Delete (Del)" aria-label="Delete" data-testid="ds-panel-delete" data-tour="ds-panel-delete" onClick={() => doDelete(nodeId)}><IconTrash /></button>
+                  <button type="button" style={iconBtn} title="Close (Esc)" aria-label="Close" onClick={() => setSelected(null)}>✕</button>
                 </div>
+                {!isCanvas && <Breadcrumb hit={hit} onPick={(id) => { setSelected(id); }} />}
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
                   <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, -1))}>{isCanvas ? "Send back" : "Move up"}</button>
                   <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, 1))}>{isCanvas ? "Bring forward" : "Move down"}</button>
-                  {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
-                  {hit.kind !== "section" && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Its section</button>}
-                  {w && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its container" : "Its column"}</button>}
-                  <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} />
 
@@ -831,7 +1057,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                     <>
                       {isCanvas && (
                         <Group title="Position and size">
-                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} />
+                          <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} />
                         </Group>
                       )}
                       {Object.keys(def.slots).length > 0 && (
@@ -843,18 +1069,40 @@ export function DesignBuilder(props: DesignBuilderProps) {
                           ))}
                         </Group>
                       )}
-                      {def.options && (
-                        <Group title={w.type === "group" ? "Container layout" : "Layout"}>
-                          {Object.entries(def.options).map(([k, o]) => {
-                            const v = w.options?.[k] ?? o.default;
-                            if (o.type === "select") return <label key={k} style={label}>{o.label}<select style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
-                            if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.checked))} />{o.label}</label>;
-                            if (o.type === "number") return <label key={k} style={label}>{o.label}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => commit(setOption(site, page, w.id, k, Number(e.target.value)))} /></label>;
-                            return <label key={k} style={label}>{o.label}<input style={field} value={String(v)} onChange={(e) => commit(setOption(site, page, w.id, k, e.target.value))} /></label>;
-                          })}
-                          {w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>Drag widgets into the container on the page, or select it and click a widget in the panel.</span>}
-                        </Group>
-                      )}
+                      {def.options && (() => {
+                        // The widget's own options, grouped as the definition says (Button: Button, Icon), each
+                        // responsive one with its own tablet and phone value (item 13).
+                        const entries = Object.entries(def.options);
+                        const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
+                        const responsive = web && entries.some(([, o]) => o.responsive);
+                        const dev = styleDevice;
+                        const field1 = (k: string, o: (typeof entries)[number][1]) => {
+                          const key = o.responsive && dev !== "base" ? `${k}@${dev}` : k;
+                          const own = w.options?.[key];
+                          const v = own !== undefined && own !== "" ? own : (key !== k ? w.options?.[k] : undefined) ?? o.default;
+                          const put = (x: string | number | boolean) => commit(setOption(site, page, w.id, key, x));
+                          const dot = o.responsive && (["tablet", "phone"] as const).some((d) => w.options?.[`${k}@${d}`] !== undefined && w.options?.[`${k}@${d}`] !== "")
+                            ? <span title="Has its own value on a smaller screen" aria-label="changed for smaller screens" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#F59E0B", marginLeft: 4 }} /> : null;
+                          const reset = key !== k && own !== undefined && own !== "" ? <button type="button" style={{ ...smallBtn, padding: "0 5px", fontSize: 10, marginLeft: 6 }} onClick={() => put("")}>Reset</button> : null;
+                          const lbl = <span>{o.label}{key !== k ? ` (${dev === "tablet" ? "tablet" : "phone"})` : ""}{dot}{reset}</span>;
+                          if (o.type === "color") return <ColorPick key={k} label={o.label} value={typeof v === "string" && v ? v : undefined} onChange={(c) => put(c ?? "")} />;
+                          if (o.type === "select") return <label key={k} style={label}>{lbl}<select style={field} value={String(v)} onChange={(e) => put(e.target.value)}>{o.choices!.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>;
+                          if (o.type === "bool") return <label key={k} style={{ ...label, display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={v === true} onChange={(e) => put(e.target.checked)} />{lbl}</label>;
+                          if (o.type === "number") return <label key={k} style={label}>{lbl}<input type="number" style={field} min={o.min} max={o.max} value={Number(v)} onChange={(e) => put(Number(e.target.value))} /></label>;
+                          return <label key={k} style={label}>{lbl}<input style={field} value={String(v)} onChange={(e) => put(e.target.value)} /></label>;
+                        };
+                        return sections.map((sec) => (
+                          <Group key={sec || "own"} title={sec || (w.type === "group" ? "Container layout" : def.label)} testId={sec ? `ds-options-${sec.toLowerCase()}` : "ds-options"}>
+                            {!sec && responsive && (
+                              <div role="group" aria-label="Screen for these settings" data-testid="ds-options-device" style={{ display: "flex", gap: 4 }}>
+                                {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
+                              </div>
+                            )}
+                            {entries.filter(([, o]) => (o.section ?? "") === sec).map(([k, o]) => field1(k, o))}
+                            {!sec && w.type === "group" && <span style={{ fontSize: 11, color: "#64748B" }}>A Container is a box that holds other widgets. Drag widgets into it on the page, or select it and click a widget on the left; then set them side by side, stacked or in a grid here.</span>}
+                          </Group>
+                        ));
+                      })()}
                     </>
                   )
                 )}
@@ -914,17 +1162,38 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 )}
 
                 {/* ── Style ── */}
-                {tab === "style" && (
+                {tab === "style" && web && <StateTabs value={styleState} onChange={setStyleState} />}
+                {tab === "style" && hovering && (
+                  <>
+                    <Group title="Colors (hover)" testId="ds-hover-colors">
+                      <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
+                      <BackgroundFields st={st} set={set} />
+                    </Group>
+                    <Group title="Border and shadow (hover)" open={false}>
+                      <BorderFields st={st} set={set} />
+                      <ShadowFields st={st} set={set} />
+                    </Group>
+                    <Group title="Effects (hover)" open={false}>
+                      <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
+                      <TransformFields st={st} set={set} />
+                    </Group>
+                    <Group title="Animation" testId="ds-hover-animation">
+                      <HoverExtras style={nodeStyle} onChange={(p) => commit(setStyleMeta(site, page, nodeId, p))} />
+                    </Group>
+                  </>
+                )}
+                {tab === "style" && !hovering && (
                   <>
                     {deviceSwitch}
                     {(hit.kind !== "widget" || (w && !NO_TYPE.has(w.type))) && (
                       <Group title="Typography" testId="ds-style-typography">
-                        <Typography st={st} set={set} fonts={fonts} />
+                        <Typography st={st} set={set} fonts={fonts} canvas={isCanvas} />
                       </Group>
                     )}
                     <Group title="Colors">
                       <ColorPick label="Text color" value={st.color} onChange={(v) => set({ color: v })} />
-                      <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />
+                      {/* On a canvas only a button has a background of its own (the page's is under This design). */}
+                      {web ? <BackgroundFields st={st} set={set} /> : (!isCanvas || w?.type === "button") && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
                       {hit.kind === "section" && web && styleDevice === "base" && (
                         <>
                           <ImageSlotLike label="Background picture" value={st.backgroundImage} pick={pickImage} onChange={(img) => set({ backgroundImage: img ?? undefined })} />
@@ -934,12 +1203,23 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       )}
                     </Group>
                     <Group title="Alignment">
-                      <Alignment value={st.align} onChange={(v) => set({ align: v })} />
+                      {/* A button, picture or icon moves as a box; words line up inside theirs (parity spec C3). */}
+                      {w && BOX_ALIGN.has(w.type) && web
+                        ? <BoxAlignment value={st.alignSelf} onChange={(v) => set({ alignSelf: v })} />
+                        : <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
                       {hit.kind === "column" && <Choice label="Widgets sit (top to bottom)" value={st.alignItems} onChange={(v) => set({ alignItems: v })} choices={[["", "Top"], ["center", "Middle"], ["end", "Bottom"]]} />}
                     </Group>
-                    <Group title="Border and shadow" open={false}>
-                      <BorderFields st={st} set={set} shadow={!isEmail} />
-                    </Group>
+                    {!isCanvas && (
+                      <Group title="Border and shadow" open={false}>
+                        <BorderFields st={st} set={set} shadow={!isEmail} />
+                        {web && <ShadowFields st={st} set={set} />}
+                      </Group>
+                    )}
+                    {web && (
+                      <Group title={w && FILTER_TYPES.has(w.type) ? "Opacity and filters" : "Opacity"} open={false} testId="ds-style-effects">
+                        <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
+                      </Group>
+                    )}
                     {w && def?.parts && Object.entries(def.parts).map(([key, part]) => (
                       <Group key={key} title={part.label} open={false} testId={`ds-part-${key}`}>
                         <PartFields kind={part.kind ?? "text"} st={w.style?.parts?.[key] ?? {}} fonts={fonts} set={(p) => commit(setPartStyle(site, page, w.id, key, p))} />
@@ -952,15 +1232,26 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 {tab === "advanced" && (
                   <>
                     {deviceSwitch}
+                    {/* A canvas places things by Position and size: spacing and width do nothing there, so they are not shown (spec K29). */}
+                    {!isCanvas && (
                     <Group title="Spacing" testId="ds-adv-spacing">
-                      <SidesIn label="Margin" value={st.margin} onChange={(v) => set({ margin: v })} />
+                      <SidesIn label="Margin" value={st.margin} auto={web} onChange={(v) => set({ margin: v })} />
                       <SidesIn label="Padding" value={st.padding} onChange={(v) => set({ padding: v })} />
                     </Group>
-                    <Group title="Size">
-                      {w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}
-                      <NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} />
+                    )}
+                    {!isCanvas && (
+                    <Group title="Layout" testId="ds-adv-layout">
+                      {/* Older designs may hold a bare px width: it shows as Custom. */}
+                      {web ? <LayoutFields st={w && typeof st.width === "number" && !st.widthMode ? { ...st, widthMode: "custom", widthUnit: "px" } : st} set={set} widget={!!w} />
+                        : (<>{w && <NumberIn label="Width (px)" value={st.width} min={8} max={4000} onChange={(v) => set({ width: v })} />}<NumberIn label="Max width (px)" value={st.maxWidth} min={40} max={4000} onChange={(v) => set({ maxWidth: v })} /></>)}
                       {!isEmail && <NumberIn label="Min height (px)" value={st.minHeight} min={0} max={4000} onChange={(v) => set({ minHeight: v })} />}
                     </Group>
+                    )}
+                    {web && (
+                      <Group title="Transform" open={false} testId="ds-adv-transform">
+                        <TransformFields st={st} set={set} />
+                      </Group>
+                    )}
                     {web && w && (
                       <Group title="Position" open={false}>
                         <Choice<"relative" | "absolute"> label="Position" value={st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
@@ -1003,7 +1294,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div>
+      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
@@ -1023,6 +1314,25 @@ export function DesignBuilder(props: DesignBuilderProps) {
           <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
+      )}
+      {structureOpen && doc && !isCanvas && (
+        <StructurePanel doc={doc} selected={selected} onClose={() => setStructureOpen(false)}
+          onSelect={(id) => { setSelected(id); setTab("content"); }}
+          onToggleHidden={(id, hidden) => commit(setEditorHidden(site, page, id, hidden))}
+          onRename={(id, kind, name) => commit(kind === "section" ? patchSection(site, page, id, { label: name || undefined }) : kind === "widget" ? renameWidget(site, page, id, name) : site)}
+          onMove={(id, onto) => { const next = moveOnto(site, page, id, onto); if (next !== site) commit(next); }}
+          onContext={(id, x, y) => setMenu({ id, x, y })} />
+      )}
+      {toast && <Toast text={toast.text} onUndo={toast.undo ? () => actionsRef.current?.undo() : undefined} onClose={() => setToast(null)} />}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} onPick={(a) => runMenu(a, menu.id)}
+          items={menuItems({
+            kind: menu.id ? chromeApi.kindOf(menu.id) : null,
+            canPaste: !!clipKind,
+            canPasteStyle: !!clipKind && !!menu.id,
+            canSaveTemplate: !!props.onSaveTemplate,
+            canStructure: !isCanvas,
+          })} />
       )}
       {leaving && (
         <div role="alertdialog" aria-modal="true" aria-label="Leave with unsaved changes?" data-testid="ds-leave" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1057,6 +1367,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
           title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
           templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? [])]}
           canSave={!!props.onSaveTemplate}
+          preview={(tsite, sec) => {
+            const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
+            try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
+          }}
           onClose={() => setTemplatesAt(null)}
           onInsert={(sections) => {
             // An email keeps ONE footer: a template's footer section is left out when this email has one.
@@ -1085,11 +1399,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
  * this mode, the whole template or one of its sections, put on the page where
  * the button was pressed.
  */
-function TemplatesDialog({ title, templates, canSave, onInsert, onClose }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; onInsert: (sections: Section[]) => void; onClose: () => void }) {
+function TemplatesDialog({ title, templates, canSave, onInsert, onClose, preview }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; onInsert: (sections: Section[]) => void; onClose: () => void; preview?: (site: DesignSite, s: Section) => string }) {
   const [open, setOpen] = useState<string | null>(templates[0]?.id ?? null);
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="ds-templates" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 560, maxWidth: "94%", maxHeight: "82%", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+      <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 820, maxWidth: "94%", maxHeight: "86%", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <strong style={{ fontSize: 16, flex: 1 }}>{title}</strong>
           <button type="button" style={smallBtn} onClick={onClose}>Close</button>
@@ -1106,11 +1420,13 @@ function TemplatesDialog({ title, templates, canSave, onInsert, onClose }: { tit
                   <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>Insert all</button>
                 </div>
                 {open === t.id && (
-                  <div style={{ display: "grid", gap: 4, padding: "0 12px 10px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 10, padding: "0 12px 12px" }}>
                     {secs.map((s, i) => (
-                      <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-                        <span style={{ flex: 1 }}>{s.label || `Section ${i + 1}`} <span style={{ color: "#64748B" }}>({s.columns.length} column{s.columns.length === 1 ? "" : "s"}, {s.columns.reduce((a, c) => a + c.widgets.length, 0)} widgets)</span></span>
-                        <button type="button" style={smallBtn} onClick={() => onInsert([s])}>Insert this section</button>
+                      <div key={s.id} data-testid="ds-template-section" style={{ display: "grid", gap: 6, fontSize: 12, border: "1px solid #E2E8F0", borderRadius: 8, padding: 6 }}>
+                        {/* A picture of the section, drawn by the same compiler the page uses (S1: previews). */}
+                        {preview && <SectionThumb html={preview(t.site, s)} />}
+                        <span>{s.label || `Section ${i + 1}`} <span style={{ color: "#64748B" }}>({s.columns.length} column{s.columns.length === 1 ? "" : "s"}, {s.columns.reduce((a, c) => a + c.widgets.length, 0)} widgets)</span></span>
+                        <button type="button" style={{ ...smallBtn, justifySelf: "start" }} onClick={() => onInsert([s])}>Insert this section</button>
                       </div>
                     ))}
                   </div>
@@ -1120,6 +1436,58 @@ function TemplatesDialog({ title, templates, canSave, onInsert, onClose }: { tit
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+const iconBtn: React.CSSProperties = { ...smallBtn, width: 30, height: 28, padding: 0, display: "inline-grid", placeItems: "center" };
+function IconTrash() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>;
+}
+function IconDup() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V4H4v12h4" /></svg>;
+}
+
+/** The Containers between a column and a widget, outermost first. */
+function boxPath(list: WidgetNode[], id: string): WidgetNode[] | null {
+  for (const w of list) {
+    if (w.id === id) return [];
+    if (w.children) { const deep = boxPath(w.children, id); if (deep) return [w, ...deep]; }
+  }
+  return null;
+}
+
+/** Page > Section > Column > Container > Button: each crumb selects that level (the Navigator, short form). */
+function Breadcrumb({ hit, onPick }: { hit: NonNullable<ReturnType<typeof findInSite>>; onPick: (id: string | null) => void }) {
+  const crumbs: { id: string | null; label: string }[] = [{ id: null, label: "Page" }, { id: hit.section.id, label: hit.section.label || "Section" }];
+  if (hit.column && hit.section.columns.length > 1) crumbs.push({ id: hit.column.id, label: `Column ${hit.columnIndex! + 1}` });
+  if (hit.widget && hit.column) {
+    for (const b of boxPath(hit.column.widgets, hit.widget.id) ?? []) crumbs.push({ id: b.id, label: "Container" });
+    crumbs.push({ id: hit.widget.id, label: hit.widget.type === "group" ? "Container" : WIDGETS[hit.widget.type]?.label ?? hit.widget.type });
+  } else if (hit.kind === "column" && hit.section.columns.length <= 1) crumbs.push({ id: hit.column!.id, label: "Column" });
+  return (
+    <nav aria-label="Where this is" data-testid="ds-breadcrumb" style={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", fontSize: 11, color: "#64748B", margin: "6px 0 0" }}>
+      {crumbs.map((c, i) => {
+        const last = i === crumbs.length - 1;
+        return (
+          <span key={`${c.id}-${i}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+            {last ? <strong style={{ color: "#0F1F2A" }}>{c.label}</strong>
+              : <button type="button" onClick={() => onPick(c.id)} style={{ all: "unset", cursor: "pointer", color: "#2563EB", textDecoration: "underline" }}>{c.label}</button>}
+            {!last && <span aria-hidden="true">›</span>}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** A small, non-interactive picture of a section (the template gallery). */
+function SectionThumb({ html }: { html: string }) {
+  const W = 1200, S = 0.19;
+  return (
+    <div aria-hidden="true" style={{ width: "100%", height: 150, overflow: "hidden", borderRadius: 6, background: "#F1F5F9", position: "relative" }}>
+      <iframe title="Section preview" tabIndex={-1} sandbox="" srcDoc={html} loading="lazy"
+        style={{ border: 0, width: W, height: 150 / S, transform: `scale(${S})`, transformOrigin: "0 0", pointerEvents: "none", position: "absolute", left: 0, top: 0 }} />
     </div>
   );
 }
@@ -1205,6 +1573,12 @@ function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; 
   const w = Math.round(box.width * (square ? 0.25 : 0.6));
   const h = square ? w : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
   return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
+}
+
+/** A duplicate on a canvas sits a little down and to the right, so it is seen (not hidden under the original). */
+function nudgeCopy(site: DesignSite, page: number, id: string): DesignSite {
+  const w = findInSite(site, page, id)?.widget;
+  return w?.frame ? setFrame(site, page, id, { x: w.frame.x + 20, y: w.frame.y + 20 }) : site;
 }
 
 /** Canvas documents keep every widget in their one canvas section. */

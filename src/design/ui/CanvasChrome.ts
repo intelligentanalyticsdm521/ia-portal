@@ -17,6 +17,12 @@
  *   · after the last section: "+ Add section" (pick a structure) and "Add
  *     template".
  *
+ * 1 Nov 2026 (parity spec item 1): the widget handle is a toolbar (Edit,
+ * Duplicate, Delete), the column handle can delete, a right-click opens the
+ * builder's menu, and keys pressed on the canvas reach the builder. Empty
+ * columns and Containers say "Drop widgets here"; an empty page opens the
+ * structure picker ("Add your first section").
+ *
  * Plain DOM, no React: the iframe document is rebuilt on every edit (it IS
  * the compiler's output), so the layer is installed again on each load. The
  * iframe runs no scripts; this module's listeners belong to the Portal. None
@@ -68,14 +74,26 @@ export interface ChromeApi {
   onDropNew: (type: string, to: DropTarget | { newSectionAt: number }) => void;
   onDropMove: (id: string, to: DropTarget | { newSectionAt: number }) => void;
   onDropSection: (id: string, index: number) => void;
+  /** Right-click on the canvas: the element under the pointer (null: the page), at the pointer, in the iframe's own coordinates. */
+  onContext?: (id: string | null, x: number, y: number) => void;
+  /** A key pressed while the canvas has the focus (Delete, Ctrl+D, Ctrl+C...). */
+  onKey?: (e: KeyboardEvent) => void;
+  /** Double-click on words: type them in place (the builder decides which slot and when it is kept). */
+  onEditText?: (id: string, target: Element) => boolean;
 }
 
 const BLUE = "#38BDF8";
+/** Small handle icons (inline SVG, drawn in the canvas only). */
+const I_EDIT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const I_DUP = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>';
+const I_DEL = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const SECTION = "#2563EB";
 
 export const CHROME_CSS = `
 [data-ds-id]{cursor:default}
-.ds-col:empty,.ds-box:empty{min-height:56px;outline:1px dashed #94A3B8;outline-offset:-4px}
+[data-ds-hidden]{display:none!important}
+.ds-col:empty,.ds-box:empty{min-height:56px;outline:1px dashed #94A3B8;outline-offset:-4px;display:flex;align-items:center;justify-content:center}
+.ds-col:empty::before,.ds-box:empty::before{content:"Drop widgets here";font:12px/1.3 Inter,system-ui,sans-serif;color:#64748B;pointer-events:none}
 #ds-chrome{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;font:12px/1 Inter,system-ui,sans-serif}
 #ds-chrome .b{position:absolute;box-sizing:border-box;pointer-events:none}
 #ds-chrome .hov{border:1px dashed ${BLUE}}
@@ -88,9 +106,12 @@ export const CHROME_CSS = `
 #ds-chrome .tag [data-ds-act=grab]{cursor:grab;font-size:15px;letter-spacing:-2px}
 #ds-chrome .tag [draggable=true],#ds-chrome .wtag [draggable=true]{-webkit-user-drag:element;user-select:none}
 #ds-chrome .wtag{position:absolute;pointer-events:auto;display:flex;background:${BLUE};border-radius:4px 4px 0 0}
-#ds-chrome .wtag span{color:#0F1F2A;font-weight:700;padding:0 6px;display:grid;place-items:center;font-size:11px}
+#ds-chrome .wtag span.n{color:#0F1F2A;font-weight:700;padding:0 6px;display:grid;place-items:center;font-size:11px}
+#ds-chrome .wtag [data-ds-act]{color:#0F1F2A}
+#ds-chrome .wtag [data-ds-act=wdel]:hover,#ds-chrome .ctag [data-ds-act=cdel]:hover{background:#DC2626;color:#fff}
 #ds-chrome .ctag{position:absolute;pointer-events:auto;background:#64748B;border-radius:0 0 4px 0}
-#ds-chrome .ctag button{all:unset;cursor:pointer;color:#fff;padding:3px 6px;font-size:11px}
+#ds-chrome .ctag{display:flex}
+#ds-chrome .ctag button{all:unset;cursor:pointer;color:#fff;padding:3px 6px;font-size:11px;display:inline-flex;align-items:center;gap:4px}
 #ds-chrome .line{position:absolute;background:${BLUE};pointer-events:none;border-radius:2px;box-shadow:0 0 0 1px #fff}
 #ds-chrome .zone{position:absolute;pointer-events:none;background:rgba(56,189,248,.12);border:2px dashed ${BLUE};box-sizing:border-box}
 .ds-add-area{margin:18px auto;max-width:860px;border:2px dashed #94A3B8;border-radius:8px;padding:22px 16px;text-align:center;font:13px/1.4 Inter,system-ui,sans-serif;color:#475569;background:rgba(255,255,255,.65)}
@@ -169,8 +190,9 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
   };
 
   /* ── The Add section areas: at the end (or above an email's footer), and above a section when its + is pressed. ── */
-  const areaHtml = (index: number) => (api.picking() === index
-    ? `<button type="button" class="ds-x" data-ds-act="close-add" data-ds-index="${index}" title="Close">✕</button><strong>Select your structure</strong><div class="ds-structs">${api.structures.map((s, i) => `<button type="button" class="ds-struct" data-ds-act="structure" data-ds-index="${index}" data-ds-struct="${i}" title="${escAttr(s.label)}">${s.spans.map((x) => `<i style="flex:${x}"></i>`).join("")}</button>`).join("")}</div>`
+  // An empty page opens the picker by itself: "Add your first section".
+  const areaHtml = (index: number) => (api.picking() === index || !api.sectionIds().length
+    ? `${api.sectionIds().length ? `<button type="button" class="ds-x" data-ds-act="close-add" data-ds-index="${index}" title="Close">✕</button><strong>Select your structure</strong>` : "<strong>Add your first section: pick its columns</strong>"}<div class="ds-structs">${api.structures.map((s, i) => `<button type="button" class="ds-struct" data-ds-act="structure" data-ds-index="${index}" data-ds-struct="${i}" title="${escAttr(s.label)}" aria-label="${escAttr(s.label)}">${s.spans.map((x) => `<i style="flex:${x}"></i>`).join("")}</button>`).join("")}</div>${api.sectionIds().length ? "" : `<span class="ds-hint"><button type="button" data-ds-act="template" data-ds-index="${index}" style="text-decoration:underline">Or start from a template</button>, or drag a widget here.</span>`}`
     : `<button type="button" class="ds-round ds-plus" data-ds-act="pick" data-ds-index="${index}" title="Add section">+</button><button type="button" class="ds-round ds-tpl" data-ds-act="template" data-ds-index="${index}" title="Add template">▤</button><span class="ds-hint">Drag a widget here, or add a section</span>`);
   const placeArea = (index: number) => {
     const ids = api.sectionIds();
@@ -232,7 +254,7 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
         tag.className = "tag";
         tag.style.left = `${(r.left + r.right) / 2 + sx()}px`;
         tag.style.top = `${r.top + sy()}px`;
-        tag.innerHTML = `<button type="button" data-ds-act="add-above" data-ds-for="${escAttr(handleFor)}" title="Add section">+</button><span role="button" tabindex="0" data-ds-act="grab" data-ds-for="${escAttr(handleFor)}" draggable="true" title="Select section (drag to move)">⠿</span><button type="button" data-ds-act="dup" data-ds-for="${escAttr(handleFor)}" title="Duplicate section">⧉</button><button type="button" data-ds-act="del" data-ds-for="${escAttr(handleFor)}" title="Delete section">✕</button>`;
+        tag.innerHTML = `<button type="button" data-ds-act="add-above" data-ds-for="${escAttr(handleFor)}" title="Add section">+</button><span role="button" tabindex="0" data-ds-act="grab" data-ds-for="${escAttr(handleFor)}" draggable="true" title="Select section (drag to move)">⠿</span><button type="button" data-ds-act="dup" data-ds-for="${escAttr(handleFor)}" title="Duplicate section" aria-label="Duplicate section">${I_DUP}</button><button type="button" data-ds-act="del" data-ds-for="${escAttr(handleFor)}" title="Delete section" aria-label="Delete section">${I_DEL}</button>`;
         layer.appendChild(tag);
       }
     }
@@ -244,7 +266,7 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
         tag.className = "ctag";
         tag.style.left = `${r.left + sx()}px`;
         tag.style.top = `${r.top + sy()}px`;
-        tag.innerHTML = `<button type="button" data-ds-act="select" data-ds-for="${escAttr(hoverColumn)}" title="Select column">▥ Column</button>`;
+        tag.innerHTML = `<button type="button" data-ds-act="select" data-ds-for="${escAttr(hoverColumn)}" title="Edit column">${I_EDIT} Column</button><button type="button" data-ds-act="cdel" data-ds-for="${escAttr(hoverColumn)}" title="Delete column" aria-label="Delete column">${I_DEL}</button>`;
         layer.appendChild(tag);
       }
     }
@@ -256,9 +278,10 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
         const tag = d.createElement("div");
         tag.className = "wtag";
         tag.style.left = `${Math.max(0, r.right - 3 + sx())}px`;
-        tag.style.top = `${r.top - 25 + sy()}px`;
+        tag.style.top = `${Math.max(0, r.top - 25 + sy())}px`;
         tag.style.transform = "translateX(-100%)";
-        tag.innerHTML = `<span>${escHtml(api.label(wFor))}</span><span role="button" tabindex="0" data-ds-act="wgrab" data-ds-for="${escAttr(wFor)}" draggable="true" title="Edit (drag to move)">✎</span>`;
+        const f = escAttr(wFor);
+        tag.innerHTML = `<span class="n">${escHtml(api.label(wFor))}</span><span role="button" tabindex="0" data-ds-act="wgrab" data-ds-for="${f}" draggable="true" title="Edit (drag to move)" aria-label="Edit">${I_EDIT}</span><button type="button" data-ds-act="wdup" data-ds-for="${f}" title="Duplicate" aria-label="Duplicate">${I_DUP}</button><button type="button" data-ds-act="wdel" data-ds-for="${f}" title="Delete" aria-label="Delete">${I_DEL}</button>`;
         layer.appendChild(tag);
       }
     }
@@ -398,8 +421,8 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
       const id = act.getAttribute("data-ds-for") ?? "";
       const index = Number(act.getAttribute("data-ds-index"));
       if (a === "grab" || a === "select" || a === "wgrab") api.onSelect(id);
-      else if (a === "dup") api.onDuplicate(id);
-      else if (a === "del") api.onDelete(id);
+      else if (a === "dup" || a === "wdup") api.onDuplicate(id);
+      else if (a === "del" || a === "wdel" || a === "cdel") api.onDelete(id);
       else if (a === "add-above") { const i = api.sectionIds().indexOf(id); api.setOpenAddAt(i); api.setPicking(i); placeAreas(); repaint(); }
       else if (a === "pick") { api.setPicking(index); placeAreas(); repaint(); }
       else if (a === "close-add") { api.setPicking(null); if (api.openAddAt() === index) api.setOpenAddAt(null); placeAreas(); repaint(); }
@@ -417,6 +440,33 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
     api.onSelect(sectionAt(e.clientX, e.clientY) ?? id);
   }, true);
 
+  // Right-click: the builder's menu (Edit, Duplicate, Copy, Paste, Paste style, Reset style, Delete).
+  d.addEventListener("contextmenu", (e) => {
+    if (!api.onContext) return;
+    const t = e.target as Element | null;
+    if (t?.closest?.("[contenteditable=true]")) return;
+    e.preventDefault();
+    const handle = t?.closest?.("[data-ds-for]");
+    let id: string | null = handle?.getAttribute("data-ds-for") ?? widgetAt(e.clientX, e.clientY);
+    if (!id) {
+      const ann = annotatedAt(e.clientX, e.clientY);
+      const aid = ann?.getAttribute("data-ds-id") ?? null;
+      id = aid && api.kindOf(aid) === "column" ? aid : sectionAt(e.clientX, e.clientY) ?? aid;
+    }
+    if (id) api.onSelect(id);
+    api.onContext(id, e.clientX, e.clientY);
+  });
+  // Keys pressed on the canvas (it has the focus after a click) reach the builder.
+  d.addEventListener("keydown", (e) => api.onKey?.(e));
+  // Double-click on words: type them in place.
+  d.addEventListener("dblclick", (e) => {
+    if (!api.onEditText) return;
+    const t = e.target as Element | null;
+    if (!t || t.closest?.("#ds-chrome") || t.closest?.("[contenteditable=true]")) return;
+    const id = widgetAt(e.clientX, e.clientY);
+    if (id && api.onEditText(id, t)) { e.preventDefault(); hoverWidget = null; repaint(); }
+  });
+
   // Widgets drag on the canvas (sections drag by their handle only).
   d.querySelectorAll("[data-ds-id]").forEach((el) => {
     const k = api.kindOf(el.getAttribute("data-ds-id")!);
@@ -424,6 +474,7 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
   });
   d.addEventListener("dragstart", (e) => {
     const t = e.target as Element | null;
+    if (t?.closest?.("[contenteditable=true]")) return;
     const grab = t?.closest?.("[data-ds-act=grab]");
     const wgrab = t?.closest?.("[data-ds-act=wgrab]");
     let p: DragPayload | null = null;

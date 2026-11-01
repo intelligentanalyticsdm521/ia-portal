@@ -90,11 +90,11 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: Add a section on the left, the page in the middle, its settings on the right. Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
     onPage: [
       {
         title: "The Design Builder",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), Add a section on the left, click anything on the page to change it, Undo and Redo, Theme for the look of every page. Save keeps your work in this browser.",
+        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Save keeps your work in this browser.",
         targetSelector: '[data-tour="design-builder-open"]',
         placement: "bottom",
       },
@@ -125,19 +125,35 @@ export const ARION_PAGES: PageContentMap = {
         placement: "auto",
       },
       {
+        targetSelector: '[data-tour="ds-widget-search"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Search widgets",
+        body: "Type heading here. The list on the left shows only the widgets with that name; a widget with a plan badge is not on your plan, and clicking it says which plan has it.",
+        placement: "right",
+      },
+      {
         targetSelector: '[data-tour="ds-widgets"]',
         advance: "click",
         waitForMs: 6000,
-        title: "Add a section",
-        body: "Under Add a section, press 1 column. An empty section appears on the page; the parts below it (a heading, text, a picture, a button) go into a section the same way.",
+        title: "Add a widget",
+        body: "The left side is the list of widgets. Type heading in Search widgets, then click Heading: it goes onto the page. New sections are added on the page itself, with + Add section under the last section.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-panel-delete"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Its settings, and Delete",
+        body: "The new heading is selected: its settings are on the right in Content, Style and Advanced. This trash deletes it (so do the trash on its bar on the page, right-click Delete, and the Delete key). This practice does not press it: press Next.",
+        placement: "left",
       },
       {
         targetSelector: '[data-tour="ds-undo"]',
         advance: "click",
         waitForMs: 4000,
         title: "Take it back out",
-        body: "Press Undo. The section goes away. Undo and Redo work for every change you make here.",
+        body: "Press Undo. The heading goes away. Undo and Redo (or Ctrl+Z) work for every change you make here; the trash on a selected widget, or the Delete key, deletes it.",
         placement: "bottom",
       },
       {
@@ -338,9 +354,9 @@ export const ARION_PAGES: PageContentMap = {
 
   // ── Creative Studio ─────────────────────────────────────────────────
   my_brand_voice: {
-    title: "Brand kit — your brand, in one place",
+    title: "Brand kit (Settings): your brand, in one place",
     body:
-      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
+      "Brand kit is a setting, under Settings → ARION → Brand kit. Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
     onPage: [
       {
         title: "Logo, colors & text",
@@ -385,9 +401,9 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_templates: {
-    title: "Design Studio — designs already in your brand",
+    title: "Canvas Studio: designs already in your brand",
     body:
-      "Social posts, flyers, infographics, logos and icons, already in your brand colors and fonts. New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
     onPage: [
       {
         title: "New design",
@@ -396,8 +412,21 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "The Design Builder (new, preview)",
-        body: "Design a flyer (with print bleed), Design a social post, or Make or edit your logo, on a canvas in your brand. A design downloads as PNG, JPG, PDF or SVG.",
+        title: "Canvas Studio (new, preview)",
+        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG.",
+        targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
+  },
+  my_brand_assets: {
+    title: "Media Studio: your logo, icons and pictures",
+    body:
+      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo editor; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
+    onPage: [
+      {
+        title: "Make or edit your logo",
+        body: "Opens the logo and icon editor in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
         placement: "bottom",
       },

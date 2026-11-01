@@ -50,13 +50,13 @@ export const MODES: Record<ModeId, ModeConfig> = {
     sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
   },
   designhub: {
-    id: "designhub", label: "Design Studio", page: "canvas", status: "built", phase: 3,
+    id: "designhub", label: "Canvas Studio", page: "canvas", status: "built", phase: 3,
     widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },
   logo: {
-    id: "logo", label: "Logo and icon", page: "canvas", status: "built", phase: 3,
+    id: "logo", label: "Media Studio: logo and icon", page: "canvas", status: "built", phase: 3,
     widgets: ["text-mark", "shape", "icon", "image"],
     exports: ["svg", "png"],
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],

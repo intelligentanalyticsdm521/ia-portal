@@ -68,6 +68,7 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Where are proposal templates? On the Start your document step of Create a proposal. How your quotes, invoices and proposals look (your logo and colors) is set under Settings (the gear) → OLIVER → Document Design.",
+        "In a proposal's Preview, Open in Documents mode edits it with the page builder's widgets. A Data field's Insert field picks the customer, property, agreement or business detail to print (nobody types the {{...}} by hand). With nothing selected, Every printed page sets the words at the top and bottom of each printed page and Page numbers (Page 1 of 3); they show when you press Print / Save as PDF.",
         "Duplicate on an open quote copies it into a new draft. Delete removes a quote; a proposal already sent to a customer is archived instead, so the record of what you offered is kept.",
       ],
     },

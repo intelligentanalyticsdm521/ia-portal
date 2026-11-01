@@ -29,8 +29,9 @@ export const SHAPE: WidgetDef = {
   slots: {},
   options: {
     kind: { label: "Shape", type: "select", default: "rect", choices: [{ value: "rect", label: "Rectangle" }, { value: "ellipse", label: "Circle / oval" }, { value: "triangle", label: "Triangle" }, { value: "star", label: "Star" }, { value: "line", label: "Line" }] },
-    fill: { label: "Fill (color or @token)", type: "text", default: "@action" },
-    stroke: { label: "Outline (color or @token)", type: "text", default: "" },
+    // Colors are picked with the color control, never typed (parity spec item 17).
+    fill: { label: "Fill", type: "color", default: "@action" },
+    stroke: { label: "Outline color", type: "color", default: "" },
     strokeWidth: { label: "Outline width", type: "number", default: 0, min: 0, max: 40 },
     radius: { label: "Corner radius", type: "number", default: 0, min: 0, max: 400 },
   },
