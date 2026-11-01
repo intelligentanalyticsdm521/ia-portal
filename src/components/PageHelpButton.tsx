@@ -46,6 +46,11 @@ import { ALL_JOURNEYS } from "../journeys";
 import type { JourneyStep } from "../journeys/types";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
 
+/** A step generated from a menu row (journeys/pageGuide.ts): its first stop lights that row. */
+function isMenuStep(step: JourneyStep): boolean {
+  return !!step.route && step.explain.targetSelector === `a[href='${step.route}']`;
+}
+
 /** The journey step whose route matches this path, if one is authored. */
 export function findStepForPath(pathname: string): JourneyStep | null {
   let best: JourneyStep | null = null;
@@ -55,7 +60,11 @@ export function findStepForPath(pathname: string): JourneyStep | null {
       // Longest matching route wins, so /a/b/c prefers its own step over /a/b.
       const isMatch = pathname === step.route || pathname.startsWith(step.route + "/");
       if (!isMatch) continue;
-      if (!best || (step.route.length > (best.route?.length ?? 0))) best = step;
+      if (!best || (step.route.length > (best.route?.length ?? 0))) { best = step; continue; }
+      // A tie goes to the page's own menu step (its stop lights the menu row), so the
+      // Lead Gen sections that also open on Senders (CRM & Marketing walkthrough, 1 Nov
+      // 2026) never take over the Senders page's Explain this page.
+      if (step.route.length === (best.route?.length ?? 0) && !isMenuStep(best) && isMenuStep(step)) best = step;
     }
   }
   return best;

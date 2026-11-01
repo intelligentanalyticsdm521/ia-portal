@@ -6952,7 +6952,7 @@
     "Help"
    ],
    "route": "/app/help",
-   "answer": "Every topic by product, each with a Tour, a Self Guided walk and a How To to read; the welcome walk-through and builder tips switches; and Run onboarding again. Help is also the ? at the top of every page.",
+   "answer": "The welcome walk-through and builder tips switches and Run onboarding again; then every walkthrough by the left rail's groups, each with a Tour and a Self Guided walk, Jump to a section, and Read it instead (its Documentation page). Help is also the ? at the top of every page.",
    "asks": [
     "show me the tutorials",
     "where is help",
@@ -6976,6 +6976,9 @@
    "parent": null,
    "routes": [
     "/app/help",
+    "/app/help/docs",
+    "/app/help/docs/:group",
+    "/app/help/docs/:group/:section",
     "/app/help/:topicId"
    ]
   },

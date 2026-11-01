@@ -95,14 +95,15 @@ export interface Journey {
   tourTitle: string;
   interactiveTitle: string;
   oneLiner: string;
-  steps: JourneyStep[];
   /**
-   * ONE tour with sections you can jump to (Lead Gen setup, Brandon 1 Nov 2026:
-   * "It should just be 1 tour/walkthrough that has the sections that they can
-   * jump to"). Starting at a step opens the WHOLE tour on that step, and the
-   * header lists the sections (each sectionLabel), instead of a tour cut short.
+   * Every journey is ONE tour with sections you can jump to (Lead Gen setup,
+   * Brandon 1 Nov 2026: "It should just be 1 tour/walkthrough that has the
+   * sections that they can jump to"; the same day, for every walkthrough: "you
+   * can do full walkthroughs ... or you can do a jump to a section"). Starting
+   * at a step opens the WHOLE tour on that step, and the header lists the
+   * sections (each sectionLabel), instead of a tour cut short.
    */
-  sectionJump?: boolean;
+  steps: JourneyStep[];
 }
 
 /** Steps that actually have a hands-on task attached. */
@@ -164,36 +165,28 @@ export function interactiveMinutes(steps: InteractiveStep[]): number {
 }
 
 /**
- * TOUR mode. Starting at `fromStepId` (or the beginning) and running to the
- * end — "get to a step individually" means jump there and carry on, not
- * show one orphaned step.
+ * TOUR mode: the whole journey, opened on `fromStepId` (or the beginning), with
+ * "Jump to a section" in its header. "Get to a step individually" means jump
+ * there and carry on, not show one orphaned step.
  */
 export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
   const from = startIndex(journey.steps, fromStepId);
-  if (journey.sectionJump) {
-    return {
-      id: journey.tourId,
-      title: journey.tourTitle,
-      accent: journey.accent,
-      steps: stepsToTourSteps(journey.steps),
-      sections: true,
-      startAt: stepsToTourSteps(journey.steps.slice(0, from)).length,
-    };
-  }
+  // Each journey step contributes its nav-level stop, then any on-page
+  // stops — which is what turns a 12-stop skim into a real 5-8 minute
+  // walkthrough of the actual screens.
   return {
-    id: fromStepId ? `${journey.tourId}:${fromStepId}` : journey.tourId,
+    id: journey.tourId,
     title: journey.tourTitle,
     accent: journey.accent,
-    // Each journey step contributes its nav-level stop, then any on-page
-    // stops — which is what turns a 12-stop skim into a real 5-8 minute
-    // walkthrough of the actual screens.
-    steps: stepsToTourSteps(journey.steps.slice(from)),
+    steps: stepsToTourSteps(journey.steps),
+    sections: true,
+    startAt: stepsToTourSteps(journey.steps.slice(0, from)).length,
   };
 }
 
 /**
- * INTERACTIVE mode (Self Guided). Flattens the doIt sub-steps of every doable
- * journey step from `fromStepId` onward.
+ * INTERACTIVE mode (Self Guided): the doIt sub-steps of every doable journey
+ * step, opened on `fromStepId` (or the beginning), with "Jump to a section".
  */
 export function journeyToInteractive(
   journey: Journey,
@@ -201,27 +194,16 @@ export function journeyToInteractive(
 ): InteractiveFlow {
   const doable = doableSteps(journey);
   const from = startIndex(doable, fromStepId);
-  if (journey.sectionJump) {
-    const all = stepsToInteractiveSteps(doable);
-    return {
-      id: journey.interactiveId,
-      product: journey.product,
-      title: journey.interactiveTitle,
-      oneLiner: journey.oneLiner,
-      estimatedMinutes: interactiveMinutes(all),
-      steps: all,
-      sections: true,
-      startAt: stepsToInteractiveSteps(doable.slice(0, from)).length,
-    };
-  }
-  const steps = stepsToInteractiveSteps(doable.slice(from));
+  const all = stepsToInteractiveSteps(doable);
   return {
-    id: fromStepId ? `${journey.interactiveId}:${fromStepId}` : journey.interactiveId,
+    id: journey.interactiveId,
     product: journey.product,
     title: journey.interactiveTitle,
     oneLiner: journey.oneLiner,
-    estimatedMinutes: interactiveMinutes(steps),
-    steps,
+    estimatedMinutes: interactiveMinutes(all),
+    steps: all,
+    sections: true,
+    startAt: stepsToInteractiveSteps(doable.slice(0, from)).length,
   };
 }
 

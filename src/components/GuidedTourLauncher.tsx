@@ -110,7 +110,7 @@ export function GuidedTourLauncher() {
         data-tour="header-help"
         className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white transition-colors"
         aria-label="Help"
-        title="Help: every topic with a Tour, Self Guided and How To"
+        title="Help: every walkthrough with a Tour and Self Guided, and Documentation to read"
       >
         <HelpCircle className="h-3.5 w-3.5" />
         <span className="hidden lg:inline">Help</span>

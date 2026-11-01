@@ -81,6 +81,7 @@ import SparkSyncIssuesPage from './pages/spark/SparkSyncIssuesPage';
 // 31 Oct 2026: Settings > Tutorials became Help (every topic: Tour, Self Guided, How To).
 import HelpPage from './pages/help/HelpPage';
 import HowToPage from './pages/help/HowToPage';
+import DocumentationPage from './pages/help/DocumentationPage';
 
 // Platform admin: team access (role + product gating)
 import { PlatformTeamAccess } from './pages/settings/PlatformTeamAccess';
@@ -288,6 +289,11 @@ export function App() {
                 Tutorials, which had replaced Tours and Walkthroughs (D-154): every old
                 address lands on it so bookmarks keep working. */}
             <Route path="help" element={<HelpPage />} />
+            {/* 1 Nov 2026: Documentation, its own page; each walkthrough and section has a guide. */}
+            <Route path="help/docs" element={<DocumentationPage />} />
+            <Route path="help/docs/:group" element={<DocumentationPage />} />
+            <Route path="help/docs/:group/:section" element={<DocumentationPage />} />
+            {/* An old How To address opens its section's Documentation. */}
             <Route path="help/:topicId" element={<HowToPage />} />
             <Route path="settings/tutorials" element={<Navigate to="/app/help" replace />} />
             <Route path="settings/tours" element={<Navigate to="/app/help" replace />} />

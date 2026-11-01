@@ -26,10 +26,6 @@ export function resolveSteps(ids: readonly string[], journeys: Journey[] = ALL_J
   return out;
 }
 
-/** Every step comes from a journey with sections you can jump to (Set up Lead Gen). */
-function jumpable(hits: Array<{ journey: Journey }>): boolean {
-  return hits.length > 0 && hits.every((h) => h.journey.sectionJump);
-}
 
 /**
  * The topic's Tour, or null when none of its steps can be shown. `fromStepId`
@@ -44,7 +40,8 @@ export function topicTour(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, 
     title: `${topic.short} — Tour`,
     accent: hits[0].journey.accent,
     steps: stepsToTourSteps(hits.map((h) => h.step)),
-    ...(jumpable(hits) ? { sections: true } : {}),
+    // Jump to a section, as every journey has (the runners hide it for a single section).
+    sections: true,
     ...(from > 0 ? { startAt: stepsToTourSteps(hits.slice(0, from).map((h) => h.step)).length } : {}),
   };
 }
@@ -56,7 +53,7 @@ export function topicSelfGuided(topic: HelpTopic, journeys: Journey[] = ALL_JOUR
   if (!steps.length) return null;
   const from = fromStepId ? hits.findIndex((h) => h.step.id === fromStepId) : -1;
   return {
-    ...(jumpable(hits) ? { sections: true } : {}),
+    sections: true,
     ...(from > 0 ? { startAt: stepsToInteractiveSteps(hits.slice(0, from).map((h) => h.step)).length } : {}),
     id: `help_${topic.id}_self`,
     product: hits[0].journey.product,

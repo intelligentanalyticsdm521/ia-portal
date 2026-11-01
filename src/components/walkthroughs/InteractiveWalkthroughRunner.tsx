@@ -366,7 +366,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     setStepIdx((i) => Math.max(0, i - 1));
   }
 
-  const sections = useMemo(() => (flow.sections ? tourSections(flow.steps) : []), [flow]);
+  // Jump to a section: every journey's walk (1 Nov 2026); one section has nowhere to jump.
+  const sections = useMemo(() => {
+    const all = flow.sections ? tourSections(flow.steps) : [];
+    return all.length > 1 ? all : [];
+  }, [flow]);
 
   if (!open || !step) return null;
 
@@ -460,7 +464,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
                 {flow.title} · {stepIdx + 1} of {flow.steps.length}
               </span>
               {sections.length > 0 && (
-                // One walkthrough, its sections a jump away (Lead Gen setup, 1 Nov 2026).
+                // One walkthrough, its sections a jump away (every walkthrough, 1 Nov 2026).
                 <select
                   value={step.sectionLabel || ""}
                   onChange={(e) => {

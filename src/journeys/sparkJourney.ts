@@ -3,9 +3,23 @@
 // Steps are GENERATED from the live SPARK nav (pageGuide.ts) so every page a
 // user can click is covered, in nav order, and can never drift out of sync.
 // Teaching copy per page lives in content/sparkPages.ts.
-import type { Journey } from "./types";
+//
+// 1 Nov 2026 (Brandon: "This Lead walkthrough or agent walkthroughs should just be
+// that"): the five Set up Lead Gen sections (leadgenSetupJourney.ts) are sections of
+// this walkthrough, right after Sales (where Lead Inbox and Call list live), so Help
+// and Search list them under CRM & Marketing and Jump to opens them here.
+import type { Journey, JourneyStep } from "./types";
 import { buildPageSteps } from "./pageGuide";
 import { SPARK_PAGES } from "./content/sparkPages";
+import { LEADGEN_STEPS } from "./leadgenSetupJourney";
+
+/** The menu's steps with the Lead Gen sections placed after the last Sales step. */
+export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADGEN_STEPS): JourneyStep[] {
+  let at = -1;
+  pages.forEach((s, i) => { if (s.sectionLabel === "Sales") at = i; });
+  if (at < 0) return [...pages, ...leadgen];
+  return [...pages.slice(0, at + 1), ...leadgen, ...pages.slice(at + 1)];
+}
 
 export const SPARK_JOURNEY: Journey = {
   product: "spark",
@@ -16,5 +30,5 @@ export const SPARK_JOURNEY: Journey = {
   tourTitle: "CRM & Marketing — guided by your consultant",
   interactiveTitle: "CRM & Marketing — do it with me",
   oneLiner: "Every page of your CRM and marketing, top to bottom",
-  steps: buildPageSteps("spark", SPARK_PAGES),
+  steps: withLeadGen(buildPageSteps("spark", SPARK_PAGES)),
 };

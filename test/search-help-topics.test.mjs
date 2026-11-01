@@ -1,31 +1,52 @@
 // Brandon 1 Nov 2026 (Agents walk, step 2): in Search ("Where do you want to
-// go?") he typed "agents" and found only pages, no tour. Search also lists the
-// matching Help topics with Tour, Self Guided and How To.
+// go?") he typed "agents" and found only pages, no tour. Later that day: Help and
+// Search are "literally the same thing", and "The search I should be able to search
+// and find the god damn walkthrough as well". So Search lists, under the pages, the
+// Help tree's matches (help/helpTree.ts searchHelpTree): the walkthroughs and their
+// sections, each with Tour | Self Guided | Read it instead. help-tree.test.mjs holds
+// the tree itself; this file holds what Search shows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { matchHelpTopics } from "../src/components/GlobalSearch.tsx";
-import { HELP_TOPICS } from "../src/help/topics.ts";
+import { buildHelpTree, searchHelpTree } from "../src/help/helpTree.ts";
 
-test("agents finds the Agents, Playbook and Needs you topic", () => {
-  const ids = matchHelpTopics("agents").map((t) => t.id);
-  assert.ok(ids.includes("agents-playbook-needs-you"), ids.join(","));
+const TREE = buildHelpTree();
+const words = (r) => [...r.groups.map((g) => g.label), ...r.sections.map((x) => `${x.group.label} > ${x.section.label}`)];
+
+test("agents finds the Agents & Automations walkthrough and its Agents section", () => {
+  const w = words(searchHelpTree("agents", TREE));
+  assert.ok(w.includes("Agents & Automations"), w.join(","));
+  assert.ok(w.includes("Agents & Automations > Agents"), w.join(","));
 });
 
-test("cold email finds Set up Lead Gen", () => {
-  const ids = matchHelpTopics("cold email").map((t) => t.id);
-  assert.ok(ids.some((id) => /lead-gen|leadgen/.test(id)), ids.join(","));
+test("cold email finds the Lead Gen sections of CRM & Marketing", () => {
+  const w = words(searchHelpTree("cold email", TREE));
+  assert.ok(w.includes("CRM & Marketing > Create your cold email sender"), w.join(","));
 });
 
-test("nothing typed, nothing listed; at most three", () => {
-  assert.equal(matchHelpTopics("").length, 0);
-  assert.ok(matchHelpTopics("a").length <= 3);
+test("words people ask with (the old topics' asks) still find their section", () => {
+  const w = words(searchHelpTree("what is the lead journey", TREE));
+  assert.ok(w.some((x) => /^CRM & Marketing > /.test(x)), w.join(","));
 });
 
-test("each listed topic offers Tour, Self Guided and How To", () => {
+test("nothing typed, nothing listed; at most three walkthroughs and six sections", () => {
+  assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [] });
+  const r = searchHelpTree("a", TREE);
+  assert.ok(r.groups.length <= 3 && r.sections.length <= 6);
+});
+
+test("mutation: a section renamed away from its words is no longer found by them", () => {
+  const renamed = TREE.map((g) => (g.key === "arion" ? { ...g, sections: g.sections.map((s) => (s.label === "Website" ? { ...s, label: "Pages", pages: ["Pages"], howTos: [] } : s)) } : g));
+  assert.equal(searchHelpTree("website", TREE).sections[0].section.label, "Website");
+  assert.notEqual(searchHelpTree("website", renamed).sections[0]?.section.label, "Website");
+});
+
+test("each listed walkthrough and section offers Tour, Self Guided and Read it instead", () => {
   const src = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
-  assert.match(src, /launchHelpTopic\(t\.id, "tour"\)/);
-  assert.match(src, /launchHelpTopic\(t\.id, "self"\)/);
-  assert.match(src, /\/app\/help\/\$\{t\.id\}/);
-  assert.ok(HELP_TOPICS.length > 10);
+  assert.match(src, /run\(g\.tourStepId, "explain"\)/);
+  assert.match(src, /run\(g\.selfStepId, "doIt"\)/);
+  assert.match(src, /run\(s\.tourStepId, "explain"\)/);
+  assert.match(src, /run\(s\.selfStepId, "doIt"\)/);
+  assert.match(src, /Read it instead/);
+  assert.match(src, /searchHelpTree\(query, helpTree\)/);
 });

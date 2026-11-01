@@ -214,12 +214,13 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
     assert.equal(r.cards[0].topic, "email-campaign");
     assert.equal(helpWords(r), topicAnswer(topicById("email-campaign")));
   });
-  test("the answer's buttons are Tour | Self Guided | How To | Open <page>", () => {
+  test("the answer's buttons are Tour | Self Guided | Read it instead | Open <page>", () => {
     const parts = read("src/components/argus/HelpAnswerParts.tsx");
     for (const hook of ["data-help-topic-tour", "data-help-topic-self", "data-help-topic-howto", "data-help-open"]) assert.ok(parts.includes(hook), hook);
     assert.match(parts, /onTopic\(topic\.id, "tour"\)/);
     assert.match(parts, /onTopic\(topic\.id, "self"\)/);
-    assert.match(parts, /to=\{howToRoute\(topic\.id\)\}/);
+    // 1 Nov 2026: Read it instead opens the section's Documentation page (help/helpDocs.ts).
+    assert.match(parts, /to=\{readRouteForTopic\(topic\.id\)\}/);
     assert.match(parts, /\{topic\.open\.label\}/);
     assert.match(parts, /\{topicLearnLine\(topic\)\}/);
   });
@@ -252,13 +253,16 @@ describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach t
     assert.match(host, /if \(how === "finish"\) window\.setTimeout\(nextInQueue, 0\);\s*else queue\.current = \[\];/, "Skip ends the welcome queue");
     assert.match(host, /to="\/app\/help"[\s\S]{0,80}data-tour="header-help"/, "the header ? opens Help");
   });
-  test("the Help page lists every group's topics with Tour, Self Guided and How To", () => {
+  test("the Help page lists every walkthrough by the rail (help-tree.test.mjs), and an old How To address opens its Documentation", () => {
+    // 1 Nov 2026 (Brandon): Help is the walkthrough page again, by the left rail's groups and
+    // their sections; the topics stay as Ask ARGUS's answers, and /app/help/<id> opens the
+    // section's Documentation page (help/helpDocs.ts), generated from the walkthrough.
     const page = read("src/pages/help/HelpPage.tsx");
-    assert.match(page, /HELP_GROUPS\.map\(\(g\) => \(\{ \.\.\.g, topics: topicsInGroup\(g\.key\) \}\)\)/);
-    assert.match(page, /onClick=\{\(\) => launchHelpTopic\(topic\.id, "tour"\)\}/);
-    assert.match(page, /onClick=\{\(\) => launchHelpTopic\(topic\.id, "self"\)\}/);
-    assert.match(page, /to=\{howToRoute\(topic\.id\)\}/);
-    assert.match(read("src/pages/help/HowToPage.tsx"), /Take the Tour[\s\S]*Do it Self Guided/);
+    assert.match(page, /const tree = useHelpTree\(\);/);
+    assert.match(page, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(page, /to=\{DOCS_ROUTE\}/);
+    assert.match(read("src/pages/help/HowToPage.tsx"), /docRouteForTopic\(tree, topicId\)/);
+    assert.match(read("src/pages/help/DocumentationPage.tsx"), /Take the Tour[\s\S]*Do it Self Guided/);
   });
   test("every ARGUS tour intent is a topic with a Tour; take a tour and tour STELLA work", () => {
     for (const i of ARGUS_INTENTS.filter((x) => x.tour)) assert.ok(topicTour(topicById(i.tour))?.steps.length, `${i.id} -> ${i.tour}`);

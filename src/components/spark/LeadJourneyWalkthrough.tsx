@@ -23,9 +23,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Play, Route as RouteIcon, ChevronDown, ChevronUp } from "lucide-react";
-// 1 Nov 2026: Walk me through Lead Gen setup starts the one Set up Lead Gen Tour (five sections to jump between).
+// 1 Nov 2026: Walk me through Lead Gen setup starts the CRM & Marketing walkthrough on
+// Create your cold email sender (the first of its five Lead Gen sections; Jump to a section lists them all).
 import { launchJourneyStep } from "../walkthroughs/walkthroughLaunchBus";
-import { LEADGEN_SETUP_JOURNEY } from "../../journeys/leadgenSetupJourney";
+import { LEADGEN_STEPS } from "../../journeys/leadgenSetupJourney";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -214,7 +215,7 @@ export function LeadJourneyWalkthrough() {
           {/* Always here, before and after setup: the Tour of the whole Lead Gen setup. */}
           <button
             type="button"
-            onClick={() => launchJourneyStep(LEADGEN_SETUP_JOURNEY.steps[0].id, "explain")}
+            onClick={() => launchJourneyStep(LEADGEN_STEPS[0].id, "explain")}
             className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1 max-md:min-h-[40px]"
             data-tour="leadgen-walkthrough-launch"
             title="A tour of the whole Lead Gen setup: your cold email sender, your emails, your Lead Journey, your Call list and your first lead run"

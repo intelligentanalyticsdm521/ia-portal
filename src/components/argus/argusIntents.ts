@@ -36,19 +36,19 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
   // here is a topic.
   { id: "tour_oliver",
     keywords: ["tour oliver", "show oliver", "walk oliver", "how oliver works", "teach oliver"],
-    reply: "Here is OLIVER, start to finish: customers, quotes, jobs, invoices and getting paid. Press Start the tour, or pick Self Guided or How To.",
+    reply: "Here is OLIVER, start to finish: customers, quotes, jobs, invoices and getting paid. Press Start the tour, or pick Self Guided or Read it instead.",
     tour: "oliver-basics" },
   { id: "tour_spark",
     keywords: ["tour spark", "show spark", "walk spark", "how spark works", "teach spark"],
-    reply: "Here is SPARK in the order that sticks: contacts, lists, campaigns, journeys, leads and the Call list. Press Start the tour, or pick Self Guided or How To.",
+    reply: "Here is SPARK in the order that sticks: contacts, lists, campaigns, journeys, leads and the Call list. Press Start the tour, or pick Self Guided or Read it instead.",
     tour: "spark-basics" },
   { id: "tour_arion",
     keywords: ["tour arion", "show arion", "walk arion", "how arion works", "teach arion"],
-    reply: "Here is ARION: your website, analytics, SEO, Business Profile and Creative Studio. Press Start the tour, or pick Self Guided or How To.",
+    reply: "Here is ARION: your website, analytics, SEO, Business Profile and Creative Studio. Press Start the tour, or pick Self Guided or Read it instead.",
     tour: "arion-basics" },
   { id: "tour_argus",
     keywords: ["tour argus", "show argus", "walk argus", "how argus works", "teach argus", "tour agents"],
-    reply: "Here is ARGUS: your agents and their roles, ARGUS AI, and Workflows. Press Start the tour, or pick Self Guided or How To.",
+    reply: "Here is ARGUS: your agents and their roles, ARGUS AI, and Workflows. Press Start the tour, or pick Self Guided or Read it instead.",
     tour: "argus-basics" },
 
   // ── Tickets / stuck ──────────────────────────────────────────────────────
@@ -219,7 +219,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     cta: { label: "Open STELLA Reports", to: "/app/services/stella_ledger_reports" } },
   { id: "tour_stella",
     keywords: ["tour stella", "show stella", "walk stella", "how stella works", "teach stella", "learn ledger", "learn stella"],
-    reply: "Here is STELLA: the Dashboard, Insights, the Ledger, the Inbox and your bank. Press Start the tour, or pick Self Guided (record a practice expense with me) or How To.",
+    reply: "Here is STELLA: the Dashboard, Insights, the Ledger, the Inbox and your bank. Press Start the tour, or pick Self Guided (record a practice expense with me) or Read it instead.",
     tour: "stella-basics" },
   { id: "stella_record_expense",
     keywords: ["record expense", "add expense", "enter expense", "log expense", "record income", "add income", "new transaction", "add transaction"],
@@ -274,7 +274,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
   // and the earlier, product intent wins the tie.
   { id: "tour_platform",
     keywords: ["take tour", "tour platform", "tour portal", "give tour", "show around", "find way around"],
-    reply: "Here is where everything lives: the left rail, each product's menu, the account menu, the gear, Help and Ask ARGUS. Press Start the tour, or pick Self Guided or How To.",
+    reply: "Here is where everything lives: the left rail, each product's menu, the account menu, the gear, Help and Ask ARGUS. Press Start the tour, or pick Self Guided or Read it instead.",
     tour: "find-your-way-around" },
 
   // ── Cross-product ─────────────────────────────────────────────────────────

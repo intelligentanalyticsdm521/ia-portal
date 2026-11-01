@@ -248,7 +248,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   };
   const prev = () => setStepIdx((i) => Math.max(0, i - 1));
 
-  const sections = useMemo(() => (tour.sections ? tourSections(tour.steps) : []), [tour]);
+  // Jump to a section: every journey's tour (1 Nov 2026); one section has nowhere to jump.
+  const sections = useMemo(() => {
+    const all = tour.sections ? tourSections(tour.steps) : [];
+    return all.length > 1 ? all : [];
+  }, [tour]);
 
   if (!open || !step) return null;
 
@@ -325,7 +329,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
                   <div className="text-[10px] opacity-80 mt-0.5 truncate">{step.sectionLabel}</div>
                 )}
                 {sections.length > 0 && (
-                  // One tour, its sections a jump away (Lead Gen setup, 1 Nov 2026).
+                  // One tour, its sections a jump away (every walkthrough, 1 Nov 2026).
                   <select
                     value={step.sectionLabel || ""}
                     onChange={(e) => {

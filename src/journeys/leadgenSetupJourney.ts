@@ -1,8 +1,14 @@
-// leadgenSetupJourney.ts - Set up Lead Gen: ONE walkthrough, five sections you
-// can jump to (Brandon, 1 Nov 2026: "this is supposed to walk the user through
+// leadgenSetupJourney.ts - Set up Lead Gen: five sections of the CRM & Marketing
+// walkthrough (Brandon, 1 Nov 2026: "this is supposed to walk the user through
 // setting up their lead runs ... It should just be 1 tour/walkthrough that has
 // the sections that they can jump to"). Scope
 // SCOPE_DEFAULT_COLD_LEAD_JOURNEY_2026-10-28 (D9 + Part 2).
+//
+// Later the same day: "This Lead walkthrough or agent walkthroughs should just be
+// that": Help lists each rail group's walkthrough with its sections, so these are
+// no longer their own journey. sparkJourney.ts puts LEADGEN_STEPS right after the
+// Sales section (Lead Inbox, Call list); the step ids (leadgen.*) stay the same, so
+// Ask ARGUS, the Set up Lead Gen How To and the old Help ids still find them.
 //
 //   1 Create your cold email sender      Settings (the gear) > SPARK > Senders, the Cold Emails card
 //   2 Approve your cold emails           Set up your Lead Journey, step 1 Review your emails
@@ -23,9 +29,10 @@
 // button does and waits for Next.
 //
 // The launch places: Walk me through Lead Gen setup in the Set up your Lead
-// Journey section's header (LeadJourneyWalkthrough.tsx), and Help > SPARK > Set
-// up Lead Gen (help/howto/set-up-lead-gen.ts: Tour | Self Guided | How To).
-import type { Journey, JourneyStep } from "./types";
+// Journey section's header (LeadJourneyWalkthrough.tsx: the CRM & Marketing
+// walkthrough opened on Create your cold email sender), Help > CRM & Marketing >
+// each section's Jump to, and the Set up Lead Gen How To (help/howto/set-up-lead-gen.ts).
+import type { JourneyStep } from "./types";
 
 const SENDERS = "/app/services/spark_senders";
 const JOURNEYS = "/app/services/spark_journey_builder";
@@ -48,7 +55,8 @@ const CARD = '[data-tour="sending-domain-card"]';
 const NOT_READY = "This opens once your sending domain is ready and you have pressed Set up my Lead Journey.";
 const ROW_CLOSED = "Open that step on the page (click its row) to see this part.";
 
-const STEPS: JourneyStep[] = [
+/** The five sections' steps, in order (sparkJourney.ts places them). */
+export const LEADGEN_STEPS: JourneyStep[] = [
   // ── 1. Create your cold email sender ──────────────────────────────────────
   {
     id: "leadgen.cold_sender",
@@ -443,20 +451,7 @@ const STEPS: JourneyStep[] = [
   },
 ];
 
-export const LEADGEN_SETUP_JOURNEY: Journey = {
-  product: "spark",
-  productLabel: "Set up Lead Gen",
-  accent: "#EF6C33",
-  tourId: "journey_leadgen_setup_tour_v1",
-  interactiveId: "journey_leadgen_setup_interactive_v1",
-  tourTitle: "Set up Lead Gen",
-  interactiveTitle: "Set up Lead Gen: do it with me",
-  oneLiner: "Your cold email sender, your emails, your Lead Journey, your Call list and your first lead run",
-  steps: STEPS,
-  sectionJump: true,
-};
-
-/** The step each section opens on (the Senders page's "Jump to a section"). */
+/** The step each section opens on. */
 export function leadgenSectionStart(section: string): string | null {
-  return STEPS.find((s) => s.sectionLabel === section)?.id ?? null;
+  return LEADGEN_STEPS.find((s) => s.sectionLabel === section)?.id ?? null;
 }
