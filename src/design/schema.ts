@@ -271,6 +271,8 @@ export interface WidgetNode {
   frame?: Frame;
   /** A name only the author sees (Structure: double-click to rename). Never published. */
   label?: string;
+  /** Structure's eye: hidden in the EDITOR only, to work around it; the published page still shows it. */
+  editorHidden?: boolean;
 }
 
 export interface Frame {
@@ -300,6 +302,8 @@ export interface Column {
   style?: StyleSet;
   widgets: WidgetNode[];
   ext?: Record<string, unknown>;
+  /** Structure's eye: hidden in the editor only. */
+  editorHidden?: boolean;
 }
 
 export interface Section {
@@ -330,6 +334,8 @@ export interface Section {
    */
   flex?: FlexSpec;
   style?: StyleSet;
+  /** Structure's eye: hidden in the editor only. */
+  editorHidden?: boolean;
   columns: Column[];
   ext?: Record<string, unknown>;
 }

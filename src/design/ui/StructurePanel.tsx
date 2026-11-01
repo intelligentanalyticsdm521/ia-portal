@@ -2,7 +2,8 @@
  * design/ui/StructurePanel.tsx — Structure (parity spec item 19, E6; 1 Nov
  * 2026): a floating list of everything on the page (sections, columns,
  * Containers, widgets). Click selects; drag a widget onto another to move it
- * there; the eye hides or shows it on the page; double-click renames (the
+ * there; the eye hides or shows it in the EDITOR only (as the page builder's
+ * Navigator does; hiding on the published page is Advanced > Responsive); double-click renames (the
  * name is only for you); right-click opens the same menu as the page.
  * Opened with Ctrl+Shift+I, the Structure button, or Structure on the menu.
  */
@@ -26,14 +27,14 @@ export interface StructureRow {
 export function structureRows(doc: DesignDoc): StructureRow[] {
   const out: StructureRow[] = [];
   const widget = (w: WidgetNode, depth: number) => {
-    out.push({ id: w.id, kind: "widget", depth, type: w.type, label: w.label || (w.type === "group" ? "Container" : WIDGETS[w.type]?.label ?? w.type), hidden: !!w.style?.base?.hidden });
+    out.push({ id: w.id, kind: "widget", depth, type: w.type, label: w.label || (w.type === "group" ? "Container" : WIDGETS[w.type]?.label ?? w.type), hidden: !!w.editorHidden });
     for (const c of w.children ?? []) widget(c, depth + 1);
   };
   doc.sections.forEach((s: Section, si) => {
-    out.push({ id: s.id, kind: "section", depth: 0, label: s.label || `Section ${si + 1}`, hidden: !!s.style?.base?.hidden });
+    out.push({ id: s.id, kind: "section", depth: 0, label: s.label || `Section ${si + 1}`, hidden: !!s.editorHidden });
     s.columns.forEach((c, ci) => {
       const many = s.columns.length > 1;
-      if (many) out.push({ id: c.id, kind: "column", depth: 1, label: `Column ${ci + 1}`, hidden: !!c.style?.base?.hidden });
+      if (many) out.push({ id: c.id, kind: "column", depth: 1, label: `Column ${ci + 1}`, hidden: !!c.editorHidden });
       for (const w of c.widgets) widget(w, many ? 2 : 1);
     });
   });
@@ -81,15 +82,15 @@ export function StructurePanel({ doc, selected, onSelect, onToggleHidden, onRena
                   onBlur={(e) => { onRename(r.id, r.kind, e.target.value.trim()); setRenaming(null); }}
                   onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(null); }} />
               : <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.label}</span>}
-            {r.kind !== "column" && (
-              <button type="button" title={r.hidden ? "Show it on the page" : "Hide it on the page"} aria-label={r.hidden ? "Show" : "Hide"} data-ds-eye={r.id}
+            {(
+              <button type="button" title={r.hidden ? "Show it in the editor again" : "Hide it in the editor only (the published page still shows it; the Advanced tab's Responsive group hides it on the page)"} aria-label={r.hidden ? "Show" : "Hide"} data-ds-eye={r.id}
                 onClick={(e) => { e.stopPropagation(); onToggleHidden(r.id, !r.hidden); }}
                 style={{ border: 0, background: "none", cursor: "pointer", color: r.hidden ? "#B91C1C" : "#64748B", fontSize: 13 }}>{r.hidden ? "◌" : "◉"}</button>
             )}
           </div>
         ))}
       </div>
-      <p style={{ margin: 0, padding: "6px 10px", borderTop: "1px solid #E2E8F0", color: "#64748B", fontSize: 11 }}>Drag a widget onto another row to move it. Double-click to rename. Right-click for the menu.</p>
+      <p style={{ margin: 0, padding: "6px 10px", borderTop: "1px solid #E2E8F0", color: "#64748B", fontSize: 11 }}>Drag a widget onto another row to move it. Double-click to rename. The eye hides it here in the editor only. Right-click for the menu.</p>
     </div>
   );
 }

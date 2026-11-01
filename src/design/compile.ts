@@ -143,8 +143,9 @@ interface Collected {
   raw: string;
 }
 
-function annotateAttr(on: boolean | undefined, id: string): string {
-  return on ? ` data-ds-id="${esc(id)}"` : "";
+/** The preview's annotation; Structure's eye adds data-ds-hidden (the editor hides it; the page never has it). */
+function annotateAttr(on: boolean | undefined, id: string, hidden?: boolean): string {
+  return on ? ` data-ds-id="${esc(id)}"${hidden ? " data-ds-hidden" : ""}` : "";
 }
 
 function hasLook(s: StyleSet | undefined): boolean {
@@ -269,13 +270,13 @@ export class PageCompiler {
         rootCalled = true;
         const needId = hasLook(w.style) || !!ownRule || !!ownAt.tablet || !!ownAt.phone;
         const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
-        return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
+        return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id, w.editorHidden)}`;
       },
     };
     const html = def.render(w, ctx);
     if (!rootCalled && this.o.annotate) {
       // A widget whose markup has no root of ours (Menu anchor): still selectable.
-      return `<span${annotateAttr(true, w.id)} data-ds-rootless></span>${html}`;
+      return `<span${annotateAttr(true, w.id, w.editorHidden)} data-ds-rootless></span>${html}`;
     }
     // Style per part (Image box: picture, title, text, link), each its own rule under the widget.
     let partRules = "";
@@ -312,7 +313,7 @@ export class PageCompiler {
     const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
     const inner = c.widgets.map((w) => this.widget(w, fold, share)).join("");
     void s;
-    return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id)}>${inner}</div>`;
+    return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id, c.editorHidden)}>${inner}</div>`;
   }
 
   section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
@@ -365,7 +366,7 @@ export class PageCompiler {
     const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
     const stacked = !!s.flex && s.flex.direction === "column";
     const cols = s.columns.map((c) => this.column(c, s, fold, stacked ? 1 : s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
-    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id, s.editorHidden)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
   }
 
   private overlay(s: Section): string {
@@ -514,7 +515,7 @@ export function previewHtml(p: CompiledPage): string {
 
 /** What the published page is, with the preview's annotations taken out. */
 export function stripAnnotations(html: string): string {
-  return html.replace(/<span data-ds-id="[^"]*" data-ds-rootless><\/span>/g, "").replace(/ data-ds-id="[^"]*"/g, "");
+  return html.replace(/<span data-ds-id="[^"]*"( data-ds-hidden)? data-ds-rootless><\/span>/g, "").replace(/ data-ds-id="[^"]*"( data-ds-hidden)?/g, "");
 }
 
 /* ── A whole site ────────────────────────────────────────────────────────── */

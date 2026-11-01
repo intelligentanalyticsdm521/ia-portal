@@ -569,6 +569,15 @@ export function assetIdsOf(site: DesignSite): string[] {
   return [...out].sort();
 }
 
+/** Structure's eye: hide or show a section, column or widget in the EDITOR only (the published page is not changed). */
+export function setEditorHidden(site: DesignSite, page: number, id: string, hidden: boolean): DesignSite {
+  const apply = <T extends { editorHidden?: boolean }>(o: T): T => { const next = { ...o }; if (hidden) next.editorHidden = true; else delete next.editorHidden; return next; };
+  const hit = findInSite(site, page, id);
+  if (!hit) return site;
+  if (hit.kind === "widget") return mapWidget(site, page, id, apply);
+  return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? apply(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? apply(c) : c)) }));
+}
+
 /** Structure: a widget's own name (only the author sees it). */
 export function renameWidget(site: DesignSite, page: number, id: string, name: string): DesignSite {
   return mapWidget(site, page, id, (w) => { const next = { ...w }; if (name) next.label = name.slice(0, 60); else delete next.label; return next; });

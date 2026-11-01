@@ -91,6 +91,7 @@ const SECTION = "#2563EB";
 
 export const CHROME_CSS = `
 [data-ds-id]{cursor:default}
+[data-ds-hidden]{display:none!important}
 .ds-col:empty,.ds-box:empty{min-height:56px;outline:1px dashed #94A3B8;outline-offset:-4px;display:flex;align-items:center;justify-content:center}
 .ds-col:empty::before,.ds-box:empty::before{content:"Drop widgets here";font:12px/1.3 Inter,system-ui,sans-serif;color:#64748B;pointer-events:none}
 #ds-chrome{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;font:12px/1 Inter,system-ui,sans-serif}

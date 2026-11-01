@@ -29,7 +29,7 @@ import {
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
-  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, type Clip,
+  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -1318,7 +1318,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
       {structureOpen && doc && !isCanvas && (
         <StructurePanel doc={doc} selected={selected} onClose={() => setStructureOpen(false)}
           onSelect={(id) => { setSelected(id); setTab("content"); }}
-          onToggleHidden={(id, hidden) => commit(setStyle(site, page, id, "base", { hidden: hidden || undefined }))}
+          onToggleHidden={(id, hidden) => commit(setEditorHidden(site, page, id, hidden))}
           onRename={(id, kind, name) => commit(kind === "section" ? patchSection(site, page, id, { label: name || undefined }) : kind === "widget" ? renameWidget(site, page, id, name) : site)}
           onMove={(id, onto) => { const next = moveOnto(site, page, id, onto); if (next !== site) commit(next); }}
           onContext={(id, x, y) => setMenu({ id, x, y })} />

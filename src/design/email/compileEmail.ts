@@ -230,6 +230,8 @@ export class EmailCompiler {
   private ink: Ink;
   private headFont: string;
   private bodyFont: string;
+  /** Structure's eye: ids hidden in the editor only. */
+  private editorHidden = new Set<string>();
 
   constructor(private doc: DesignDoc, private o: EmailCompileOptions = {}) {
     this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
@@ -237,10 +239,12 @@ export class EmailCompiler {
     const web = !!doc.email?.webFonts;
     this.headFont = emailFontStack(this.kit, "heading", web);
     this.bodyFont = emailFontStack(this.kit, "body", web);
+    const walk = (list: WidgetNode[]) => list.forEach((w) => { if (w.editorHidden) this.editorHidden.add(w.id); if (w.children) walk(w.children); });
+    for (const s of doc.sections) { if (s.editorHidden) this.editorHidden.add(s.id); for (const c of s.columns) { if (c.editorHidden) this.editorHidden.add(c.id); walk(c.widgets); } }
   }
 
   private a(id: string): string {
-    return this.o.annotate ? ` data-ds-id="${esc(id)}"` : "";
+    return this.o.annotate ? ` data-ds-id="${esc(id)}"${this.editorHidden.has(id) ? " data-ds-hidden" : ""}` : "";
   }
 
   private note(kind: string, id: string, detail: string) {

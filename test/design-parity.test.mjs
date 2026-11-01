@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import { normalizeSite } from "../src/design/schema.ts";
 import * as ops from "../src/design/editOps.ts";
-import { compilePage } from "../src/design/compile.ts";
+import { compilePage, stripAnnotations } from "../src/design/compile.ts";
 import { keyAction, isTyping } from "../src/design/ui/keys.ts";
 import { menuItems } from "../src/design/ui/EditorMenus.tsx";
 
@@ -765,6 +765,18 @@ describe("item 19 (P2): Structure", () => {
     const n = ops.renameWidget(s(), 0, "a", "Main title");
     assert.equal(ops.findInSite(n, 0, "a").widget.label, "Main title");
     assert.doesNotMatch(compilePage(n.pages[0]).html, /Main title/);
+  });
+  test("the eye hides it in the editor only: the preview hides it, the published page does not change", () => {
+    const h = ops.setEditorHidden(s(), 0, "a", true);
+    assert.equal(structureRows(h.pages[0]).find((r) => r.id === "a").hidden, true);
+    const pre = compilePage(h.pages[0], { annotate: true });
+    assert.match(pre.html, /data-ds-id="a" data-ds-hidden/);
+    assert.equal(stripAnnotations(pre.html), compilePage(s().pages[0]).html, "published bytes are as if nothing was hidden");
+    assert.match(read("src/design/ui/CanvasChrome.ts"), /\[data-ds-hidden\]\{display:none!important\}/);
+    const sec = ops.setEditorHidden(s(), 0, "s1-c2", true);
+    assert.match(compilePage(sec.pages[0], { annotate: true }).html, /data-ds-id="s1-c2" data-ds-hidden/);
+    assert.equal(ops.findInSite(ops.setEditorHidden(h, 0, "a", false), 0, "a").widget.editorHidden, undefined);
+    assert.equal(ops.findInSite(h, 0, "a").widget.style, undefined, "the page's own Hide is not touched");
   });
   test("Ctrl+Shift+I, the Structure button and the menu open it", () => {
     assert.equal(keyAction({ key: "I", ctrlKey: true, shiftKey: true, target: { tagName: "DIV" } }), "structure");
