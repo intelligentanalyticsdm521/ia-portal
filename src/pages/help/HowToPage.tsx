@@ -47,11 +47,12 @@ export default function HowToPage() {
           <span aria-hidden="true">·</span>
           <span>Updated {updatedWords(topic.updated)}</span>
           <span aria-hidden="true">·</span>
-          <button type="button" onClick={() => launchHelpTopic(topic.id, "tour")} className={link} data-howto-tour>
+          {/* topicId, not topic.id: a merged topic's old address opens the Tour on its own section. */}
+          <button type="button" onClick={() => launchHelpTopic(topicId || topic.id, "tour")} className={link} data-howto-tour>
             Take the Tour
           </button>
           <span aria-hidden="true">·</span>
-          <button type="button" onClick={() => launchHelpTopic(topic.id, "self")} className={link} data-howto-self>
+          <button type="button" onClick={() => launchHelpTopic(topicId || topic.id, "self")} className={link} data-howto-self>
             Do it Self Guided
           </button>
         </div>

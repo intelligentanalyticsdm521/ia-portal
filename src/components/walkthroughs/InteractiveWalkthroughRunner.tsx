@@ -18,8 +18,8 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { findTourTarget } from "../../lib/tourTarget";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { findTourTarget, isFirstChoice, tourSections } from "../../lib/tourTarget";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
 import { placeTooltip, type Placement } from "./placeTooltip";
@@ -51,6 +51,11 @@ export interface InteractiveStep {
    * can be 300-500ms; use 1500 as safe default. Default 4000.
    */
   waitForMs?: number;
+  /** The journey section this step belongs to (for "Jump to a section"). */
+  sectionLabel?: string;
+  /** Said plainly while this step's own target is not on the page yet (only a
+   *  fallback, or nothing, is), in place of the generic "can't find" note. */
+  whenMissing?: string;
 }
 
 export interface InteractiveFlow {
@@ -62,6 +67,15 @@ export interface InteractiveFlow {
   oneLiner: string;
   estimatedMinutes: number;
   steps: InteractiveStep[];
+  /** Show "Jump to a section" in the header (one entry per sectionLabel). */
+  sections?: boolean;
+  /** The step the walk opens on (a section picked before it started). */
+  startAt?: number;
+}
+
+function flowStart(flow: InteractiveFlow): number {
+  const n = Math.floor(Number(flow.startAt) || 0);
+  return n > 0 && n < flow.steps.length ? n : 0;
 }
 
 function completedKey(id: string) { return `walkthrough:interactive:completed:${id}`; }
@@ -86,13 +100,15 @@ interface RunnerProps {
 export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#EF6C33" }: RunnerProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [stepIdx, setStepIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(() => flowStart(flow));
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
   /** For input steps: they've typed something, so Next is available. */
   const [typedOk, setTypedOk] = useState(false);
   /** Target never appeared. We SHOW this rather than skipping past it. */
   const [notFound, setNotFound] = useState(false);
+  /** Only a fallback is on the page, not the step's own target. */
+  const [fallbackOnly, setFallbackOnly] = useState(false);
   /** Step index we've already advanced from — see nextOrFinish. */
   const advancedForStep = useRef<number | null>(null);
   /** The tooltip's real rendered height, so placement can't cover the target. */
@@ -105,8 +121,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
   useEffect(() => {
     if (!open) return;
     advancedForStep.current = null;
-    setStepIdx(0);
-  }, [open, flow.id]);
+    setStepIdx(flowStart(flow));
+  }, [open, flow.id, flow.startAt]);
 
   // Navigate to step.route if we're not already there
   useEffect(() => {
@@ -123,6 +139,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     setTargetRect(null);
     setTypedOk(false);
     setNotFound(false);
+    setFallbackOnly(false);
 
     // If we still need to navigate, wait for the URL to match before
     // looking for the target.
@@ -171,6 +188,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
         setReady(true);
         return;
       }
+
+      setFallbackOnly(!isFirstChoice(step.targetSelector, el));
 
       // Scroll into view if needed
       const rect = el.getBoundingClientRect();
@@ -347,6 +366,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     setStepIdx((i) => Math.max(0, i - 1));
   }
 
+  const sections = useMemo(() => (flow.sections ? tourSections(flow.steps) : []), [flow]);
+
   if (!open || !step) return null;
 
   const spotlightStyle: React.CSSProperties = targetRect ? {
@@ -434,10 +455,29 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
             className="flex items-center justify-between rounded-t-lg px-3 py-2"
             style={{ background: accent, color: "#fff" }}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[10px] font-bold uppercase tracking-wider">
                 {flow.title} · {stepIdx + 1} of {flow.steps.length}
               </span>
+              {sections.length > 0 && (
+                // One walkthrough, its sections a jump away (Lead Gen setup, 1 Nov 2026).
+                <select
+                  value={step.sectionLabel || ""}
+                  onChange={(e) => {
+                    const s = sections.find((x) => x.label === e.target.value);
+                    if (s) { advancedForStep.current = null; setStepIdx(s.index); }
+                  }}
+                  aria-label="Jump to a section"
+                  title="Jump to a section"
+                  data-walk-sections
+                  className="max-w-full rounded border border-white/40 bg-white/15 px-1 py-0.5 text-[10px] font-semibold"
+                  style={{ color: "inherit" }}
+                >
+                  {sections.map((s, i) => (
+                    <option key={s.label} value={s.label} style={{ color: "#0f172a" }}>{i + 1}. {s.label}</option>
+                  ))}
+                </select>
+              )}
             </div>
             <button onClick={finish} className="rounded p-0.5 hover:bg-black/10" aria-label="Skip walkthrough">
               <X className="h-3.5 w-3.5" />
@@ -454,7 +494,12 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
                 {advanceCopy} to continue
               </div>
             )}
-            {notFound && (
+            {step.whenMissing && (notFound || fallbackOnly) && (
+              <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700" data-walk-when-missing>
+                {step.whenMissing} Click <span className="font-semibold">Next</span> to carry on.
+              </div>
+            )}
+            {notFound && !step.whenMissing && (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-900">
                 I can't find that control on this screen — it may not be
                 available on your plan, or it may have moved. Click{" "}

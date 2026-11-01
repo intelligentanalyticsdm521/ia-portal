@@ -18,14 +18,18 @@ import { FORGE_JOURNEY } from "./forgeJourney";
 import { SETTINGS_JOURNEY } from "./settingsJourney";
 // 31 Oct 2026: Getting started (find your way around) for the Help page and the welcome walk-through.
 import { START_JOURNEY } from "./startJourney";
+// 1 Nov 2026: Set up Lead Gen, ONE walkthrough with five sections (sectionJump). Listed last, so the
+// Senders page's Explain this page and journeyFor("spark") still find their own journeys first.
+import { LEADGEN_SETUP_JOURNEY } from "./leadgenSetupJourney";
 import type { Journey, JourneyProduct, JourneyStep } from "./types";
 
 export * from "./types";
-export { SPARK_JOURNEY, OLIVER_JOURNEY, ARION_JOURNEY, STELLA_JOURNEY, CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY };
+export { SPARK_JOURNEY, OLIVER_JOURNEY, ARION_JOURNEY, STELLA_JOURNEY, CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY, LEADGEN_SETUP_JOURNEY };
 
 export const ALL_JOURNEYS: Journey[] = [
   ARION_JOURNEY, OLIVER_JOURNEY, SPARK_JOURNEY, STELLA_JOURNEY,
   CONSULTING_JOURNEY, ARGUS_JOURNEY, FORGE_JOURNEY, SETTINGS_JOURNEY, START_JOURNEY,
+  LEADGEN_SETUP_JOURNEY,
 ];
 
 export function journeyFor(product: JourneyProduct): Journey | undefined {

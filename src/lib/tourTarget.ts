@@ -37,3 +37,25 @@ export function findTourTarget(list: string, root: ParentNode = document): HTMLE
   }
   return null;
 }
+
+/**
+ * Is the element the list's FIRST choice (not a fallback)? A step with a
+ * `whenMissing` note shows it while only a fallback is on the page, for
+ * example "This opens once your sending domain is ready" while the Lead
+ * Journey's steps are not there yet and the whole section is lit instead.
+ */
+export function isFirstChoice(list: string, el: Element | null): boolean {
+  if (!el) return false;
+  const first = splitSelectorList(list)[0];
+  if (!first) return false;
+  try { return el.matches(first); } catch { return false; }
+}
+
+/** A tour's sections, in order, each with the index of its first stop ("Jump to a section"). */
+export function tourSections(steps: Array<{ sectionLabel?: string }>): Array<{ label: string; index: number }> {
+  const out: Array<{ label: string; index: number }> = [];
+  steps.forEach((s, i) => {
+    if (s.sectionLabel && !out.some((o) => o.label === s.sectionLabel)) out.push({ label: s.sectionLabel, index: i });
+  });
+  return out;
+}

@@ -84,9 +84,11 @@ export interface FilterChipProps {
   /** The active colour. Slate unless a surface has its own meaning for it. */
   tone?: "slate" | "emerald";
   title?: string;
+  /** A tour's hook (data-tour), e.g. the Lead Inbox's Flagged for review chip. */
+  dataTour?: string;
 }
 
-export function FilterChip({ active, onClick, children, tone = "slate", title }: FilterChipProps) {
+export function FilterChip({ active, onClick, children, tone = "slate", title, dataTour }: FilterChipProps) {
   const on = tone === "emerald" ? CHIP_ON_EMERALD : CHIP_ON;
   return (
     <button
@@ -94,6 +96,7 @@ export function FilterChip({ active, onClick, children, tone = "slate", title }:
       onClick={onClick}
       title={title}
       aria-pressed={active}
+      data-tour={dataTour}
       className={`${CHIP_BASE} ${active ? on : CHIP_OFF}`}
     >
       {children}

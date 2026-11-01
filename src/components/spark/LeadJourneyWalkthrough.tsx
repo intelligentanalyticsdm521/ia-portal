@@ -22,7 +22,10 @@
 //   platform GET  /me/flows/:id, POST /me/flows/:id/activate, POST /me/flows/:id/run-now
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Route as RouteIcon, ChevronDown, ChevronUp } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Play, Route as RouteIcon, ChevronDown, ChevronUp } from "lucide-react";
+// 1 Nov 2026: Walk me through Lead Gen setup starts the one Set up Lead Gen Tour (five sections to jump between).
+import { launchJourneyStep } from "../walkthroughs/walkthroughLaunchBus";
+import { LEADGEN_SETUP_JOURNEY } from "../../journeys/leadgenSetupJourney";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -204,9 +207,21 @@ export function LeadJourneyWalkthrough() {
           <RouteIcon className="h-4 w-4 text-[#EF6C33]" />
           <h2 className="text-sm font-semibold text-slate-900">Set up your Lead Journey</h2>
         </div>
-        {state?.set_up && steps.length > 0 && (
-          <span className="text-xs text-slate-500">{allDone ? "All set" : `${steps.filter((s) => s.done).length} of ${steps.length} done`}</span>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {state?.set_up && steps.length > 0 && (
+            <span className="text-xs text-slate-500">{allDone ? "All set" : `${steps.filter((s) => s.done).length} of ${steps.length} done`}</span>
+          )}
+          {/* Always here, before and after setup: the Tour of the whole Lead Gen setup. */}
+          <button
+            type="button"
+            onClick={() => launchJourneyStep(LEADGEN_SETUP_JOURNEY.steps[0].id, "explain")}
+            className="text-xs px-2 py-1 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1 max-md:min-h-[40px]"
+            data-tour="leadgen-walkthrough-launch"
+            title="A tour of the whole Lead Gen setup: your cold email sender, your emails, your Lead Journey, your Call list and your first lead run"
+          >
+            <Play className="h-3 w-3" /> Walk me through Lead Gen setup
+          </button>
+        </div>
       </div>
 
       <div className="p-4 space-y-3 text-sm text-slate-700">
@@ -225,7 +240,7 @@ export function LeadJourneyWalkthrough() {
               leads and the steps that follow up: two emails over four weeks, then checks for your Call list. We make
               the emails (Email 1, then 2A or 2B) and the journey for you, switched off, so you can read them first.
             </p>
-            <button type="button" onClick={setUp} disabled={busy === "setup"} className={BTN_PRIMARY} data-walk="setup">
+            <button type="button" onClick={setUp} disabled={busy === "setup"} className={BTN_PRIMARY} data-walk="setup" data-tour="leadjourney-setup">
               {busy === "setup" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               Set up my Lead Journey
             </button>
@@ -250,6 +265,7 @@ export function LeadJourneyWalkthrough() {
                     onClick={() => setOpenStep(open ? null : s.key)}
                     className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-slate-50"
                     aria-expanded={open}
+                    data-tour={`leadjourney-step-${s.key}`}
                   >
                     <span className="flex items-center gap-2">
                       {s.done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Circle className="h-4 w-4 text-[#EF6C33]" />}
@@ -269,7 +285,7 @@ export function LeadJourneyWalkthrough() {
                             Email 2B a week later. Read each one: Publish makes it Ready to send,
                             Edit opens it in the email editor, and Save &amp; decide later keeps it a draft. A draft is never sent.
                           </p>
-                          <ul className="rounded border border-slate-100">
+                          <ul className="rounded border border-slate-100" data-tour="leadjourney-emails">
                             {EMAIL_ORDER.map((k) => state.campaigns.find((c) => c.key === k)).filter((c) => !!c).map((c) => {
                               const es = emailState(c!, mem);
                               return (
@@ -333,12 +349,12 @@ export function LeadJourneyWalkthrough() {
                             <p className="text-xs text-slate-600" data-walk="reply-watch">{state.reply_watch.message}</p>
                           )}
                           {journeyState(state.flow, mem) === "on" ? (
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2" data-tour="leadjourney-journey-actions">
                               <span className="text-xs text-emerald-800">Your Lead Journey is on. To switch it off or change it, use Edit.</span>
                               <button type="button" className={BTN} disabled={!!busy || !flowId} onClick={() => setBuilderOpen(true)}>Edit</button>
                             </div>
                           ) : (
-                            <div className="flex flex-wrap gap-2 pt-1">
+                            <div className="flex flex-wrap gap-2 pt-1" data-tour="leadjourney-journey-actions">
                               <button type="button" className={BTN_PRIMARY} disabled={!!busy || !flowId} onClick={publishJourney} title="Turns your Lead Journey on">
                                 {busy === "activate" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Publish
                               </button>
@@ -379,7 +395,7 @@ export function LeadJourneyWalkthrough() {
                             day picks up the next leads by itself.
                           </p>
                           <p className="font-medium text-slate-900">Run it now?</p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-2" data-tour="leadjourney-run">
                             <button type="button" className={BTN_PRIMARY} disabled={!!busy || !canRunNow(state.flow)} onClick={runNow}>
                               {busy === "run" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Run it now
                             </button>

@@ -26,24 +26,38 @@ export function resolveSteps(ids: readonly string[], journeys: Journey[] = ALL_J
   return out;
 }
 
-/** The topic's Tour, or null when none of its steps can be shown. */
-export function topicTour(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, keep: Keep = keepAll): TourDef | null {
+/** Every step comes from a journey with sections you can jump to (Set up Lead Gen). */
+function jumpable(hits: Array<{ journey: Journey }>): boolean {
+  return hits.length > 0 && hits.every((h) => h.journey.sectionJump);
+}
+
+/**
+ * The topic's Tour, or null when none of its steps can be shown. `fromStepId`
+ * opens it on that step (a merged topic's old id lands on its own section).
+ */
+export function topicTour(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, keep: Keep = keepAll, fromStepId?: string | null): TourDef | null {
   const hits = resolveSteps(topic.tour, journeys, keep);
   if (!hits.length) return null;
+  const from = fromStepId ? hits.findIndex((h) => h.step.id === fromStepId) : -1;
   return {
     id: `help_${topic.id}_tour`,
     title: `${topic.short} — Tour`,
     accent: hits[0].journey.accent,
     steps: stepsToTourSteps(hits.map((h) => h.step)),
+    ...(jumpable(hits) ? { sections: true } : {}),
+    ...(from > 0 ? { startAt: stepsToTourSteps(hits.slice(0, from).map((h) => h.step)).length } : {}),
   };
 }
 
 /** The topic's Self Guided walk, or null when none of its steps has practice steps. */
-export function topicSelfGuided(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, keep: Keep = keepAll): InteractiveFlow | null {
+export function topicSelfGuided(topic: HelpTopic, journeys: Journey[] = ALL_JOURNEYS, keep: Keep = keepAll, fromStepId?: string | null): InteractiveFlow | null {
   const hits = resolveSteps(topic.selfGuided, journeys, keep).filter((h) => (h.step.doIt?.length ?? 0) > 0);
   const steps = stepsToInteractiveSteps(hits.map((h) => h.step));
   if (!steps.length) return null;
+  const from = fromStepId ? hits.findIndex((h) => h.step.id === fromStepId) : -1;
   return {
+    ...(jumpable(hits) ? { sections: true } : {}),
+    ...(from > 0 ? { startAt: stepsToInteractiveSteps(hits.slice(0, from).map((h) => h.step)).length } : {}),
     id: `help_${topic.id}_self`,
     product: hits[0].journey.product,
     title: `${topic.short} — Self Guided`,

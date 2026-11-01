@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { findTourTarget } from "../lib/tourTarget";
+import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
@@ -41,6 +41,10 @@ export interface TourStep {
   // Optional pre-step delay (ms) — useful when route navigation triggers
   // a lazy chunk to load before the target appears.
   waitMs?: number;
+  /** Said plainly while this step's own target is not on the page yet (only a
+   *  fallback, or nothing, is): "This opens once your sending domain is ready."
+   *  Replaces the generic "isn't visible" line. */
+  whenMissing?: string;
 }
 
 export interface TourDef {
@@ -48,7 +52,12 @@ export interface TourDef {
   title: string;
   accent?: string;
   steps: TourStep[];
+  /** Show "Jump to a section" in the header (one list entry per sectionLabel). */
+  sections?: boolean;
+  /** The stop the tour opens on (a section picked before it started). */
+  startAt?: number;
 }
+
 
 function tourCompleted(id: string): boolean {
   try { return localStorage.getItem(`tour:completed:${id}`) === "1"; }
@@ -77,9 +86,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   const navigate = useNavigate();
   const location = useLocation();
   const sparkApi = useSparkApi();
-  const [stepIdx, setStepIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(() => clampStart(tour));
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
+  /** The step's own target is on the page (not only a fallback). */
+  const [ownTarget, setOwnTarget] = useState(true);
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
@@ -139,10 +150,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       if (cancelled) return;
       if (!step.targetSelector || step.placement === "center") {
         setTargetRect(null);
+        setOwnTarget(true);
         setReady(true);
         return;
       }
       const el = findTourTarget(step.targetSelector);
+      setOwnTarget(isFirstChoice(step.targetSelector, el));
       const elapsed = performance.now() - start;
       if (!el) {
         // Lazy-loaded chunks can take a moment; keep trying up to 4s.
@@ -208,8 +221,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   // Reset to first step whenever the tour opens.
   useEffect(() => {
-    if (open) setStepIdx(0);
-  }, [open, tour.id]);
+    if (open) setStepIdx(clampStart(tour));
+  }, [open, tour.id, tour.startAt]);
 
   const finish = (how: "finish" | "skip" = "finish") => {
     if (persistOnFinish) {
@@ -234,6 +247,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     else setStepIdx((i) => i + 1);
   };
   const prev = () => setStepIdx((i) => Math.max(0, i - 1));
+
+  const sections = useMemo(() => (tour.sections ? tourSections(tour.steps) : []), [tour]);
 
   if (!open || !step) return null;
 
@@ -306,8 +321,27 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
                   <Play className="h-3 w-3 flex-shrink-0" />
                   <span className="text-[11px] font-bold tracking-wide truncate">{tour.title}</span>
                 </div>
-                {step.sectionLabel && (
+                {step.sectionLabel && !sections.length && (
                   <div className="text-[10px] opacity-80 mt-0.5 truncate">{step.sectionLabel}</div>
+                )}
+                {sections.length > 0 && (
+                  // One tour, its sections a jump away (Lead Gen setup, 1 Nov 2026).
+                  <select
+                    value={step.sectionLabel || ""}
+                    onChange={(e) => {
+                      const s = sections.find((x) => x.label === e.target.value);
+                      if (s) setStepIdx(s.index);
+                    }}
+                    aria-label="Jump to a section"
+                    title="Jump to a section"
+                    data-tour-sections
+                    className="mt-1 max-w-full rounded border border-white/40 bg-white/15 px-1 py-0.5 text-[10px] font-semibold"
+                    style={{ color: "inherit" }}
+                  >
+                    {sections.map((s, i) => (
+                      <option key={s.label} value={s.label} style={{ color: "#0f172a" }}>{i + 1}. {s.label}</option>
+                    ))}
+                  </select>
                 )}
               </div>
               <button onClick={skip} className="rounded p-0.5 hover:bg-black/10 flex-shrink-0" aria-label="Skip tour">
@@ -329,7 +363,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900 mb-1.5">{step.title}</div>
             <div className="text-xs text-slate-600 leading-relaxed">{step.body}</div>
-            {!targetRect && step.placement !== "center" && (
+            {step.whenMissing && !ownTarget && step.placement !== "center" && (
+              <div className="mt-2 rounded bg-slate-50 border border-slate-200 px-2 py-1 text-[11px] text-slate-700" data-tour-when-missing>
+                {step.whenMissing}
+              </div>
+            )}
+            {!targetRect && !step.whenMissing && step.placement !== "center" && (
               // Honest fallback: the thing this step describes isn't on screen.
               // Better to say so than to leave the user hunting for a
               // highlight that never appears.
@@ -364,6 +403,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       )}
     </div>
   );
+}
+
+function clampStart(tour: TourDef): number {
+  const n = Math.floor(Number(tour.startAt) || 0);
+  return n > 0 && n < tour.steps.length ? n : 0;
 }
 
 export function hasCompletedTour(id: string): boolean {

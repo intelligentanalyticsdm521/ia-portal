@@ -24,7 +24,7 @@ import {
 import { onWalkthroughLaunch, type LaunchRequest } from "./walkthroughs/walkthroughLaunchBus";
 import { ALL_JOURNEYS, journeyToInteractive, journeyToTour, type Journey } from "../journeys";
 import { topicAccent, topicSelfGuided, topicTour } from "../journeys/helpTopics";
-import { topicById } from "../help/topics";
+import { topicById, topicStartStep } from "../help/topics";
 import { stepsShown } from "./navVisibility";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 
@@ -83,8 +83,10 @@ export function GuidedTourLauncher() {
         queue.current = [];
         const t = topicById(req.topicId);
         if (!t) return;
-        if (req.topicMode === "self") runFlow(topicSelfGuided(t, js, k), topicAccent(t, js));
-        else runTour(topicTour(t, js, k));
+        // A merged topic's old id opens the new one on its own section.
+        const from = topicStartStep(req.topicId);
+        if (req.topicMode === "self") runFlow(topicSelfGuided(t, js, k, from), topicAccent(t, js));
+        else runTour(topicTour(t, js, k, from));
         return;
       }
       if (req.journeyStepId) {

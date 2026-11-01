@@ -171,7 +171,7 @@ export function SparkCallListPage() {
     >
       {notice && <div role="status" className="mb-3 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-900 ring-1 ring-emerald-200">{notice}</div>}
       {rows.length === 0 && !loading ? (
-        <div className="rounded border border-slate-200 p-12 text-center text-sm text-slate-500">
+        <div className="rounded border border-slate-200 p-12 text-center text-sm text-slate-500" data-tour="call-list-empty">
           No calls to make. A workflow with a "Create a call task" step adds them here, or press Add to call list in your Lead Inbox.
         </div>
       ) : shown.length === 0 && !loading ? (

@@ -53,6 +53,8 @@ export interface JourneyStep {
     targetSelector?: string;
     placement?: TourStep["placement"];
     waitMs?: number;
+    /** Said plainly while the target is not on the page yet (see TourStep.whenMissing). */
+    whenMissing?: string;
   };
   /**
    * TOUR mode, continued — extra stops ON THE PAGE after landing there.
@@ -71,6 +73,7 @@ export interface JourneyStep {
     targetSelector?: string;
     placement?: TourStep["placement"];
     waitMs?: number;
+    whenMissing?: string;
   }>;
 
   /** INTERACTIVE mode — the click-by-click the user performs themselves.
@@ -93,6 +96,13 @@ export interface Journey {
   interactiveTitle: string;
   oneLiner: string;
   steps: JourneyStep[];
+  /**
+   * ONE tour with sections you can jump to (Lead Gen setup, Brandon 1 Nov 2026:
+   * "It should just be 1 tour/walkthrough that has the sections that they can
+   * jump to"). Starting at a step opens the WHOLE tour on that step, and the
+   * header lists the sections (each sectionLabel), instead of a tour cut short.
+   */
+  sectionJump?: boolean;
 }
 
 /** Steps that actually have a hands-on task attached. */
@@ -118,6 +128,7 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
       placement: s.explain.placement,
       route: s.route,
       waitMs: s.explain.waitMs,
+      whenMissing: s.explain.whenMissing,
     },
     ...(s.onPage || []).map((o): TourStep => ({
       title: o.title,
@@ -127,6 +138,7 @@ export function stepsToTourSteps(steps: JourneyStep[]): TourStep[] {
       placement: o.placement,
       route: s.route,
       waitMs: o.waitMs,
+      whenMissing: o.whenMissing,
     })),
   ]);
 }
@@ -140,7 +152,7 @@ export function stepsToInteractiveSteps(steps: JourneyStep[]): InteractiveStep[]
   const out: InteractiveStep[] = [];
   for (const parent of steps) {
     (parent.doIt || []).forEach((sub, i) => {
-      out.push({ ...sub, route: sub.route ?? (i === 0 ? parent.route : undefined) });
+      out.push({ ...sub, sectionLabel: sub.sectionLabel ?? parent.sectionLabel, route: sub.route ?? (i === 0 ? parent.route : undefined) });
     });
   }
   return out;
@@ -158,6 +170,16 @@ export function interactiveMinutes(steps: InteractiveStep[]): number {
  */
 export function journeyToTour(journey: Journey, fromStepId?: string): TourDef {
   const from = startIndex(journey.steps, fromStepId);
+  if (journey.sectionJump) {
+    return {
+      id: journey.tourId,
+      title: journey.tourTitle,
+      accent: journey.accent,
+      steps: stepsToTourSteps(journey.steps),
+      sections: true,
+      startAt: stepsToTourSteps(journey.steps.slice(0, from)).length,
+    };
+  }
   return {
     id: fromStepId ? `${journey.tourId}:${fromStepId}` : journey.tourId,
     title: journey.tourTitle,
@@ -179,6 +201,19 @@ export function journeyToInteractive(
 ): InteractiveFlow {
   const doable = doableSteps(journey);
   const from = startIndex(doable, fromStepId);
+  if (journey.sectionJump) {
+    const all = stepsToInteractiveSteps(doable);
+    return {
+      id: journey.interactiveId,
+      product: journey.product,
+      title: journey.interactiveTitle,
+      oneLiner: journey.oneLiner,
+      estimatedMinutes: interactiveMinutes(all),
+      steps: all,
+      sections: true,
+      startAt: stepsToInteractiveSteps(doable.slice(0, from)).length,
+    };
+  }
   const steps = stepsToInteractiveSteps(doable.slice(from));
   return {
     id: fromStepId ? `${journey.interactiveId}:${fromStepId}` : journey.interactiveId,

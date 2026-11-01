@@ -1191,6 +1191,7 @@ function LeadInboxTab() {
             <FilterChip
               active={flaggedOnly}
               onClick={() => { setFlaggedOnly((v) => !v); setPage(1); }}
+              dataTour="lead-flagged-chip"
               title="Only the leads your Lead Journey flagged for review. Remove the ones you do not want; nobody is removed for you."
             >
               <Flag className="h-3 w-3" />
@@ -1288,7 +1289,7 @@ function LeadInboxTab() {
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 text-[15px] font-semibold text-slate-900 [overflow-wrap:anywhere]">{name}</span>
                       {showIntel && (
-                        <span title={scoreTipFor(l)} className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
+                        <span title={scoreTipFor(l)} data-tour="lead-score" className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}>
                           {l.composite_score ?? 0}<span className="ml-1 opacity-70">{tier ? tier[0].toUpperCase() : "—"}</span>
                         </span>
                       )}
@@ -1438,6 +1439,7 @@ function LeadInboxTab() {
                     <td className="px-4 py-3">
                       <span
                         title={scoreTip}
+                        data-tour="lead-score"
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${tier ? TIER_BADGE[tier] : "bg-slate-100 text-slate-600"}`}
                       >
                         {score}
@@ -1513,6 +1515,7 @@ function LeadInboxTab() {
                         onClick={() => setActionMenuOpen(actionMenuOpen === l.id ? null : l.id)}
                         className="rounded-md p-1.5 hover:bg-slate-200 disabled:opacity-50"
                         title="Actions"
+                        data-tour="lead-row-menu"
                       >
                         <MoreVertical className="h-4 w-4 text-slate-500" />
                       </button>

@@ -6,7 +6,7 @@
   "controls": 48,
   "features": 137,
   "pages_with_tour": 226,
-  "topics": 30
+  "topics": 28
  },
  "excluded": {
   "router_keys": {
@@ -7488,6 +7488,53 @@
    "topic": "contacts-companies"
   },
   {
+   "id": "topic:set-up-lead-gen",
+   "kind": "topic",
+   "name": "Set up Lead Gen",
+   "product": "spark",
+   "area": "Settings (the gear)",
+   "section": "SPARK",
+   "path": [
+    "Settings (the gear)",
+    "SPARK",
+    "Senders"
+   ],
+   "route": "/app/services/spark_senders",
+   "answer": "Set up Lead Gen is one walkthrough in five parts: your cold email sender, your cold emails, your Lead Journey, your Call list and your first lead run. It starts on Settings (the gear) → SPARK → Senders, on the Sending domain for Cold Emails card and the Set up your Lead Journey section under it; Walk me through Lead Gen setup there opens it, and Jump to a section takes you to any part.",
+   "asks": [
+    "how do I set up lead gen",
+    "walk me through lead gen setup",
+    "how do I set up my lead runs",
+    "how do I set up cold email",
+    "how do I set up a sending domain for cold emails",
+    "how do I set up mailboxes",
+    "what is the warm up",
+    "how many cold emails can I send a day",
+    "what is the lead journey",
+    "how do I turn on the lead journey",
+    "how do I approve my cold emails",
+    "how do I email new leads automatically",
+    "cold email sequence",
+    "how do new leads get on my call list"
+   ],
+   "synonyms": [
+    "Set up Lead Gen: your cold email sender, your emails, your Lead Journey, your Call list and your first lead run"
+   ],
+   "feature": {
+    "key": "spark_senders",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.spark_senders",
+   "inMenu": false,
+   "parent": "spark_senders",
+   "topic": "set-up-lead-gen"
+  },
+  {
    "id": "topic:first-lead-run",
    "kind": "topic",
    "name": "Lead runs and the Lead Inbox",
@@ -7527,127 +7574,6 @@
    "inMenu": false,
    "parent": "spark_lead_inbox",
    "topic": "first-lead-run"
-  },
-  {
-   "id": "topic:cold-email-setup",
-   "kind": "topic",
-   "name": "Cold email setup",
-   "product": "spark",
-   "area": "Settings (the gear)",
-   "section": "SPARK",
-   "path": [
-    "Settings (the gear)",
-    "SPARK",
-    "Senders"
-   ],
-   "route": "/app/services/spark_senders",
-   "answer": "Cold emails to new leads go out from a separate sending domain and its own mailboxes, never from your everyday address, and replies come to your inbox. You set it up on the Sending domain for Cold Emails card in Settings (the gear) → SPARK → Senders. That card shows the domain, your sending mailboxes and how far each one is through its warm-up.",
-   "asks": [
-    "how do I set up cold email",
-    "how do I set up a sending domain for cold emails",
-    "how do I add a mailbox for cold email",
-    "how do I set up mailboxes",
-    "what is the warm up",
-    "why can I only send a few cold emails a day",
-    "where is my cold email domain",
-    "how many cold emails can I send a day"
-   ],
-   "synonyms": [
-    "Set up cold email: the sending domain and mailboxes"
-   ],
-   "feature": {
-    "key": "spark_senders",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "settings.spark_senders",
-   "inMenu": false,
-   "parent": "spark_senders",
-   "topic": "cold-email-setup"
-  },
-  {
-   "id": "topic:lead-journey",
-   "kind": "topic",
-   "name": "The Lead Journey",
-   "product": "spark",
-   "area": "Settings (the gear)",
-   "section": "SPARK",
-   "path": [
-    "Settings (the gear)",
-    "SPARK",
-    "Senders"
-   ],
-   "route": "/app/services/spark_senders",
-   "answer": "The Lead Journey is the workflow that emails your new leads: two emails over four weeks, on Tuesday to Thursday mornings, with the people who opened or clicked put on your Call list. You set it up from Settings (the gear) → SPARK → Senders (Set up my Lead Journey, under the Sending domain for Cold Emails card), and change it any time in CRM & Marketing → Journeys & Automations → Journeys.",
-   "asks": [
-    "what is the lead journey",
-    "how do I set up a workflow for new leads",
-    "how do I make an outreach sequence",
-    "how do I email new leads automatically",
-    "how do I turn on the lead journey",
-    "how do I change the days my lead emails go out",
-    "how do new leads get on my call list",
-    "cold email sequence"
-   ],
-   "synonyms": [
-    "Set up the Lead Journey for new leads"
-   ],
-   "feature": {
-    "key": "spark_senders",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "settings.spark_senders",
-   "inMenu": false,
-   "parent": "spark_senders",
-   "topic": "lead-journey"
-  },
-  {
-   "id": "topic:call-list",
-   "kind": "topic",
-   "name": "The Call list",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": "Sales",
-   "path": [
-    "CRM & Marketing",
-    "Sales",
-    "Call list"
-   ],
-   "route": "/app/services/spark_call_list",
-   "answer": "The Call list is the people to call, hottest first: calls your workflows asked for and people you added yourself. It lives in CRM & Marketing → Sales → Call list. Each row has the phone number, why now, the latest note, and the buttons for how the call went.",
-   "asks": [
-    "where is my call list",
-    "how do I log a call outcome",
-    "who should I call today",
-    "what do the call buttons do",
-    "they booked, what do I press",
-    "how do I filter my call list"
-   ],
-   "synonyms": [
-    "Work your Call list"
-   ],
-   "feature": {
-    "key": "spark_call_list",
-    "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Pro"
-   },
-   "related": [],
-   "tourStep": "spark.spark_call_list",
-   "inMenu": false,
-   "parent": "spark_call_list",
-   "topic": "call-list"
   },
   {
    "id": "topic:email-campaign",

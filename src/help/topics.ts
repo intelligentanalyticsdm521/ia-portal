@@ -16,9 +16,10 @@ import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 import { TOPIC as sparkBasics } from "./howto/spark-basics";
 import { TOPIC as contactsCompanies } from "./howto/contacts-companies";
 import { TOPIC as firstLeadRun } from "./howto/first-lead-run";
-import { TOPIC as coldEmailSetup } from "./howto/cold-email-setup";
-import { TOPIC as leadJourney } from "./howto/lead-journey";
-import { TOPIC as callList } from "./howto/call-list";
+// 1 Nov 2026: Cold email setup, The Lead Journey and The Call list are ONE topic now,
+// Set up Lead Gen (Brandon: "It should just be 1 tour/walkthrough that has the sections
+// that they can jump to"). Their old ids still open it, on their own section (MERGED_TOPICS).
+import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
@@ -43,10 +44,10 @@ import { TOPIC as readingInsights } from "./howto/reading-insights";
 
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
-/** The 30 topics of the scope, in Help page order (the basics overview first in each group). */
+/** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency,
-  sparkBasics, contactsCompanies, firstLeadRun, coldEmailSetup, leadJourney, callList, emailCampaign, newsletterStudio, pipelineDeals,
+  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, designStudioWebPage, creativeStudioPosts, seoBasics,
@@ -71,8 +72,26 @@ export const BASICS_FOR_PRODUCT: Readonly<Record<string, string>> = Object.freez
   spark: "spark-basics", oliver: "oliver-basics", stella: "stella-basics", arion: "arion-basics", argus: "argus-basics",
 });
 
+/**
+ * Topics folded into another (1 Nov 2026): the old id opens the topic it went
+ * into, on the journey step of its own section, so an old chat's Tour button,
+ * a bookmarked How To (/app/help/<old id>) and Ask ARGUS's links keep working.
+ */
+export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: string }>> = Object.freeze({
+  "cold-email-setup": { topic: "set-up-lead-gen", step: "leadgen.cold_sender" },
+  "lead-journey": { topic: "set-up-lead-gen", step: "leadgen.lead_journey" },
+  "call-list": { topic: "set-up-lead-gen", step: "leadgen.call_list" },
+});
+
 export function topicById(id: string | null | undefined): HelpTopic | null {
-  return HELP_TOPICS.find((t) => t.id === id) || null;
+  const merged = id ? MERGED_TOPICS[id] : undefined;
+  const want = merged ? merged.topic : id;
+  return HELP_TOPICS.find((t) => t.id === want) || null;
+}
+
+/** The journey step an id's Tour or Self Guided opens on: a merged topic's own section, else the start. */
+export function topicStartStep(id: string | null | undefined): string | null {
+  return (id && MERGED_TOPICS[id]?.step) || null;
 }
 
 export function topicsInGroup(group: HelpGroup): HelpTopic[] {

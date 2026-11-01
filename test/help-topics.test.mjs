@@ -29,10 +29,10 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const TREE = menuTree();
 
-/** The scope's 30 topics, by id. */
+/** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency",
-  "spark-basics", "contacts-companies", "first-lead-run", "cold-email-setup", "lead-journey", "call-list", "email-campaign", "newsletter-studio", "pipeline-deals",
+  "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   "arion-basics", "design-studio-web-page", "creative-studio-posts", "seo-basics",
@@ -90,7 +90,7 @@ function pathProblems(t, tree = TREE) {
   return bad;
 }
 
-describe("1. the 30 topics of the scope, three ways in each", () => {
+describe("1. the topics of the scope, three ways in each", () => {
   test("exactly the scope's topics, each once, each in a Help group", () => {
     assert.deepEqual(HELP_TOPICS.map((t) => t.id), SCOPE_TOPICS);
     const groups = new Set(HELP_GROUPS.map((g) => g.key));
@@ -160,7 +160,7 @@ describe("3. the words", () => {
     assert.deepEqual(bad, []);
   });
   test("where real money moves the How To stops before the button (it says so)", () => {
-    for (const id of ["invoices-getting-paid", "cold-email-setup", "bank-inbox"]) {
+    for (const id of ["invoices-getting-paid", "set-up-lead-gen", "bank-inbox"]) {
       const text = topicWords(topicById(id)).map(([, s]) => s).join(" ");
       assert.match(text, /real money|charges|charge|money|payment|bank's own/i, id);
     }
@@ -197,7 +197,7 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
       "how do I improve my seo": "seo-basics",
       "upload a statement pdf": "import-statement",
       "how do I give my agency access": "team-roles-agency",
-      "what is the lead journey": "lead-journey",
+      "what is the lead journey": "set-up-lead-gen",
       "how do I start a project": "ask-argus-projects",
       "how do I find my way around": "find-your-way-around",
     };
@@ -246,8 +246,9 @@ describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach t
   });
   test("the runner host plays a topic's Tour and Self Guided from the journeys, and a queue in turn", () => {
     const host = read("src/components/GuidedTourLauncher.tsx");
-    assert.match(host, /topicTour\(t, js, k\)/);
-    assert.match(host, /topicSelfGuided\(t, js, k\)/);
+    // 1 Nov 2026: `from` opens a merged topic's old id on its own section (MERGED_TOPICS).
+    assert.match(host, /topicTour\(t, js, k, from\)/);
+    assert.match(host, /topicSelfGuided\(t, js, k, from\)/);
     assert.match(host, /if \(how === "finish"\) window\.setTimeout\(nextInQueue, 0\);\s*else queue\.current = \[\];/, "Skip ends the welcome queue");
     assert.match(host, /to="\/app\/help"[\s\S]{0,80}data-tour="header-help"/, "the header ? opens Help");
   });

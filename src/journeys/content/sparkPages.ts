@@ -924,7 +924,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Set up your Lead Journey",
         body:
-          "Under the card is Set up your Lead Journey. It starts once your sending domain and mailboxes are ready. Set up my Lead Journey makes your two cold emails (Email 1, then 2A or 2B) and the journey for you, switched off. Then four steps: 1 Review your emails (Publish, Edit or Save & decide later on each), 2 Your Lead Journey in plain words (Publish turns it on), 3 Your Call list, 4 Your first leads run (Run it now or Not now).",
+          "Under the card is Set up your Lead Journey. It starts once your sending domain and mailboxes are ready. Set up my Lead Journey makes your two cold emails (Email 1, then 2A or 2B) and the journey for you, switched off. Then four steps: 1 Review your emails (Publish, Edit or Save & decide later on each), 2 Your Lead Journey in plain words (Publish turns it on), 3 Your Call list, 4 Your first leads run (Run it now or Not now). Walk me through Lead Gen setup, at the top right of that section, walks you through all of it, from your cold email sender to your first lead run.",
         targetSelector: '[data-tour="lead-journey-walkthrough"], [data-tour="sending-domain-card"]',
         placement: "top",
       },
@@ -972,7 +972,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Then: Set up your Lead Journey",
-        body: "Right under the card. Until your sending domain is ready it says the walkthrough starts then. Once it is ready, press Set up my Lead Journey: we make your two emails and the journey, switched off, and the four steps open here. Read each email, then Publish, Edit or Save & decide later; Publish on step 2 is what turns the journey on.",
+        body: "Right under the card. Until your sending domain is ready it says the walkthrough starts then. Once it is ready, press Set up my Lead Journey: we make your two emails and the journey, switched off, and the four steps open here. Read each email, then Publish, Edit or Save & decide later; Publish on step 2 is what turns the journey on. For the whole setup step by step, press Walk me through Lead Gen setup at the top right of that section.",
         placement: "top",
       },
     ],
