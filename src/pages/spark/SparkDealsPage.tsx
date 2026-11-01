@@ -456,7 +456,15 @@ export function SparkDealsPage() {
                           <RowActions
                             title={d.title}
                             actions={[
+                              { label: GROWTH_WORDS.callButton, onSelect: () => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "call" }) },
+                              { label: GROWTH_WORDS.sequenceButton, onSelect: () => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "sequence" }) },
                               { label: proposalButtonLabel(d), onSelect: () => void makeProposal(d) },
+                              ...(isOn(authority, AUTHORITY_KEYS.ai) ? [
+                                { label: AUTHORITY_WORDS.summarize, onSelect: () => setAssistantFor({ deal: d, kind: "summary" }) },
+                                { label: AUTHORITY_WORDS.draftEmail, onSelect: () => setAssistantFor({ deal: d, kind: "email" }) },
+                              ] : []),
+                              ...(signals?.features?.booking_links?.allowed ? [{ label: SIGNAL_WORDS.bookingButton, onSelect: () => setBookingFor(d) }] : []),
+                              { label: "History", onSelect: () => setHistoryFor(d) },
                               { label: "Measure the property", onSelect: () => setMeasureFor(d) },
                             ]}
                           />
