@@ -86,22 +86,23 @@ export const PAGE_TERMS: Record<string, PageTerm> = {
   // No page since 23 Oct 2026 (Brandon: the AI is in the pieces): Write with AI in the
   // campaign composer, Email Studio and the social post composer, on this key.
   spark_ai_writer: T("Write with AI is in the campaign composer, beside the subject, the body and a text message, and in Email Studio beside the subject and each text block: it writes an email from a sentence, five subject lines from your email, or rewrites yours shorter, warmer or more persuasive, in your business's voice. A social post has it too.", ["write an email for me", "help me write a subject line", "improve my email copy", "ai writer", "where did ai writer go", "write a text message with ai", "write a social post with ai"], { name: "Write with AI", via: "New campaign > Write with AI", synonyms: ["ai writer", "write it for me", "copywriting", "rewrite with ai"] }),
-  spark_intelligence: T("How each contact is scored, from their opens, clicks, replies and jobs. It opens from IA Insights.", ["how are contacts scored", "lead scoring"], { via: "Contact scoring" }),
-  spark_activity_stream: T("Every open, click, bounce, reply and tag across your contacts, newest first. It opens from IA Insights > Health.", ["who opened my email", "activity feed", "recent activity"], { via: "Activity stream" }),
-  // IA Insights (23 Oct 2026): one "Insights" row under each product's Dashboard;
-  // Trends, Intelligence and Reports are its areas and catalogue (merged rows).
-  spark_ia_insights_health: T("SPARK Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.", ["marketing health", "how healthy is my marketing", "spark insights", "where are my marketing reports"], { synonyms: ["insights", "health", "marketing score"] }),
-  spark_ia_insights_trends: T("A SPARK Trends area: how your contacts, leads and campaigns are trending month to month, with a tab per section and per report.", ["marketing trends", "are my leads going up"], { via: "an area card on Insights" }),
-  spark_ia_insights_intelligence: T("A SPARK Intelligence area: forward-looking reports on who might stop buying, the best time to send, and which campaigns paid off.", ["best time to send email", "campaign roi", "who might leave"], { via: "an Intelligence card on Insights" }),
-  spark_ia_insights_reports: T("Every SPARK report in one list, searchable; each opens in its area's tab.", ["marketing reports", "campaign report", "find a report"], { via: "All reports" }),
-  arion_ia_insights_health: T("ARION Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.", ["how is my website doing", "arion insights", "where are my seo reports", "search visibility score"], { synonyms: ["insights", "health", "website score"] }),
-  arion_ia_insights_trends: T("An ARION Trends area such as Search Visibility or Local Presence, with a tab per section and per report.", ["keyword movement report", "is my traffic going up"], { via: "an area card on Insights" }),
-  arion_ia_insights_intelligence: T("An ARION Intelligence area: where your search, leads and local presence are heading, modelled.", ["where is my search heading", "visibility forecast"], { via: "an Intelligence card on Insights" }),
-  arion_ia_insights_reports: T("Every ARION report in one list, searchable; each opens in its area's tab. Your SEO report opens from here too.", ["website reports", "find a report", "seo report"], { via: "All reports" }),
-  oliver_ia_insights_health: T("OLIVER Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.", ["how is my business doing", "oliver insights", "operations score"], { synonyms: ["insights", "health"] }),
-  oliver_ia_insights_trends: T("An OLIVER Trends area such as Revenue & Cash or Jobs & Operations, with a tab per section and per report.", ["revenue trend", "who owes me money report"], { via: "an area card on Insights" }),
-  oliver_ia_insights_intelligence: T("An OLIVER Intelligence area: cash pressure, demand, churn and crew use, modelled.", ["cash flow forecast", "demand forecast"], { via: "an Intelligence card on Insights" }),
-  oliver_ia_insights_reports: T("Every OLIVER report in one list, searchable; each opens in its area's tab.", ["operations reports", "find a report"], { via: "All reports" }),
+  spark_intelligence: T("How each contact is scored, from their opens, clicks, replies and jobs. It opens from the SPARK Insights Overview.", ["how are contacts scored", "lead scoring"], { via: "Contact scoring" }),
+  spark_activity_stream: T("Every open, click, bounce, reply and tag across your contacts, newest first. It opens from the SPARK Insights Overview.", ["who opened my email", "activity feed", "recent activity"], { via: "Activity stream" }),
+  // IA Insights (1 Nov 2026, the approved BI pages): Insights is the last group of
+  // the ARION, SPARK and OLIVER menus, a dropdown of Overview, Trends and
+  // Intelligence; Reports, the searchable list, is a merged row.
+  spark_ia_insights_health: T("SPARK Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area.", ["marketing health", "how healthy is my marketing", "spark insights", "where are my marketing reports", "business pulse"], { name: "Insights Overview", synonyms: ["insights", "health", "marketing score", "overview"] }),
+  spark_ia_insights_trends: T("SPARK Trends: what you are doing well and what to focus on, then each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, Automation & Retention) with its sections, filters, charts and every report.", ["marketing trends", "are my leads going up", "what should I focus on"], { synonyms: ["trends"] }),
+  spark_ia_insights_intelligence: T("SPARK Intelligence: the modeled view: who might stop buying, which campaigns are worth more time, where the pipeline is heading, each area with its reports.", ["best time to send email", "campaign roi", "who might leave"], { synonyms: ["intelligence", "forecast"] }),
+  spark_ia_insights_reports: T("Every SPARK report in one list, searchable; each opens in its area under Trends or Intelligence.", ["marketing reports", "campaign report", "find a report"]),
+  arion_ia_insights_health: T("ARION Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area. Your SEO report opens from here too.", ["how is my website doing", "arion insights", "where are my seo reports", "search visibility score"], { name: "Insights Overview", synonyms: ["insights", "health", "website score", "overview"] }),
+  arion_ia_insights_trends: T("ARION Trends: what you are doing well and what to focus on, then each area such as Search Visibility or Local Presence with its sections, filters, charts and every report.", ["keyword movement report", "is my traffic going up", "what should I fix on my website"], { synonyms: ["trends"] }),
+  arion_ia_insights_intelligence: T("ARION Intelligence: where your search, leads and local presence are heading, modeled, each area with its reports.", ["where is my search heading", "visibility forecast"], { synonyms: ["intelligence", "forecast"] }),
+  arion_ia_insights_reports: T("Every ARION report in one list, searchable; each opens in its area under Trends or Intelligence. Your SEO report opens from here too.", ["website reports", "find a report", "seo report"]),
+  oliver_ia_insights_health: T("OLIVER Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area.", ["how is my business doing", "oliver insights", "operations score"], { name: "Insights Overview", synonyms: ["insights", "health", "overview"] }),
+  oliver_ia_insights_trends: T("OLIVER Trends: what you are doing well and what to focus on, then each area such as Revenue & Cash or Jobs & Operations with its sections, filters, charts and every report.", ["revenue trend", "who owes me money report"], { synonyms: ["trends"] }),
+  oliver_ia_insights_intelligence: T("OLIVER Intelligence: cash pressure, demand, churn and crew use, modeled, each area with its reports.", ["cash flow forecast", "demand forecast"], { synonyms: ["intelligence", "forecast"] }),
+  oliver_ia_insights_reports: T("Every OLIVER report in one list, searchable; each opens in its area under Trends or Intelligence.", ["operations reports", "find a report"]),
   stella_ia_insights_trends: T("STELLA Insights: your financial reports by the question they answer. Open an area, then a report: each is its own tab with the month, the basis, Export and Print.", ["stella insights", "financial reports by area"], { synonyms: ["insights"] }),
   spark_anomaly_alerts: T("Warnings when something looks wrong: bounces jumping, sign-ups dropping, a webhook failing.", ["alert me when bounces spike", "marketing alerts"], { synonyms: ["alerts", "warnings"] }),
   spark_customer_lifecycle: T("Where you choose the lifecycle statuses people move through (Basic: Lead, Prospect, Customer, Past customer, Re-engaged customer; Moderate and Advanced add more) and switch on or off the rules that move people by themselves.", ["where do I change my lifecycle", "how do I change a customer's lifecycle status", "lead to customer", "customer status settings", "how does the lifecycle work"], {
@@ -281,17 +282,11 @@ export const MERGED_INTO: Record<string, string> = {
   spark_webhook_deliveries: "spark_webhooks",
   spark_intelligence: "spark_ia_insights_health",
   spark_activity_stream: "spark_ia_insights_health",
-  // IA Insights (23 Oct 2026): Trends, Intelligence and Reports are the areas and
-  // the catalogue of each product's one "Insights" row; Alerts opens from SPARK's.
+  // IA Insights (1 Nov 2026): Trends and Intelligence are menu rows again; Reports,
+  // the searchable list, opens by its address; Alerts opens from SPARK's Overview.
   spark_anomaly_alerts: "spark_ia_insights_health",
-  spark_ia_insights_trends: "spark_ia_insights_health",
-  spark_ia_insights_intelligence: "spark_ia_insights_health",
   spark_ia_insights_reports: "spark_ia_insights_health",
-  arion_ia_insights_trends: "arion_ia_insights_health",
-  arion_ia_insights_intelligence: "arion_ia_insights_health",
   arion_ia_insights_reports: "arion_ia_insights_health",
-  oliver_ia_insights_trends: "oliver_ia_insights_health",
-  oliver_ia_insights_intelligence: "oliver_ia_insights_health",
   oliver_ia_insights_reports: "oliver_ia_insights_health",
   stella_ia_insights_intelligence: "stella_ia_insights_trends",
   stella_ledger_reports: "stella_ia_insights_trends",

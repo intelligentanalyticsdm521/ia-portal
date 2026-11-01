@@ -453,20 +453,20 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
 
-  // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
+  // ── Insights (the last group of the menu since 1 Nov 2026: Overview, Trends, Intelligence) ────────────────
   arion_ia_insights_health: {
-    title: "Insights — your scores, then straight to the reports",
+    title: "Insights Overview: your Business Pulse",
     body:
-      "The Business Pulse and your ARION Score first, each with one plain sentence on what moved it, then one card per area: Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health, Social, and the modeled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
+      "Insights is the last group of the ARION menu: Overview, Trends and Intelligence. The Overview shows your Platform score, Trend score and Intelligence score, each with its change since last month and one plain sentence on what moved it, then the Platform score over the last 12 months, then a card for every area: Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health and Social Presence, and the modeled Intelligence areas. A card opens that area's dashboard.",
     onPage: [
-      { title: "Your scores", body: "The Business Pulse, then ARION's own scores. Each shows the change since last month and one sentence on what moved it.", targetSelector: '[data-tour="insights-scores"]', placement: "bottom" },
-      { title: "Two clicks to a report", body: "Open an area, then press a report's button on its section card. Or open the area, its section tab, then the report tab: three clicks at most.", targetSelector: '[data-tour="insights-area-card"]', placement: "bottom" },
-      { title: "All reports", body: "Every report in one list, searchable by name, question or area. Your SEO report opens from here too.", targetSelector: '[data-tour="insights-all-reports"]', placement: "top" },
+      { title: "Your three scores", body: "Platform, Trend and Intelligence, each out of 100 with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.", targetSelector: "[data-tour=\"insights-scores\"]", placement: "bottom" },
+      { title: "The last 12 months", body: "Your Platform score month by month, so you can see whether this month is a blip or a trend.", targetSelector: "[data-tour=\"insights-platform-line\"]", placement: "bottom" },
+      { title: "Every area", body: "One card per Trends and Intelligence area, with its score and the question it answers. Click one to open its dashboard.", targetSelector: "[data-tour=\"insights-area-card\"]", placement: "bottom" },
     ],
-    // Self Guided for "Insights basics" and "Reading your Insights" (Help, 31 Oct 2026): look and open only.
+    // Self Guided for "Insights basics" and "Reading your Insights" (Help; the BI pages of 1 Nov 2026): look and open only.
     doIt: [
       {
-        targetSelector: '[data-tour="insights-scores"]',
+        targetSelector: "[data-tour=\"insights-scores\"]",
         advance: "next",
         waitForMs: 8000,
         title: "Read your scores",
@@ -474,29 +474,44 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="insights-area-card"]',
+        targetSelector: "[data-tour=\"insights-area-card\"]",
         advance: "click",
         waitForMs: 6000,
         title: "Open an area",
-        body: "Click an area card, Search Visibility for example. It opens on its Summary.",
+        body: "Click an area card, Search Visibility for example. It opens that area's dashboard.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="insights-area-tabs"]',
+        targetSelector: "[data-tour=\"insights-section-chips\"]",
         advance: "next",
         waitForMs: 8000,
-        title: "The area's tabs",
-        body: "Summary first: the score, the one sentence, its sections and the top priorities. Each section is a tab, and each report is a tab under it. A link or a refresh keeps the tab you are on.",
+        title: "The sections",
+        body: "Each section of the area, with its score and a colored dot: green 80 and up, yellow 65 to 79, orange 45 to 64, red under 45. Click one to narrow the page to that section.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="insights-report-search"]',
-        route: "/app/services/arion_ia_insights_reports",
-        advance: "input",
+        targetSelector: "[data-tour=\"insights-filters\"]",
+        advance: "next",
         waitForMs: 8000,
-        title: "Find any report",
-        body: "This is All reports. Type a name, a question or an area, like traffic or reviews, to find a report. Click a row to open it in its area's tab.",
+        title: "Filters",
+        body: "Pick a date range and what to compare it with. Where the area's reports carry a breakdown (a source, a channel, a service), its two filters are here too. Clicking a bar or a slice below filters the whole page.",
         placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-box\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "What the data says",
+        body: "Doing well in blue, Focus on in orange, the biggest items in darker orange as Major focus. Each one says what to do and opens its report.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-report-catalog\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Every report",
+        body: "Every report in this area, grouped by section. Each opens with your filters, and every row in it opens its own detail.",
+        placement: "top",
       },
     ],
   },
@@ -504,18 +519,28 @@ export const ARION_PAGES: PageContentMap = {
   // same change. Journey steps are GENERATED from live nav, so a new page with
   // no authored copy is reported by missingPageContent().
   arion_ia_insights_reports: {
-    title: "All reports — every ARION report, searchable",
-    body: "Every report we produce for your site, by area. Search by name, the question it answers, or the area. Each row opens the report in its own tab on the area page: the same report, the same address.",
+    title: "Every ARION report, searchable",
+    body:
+      "Every ARION report in one list, searchable by name, question or area. Each opens in its area under Trends or Intelligence, the same report that area's Every report list opens.",
   },
   arion_ia_insights_trends: {
-    title: "A Trends area — scored on where you stand and which way you're moving",
+    title: "Trends: what is working and what to focus on",
     body:
-      "Each area opens on its Summary. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one.",
+      "Trends opens on its Overview: What the data says, with Doing well and Focus on side by side (Major focus in darker orange), then every area ordered by what needs you first. The list on the left opens an area; on a phone it is a dropdown. An area shows its section chips, the filters, the Insights for that area, its numbers and charts, What changed most, and every report in it, grouped by section. Click a bar or a slice to filter the page; every report row opens its own detail.",
+    onPage: [
+      { title: "The areas", body: "Overview first, then every Trends area with its score, a dot colored by the score, and the question it answers. Major focus marks an area holding one of your biggest items.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
+      { title: "What the data says", body: "Doing well and Focus on, side by side. Each item says what to do and opens its report.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
+      { title: "What needs you first", body: "Every area, Major focus first, then Needs attention, then Doing well.", targetSelector: "[data-tour=\"insights-area-needs\"]", placement: "top" },
+    ],
   },
   arion_ia_insights_intelligence: {
-    title: "An Intelligence area — the same data, modeled",
+    title: "Intelligence: where things are heading",
     body:
-      "Where things are heading, what's unusual, and where effort pays off most, in the same Summary-and-tabs shape as Trends. Start with the opportunities; they're ranked by what they're actually worth.",
+      "The modeled view, in the same shape as Trends: its Overview says what the models expect, what looks unusual and where the biggest opportunities are, then every area ordered by need. An area's chart shows its history and the projection, with the likely range shaded.",
+    onPage: [
+      { title: "The areas", body: "Overview first, then every Intelligence area with its score, its colored dot and the question it answers.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
+      { title: "What the data says", body: "What the models see going well, and the items to focus on first.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
+    ],
   },
 
   // Added 2026-09-01 — the last ARION nav pages with no teaching copy.

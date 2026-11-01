@@ -56,7 +56,7 @@ export const TOPIC: HelpTopic = {
         "Catch new people automatically. Open CRM & Marketing → Capture → Forms: a filled-in form lands in your Lead Inbox.",
         "Let it run for you. Open CRM & Marketing → Journeys & Automations → Journeys, the workflows that email, wait and add calls on their own.",
         "Work your leads and calls. Open CRM & Marketing → Sales → Lead Inbox, then CRM & Marketing → Sales → Call list, then CRM & Marketing → Sales → Deals.",
-        "See how it is going. Open CRM & Marketing → Insights.",
+        "See how it is going. Open CRM & Marketing → Insights → Overview.",
       ],
     },
     {

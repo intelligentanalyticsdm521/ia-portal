@@ -61,7 +61,7 @@ export const TOPIC: HelpTopic = {
         "To see how you show up in search, open Digital Presence → SEO → Overview.",
         "To check your Google listing, hours and reviews, open Digital Presence → Business Profile → Overview.",
         "To make social posts and designs in your brand, open Digital Presence → Creative Studio → Social Studio (posts) or Digital Presence → Creative Studio → Design Studio (designs).",
-        "To see your scores and every report, open Digital Presence → Insights.",
+        "To see your scores and every report, open Digital Presence → Insights → Overview, then Trends or Intelligence for each area and its reports.",
       ],
     },
     {

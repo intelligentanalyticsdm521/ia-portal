@@ -112,155 +112,6 @@
    "parent": null
   },
   {
-   "id": "arion_ia_insights_health",
-   "kind": "page",
-   "name": "Insights",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Insights"
-   ],
-   "route": "/app/services/arion_ia_insights_health",
-   "answer": "ARION Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.",
-   "asks": [
-    "how is my website doing",
-    "arion insights",
-    "where are my seo reports",
-    "search visibility score"
-   ],
-   "synonyms": [
-    "health",
-    "website score",
-    "IA Insights — Health"
-   ],
-   "feature": {
-    "key": "arion_ia_insights_health",
-    "product": "arion",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "arion.arion_ia_insights_health",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "arion_ia_insights_trends",
-   "kind": "page",
-   "name": "Trends",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Insights",
-    "an area card on Insights"
-   ],
-   "route": "/app/services/arion_ia_insights_trends",
-   "answer": "An ARION Trends area such as Search Visibility or Local Presence, with a tab per section and per report.",
-   "asks": [
-    "keyword movement report",
-    "is my traffic going up",
-    "where is trends",
-    "how do I use trends",
-    "open trends"
-   ],
-   "synonyms": [
-    "IA Insights — Trends",
-    "A Trends area"
-   ],
-   "feature": {
-    "key": "arion_ia_insights_trends",
-    "product": "arion",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "arion.arion_ia_insights_health",
-   "inMenu": false,
-   "parent": "arion_ia_insights_health"
-  },
-  {
-   "id": "arion_ia_insights_intelligence",
-   "kind": "page",
-   "name": "Intelligence",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Insights",
-    "an Intelligence card on Insights"
-   ],
-   "route": "/app/services/arion_ia_insights_intelligence",
-   "answer": "An ARION Intelligence area: where your search, leads and local presence are heading, modelled.",
-   "asks": [
-    "where is my search heading",
-    "visibility forecast",
-    "where is intelligence",
-    "how do I use intelligence",
-    "open intelligence"
-   ],
-   "synonyms": [
-    "IA Insights — Intelligence",
-    "An Intelligence area"
-   ],
-   "feature": {
-    "key": "arion_ia_insights_intelligence",
-    "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "ARION Pro"
-   },
-   "related": [],
-   "tourStep": "arion.arion_ia_insights_health",
-   "inMenu": false,
-   "parent": "arion_ia_insights_health"
-  },
-  {
-   "id": "arion_ia_insights_reports",
-   "kind": "page",
-   "name": "Reports",
-   "product": "arion",
-   "area": "Digital Presence",
-   "section": null,
-   "path": [
-    "Digital Presence",
-    "Insights",
-    "All reports"
-   ],
-   "route": "/app/services/arion_ia_insights_reports",
-   "answer": "Every ARION report in one list, searchable; each opens in its area's tab. Your SEO report opens from here too.",
-   "asks": [
-    "website reports",
-    "find a report",
-    "seo report"
-   ],
-   "synonyms": [
-    "IA Insights — Reports",
-    "All reports"
-   ],
-   "feature": {
-    "key": "arion_ia_insights_reports",
-    "product": "arion",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "arion.arion_ia_insights_health",
-   "inMenu": false,
-   "parent": "arion_ia_insights_health"
-  },
-  {
    "id": "arion_website_overview",
    "kind": "page",
    "name": "Overview",
@@ -1654,6 +1505,173 @@
    "parent": null
   },
   {
+   "id": "arion_ia_insights_health",
+   "kind": "page",
+   "name": "Insights Overview",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Insights",
+   "path": [
+    "Digital Presence",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/arion_ia_insights_health",
+   "answer": "ARION Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area. Your SEO report opens from here too.",
+   "asks": [
+    "how is my website doing",
+    "arion insights",
+    "where are my seo reports",
+    "search visibility score"
+   ],
+   "synonyms": [
+    "insights",
+    "health",
+    "website score",
+    "overview",
+    "IA Insights — Health",
+    "Insights Overview: your Business Pulse",
+    "Overview"
+   ],
+   "feature": {
+    "key": "arion_ia_insights_health",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "arion_ia_insights_trends",
+    "arion_ia_insights_intelligence"
+   ],
+   "tourStep": "arion.arion_ia_insights_health",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "arion_ia_insights_trends",
+   "kind": "page",
+   "name": "Trends",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Insights",
+   "path": [
+    "Digital Presence",
+    "Insights",
+    "Trends"
+   ],
+   "route": "/app/services/arion_ia_insights_trends",
+   "answer": "ARION Trends: what you are doing well and what to focus on, then each area such as Search Visibility or Local Presence with its sections, filters, charts and every report.",
+   "asks": [
+    "keyword movement report",
+    "is my traffic going up",
+    "what should I fix on my website"
+   ],
+   "synonyms": [
+    "IA Insights — Trends",
+    "Trends: what is working and what to focus on"
+   ],
+   "feature": {
+    "key": "arion_ia_insights_trends",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "arion_ia_insights_health",
+    "arion_ia_insights_intelligence"
+   ],
+   "tourStep": "arion.arion_ia_insights_trends",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "arion_ia_insights_intelligence",
+   "kind": "page",
+   "name": "Intelligence",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Insights",
+   "path": [
+    "Digital Presence",
+    "Insights",
+    "Intelligence"
+   ],
+   "route": "/app/services/arion_ia_insights_intelligence",
+   "answer": "ARION Intelligence: where your search, leads and local presence are heading, modeled, each area with its reports.",
+   "asks": [
+    "where is my search heading",
+    "visibility forecast",
+    "where is intelligence",
+    "how do I use intelligence",
+    "open intelligence"
+   ],
+   "synonyms": [
+    "forecast",
+    "IA Insights — Intelligence",
+    "Intelligence: where things are heading"
+   ],
+   "feature": {
+    "key": "arion_ia_insights_intelligence",
+    "product": "arion",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Pro"
+   },
+   "related": [
+    "arion_ia_insights_health",
+    "arion_ia_insights_trends"
+   ],
+   "tourStep": "arion.arion_ia_insights_intelligence",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "arion_ia_insights_reports",
+   "kind": "page",
+   "name": "Reports",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Insights",
+   "path": [
+    "Digital Presence",
+    "Insights",
+    "Overview",
+    "Reports"
+   ],
+   "route": "/app/services/arion_ia_insights_reports",
+   "answer": "Every ARION report in one list, searchable; each opens in its area under Trends or Intelligence. Your SEO report opens from here too.",
+   "asks": [
+    "website reports",
+    "find a report",
+    "seo report"
+   ],
+   "synonyms": [
+    "IA Insights — Reports",
+    "Every ARION report, searchable"
+   ],
+   "feature": {
+    "key": "arion_ia_insights_reports",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "arion_ia_insights_health",
+    "arion_ia_insights_trends",
+    "arion_ia_insights_intelligence"
+   ],
+   "tourStep": "arion.arion_ia_insights_health",
+   "inMenu": false,
+   "parent": "arion_ia_insights_health"
+  },
+  {
    "id": "oliver_dashboard",
    "kind": "page",
    "name": "Dashboard",
@@ -1686,154 +1704,6 @@
    "tourStep": "oliver.oliver_dashboard",
    "inMenu": true,
    "parent": null
-  },
-  {
-   "id": "oliver_ia_insights_health",
-   "kind": "page",
-   "name": "Insights",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": null,
-   "path": [
-    "Invoicing & Administration",
-    "Insights"
-   ],
-   "route": "/app/services/oliver_ia_insights_health",
-   "answer": "OLIVER Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.",
-   "asks": [
-    "how is my business doing",
-    "oliver insights",
-    "operations score"
-   ],
-   "synonyms": [
-    "health",
-    "IA Insights — Health"
-   ],
-   "feature": {
-    "key": "oliver_ia_insights_health",
-    "product": "oliver",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "oliver.oliver_ia_insights_health",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "oliver_ia_insights_trends",
-   "kind": "page",
-   "name": "Trends",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": null,
-   "path": [
-    "Invoicing & Administration",
-    "Insights",
-    "an area card on Insights"
-   ],
-   "route": "/app/services/oliver_ia_insights_trends",
-   "answer": "An OLIVER Trends area such as Revenue & Cash or Jobs & Operations, with a tab per section and per report.",
-   "asks": [
-    "revenue trend",
-    "who owes me money report",
-    "where is trends",
-    "how do I use trends",
-    "open trends"
-   ],
-   "synonyms": [
-    "IA Insights — Trends",
-    "A Trends area"
-   ],
-   "feature": {
-    "key": "oliver_ia_insights_trends",
-    "product": "oliver",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "oliver.oliver_ia_insights_health",
-   "inMenu": false,
-   "parent": "oliver_ia_insights_health"
-  },
-  {
-   "id": "oliver_ia_insights_intelligence",
-   "kind": "page",
-   "name": "Intelligence",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": null,
-   "path": [
-    "Invoicing & Administration",
-    "Insights",
-    "an Intelligence card on Insights"
-   ],
-   "route": "/app/services/oliver_ia_insights_intelligence",
-   "answer": "An OLIVER Intelligence area: cash pressure, demand, churn and crew use, modelled.",
-   "asks": [
-    "cash flow forecast",
-    "demand forecast",
-    "where is intelligence",
-    "how do I use intelligence",
-    "open intelligence"
-   ],
-   "synonyms": [
-    "IA Insights — Intelligence",
-    "An Intelligence area"
-   ],
-   "feature": {
-    "key": "oliver_ia_insights_intelligence",
-    "product": "oliver",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "OLIVER Pro"
-   },
-   "related": [],
-   "tourStep": "oliver.oliver_ia_insights_health",
-   "inMenu": false,
-   "parent": "oliver_ia_insights_health"
-  },
-  {
-   "id": "oliver_ia_insights_reports",
-   "kind": "page",
-   "name": "Reports",
-   "product": "oliver",
-   "area": "Invoicing & Administration",
-   "section": null,
-   "path": [
-    "Invoicing & Administration",
-    "Insights",
-    "All reports"
-   ],
-   "route": "/app/services/oliver_ia_insights_reports",
-   "answer": "Every OLIVER report in one list, searchable; each opens in its area's tab.",
-   "asks": [
-    "operations reports",
-    "find a report",
-    "where is reports",
-    "how do I use reports",
-    "open reports"
-   ],
-   "synonyms": [
-    "All reports"
-   ],
-   "feature": {
-    "key": "oliver_ia_insights_reports",
-    "product": "oliver",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "oliver.oliver_ia_insights_health",
-   "inMenu": false,
-   "parent": "oliver_ia_insights_health"
   },
   {
    "id": "oliver_contacts",
@@ -2576,6 +2446,174 @@
    "parent": null
   },
   {
+   "id": "oliver_ia_insights_health",
+   "kind": "page",
+   "name": "Insights Overview",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Insights",
+   "path": [
+    "Invoicing & Administration",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/oliver_ia_insights_health",
+   "answer": "OLIVER Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area.",
+   "asks": [
+    "how is my business doing",
+    "oliver insights",
+    "operations score"
+   ],
+   "synonyms": [
+    "insights",
+    "health",
+    "overview",
+    "IA Insights — Health",
+    "Insights Overview: your Business Pulse",
+    "Overview"
+   ],
+   "feature": {
+    "key": "oliver_ia_insights_health",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "oliver_ia_insights_trends",
+    "oliver_ia_insights_intelligence"
+   ],
+   "tourStep": "oliver.oliver_ia_insights_health",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "oliver_ia_insights_trends",
+   "kind": "page",
+   "name": "Trends",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Insights",
+   "path": [
+    "Invoicing & Administration",
+    "Insights",
+    "Trends"
+   ],
+   "route": "/app/services/oliver_ia_insights_trends",
+   "answer": "OLIVER Trends: what you are doing well and what to focus on, then each area such as Revenue & Cash or Jobs & Operations with its sections, filters, charts and every report.",
+   "asks": [
+    "revenue trend",
+    "who owes me money report",
+    "where is trends",
+    "how do I use trends",
+    "open trends"
+   ],
+   "synonyms": [
+    "IA Insights — Trends",
+    "Trends: what is working and what to focus on"
+   ],
+   "feature": {
+    "key": "oliver_ia_insights_trends",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "oliver_ia_insights_health",
+    "oliver_ia_insights_intelligence"
+   ],
+   "tourStep": "oliver.oliver_ia_insights_trends",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "oliver_ia_insights_intelligence",
+   "kind": "page",
+   "name": "Intelligence",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Insights",
+   "path": [
+    "Invoicing & Administration",
+    "Insights",
+    "Intelligence"
+   ],
+   "route": "/app/services/oliver_ia_insights_intelligence",
+   "answer": "OLIVER Intelligence: cash pressure, demand, churn and crew use, modeled, each area with its reports.",
+   "asks": [
+    "cash flow forecast",
+    "demand forecast",
+    "where is intelligence",
+    "how do I use intelligence",
+    "open intelligence"
+   ],
+   "synonyms": [
+    "forecast",
+    "IA Insights — Intelligence",
+    "Intelligence: where things are heading"
+   ],
+   "feature": {
+    "key": "oliver_ia_insights_intelligence",
+    "product": "oliver",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Pro"
+   },
+   "related": [
+    "oliver_ia_insights_health",
+    "oliver_ia_insights_trends"
+   ],
+   "tourStep": "oliver.oliver_ia_insights_intelligence",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "oliver_ia_insights_reports",
+   "kind": "page",
+   "name": "Reports",
+   "product": "oliver",
+   "area": "Invoicing & Administration",
+   "section": "Insights",
+   "path": [
+    "Invoicing & Administration",
+    "Insights",
+    "Overview",
+    "Reports"
+   ],
+   "route": "/app/services/oliver_ia_insights_reports",
+   "answer": "Every OLIVER report in one list, searchable; each opens in its area under Trends or Intelligence.",
+   "asks": [
+    "operations reports",
+    "find a report",
+    "where is reports",
+    "how do I use reports",
+    "open reports"
+   ],
+   "synonyms": [
+    "Every OLIVER report, searchable"
+   ],
+   "feature": {
+    "key": "oliver_ia_insights_reports",
+    "product": "oliver",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "oliver_ia_insights_health",
+    "oliver_ia_insights_trends",
+    "oliver_ia_insights_intelligence"
+   ],
+   "tourStep": "oliver.oliver_ia_insights_health",
+   "inMenu": false,
+   "parent": "oliver_ia_insights_health"
+  },
+  {
    "id": "spark_overview",
    "kind": "page",
    "name": "Dashboard",
@@ -2612,257 +2650,6 @@
    "tourStep": "spark.spark_overview",
    "inMenu": true,
    "parent": null
-  },
-  {
-   "id": "spark_ia_insights_health",
-   "kind": "page",
-   "name": "Insights",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights"
-   ],
-   "route": "/app/services/spark_ia_insights_health",
-   "answer": "SPARK Insights. Your scores first, each with one sentence on what moved it, then one card per area. Open an area, then a tab: any report is two or three clicks away, and the address keeps the tab.",
-   "asks": [
-    "marketing health",
-    "how healthy is my marketing",
-    "spark insights",
-    "where are my marketing reports"
-   ],
-   "synonyms": [
-    "health",
-    "marketing score",
-    "IA Insights — Health"
-   ],
-   "feature": {
-    "key": "spark_ia_insights_health",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": true,
-   "parent": null
-  },
-  {
-   "id": "spark_ia_insights_trends",
-   "kind": "page",
-   "name": "Trends",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "an area card on Insights"
-   ],
-   "route": "/app/services/spark_ia_insights_trends",
-   "answer": "A SPARK Trends area: how your contacts, leads and campaigns are trending month to month, with a tab per section and per report.",
-   "asks": [
-    "marketing trends",
-    "are my leads going up",
-    "where is trends",
-    "how do I use trends",
-    "open trends"
-   ],
-   "synonyms": [
-    "IA Insights — Trends",
-    "A Trends area"
-   ],
-   "feature": {
-    "key": "spark_ia_insights_trends",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
-  },
-  {
-   "id": "spark_ia_insights_intelligence",
-   "kind": "page",
-   "name": "Intelligence",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "an Intelligence card on Insights"
-   ],
-   "route": "/app/services/spark_ia_insights_intelligence",
-   "answer": "A SPARK Intelligence area: forward-looking reports on who might stop buying, the best time to send, and which campaigns paid off.",
-   "asks": [
-    "best time to send email",
-    "campaign roi",
-    "who might leave"
-   ],
-   "synonyms": [
-    "IA Insights — Intelligence",
-    "An Intelligence area"
-   ],
-   "feature": {
-    "key": "spark_ia_insights_intelligence",
-    "product": "spark",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Pro"
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
-  },
-  {
-   "id": "spark_ia_insights_reports",
-   "kind": "page",
-   "name": "Reports",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "All reports"
-   ],
-   "route": "/app/services/spark_ia_insights_reports",
-   "answer": "Every SPARK report in one list, searchable; each opens in its area's tab.",
-   "asks": [
-    "marketing reports",
-    "campaign report",
-    "find a report"
-   ],
-   "synonyms": [
-    "All reports"
-   ],
-   "feature": {
-    "key": "spark_ia_insights_reports",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
-  },
-  {
-   "id": "spark_anomaly_alerts",
-   "kind": "page",
-   "name": "Alerts",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "Alerts"
-   ],
-   "route": "/app/services/spark_anomaly_alerts",
-   "answer": "Warnings when something looks wrong: bounces jumping, sign-ups dropping, a webhook failing.",
-   "asks": [
-    "alert me when bounces spike",
-    "marketing alerts",
-    "where is alerts",
-    "how do I use alerts",
-    "open alerts"
-   ],
-   "synonyms": [
-    "warnings"
-   ],
-   "feature": {
-    "key": "spark_anomaly_alerts",
-    "product": "spark",
-    "min_tier": "business",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Business"
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
-  },
-  {
-   "id": "spark_intelligence",
-   "kind": "page",
-   "name": "Contact Scoring",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "Contact scoring"
-   ],
-   "route": "/app/services/spark_intelligence",
-   "answer": "How each contact is scored, from their opens, clicks, replies and jobs. It opens from IA Insights.",
-   "asks": [
-    "how are contacts scored",
-    "lead scoring",
-    "where is contact scoring",
-    "how do I use contact scoring",
-    "open contact scoring"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_intelligence",
-    "product": "spark",
-    "min_tier": "business",
-    "addon": null,
-    "availability": "live",
-    "plan": "SPARK Business"
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
-  },
-  {
-   "id": "spark_activity_stream",
-   "kind": "page",
-   "name": "Activity Stream",
-   "product": "spark",
-   "area": "CRM & Marketing",
-   "section": null,
-   "path": [
-    "CRM & Marketing",
-    "Insights",
-    "Activity stream"
-   ],
-   "route": "/app/services/spark_activity_stream",
-   "answer": "Every open, click, bounce, reply and tag across your contacts, newest first. It opens from IA Insights > Health.",
-   "asks": [
-    "who opened my email",
-    "activity feed",
-    "recent activity"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_activity_stream",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [],
-   "tourStep": "spark.spark_ia_insights_health",
-   "inMenu": false,
-   "parent": "spark_ia_insights_health"
   },
   {
    "id": "spark_contacts",
@@ -4216,6 +4003,291 @@
    "tourStep": "spark.spark_referrals",
    "inMenu": true,
    "parent": null
+  },
+  {
+   "id": "spark_ia_insights_health",
+   "kind": "page",
+   "name": "Insights Overview",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview"
+   ],
+   "route": "/app/services/spark_ia_insights_health",
+   "answer": "SPARK Insights Overview: your Platform, Trend and Intelligence scores, each with one sentence on what moved it, the Platform score over 12 months, and a card per area.",
+   "asks": [
+    "marketing health",
+    "how healthy is my marketing",
+    "spark insights",
+    "where are my marketing reports",
+    "business pulse"
+   ],
+   "synonyms": [
+    "insights",
+    "health",
+    "marketing score",
+    "overview",
+    "IA Insights — Health",
+    "Insights Overview: your Business Pulse",
+    "Overview"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_health",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "spark_ia_insights_trends",
+   "kind": "page",
+   "name": "Trends",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Trends"
+   ],
+   "route": "/app/services/spark_ia_insights_trends",
+   "answer": "SPARK Trends: what you are doing well and what to focus on, then each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, Automation & Retention) with its sections, filters, charts and every report.",
+   "asks": [
+    "marketing trends",
+    "are my leads going up",
+    "what should I focus on"
+   ],
+   "synonyms": [
+    "IA Insights — Trends",
+    "Trends: what is working and what to focus on"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_trends",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_trends",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "spark_ia_insights_intelligence",
+   "kind": "page",
+   "name": "Intelligence",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Intelligence"
+   ],
+   "route": "/app/services/spark_ia_insights_intelligence",
+   "answer": "SPARK Intelligence: the modeled view: who might stop buying, which campaigns are worth more time, where the pipeline is heading, each area with its reports.",
+   "asks": [
+    "best time to send email",
+    "campaign roi",
+    "who might leave"
+   ],
+   "synonyms": [
+    "forecast",
+    "IA Insights — Intelligence",
+    "Intelligence: where things are heading"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_intelligence",
+    "product": "spark",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Pro"
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends"
+   ],
+   "tourStep": "spark.spark_ia_insights_intelligence",
+   "inMenu": true,
+   "parent": null
+  },
+  {
+   "id": "spark_ia_insights_reports",
+   "kind": "page",
+   "name": "Reports",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview",
+    "Reports"
+   ],
+   "route": "/app/services/spark_ia_insights_reports",
+   "answer": "Every SPARK report in one list, searchable; each opens in its area under Trends or Intelligence.",
+   "asks": [
+    "marketing reports",
+    "campaign report",
+    "find a report"
+   ],
+   "synonyms": [
+    "Every SPARK report, searchable"
+   ],
+   "feature": {
+    "key": "spark_ia_insights_reports",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health"
+  },
+  {
+   "id": "spark_anomaly_alerts",
+   "kind": "page",
+   "name": "Alerts",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview",
+    "Alerts"
+   ],
+   "route": "/app/services/spark_anomaly_alerts",
+   "answer": "Warnings when something looks wrong: bounces jumping, sign-ups dropping, a webhook failing.",
+   "asks": [
+    "alert me when bounces spike",
+    "marketing alerts",
+    "where is alerts",
+    "how do I use alerts",
+    "open alerts"
+   ],
+   "synonyms": [
+    "warnings"
+   ],
+   "feature": {
+    "key": "spark_anomaly_alerts",
+    "product": "spark",
+    "min_tier": "business",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Business"
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health"
+  },
+  {
+   "id": "spark_intelligence",
+   "kind": "page",
+   "name": "Contact Scoring",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview",
+    "Contact scoring"
+   ],
+   "route": "/app/services/spark_intelligence",
+   "answer": "How each contact is scored, from their opens, clicks, replies and jobs. It opens from the SPARK Insights Overview.",
+   "asks": [
+    "how are contacts scored",
+    "lead scoring",
+    "where is contact scoring",
+    "how do I use contact scoring",
+    "open contact scoring"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_intelligence",
+    "product": "spark",
+    "min_tier": "business",
+    "addon": null,
+    "availability": "live",
+    "plan": "SPARK Business"
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health"
+  },
+  {
+   "id": "spark_activity_stream",
+   "kind": "page",
+   "name": "Activity Stream",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Insights",
+   "path": [
+    "CRM & Marketing",
+    "Insights",
+    "Overview",
+    "Activity stream"
+   ],
+   "route": "/app/services/spark_activity_stream",
+   "answer": "Every open, click, bounce, reply and tag across your contacts, newest first. It opens from the SPARK Insights Overview.",
+   "asks": [
+    "who opened my email",
+    "activity feed",
+    "recent activity"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_activity_stream",
+    "product": "spark",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
+   "tourStep": "spark.spark_ia_insights_health",
+   "inMenu": false,
+   "parent": "spark_ia_insights_health"
   },
   {
    "id": "consulting_overview",
@@ -8444,13 +8516,14 @@
    "name": "Reading your Insights",
    "product": "arion",
    "area": "Digital Presence",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Digital Presence",
-    "Insights"
+    "Insights",
+    "Trends"
    ],
-   "route": "/app/services/arion_ia_insights_health",
-   "answer": "Every Insights page reads the same way. Take Digital Presence → Insights: your scores first, each with one sentence on what moved it, then one card per area. An area opens on its Summary, its sections and reports are tabs, and All reports at the bottom lists every report, searchable.",
+   "route": "/app/services/arion_ia_insights_trends",
+   "answer": "Insights is the last group of each product's menu: Overview, Trends and Intelligence. Take Digital Presence → Insights → Trends: it opens on what you are doing well and what to focus on, with every area ordered by what needs you first. An area shows its sections, filters, the insights for it, its numbers and charts, and every report in it; every row of a report opens its own detail.",
    "asks": [
     "how do I read my insights",
     "where are all reports",
@@ -8459,13 +8532,14 @@
     "why did my score go down",
     "find a report",
     "what moved my score",
-    "how do I open a report"
+    "how do I open a report",
+    "what should I focus on"
    ],
    "synonyms": [
     "Reading your Insights"
    ],
    "feature": {
-    "key": "arion_ia_insights_health",
+    "key": "arion_ia_insights_trends",
     "product": "arion",
     "min_tier": null,
     "addon": null,
@@ -8473,9 +8547,9 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "arion.arion_ia_insights_health",
+   "tourStep": "arion.arion_ia_insights_trends",
    "inMenu": false,
-   "parent": "arion_ia_insights_health",
+   "parent": "arion_ia_insights_trends",
    "topic": "reading-insights"
   },
   {
@@ -9238,7 +9312,8 @@
    "path": [
     "Digital Presence",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Open the SEO report"
    ],
    "route": "/app/services/arion_seo_reports",
@@ -9259,7 +9334,11 @@
     "availability": "live",
     "plan": "the seo add-on"
    },
-   "related": [],
+   "related": [
+    "arion_ia_insights_health",
+    "arion_ia_insights_trends",
+    "arion_ia_insights_intelligence"
+   ],
    "tourStep": "arion.arion_ia_insights_health",
    "inMenu": false,
    "parent": "arion_ia_insights_reports"
@@ -10893,6 +10972,7 @@
    "path": [
     "CRM & Marketing",
     "Insights",
+    "Overview",
     "Contact scoring"
    ],
    "route": "/app/spark/contact-scoring",
@@ -10912,7 +10992,11 @@
     "availability": "live",
     "plan": "SPARK Business"
    },
-   "related": [],
+   "related": [
+    "spark_ia_insights_health",
+    "spark_ia_insights_trends",
+    "spark_ia_insights_intelligence"
+   ],
    "tourStep": "spark.spark_ia_insights_health",
    "inMenu": false,
    "parent": "spark_ia_insights_health"
@@ -17496,11 +17580,12 @@
    "name": "Basic ops reporting",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Basic ops reporting"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -17534,11 +17619,12 @@
    "name": "Full reporting history",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Full reporting history"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -17609,11 +17695,12 @@
    "name": "Job costing and profit reporting",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Job costing and profit reporting"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -17799,11 +17886,12 @@
    "name": "Audit logs",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Audit logs"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -17912,11 +18000,12 @@
    "name": "Custom exports and API access",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "Custom exports and API access"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -18064,11 +18153,12 @@
    "name": "STELLA operational reporting feed",
    "product": "oliver",
    "area": "Invoicing & Administration",
-   "section": null,
+   "section": "Insights",
    "path": [
     "Invoicing & Administration",
     "Insights",
-    "All reports",
+    "Overview",
+    "Reports",
     "STELLA operational reporting feed"
    ],
    "route": "/app/services/oliver_ia_insights_reports",
@@ -18930,11 +19020,11 @@
    "name": "Attribution",
    "product": "spark",
    "area": "CRM & Marketing",
-   "section": null,
+   "section": "Insights",
    "path": [
     "CRM & Marketing",
     "Insights",
-    "an area card on Insights",
+    "Trends",
     "Attribution"
    ],
    "route": "/app/services/spark_ia_insights_trends",
@@ -18956,7 +19046,7 @@
    "related": [
     "spark_ia_insights_trends"
    ],
-   "tourStep": "spark.spark_ia_insights_health",
+   "tourStep": "spark.spark_ia_insights_trends",
    "inMenu": false,
    "parent": "spark_ia_insights_trends"
   },

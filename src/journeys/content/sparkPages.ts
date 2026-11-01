@@ -739,26 +739,91 @@ export const SPARK_PAGES: PageContentMap = {
       "A live feed of everything happening — opens, clicks, form fills, lifecycle status changes. Good for a sanity check that data is flowing; not somewhere to spend your day.",
   },
 
-  // ── Insights (one row under Dashboard since 23 Oct 2026) ────────────────
+  // ── Insights (the last group of the menu since 1 Nov 2026: Overview, Trends, Intelligence) ────────────────
   spark_ia_insights_health: {
-    title: "Insights — your scores, then straight to the reports",
+    title: "Insights Overview: your Business Pulse",
     body:
-      "The Business Pulse and your SPARK score first, each with one plain sentence on what moved it, then one card per area: Contact Health, Lead Pipeline, Campaign Performance, Deliverability, Automation & Retention, and the modelled Intelligence areas. Open an area for its Summary: the score, the one sentence, its sections and the top priorities. Each section and each report is a tab, and the address keeps the tab, so a link, a refresh or Back lands on the same one. Alerts, Contact scoring and the Activity stream open from the bottom of this page.",
+      "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence. The Overview shows your Platform score, Trend score and Intelligence score, each with its change since last month and one plain sentence on what moved it, then the Platform score over the last 12 months, then a card for every area: Contact Health, Lead Pipeline, Campaign Performance, Deliverability and Automation & Retention, and the modeled Intelligence areas. A card opens that area's dashboard.",
+    onPage: [
+      { title: "Your three scores", body: "Platform, Trend and Intelligence, each out of 100 with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.", targetSelector: "[data-tour=\"insights-scores\"]", placement: "bottom" },
+      { title: "The last 12 months", body: "Your Platform score month by month, so you can see whether this month is a blip or a trend.", targetSelector: "[data-tour=\"insights-platform-line\"]", placement: "bottom" },
+      { title: "Every area", body: "One card per Trends and Intelligence area, with its score and the question it answers. Click one to open its dashboard.", targetSelector: "[data-tour=\"insights-area-card\"]", placement: "bottom" },
+    ],
+    // Self Guided for "Insights basics" and "Reading your Insights" (Help; the BI pages of 1 Nov 2026): look and open only.
+    doIt: [
+      {
+        targetSelector: "[data-tour=\"insights-scores\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Read your scores",
+        body: "Each score is out of 100, with the change since last month and one sentence on what moved it. Read the sentence first: it says where to look.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-area-card\"]",
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open an area",
+        body: "Click an area card, Lead Pipeline for example. It opens that area's dashboard.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-section-chips\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "The sections",
+        body: "Each section of the area, with its score and a colored dot: green 80 and up, yellow 65 to 79, orange 45 to 64, red under 45. Click one to narrow the page to that section.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-filters\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Filters",
+        body: "Pick a date range and what to compare it with. Where the area's reports carry a breakdown (a source, a channel, a service), its two filters are here too. Clicking a bar or a slice below filters the whole page.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-box\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "What the data says",
+        body: "Doing well in blue, Focus on in orange, the biggest items in darker orange as Major focus. Each one says what to do and opens its report.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-tour=\"insights-report-catalog\"]",
+        advance: "next",
+        waitForMs: 8000,
+        title: "Every report",
+        body: "Every report in this area, grouped by section. Each opens with your filters, and every row in it opens its own detail.",
+        placement: "top",
+      },
+    ],
   },
   spark_ia_insights_trends: {
-    title: "A Trends area — your CRM and marketing, scored",
+    title: "Trends: what is working and what to focus on",
     body:
-      "Each area opens on its Summary, then a tab per section and per report. Monthly is the right cadence; email moves in send cycles and daily checking just makes good weeks look bad.",
+      "Trends opens on its Overview: What the data says, with Doing well and Focus on side by side (Major focus in darker orange), then every area ordered by what needs you first. The list on the left opens an area; on a phone it is a dropdown. An area shows its section chips, the filters, the Insights for that area, its numbers and charts, What changed most, and every report in it, grouped by section. Click a bar or a slice to filter the page; every report row opens its own detail.",
+    onPage: [
+      { title: "The areas", body: "Overview first, then every Trends area with its score, a dot colored by the score, and the question it answers. Major focus marks an area holding one of your biggest items.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
+      { title: "What the data says", body: "Doing well and Focus on, side by side. Each item says what to do and opens its report.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
+      { title: "What needs you first", body: "Every area, Major focus first, then Needs attention, then Doing well.", targetSelector: "[data-tour=\"insights-area-needs\"]", placement: "top" },
+    ],
   },
   spark_ia_insights_intelligence: {
-    title: "An Intelligence area — the modelled view",
+    title: "Intelligence: where things are heading",
     body:
-      "Who's likely to churn, which campaigns are worth repeating, where the pipeline leaks, in the same Summary-and-tabs shape. Start with the opportunities; they're ranked by what they're worth.",
+      "The modeled view, in the same shape as Trends: its Overview says what the models expect, what looks unusual and where the biggest opportunities are, then every area ordered by need. An area's chart shows its history and the projection, with the likely range shaded.",
+    onPage: [
+      { title: "The areas", body: "Overview first, then every Intelligence area with its score, its colored dot and the question it answers.", targetSelector: "[data-tour=\"insights-area-list\"], [data-tour=\"insights-area-list-phone\"]", placement: "right" },
+      { title: "What the data says", body: "What the models see going well, and the items to focus on first.", targetSelector: "[data-tour=\"insights-landing\"]", placement: "bottom" },
+    ],
   },
   spark_ia_insights_reports: {
-    title: "All reports — every SPARK report, searchable",
+    title: "Every SPARK report, searchable",
     body:
-      "Every marketing report by area, searchable by name, question or area. Each row opens the report in its own tab on the area page.",
+      "Every SPARK report in one list, searchable by name, question or area. Each opens in its area under Trends or Intelligence, the same report that area's Every report list opens.",
   },
 
   // ── Sending setup ────────────────────────────────────────────────────────
