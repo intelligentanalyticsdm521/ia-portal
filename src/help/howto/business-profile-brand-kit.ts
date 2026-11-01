@@ -62,6 +62,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Account menu (top right) → Business settings → Brand Identity, or Settings (the gear) → ARION → Brand kit (its Logo, colors & text tab).",
         "Under Logo, pick your logo and press Save logo.",
+        "To make a logo instead: Digital Presence → Creative Studio → Media Studio → Make or edit your logo. With nothing selected, Start from offers Monogram, Wordmark, Emblem, Badge and Mark beside the name, each built from your business name (Undo puts your design back). Versions shows Primary, Horizontal, Icon, On light and On dark, each as SVG or PNG, with Set as business logo; Download every version (zip) gets them all at once, and Download the website icon pack (zip) gets favicon.ico, the sizes phones and browsers ask for, and a read-me that says where they go.",
         "Under Colors, type each color's code or click the swatch: Primary and Secondary always apply; Accent (optional) is for highlights. Press Save colors.",
         "Under Typography, pick your fonts and press Save typography.",
         "Under Brand Voice, describe how you sound (for example: avoid exclamation points) and press Save voice.",

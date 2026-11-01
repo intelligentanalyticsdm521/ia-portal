@@ -34,6 +34,7 @@ import {
 import { keyAction } from "./keys";
 import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
+import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
@@ -987,6 +988,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
               )}
               {mode === "logo" && (
                 <>
+                  {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
+                  <h4 style={h4}>Start from</h4>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} data-testid="logo-starts">
+                    {logoStartingPoints(site.name).map((t) => (
+                      <button key={t.id} type="button" style={smallBtn} onClick={() => { commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...t.site.pages[0], id: p.id, title: p.title } : p)) }); setSelected(null); setToast({ text: `Started from ${t.name}.`, undo: true }); }}>{t.name}</button>
+                    ))}
+                  </div>
                   <h4 style={h4}>Versions</h4>
                   <LogoVersionsPanel doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>

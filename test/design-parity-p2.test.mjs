@@ -588,3 +588,63 @@ describe("item 26: Save as template in every page mode, and the gallery by kind 
     assert.match(b, /data-testid="ds-template-kinds"/);
   });
 });
+
+import { crc32, zipFiles, icoFromPngs, ICON_PACK_SIZES, webManifest } from "../src/design/pack.ts";
+import { logoStartingPoints, initialsOf } from "../src/design/samples/canvas.ts";
+import { logoVersions } from "../src/design/logo.ts";
+
+describe("item 23: Media Studio (logo starting points, every version in a zip, the website icon pack)", () => {
+  test("CRC-32 is the standard one", () => {
+    assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+  });
+
+  test("the ZIP has a local entry per file, a central directory and the end record; the same files make the same bytes", () => {
+    const files = [{ name: "a.txt", bytes: new TextEncoder().encode("hello") }, { name: "logo-icon.svg", bytes: new TextEncoder().encode("<svg/>") }];
+    const z = zipFiles(files);
+    const dv = new DataView(z.buffer);
+    assert.equal(dv.getUint32(0, true), 0x04034b50);
+    const end = z.length - 22;
+    assert.equal(dv.getUint32(end, true), 0x06054b50);
+    assert.equal(dv.getUint16(end + 10, true), 2);
+    const cdAt = dv.getUint32(end + 16, true);
+    assert.equal(dv.getUint32(cdAt, true), 0x02014b50);
+    const nameLen = dv.getUint16(cdAt + 28, true);
+    assert.equal(new TextDecoder().decode(z.slice(cdAt + 46, cdAt + 46 + nameLen)), "a.txt");
+    assert.equal(dv.getUint32(cdAt + 16, true), crc32(files[0].bytes));
+    assert.deepEqual(zipFiles(files), z);
+  });
+
+  test("favicon.ico carries the 16, 32 and 48 px PNGs; the pack names the sizes phones and browsers ask for", () => {
+    const png = (n) => new Uint8Array([137, 80, 78, 71, n]);
+    const ico = icoFromPngs([{ size: 16, bytes: png(1) }, { size: 32, bytes: png(2) }, { size: 48, bytes: png(3) }]);
+    const dv = new DataView(ico.buffer);
+    assert.equal(dv.getUint16(2, true), 1, "an icon file");
+    assert.equal(dv.getUint16(4, true), 3);
+    assert.equal(dv.getUint8(6 + 16), 32);
+    assert.equal(ico[dv.getUint32(6 + 12, true) + 4], 1, "the first picture's bytes are where its entry says");
+    assert.deepEqual(ICON_PACK_SIZES.map((x) => x.size), [16, 32, 48, 180, 192, 512]);
+    assert.match(webManifest("Briarwood", "#1F6FEB"), /"\/android-chrome-512x512\.png"/);
+  });
+
+  test("five logo starting points, each built from the business name, each with its own icon version", () => {
+    const starts = logoStartingPoints("Briarwood Lawn Care");
+    assert.deepEqual(starts.map((s) => s.name), ["Monogram", "Wordmark", "Emblem", "Badge", "Mark beside the name"]);
+    assert.equal(initialsOf("Briarwood Lawn Care"), "BL");
+    for (const s of starts) {
+      const doc = s.site.pages[0];
+      assert.equal(doc.mode, "logo");
+      const svg = compileCanvas(doc).svg;
+      assert.ok(svg.includes("BL") || svg.includes("Briarwood Lawn Care") || svg.includes("BRIARWOOD LAWN CARE"), s.id);
+      assert.ok(logoVersions(doc, NEUTRAL_BRAND_KIT).some((v) => v.version === "icon"), `${s.id} has an icon version`);
+    }
+  });
+
+  test("the panel: Start from, Download every version (zip), Download the website icon pack (zip)", () => {
+    assert.match(read("src/design/ui/DesignBuilder.tsx"), /data-testid="logo-starts"/);
+    const src = read("src/design/ui/CanvasParts.tsx");
+    for (const id of ["logo-zip", "logo-icon-pack", "logo-packs"]) assert.match(src, new RegExp(id));
+    assert.match(src, /icoFromPngs\(pngs\.filter\(\(p\) => p\.size <= 48\)\)/);
+  });
+});
+import { NEUTRAL_BRAND_KIT } from "../src/lib/brandKit.ts";
+

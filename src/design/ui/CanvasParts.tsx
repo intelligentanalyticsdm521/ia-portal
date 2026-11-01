@@ -12,6 +12,7 @@ import { alignToPage, HANDLES, resizeFrame, rotateTo, snapFrame, type Arrange, t
 import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAlign } from "../multiSelect";
 import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
+import { ICON_PACK_HEAD, ICON_PACK_SIZES, icoFromPngs, webManifest, zipFiles, type PackFile } from "../pack";
 import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
@@ -501,6 +502,32 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
   const [said, setSaid] = useState<string | null>(null);
   const LABEL: Record<string, string> = { primary: "Primary", horizontal: "Horizontal", icon: "Icon", light: "On light", dark: "On dark" };
   const thumb = (c: CompiledCanvas) => `data:image/svg+xml;base64,${svgBase64(c.svg)}`;
+  const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
+  const utf8 = (t: string) => new TextEncoder().encode(t);
+  const zip = (name: string, files: PackFile[]) => saveBlob(name, new Blob([zipFiles(files) as BlobPart], { type: "application/zip" }));
+  /** Every version as SVG and PNG, in one ZIP (M5). */
+  const allVersions = async () => {
+    const files: PackFile[] = [];
+    for (const v of sets) {
+      files.push({ name: `logo-${v.version}.svg`, bytes: utf8(v.compiled.svg) });
+      files.push({ name: `logo-${v.version}.png`, bytes: await bytesOf((await rasterize(v.compiled, 2, "image/png")).blob) });
+    }
+    zip("logo-versions.zip", files);
+  };
+  /** The website icon pack (M5): favicon.ico, the PNG sizes browsers and phones ask for, the manifest and a read-me. */
+  const iconPack = async () => {
+    const icon = sets.find((v) => v.version === "icon") ?? sets[0];
+    if (!icon) return;
+    const side = Math.max(icon.compiled.width, icon.compiled.height);
+    const pngs: { size: number; name: string; bytes: Uint8Array }[] = [];
+    for (const p of ICON_PACK_SIZES) pngs.push({ ...p, bytes: await bytesOf((await rasterize(icon.compiled, p.size / side, "image/png")).blob) });
+    zip("website-icons.zip", [
+      ...pngs.map((p) => ({ name: p.name, bytes: p.bytes })),
+      { name: "favicon.ico", bytes: icoFromPngs(pngs.filter((p) => p.size <= 48)) },
+      { name: "site.webmanifest", bytes: utf8(webManifest(doc.title.replace(/ logo$/i, "") || "Website", kit.colours.primary)) },
+      { name: "read-me.txt", bytes: utf8(`Put these files in the top folder of your website, then add these lines inside each page's <head>:\n\n${ICON_PACK_HEAD}\n`) },
+    ]);
+  };
   return (
     <div data-testid="logo-versions" style={{ display: "grid", gap: 10 }}>
       <div style={{ fontSize: 12, color: "#475569" }}>Every version is drawn from your one design, as vector (SVG).</div>
@@ -526,6 +553,11 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
           </div>
         </div>
       ))}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-testid="logo-packs">
+        <button type="button" style={smallBtn} data-testid="logo-zip" onClick={() => { void allVersions().catch((e) => setSaid(apiErrorMessage(e))); }}>Download every version (zip)</button>
+        <button type="button" style={smallBtn} data-testid="logo-icon-pack" onClick={() => { void iconPack().catch((e) => setSaid(apiErrorMessage(e))); }}>Download the website icon pack (zip)</button>
+      </div>
+      <span style={{ fontSize: 11, color: "#64748B" }}>The icon pack has favicon.ico, the sizes phones and browsers ask for, and a read-me that says where they go.</span>
       {said && <p role="status" style={{ fontSize: 12, margin: 0 }}>{said}</p>}
     </div>
   );
