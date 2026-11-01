@@ -36,6 +36,9 @@ export const COLOR_TOKENS: Readonly<Record<string, string>> = {
   "@cat-4": "var(--ds-cat-4)", "@cat-5": "var(--ds-cat-5)", "@cat-6": "var(--ds-cat-6)",
   "@white": "#fff",
   "@transparent": "transparent",
+  // Site settings > Colors (item 24): the website's own named colors; one removed falls back to the text color.
+  "@g1": "var(--ds-g1,currentColor)", "@g2": "var(--ds-g2,currentColor)", "@g3": "var(--ds-g3,currentColor)", "@g4": "var(--ds-g4,currentColor)",
+  "@g5": "var(--ds-g5,currentColor)", "@g6": "var(--ds-g6,currentColor)", "@g7": "var(--ds-g7,currentColor)", "@g8": "var(--ds-g8,currentColor)",
 };
 
 const LITERAL_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|transparent|currentColor|white|black)$/;

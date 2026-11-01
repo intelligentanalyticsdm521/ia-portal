@@ -24,6 +24,8 @@ export const h4: React.CSSProperties = { margin: "14px 0 6px", fontSize: 11, let
  * the real color. DesignBuilder provides it; without it swatches are grey.
  */
 export const ColorResolve = createContext<(token: string) => string>(() => "#CBD5E1");
+/** Site settings > Colors (item 24): the website's own named colors, offered in every color box. */
+export const GlobalSwatches = createContext<{ value: string; label: string }[]>([]);
 
 const RECENT_COLORS = "ia.design.colors.recent.v1";
 function recentColors(): string[] {
@@ -61,10 +63,11 @@ export function splitColor(v: string | undefined): { hex: string; alpha: number 
  */
 export function ColorPick({ label: l, value, onChange }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void }) {
   const resolve = useContext(ColorResolve);
+  const globals = useContext(GlobalSwatches);
   const [open, setOpen] = useState(false);
   const isToken = !value || value.startsWith("@");
   const shown = !value ? "" : isToken ? resolve(value) : value;
-  const name = !value ? "As the theme" : isToken ? COLOR_TOKENS.find((t) => t.value === value)?.label ?? value : value;
+  const name = !value ? "As the theme" : isToken ? [...COLOR_TOKENS, ...globals].find((t) => t.value === value)?.label ?? value : value;
   const { hex, alpha } = splitColor(isToken ? (shown.startsWith("#") ? shown : "#000000") : value);
   const [text, setText] = useState(hex);
   useEffect(() => setText(hex), [hex]);
@@ -87,6 +90,17 @@ export function ColorPick({ label: l, value, onChange }: { label: string; value:
                 style={{ height: 26, borderRadius: 5, cursor: "pointer", border: (value ?? "") === t.value ? "2px solid #2563EB" : "1px solid #CBD5E1", background: t.value ? resolve(t.value) : "repeating-conic-gradient(#e2e8f0 0 25%,#fff 0 50%) 0 0/8px 8px" }} />
             ))}
           </div>
+          {globals.length > 0 && (
+            <>
+              <span style={{ fontSize: 11, color: "#64748B" }}>Your site's colors (Site settings)</span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 4 }} data-testid="ds-color-globals">
+                {globals.map((t) => (
+                  <button key={t.value} type="button" title={t.label} aria-label={t.label} aria-pressed={value === t.value} onClick={() => pick(t.value)}
+                    style={{ height: 26, borderRadius: 5, cursor: "pointer", border: value === t.value ? "2px solid #2563EB" : "1px solid #CBD5E1", background: resolve(t.value) }} />
+                ))}
+              </div>
+            </>
+          )}
           {recentColors().length > 0 && (
             <>
               <span style={{ fontSize: 11, color: "#64748B" }}>Recent</span>

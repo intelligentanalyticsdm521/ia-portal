@@ -24,6 +24,7 @@ import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Secti
 import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
+import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
 import type { RenderCtx } from "./widgets/types";
 
@@ -397,7 +398,8 @@ export class PageCompiler {
 
     // ── CSS ──────────────────────────────────────────────────────────────
     const theme: ThemeRef = this.doc.theme ?? site?.theme;
-    const tokens = tokenCss(theme, this.kit) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
+    // Site settings (item 24) follow the theme's variables; the page's own content width below still wins.
+    const tokens = tokenCss(theme, this.kit) + siteRootCss(settingsOf(site)) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
       // Page settings > Style > Page background (absent: the theme's, and the bytes are as before).
       + (cssColor(this.doc.background) ? `body{background:${cssColor(this.doc.background)}}` : "");
     const order = Object.keys(WIDGETS);
@@ -418,8 +420,10 @@ export class PageCompiler {
       const [ta, ka] = a.split(":"), [tb, kb] = b.split(":");
       return order.indexOf(ta) - order.indexOf(tb) || (ka < kb ? -1 : ka > kb ? 1 : 0);
     }).map((k) => { const [t, key] = k.split(":"); return WIDGETS[t].extraCss?.[key] ?? ""; }).join("");
-    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + extraCss(this.extraFold) + part(true));
-    const restCss = minCss(typeCss(restTypes) + extraCss(this.extraRest, this.extraFold) + part(false));
+    // Site settings' buttons, form fields and column gap: after the type CSS they restyle, before each widget's own rule.
+    const settings = settingsOf(site);
+    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + extraCss(this.extraFold) + siteTailCss(settings, this.foldTypes, true) + part(true));
+    const restCss = minCss(typeCss(restTypes) + extraCss(this.extraRest, this.extraFold) + siteTailCss(settings, restTypes, false) + part(false));
     const cssFile = restCss ? `assets/p-${hash8(restCss)}.css` : null;
 
     // ── JS ───────────────────────────────────────────────────────────────
@@ -450,7 +454,7 @@ export class PageCompiler {
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
-      webFontLink(webFontsUsed(familiesOf([...(site?.header ?? []), ...this.doc.sections, ...(site?.footer ?? [])]))),
+      webFontLink(webFontsUsed([...familiesOf([...(site?.header ?? []), ...this.doc.sections, ...(site?.footer ?? [])]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");

@@ -487,3 +487,64 @@ describe("item 25: the Pages manager and the search checklist", () => {
     for (const id of ["ds-pages-rename", "ds-pages-duplicate", "ds-pages-home", "ds-pages-delete", "ds-pages-delete-yes"]) assert.match(d, new RegExp(id));
   });
 });
+
+import { siteRootCss, siteTailCss } from "../src/design/siteSettings.ts";
+import { patchSettings } from "../src/design/ui/SiteSettingsPanel.tsx";
+
+describe("item 24: Site settings (global colors, fonts, buttons, layout, form fields)", () => {
+  const siteWith = (settings, widgets) => normalizeSite({ schema: "ia-design-site", version: 1, id: "x", name: "X", theme: { skin: "signal", scheme: "light", preset: "simple" }, header: [], footer: [], settings,
+    pages: [{ schema: "ia-design", version: 1, mode: "website", id: "p", title: "P", theme: { skin: "signal", scheme: "light", preset: "simple" }, sections: [{ id: "s", columns: [{ id: "col", widgets }] }] }] });
+  const pageCss = (s) => { const c = compilePage({ ...s.pages[0], theme: s.theme }, { site: s }); return c.criticalCss + c.css; };
+  const btn = (id, extra = {}) => ({ id, type: "button", content: { label: "Go" }, ...extra });
+
+  test("a global color is a token every color box offers; change it once and every use follows", () => {
+    const s = siteWith({ colors: [{ token: "@g1", name: "Sunset", value: "#ff6600" }] }, [btn("b1", { style: { base: { background: "@g1" } } })]);
+    const css = pageCss(s);
+    assert.match(css, /--ds-g1:#ff6600/);
+    assert.match(css, /\.d-b1\{background-color:var\(--ds-g1,currentColor\)\}/);
+    const changed = pageCss({ ...s, settings: { colors: [{ token: "@g1", name: "Sunset", value: "#0000ff" }] } });
+    assert.match(changed, /--ds-g1:#0000ff/);
+  });
+
+  test("the global button radius reaches every button; a button's own radius still wins; Look and Size keep theirs (guard)", () => {
+    const s = siteWith({ buttons: { radius: 2, padY: 10, padX: 30, background: "#222222" } }, [btn("b1"), btn("b2", { options: { size: "s", variant: "outline" }, style: { base: { radius: 20 } } })]);
+    const css = pageCss(s);
+    const at = (x) => css.indexOf(x);
+    assert.ok(at(".ds-btn{border-radius:2px;padding:10px 30px;background:#222222;border-color:#222222}") > at(".ds-btn{display:inline-flex"), "after the button's own CSS");
+    const again = css.lastIndexOf(".ds-btn:where(.ds-s){font-size:.875rem;padding:.55em 1em}");
+    assert.ok(again > at(".ds-btn{border-radius:2px"), "a small button keeps its padding");
+    assert.ok(css.lastIndexOf(".ds-btn:where(.ds-outline){background:transparent") > at(".ds-btn{border-radius:2px"), "an outline button keeps its look");
+    assert.ok(at(".d-b2{border-radius:20px}") > at(".ds-btn{border-radius:2px"), "the button's own Style rule comes last and wins");
+  });
+
+  test("fonts, body size, heading weight and content width are variables after the theme's; a page's own width still wins; a web font loads", () => {
+    const root = siteRootCss({ typography: { heading: "'Playfair Display', Georgia, serif", baseSize: 18, headingWeight: 650 }, layout: { contentWidth: 1100 } });
+    assert.match(root, /--ds-font-heading:'Playfair Display', Georgia, serif/);
+    assert.match(root, /--ds-heading-weight:700/);
+    assert.match(root, /--ds-content:1100px/);
+    assert.match(root, /body\{font-size:18px\}/);
+    const s = siteWith({ layout: { contentWidth: 1100 } }, [btn("b")]);
+    const own = pageCss({ ...s, pages: [{ ...s.pages[0], contentWidth: 900 }] });
+    assert.ok(own.indexOf("--ds-content:900px") > own.indexOf("--ds-content:1100px"));
+  });
+
+  test("form fields and column gap; nothing set writes nothing (older sites keep their bytes)", () => {
+    const tail = siteTailCss({ forms: { radius: 0, border: "#999999" }, layout: { columnGap: 48 } }, new Set(["form"]), true);
+    assert.equal(tail, ".ds-form input,.ds-form textarea,.ds-form select{border-radius:0px;border-color:#999999}.ds-in{gap:48px}");
+    assert.equal(siteRootCss(undefined) + siteTailCss(undefined, new Set(["button"]), true), "");
+    const plain = siteWith(undefined, [btn("b1")]);
+    assert.equal("settings" in plain, false);
+    assert.equal(pageCss(plain), pageCss(siteWith({}, [btn("b1")])));
+  });
+
+  test("the panel: Colors, Typography, Buttons, Layout, Form fields; a cleared field leaves no key; opened from This page", () => {
+    assert.equal(patchSettings({ buttons: { radius: 4 } }, "buttons", { radius: undefined }), undefined);
+    assert.deepEqual(patchSettings(undefined, "layout", { columnGap: 10 }), { layout: { columnGap: 10 } });
+    const src = read("src/design/ui/SiteSettingsPanel.tsx");
+    for (const id of ["ds-site-colors", "ds-site-typography", "ds-site-buttons", "ds-site-layout", "ds-site-forms", "ds-site-add-color"]) assert.match(src, new RegExp(id));
+    const b = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(b, /data-testid="ds-site-settings-open"/);
+    assert.match(b, /<GlobalSwatches\.Provider value=\{globalSwatches\}>/);
+    assert.match(read("src/design/ui/StyleControls.tsx"), /data-testid="ds-color-globals"/);
+  });
+});

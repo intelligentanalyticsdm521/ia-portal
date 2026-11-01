@@ -34,11 +34,13 @@ import {
 import { keyAction } from "./keys";
 import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
+import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
+import { GlobalSwatches } from "./StyleControls";
 import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -298,6 +300,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [structureOpen, setStructureOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
+  const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -533,7 +536,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const hit = selected ? findInSite(site, page, selected) : null;
   // Swatches show each token as it looks on THIS design (the brand kit and the theme).
   const resolveColor = colorResolver(site.theme, props.kit);
-  const swatchColor = (t: string) => resolveColor(t, "#CBD5E1");
+  // Site settings > Colors (item 24): the website's own named colors, in every color box (website only).
+  const globalColors = mode === "website" ? site.settings?.colors ?? [] : [];
+  const globalSwatches = globalColors.map((c) => ({ value: c.token, label: c.name }));
+  const swatchColor = (t: string) => globalColors.find((c) => c.token === t)?.value ?? resolveColor(t, "#CBD5E1");
   // Every link offers "Pick one of my pages" (website); Documents offer "Insert field" (item 18, D1).
   const linkPages = !isCanvas && !isPage && !isEmail ? site.pages.map((p, i) => ({ title: p.title, path: pagePathOf(p, i) })) : [];
   const docFields = isPage ? [
@@ -873,7 +879,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -1008,7 +1014,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything in the email to change it.</p>
             </>
           )}
-          {!hit && !isCanvas && !isEmail && doc && (() => {
+          {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
+              onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
+          )}
+          {!hit && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
@@ -1018,7 +1028,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
             };
             return (
               <>
-                <h4 style={h4} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
+                  {mode === "website" && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (
                   <>
@@ -1399,7 +1412,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider>
+      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}

@@ -64,6 +64,11 @@ export const TEXT: WidgetDef = {
   },
 };
 
+/** A button's Look (outline, ghost) and Size (XS to XL); Site settings writes it again after its own button style (item 24). */
+export const BUTTON_LOOK_CSS = ".ds-btn:where(.ds-outline){background:transparent;color:var(--ds-action)}.ds-btn:where(.ds-ghost){background:transparent;border-color:transparent;color:var(--ds-action);padding-left:0;padding-right:0}"
+  + ".ds-btn:where(.ds-s){font-size:.875rem;padding:.55em 1em}.ds-btn:where(.ds-l){font-size:1.125rem;padding:1em 1.8em}"
+  + ".ds-btn:where(.ds-xs){font-size:.75rem;padding:.4em .8em}.ds-btn:where(.ds-xl){font-size:1.35rem;padding:1.15em 2.2em}";
+
 export const BUTTON: WidgetDef = {
   type: "button", label: "Button", group: "Basic", modes: ["website", "document", "designhub", "social", "email"], elementor: ["button", "read-more"],
   slots: { label: { type: "text", label: "Words", default: "Get started" }, link: { type: "link", label: "Link", default: { href: "#" } }, icon: { type: "icon", label: "Icon" } },
@@ -78,9 +83,7 @@ export const BUTTON: WidgetDef = {
   css: ".ds-btn{display:inline-flex;align-items:center;gap:.5em;padding:.8em 1.4em;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);font-weight:600;text-decoration:none;text-transform:var(--ds-button-case);letter-spacing:var(--ds-button-spacing);border:2px solid var(--ds-action);line-height:1.2;transition:filter .15s}"
     + ".ds-btn:hover{filter:brightness(1.08)}.ds-btn:focus-visible{outline:3px solid var(--ds-accent);outline-offset:2px}"
     // Look and Size weigh one class (:where), so the Style tab's color, background, padding and size always win (item 7).
-    + ".ds-btn:where(.ds-outline){background:transparent;color:var(--ds-action)}.ds-btn:where(.ds-ghost){background:transparent;border-color:transparent;color:var(--ds-action);padding-left:0;padding-right:0}"
-    + ".ds-btn:where(.ds-s){font-size:.875rem;padding:.55em 1em}.ds-btn:where(.ds-l){font-size:1.125rem;padding:1em 1.8em}"
-    + ".ds-btn:where(.ds-xs){font-size:.75rem;padding:.4em .8em}.ds-btn:where(.ds-xl){font-size:1.35rem;padding:1.15em 2.2em}"
+    + BUTTON_LOOK_CSS
     // A button in a column or a Container is as wide as its words (item 5, the full-width button); Width > Full width stretches it.
     + ":where(.ds-col,.ds-box)>.ds-btn{width:fit-content;max-width:100%}",
   render(w, ctx) {

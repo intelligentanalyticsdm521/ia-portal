@@ -434,6 +434,8 @@ export interface DesignSite {
   pages: DesignDoc[];
   /** Where forms post. Dev publish target serves "/__forms". */
   formAction?: string;
+  /** Site settings (item 24): global colors, fonts, buttons, layout, form fields. Absent = the theme's. */
+  settings?: import("./siteSettings").SiteSettings;
 }
 
 /* ── Defaults and normalisation ──────────────────────────────────────────── */
@@ -549,6 +551,7 @@ export function normalizeSite(raw: unknown): DesignSite {
     footer: normalizeSections(o.footer, "ft", seen),
     pages: (Array.isArray(o.pages) ? o.pages : []).map((p) => normalizeDoc(p)),
     formAction: typeof o.formAction === "string" ? o.formAction : undefined,
+    ...(isObj(o.settings) ? { settings: o.settings as DesignSite["settings"] } : {}),
   };
 }
 
