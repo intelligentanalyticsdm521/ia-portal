@@ -6,23 +6,27 @@
 // places and #1A7DB5 in others. This module is the single source; new code
 // should import from here rather than adding a fourth copy.
 //
-// ARION resolves to #38BDF8 because that is what the SubNav tags and
-// GlobalSearch both use, so it is what customers see most often.
+// The primaries are IA Brand Standards v2.1 (April 2026), agreed with Brandon
+// on 1 Nov 2026 (knowledge-base/scopes-and-research/
+// MOCKUP_PLATFORM_PALETTES_2026-11-01.html). Until then the Portal used older
+// values (ARION #38BDF8, SPARK #EF6C33, STELLA #7C3AED, FORGE #0F766E, ARGUS
+// #84CC16); v2.1 moved SPARK to Coral Red because #EF6C33 is IA Action Orange.
+// Each platform's eight chart colors are config/chartPalette.ts.
 
 export type ProductThemeKey =
   | "arion" | "oliver" | "spark" | "stella" | "forge" | "argus" | "consulting";
 
 export const PRODUCT_COLORS: Record<ProductThemeKey, string> = {
-  arion: "#38BDF8",
-  oliver: "#FEC82C",
-  spark: "#EF6C33",
-  stella: "#7C3AED",
-  forge: "#0F766E",
-  argus: "#84CC16",
+  arion: "#2D9CDB",   // ARION Sky Blue
+  oliver: "#FEC82C",  // OLIVER Signal Gold
+  spark: "#E64A28",   // SPARK Coral Red
+  stella: "#4C5BD4",  // STELLA Indigo
+  forge: "#27AE7A",   // FORGE Build Green
+  argus: "#97CC04",   // ARGUS Signal Lime
   consulting: "#0C4A60",
 };
 
-/** IA orange — the fallback for anything not owned by a single product. */
+/** IA Action Orange — the fallback for anything not owned by a single product. */
 export const IA_ACCENT = "#EF6C33";
 
 /** Brand color for a product key, or the IA accent when unknown. */
