@@ -403,11 +403,11 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design asks Social post or Flyer and opens the canvas in your brand; All, Starter templates, Your templates and Your designs filter the cards, and every card opens on the same canvas (a design from before 1 November 2026 opens as a copy, and anything the canvas cannot draw yet is named at the top). Build a layout once and every future post starts most of the way done.",
     onPage: [
       {
         title: "New design",
-        body: "Opens the studio with templates already in your colors, fonts and logo. Change the words, then download it or send it straight to a post.",
+        body: "Pick Social post (square) or Flyer (Letter, for print). The canvas opens in your colors, fonts and logo. Change the words, then download it as PNG, JPG, PDF or SVG.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
