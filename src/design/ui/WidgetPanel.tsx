@@ -63,7 +63,7 @@ export function WidgetPanel(p: WidgetPanelProps) {
   const groups = panelGroups(p.defs, q);
   return (
     <>
-      <input type="search" aria-label="Search widgets" placeholder="Search widgets" data-testid="ds-widget-search" value={q}
+      <input type="search" aria-label="Search widgets" placeholder="Search widgets" data-testid="ds-widget-search" data-tour="ds-widget-search" value={q}
         onChange={(e) => setQ(e.target.value)} style={{ ...field, marginTop: 6 }} />
       {groups.length === 0 && <p style={{ fontSize: 12, color: "#64748B" }}>No widget matches "{q}".</p>}
       {groups.map((g) => (

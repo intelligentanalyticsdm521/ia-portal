@@ -125,12 +125,28 @@ export const ARION_PAGES: PageContentMap = {
         placement: "auto",
       },
       {
+        targetSelector: '[data-tour="ds-widget-search"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Search widgets",
+        body: "Type heading here. The list on the left shows only the widgets with that name; a widget with a plan badge is not on your plan, and clicking it says which plan has it.",
+        placement: "right",
+      },
+      {
         targetSelector: '[data-tour="ds-widgets"]',
         advance: "click",
         waitForMs: 6000,
         title: "Add a widget",
         body: "The left side is the list of widgets. Type heading in Search widgets, then click Heading: it goes onto the page. New sections are added on the page itself, with + Add section under the last section.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-panel-delete"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Its settings, and Delete",
+        body: "The new heading is selected: its settings are on the right in Content, Style and Advanced. This trash deletes it (so do the trash on its bar on the page, right-click Delete, and the Delete key). This practice does not press it: press Next.",
+        placement: "left",
       },
       {
         targetSelector: '[data-tour="ds-undo"]',
