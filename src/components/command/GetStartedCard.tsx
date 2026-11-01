@@ -16,6 +16,7 @@ import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAccessToken } from "../../auth/useAccessToken";
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 type Product = "ARION" | "SPARK" | "OLIVER";
 
@@ -28,9 +29,9 @@ interface Step {
 }
 
 const PRODUCT_COLOR: Record<Product, string> = {
-  ARION: "#1A7DB5",
-  SPARK: "#EF6C33",
-  OLIVER: "#FEC82C",
+  ARION: THEME.arion,
+  SPARK: THEME.spark,
+  OLIVER: THEME.oliver,
 };
 
 export function GetStartedCard() {

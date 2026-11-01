@@ -49,6 +49,7 @@ import {
   Globe, Check, X, Plus, Copy, RefreshCw, Star, Trash2, Mail, Sparkles, Wand2,
   Send, AlertTriangle, Inbox, ShieldCheck, Loader2,
 } from "lucide-react";
+import { productColor } from "../../config/productTheme";
 
 type Status = "pending" | "verified" | "failed";
 
@@ -874,13 +875,13 @@ export function SparkSenderDomainsPage() {
               ) : (
                 <>
                   {records && !hasArion && (
-                    <div className="rounded-lg border p-3 text-xs" style={{ borderColor: "#38BDF855", background: "#38BDF80D" }}>
+                    <div className="rounded-lg border p-3 text-xs" style={{ borderColor: `${productColor("arion")}55`, background: `${productColor("arion")}0D` }}>
                       <div className="font-semibold text-slate-800">Don&apos;t want to touch DNS?</div>
                       <div className="mt-1 text-slate-600">
                         Add <span className="font-semibold">Digital Presence</span> and we add these records for you — setup finishes
                         on its own, and stays correct if anything changes later.
                       </div>
-                      <a href="/app/settings/plan-pricing" className="mt-2 inline-block font-semibold" style={{ color: "#38BDF8" }}>
+                      <a href="/app/settings/plan-pricing" className="mt-2 inline-block font-semibold" style={{ color: productColor("arion") }}>
                         See Digital Presence →
                       </a>
                     </div>

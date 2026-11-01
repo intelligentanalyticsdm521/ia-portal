@@ -7,6 +7,7 @@
 // underneath — this just sits above the engine cards.
 import { useNavigate } from "react-router-dom";
 import { Sparkles, ArrowRight, CheckCircle, Circle } from "lucide-react";
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 interface OnboardingStep {
   label: string;
@@ -27,9 +28,9 @@ interface Props {
 }
 
 const PRODUCT_META: Record<Props["product"], { color: string; tagline: string }> = {
-  ARION:  { color: "#1A7DB5", tagline: "Web & Digital Presence" },
-  SPARK:  { color: "#EF6C33", tagline: "Growth Platform" },
-  OLIVER: { color: "#FEC82C", tagline: "Operations & Portals" },
+  ARION:  { color: THEME.arion, tagline: "Web & Digital Presence" },
+  SPARK:  { color: THEME.spark, tagline: "Growth Platform" },
+  OLIVER: { color: THEME.oliver, tagline: "Operations & Portals" },
 };
 
 export function IAInsightsEmptyState({ product, steps, intro, allCompleted }: Props) {

@@ -29,6 +29,7 @@ import { isPlatformOwner } from "../../lib/currentPlan";
 import { changePlan } from "../../lib/billingApi";
 import { PendingChangeBanner } from "../../components/PendingChangeBanner";
 import { CheckoutResultFlash } from "../../components/CheckoutResultFlash";
+import { productColor } from "../../config/productTheme";
 
 interface Props { service?: PortalService; status?: ServiceStatus; }
 
@@ -412,7 +413,7 @@ function FullFeatureTable() {
           <strong className="text-slate-900">Manage every IA platform in one place.</strong>
           {" "}See all your subscriptions, add SPARK or OLIVER, or update billing / cancel via Stripe.
         </div>
-        <a href="/app/settings/plan-pricing" className="text-xs font-semibold text-[#38BDF8] hover:underline whitespace-nowrap">
+        <a href="/app/settings/plan-pricing" className="text-xs font-semibold hover:underline whitespace-nowrap" style={{ color: productColor("arion") }}>
           Open Plan &amp; Pricing hub →
         </a>
       </div>

@@ -3,6 +3,7 @@
 // Implements the 4-gauge + 2 bar-chart framework defined in
 // IA_Intelligence_Insights_Architecture_Handoff_v1_0.docx (May 2026).
 // Used by ARION, SPARK, OLIVER, and ARGUS IA Insights surfaces.
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 export type ProductKey = "arion" | "spark" | "oliver" | "stella" | "argus";
 export type TierKey = "standard" | "pro" | "business";
@@ -121,10 +122,11 @@ export const BAND_COLORS: Record<GaugeValue["band"], string> = {
 };
 
 /** Product brand colors used in gauge accents + cross-product context. */
+// IA Brand Standards v2.1 (1 Nov 2026): the one source is config/productTheme.
 export const PRODUCT_COLORS: Record<ProductKey, string> = {
-  arion: "#1A7DB5",
-  spark: "#EF6C33",
-  oliver: "#FEC82C",
-  stella: "#9333EA",
-  argus: "#0F766E",
+  arion: THEME.arion,
+  spark: THEME.spark,
+  oliver: THEME.oliver,
+  stella: THEME.stella,
+  argus: THEME.argus,
 };

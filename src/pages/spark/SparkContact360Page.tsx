@@ -30,6 +30,7 @@ import {
   MapPin,
   Hash,
 } from "lucide-react";
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 interface Contact {
   id: number;
@@ -63,9 +64,9 @@ interface Response360 {
 }
 
 const PRODUCT_COLORS: Record<string, string> = {
-  spark: "#EF6C33",
-  oliver: "#FEC82C",
-  arion: "#2D9CDB",
+  spark: THEME.spark,
+  oliver: THEME.oliver,
+  arion: THEME.arion,
 };
 
 export function SparkContact360Page() {

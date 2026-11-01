@@ -34,6 +34,7 @@ import {
   bundleDiscountPercent, isFreeCartItem, PAYMENTS_PITCH, FEES_PATH, type CartItem, type CartProduct,
 } from '../../lib/signupCart';
 import { WaitlistModal } from '../../components/signup/WaitlistModal';
+import { PRODUCT_COLORS as THEME } from '../../config/productTheme';
 
 const PRODUCT_COPY: Record<SignupProduct, { title: string; sub: string }> = {
   arion:  { title: 'Get your AI-built website live in minutes', sub: "Pick a plan. Pay. Answer a few questions — we handle the rest." },
@@ -76,7 +77,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     name: 'ARION',
     tagline: 'AI-built websites + SEO automation. Done in minutes.',
     fromUsd: null,
-    accent: '#EF6C33',
+    accent: THEME.arion,
     status: 'active',
     select: { kind: 'state2', platform: 'arion' },
   },
@@ -85,7 +86,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     name: 'SPARK',
     tagline: 'CRM, email marketing, and lead capture in one workspace.',
     fromUsd: null,
-    accent: '#F4B400',
+    accent: THEME.spark,
     status: 'active',
     select: { kind: 'state2', platform: 'spark' },
   },
@@ -94,7 +95,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     name: 'OLIVER',
     tagline: 'Field-service operations: jobs, scheduling, invoicing.',
     fromUsd: null,
-    accent: '#FEC82C',
+    accent: THEME.oliver,
     status: 'active',
     select: { kind: 'state2', platform: 'oliver' },
   },
@@ -106,7 +107,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     name: 'STELLA',
     tagline: 'Bookkeeping + unit economics — books that live next to your jobs',
     fromUsd: null,
-    accent: '#7C3AED',
+    accent: THEME.stella,
     status: 'active',
     select: { kind: 'state2', platform: 'stella' },
   },
@@ -115,7 +116,7 @@ const PLATFORM_CARDS: PlatformCardSpec[] = [
     name: 'FORGE',
     tagline: 'Enterprise build platform — proposal-based, launching 2027.',
     fromUsd: null,
-    accent: '#0F766E',
+    accent: THEME.forge,
     status: 'proposal-only',
     select: { kind: 'disabled', reason: 'Proposal-based engagement.' },
   },
@@ -1151,7 +1152,7 @@ function CartBanner({
     const lg = it.leads ? ` + Leads ${it.leads}` : '';
     return `SPARK ${it.volume}${fa}${lg}`;
   };
-  const accentFor: Record<string, string> = { oliver: '#FEC82C', spark: '#EF6C33', arion: '#38BDF8', stella: '#7C3AED' };
+  const accentFor: Record<string, string> = { oliver: THEME.oliver, spark: THEME.spark, arion: THEME.arion, stella: THEME.stella };
   return (
     <div className="mx-auto max-w-3xl mb-8 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
       <div className="border-b border-gray-100 bg-gradient-to-r from-[#0B1C24] to-[#1a3540] px-5 py-3 text-white">

@@ -24,6 +24,7 @@ import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
+import { PRODUCT_COLORS as THEME, IA_ACCENT } from "../config/productTheme";
 
 interface SearchableRoute {
   key: string;
@@ -178,9 +179,9 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   }, [open, results, selectedIdx, navigate, onClose]);
 
   const productAccent: Record<string, string> = {
-    OLIVER: "#FEC82C", SPARK: "#EF6C33", ARION: "#38BDF8",
-    LUMEN: "#EF6C33", STELLA: "#7C3AED", FORGE: "#0F766E",
-    ARGUS: "#84CC16", Shared: "#64748B", CONSULTING: "#1A3A4A",
+    OLIVER: THEME.oliver, SPARK: THEME.spark, ARION: THEME.arion,
+    LUMEN: IA_ACCENT, STELLA: THEME.stella, FORGE: THEME.forge,
+    ARGUS: THEME.argus, Shared: "#64748B", CONSULTING: "#1A3A4A",
   };
 
   return (

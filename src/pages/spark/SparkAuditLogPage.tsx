@@ -19,6 +19,7 @@ import {
   ChevronUp,
   Download,
 } from "lucide-react";
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -74,9 +75,9 @@ type ProductFilter = "all" | "spark" | "oliver" | "arion" | "platform";
 const PAGE_SIZE = 50;
 
 const PRODUCT_COLORS: Record<string, string> = {
-  spark: "#EF6C33",
-  oliver: "#FEC82C",
-  arion: "#2D9CDB",
+  spark: THEME.spark,
+  oliver: THEME.oliver,
+  arion: THEME.arion,
 };
 
 const SLATE = "#64748B";

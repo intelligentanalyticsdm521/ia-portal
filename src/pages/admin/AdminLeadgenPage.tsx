@@ -25,6 +25,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
 import { LeadgenTermReviewModal } from "../../components/admin/LeadgenTermReviewModal";
+import { productColor } from "../../config/productTheme";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Config / shared helpers
@@ -722,7 +723,7 @@ function BlocklistAddModal({
         <div className="flex items-center justify-between px-5 py-3 text-white"
              style={{ background: "linear-gradient(to right, #0B1C24, #1a3540)" }}>
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "#EF6C33" }}>SPARK · ADMIN</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: productColor("spark") }}>SPARK · ADMIN</div>
             <h2 className="text-base font-semibold">Add to global blocklist</h2>
           </div>
         </div>

@@ -24,6 +24,7 @@ import {
   isSelfServeBillingProduct, planCardLine, rowForProduct, rowIsLive, SWITCH_TO_OWN_BUSINESS, formatLongDate,
   type CardState, type GatedProduct, type PlanRow,
 } from '../../lib/productAccess';
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
@@ -473,16 +474,15 @@ interface ProductMeta {
   usagePath?: string;
 }
 const PLAN_HUB_PRODUCTS: ProductMeta[] = [
-  { key: "oliver", name: "OLIVER", desc: "Field service operations — jobs, invoices, recurring", accent: "#FEC82C", usagePath: "/app/services/oliver_usage" },
-  { key: "spark",  name: "SPARK",  desc: "Marketing & CRM — campaigns, lists, forms",             accent: "#EF6C33", usagePath: "/app/services/spark_usage" },
-  { key: "arion",  name: "ARION",  desc: "Website intelligence — SEO, security, performance",     accent: "#38BDF8", usagePath: "/app/services/arion_usage" },
+  { key: "oliver", name: "OLIVER", desc: "Field service operations — jobs, invoices, recurring", accent: THEME.oliver, usagePath: "/app/services/oliver_usage" },
+  { key: "spark",  name: "SPARK",  desc: "Marketing & CRM — campaigns, lists, forms",             accent: THEME.spark, usagePath: "/app/services/spark_usage" },
+  { key: "arion",  name: "ARION",  desc: "Website intelligence — SEO, security, performance",     accent: THEME.arion, usagePath: "/app/services/arion_usage" },
   // 2026-09-02 — the second row. All three are live and were missing from the
   // one page that is supposed to show every platform a business is paying for.
-  // Colours are the locked identities from PRODUCT_ACCENT in IadmModal.tsx, not
-  // approximations: STELLA indigo, FORGE teal, ARGUS lime.
-  { key: "stella", name: "STELLA", desc: "Ledger & reporting — books, reports",           accent: "#4C5BD4" },
-  { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: "#0F766E" },
-  { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: "#84CC16" },
+  // Colors are config/productTheme's (IA Brand Standards v2.1, 1 Nov 2026).
+  { key: "stella", name: "STELLA", desc: "Ledger & reporting — books, reports",           accent: THEME.stella },
+  { key: "forge",  name: "FORGE",  desc: "Custom software, integrations, and platform builds",    accent: THEME.forge },
+  { key: "argus",  name: "ARGUS",  desc: "Orchestration, automation, and platform intelligence",  accent: THEME.argus },
 ];
 
 export function SubscriptionBillingTab() {

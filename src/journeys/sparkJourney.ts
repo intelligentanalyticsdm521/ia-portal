@@ -12,6 +12,7 @@ import type { Journey, JourneyStep } from "./types";
 import { buildPageSteps } from "./pageGuide";
 import { SPARK_PAGES } from "./content/sparkPages";
 import { LEADGEN_STEPS } from "./leadgenSetupJourney";
+import { productColor } from "../config/productTheme";
 
 /** The menu's steps with the Lead Gen sections placed after the last Sales step. */
 export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADGEN_STEPS): JourneyStep[] {
@@ -24,7 +25,7 @@ export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADG
 export const SPARK_JOURNEY: Journey = {
   product: "spark",
   productLabel: "CRM & Marketing",
-  accent: "#EF6C33",
+  accent: productColor("spark"),
   tourId: "journey_spark_tour_v2",
   interactiveId: "journey_spark_interactive_v2",
   tourTitle: "CRM & Marketing — guided by your consultant",

@@ -21,6 +21,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
+import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -63,9 +64,9 @@ interface ActivitySummaryResponse {
 const PAGE_SIZE = 50;
 
 const PRODUCT_COLORS: Record<string, string> = {
-  spark: "#EF6C33",
-  oliver: "#FEC82C",
-  arion: "#2D9CDB",
+  spark: THEME.spark,
+  oliver: THEME.oliver,
+  arion: THEME.arion,
 };
 
 // Whitelist of lucide icons we explicitly support. The activity row's

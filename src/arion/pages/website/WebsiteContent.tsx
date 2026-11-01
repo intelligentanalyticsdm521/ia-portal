@@ -10,6 +10,7 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
+import { productColor } from '../../../config/productTheme';
 
 /**
  * Website Content — analytics-first story of your content library.
@@ -135,7 +136,7 @@ export function WebsiteContent() {
             onClick={() => navigate('/app/services/arion_website_pages')}
             title="Open a page in the builder. Ask ARGUS is the gold button inside it."
             style={{
-              background: '#38BDF8', color: '#fff', border: 'none',
+              background: productColor('arion'), color: '#fff', border: 'none',
               borderRadius: 6, padding: '8px 14px',
               fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}

@@ -22,6 +22,7 @@ import {
   MODAL_SIZES, BUILDER_PANE_WIDTH, BUILDER_INSPECTOR_WIDTH,
   type IadmModalSize,
 } from "./iadmModalSizes";
+import { PRODUCT_COLORS as THEME } from "../config/productTheme";
 
 export type IadmModalProduct = "spark" | "oliver" | "arion" | "argus" | "stella" | "forge";
 
@@ -94,17 +95,16 @@ interface Props {
  *  builder's title box (ProposalBuilder's is 420px) and a sentence under it. */
 export const HEADER_TITLE_MIN_PX = 420;
 
+// IA Brand Standards v2.1 (1 Nov 2026): every product's accent is its
+// config/productTheme primary (SPARK Coral Red, ARION Sky Blue, STELLA Indigo,
+// FORGE Build Green, ARGUS Signal Lime, OLIVER Signal Gold).
 export const PRODUCT_ACCENT: Record<IadmModalProduct, string> = {
-  spark:  "#EF6C33",
-  oliver: "#FEC82C",
-  arion:  "#38BDF8",
-  argus:  "#84CC16",
-  // 2026-07-30 — STELLA has its own locked identity (Indigo #4C5BD4, matching
-  // IconRail/SubNav tags); it no longer borrows the SPARK orange.
-  stella: "#4C5BD4",
-  // 2026-08-26 — FORGE (custom software; HESTIA is its first build) uses the
-  // teal already carried by productTheme and the IconRail.
-  forge: "#0F766E",
+  spark:  THEME.spark,
+  oliver: THEME.oliver,
+  arion:  THEME.arion,
+  argus:  THEME.argus,
+  stella: THEME.stella,
+  forge:  THEME.forge,
 };
 
 /** Tailwind blue-600 — the "Core Blue" primary across the platform. */
