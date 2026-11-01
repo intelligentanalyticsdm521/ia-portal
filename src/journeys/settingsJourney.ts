@@ -12,6 +12,7 @@
 // nav against ONE content map. A key belongs to exactly one nav, so no page can
 // appear in two journeys.
 import type { Journey } from "./types";
+import { IA_CORE_BLUE } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARION_PAGES } from "./content/arionPages";
 import { OLIVER_PAGES } from "./content/oliverPages";
@@ -33,7 +34,7 @@ const SETTINGS_PAGES = {
 export const SETTINGS_JOURNEY: Journey = {
   product: "settings",
   productLabel: "Settings",
-  accent: "#5A7A8A",
+  accent: IA_CORE_BLUE,
   tourId: "journey_settings_tour_v1",
   interactiveId: "journey_settings_interactive_v1",
   tourTitle: "Settings — guided by your consultant",

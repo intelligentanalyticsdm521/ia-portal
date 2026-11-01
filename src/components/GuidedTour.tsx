@@ -22,6 +22,7 @@
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
 import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
+import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
@@ -94,7 +95,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
-  const accent = tour.accent || "#1A3A4A";
+  const accent = tour.accent || IA_CORE_BLUE;
 
   const step = tour.steps[stepIdx];
 
@@ -317,7 +318,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
               so the length of the tour is visible rather than implied. */}
           <div
             className="rounded-t-lg px-3 pt-2 pb-2"
-            style={{ background: accent, color: accent === "#FEC82C" ? "#1A3A4A" : "#fff" }}
+            style={{ background: accent, color: textOnColor(accent) }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -397,7 +398,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
               <button
                 onClick={next}
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white"
-                style={{ background: accent, color: accent === "#FEC82C" ? "#1A3A4A" : "#fff" }}
+                style={{ background: accent, color: textOnColor(accent) }}
               >
                 {stepIdx + 1 === tour.steps.length ? "Finish" : <>Next <ChevronRight className="h-3 w-3" /></>}
               </button>

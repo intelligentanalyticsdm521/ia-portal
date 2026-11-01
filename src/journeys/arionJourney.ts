@@ -9,13 +9,14 @@
 // silently drift out of sync when nav changes. The teaching copy for each
 // page is hand-written in content/arionPages.ts.
 import type { Journey } from "./types";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARION_PAGES } from "./content/arionPages";
 
 export const ARION_JOURNEY: Journey = {
   product: "arion",
   productLabel: "Digital Presence",
-  accent: "#2D9CDB",
+  accent: PRODUCT_COLORS.arion,
   tourId: "journey_arion_tour_v2",
   interactiveId: "journey_arion_interactive_v2",
   tourTitle: "Digital Presence — guided by your consultant",

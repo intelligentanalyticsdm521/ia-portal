@@ -4,13 +4,14 @@
 // pages could offer help. Steps come from pageGuide so coverage tracks the nav
 // automatically; teaching copy lives in content/argusPages.ts.
 import type { Journey } from "./types";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARGUS_PAGES } from "./content/argusPages";
 
 export const ARGUS_JOURNEY: Journey = {
   product: "argus",
   productLabel: "Agents & Automations",
-  accent: "#7C3AED",
+  accent: PRODUCT_COLORS.argus,
   tourId: "journey_argus_tour_v1",
   interactiveId: "journey_argus_interactive_v1",
   tourTitle: "Agents & Automations — guided by your consultant",

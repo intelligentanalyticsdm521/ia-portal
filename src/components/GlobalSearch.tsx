@@ -24,6 +24,7 @@ import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
+import { IA_CORE_BLUE, IA_CORE_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
 
 interface SearchableRoute {
   key: string;
@@ -177,10 +178,12 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     return () => document.removeEventListener("keydown", onKey);
   }, [open, results, selectedIdx, navigate, onClose]);
 
+  // Brand colors only (IA Brand Standards v2.1, config/productTheme.ts): each product's
+  // own; LUMEN is SPARK's engine; shared pages and Consulting are IA Core Blue.
   const productAccent: Record<string, string> = {
-    OLIVER: "#FEC82C", SPARK: "#EF6C33", ARION: "#38BDF8",
-    LUMEN: "#EF6C33", STELLA: "#7C3AED", FORGE: "#0F766E",
-    ARGUS: "#84CC16", Shared: "#64748B", CONSULTING: "#1A3A4A",
+    OLIVER: PRODUCT_COLORS.oliver, SPARK: PRODUCT_COLORS.spark, ARION: PRODUCT_COLORS.arion,
+    LUMEN: PRODUCT_COLORS.spark, STELLA: PRODUCT_COLORS.stella, FORGE: PRODUCT_COLORS.forge,
+    ARGUS: PRODUCT_COLORS.argus, Shared: IA_CORE_BLUE, CONSULTING: IA_CORE_BLUE,
   };
 
   return (
@@ -202,7 +205,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a page or a walkthrough (Contacts, cold email, agents…)"
             autoFocus
-            className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-[#84CC16] focus:ring-1 focus:ring-[#84CC16]"
+            className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-iadm-darkBlue focus:ring-1 focus:ring-iadm-darkBlue"
           />
         </div>
         <div className="mt-2 -mx-1 max-h-[36vh] overflow-y-auto">
@@ -223,7 +226,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             >
               <span
                 className="inline-block h-2 w-2 rounded-full flex-shrink-0"
-                style={{ background: productAccent[r.product] || "#94A3B8" }}
+                style={{ background: productAccent[r.product] || IA_CORE_BLUE_MID }}
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-900 truncate">{r.label}</div>

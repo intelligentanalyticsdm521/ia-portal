@@ -49,6 +49,25 @@ export function railGroupColor(key: string | undefined | null): string {
   return PRODUCT_COLORS[k as ProductThemeKey] || IA_CORE_BLUE;
 }
 
+/** How light a color is (WCAG relative luminance, 0 black to 1 white). */
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** Text on a fill of this color: IA Core Blue on a light one (OLIVER yellow, ARGUS green), white otherwise. */
+export function textOnColor(hex: string): string {
+  return luminance(hex) > 0.4 ? IA_CORE_BLUE : "white";
+}
+
+/** This color as text on white: itself when it reads, IA Core Blue when it is too light (yellow is never text). */
+export function colorAsText(hex: string): string {
+  return luminance(hex) > 0.4 ? IA_CORE_BLUE : hex;
+}
+
 /**
  * Product key implied by a service key ("spark_newsletter" -> "spark").
  * Service keys are consistently `<product>_<surface>`.

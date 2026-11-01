@@ -19,6 +19,7 @@
 // it paid personally, mark it reimbursed, delete it). None touches bank
 // connections or real payment rails.
 import type { Journey, JourneyStep } from "./types";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { STELLA_PAGES } from "./content/stellaPages";
 
@@ -66,7 +67,7 @@ const BANK_STEP: JourneyStep = {
 export const STELLA_JOURNEY: Journey = {
   product: "stella",
   productLabel: "STELLA — Ledger & Reporting",
-  accent: "#4C5BD4", // STELLA Indigo
+  accent: PRODUCT_COLORS.stella,
   tourId: "journey_stella_tour_v1",
   interactiveId: "journey_stella_interactive_v1",
   tourTitle: "STELLA Ledger — guided by your consultant",

@@ -9,6 +9,7 @@
 // this walkthrough, right after Sales (where Lead Inbox and Call list live), so Help
 // and Search list them under CRM & Marketing and Jump to opens them here.
 import type { Journey, JourneyStep } from "./types";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { SPARK_PAGES } from "./content/sparkPages";
 import { LEADGEN_STEPS } from "./leadgenSetupJourney";
@@ -24,7 +25,7 @@ export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADG
 export const SPARK_JOURNEY: Journey = {
   product: "spark",
   productLabel: "CRM & Marketing",
-  accent: "#EF6C33",
+  accent: PRODUCT_COLORS.spark,
   tourId: "journey_spark_tour_v2",
   interactiveId: "journey_spark_interactive_v2",
   tourTitle: "CRM & Marketing — guided by your consultant",

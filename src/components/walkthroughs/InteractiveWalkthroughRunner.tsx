@@ -19,6 +19,7 @@
 // instead of Next-button-only.
 
 import { findTourTarget, isFirstChoice, tourSections } from "../../lib/tourTarget";
+import { IA_CORE_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
@@ -97,7 +98,7 @@ interface RunnerProps {
   accent?: string;
 }
 
-export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#EF6C33" }: RunnerProps) {
+export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_CORE_BLUE }: RunnerProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIdx, setStepIdx] = useState(() => flowStart(flow));
@@ -457,7 +458,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
         >
           <div
             className="flex items-center justify-between rounded-t-lg px-3 py-2"
-            style={{ background: accent, color: "#fff" }}
+            style={{ background: accent, color: textOnColor(accent) }}
           >
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[10px] font-bold uppercase tracking-wider">
@@ -493,7 +494,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
             {advanceCopy && (
               <div
                 className="text-[11px] font-semibold italic"
-                style={{ color: accent }}
+                style={{ color: colorAsText(accent) }}
               >
                 {advanceCopy} to continue
               </div>
@@ -536,8 +537,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
               <button
                 onClick={nextOrFinish}
                 disabled={!notFound && step.advance === "input" && !typedOk}
-                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
-                style={{ background: accent }}
+                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+                style={{ background: accent, color: textOnColor(accent) }}
               >
                 {stepIdx + 1 === flow.steps.length ? "Finish" : "Next"}
               </button>

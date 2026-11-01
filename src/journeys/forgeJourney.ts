@@ -4,13 +4,14 @@
 // pages could offer help. Steps come from pageGuide so coverage tracks the nav
 // automatically; teaching copy lives in content/forgePages.ts.
 import type { Journey } from "./types";
+import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { FORGE_PAGES } from "./content/forgePages";
 
 export const FORGE_JOURNEY: Journey = {
   product: "forge",
   productLabel: "Custom Software",
-  accent: "#5A7A8A",
+  accent: PRODUCT_COLORS.forge,
   tourId: "journey_forge_tour_v1",
   interactiveId: "journey_forge_interactive_v1",
   tourTitle: "Custom Software — guided by your consultant",

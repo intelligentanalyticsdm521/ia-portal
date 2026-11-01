@@ -19,9 +19,10 @@
 // MUTATION RUN BY HAND (1 Nov 2026, edit -> this file -> restore): HelpMenuPanel's section
 // Tour button calling onStart(g, g, "explain") (the group's first step, not the
 // section's) turned GUARD 4 red; restored, green.
+// And forgeJourney.ts accent back to "#5A7A8A" turned the brand colors test red; restored, green.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 import { PRODUCTS } from "../src/components/IconRail.tsx";
@@ -35,7 +36,7 @@ import { isValidElement } from "react";
 import { Link } from "react-router-dom";
 import { HelpMenuPanel } from "../src/components/HelpMenuPanel.tsx";
 import { HowToIndex } from "../src/pages/help/HowToIndex.tsx";
-import { railGroupColor, PRODUCT_COLORS, IA_CORE_BLUE } from "../src/config/productTheme.ts";
+import { railGroupColor, PRODUCT_COLORS, IA_CORE_BLUE, textOnColor, colorAsText } from "../src/config/productTheme.ts";
 
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -365,5 +366,23 @@ describe("5. GUARD 4: the header's Help dropdown, drawn", () => {
     assert.match(panel, /bg-iadm-orange/, "Self Guided: IA Action Orange");
     const tw = read("tailwind.config.js");
     for (const t of ["orange: '#ef6c33'", "darkBlue: '#0c4a60'", "blue80: '#3d6e80'", "blueMid: '#a8cdd8'"]) assert.ok(tw.includes(t), t);
+  });
+  test("brand colors: every walkthrough's tour color is its group's, Search's dots are the tokens, light colors never carry white text", () => {
+    for (const j of ALL_JOURNEYS) assert.equal(j.accent, railGroupColor(j.product), `${j.product} tour color`);
+    for (const f of ["src/journeys", "src/help"].flatMap((d) => readdirSync(path.join(ROOT, d), { recursive: true }).filter((x) => /\.tsx?$/.test(x)).map((x) => path.join(d, x)))) {
+      const hexes = (read(f).match(/#[0-9a-fA-F]{6}/g) || []).filter((h) => h !== "#1F6FB2"); // #1F6FB2: the example code a person types on Brand Identity
+      assert.deepEqual(hexes, [], `${f}: a picked hex`);
+    }
+    const search = read("src/components/GlobalSearch.tsx");
+    assert.doesNotMatch(search, /#[0-9a-fA-F]{6}/, "Search: tokens only");
+    assert.match(search, /SPARK: PRODUCT_COLORS\.spark/);
+    assert.equal(textOnColor(PRODUCT_COLORS.oliver), IA_CORE_BLUE, "yellow carries Core Blue text");
+    assert.equal(textOnColor(PRODUCT_COLORS.argus), IA_CORE_BLUE, "ARGUS green carries Core Blue text");
+    assert.equal(textOnColor(IA_CORE_BLUE), "white");
+    assert.equal(colorAsText(PRODUCT_COLORS.oliver), IA_CORE_BLUE, "yellow is never text on white");
+    assert.equal(colorAsText(PRODUCT_COLORS.spark), PRODUCT_COLORS.spark);
+    // mutation: an off-brand tour color is caught
+    const off = ALL_JOURNEYS.map((j) => (j.product === "argus" ? { ...j, accent: "#7C3AED" } : j));
+    assert.ok(off.some((j) => j.accent !== railGroupColor(j.product)));
   });
 });
