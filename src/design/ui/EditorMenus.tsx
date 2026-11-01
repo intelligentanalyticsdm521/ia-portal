@@ -64,9 +64,17 @@ export function ContextMenu({ x, y, items, onPick, onClose }: { x: number; y: nu
   );
 }
 
+/** How long a note like "Deleted Button. Undo" stays. */
+export const TOAST_MS = 7000;
+
 /** "Deleted Button. Undo": goes by itself after a few seconds. */
 export function Toast({ text, onUndo, onClose }: { text: string; onUndo?: () => void; onClose: () => void }) {
-  useEffect(() => { const t = setTimeout(onClose, 7000); return () => clearTimeout(t); }, [text, onClose]);
+  // The builder redraws often and hands a new onClose each time; keying the
+  // timer on onClose restarted it on every redraw, so the note never went
+  // (seen on production 1 Nov 2026). The timer follows the text only.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => { const t = setTimeout(() => closeRef.current(), TOAST_MS); return () => clearTimeout(t); }, [text]);
   return (
     <div role="status" data-testid="ds-toast" style={{ position: "absolute", bottom: 64, left: "50%", transform: "translateX(-50%)", zIndex: 25, background: "#0F1F2A", color: "#fff", padding: "9px 14px", borderRadius: 8, fontSize: 13, display: "flex", gap: 12, alignItems: "center", boxShadow: "0 6px 20px rgba(0,0,0,.25)" }}>
       <span>{text}</span>

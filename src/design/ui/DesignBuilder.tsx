@@ -289,7 +289,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     });
     setEdits((e) => e + 1);
   }, []);
-  const undo = () => { if (!past.length || !site) return; setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
+  const undo = () => { if (!past.length || !site) return; setToast((t) => (t?.undo ? null : t)); setEdits((e) => e + 1); setFuture((f) => [site, ...f]); setSiteRaw(past[past.length - 1]); setPast((p) => p.slice(0, -1)); };
   const redo = () => { if (!future.length || !site) return; setEdits((e) => e + 1); setPast((p) => [...p, site]); setSiteRaw(future[0]); setFuture((f) => f.slice(1)); };
 
   // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
