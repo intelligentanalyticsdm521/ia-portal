@@ -31,7 +31,7 @@ export type PanelGroup = (typeof PANEL_GROUP_ORDER)[number];
  */
 const ORDER: Record<string, string[]> = {
   Basic: ["group", "heading", "image", "text", "button", "buttons", "divider", "spacer", "icon", "anchor", "html", "code", "video", "audio", "map"],
-  General: ["icon-box", "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "social-icons", "gallery", "carousel", "price-table", "flip-box", "cta", "countdown"],
+  General: ["icon-box", "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "flip-box", "cta", "countdown"],
   Site: ["site-logo", "site-title", "nav-menu", "breadcrumbs", "form", "posts"],
   Shop: ["shop-grid", "shop-product", "shop-cart", "donate"],
 };

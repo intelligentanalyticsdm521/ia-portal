@@ -34,7 +34,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
     widgets: [
       "group", "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor", "code",
       "icon-list", "icon-box", "image-box", "testimonial", "counter", "progress-bar", "rating", "price-table", "alert", "cta", "countdown",
-      "accordion", "tabs", "flip-box", "social-icons",
+      "accordion", "toggle", "tabs", "flip-box", "social-icons",
       "gallery", "carousel", "video", "audio", "map",
       "site-logo", "site-title", "nav-menu", "breadcrumbs",
       "form", "posts",

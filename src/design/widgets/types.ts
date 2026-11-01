@@ -38,6 +38,12 @@ export interface OptionSpec {
   responsive?: boolean;
   /** Only these modes' compilers honor it, so only their panels show it (a control must work where it is shown). */
   modes?: ModeId[];
+  /**
+   * What a NEW widget starts with when it differs from `default` (the value an
+   * older design without the option is read as, so its bytes stay): a new
+   * Accordion opens one at a time; an older one keeps opening independently.
+   */
+  initial?: string | number | boolean;
 }
 
 export interface ScriptPart {
@@ -153,7 +159,7 @@ export function blankWidget(def: WidgetDef, id: string): WidgetNode {
   const content: Record<string, SlotValue> = {};
   for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
   const options: Record<string, string | number | boolean> = {};
-  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.default;
+  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.initial ?? o.default;
   const w: WidgetNode = { id, type: def.type, content };
   if (Object.keys(options).length) w.options = options;
   return w;

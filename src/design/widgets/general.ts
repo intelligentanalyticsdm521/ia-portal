@@ -306,8 +306,8 @@ export function jsonForScript(v: unknown): string {
 }
 
 export const ACCORDION: WidgetDef = {
-  type: "accordion", label: "Accordion", group: "General", modes: WEB, elementor: ["accordion", "nested-accordion", "toggle"],
-  hint: "Questions that open. Built on the browser's own <details>: no script.",
+  type: "accordion", label: "Accordion", group: "General", modes: WEB, elementor: ["accordion", "nested-accordion"],
+  hint: "Questions that open, one at a time. Built on the browser's own <details>: no script.",
   slots: {
     items: {
       type: "list", label: "Questions",
@@ -317,7 +317,7 @@ export const ACCORDION: WidgetDef = {
   },
   // Elementor's Accordion and Toggle: one open at a time (or many), the first one open, the icon and its side, FAQ markup.
   options: {
-    oneOpen: { label: "One open at a time (opening one closes the others)", type: "bool", default: false },
+    oneOpen: { label: "One open at a time (opening one closes the others)", type: "bool", default: false, initial: true },
     openFirst: { label: "The first one starts open", type: "bool", default: false },
     icon: { label: "Icon", type: "select", default: "plus", choices: [{ value: "plus", label: "Plus and minus" }, { value: "chevron", label: "Arrow" }, { value: "none", label: "None" }] },
     iconSide: { label: "Icon side", type: "select", default: "right", choices: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }] },
@@ -355,6 +355,22 @@ export const ACCORDION: WidgetDef = {
       ? `<script type="application/ld+json">${jsonForScript({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: rows.filter((r) => str(r.title)).map((r) => ({ "@type": "Question", name: str(r.title), acceptedAnswer: { "@type": "Answer", text: plainWords(sanitizeRich(str(r.body))) } })) })}</script>`
       : "";
     return `<div${ctx.root(cls.join(" "))}>${items}${faq}</div>`;
+  },
+};
+
+/**
+ * Elementor's Toggle (parity spec item 28, 5.8): the Accordion's questions,
+ * any number open at once. Same look, parts and options, without One open at
+ * a time.
+ */
+export const TOGGLE: WidgetDef = {
+  ...ACCORDION,
+  type: "toggle", label: "Toggle", elementor: ["toggle"],
+  hint: "Questions that open, as many at once as the reader likes. Built on the browser's own <details>: no script.",
+  options: Object.fromEntries(Object.entries(ACCORDION.options!).filter(([k]) => k !== "oneOpen")),
+  render(w, ctx) {
+    // Never one at a time: the Accordion's own drawing with that option off.
+    return ACCORDION.render({ ...w, options: { ...(w.options ?? {}), oneOpen: false } }, ctx);
   },
 };
 
@@ -651,4 +667,4 @@ tick();
   },
 };
 
-export const GENERAL_WIDGETS: WidgetDef[] = [ICON_LIST, ICON_BOX, IMAGE_BOX, SOCIAL, TESTIMONIAL, COUNTER, RATING, PRICE_TABLE, ACCORDION, TABS, GALLERY, CAROUSEL, FLIP_BOX, PROGRESS, ALERT, CTA, COUNTDOWN];
+export const GENERAL_WIDGETS: WidgetDef[] = [ICON_LIST, ICON_BOX, IMAGE_BOX, SOCIAL, TESTIMONIAL, COUNTER, RATING, PRICE_TABLE, ACCORDION, TOGGLE, TABS, GALLERY, CAROUSEL, FLIP_BOX, PROGRESS, ALERT, CTA, COUNTDOWN];

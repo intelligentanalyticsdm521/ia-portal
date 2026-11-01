@@ -44,9 +44,10 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
     assert.doesNotMatch(css(plain), /ds-chev/);
     const two = page([W("accordion", "a1", { options: { icon: "chevron" } }), W("accordion", "a2", { options: { icon: "chevron" } })]);
     assert.equal(css(two).split(".ds-acc:where(.ds-chev) summary::after{content:''").length - 1, 1);
-    // The same widget with no options at all (an older design) draws as it always did.
+    // The same widget with no options at all (an older design) draws as it always did: each question opens on its own.
     const old = { id: "a1", type: "accordion", content: {} };
-    assert.equal(page(old).html, page(W("accordion", "a1")).html);
+    assert.equal(page(old).html, page(W("accordion", "a1", { options: { oneOpen: false } })).html);
+    assert.doesNotMatch(page(old).html, /<details name=/);
   });
 
   test("Accordion: one open at a time (the browser's own), first one open, arrow or no icon, icon on the left, FAQ markup", () => {
@@ -648,3 +649,24 @@ describe("item 23: Media Studio (logo starting points, every version in a zip, t
 });
 import { NEUTRAL_BRAND_KIT } from "../src/lib/brandKit.ts";
 
+
+describe("item 28: Toggle, and a new Accordion opens one at a time", () => {
+  test("a new Accordion opens one at a time (the browser's own); an older one keeps opening each on its own", () => {
+    assert.equal(blankWidget(WIDGETS.accordion, "a").options.oneOpen, true);
+    assert.match(page(blankWidget(WIDGETS.accordion, "a")).html, /<details name="acc-a">/);
+    assert.doesNotMatch(page({ id: "a", type: "accordion", content: {} }).html, /<details name=/);
+  });
+  test("Toggle: the same questions, as many open as the reader likes, its own tile, Elementor's toggle maps to it (guard)", () => {
+    const t = WIDGETS.toggle;
+    assert.equal(t.label, "Toggle");
+    assert.equal("oneOpen" in t.options, false);
+    const html = page({ ...blankWidget(t, "t"), options: { ...blankWidget(t, "t").options, oneOpen: true } }).html;
+    assert.doesNotMatch(html, /<details name=/, "never one at a time, even if a stored option says so");
+    assert.match(html, /class="ds-acc"/);
+    assert.equal(elementorMap().toggle, "toggle");
+    assert.equal(elementorMap().accordion, "accordion");
+    assert.ok(widgetsForMode("website").some((d) => d.type === "toggle"));
+  });
+});
+import { elementorMap } from "../src/design/widgets/index.ts";
+import { widgetsForMode } from "../src/design/modes.ts";
