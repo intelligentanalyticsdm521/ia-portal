@@ -16,6 +16,8 @@ import { LEADGEN_LOCKED_KEYS } from "../config/featureFlags";
 import { useLeadgenAccess } from "../hooks/useLeadgenAccess";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import type { FeatureMap } from "../lib/entitlements";
+import { HELP_TOPICS, type HelpTopic } from "../help/topics";
+import { launchHelpTopic } from "./walkthroughs/walkthroughLaunchBus";
 
 interface SearchableRoute {
   key: string;
@@ -89,6 +91,27 @@ function score(item: SearchableRoute, query: string): number {
   return 0;
 }
 
+/**
+ * Help topics whose name, title or asks match every typed word (Brandon 1 Nov
+ * 2026: searching "agents" found only pages, not the Agents tour). Shown under
+ * the pages with the Help page's own three ways in: Tour, Self Guided, How To.
+ */
+export function matchHelpTopics(query: string, topics: readonly HelpTopic[] = HELP_TOPICS, limit = 3): HelpTopic[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return topics
+    .map((t) => {
+      const hay = [t.short, t.title, ...t.asks].join(" ").toLowerCase();
+      if (!words.every((w) => hay.includes(w))) return null;
+      const s = words.every((w) => t.short.toLowerCase().includes(w)) ? 2 : 1;
+      return { t, s };
+    })
+    .filter((x): x is { t: HelpTopic; s: number } => !!x)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map((x) => x.t);
+}
+
 export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const { active } = useAppState();
@@ -139,6 +162,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
   useEffect(() => { setSelectedIdx(0); }, [query]);
 
+  const topics = useMemo(() => matchHelpTopics(query), [query]);
+
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
@@ -171,7 +196,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
       product="argus"
       eyebrow="QUICK NAV · ⌘K"
       title="Where do you want to go?"
-      subtitle="Search any page across your platform"
+      subtitle="Search any page, tour or how-to"
       size="nav"
     >
       <div className="p-3">
@@ -181,13 +206,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a page name (Plan, Contacts, Booking…)"
+            placeholder="Type a page or a topic (Contacts, cold email, agents…)"
             autoFocus
             className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-[#84CC16] focus:ring-1 focus:ring-[#84CC16]"
           />
         </div>
         <div className="mt-2 -mx-1 max-h-[36vh] overflow-y-auto">
-          {results.length === 0 && (
+          {results.length === 0 && topics.length === 0 && (
             <div className="px-3 py-6 text-center text-xs text-slate-500">
               No matching routes. Try the ARGUS chatbot for help finding what you need.
             </div>
@@ -213,6 +238,24 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               <kbd className="text-[10px] text-slate-400 font-mono">↵</kbd>
             </button>
           ))}
+          {topics.length > 0 && (
+            <div className="mt-2 border-t border-slate-100 pt-2" data-search-help>
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tours and how-tos</div>
+              {topics.map((t) => (
+                <div key={t.id} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-topic={t.id}>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-slate-900 truncate">{t.short}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{t.path.join(" > ")}</div>
+                  </div>
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button type="button" className="text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-100" onClick={() => { onClose(); launchHelpTopic(t.id, "tour"); }}>Tour</button>
+                    <button type="button" className="text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-100" onClick={() => { onClose(); launchHelpTopic(t.id, "self"); }}>Self Guided</button>
+                    <button type="button" className="text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-100" onClick={() => { onClose(); navigate(`/app/help/${t.id}`); }}>How To</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <div className="mt-2 px-2 text-[10px] text-slate-400 flex items-center justify-between">
           <span>↑↓ to navigate · ↵ to open</span>
