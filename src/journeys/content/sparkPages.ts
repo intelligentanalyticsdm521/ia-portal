@@ -889,7 +889,9 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Reply-to is the one people forget",
         body:
-          "You can send as an address that has no mailbox behind it. What you must not do is leave customers replying into a void: set reply-to to an address a person reads. This is exactly how quote replies get lost.",
+          "You can send as an address that has no mailbox behind it. What you must not do is leave customers replying into a void: set reply-to to an address a person reads. Add sender asks where replies should go, and an address that has one says Replies go to under it. This is exactly how quote replies get lost.",
+        targetSelector: '[data-tour="sender-list"]',
+        placement: "right",
       },
       {
         title: "Sending domain for Cold Emails",

@@ -18,6 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
+import { findTourTarget } from "../../lib/tourTarget";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
@@ -138,7 +139,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
 
     function findAndWire() {
       if (cancelled) return;
-      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+      const el = findTourTarget(step.targetSelector);
       const elapsed = performance.now() - start;
       if (!el) {
         if (elapsed < maxWait) {
@@ -261,7 +262,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
 
     function onResize() {
       if (cancelled) return;
-      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+      const el = findTourTarget(step.targetSelector);
       if (el) setTargetRect(el.getBoundingClientRect());
     }
     window.addEventListener("resize", onResize);
@@ -275,7 +276,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     // don't fire for that. Cheap poll; stops with the step.
     const track = window.setInterval(() => {
       if (cancelled) return;
-      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+      const el = findTourTarget(step.targetSelector);
       if (!el) return;
       const r = el.getBoundingClientRect();
       setTargetRect((prev) =>

@@ -1,0 +1,39 @@
+// tourTarget.ts — the element a tour or Self Guided step points at.
+//
+// A step's targetSelector may list fallbacks: '[data-tour="a"], [data-tour="b"]'
+// means "a, or b when a is not on the page". document.querySelector() answers
+// with whichever matches FIRST IN THE PAGE, not first in the list, so a
+// fallback that is the ancestor (the Cold Emails card holding its OK button)
+// always won and every specific stop lit the whole card (1 Nov 2026 click pass,
+// Settings > SPARK > Senders). Each selector is tried in the order written.
+
+/** Splits a selector list on its top-level commas (not inside [..], (..) or quotes). */
+export function splitSelectorList(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let quote: string | null = null;
+  let cur = "";
+  for (const ch of list) {
+    if (quote) { if (ch === quote) quote = null; cur += ch; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === "[" || ch === "(") depth++;
+    if (ch === "]" || ch === ")") depth--;
+    if (ch === "," && depth === 0) { if (cur.trim()) out.push(cur.trim()); cur = ""; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+/** The first selector in the list, in the order written, that is on the page. */
+export function findTourTarget(list: string, root: ParentNode = document): HTMLElement | null {
+  for (const sel of splitSelectorList(list)) {
+    try {
+      const el = root.querySelector(sel) as HTMLElement | null;
+      if (el) return el;
+    } catch {
+      // A selector the browser cannot parse is skipped, never thrown into the tour.
+    }
+  }
+  return null;
+}

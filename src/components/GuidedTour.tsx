@@ -21,6 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
+import { findTourTarget } from "../lib/tourTarget";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
@@ -130,7 +131,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
     function captureRect() {
       if (!step.targetSelector) return null;
-      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+      const el = findTourTarget(step.targetSelector);
       return el?.getBoundingClientRect() || null;
     }
 
@@ -141,7 +142,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
         setReady(true);
         return;
       }
-      const el = document.querySelector(step.targetSelector) as HTMLElement | null;
+      const el = findTourTarget(step.targetSelector);
       const elapsed = performance.now() - start;
       if (!el) {
         // Lazy-loaded chunks can take a moment; keep trying up to 4s.

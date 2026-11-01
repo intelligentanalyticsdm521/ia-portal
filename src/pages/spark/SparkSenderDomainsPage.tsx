@@ -748,7 +748,7 @@ export function SparkSenderDomainsPage() {
               DOMAINS while a separate "Senders" page listed the addresses and
               refused to let you add one until you had visited this page first.
               Two menu entries for one job, ordered back to front. */}
-          <div className="border border-slate-200 rounded">
+          <div className="border border-slate-200 rounded" data-tour="sender-list">
             <div className="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Your sending addresses
             </div>
