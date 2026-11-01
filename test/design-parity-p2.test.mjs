@@ -670,3 +670,27 @@ describe("item 28: Toggle, and a new Accordion opens one at a time", () => {
 });
 import { elementorMap } from "../src/design/widgets/index.ts";
 import { widgetsForMode } from "../src/design/modes.ts";
+
+import { compileEmail as compileEmail28 } from "../src/design/email/compileEmail.ts";
+
+describe("item 28: Number (Counter) words before and after, and counting up", () => {
+  test("before and after the number on the page and in an email; an older Number keeps its bytes", () => {
+    const p = page({ id: "n", type: "counter", content: { value: "250", label: "Jobs", prefix: "$", suffix: "+" } });
+    assert.match(p.html, /<b>\$250\+<\/b><span>Jobs<\/span>/);
+    const e = compileEmail28({ ...one({ id: "n", type: "counter", content: { value: "250", label: "Jobs", prefix: "$", suffix: "+" } }, "email"), email: { subject: "S" } });
+    assert.match(e.html, />\$250\+<\/p>/);
+    assert.equal(page({ id: "n", type: "counter", content: {} }).html, page({ id: "n", type: "counter", content: { prefix: "", suffix: "" } }).html);
+    assert.equal(page({ id: "n", type: "counter", content: {} }).js, "");
+  });
+  test("count up ships a tiny script only when chosen, on a website only; the words stay the real number", () => {
+    const p = page({ id: "n", type: "counter", content: { value: "1,250" }, options: { countUp: true } });
+    assert.match(p.html, /<div class="ds-num" data-count><b>1,250<\/b>/);
+    assert.match(p.js, /IntersectionObserver/);
+    assert.match(p.js, /prefers-reduced-motion/);
+    assert.ok(p.js.includes(String.raw`m=/^(\D*)([\d,.]+)(.*)$/`), "the number pattern reaches the page as a real regular expression");
+    assert.doesNotThrow(() => new Function(p.js), "the script parses");
+    const doc = compilePage({ ...one({ id: "n", type: "counter", content: {}, options: { countUp: true } }), mode: "document" });
+    assert.equal(doc.js, "");
+    assert.deepEqual(WIDGETS.counter.options.countUp.modes, ["website"]);
+  });
+});

@@ -225,12 +225,37 @@ export const TESTIMONIAL: WidgetDef = {
 
 export const COUNTER: WidgetDef = {
   type: "counter", label: "Number", group: "General", modes: PAGES, elementor: ["counter"],
-  hint: "A big number with a label. Drawn as text: no counting script.",
-  slots: { value: { type: "text", label: "Number", default: "6" }, label: { type: "text", label: "What it counts", default: "Things we do" } },
+  hint: "A big number with a label. Count up as it comes into view adds a tiny script on a website.",
+  // Elementor's Counter (parity spec item 28): words before and after the number, and counting up.
+  slots: {
+    value: { type: "text", label: "Number", default: "6" },
+    label: { type: "text", label: "What it counts", default: "Things we do" },
+    prefix: { type: "text", label: "Before the number (for example $)", default: "" },
+    suffix: { type: "text", label: "After the number (for example + or %)", default: "" },
+  },
+  options: { countUp: { label: "Count up as it comes into view", type: "bool", default: false, modes: ["website"] } },
   parts: { number: { label: "Number", selector: "b", kind: "text" }, label: { label: "Label", selector: "span", kind: "text" } },
   css: ".ds-num{display:grid;gap:.2em}.ds-num b{font-family:var(--ds-font-heading);font-size:clamp(2rem,4vw,3rem);font-weight:var(--ds-heading-weight);line-height:1;color:var(--ds-action)}.ds-num span{color:var(--ds-muted)}",
+  extraJs: {
+    count: {
+      id: "counter",
+      code: `if("IntersectionObserver"in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.querySelectorAll(".ds-num[data-count] b").forEach(function(b){
+var full=b.textContent,m=/^(\\D*)([\\d,.]+)(.*)$/.exec(full);if(!m)return;var end=parseFloat(m[2].replace(/,/g,""));if(!isFinite(end))return;
+var dec=(m[2].split(".")[1]||"").length,comma=m[2].indexOf(",")>=0;
+function show(v){var t=v.toFixed(dec);if(comma)t=t.replace(/\\B(?=(\\d{3})+(?!\\d))/g,",");b.textContent=m[1]+t+m[3];}
+var io=new IntersectionObserver(function(es){if(!es[0].isIntersecting)return;io.disconnect();var t0=performance.now();
+(function step(t){var k=Math.min(1,(t-t0)/1500);show(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step);else b.textContent=full;})(t0);});
+show(0);io.observe(b);
+});`,
+    },
+  },
   render(w, ctx) {
-    return `<div${ctx.root("ds-num")}><b>${esc(str(slot(w, COUNTER, "value")))}</b><span>${esc(str(slot(w, COUNTER, "label")))}</span></div>`;
+    const prefix = str(w.content.prefix);
+    const suffix = str(w.content.suffix);
+    // Count up (website): the words stay the real number for search engines and where scripts do not run.
+    const count = ctx.mode === "website" && opt(w, COUNTER, "countUp") === true;
+    if (count) ctx.use?.("count");
+    return `<div${ctx.root("ds-num")}${count ? " data-count" : ""}><b>${esc(prefix + str(slot(w, COUNTER, "value")) + suffix)}</b><span>${esc(str(slot(w, COUNTER, "label")))}</span></div>`;
   },
 };
 
