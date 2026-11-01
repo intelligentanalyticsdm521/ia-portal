@@ -29,11 +29,12 @@ import {
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
-  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, type Clip,
+  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
+import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
 import { colorResolver } from "../canvas";
@@ -271,6 +272,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
   const [toast, setToast] = useState<{ text: string; undo?: boolean } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
+  const [structureOpen, setStructureOpen] = useState(false);
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -665,6 +667,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         case "undo": e.preventDefault(); undo(); return;
         case "redo": e.preventDefault(); redo(); return;
         case "save": e.preventDefault(); save(); return;
+        case "structure": if (!isCanvas) { e.preventDefault(); setStructureOpen((o) => !o); } return;
         case "nudge-left": if (isCanvas && sel) { e.preventDefault(); nudge(-step, 0); } return;
         case "nudge-right": if (isCanvas && sel) { e.preventDefault(); nudge(step, 0); } return;
         case "nudge-up": if (isCanvas && sel) { e.preventDefault(); nudge(0, -step); } return;
@@ -675,6 +678,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   };
   const runMenu = (a: MenuAction, id: string | null) => {
     if (a === "paste") { doPaste(); return; }
+    if (a === "structure") { setStructureOpen(true); return; }
     if (!id) return;
     if (a === "edit") { setSelected(id); setTab("content"); if (narrow) setDrawer("settings"); }
     else if (a === "duplicate") doDuplicate(id);
@@ -745,6 +749,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         {newsletterBar && themeButton}
+        {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {!newsletterBar && themeButton}
@@ -1310,6 +1315,14 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
+      {structureOpen && doc && !isCanvas && (
+        <StructurePanel doc={doc} selected={selected} onClose={() => setStructureOpen(false)}
+          onSelect={(id) => { setSelected(id); setTab("content"); }}
+          onToggleHidden={(id, hidden) => commit(setStyle(site, page, id, "base", { hidden: hidden || undefined }))}
+          onRename={(id, kind, name) => commit(kind === "section" ? patchSection(site, page, id, { label: name || undefined }) : kind === "widget" ? renameWidget(site, page, id, name) : site)}
+          onMove={(id, onto) => { const next = moveOnto(site, page, id, onto); if (next !== site) commit(next); }}
+          onContext={(id, x, y) => setMenu({ id, x, y })} />
+      )}
       {toast && <Toast text={toast.text} onUndo={toast.undo ? () => actionsRef.current?.undo() : undefined} onClose={() => setToast(null)} />}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} onPick={(a) => runMenu(a, menu.id)}
@@ -1318,7 +1331,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             canPaste: !!clipKind,
             canPasteStyle: !!clipKind && !!menu.id,
             canSaveTemplate: !!props.onSaveTemplate,
-            canStructure: false,
+            canStructure: !isCanvas,
           })} />
       )}
       {leaving && (

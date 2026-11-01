@@ -569,6 +569,21 @@ export function assetIdsOf(site: DesignSite): string[] {
   return [...out].sort();
 }
 
+/** Structure: a widget's own name (only the author sees it). */
+export function renameWidget(site: DesignSite, page: number, id: string, name: string): DesignSite {
+  return mapWidget(site, page, id, (w) => { const next = { ...w }; if (name) next.label = name.slice(0, 60); else delete next.label; return next; });
+}
+
+/** Structure: drop a widget onto a row: after that widget, or at the end of that column or Container. */
+export function moveOnto(site: DesignSite, page: number, id: string, onto: string): DesignSite {
+  const t = findInSite(site, page, onto);
+  if (!t) return site;
+  if (t.kind === "column") return moveWidgetTo(site, page, id, { ownerId: t.column!.id, index: t.column!.widgets.length });
+  if (t.kind === "widget" && t.widget!.type === "group" && canDrop(site, page, id, t.widget!.id)) return moveWidgetTo(site, page, id, { ownerId: t.widget!.id, index: (t.widget!.children ?? []).length });
+  if (t.kind === "widget") return moveWidgetTo(site, page, id, { ownerId: t.ownerId!, index: t.widgetIndex! + 1 });
+  return site;
+}
+
 /** Canvas modes: Bring to front, Bring forward, Send backward, Send to back (paint order = list order). */
 export function arrangeWidget(site: DesignSite, page: number, id: string, how: Arrange): DesignSite {
   const hit = findInSite(site, page, id);

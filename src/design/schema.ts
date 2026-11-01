@@ -269,6 +269,8 @@ export interface WidgetNode {
   children?: WidgetNode[];
   /** Canvas modes (Design Studio, Logo, Social): where the widget sits on the canvas, in px. */
   frame?: Frame;
+  /** A name only the author sees (Structure: double-click to rename). Never published. */
+  label?: string;
 }
 
 export interface Frame {

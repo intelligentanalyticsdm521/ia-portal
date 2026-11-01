@@ -743,3 +743,34 @@ describe("canvas basics: resize, lock ratio, turn, snap, align to page, arrange,
     assert.match(read("src/design/ui/StyleControls.tsx"), /\{!canvas && <Choice label="Style" value=\{st\.fontStyle\}/);
   });
 });
+
+import { structureRows } from "../src/design/ui/StructurePanel.tsx";
+
+describe("item 19 (P2): Structure", () => {
+  const s = () => site([
+    { id: "s1", label: "Hero", columns: [{ id: "s1-c1", widgets: [W("a"), BOX("box1", [W("e")])] }, { id: "s1-c2", widgets: [W("d")] }] },
+    { id: "s2", columns: [{ id: "s2-c1", widgets: [W("f")] }] },
+  ]);
+  test("rows: sections, columns when there are several, Containers and widgets, nested", () => {
+    const rows = structureRows(s().pages[0]);
+    assert.deepEqual(rows.map((r) => [r.id, r.depth]), [["s1", 0], ["s1-c1", 1], ["a", 2], ["box1", 2], ["e", 3], ["s1-c2", 1], ["d", 2], ["s2", 0], ["f", 1]]);
+    assert.equal(rows[0].label, "Hero");
+    assert.equal(rows[3].label, "Container");
+  });
+  test("dragging in the list moves the widget as a drag on the page does; renaming names it for the author only", () => {
+    const t = ops.moveOnto(s(), 0, "f", "a");
+    assert.deepEqual(t.pages[0].sections[0].columns[0].widgets.map((w) => w.id), ["a", "f", "box1"]);
+    const into = ops.moveOnto(s(), 0, "f", "box1");
+    assert.deepEqual(ops.findInSite(into, 0, "box1").widget.children.map((w) => w.id), ["e", "f"]);
+    const n = ops.renameWidget(s(), 0, "a", "Main title");
+    assert.equal(ops.findInSite(n, 0, "a").widget.label, "Main title");
+    assert.doesNotMatch(compilePage(n.pages[0]).html, /Main title/);
+  });
+  test("Ctrl+Shift+I, the Structure button and the menu open it", () => {
+    assert.equal(keyAction({ key: "I", ctrlKey: true, shiftKey: true, target: { tagName: "DIV" } }), "structure");
+    const src = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(src, /data-testid="ds-structure-open"/);
+    assert.match(src, /case "structure": if \(!isCanvas\)/);
+    assert.match(src, /canStructure: !isCanvas/);
+  });
+});
