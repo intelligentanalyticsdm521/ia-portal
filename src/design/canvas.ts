@@ -253,11 +253,14 @@ export function compileCanvas(doc: DesignDoc, o: CanvasOptions = {}): CompiledCa
   const items = canvasWidgets(doc).map((w) => {
     if (!w.frame) return "";
     const f = w.frame;
+    // Hidden (K5): not in the exports; faint in the editor so it can be found and shown again.
+    if (f.hidden && !o.annotate) return "";
     const content = { ...w, content: JSON.parse(fill(JSON.stringify(w.content ?? {}))) } as WidgetNode;
     const inner = widgetSvg(content, f, ctx);
     if (!inner) return "";
     const rot = f.rotate ? ` rotate(${r(f.rotate)} ${r(f.w / 2)} ${r(f.h / 2)})` : "";
-    const op = typeof f.opacity === "number" && f.opacity < 1 ? ` opacity="${r(Math.max(0, f.opacity))}"` : "";
+    const opv = f.hidden ? 0.25 : typeof f.opacity === "number" && f.opacity < 1 ? Math.max(0, f.opacity) : 1;
+    const op = opv < 1 ? ` opacity="${r(opv)}"` : "";
     const ann = o.annotate ? ` data-ds-id="${esc(w.id)}"` : "";
     // An invisible hit box so a click anywhere in the frame selects it on the canvas.
     const hit = o.annotate ? `<rect width="${r(f.w)}" height="${r(f.h)}" fill="transparent"/>` : "";

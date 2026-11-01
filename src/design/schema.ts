@@ -288,6 +288,12 @@ export interface Frame {
   opacity?: number;
   /** Lock ratio: resizing keeps the width and height in step (canvas basics, K1). */
   ratioLock?: boolean;
+  /** Locked: it cannot be moved, resized or turned on the canvas until unlocked (K5). */
+  lock?: boolean;
+  /** Members of one group share this id: a click on one selects them all (K5). */
+  group?: string;
+  /** Hidden: kept in the design but not drawn in the exports; faint in the editor (K5). */
+  hidden?: boolean;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */

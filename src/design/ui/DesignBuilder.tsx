@@ -32,6 +32,7 @@ import {
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
+import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
@@ -51,7 +52,7 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
@@ -223,6 +224,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [future, setFuture] = useState<DesignSite[]>([]);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
+  // Empty when one or none is selected; it is let go when the selection moves to something outside it.
+  const [multi, setMulti] = useState<string[]>([]);
+  useEffect(() => { setMulti((m) => (!m.length || (selected && m.includes(selected)) ? m : [])); }, [selected]);
+  const multiRef = useRef<string[]>([]);
+  multiRef.current = multi;
   // NARROW (phone and small tablet; mobile app scope Phase 2, the audit:
   // "the shared Design Builder needs a phone layout like the proposal
   // builder's"). The same number the proposal builder switches at
@@ -263,6 +270,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
   pageRef.current = page;
   const selectedRef = useRef<string | null>(selected);
   selectedRef.current = selected;
+  /** Shift-click: add to the selection or take away. Only widgets go together (a section or column starts afresh). */
+  const toggleMore = (id: string) => {
+    const s0 = siteRef.current;
+    const isWidget = (x: string | null) => !!x && !!s0 && findInSite(s0, pageRef.current, x)?.kind === "widget";
+    if (!isWidget(id)) { setSelected(id); setMulti([]); return; }
+    const prim = selectedRef.current;
+    const cur = multiRef.current.length ? multiRef.current : isWidget(prim) ? [prim!] : [];
+    const next = toggleInSelection(cur, id);
+    setMulti(next.length > 1 ? next : []);
+    setSelected(prim && next.includes(prim) ? prim : next[0] ?? null);
+  };
+  /** A drag box or a group on a canvas: exactly these. */
+  const selectMany = (ids: string[]) => { setMulti(ids.length > 1 ? ids : []); setSelected(ids[0] ?? null); };
   const payloadRef = useRef<DragPayload | null>(null);
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
@@ -409,7 +429,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
       setPicking: (i) => { pickingRef.current = i; },
       payload: () => payloadRef.current,
       setPayload: (p) => { payloadRef.current = p; },
-      onSelect: (id) => { setSelected(id); setTab("content"); },
+      onSelect: (id) => { setSelected(id); setMulti([]); setTab("content"); },
+      // Shift-click a widget on the page: add it to the selection or take it away (multi-select).
+      onSelectMore: (id) => toggleMore(id),
+      others: () => multiRef.current.filter((x) => x !== selectedRef.current),
       onAddSection: (index, spans) => {
         const r = addSectionAt(cur(), pg(), spans, index);
         addAtRef.current = null; pickingRef.current = null;
@@ -481,7 +504,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
-  useEffect(() => { chromeRef.current?.repaint(); }, [selected]);
+  useEffect(() => { chromeRef.current?.repaint(); }, [selected, multi]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
@@ -643,8 +666,37 @@ export function DesignBuilder(props: DesignBuilderProps) {
   };
   const doResetStyle = (id: string) => { commit(resetStyle(site, page, id)); setToast({ text: "Style reset to the theme.", undo: true }); };
   const nudge = (dx: number, dy: number) => {
-    const w = selected ? findInSite(site, page, selected)?.widget : null;
-    if (w?.frame) commit(setFrame(site, page, w.id, { x: w.frame.x + dx, y: w.frame.y + dy }));
+    // The arrows move the whole selection; a locked one stays (K5, K11).
+    const ids = multi.length > 1 ? multi : selected ? [selected] : [];
+    const items = doc ? framesOf(doc).filter((i) => ids.includes(i.id)) : [];
+    const patches = moveFrames(items, dx, dy);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
+  };
+  /* ── More than one selected (multi-select): delete, duplicate, align and spread out together ── */
+  const doDeleteMany = () => {
+    const r = deleteMany(site, page, multi);
+    if (!r.count) return;
+    commit(r.site);
+    setSelected(null); setMulti([]);
+    setToast({ text: `Deleted ${r.count} ${r.count === 1 ? "item" : "items"}.`, undo: true });
+  };
+  const doDuplicateMany = () => {
+    const r = duplicateMany(site, page, multi);
+    if (!r.ids.length) return;
+    let next = r.site;
+    if (isCanvas) for (const id of r.ids) next = nudgeCopy(next, page, id);
+    commit(next);
+    setSelected(r.ids[0]); setMulti(r.ids.length > 1 ? r.ids : []);
+  };
+  const doAlignMany = (how: GroupAlign) => {
+    if (!doc) return;
+    const patches = alignFrames(framesOf(doc).filter((i) => multi.includes(i.id)), how);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
+  };
+  const doSpreadMany = (axis: "across" | "down") => {
+    if (!doc) return;
+    const patches = distributeFrames(framesOf(doc).filter((i) => multi.includes(i.id)), axis);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
   };
   const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking;
   actionsRef.current = {
@@ -658,9 +710,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
       const textChosen = () => { try { const s = (e.target as Node | null)?.ownerDocument?.getSelection?.() ?? window.getSelection(); return !!s && !s.isCollapsed && String(s).length > 0; } catch { return false; } };
       const step = e.shiftKey ? 10 : 1;
       switch (a) {
-        case "escape": if (menu) setMenu(null); else setSelected(null); return;
-        case "delete": if (sel) { e.preventDefault(); doDelete(sel); } return;
-        case "duplicate": if (sel) { e.preventDefault(); doDuplicate(sel); } return;
+        case "escape": if (menu) setMenu(null); else { setSelected(null); setMulti([]); } return;
+        case "delete": if (multi.length > 1) { e.preventDefault(); doDeleteMany(); } else if (sel) { e.preventDefault(); doDelete(sel); } return;
+        case "duplicate": if (multi.length > 1) { e.preventDefault(); doDuplicateMany(); } else if (sel) { e.preventDefault(); doDuplicate(sel); } return;
         case "copy": if (sel && !textChosen()) { e.preventDefault(); doCopy(sel); } return;
         case "paste": if (clipRef.current) { e.preventDefault(); doPaste(); } return;
         case "paste-style": if (sel && clipRef.current) { e.preventDefault(); doPasteStyle(sel); } return;
@@ -680,6 +732,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
     if (a === "paste") { doPaste(); return; }
     if (a === "structure") { setStructureOpen(true); return; }
     if (!id) return;
+    // A right-click on one of several selected acts on them all.
+    if (multi.length > 1 && multi.includes(id) && (a === "delete" || a === "duplicate")) { if (a === "delete") doDeleteMany(); else doDuplicateMany(); return; }
     if (a === "edit") { setSelected(id); setTab("content"); if (narrow) setDrawer("settings"); }
     else if (a === "duplicate") doDuplicate(id);
     else if (a === "copy") doCopy(id);
@@ -846,6 +900,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
           {isCanvas && doc && (
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+              others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
+              onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
               onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
               onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
@@ -909,9 +965,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
                   <LogoVersionsPanel doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
+              <h4 style={h4}>Layers</h4>
+              <CanvasLayers doc={doc!} onSelect={(id, more) => (more ? toggleMore(id) : setSelected(id))}
+                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))} />
               <h4 style={h4}>Brand checks</h4>
               {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
-              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it.</p>
+              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
           {!hit && isEmail && doc && (
@@ -1011,7 +1070,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
               </>
             );
           })()}
-          {hit && (() => {
+          {multi.length > 1 && (
+            <MultiPanel count={multi.length} canvas={isCanvas}
+              grouped={isCanvas && !!doc && (() => { const g = framesOf(doc).filter((i) => multi.includes(i.id)).map((i) => i.frame.group); return !!g[0] && g.every((x) => x === g[0]); })()}
+              onDelete={doDeleteMany} onDuplicate={doDuplicateMany} onClose={() => { setSelected(null); setMulti([]); }}
+              onAlign={doAlignMany} onSpread={doSpreadMany}
+              onGroup={(on) => commit(groupFrames(site, page, multi, on ? `g-${multi[0]}` : null))}
+              onLock={(on) => commit(setFrames(site, page, Object.fromEntries(multi.map((id) => [id, { lock: on || undefined }]))))}
+              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))} />
+          )}
+          {hit && multi.length < 2 && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
             const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
             const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;

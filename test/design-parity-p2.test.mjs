@@ -220,3 +220,113 @@ describe("item 20: Style parts and options for Gallery, Carousel, Accordion, Tab
     } finally { WIDGETS.tabs.extraCss.side = real; }
   });
 });
+
+import * as ms from "../src/design/multiSelect.ts";
+import { findInSite } from "../src/design/editOps.ts";
+import { normalizeSite } from "../src/design/schema.ts";
+import { compileCanvas } from "../src/design/canvas.ts";
+import { zoomStep, canvasLayerRows, framesOf } from "../src/design/ui/CanvasParts.tsx";
+
+const F = (x, y, w = 100, h = 50, extra = {}) => ({ x, y, w, h, ...extra });
+function canvasSite(widgets) {
+  return normalizeSite({
+    schema: "ia-design-site", version: 1, id: "x", name: "X", theme: { skin: "signal", scheme: "light", preset: "simple" }, header: [], footer: [],
+    pages: [{ schema: "ia-design", version: 1, mode: "designhub", id: "p", title: "P", size: { width: 1000, height: 800, unit: "px" }, theme: { skin: "signal", scheme: "light", preset: "simple" }, sections: [{ id: "s", columns: [{ id: "col", widgets }] }] }],
+  });
+}
+const shape = (id, frame) => ({ id, type: "heading", content: { text: id }, frame });
+
+describe("multi-select (canvas and page): Shift-click, a drag box, move, align, spread out, delete, duplicate, group, lock", () => {
+  test("Shift-click adds and takes away; the first stays the one the panel shows", () => {
+    assert.deepEqual(ms.toggleInSelection(["a"], "b"), ["a", "b"]);
+    assert.deepEqual(ms.toggleInSelection(["a", "b"], "a"), ["b"]);
+  });
+
+  test("a drag box picks what it touches, in either direction, and leaves hidden ones out", () => {
+    const items = [{ id: "a", frame: F(0, 0) }, { id: "b", frame: F(300, 300) }, { id: "c", frame: F(120, 10, 50, 50, { hidden: true }) }];
+    assert.deepEqual(ms.boxHits(items, ms.boxFrom(400, 400, 50, 20)), ["a", "b"]);
+    assert.deepEqual(ms.boxHits(items, ms.boxFrom(110, 0, 200, 100)), []);
+  });
+
+  test("align to each other: left edges, middles, bottoms; a locked one stays", () => {
+    const items = [{ id: "a", frame: F(10, 0, 100) }, { id: "b", frame: F(50, 100, 40) }, { id: "c", frame: F(200, 50, 20, 20, { lock: true }) }];
+    assert.deepEqual(ms.alignFrames(items, "left"), { b: { x: 10, y: 100 } });
+    assert.deepEqual(ms.alignFrames(items, "center"), { a: { x: 65, y: 0 }, b: { x: 95, y: 100 } });
+    assert.deepEqual(ms.alignFrames(items, "bottom"), { a: { x: 10, y: 100 } });
+  });
+
+  test("spread out evenly: equal gaps, the first and last stay; fewer than three changes nothing", () => {
+    const items = [{ id: "a", frame: F(0, 0, 100) }, { id: "b", frame: F(150, 0, 100) }, { id: "c", frame: F(500, 0, 100) }];
+    assert.deepEqual(ms.distributeFrames(items, "across"), { b: { x: 250 } });
+    assert.deepEqual(ms.distributeFrames(items.slice(0, 2), "across"), {});
+  });
+
+  test("moving the group moves each by the same step; a locked one does not move (guard)", () => {
+    const items = [{ id: "a", frame: F(0, 0) }, { id: "b", frame: F(10, 10, 10, 10, { lock: true }) }];
+    assert.deepEqual(ms.moveFrames(items, 5, -3), { a: { x: 5, y: -3 } });
+  });
+
+  test("on the site: delete many is one step (Undo puts them all back), duplicate many, a Container and what is in it count once", () => {
+    const s = canvasSite([shape("a", F(0, 0)), shape("b", F(200, 0)), shape("c", F(400, 0))]);
+    const d = ms.deleteMany(s, 0, ["a", "c"]);
+    assert.equal(d.count, 2);
+    assert.equal(findInSite(d.site, 0, "a"), null);
+    assert.ok(findInSite(d.site, 0, "b"));
+    assert.ok(findInSite(s, 0, "a"), "the site before is untouched, so one Undo brings both back");
+    const dup = ms.duplicateMany(s, 0, ["a", "b"]);
+    assert.equal(dup.ids.length, 2);
+    const box = normalizeSite({ ...s, pages: [{ ...s.pages[0], mode: "website", sections: [{ id: "s", columns: [{ id: "c", widgets: [{ id: "box", type: "group", content: {}, children: [{ id: "in", type: "heading", content: { text: "x" } }] }] }] }] }] });
+    assert.equal(ms.deleteMany(box, 0, ["box", "in"]).count, 1, "the widget inside went with its Container");
+  });
+
+  test("group: a click on one selects them all; ungroup clears it and leaves no key behind", () => {
+    let s = canvasSite([shape("a", F(0, 0)), shape("b", F(200, 0)), shape("c", F(400, 0))]);
+    s = ms.groupFrames(s, 0, ["a", "b"], "g-a");
+    assert.deepEqual(ms.groupOf(framesOf(s.pages[0]), "b"), ["a", "b"]);
+    assert.deepEqual(ms.groupOf(framesOf(s.pages[0]), "c"), ["c"]);
+    s = ms.groupFrames(s, 0, ["a", "b"], null);
+    assert.equal("group" in findInSite(s, 0, "a").widget.frame, false);
+  });
+
+  test("page: Align sets each one's Align self in one step", () => {
+    const s = normalizeSite({ schema: "ia-design-site", version: 1, id: "x", name: "X", theme: { skin: "signal", scheme: "light", preset: "simple" }, header: [], footer: [],
+      pages: [{ schema: "ia-design", version: 1, mode: "website", id: "p", title: "P", theme: { skin: "signal", scheme: "light", preset: "simple" }, sections: [{ id: "s", columns: [{ id: "c", widgets: [{ id: "b1", type: "button", content: {} }, { id: "b2", type: "button", content: {} }] }] }] }] });
+    const n = ms.setStyleMany(s, 0, ["b1", "b2"], "base", { alignSelf: "center" });
+    for (const id of ["b1", "b2"]) assert.equal(findInSite(n, 0, id).widget.style.base.alignSelf, "center");
+  });
+
+  test("hidden is left out of the downloads and faint in the editor; lock and hide are on the panel and the layers list", () => {
+    const doc = canvasSite([shape("a", F(0, 0, 100, 50, { hidden: true })), shape("b", F(200, 0))]).pages[0];
+    assert.doesNotMatch(compileCanvas(doc).svg, />a</);
+    assert.match(compileCanvas(doc, { annotate: true }).svg, /opacity="0\.25" data-ds-id="a"/);
+    const rows = canvasLayerRows(doc);
+    assert.deepEqual(rows.map((r) => r.id), ["b", "a"], "front first");
+    assert.equal(rows[1].hidden, true);
+    const src = read("src/design/ui/CanvasParts.tsx");
+    for (const id of ["ds-frame-lock", "ds-frame-hidden", "ds-canvas-layers", "ds-multi-panel", "ds-multi-align", "ds-multi-spread", "ds-multi-group", "ds-canvas-band", "ds-canvas-locked"]) assert.match(src, new RegExp(id), id);
+  });
+
+  test("the stage: Shift-click adds, an empty part starts a drag box, a member of the selection drags them all, a locked one has no handles", () => {
+    const src = read("src/design/ui/CanvasParts.tsx");
+    assert.match(src, /if \(e\.shiftKey && onSelectMore\) \{ onSelectMore\(id\)/);
+    assert.match(src, /bandStart\.current = \{ x: e\.clientX - L\.off/);
+    assert.match(src, /L\.selection\.length > 1 && L\.selection\.includes\(id\) \? L\.selection : groupOf\(items, id\)/);
+    assert.match(src, /if \(f\.lock\) \{/);
+    const chrome = read("src/design/ui/CanvasChrome.ts");
+    assert.match(chrome, /if \(w && e\.shiftKey && api\.onSelectMore\) \{ api\.onSelectMore\(w\); return; \}/);
+    const b = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(b, /case "delete": if \(multi\.length > 1\) \{ e\.preventDefault\(\); doDeleteMany\(\); \}/);
+    assert.match(b, /<MultiPanel count=\{multi\.length\}/);
+    assert.match(b, /\{hit && multi\.length < 2 && /);
+  });
+
+  test("zoom steps in and out from any size; Fit and 100% are buttons; Ctrl and the wheel zoom", () => {
+    assert.equal(zoomStep(0.6, 1), 0.75);
+    assert.equal(zoomStep(0.6, -1), 0.5);
+    assert.equal(zoomStep(3, 1), 3);
+    assert.equal(zoomStep(0.25, -1), 0.25);
+    const src = read("src/design/ui/CanvasParts.tsx");
+    for (const id of ["ds-zoom-in", "ds-zoom-out", "ds-zoom-fit", "ds-zoom-100", "ds-zoom-level"]) assert.match(src, new RegExp(id));
+    assert.match(src, /if \(!e\.ctrlKey && !e\.metaKey\) return;/);
+  });
+});

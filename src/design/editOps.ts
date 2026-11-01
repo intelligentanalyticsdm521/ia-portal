@@ -130,6 +130,8 @@ export function setFrame(site: DesignSite, page: number, widgetId: string, patch
   return mapWidget(site, page, widgetId, (w) => {
     const f = { ...(w.frame ?? { x: 0, y: 0, w: 200, h: 100 }), ...patch };
     f.w = Math.max(4, Math.round(f.w)); f.h = Math.max(4, Math.round(f.h)); f.x = Math.round(f.x); f.y = Math.round(f.y);
+    // A flag switched off leaves no key behind (the saved design stays as it was).
+    for (const k of ["lock", "group", "hidden", "ratioLock"] as const) if (k in patch && (patch[k] === undefined || patch[k] === false || patch[k] === "")) delete f[k];
     return { ...w, frame: f };
   });
 }
