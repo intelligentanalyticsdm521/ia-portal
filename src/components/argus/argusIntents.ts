@@ -155,7 +155,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     reply: "Lead Inbox shows new leads coming in from forms, ARION, and other sources. The page also hosts your Suppressed Domains list and Territories as sibling tabs.",
     cta: { label: "Open Lead Inbox", to: "/app/services/spark_lead_inbox" } },
   { id: "spark_deals", keywords: ["deals", "pipeline", "opportunities", "sales pipeline"],
-    reply: "Deals + Pipelines manage opportunities through stages.",
+    reply: "Deals and Pipelines are under Sales. Each deal's card shows its proposal (sent, opened, viewed again, gone quiet), \"Quiet N days\" when nothing has happened on it, and a Booking link that moves the deal when they book.",
     cta: { label: "Open Deals", to: "/app/services/spark_deals" } },
   { id: "spark_nps", keywords: ["nps", "customer satisfaction", "csat", "feedback"],
     reply: "NPS is your customer satisfaction surveys — schedule them, view scores, drill into responses.",

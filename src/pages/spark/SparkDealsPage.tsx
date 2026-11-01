@@ -21,7 +21,13 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
 import { MeasurePropertyDialog } from "../../components/propertyMeasure/MeasurePropertyDialog";
-import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp, Ruler } from "lucide-react";
+import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp, Ruler, CalendarClock, Settings2 } from "lucide-react";
+// SPARK Sales Essentials on the card (23 Oct 2026): proposal tracking, "Quiet N
+// days", booking links and their settings (src/lib/salesSignals.ts).
+import { DealSignalChips } from "../../components/spark/sales/DealSignalChips";
+import { BookingLinkDrawer } from "../../components/spark/sales/BookingLinkDrawer";
+import { SalesSettingsCard } from "../../components/spark/sales/SalesSettingsCard";
+import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, type SignalsAnswer } from "../../lib/salesSignals";
 import {
   SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
   type Forecast, type SalesDeal, type SalesStage,
@@ -55,6 +61,8 @@ export function SparkDealsPage() {
   const oliver = useOliverApi();
   const { search } = useLocation();
   const askedLead = useMemo(() => Number(new URLSearchParams(search).get("lead_id")) || null, [search]);
+  // The quiet-deal alert links here with ?deal=<id>: that card is ringed.
+  const askedDeal = useMemo(() => Number(new URLSearchParams(search).get("deal")) || null, [search]);
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [pipelineId, setPipelineId] = useState<number | null>(null);
@@ -77,6 +85,11 @@ export function SparkDealsPage() {
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
   // Measure the property from a card (SPARK Sales Authority): saved on the deal for its proposal and next season's.
   const [measureFor, setMeasureFor] = useState<SalesDeal | null>(null);
+  // Essentials: tracking + quiet days per deal, a booking link from a card, the settings, and the list view.
+  const [signals, setSignals] = useState<SignalsAnswer | null>(null);
+  const [bookingFor, setBookingFor] = useState<SalesDeal | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [view, setView] = useState<"board" | "list">("board");
 
   const loadPipelines = useCallback(async () => {
     if (!ready) return;
@@ -99,6 +112,8 @@ export function SparkDealsPage() {
       ]);
       setStages(s.data || []);
       setDeals(d.data || []);
+      const ids = signalIds(d.data || []);
+      get<SignalsAnswer>(`/api/v1/deals/signals?ids=${ids}`).then(setSignals).catch(() => setSignals(null));
       const first = openStages(s.data || [])[0];
       if (first) setForm((f) => (f.stage_id ? f : { ...f, stage_id: first.id }));
       get<{ data: Forecast }>(`/api/v1/deals/forecast?pipeline_id=${pipelineId}`).then((f) => setForecast(f.data)).catch(() => setForecast(null));
@@ -207,9 +222,14 @@ export function SparkDealsPage() {
       title={SALES_WORDS.boardTitle}
       subtitle={SALES_WORDS.boardSubtitle}
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!columns.length} data-new-deal>
-          <Plus className="h-3.5 w-3.5" /> {SALES_WORDS.newDeal}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button onClick={() => setShowSettings((v) => !v)} className="spark-btn spark-btn-secondary" data-open-sales-settings>
+            <Settings2 className="h-3.5 w-3.5" /> {SIGNAL_WORDS.settingsTitle}
+          </button>
+          <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!columns.length} data-new-deal>
+            <Plus className="h-3.5 w-3.5" /> {SALES_WORDS.newDeal}
+          </button>
+        </div>
       }
       stats={
         <SparkStatStrip stats={[
@@ -227,12 +247,24 @@ export function SparkDealsPage() {
               {p.name}
             </button>
           ))}
+          <span className="mx-1 h-4 w-px bg-slate-200" />
+          <button onClick={() => setView("board")} className={`spark-pill ${view === "board" ? "spark-pill-active" : ""}`} data-view-board>{SIGNAL_WORDS.boardView}</button>
+          <button onClick={() => setView("list")} className={`spark-pill ${view === "list" ? "spark-pill-active" : ""}`} data-view-list>{SIGNAL_WORDS.listView}</button>
         </div>
       }
       loading={loading}
       error={error}
     >
       {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
+
+      {showSettings && signals?.settings && (
+        <SalesSettingsCard api={{ put }} settings={signals.settings} errorWords={errorWords}
+          onSaved={(st) => {
+            // Only the words on the cards change: ask for the signals again, keep the board (and this card) where it is.
+            setSignals((cur) => (cur ? { ...cur, settings: st } : cur));
+            get<SignalsAnswer>(`/api/v1/deals/signals?ids=${signalIds(deals)}`).then(setSignals).catch(() => {});
+          }} />
+      )}
 
       {forecast && (
         <div className="spark-mini-card mb-3" data-forecast>
@@ -265,6 +297,34 @@ export function SparkDealsPage() {
           <div className="text-sm text-slate-500">This pipeline has no stages yet.</div>
           <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Add its stages →</a>
         </div>
+      ) : view === "list" ? (
+        <div className="spark-mini-card overflow-x-auto" data-deals-list>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-slate-500">
+                <th className="py-1 pr-3">Deal</th><th className="py-1 pr-3">Person</th><th className="py-1 pr-3">Stage</th>
+                <th className="py-1 pr-3">Value</th><th className="py-1 pr-3">Proposal</th><th className="py-1 pr-3">Activity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((d) => {
+                const sig = signals?.data?.[String(d.id)];
+                const q = quoteChip(sig?.quote);
+                const quiet = quietChip(sig?.quiet);
+                return (
+                  <tr key={d.id} className="border-t border-slate-100" data-deal-row={d.id}>
+                    <td className="py-1.5 pr-3 font-medium text-slate-900">{d.title}</td>
+                    <td className="py-1.5 pr-3 text-slate-600">{personWords(d)}</td>
+                    <td className="py-1.5 pr-3 text-slate-600">{d.status === "open" ? (stages.find((s) => s.id === d.stage_id)?.name || "") : d.status === "won" ? "Won" : "Lost"}</td>
+                    <td className="py-1.5 pr-3 text-emerald-700">{money(d.value)}</td>
+                    <td className="py-1.5 pr-3 text-slate-600" data-list-quote={d.id}>{q ? `${q.label}: ${q.detail}` : d.proposal_id ? "" : "No proposal"}</td>
+                    <td className="py-1.5 pr-3 text-amber-800" data-list-quiet={d.id}>{quiet || ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         // On a phone the board IS a stage list (mobile app scope, Phase 2):
         // one stage under another, empty stages one line, and each deal's move
@@ -282,7 +342,7 @@ export function SparkDealsPage() {
                 <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                   {open.length === 0 && <div className="text-center text-xs text-slate-400 py-6">No deals</div>}
                   {open.map((d) => (
-                    <div key={d.id} className="bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition" data-deal-card={d.id}>
+                    <div key={d.id} className={`bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id ? "ring-2 ring-amber-300" : ""}`} data-deal-card={d.id}>
                       <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
                       <div className="text-xs text-slate-600 truncate" data-deal-person>{personWords(d)}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
@@ -291,6 +351,7 @@ export function SparkDealsPage() {
                         <span className="text-slate-500" data-deal-win>{winChanceOf(d, stages)}% win chance</span>
                       </div>
                       {d.owner_user_id && <div className="text-[11px] text-slate-500 truncate">Owner: {d.owner_user_id}</div>}
+                      <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                       {isPhone ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2" data-deal-phone-actions={d.id}>
                           <select
@@ -328,6 +389,11 @@ export function SparkDealsPage() {
                           title="Measure the property: parking lot, sidewalks, lawn and roof from above">
                           <Ruler className="h-2.5 w-2.5" /> Measure
                         </button>
+                        {signals?.features?.booking_links?.allowed && (
+                          <button onClick={() => setBookingFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-blue-50 px-1.5 py-0.5 rounded" data-booking-link={d.id}>
+                            <CalendarClock className="h-2.5 w-2.5" /> {SIGNAL_WORDS.bookingButton}
+                          </button>
+                        )}
                       </div>
                       )}
                     </div>
@@ -403,6 +469,17 @@ export function SparkDealsPage() {
         </div>
         {formError && <p className="text-xs text-rose-700" role="alert" data-deal-error>{formError}</p>}
       </SparkDrawer>
+
+      {bookingFor && (
+        <BookingLinkDrawer
+          api={{ get, post }}
+          deal={bookingFor}
+          stages={columns}
+          errorWords={errorWords}
+          onClose={() => setBookingFor(null)}
+          onDone={(msg) => { setBookingFor(null); setNotice(msg); void loadBoard(); }}
+        />
+      )}
 
       {measureFor && (
         <MeasurePropertyDialog

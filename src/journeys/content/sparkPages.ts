@@ -680,6 +680,27 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: "[data-deal-card], [data-new-deal]",
         placement: "right",
       },
+      {
+        title: "Each card follows its proposal",
+        body:
+          "Sent, Opened, Viewed again (with how many views and when) or Gone quiet: no view or reply in 5 days, or the days you set in Sales settings.",
+        targetSelector: "[data-quote-chip], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Quiet deals tell their owner",
+        body:
+          "\"Quiet N days\" means nothing has happened on the deal in that long: no note, email, move on the board or proposal view. Its owner is told once, and again only after something happens and it goes quiet again.",
+        targetSelector: "[data-quiet-chip], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Booking link moves the deal",
+        body:
+          "Send one of your booking pages from the card. Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
+        targetSelector: "[data-booking-link], [data-sales-board]",
+        placement: "left",
+      },
     ],
     doIt: [
       {
