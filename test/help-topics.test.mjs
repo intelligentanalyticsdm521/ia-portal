@@ -130,7 +130,8 @@ describe("2. GUARD 2: every menu path in a How To exists in the live menu", () =
   test("the menu tree is read from the code (the rail, the gear, the account menu)", () => {
     for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Agents & Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
     assert.ok(TREE["CRM & Marketing"].find((k) => k.label === "Outreach").items.includes("Campaigns"));
-    assert.ok(TREE["Account menu (top right)"].some((k) => k.label === "Help"), "the account menu's Help");
+    // 1 Nov 2026: the account menu says Tutorials again (the switches); Help is the header's ?.
+    assert.ok(TREE["Account menu (top right)"].some((k) => k.label === "Tutorials"), "the account menu's Tutorials");
   });
   test("every topic's path and every arrow path in its words", () => {
     const bad = HELP_TOPICS.flatMap((t) => pathProblems(t).map((p) => `${t.id} ${p}`));
@@ -214,12 +215,12 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
     assert.equal(r.cards[0].topic, "email-campaign");
     assert.equal(helpWords(r), topicAnswer(topicById("email-campaign")));
   });
-  test("the answer's buttons are Tour | Self Guided | Read it instead | Open <page>", () => {
+  test("the answer's buttons are Tour | Self Guided | Read it | Open <page>", () => {
     const parts = read("src/components/argus/HelpAnswerParts.tsx");
     for (const hook of ["data-help-topic-tour", "data-help-topic-self", "data-help-topic-howto", "data-help-open"]) assert.ok(parts.includes(hook), hook);
     assert.match(parts, /onTopic\(topic\.id, "tour"\)/);
     assert.match(parts, /onTopic\(topic\.id, "self"\)/);
-    // 1 Nov 2026: Read it instead opens the section's Documentation page (help/helpDocs.ts).
+    // 1 Nov 2026: Read it opens the section's How To page (help/helpDocs.ts).
     assert.match(parts, /to=\{readRouteForTopic\(topic\.id\)\}/);
     assert.match(parts, /\{topic\.open\.label\}/);
     assert.match(parts, /\{topicLearnLine\(topic\)\}/);
@@ -228,12 +229,13 @@ describe("4. Ask ARGUS answers each topic at a high level, with the three ways i
 
 describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach the journeys", () => {
   test("the old library and the three hand-written tours are deleted, not left behind", () => {
-    for (const f of ["src/components/walkthroughs/walkthroughRegistry.ts", "src/components/walkthroughs/WalkthroughRunner.tsx", "src/components/derivedTours.ts", "src/components/walkthroughs/interactiveFlows.ts", "src/pages/settings/SettingsTutorialsPage.tsx"]) {
+    // SettingsTutorialsPage.tsx is back (1 Nov 2026) as the switches only; tutorials-setting.test.mjs holds it.
+    for (const f of ["src/components/walkthroughs/walkthroughRegistry.ts", "src/components/walkthroughs/WalkthroughRunner.tsx", "src/components/derivedTours.ts", "src/components/walkthroughs/interactiveFlows.ts", "src/pages/settings/WalkthroughsPage.tsx"]) {
       assert.equal(existsSync(path.join(ROOT, f)), false, f);
     }
     const tour = read("src/components/GuidedTour.tsx");
     assert.doesNotMatch(tour, /QUICK_TOUR|ALL_TOURS|buildAllDerivedTours/);
-    for (const f of ["src/components/argus/AskArgusPanel.tsx", "src/pages/argus/AskArgusPage.tsx", "src/pages/help/HelpPage.tsx", "src/components/command/UnifiedSetupCard.tsx", "src/pages/spark/SparkOverviewPage.tsx"]) {
+    for (const f of ["src/components/argus/AskArgusPanel.tsx", "src/pages/argus/AskArgusPage.tsx", "src/pages/help/HelpPage.tsx", "src/pages/settings/SettingsTutorialsPage.tsx", "src/components/HelpMenuPanel.tsx", "src/components/command/UnifiedSetupCard.tsx", "src/pages/spark/SparkOverviewPage.tsx"]) {
       const code = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
       assert.doesNotMatch(code, /walkthroughRegistry|WalkthroughRunner|ALL_TOURS|QUICK_TOUR/, f);
     }
@@ -251,16 +253,18 @@ describe("5. GUARD 3: the welcome walk-through, Help and \"take a tour\" reach t
     assert.match(host, /topicTour\(t, js, k, from\)/);
     assert.match(host, /topicSelfGuided\(t, js, k, from\)/);
     assert.match(host, /if \(how === "finish"\) window\.setTimeout\(nextInQueue, 0\);\s*else queue\.current = \[\];/, "Skip ends the welcome queue");
-    assert.match(host, /to="\/app\/help"[\s\S]{0,80}data-tour="header-help"/, "the header ? opens Help");
+    // 1 Nov 2026: the header ? opens the Help dropdown, not a page (help-tree.test.mjs draws it).
+    assert.match(host, /onClick=\{\(\) => setOpen\(\(v\) => !v\)\}\s*data-tour="header-help"/, "the header ? opens the Help dropdown");
+    assert.doesNotMatch(host, /to="\/app\/help"/, "the header ? is not a link to a page");
   });
-  test("the Help page lists every walkthrough by the rail (help-tree.test.mjs), and an old How To address opens its Documentation", () => {
-    // 1 Nov 2026 (Brandon): Help is the walkthrough page again, by the left rail's groups and
-    // their sections; the topics stay as Ask ARGUS's answers, and /app/help/<id> opens the
-    // section's Documentation page (help/helpDocs.ts), generated from the walkthrough.
-    const page = read("src/pages/help/HelpPage.tsx");
-    assert.match(page, /const tree = useHelpTree\(\);/);
-    assert.match(page, /launchJourneyStep\(stepId, mode\)/);
-    assert.match(page, /to=\{DOCS_ROUTE\}/);
+  test("the Help dropdown lists every walkthrough by the rail (help-tree.test.mjs), and an old How To address opens its How To", () => {
+    // 1 Nov 2026 (Brandon): the header's Help dropdown lists the left rail's groups and their
+    // sections and launches them; the Help page is the How To read-through; the topics stay as
+    // Ask ARGUS's answers, and /app/help/<id> opens the section's How To (help/helpDocs.ts).
+    const host = read("src/components/GuidedTourLauncher.tsx");
+    assert.match(host, /const tree = useHelpTree\(\);/);
+    assert.match(host, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(read("src/pages/help/HelpPage.tsx"), /const tree = useHelpTree\(\);/);
     assert.match(read("src/pages/help/HowToPage.tsx"), /docRouteForTopic\(tree, topicId\)/);
     assert.match(read("src/pages/help/DocumentationPage.tsx"), /Take the Tour[\s\S]*Do it Self Guided/);
   });
@@ -292,7 +296,7 @@ describe("6. the find your way around tour (fix 5)", () => {
     const t = topicTour(topicById("find-your-way-around"));
     const sel = t.steps.map((s) => s.targetSelector).filter(Boolean);
     for (const hook of ["left-rail", "sub-nav", "account-menu", "settings-gear", "header-help", "ask-argus-bubble"]) assert.ok(sel.includes(`[data-tour="${hook}"]`), hook);
-    const hooks = [read("src/components/IconRail.tsx"), read("src/components/SubNav.tsx"), read("src/components/AccountMenu.tsx"), read("src/components/GuidedTourLauncher.tsx"), read("src/components/argus/ArgusChatbot.tsx"), read("src/components/argus/AskArgusPanel.tsx"), read("src/pages/help/HelpPage.tsx")].join("\n");
+    const hooks = [read("src/components/IconRail.tsx"), read("src/components/SubNav.tsx"), read("src/components/AccountMenu.tsx"), read("src/components/GuidedTourLauncher.tsx"), read("src/components/HelpMenuPanel.tsx"), read("src/components/argus/ArgusChatbot.tsx"), read("src/components/argus/AskArgusPanel.tsx")].join("\n");
     for (const hook of ["left-rail", "sub-nav", "account-menu", "account-menu-list", "settings-gear", "header-help", "ask-argus-bubble", "ask-argus-panel", "help-topics"]) assert.ok(hooks.includes(`data-tour="${hook}"`), hook);
   });
   test("its Self Guided half only opens things: no input, nothing saved", () => {

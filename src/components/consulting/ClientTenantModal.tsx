@@ -50,6 +50,8 @@ import SparkCustomerLifecyclePage from "../../pages/spark/SparkCustomerLifecycle
 import SparkSyncIssuesPage from "../../pages/spark/SparkSyncIssuesPage";
 import HelpPage from "../../pages/help/HelpPage";
 import HowToPage from "../../pages/help/HowToPage";
+import DocumentationPage from "../../pages/help/DocumentationPage";
+import SettingsTutorialsPage from "../../pages/settings/SettingsTutorialsPage";
 import { PlatformTeamAccess } from "../../pages/settings/PlatformTeamAccess";
 import { AddSiteFlow } from "../../pages/sites/AddSiteFlow";
 import { SiteProvisioningStatus } from "../../pages/sites/SiteProvisioningStatus";
@@ -178,10 +180,13 @@ export function ClientTenantModal({ open, tenantId, tenantName, onClose }: Props
                   <Route path="settings/team-members" element={<TeamMembersSettingsPage />} />
                   <Route path="settings/integrations" element={<IntegrationsSettingsPage />} />
                   <Route path="help" element={<HelpPage />} />
+                  <Route path="help/docs" element={<DocumentationPage />} />
+                  <Route path="help/docs/:group" element={<DocumentationPage />} />
+                  <Route path="help/docs/:group/:section" element={<DocumentationPage />} />
                   <Route path="help/:topicId" element={<HowToPage />} />
-                  <Route path="settings/tutorials" element={<Navigate to="/app/help" replace />} />
-                  <Route path="settings/tours" element={<Navigate to="/app/help" replace />} />
-                  <Route path="settings/walkthroughs" element={<Navigate to="/app/help" replace />} />
+                  <Route path="settings/tutorials" element={<SettingsTutorialsPage />} />
+                  <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
+                  <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
                   <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
                   <Route path="settings/usage-plan" element={<UsagePlanPage />} />
                   <Route path="settings/argus-data-plan" element={<Navigate to="/app/settings/usage-plan" replace />} />

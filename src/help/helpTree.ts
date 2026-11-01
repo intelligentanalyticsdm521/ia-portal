@@ -125,7 +125,7 @@ export interface HelpSearchResults {
  * What Search lists under the pages for what was typed: the walkthroughs (a group
  * named by every word) and their sections (named by every word; or one of its pages
  * is; or the words are how people ask for what it covers, the old How To topics'
- * asks). Each opens with Tour | Self Guided | Read it instead, as on Help. Brandon
+ * asks). Each opens with Tour | Self Guided | Read it, as on Help. Brandon
  * 1 Nov 2026: "The search I should be able to search and find the god damn
  * walkthrough as well."
  */

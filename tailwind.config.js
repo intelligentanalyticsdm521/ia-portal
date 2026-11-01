@@ -57,10 +57,14 @@ export default {
           crew:      '#F59E0B',
           system:    '#3B82F6',
         },
-        // Legacy IADM tokens kept so existing iadm-* classes don't break.
+        // IADM tokens. IA Brand Standards v2.1: orange = IA Action Orange,
+        // darkBlue = IA Core Blue, blue80 = its 80% (hover), blueMid = Core Blue
+        // Mid (light fills and borders). The same values as config/productTheme.ts.
         iadm: {
           orange: '#ef6c33',
           darkBlue: '#0c4a60',
+          blue80: '#3d6e80',
+          blueMid: '#a8cdd8',
           lightBlue: '#abdff1',
           lightGray: '#e1dddb',
           background: '#ffffff',

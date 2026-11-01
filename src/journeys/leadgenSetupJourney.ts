@@ -412,7 +412,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       },
       {
         title: "Come back any time",
-        body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help > SPARK > Set up Lead Gen. Jump to a section, at the top of each box, takes you straight to any part.",
+        body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help (the ? at the top) > CRM & Marketing > Create your cold email sender. Jump to a section, at the top of each box, takes you straight to any part.",
         placement: "center",
       },
     ],

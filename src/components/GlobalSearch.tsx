@@ -19,7 +19,7 @@ import type { FeatureMap } from "../lib/entitlements";
 // 1 Nov 2026 (Brandon: Help and Search are "literally the same thing"; "The search I should be
 // able to search and find the god damn walkthrough as well"): under the pages, the same tree
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
-// Self Guided and Read it instead (its Documentation page).
+// Self Guided and Read it (its How To page).
 import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
@@ -244,7 +244,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
                     <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it instead</button>
+                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
                   </div>
                 </div>
               ))}
@@ -257,7 +257,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain")}>Tour</button>
                     <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it instead</button>
+                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it</button>
                   </div>
                 </div>
               ))}

@@ -77,7 +77,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. Help's Documentation has this section written out step by step (Read it instead). You can stop here.",
+        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],

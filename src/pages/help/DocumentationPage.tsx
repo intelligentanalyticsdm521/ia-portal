@@ -1,22 +1,23 @@
-// /app/help/docs - Documentation, a page of its own (Brandon, 1 Nov 2026: "I approved
-// us having a separate page where all the documentation lived ... the plain language
-// each it's own page so that we could call the step by step walkthrough if they just
-// wanted to read it instead of doing the tour or walkthrough").
+// /app/help/docs/<group>[/<section>] - one How To guide (Brandon, 1 Nov 2026: "THE
+// HELP SCREEN WAS APPROVED FOR A HOW TO READ THROUGH WITH THE STEPS AND THOSE SHOULD
+// FOLLOW THE SAME STEPS THE TOUR DOES JUST WRITTEN OUT FOR EACH SECTION").
 //
-//   /app/help/docs                     every walkthrough and its sections, each a link
+//   /app/help                          every walkthrough and its sections (HelpPage.tsx)
+//   /app/help/docs                     redirects to /app/help
 //   /app/help/docs/<group>             the full walkthrough as one guide
 //   /app/help/docs/<group>/<section>   one section as its own guide
 //
 // The words are generated from the walkthrough's own steps (help/helpDocs.ts), so the
-// guide and the Tour say the same thing. Help's "Read it instead" links come here.
-import { Link, useParams } from "react-router-dom";
+// guide and the Tour say the same thing. Read it links (the header's Help dropdown,
+// Search, Ask ARGUS) come here.
+import { Link, Navigate, useParams } from "react-router-dom";
 import { ChevronLeft, MousePointerClick, Play } from "lucide-react";
 import { launchJourneyStep } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { useHelpTree } from "../../help/useHelpTree";
 import { DOCS_ROUTE, docRoute, findDoc, groupDoc, sectionDoc, type SectionDoc } from "../../help/helpDocs";
 import type { HelpWalk } from "../../help/helpTree";
 
-const LINK = "font-medium text-sky-700 underline hover:text-sky-900";
+const LINK = "font-medium text-iadm-darkBlue underline hover:text-iadm-blue80";
 
 function Back({ to, label }: { to: string; label: string }) {
   return (
@@ -83,41 +84,15 @@ export default function DocumentationPage() {
   const tree = useHelpTree();
   const wrap = "mx-auto max-w-3xl space-y-4 p-6";
 
-  // The list of every guide.
-  if (!groupKey) {
-    return (
-      <div className={wrap}>
-        <Back to="/app/help" label="Help" />
-        <section className="rounded-lg border bg-white p-5">
-          <h1 className="text-2xl font-semibold text-slate-900">Documentation</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Every walkthrough as a plain, step-by-step guide, for when you would rather read it than take the
-            Tour or the Self Guided walk. Each section has its own page.
-          </p>
-        </section>
-        <div className="divide-y rounded-lg border bg-white" data-docs-index>
-          {tree.map((g) => (
-            <div key={g.key} className="px-4 py-3" data-doc-group={g.key}>
-              <Link to={docRoute(g.key)} className="text-sm font-semibold text-slate-900 hover:underline">{g.label}</Link>
-              <span className="ml-2 text-xs text-slate-500">Full walkthrough</span>
-              <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                {g.sections.map((s) => (
-                  <li key={s.label}><Link to={docRoute(g.key, s.label)} className={LINK}>{s.label}</Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+  // The list of every guide is the Help page.
+  if (!groupKey) return <Navigate to={DOCS_ROUTE} replace />;
 
   const found = findDoc(tree, groupKey, slug);
   if (!found) {
     return (
       <div className={wrap}>
-        <Back to={DOCS_ROUTE} label="Documentation" />
-        <p className="text-sm text-slate-700">That guide isn't here. Every guide is listed on the Documentation page.</p>
+        <Back to={DOCS_ROUTE} label="Help" />
+        <p className="text-sm text-slate-700">That guide isn't here. Every guide is listed on Help.</p>
       </div>
     );
   }
@@ -125,17 +100,17 @@ export default function DocumentationPage() {
   const { group, section } = found;
   return (
     <div className={wrap}>
-      <Back to={section ? docRoute(group.key) : DOCS_ROUTE} label={section ? group.label : "Documentation"} />
+      <Back to={section ? docRoute(group.key) : DOCS_ROUTE} label={section ? group.label : "Help"} />
       <article className="space-y-6 rounded-lg border bg-white px-6 py-5 leading-relaxed" data-doc={section ? `${group.key}:${section.label}` : group.key}>
         {section ? (
           <>
-            <div className="text-xs text-slate-500">Documentation → {group.label}</div>
+            <div className="text-xs text-slate-500">Help → How To → {group.label}</div>
             <SectionGuide doc={sectionDoc(group, section)} heading="h1" />
           </>
         ) : (
           <>
             <div>
-              <div className="text-xs text-slate-500">Documentation</div>
+              <div className="text-xs text-slate-500">Help → How To</div>
               <h1 className="text-2xl font-semibold text-slate-900">{group.label}: the full walkthrough</h1>
               <WalkLinks walk={group} />
             </div>

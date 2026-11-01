@@ -1,13 +1,24 @@
-// test/help-tree.test.mjs - Help, Documentation and Search read ONE tree (Brandon,
-// 1 Nov 2026): the left rail's groups, each group's full walkthrough (Tour | Self
-// Guided), its nav sections each with Jump to, and each walkthrough and section its
-// own Documentation page generated from the walkthrough's steps.
+// test/help-tree.test.mjs - the header's Help dropdown, the Help page (How To), and
+// Search read ONE tree (Brandon, 1 Nov 2026): the left rail's groups, each group's full
+// walkthrough (Tour | Self Guided), its nav sections each with Tour | Self Guided, and
+// each walkthrough and section its own How To page generated from the walkthrough's steps.
+//
+// "IT IS NOT IT'S OWN PAGE. IT'S THE CLICK HELP AND IT OPENS: DIGITAL PRESENCE /
+// INVOICING & ADMIN / ETC LIKE IT DID BEFORE." So the dropdown (HelpMenuPanel.tsx,
+// opened by the header's ? in GuidedTourLauncher.tsx) launches; /app/help is the How To
+// read-through only; the switches are Settings > Tutorials (tutorials-setting.test.mjs).
 //
 // THE GUARDS (each with a mutation check: a broken copy must be caught):
 //   1. the groups are the rail's labels in the rail's order       treeProblems()
 //   2. every section of a journey is in its group with Jump to     treeProblems()
-//   3. every walkthrough and section has a Documentation page that says the
+//   3. every walkthrough and section has a How To page that says the
 //      walkthrough's own words                                     docProblems()
+//   4. the dropdown draws the rail's groups in order, each group's sections in order,
+//      and every Tour / Self Guided starts the step the tree says  dropdownProblems()
+//
+// MUTATION RUN BY HAND (1 Nov 2026, edit -> this file -> restore): HelpMenuPanel's section
+// Tour button calling onStart(g, g, "explain") (the group's first step, not the
+// section's) turned GUARD 4 red; restored, green.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,6 +31,11 @@ import { HELP_TOPICS } from "../src/help/topics.ts";
 import { buildHelpTree, railGroups, searchHelpTree, GEAR_LABEL } from "../src/help/helpTree.ts";
 import { docPage, docRoute, docRouteForTopic, findDoc, groupDoc, menuPathForRoute, sectionDoc, sectionSlug, plainText, plainTitle } from "../src/help/helpDocs.ts";
 import { tourSections } from "../src/lib/tourTarget.ts";
+import { isValidElement } from "react";
+import { Link } from "react-router-dom";
+import { HelpMenuPanel } from "../src/components/HelpMenuPanel.tsx";
+import { HowToIndex } from "../src/pages/help/HowToIndex.tsx";
+import { railGroupColor, PRODUCT_COLORS, IA_CORE_BLUE } from "../src/config/productTheme.ts";
 
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -130,7 +146,7 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
   });
 });
 
-describe("3. Documentation: every walkthrough and section has its own page, in the walkthrough's words", () => {
+describe("3. How To: every walkthrough and section has its own page, in the walkthrough's words", () => {
   test("GUARD 3: every page exists and says the Tour's and the Self Guided's steps", () => {
     assert.deepEqual(docProblems(TREE), []);
   });
@@ -176,23 +192,54 @@ describe("3. Documentation: every walkthrough and section has its own page, in t
   });
 });
 
-describe("4. Help, Documentation, Search and Ask ARGUS read the same tree", () => {
+describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tree", () => {
   test("each reads buildHelpTree (through useHelpTree on the screens)", () => {
     const hook = read("src/help/useHelpTree.ts");
     assert.match(hook, /import \{ buildHelpTree, type HelpTreeGroup \} from "\.\/helpTree";/);
-    for (const f of ["src/pages/help/HelpPage.tsx", "src/pages/help/DocumentationPage.tsx", "src/components/GlobalSearch.tsx", "src/pages/help/HowToPage.tsx"]) {
+    for (const f of ["src/components/GuidedTourLauncher.tsx", "src/pages/help/HelpPage.tsx", "src/pages/help/DocumentationPage.tsx", "src/components/GlobalSearch.tsx", "src/pages/help/HowToPage.tsx"]) {
       assert.match(read(f), /import \{ useHelpTree \} from "\.\.\/(\.\.\/)?help\/useHelpTree";/, f);
       assert.match(read(f), /useHelpTree\(\)/, f);
     }
     assert.match(read("src/components/GlobalSearch.tsx"), /searchHelpTree\(query, helpTree\)/);
+    assert.match(read("src/components/GuidedTourLauncher.tsx"), /<HelpMenuPanel\s+tree=\{tree\}/, "the dropdown draws the hook's tree");
     assert.match(read("src/components/argus/HelpAnswerParts.tsx"), /buildHelpTree\(\)/);
     assert.doesNotMatch(read("src/components/GlobalSearch.tsx"), /matchHelpTopics|HELP_TOPICS/, "the topic matcher is gone");
   });
-  test("the Help page: the switches, then each group's full walkthrough and its sections, each with Read it instead", () => {
+  test("the header's Help opens the dropdown: no page, no route change", () => {
+    const host = read("src/components/GuidedTourLauncher.tsx");
+    assert.match(host, /<button\s+type="button"\s+onClick=\{\(\) => setOpen\(\(v\) => !v\)\}\s+data-tour="header-help"/);
+    assert.match(host, /aria-expanded=\{open\}/);
+    assert.match(host, /\{open && <HelpMenuDates /);
+    assert.doesNotMatch(host, /to="\/app\/help"|navigate\(|useNavigate/, "the ? does not go to a page");
+    // A launch: close the dropdown, stamp the date, start the step the tree names.
+    assert.match(host, /const stepId = mode === "doIt" \? walk\.selfStepId : walk\.tourStepId;/);
+    assert.match(host, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(host, /mark\(tourKey\(g\.key, mode === "doIt" \? "walkthrough" : "guided"\)\)/);
+    // The launch bus still reaches the runners: alerts, Ask ARGUS, the Senders button.
+    assert.match(host, /return onWalkthroughLaunch\(handle\);/);
+    assert.match(read("src/journeys/content/sparkPages.ts"), /Walk me through Lead Gen setup/);
+  });
+  test("the Help page is the How To list only: no Launch, no Tour or Self Guided buttons, no switches", () => {
     const page = read("src/pages/help/HelpPage.tsx");
-    assert.ok(page.indexOf("<TutorialSettings") < page.indexOf(">Take a tour<"), "the switches first, as on the Tutorials page");
-    for (const s of ['prefKey="tutorials.welcomeWalkthrough"', 'prefKey="tutorials.builderTips"', "Run onboarding again", "/onboarding/tour-state", "/onboarding/tour-mark", "Last taken", "Jump to a section", "Read it instead", "docRoute(g.key)", "docRoute(g.key, s.label)", "start(g, s, \"explain\")", "start(g, s, \"doIt\")", "start(g, g, \"explain\")", "start(g, g, \"doIt\")", "DOCS_ROUTE"]) assert.ok(page.includes(s), s);
-    assert.match(page, /launchJourneyStep\(stepId, mode\)/);
+    assert.match(page, /<HowToIndex tree=\{tree\} \/>/);
+    for (const gone of ["launchJourneyStep", "prefKey=", "Launch", "TutorialSettings", "Run onboarding again", "/onboarding/tour-state", "We could not read"]) assert.ok(!page.includes(gone), gone);
+    const nodes = expand(HowToIndex({ tree: TREE }));
+    assert.equal(nodes.filter((n) => n.type === "button" || n.props.onClick).length, 0, "nothing on it launches");
+    const links = nodes.filter((n) => n.type === Link).map((n) => n.props.to);
+    const want = TREE.flatMap((g) => [docRoute(g.key), ...g.sections.map((s) => docRoute(g.key, s.label))]);
+    assert.deepEqual(links, want, "every group, then each of its sections, in order, each a How To");
+    assert.deepEqual(nodes.filter((n) => n.props["data-doc-group"]).map((n) => n.props["data-doc-group"]), TREE.map((g) => g.key));
+  });
+  test("/app/help/docs lands on Help; the How To pages keep their addresses", () => {
+    const doc = read("src/pages/help/DocumentationPage.tsx");
+    assert.match(doc, /if \(!groupKey\) return <Navigate to=\{DOCS_ROUTE\} replace \/>;/);
+    assert.match(read("src/help/helpDocs.ts"), /export const DOCS_ROUTE = "\/app\/help";/);
+    assert.match(doc, /Take the Tour[\s\S]*Do it Self Guided/);
+  });
+  test("no customer-facing line about a failed date read", () => {
+    for (const f of ["src/pages/help/HelpPage.tsx", "src/pages/settings/SettingsTutorialsPage.tsx", "src/components/HelpMenuPanel.tsx", "src/components/GuidedTourLauncher.tsx", "src/help/tourState.ts"]) {
+      assert.doesNotMatch(read(f), /We could not read|this browser's record instead|setStateError/, f);
+    }
   });
   test("Search: agents finds the Agents & Automations walkthrough and its Agents section", () => {
     const r = searchHelpTree("agents", TREE);
@@ -206,7 +253,7 @@ describe("4. Help, Documentation, Search and Ask ARGUS read the same tree", () =
     assert.equal(searchHelpTree("website", TREE).sections[0].section.label, "Website");
     assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [] });
   });
-  test("Search lists each with Tour | Self Guided | Read it instead", () => {
+  test("Search lists each with Tour | Self Guided | Read it", () => {
     const src = read("src/components/GlobalSearch.tsx");
     assert.match(src, /run\(g\.tourStepId, "explain"\)/);
     assert.match(src, /run\(g\.selfStepId, "doIt"\)/);
@@ -214,5 +261,109 @@ describe("4. Help, Documentation, Search and Ask ARGUS read the same tree", () =
     assert.match(src, /run\(s\.selfStepId, "doIt"\)/);
     assert.match(src, /navigate\(docRoute\(g\.key\)\)/);
     assert.match(src, /navigate\(docRoute\(g\.key, s\.label\)\)/);
+  });
+});
+
+/* -- 5. the dropdown, drawn ------------------------------------------------------- */
+
+/** The panel's elements, every component but Link expanded (none of them use hooks). */
+function expand(node, out = []) {
+  if (Array.isArray(node)) { for (const n of node) expand(n, out); return out; }
+  if (!isValidElement(node)) return out;
+  if (typeof node.type === "function" && node.type !== Link) return expand(node.type(node.props), out);
+  out.push(node);
+  expand(node.props.children, out);
+  return out;
+}
+const NO_DATES = () => ({ last_taken_at: null, last_completed_at: null, take_count: 0 });
+const panelProps = (tree, open, onStart = () => {}) => ({ tree, open, onToggle() {}, onRead() {}, onStart, dates: NO_DATES, loadingDates: false, done: () => false });
+
+/** Draw the dropdown with every group open, recording what each click starts. */
+function drawDropdown(tree) {
+  const started = [];
+  const nodes = expand(HelpMenuPanel(panelProps(tree, new Set(tree.map((g) => g.key)),
+    (g, walk, mode) => started.push({ group: g.key, stepId: mode === "doIt" ? walk.selfStepId : walk.tourStepId, mode }))));
+  return { nodes, started };
+}
+
+/** GUARD 4: the dropdown against the tree (the rail, its sections, the start steps). */
+function dropdownProblems({ nodes, started }, tree = TREE) {
+  const bad = [];
+  const groups = nodes.filter((n) => n.props["data-help-group"]).map((n) => n.props["data-help-group"]);
+  if (JSON.stringify(groups) !== JSON.stringify(tree.map((g) => g.key))) bad.push(`groups ${groups.join(" / ")} are not the rail's`);
+  const press = (scope, want, label) => {
+    const btns = expand(scope.props.children).filter((n) => n.type === "button" && "data-help-start" in n.props);
+    const [tour, self] = btns;
+    started.length = 0;
+    tour?.props.onClick();
+    if (started[0]?.stepId !== want.tourStepId || started[0]?.mode !== "explain") bad.push(`${label}: Tour does not start ${want.tourStepId}`);
+    if (want.selfStepId) {
+      started.length = 0;
+      self?.props.onClick();
+      if (started[0]?.stepId !== want.selfStepId || started[0]?.mode !== "doIt") bad.push(`${label}: Self Guided does not start ${want.selfStepId}`);
+    } else if (!self?.props.disabled) bad.push(`${label}: Self Guided is on with no hands-on steps`);
+  };
+  for (const g of tree) {
+    const full = nodes.find((n) => n.props["data-help-full"] === g.key);
+    if (!full) { bad.push(`${g.label}: no full walkthrough`); continue; }
+    press(full, g, `${g.label} full walkthrough`);
+    const secs = nodes.filter((n) => typeof n.props["data-help-section"] === "string" && n.props["data-help-section"].startsWith(`${g.key}:`));
+    const labels = secs.map((n) => n.props["data-help-section"].slice(g.key.length + 1));
+    if (JSON.stringify(labels) !== JSON.stringify(g.sections.map((s) => s.label))) bad.push(`${g.label}: sections ${labels.join(", ")} are not its menu's`);
+    for (const s of g.sections) {
+      const row = secs.find((n) => n.props["data-help-section"] === `${g.key}:${s.label}`);
+      if (row) press(row, s, `${g.label} > ${s.label}`);
+    }
+  }
+  return bad;
+}
+
+describe("5. GUARD 4: the header's Help dropdown, drawn", () => {
+  test("the rail's groups in order, each group's sections in order, each Tour and Self Guided on the right step", () => {
+    const drawn = drawDropdown(TREE);
+    assert.deepEqual(dropdownProblems(drawn), []);
+    const words = drawn.nodes.filter((n) => typeof n.props.children === "string").map((n) => n.props.children);
+    for (const g of TREE) assert.ok(words.includes(g.label), g.label);
+  });
+  test("CRM & Marketing opens to its sections, Lead Gen's five among them, each with Tour | Self Guided | Read it", () => {
+    const { nodes } = drawDropdown(TREE);
+    const spark = TREE.find((g) => g.key === "spark");
+    const rows = nodes.filter((n) => typeof n.props["data-help-section"] === "string" && n.props["data-help-section"].startsWith("spark:")).map((n) => n.props["data-help-section"].slice(6));
+    for (const s of LEADGEN_SECTIONS) assert.ok(rows.includes(s), s);
+    assert.deepEqual(rows, spark.sections.map((s) => s.label));
+    const row = nodes.find((n) => n.props["data-help-section"] === "spark:Create your cold email sender");
+    const inRow = expand(row.props.children);
+    assert.ok(inRow.some((n) => n.type === Link && n.props.to === docRoute("spark", "Create your cold email sender")), "Read it");
+    assert.equal(inRow.filter((n) => n.type === "button").length, 2, "Tour and Self Guided");
+  });
+  test("a closed group shows no sections; a Self Guided that is off says why", () => {
+    const closed = expand(HelpMenuPanel(panelProps(TREE, new Set())));
+    assert.equal(closed.filter((n) => n.props["data-help-section"]).length, 0);
+    assert.equal(closed.filter((n) => n.props["data-help-group"]).length, TREE.length);
+    const off = drawDropdown(TREE).nodes.filter((n) => n.type === "button" && n.props.disabled && n.props.title);
+    for (const b of off) assert.match(b.props.title, /no hands-on steps/);
+  });
+  test("GUARD 4, mutation: a reordered rail, a dropped section or a section starting at the group's first step is caught", () => {
+    const reordered = [TREE[1], TREE[0], ...TREE.slice(2)];
+    assert.ok(dropdownProblems(drawDropdown(reordered)).some((p) => /not the rail's/.test(p)));
+    const dropped = TREE.map((g) => (g.key === "arion" ? { ...g, sections: g.sections.slice(1) } : g));
+    assert.ok(dropdownProblems(drawDropdown(dropped)).some((p) => /Digital Presence: sections/.test(p)));
+    const wrongStart = TREE.map((g) => (g.key === "spark" ? { ...g, sections: g.sections.map((s, i) => (i === 3 ? { ...s, tourStepId: g.tourStepId } : s)) } : g));
+    assert.ok(dropdownProblems(drawDropdown(wrongStart)).some((p) => /CRM & Marketing > .*: Tour does not start/.test(p)));
+  });
+  test("brand colors: each group's dot is its product's color, IA Core Blue where no product owns it", () => {
+    assert.deepEqual({ ...PRODUCT_COLORS }, { arion: "#2D9CDB", oliver: "#FEC82C", spark: "#E64A28", stella: "#4C5BD4", forge: "#27AE7A", argus: "#97CC04", consulting: "#0C4A60" });
+    for (const k of ["platform", "consulting", "settings"]) assert.equal(railGroupColor(k), IA_CORE_BLUE, k);
+    const { nodes } = drawDropdown(TREE);
+    const dots = nodes.filter((n) => n.props["data-help-group-color"]).map((n) => n.props["data-help-group-color"]);
+    assert.deepEqual(dots, TREE.map((g) => railGroupColor(g.key)));
+    for (const f of ["src/components/HelpMenuPanel.tsx", "src/pages/help/HowToIndex.tsx", "src/pages/help/HelpPage.tsx", "src/pages/settings/SettingsTutorialsPage.tsx"]) {
+      assert.doesNotMatch(read(f).replace(/\/\/.*$/gm, ""), /#[0-9a-fA-F]{3,8}\b/, `${f}: no picked hex, tokens only`);
+    }
+    const panel = read("src/components/HelpMenuPanel.tsx");
+    assert.match(panel, /bg-iadm-darkBlue hover:bg-iadm-blue80/, "Tour: IA Core Blue");
+    assert.match(panel, /bg-iadm-orange/, "Self Guided: IA Action Orange");
+    const tw = read("tailwind.config.js");
+    for (const t of ["orange: '#ef6c33'", "darkBlue: '#0c4a60'", "blue80: '#3d6e80'", "blueMid: '#a8cdd8'"]) assert.ok(tw.includes(t), t);
   });
 });

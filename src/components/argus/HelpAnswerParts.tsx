@@ -67,8 +67,8 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     <button type="button" onClick={() => onTopic(topic.id, "tour")} className={btn} data-help-topic-tour><Play className="h-3 w-3" /> Tour</button>
                     <button type="button" onClick={() => onTopic(topic.id, "self")} className={btn} data-help-topic-self><MousePointerClick className="h-3 w-3" /> Self Guided</button>
-                    {/* 1 Nov 2026: the section's Documentation page (help/helpDocs.ts), the same one Help's Read it instead opens. */}
-                    <Link to={readRouteForTopic(topic.id)} onClick={() => onOpen?.(readRouteForTopic(topic.id))} className={btn} data-help-topic-howto><FileText className="h-3 w-3" /> Read it instead</Link>
+                    {/* 1 Nov 2026: the section's How To page (help/helpDocs.ts), the same one the Help dropdown's Read it opens. */}
+                    <Link to={readRouteForTopic(topic.id)} onClick={() => onOpen?.(readRouteForTopic(topic.id))} className={btn} data-help-topic-howto><FileText className="h-3 w-3" /> Read it</Link>
                     <Link to={topic.open.route} onClick={() => onOpen?.(topic.open.route)} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white" data-help-open><ExternalLink className="h-3 w-3" /> {topic.open.label}</Link>
                   </div>
                 </div>
@@ -103,7 +103,7 @@ export function HelpAnswerParts({ m, onAsk, onTour, onTicket, onShowMe = launchJ
             {WALKTHROUGHS.map((w) => (
               <button key={w.stepId} type="button" onClick={() => onShowMe(w.stepId, "explain")} className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-700"><Play className="h-3 w-3" />{w.label}</button>
             ))}
-            <Link to="/app/help" onClick={() => onOpen?.("/app/help")} className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">Help: every topic</Link>
+            <Link to="/app/help" onClick={() => onOpen?.("/app/help")} className="inline-flex items-center gap-1 px-1 py-0.5 font-semibold underline">Help: every How To</Link>
           </div>
         </div>
       )}
