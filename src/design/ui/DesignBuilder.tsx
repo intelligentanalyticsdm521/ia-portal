@@ -749,10 +749,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {DEVICES.map((d) => <button key={d.key} type="button" title={d.label} aria-pressed={device === d.key} style={{ ...ghost, background: device === d.key ? "rgba(255,255,255,.18)" : "transparent" }} onClick={() => setDevice(d.key)}>{d.key === "desktop" ? "Desktop" : d.key === "tablet" ? "Tablet" : "Phone"}</button>)}
         </div>}
         {newsletterBar && themeButton}
-        {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         <button type="button" style={ghost} onClick={undo} disabled={!past.length} data-tour="ds-undo">Undo</button>
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {!newsletterBar && themeButton}
+        {!isCanvas && !newsletterBar && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
         {weight && (
           <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
             {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
