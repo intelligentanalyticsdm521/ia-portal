@@ -36,6 +36,8 @@ export interface OptionSpec {
   section?: string;
   /** Tablet and phone may each have their own value, stored as `<key>@tablet` and `<key>@phone` (item 13). */
   responsive?: boolean;
+  /** Only these modes' compilers honor it, so only their panels show it (a control must work where it is shown). */
+  modes?: ModeId[];
 }
 
 export interface ScriptPart {
@@ -75,7 +77,21 @@ export interface RenderCtx {
   renderChildren: (children: WidgetNode[] | undefined, share?: number) => string;
   /** Record a fact the weight/brand readouts show. */
   note: (kind: string, detail: string) => void;
+  /**
+   * Turn on one of the widget's `extraCss` / `extraJs` pieces (parity spec
+   * item 20): written once per page, and only on a page where a widget uses
+   * that option, so older designs keep their bytes and pages stay light.
+   */
+  use?: (key: string) => void;
 }
+
+/**
+ * What the Style tab offers for a part (parity spec item 20): words (color,
+ * typography, alignment), a picture (size, border, corners, opacity, filters),
+ * an icon (color, size, turn) or a box (colors, typography, padding, border,
+ * corners, shadow).
+ */
+export type PartKind = "text" | "picture" | "icon" | "box";
 
 export interface WidgetDef {
   type: string;
@@ -91,6 +107,10 @@ export interface WidgetDef {
   css: string;
   /** Only interactive widgets ship one. */
   js?: ScriptPart;
+  /** CSS for one option's look, written once per page only when `ctx.use(key)` asked for it (after every type's CSS). */
+  extraCss?: Record<string, string>;
+  /** A script for one option (Carousel arrows), shipped only when `ctx.use(key)` asked for it. */
+  extraJs?: Record<string, ScriptPart>;
   render: (w: WidgetNode, ctx: RenderCtx) => string;
   /** Short help shown under the panel tile. */
   hint?: string;
@@ -99,7 +119,7 @@ export interface WidgetDef {
    * (Image box: picture, title, text, link). `selector` is CSS under the
    * widget's root; the email compiler reads the same keys.
    */
-  parts?: Record<string, { label: string; selector: string; kind?: "text" | "picture" | "box" }>;
+  parts?: Record<string, { label: string; selector: string; kind?: PartKind; modes?: ModeId[] }>;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */

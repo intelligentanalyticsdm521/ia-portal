@@ -477,7 +477,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     d.addEventListener("submit", (e) => e.preventDefault(), true);
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
-    d.querySelectorAll(".ds-nav,.ds-tabs").forEach((el) => el.classList.add("ds-js"));
+    d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
@@ -1072,7 +1072,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       {def.options && (() => {
                         // The widget's own options, grouped as the definition says (Button: Button, Icon), each
                         // responsive one with its own tablet and phone value (item 13).
-                        const entries = Object.entries(def.options);
+                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1220,7 +1220,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                         <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
                       </Group>
                     )}
-                    {w && def?.parts && Object.entries(def.parts).map(([key, part]) => (
+                    {w && def?.parts && Object.entries(def.parts).filter(([, part]) => !part.modes || part.modes.includes(mode)).map(([key, part]) => (
                       <Group key={key} title={part.label} open={false} testId={`ds-part-${key}`}>
                         <PartFields kind={part.kind ?? "text"} st={w.style?.parts?.[key] ?? {}} fonts={fonts} set={(p) => commit(setPartStyle(site, page, w.id, key, p))} />
                       </Group>

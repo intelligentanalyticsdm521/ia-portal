@@ -249,6 +249,7 @@ export function lookDeclarations(p: StyleProps): string[] {
     if (num(t.scale) && t.scale !== 1) parts.push(`scale(${t.scale})`);
     if (parts.length) d.push(`transform:${parts.join(" ")}`);
   }
+  if (num(p.height) && p.height > 0) d.push(`height:${p.height}px`);
   return d;
 }
 

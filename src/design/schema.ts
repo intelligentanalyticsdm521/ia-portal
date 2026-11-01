@@ -186,6 +186,8 @@ export interface StyleProps {
   boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
   /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */
   transform?: { rotate?: number; scale?: number; x?: number; y?: number };
+  /** A fixed height in px (a part's icon or picture size, parity spec item 20). Absent = no CSS. */
+  height?: number;
 }
 
 

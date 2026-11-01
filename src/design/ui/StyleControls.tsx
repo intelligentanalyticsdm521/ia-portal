@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { FONT_CHOICES, fontChoice } from "../fonts";
 import type { FlexSpec, Sides, StyleProps, StyleSet } from "../schema";
 import { field, label, smallBtn } from "./SlotEditors";
+import type { PartKind } from "../widgets/types";
 
 export const COLOR_TOKENS: { value: string; label: string }[] = [
   { value: "", label: "As the theme" },
@@ -508,17 +509,57 @@ export function BorderFields({ st, set, shadow = true }: { st: StyleProps; set: 
   );
 }
 
-/** One part of a compound widget (Image box title, Testimonial quote), styled on its own. */
-export function PartFields({ kind, st, set, fonts }: { kind: "text" | "picture" | "box"; st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string } }) {
+/**
+ * One part of a compound widget (Image box title, Testimonial quote, Tabs
+ * selected title), styled on its own with the controls that part's Style
+ * section has (parity spec item 20): words get color and full typography;
+ * a picture its size, border, corners, opacity and filters; an icon its
+ * color, size and turn; a box its colors, typography, padding, border,
+ * corners and shadow.
+ */
+export function PartFields({ kind, st, set, fonts }: { kind: PartKind; st: StyleProps; set: (p: Partial<StyleProps>) => void; fonts: { heading: string; body: string } }) {
+  const below = <NumberIn label="Space below (px)" value={typeof st.margin?.bottom === "number" ? st.margin.bottom : undefined} onChange={(v) => set({ margin: { ...st.margin, bottom: v } })} />;
+  if (kind === "icon") {
+    return (
+      <>
+        <ColorPick label="Color" value={st.color} onChange={(v) => set({ color: v })} />
+        <NumberIn label="Size (px)" value={st.width} min={8} max={400} onChange={(v) => set({ width: v, height: v })} />
+        <NumberIn label="Turn (degrees)" value={st.transform?.rotate} min={-360} max={360} onChange={(v) => set({ transform: v === undefined && !st.transform?.scale ? undefined : { ...st.transform, rotate: v } })} />
+        {below}
+      </>
+    );
+  }
+  if (kind === "picture") {
+    return (
+      <>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <NumberIn label="Width (px)" value={st.width} min={8} max={2000} onChange={(v) => set({ width: v })} />
+          <NumberIn label="Height (px)" value={st.height} min={8} max={2000} onChange={(v) => set({ height: v })} />
+        </div>
+        <BorderFields st={st} set={set} shadow={false} />
+        <EffectsFields st={st} set={set} filters />
+        {below}
+      </>
+    );
+  }
+  if (kind === "box") {
+    return (
+      <>
+        <ColorPick label="Color" value={st.color} onChange={(v) => set({ color: v })} />
+        <BackgroundFields st={st} set={set} />
+        <Typography st={st} set={set} fonts={fonts} compact />
+        <SidesIn label="Padding" value={st.padding} onChange={(v) => set({ padding: v })} />
+        <BorderFields st={st} set={set} />
+        {below}
+      </>
+    );
+  }
   return (
     <>
-      {kind !== "picture" && <ColorPick label="Color" value={st.color} onChange={(v) => set({ color: v })} />}
-      {kind === "box" && <ColorPick label="Background" value={st.background} onChange={(v) => set({ background: v })} />}
-      {kind !== "picture" && <Typography st={st} set={set} fonts={fonts} compact />}
-      {kind === "text" && <Alignment value={st.align} onChange={(v) => set({ align: v })} />}
-      {kind === "picture" && <NumberIn label="Width (px)" value={st.width} min={8} max={2000} onChange={(v) => set({ width: v })} />}
-      {kind !== "text" && <NumberIn label="Rounded corners (px)" value={st.radius} min={0} max={200} onChange={(v) => set({ radius: v })} />}
-      <NumberIn label="Space below (px)" value={typeof st.margin?.bottom === "number" ? st.margin.bottom : undefined} onChange={(v) => set({ margin: { ...st.margin, bottom: v } })} />
+      <ColorPick label="Color" value={st.color} onChange={(v) => set({ color: v })} />
+      <Typography st={st} set={set} fonts={fonts} />
+      <Alignment value={st.align} onChange={(v) => set({ align: v })} />
+      {below}
     </>
   );
 }

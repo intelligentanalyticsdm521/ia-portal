@@ -44,6 +44,16 @@ export const SITE_TITLE: WidgetDef = {
   },
 };
 
+/**
+ * The menu stays a row inside `media` (Breakpoint: phones only, or never):
+ * undoes the folded look the type CSS gives screens up to 1024px.
+ */
+function navUnfold(media: string, cls: string): string {
+  const n = `.ds-nav:where(.${cls}).ds-js`;
+  return `@media ${media}{${n} .ds-nav-tg{display:none}${n}>ul{display:flex;position:static;flex-direction:row;background:none;color:inherit;border:0;border-radius:0;padding:0;min-width:0;box-shadow:none}`
+    + `${n} li ul{position:absolute;display:none;padding:.5em 0;background:var(--ds-surface);border:1px solid var(--ds-border);box-shadow:0 10px 30px rgba(0,0,0,.12)}${n} li:hover>ul,${n} li:focus-within>ul{display:block}}`;
+}
+
 export const NAV_MENU: WidgetDef = {
   type: "nav-menu", label: "Menu", group: "Site", modes: ["website"], elementor: ["nav-menu", "mega-menu", "ia_mega_menu", "ia_mobile_menu"],
   hint: "On a phone it folds into a button.",
@@ -58,7 +68,31 @@ export const NAV_MENU: WidgetDef = {
     },
     label: { type: "text", label: "Name for screen readers", default: "Main" },
   },
-  options: { align: { label: "Line up", type: "select", default: "end", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] } },
+  // Elementor's Nav Menu: Pointer, Submenu indicator, Breakpoint, then Style for the main menu, the dropdown and the toggle button.
+  options: {
+    align: { label: "Line up", type: "select", default: "end", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
+    pointer: { label: "Pointer (pointer over a link, and this page's link)", type: "select", default: "text", choices: [{ value: "text", label: "Color only" }, { value: "underline", label: "Underline" }, { value: "overline", label: "Overline" }, { value: "double", label: "Double line" }, { value: "framed", label: "Framed" }, { value: "background", label: "Background" }] },
+    indicator: { label: "Mark links that open a list", type: "select", default: "none", choices: [{ value: "none", label: "No mark" }, { value: "chevron", label: "Arrow" }, { value: "plus", label: "Plus" }] },
+    breakpoint: { label: "Fold into a button on", type: "select", default: "tablet", choices: [{ value: "tablet", label: "Tablets and phones" }, { value: "phone", label: "Phones only" }, { value: "never", label: "Never" }] },
+  },
+  parts: {
+    links: { label: "Links", selector: ">ul>li>a", kind: "text" },
+    linksHover: { label: "Links (pointer over one)", selector: ">ul>li>a:hover", kind: "text" },
+    linkCurrent: { label: "This page's link", selector: "a[aria-current]", kind: "text" },
+    pointer: { label: "Pointer line or frame", selector: ">ul>li>a::after", kind: "box" },
+    dropdown: { label: "Dropdown", selector: "li ul", kind: "box" },
+    dropLinks: { label: "Dropdown links", selector: "li ul a", kind: "text" },
+    toggle: { label: "Phone menu button", selector: ".ds-nav-tg", kind: "box" },
+  },
+  extraCss: {
+    line: ".ds-nav:where(.ds-pt-line)>ul>li>a{position:relative}.ds-nav:where(.ds-pt-line)>ul>li>a::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--ds-action);transform:scaleX(0);transition:transform .2s}.ds-nav:where(.ds-pt-line)>ul>li>a:is(:hover,[aria-current])::after{transform:none}"
+      + ".ds-nav:where(.ds-pt-underline)>ul>li>a::after{bottom:0}.ds-nav:where(.ds-pt-overline)>ul>li>a::after{top:0}.ds-nav:where(.ds-pt-double)>ul>li>a::after{top:0;bottom:0;height:auto;background:none;border:solid var(--ds-action);border-width:2px 0}@media (prefers-reduced-motion:reduce){.ds-nav:where(.ds-pt-line)>ul>li>a::after{transition:none}}",
+    framed: ".ds-nav:where(.ds-pt-framed)>ul>li>a{padding:.35em .7em;border:2px solid transparent;border-radius:var(--ds-radius)}.ds-nav:where(.ds-pt-framed)>ul>li>a:is(:hover,[aria-current]){border-color:var(--ds-action)}",
+    background: ".ds-nav:where(.ds-pt-bg)>ul>li>a{padding:.4em .8em;border-radius:var(--ds-radius)}.ds-nav:where(.ds-pt-bg)>ul>li>a:is(:hover,[aria-current]){background:var(--ds-action);color:var(--ds-on-action)}",
+    indicator: ".ds-nav .ds-sub-i{margin-left:.35em;font-size:.8em;opacity:.8}",
+    phone: navUnfold("(min-width:768px) and (max-width:1024px)", "ds-bp-phone"),
+    never: navUnfold("(max-width:1024px)", "ds-bp-never"),
+  },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
     + ".ds-nav a{color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}.ds-nav a:hover,.ds-nav a[aria-current]{color:var(--ds-action)}"
     + ".ds-nav li{position:relative}.ds-nav li ul{list-style:none;margin:0;padding:.5em 0;position:absolute;top:100%;left:-1em;min-width:14em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;z-index:20}"
@@ -77,16 +111,26 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
   render(w, ctx) {
     const align = String(opt(w, NAV_MENU, "align"));
     if (align !== "end") ctx.rule(`--ds-nav-j:${align === "start" ? "flex-start" : "center"}`);
+    const pointer = String(opt(w, NAV_MENU, "pointer"));
+    const mark = String(opt(w, NAV_MENU, "indicator"));
+    const bp = String(opt(w, NAV_MENU, "breakpoint"));
+    const cls = ["ds-nav"];
+    if (pointer === "underline" || pointer === "overline" || pointer === "double") { ctx.use?.("line"); cls.push("ds-pt-line", `ds-pt-${pointer}`); }
+    if (pointer === "framed") { ctx.use?.("framed"); cls.push("ds-pt-framed"); }
+    if (pointer === "background") { ctx.use?.("background"); cls.push("ds-pt-bg"); }
+    if (bp === "phone" || bp === "never") { ctx.use?.(bp); cls.push(`ds-bp-${bp}`); }
+    const markChar = mark === "chevron" ? "&#9662;" : mark === "plus" ? "+" : "";
+    if (markChar) ctx.use?.("indicator");
     const here = ctx.pagePath;
     const item = (r: Record<string, unknown>): string => {
       const link = linkOf(r.link) ?? { href: "#" };
       const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
       const kids = list((r.children ?? null) as never).map((c) => item(c as Record<string, unknown>)).join("");
-      return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+      return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}${kids && markChar ? `<span class="ds-sub-i" aria-hidden="true">${markChar}</span>` : ""}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
     };
     const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("");
     const menuId = `${w.id}-m`;
-    return `<nav${ctx.root("ds-nav")} aria-label="${esc(str(slot(w, NAV_MENU, "label")))}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+    return `<nav${ctx.root(cls.join(" "))} aria-label="${esc(str(slot(w, NAV_MENU, "label")))}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
   },
 };
 
@@ -122,6 +166,30 @@ export const FORM: WidgetDef = {
     purpose: { type: "text", label: "What it is for (contact, quote, newsletter)", default: "contact" },
     redirect: { type: "link", label: "After sending, go to (optional)" },
   },
+  // Elementor's Form: Labels shown or not, the gap between rows, the button's width and place.
+  options: {
+    labels: { label: "Show the labels (off: the words sit inside the box)", type: "bool", default: true },
+    rowGap: { label: "Space between rows (px, 0 = as the theme)", type: "number", default: 0, min: 0, max: 80 },
+    buttonWidth: { label: "Button", type: "select", default: "auto", choices: [{ value: "auto", label: "As wide as its words" }, { value: "full", label: "Full width" }] },
+    buttonAlign: { label: "Button sits", type: "select", default: "start", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
+  },
+  // Elementor's Form Style tab: Form, Label, Field, Button (normal and hover), Messages.
+  parts: {
+    labels: { label: "Labels", selector: "label>span:first-child,legend", kind: "text" },
+    fields: { label: "Fields", selector: "input:not([type=checkbox]):not([type=radio]),textarea,select", kind: "box" },
+    fieldsFocus: { label: "Fields (while typing)", selector: "input:focus,textarea:focus,select:focus", kind: "box" },
+    choices: { label: "Choices (round buttons, check boxes)", selector: ".ds-opt", kind: "text" },
+    button: { label: "Button", selector: "button", kind: "box" },
+    buttonHover: { label: "Button (pointer over it)", selector: "button:hover", kind: "box" },
+    message: { label: "Thank-you and error words", selector: ".ds-msg", kind: "text" },
+    consent: { label: "Consent line", selector: ".ds-small", kind: "text" },
+  },
+  extraCss: {
+    nolabels: ".ds-form:where(.ds-nolab) label>span:first-child,.ds-form:where(.ds-nolab) legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+    full: ".ds-form:where(.ds-bfull) button{justify-self:stretch;justify-content:center}",
+    center: ".ds-form:where(.ds-bc) button{justify-self:center}",
+    end: ".ds-form:where(.ds-be) button{justify-self:end}",
+  },
   css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}"
     + ".ds-form:has(.ds-half){grid-template-columns:repeat(2,minmax(0,1fr))}.ds-form:has(.ds-half)>:not(.ds-half){grid-column:1/-1}.ds-form .ds-fs{border:0;margin:0;padding:0;display:grid;gap:.35em}.ds-form .ds-fs legend{font-weight:500;font-size:.95rem;padding:0;margin-bottom:.35em}.ds-form .ds-opt{display:flex;align-items:center;gap:.5em;font-weight:400}.ds-form .ds-opt input{width:auto}@media (max-width:767px){.ds-form:has(.ds-half){grid-template-columns:1fr}}",
   js: {
@@ -141,6 +209,7 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
   },
   render(w, ctx) {
     const fields = list(slot(w, FORM, "fields"));
+    const noLabels = opt(w, FORM, "labels") === false;
     const used = new Set<string>();
     const rows = fields.map((f, i) => {
       const kind = ["text", "email", "tel", "textarea", "select", "number", "date", "radio", "checkbox", "acceptance"].includes(str(f.kind)) ? str(f.kind) : "text";
@@ -151,7 +220,7 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
       const id = `${w.id}-${name}`;
       const label = `<span>${esc(str(f.label) || name)}${req ? ' <span class="ds-req" aria-hidden="true">*</span>' : ""}</span>`;
       const auto = name === "email" ? "email" : name === "phone" || kind === "tel" ? "tel" : name === "name" ? "name" : "";
-      const ph = str(f.placeholder);
+      const ph = str(f.placeholder) || (noLabels && kind !== "select" ? str(f.label) : "");
       const common = ` id="${id}" name="${name}"${req ? " required" : ""}${auto ? ` autocomplete="${auto}"` : ""}${ph && kind !== "select" ? ` placeholder="${esc(ph)}"` : ""}`;
       const half = f.width === "half" ? ' class="ds-half"' : "";
       const choices = str(f.choices).split(",").map((c) => c.trim()).filter(Boolean);
@@ -172,7 +241,15 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
     const redirect = linkOf(w.content.redirect);
     const consent = str(w.content.consent);
     const hidden = `<input type="hidden" name="_form" value="${esc(w.id)}"><input type="hidden" name="_page" value="${esc(ctx.pagePath)}"><input type="hidden" name="_purpose" value="${esc(str(slot(w, FORM, "purpose")))}"><input type="hidden" name="_t" value=""><div class="ds-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>`;
-    return `<form${ctx.root("ds-form")} method="post" action="${esc(action)}" data-thanks="${esc(str(slot(w, FORM, "thanks")))}"${redirect ? ` data-redirect="${esc(safeHref(redirect.href))}"` : ""}>${rows}${hidden}<button class="ds-btn" type="submit">${esc(str(slot(w, FORM, "submit")))}</button>${consent ? `<p class="ds-small">${esc(consent)}</p>` : ""}<p class="ds-msg" role="status" hidden></p></form>`;
+    const cls = ["ds-form"];
+    // No labels on screen: the label still names the box for a screen reader; a box with no placeholder shows the label words there.
+    if (noLabels) { ctx.use?.("nolabels"); cls.push("ds-nolab"); }
+    const ba = String(opt(w, FORM, "buttonAlign"));
+    if (opt(w, FORM, "buttonWidth") === "full") { ctx.use?.("full"); cls.push("ds-bfull"); }
+    else if (ba === "center" || ba === "end") { ctx.use?.(ba); cls.push(ba === "center" ? "ds-bc" : "ds-be"); }
+    const gap = Math.max(0, Math.min(80, Number(opt(w, FORM, "rowGap")) || 0));
+    if (gap) ctx.rule(`gap:${gap}px`);
+    return `<form${ctx.root(cls.join(" "))} method="post" action="${esc(action)}" data-thanks="${esc(str(slot(w, FORM, "thanks")))}"${redirect ? ` data-redirect="${esc(safeHref(redirect.href))}"` : ""}>${rows}${hidden}<button class="ds-btn" type="submit">${esc(str(slot(w, FORM, "submit")))}</button>${consent ? `<p class="ds-small">${esc(consent)}</p>` : ""}<p class="ds-msg" role="status" hidden></p></form>`;
   },
 };
 

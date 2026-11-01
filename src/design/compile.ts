@@ -194,6 +194,9 @@ export class PageCompiler {
   private collected: Collected[] = [];
   private typesUsed = new Set<string>();
   private foldTypes = new Set<string>();
+  /** "type:key" of each option CSS/script a widget asked for, above the fold and below it (item 20). */
+  private extraFold = new Set<string>();
+  private extraRest = new Set<string>();
   private unknown = new Set<string>();
   private lcpTaken = false;
   /** Section id → "01": numbered sections the customer sees, in order. */
@@ -257,6 +260,7 @@ export class PageCompiler {
       data: this.o.data,
       extras: this.o.extras,
       note: this.note,
+      use: (key) => { if (def.extraCss?.[key] || def.extraJs?.[key]) (fold ? this.extraFold : this.extraRest).add(`${def.type}:${key}`); },
       renderChildren: (children, share = 1) => (depth >= MAX_BOX_DEPTH ? "" : (children ?? []).map((c) => this.widget(c, fold, colShare * share, depth + 1)).join("")),
       rule: (d: string) => {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
@@ -283,7 +287,8 @@ export class PageCompiler {
     for (const [key, props] of Object.entries(w.style?.parts ?? {})) {
       const part = def.parts?.[key];
       const d = part ? declarations(props) : [];
-      if (part && d.length) partRules += part.selector.split(",").map((x) => `${sel} ${x.trim()}`).join(",") + `{${d.join(";")}}`;
+      // "&" joins the widget's own selector ("&:hover>.ds-ic": the icon while the pointer is over the box).
+      if (part && d.length) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return t.startsWith("&") ? `${sel}${t.slice(1)}` : t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`; }).join(",") + `{${d.join(";")}}`;
     }
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
     const extra: Partial<Collected> = {};
@@ -379,7 +384,7 @@ export class PageCompiler {
       doc: this.doc, site: this.o.site, kit: this.kit, mode: this.doc.mode, aboveFold: fold,
       claimLcp: () => { if (this.lcpTaken) return false; this.lcpTaken = true; return true; },
       colShare: 1, contentWidth: 1920, formAction: "", pagePath: this.o.pagePath ?? "/", note: this.note,
-      rule: () => {}, root: () => "", renderChildren: () => "",
+      rule: () => {}, root: () => "", renderChildren: () => "", use: () => {},
     };
   }
 
@@ -408,13 +413,19 @@ export class PageCompiler {
       const raw = items.map((c) => c.raw).join("");
       return kf + base + (tab ? `${MQ_TABLET}{${tab}}` : "") + (ph ? `${MQ_PHONE}{${ph}}` : "") + anim + raw;
     };
-    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + part(true));
-    const restCss = minCss(typeCss(restTypes) + part(false));
+    // Option CSS (item 20) follows every type's CSS, in type then key order; one used above the fold is not repeated below it.
+    const extraCss = (set: Set<string>, skip?: Set<string>) => [...set].filter((k) => !skip?.has(k)).sort((a, b) => {
+      const [ta, ka] = a.split(":"), [tb, kb] = b.split(":");
+      return order.indexOf(ta) - order.indexOf(tb) || (ka < kb ? -1 : ka > kb ? 1 : 0);
+    }).map((k) => { const [t, key] = k.split(":"); return WIDGETS[t].extraCss?.[key] ?? ""; }).join("");
+    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + extraCss(this.extraFold) + part(true));
+    const restCss = minCss(typeCss(restTypes) + extraCss(this.extraRest, this.extraFold) + part(false));
     const cssFile = restCss ? `assets/p-${hash8(restCss)}.css` : null;
 
     // ── JS ───────────────────────────────────────────────────────────────
     const scripts = new Map<string, string>();
     for (const t of order) if (this.typesUsed.has(t) && WIDGETS[t].js) scripts.set(WIDGETS[t].js!.id, WIDGETS[t].js!.code);
+    for (const k of [...this.extraFold, ...this.extraRest]) { const [t, key] = k.split(":"); const sp = WIDGETS[t].extraJs?.[key]; if (sp) scripts.set(sp.id, sp.code); }
     const js = scripts.size ? minJs(`(function(){${[...scripts.keys()].sort().map((k) => scripts.get(k)).join("\n")}})();`) : "";
     const jsFile = js ? `assets/p-${hash8(js)}.js` : null;
 
