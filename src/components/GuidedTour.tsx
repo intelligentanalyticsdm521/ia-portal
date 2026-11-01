@@ -25,6 +25,8 @@ import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
+/** A stop that opened another page waits longer: that page still has to load its data. */
+export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
 import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -187,7 +189,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       // give the real target a moment before settling for the fallback.
       // Brandon's Lead Gen tour 1 Nov 2026: Step 3 and Step 4 lit the Cold
       // Emails card because the Lead Journey box loads a moment later.
-      if (!isFirstChoice(step.targetSelector, el) && elapsed < FALLBACK_GRACE_MS) {
+      if (!isFirstChoice(step.targetSelector, el) && elapsed < (step.route ? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS)) {
         raf = window.setTimeout(measure, 50);
         return;
       }

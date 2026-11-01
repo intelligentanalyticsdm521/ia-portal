@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 const SRC = readFileSync(new URL("../src/components/GuidedTour.tsx", import.meta.url), "utf8");
 
 test("a stop that found only a fallback keeps polling for its own target", () => {
-  const m = SRC.match(/if \(!isFirstChoice\(step\.targetSelector, el\) && elapsed < FALLBACK_GRACE_MS\) \{\s*raf = window\.setTimeout\(measure, \d+\);\s*return;\s*\}/);
+  const m = SRC.match(/if \(!isFirstChoice\(step\.targetSelector, el\) && elapsed < \(step\.route \? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS\)\) \{\s*raf = window\.setTimeout\(measure, \d+\);\s*return;\s*\}/);
   assert.ok(m, "the fallback grace check is in measure()");
   const at = SRC.indexOf(m[0]);
   assert.ok(at < SRC.indexOf("const initialRect = el.getBoundingClientRect();"), "it runs before the rect is captured");
@@ -18,4 +18,9 @@ test("a stop that found only a fallback keeps polling for its own target", () =>
 test("the grace period is long enough for the Senders boxes and short enough not to stall", () => {
   const ms = Number(SRC.match(/export const FALLBACK_GRACE_MS = (\d+);/)?.[1]);
   assert.ok(ms >= 1000 && ms <= 3000, `FALLBACK_GRACE_MS ${ms}`);
+});
+
+test("a stop that opened another page waits longer for its own box (Step 4 after the Call list)", () => {
+  const ms = Number(SRC.match(/export const FALLBACK_GRACE_AFTER_ROUTE_MS = (\d+);/)?.[1]);
+  assert.ok(ms >= 3000 && ms <= 6000, `FALLBACK_GRACE_AFTER_ROUTE_MS ${ms}`);
 });
