@@ -12,13 +12,17 @@ import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
-export function CanvasStage({ doc, kit, selected, onSelect, onMove, box }: {
+export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, onContext }: {
   doc: DesignDoc;
   kit: BrandKit;
   selected: string | null;
   onSelect: (id: string | null) => void;
   onMove: (id: string, dx: number, dy: number) => void;
   box: { w: number; h: number };
+  /** Keys pressed while the design has the focus (Delete, Ctrl+D, arrows...). */
+  onKey?: (e: KeyboardEvent) => void;
+  /** Right-click: the element under the pointer, at the pointer in screen coordinates. */
+  onContext?: (id: string | null, x: number, y: number) => void;
 }) {
   const frame = useRef<HTMLIFrameElement | null>(null);
   const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true }), [doc, kit]);
@@ -39,7 +43,19 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box }: {
   const onLoad = () => {
     const d = frame.current?.contentDocument;
     if (!d) return;
+    d.addEventListener("keydown", (e) => onKey?.(e));
+    d.addEventListener("contextmenu", (e) => {
+      if (!onContext) return;
+      e.preventDefault();
+      const g = (e.target as Element).closest?.("[data-ds-id]");
+      const id = g?.getAttribute("data-ds-id") ?? null;
+      if (id) onSelect(id);
+      const r = frame.current?.getBoundingClientRect();
+      const sc = Number(frame.current?.getAttribute("data-scale") ?? 1) || 1;
+      onContext(id, (r?.left ?? 0) + e.clientX * sc, (r?.top ?? 0) + e.clientY * sc);
+    });
     d.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
       const g = (e.target as Element).closest?.("[data-ds-id]") as SVGGElement | null;
       if (!g) { onSelect(null); return; }
       const id = g.getAttribute("data-ds-id")!;

@@ -562,3 +562,125 @@ export function assetIdsOf(site: DesignSite): string[] {
   walk(site);
   return [...out].sort();
 }
+
+/* ── Clipboard: copy, paste, paste style, reset style (1 Nov 2026, parity spec item 1) ── */
+
+/**
+ * What Copy keeps: a widget or a section as JSON. Session state of the
+ * builder (not the system clipboard), so it crosses pages of the same work.
+ */
+export interface Clip {
+  kind: "widget" | "section";
+  /** The widget type (paste style only copies options between the same type). */
+  type?: string;
+  node: WidgetNode | Section;
+}
+
+/** Copy a widget (with everything inside it) or a section. A column is not copied on its own. */
+export function copyNode(site: DesignSite, page: number, id: string): Clip | null {
+  const hit = findInSite(site, page, id);
+  if (!hit || hit.kind === "column") return null;
+  if (hit.kind === "widget") return { kind: "widget", type: hit.widget!.type, node: JSON.parse(JSON.stringify(hit.widget)) };
+  return { kind: "section", node: JSON.parse(JSON.stringify(hit.section)) };
+}
+
+/**
+ * Paste what was copied, with fresh ids. A widget lands after the selected
+ * widget, inside a selected Container, at the end of a selected column or
+ * section, or in a new section at the end; a section lands after the
+ * selected section (or the section of what is selected), or at the end.
+ */
+export function pasteNode(site: DesignSite, page: number, clip: Clip, at: string | null): { site: DesignSite; id: string } {
+  const hit = at ? findInSite(site, page, at) : null;
+  if (clip.kind === "section") {
+    const copy = copySection(site, clip.node as Section, new Set());
+    const region: Region = hit?.region ?? "page";
+    const next = mapRegion(site, page, region, (list) => {
+      const idx = hit ? list.findIndex((s) => s.id === hit.section.id) + 1 : list.length;
+      return [...list.slice(0, idx), copy, ...list.slice(idx)];
+    });
+    return { site: next, id: copy.id };
+  }
+  const w = copyWithIds(site, clip.node as WidgetNode, new Set());
+  // On a canvas the copy sits a little down and to the right, so it is seen.
+  if (w.frame) w.frame = { ...w.frame, x: w.frame.x + 20, y: w.frame.y + 20 };
+  if (!hit) {
+    const sid = freshId(site, "section", new Set([w.id]));
+    const s: Section = { id: sid, columns: [{ id: `${sid}-c1`, widgets: [w] }] };
+    const doc = site.pages[page];
+    // A canvas keeps everything in its one section.
+    if (doc && doc.sections.length && w.frame) {
+      const first = doc.sections[0];
+      return { id: w.id, site: mapOwner(site, page, first.id, first.columns[0].id, (l) => [...l, w]) };
+    }
+    return { site: mapRegion(site, page, "page", (list) => [...list, s]), id: w.id };
+  }
+  if (hit.kind === "widget" && hit.widget!.type === "group" && (hit.depth ?? 0) + heightOf(w) < MAX_BOX_DEPTH - 1) {
+    return { id: w.id, site: mapOwner(site, page, hit.section.id, hit.widget!.id, (l) => [...l, w]) };
+  }
+  if (hit.kind === "widget") {
+    const idx = hit.widgetIndex! + 1;
+    return { id: w.id, site: mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => [...l.slice(0, idx), w, ...l.slice(idx)]) };
+  }
+  const colId = hit.column?.id ?? hit.section.columns[hit.section.columns.length - 1].id;
+  return { id: w.id, site: mapOwner(site, page, hit.section.id, colId, (l) => [...l, w]) };
+}
+
+/** The look of a style set: everything but the Advanced tab's own id, classes and screen hiding. */
+function lookOf(s: StyleSet | undefined): StyleSet {
+  const out: StyleSet = { ...(s ?? {}) };
+  delete out.cssId; delete out.className; delete out.hideOn; delete out.animation;
+  return JSON.parse(JSON.stringify(out));
+}
+
+function keepAdvanced(s: StyleSet | undefined): StyleSet {
+  const out: StyleSet = {};
+  if (s?.cssId) out.cssId = s.cssId;
+  if (s?.className) out.className = s.className;
+  if (s?.hideOn) out.hideOn = s.hideOn;
+  if (s?.animation) out.animation = s.animation;
+  return out;
+}
+
+/**
+ * Paste style: the copied element's look (every device, its parts, hover)
+ * onto another element; for two widgets of the same type, its options too
+ * (a Button's look and size). Content is never touched; the target keeps its
+ * own CSS id, classes, screen hiding and entrance effect.
+ */
+export function pasteStyle(site: DesignSite, page: number, clip: Clip, toId: string): DesignSite {
+  const hit = findInSite(site, page, toId);
+  if (!hit) return site;
+  const from = clip.node as WidgetNode | Section;
+  const look = lookOf(from.style);
+  const merge = <T extends { style?: StyleSet }>(o: T): T => {
+    const s = { ...keepAdvanced(o.style), ...look };
+    return withStyle(o, Object.keys(s).length ? s : undefined);
+  };
+  if (hit.kind === "widget") {
+    return mapWidget(site, page, toId, (w) => {
+      const next = merge(w);
+      if (clip.kind === "widget" && clip.type === w.type && (from as WidgetNode).options) next.options = { ...(from as WidgetNode).options };
+      return next;
+    });
+  }
+  return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? merge(s) : { ...s, columns: s.columns.map((c) => (c.id === toId ? merge(c) : c)) }));
+}
+
+/** Reset style: the element looks as the theme draws it again. Advanced settings (id, classes, hiding, effect) stay. */
+export function resetStyle(site: DesignSite, page: number, id: string): DesignSite {
+  const hit = findInSite(site, page, id);
+  if (!hit) return site;
+  const clear = <T extends { style?: StyleSet }>(o: T): T => { const s = keepAdvanced(o.style); return withStyle(o, Object.keys(s).length ? s : undefined); };
+  if (hit.kind === "widget") return mapWidget(site, page, id, clear);
+  return mapSection(site, page, hit.section.id, (s) => (hit.kind === "section" ? clear(s) : { ...s, columns: s.columns.map((c) => (c.id === id ? clear(c) : c)) }));
+}
+
+/** Delete, saying what went (the toast reads "Deleted Button. Undo"). A section's last column stays: deleting it says so. */
+export function deleteNode(site: DesignSite, page: number, id: string): { site: DesignSite; what: string } {
+  const hit = findInSite(site, page, id);
+  if (!hit) return { site, what: "" };
+  const what = hit.kind === "section" ? "section" : hit.kind === "column" ? "column" : (WIDGETS[hit.widget!.type]?.label ?? hit.widget!.type).toLowerCase();
+  const next = removeNode(site, page, id);
+  return { site: next, what: next === site ? "" : what };
+}

@@ -29,12 +29,15 @@ import {
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
+  copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, type Clip,
 } from "../editOps";
+import { keyAction } from "./keys";
+import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
 import { Alignment, BorderFields, Check, Choice, ColorPick, FlexFields, Group, HideOnFields, NumberIn, PanelTabs, PartFields, SidesIn, Typography, h4 } from "./StyleControls";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { MODES, widgetsForMode, plannedForMode } from "../modes";
-import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet } from "../schema";
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
@@ -254,6 +257,18 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
   const chromeRef = useRef<{ repaint: () => void } | null>(null);
+  // Copy keeps the element here (session state): it pastes on any page of this work.
+  const clipRef = useRef<Clip | null>(null);
+  const [clipKind, setClipKind] = useState<Clip["kind"] | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
+  /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
+  const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => actionsRef.current?.key(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
 
   const commit = useCallback((next: DesignSite) => {
     setSiteRaw((cur) => {
@@ -387,7 +402,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
       },
       onOpenTemplates: (index) => setTemplatesAt(index),
       onDuplicate: (id) => { const r = duplicateNode(cur(), pg(), id); commit(r.site); setSelected(r.id); },
-      onDelete: (id) => { commit(removeNode(cur(), pg(), id)); setSelected(null); },
+      onDelete: (id) => actionsRef.current?.del(id),
+      onKey: (e) => actionsRef.current?.key(e),
+      onContext: (id, x, y) => {
+        // The canvas is scaled: its coordinates become the screen's.
+        const f = frame.current;
+        const r = f?.getBoundingClientRect();
+        const sc = Number(f?.getAttribute("data-scale") ?? 1) || 1;
+        setMenu({ id, x: (r?.left ?? 0) + x * sc, y: (r?.top ?? 0) + y * sc });
+      },
       onDropNew: (type, to) => {
         const r = place(to, (s, t) => insertWidgetAt(s, pg(), type, t));
         if (r.id) { commit(r.site); setSelected(r.id); setTab("content"); }
@@ -526,6 +549,98 @@ export function DesignBuilder(props: DesignBuilderProps) {
   };
 
   const anim = hit ? (hit.kind === "widget" ? hit.widget!.style?.animation : hit.kind === "column" ? hit.column!.style?.animation : hit.section.style?.animation) : undefined;
+
+  /* ── Edit actions: one set, reached from the handle, the right-click menu, the keys and the panel header (parity spec item 1). ── */
+  const doDelete = (id: string) => {
+    const was = findInSite(site, page, id);
+    const r = deleteNode(site, page, id);
+    if (!r.what) {
+      if (was?.kind === "column") setToast({ text: "A section keeps at least one column. Delete the section instead, or change its structure." });
+      return;
+    }
+    commit(r.site);
+    setSelected(null);
+    setToast({ text: `Deleted ${r.what}.`, undo: true });
+  };
+  const doDuplicate = (id: string) => {
+    const r = duplicateNode(site, page, id);
+    if (r.site === site) return;
+    commit(isCanvas ? nudgeCopy(r.site, page, r.id) : r.site);
+    setSelected(r.id);
+  };
+  const doCopy = (id: string) => {
+    const c = copyNode(site, page, id);
+    if (!c) { setToast({ text: "A column is copied with its section: copy the section." }); return; }
+    clipRef.current = c;
+    setClipKind(c.kind);
+    setToast({ text: `Copied. Paste with Ctrl+V, or Paste style with Ctrl+Shift+V.` });
+  };
+  const doPaste = () => {
+    const c = clipRef.current;
+    if (!c) return;
+    const r = pasteNode(site, page, c, selected);
+    commit(r.site);
+    setSelected(r.id);
+  };
+  const doPasteStyle = (id: string) => {
+    const c = clipRef.current;
+    if (!c) return;
+    commit(pasteStyle(site, page, c, id));
+    setToast({ text: "Style pasted.", undo: true });
+  };
+  const doResetStyle = (id: string) => { commit(resetStyle(site, page, id)); setToast({ text: "Style reset to the theme.", undo: true }); };
+  const nudge = (dx: number, dy: number) => {
+    const w = selected ? findInSite(site, page, selected)?.widget : null;
+    if (w?.frame) commit(setFrame(site, page, w.id, { x: w.frame.x + dx, y: w.frame.y + dy }));
+  };
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking;
+  actionsRef.current = {
+    del: doDelete,
+    undo,
+    key: (e: KeyboardEvent) => {
+      if (busyDialog) return;
+      const a = keyAction(e);
+      if (!a) return;
+      const sel = selected && findInSite(site, page, selected) ? selected : null;
+      const textChosen = () => { try { const s = (e.target as Node | null)?.ownerDocument?.getSelection?.() ?? window.getSelection(); return !!s && !s.isCollapsed && String(s).length > 0; } catch { return false; } };
+      const step = e.shiftKey ? 10 : 1;
+      switch (a) {
+        case "escape": if (menu) setMenu(null); else setSelected(null); return;
+        case "delete": if (sel) { e.preventDefault(); doDelete(sel); } return;
+        case "duplicate": if (sel) { e.preventDefault(); doDuplicate(sel); } return;
+        case "copy": if (sel && !textChosen()) { e.preventDefault(); doCopy(sel); } return;
+        case "paste": if (clipRef.current) { e.preventDefault(); doPaste(); } return;
+        case "paste-style": if (sel && clipRef.current) { e.preventDefault(); doPasteStyle(sel); } return;
+        case "undo": e.preventDefault(); undo(); return;
+        case "redo": e.preventDefault(); redo(); return;
+        case "save": e.preventDefault(); save(); return;
+        case "nudge-left": if (isCanvas && sel) { e.preventDefault(); nudge(-step, 0); } return;
+        case "nudge-right": if (isCanvas && sel) { e.preventDefault(); nudge(step, 0); } return;
+        case "nudge-up": if (isCanvas && sel) { e.preventDefault(); nudge(0, -step); } return;
+        case "nudge-down": if (isCanvas && sel) { e.preventDefault(); nudge(0, step); } return;
+        default: return;
+      }
+    },
+  };
+  const runMenu = (a: MenuAction, id: string | null) => {
+    if (a === "paste") { doPaste(); return; }
+    if (!id) return;
+    if (a === "edit") { setSelected(id); setTab("content"); if (narrow) setDrawer("settings"); }
+    else if (a === "duplicate") doDuplicate(id);
+    else if (a === "copy") doCopy(id);
+    else if (a === "paste-style") doPasteStyle(id);
+    else if (a === "reset-style") doResetStyle(id);
+    else if (a === "delete") doDelete(id);
+    else if (a === "save-template" && props.onSaveTemplate) {
+      const h = findInSite(site, page, id);
+      const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
+      if (!sections.length) return;
+      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
+      if (!name) return;
+      const one: DesignSite = { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections }] };
+      void props.onSaveTemplate(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
+    }
+  };
 
   /* Newsletter Studio's bar, as Brandon approved it (28 Oct 2026, scope
      SCOPE_NEWSLETTER_SCHEDULER_2026-10-28): Back · Theme · Undo · Redo …
@@ -697,6 +812,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
           {isCanvas && doc && (
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+              onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
               onMove={(id, dx, dy) => { const w = findInSite(site, page, id)?.widget; if (w?.frame) commit(setFrame(site, page, id, { x: w.frame.x + dx, y: w.frame.y + dy })); }} />
           )}
           {!isCanvas && (() => {
@@ -811,17 +927,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
             const def = w ? WIDGETS[w.type] : null;
             return (
               <>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
                   <strong style={{ flex: 1 }} data-testid="ds-panel-title">{w ? (w.type === "group" ? "Container" : def?.label ?? w.type) : hit.kind === "column" ? "Column" : `Section${hit.region !== "page" ? ` (site ${hit.region})` : ""}`}</strong>
-                  <button type="button" style={smallBtn} onClick={() => setSelected(null)}>Close</button>
+                  {/* Always in sight, as on the handle: Duplicate and Delete (trash). */}
+                  {hit.kind !== "column" && <button type="button" style={iconBtn} title="Duplicate (Ctrl+D)" aria-label="Duplicate" data-testid="ds-panel-duplicate" onClick={() => doDuplicate(nodeId)}><IconDup /></button>}
+                  <button type="button" style={{ ...iconBtn, color: "#B91C1C" }} title="Delete (Del)" aria-label="Delete" data-testid="ds-panel-delete" data-tour="ds-panel-delete" onClick={() => doDelete(nodeId)}><IconTrash /></button>
+                  <button type="button" style={iconBtn} title="Close (Esc)" aria-label="Close" onClick={() => setSelected(null)}>✕</button>
                 </div>
+                {!isCanvas && <Breadcrumb hit={hit} onPick={(id) => { setSelected(id); }} />}
                 <div style={{ display: "flex", gap: 4, flexWrap: "wrap", margin: "8px 0" }}>
                   <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, -1))}>{isCanvas ? "Send back" : "Move up"}</button>
                   <button type="button" style={smallBtn} onClick={() => commit(moveNode(site, page, nodeId, 1))}>{isCanvas ? "Bring forward" : "Move down"}</button>
-                  {hit.kind !== "column" && <button type="button" style={smallBtn} onClick={() => { const r = duplicateNode(site, page, selected!); commit(r.site); setSelected(r.id); }}>Duplicate</button>}
-                  {hit.kind !== "section" && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.section.id)}>Its section</button>}
-                  {w && !isCanvas && <button type="button" style={smallBtn} onClick={() => setSelected(hit.box ? hit.box.id : hit.column!.id)}>{hit.box ? "Its container" : "Its column"}</button>}
-                  <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} onClick={() => { commit(removeNode(site, page, selected!)); setSelected(null); }}>Delete</button>
                 </div>
                 <PanelTabs tab={tab} setTab={setTab} />
 
@@ -1024,6 +1140,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
+      {toast && <Toast text={toast.text} onUndo={toast.undo ? () => actionsRef.current?.undo() : undefined} onClose={() => setToast(null)} />}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} onPick={(a) => runMenu(a, menu.id)}
+          items={menuItems({
+            kind: menu.id ? chromeApi.kindOf(menu.id) : null,
+            canPaste: !!clipKind,
+            canPasteStyle: !!clipKind && !!menu.id,
+            canSaveTemplate: !!props.onSaveTemplate,
+            canStructure: false,
+          })} />
+      )}
       {leaving && (
         <div role="alertdialog" aria-modal="true" aria-label="Leave with unsaved changes?" data-testid="ds-leave" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
@@ -1124,6 +1251,47 @@ function TemplatesDialog({ title, templates, canSave, onInsert, onClose }: { tit
   );
 }
 
+const iconBtn: React.CSSProperties = { ...smallBtn, width: 30, height: 28, padding: 0, display: "inline-grid", placeItems: "center" };
+function IconTrash() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>;
+}
+function IconDup() {
+  return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V4H4v12h4" /></svg>;
+}
+
+/** The Containers between a column and a widget, outermost first. */
+function boxPath(list: WidgetNode[], id: string): WidgetNode[] | null {
+  for (const w of list) {
+    if (w.id === id) return [];
+    if (w.children) { const deep = boxPath(w.children, id); if (deep) return [w, ...deep]; }
+  }
+  return null;
+}
+
+/** Page > Section > Column > Container > Button: each crumb selects that level (the Navigator, short form). */
+function Breadcrumb({ hit, onPick }: { hit: NonNullable<ReturnType<typeof findInSite>>; onPick: (id: string | null) => void }) {
+  const crumbs: { id: string | null; label: string }[] = [{ id: null, label: "Page" }, { id: hit.section.id, label: hit.section.label || "Section" }];
+  if (hit.column && hit.section.columns.length > 1) crumbs.push({ id: hit.column.id, label: `Column ${hit.columnIndex! + 1}` });
+  if (hit.widget && hit.column) {
+    for (const b of boxPath(hit.column.widgets, hit.widget.id) ?? []) crumbs.push({ id: b.id, label: "Container" });
+    crumbs.push({ id: hit.widget.id, label: hit.widget.type === "group" ? "Container" : WIDGETS[hit.widget.type]?.label ?? hit.widget.type });
+  } else if (hit.kind === "column" && hit.section.columns.length <= 1) crumbs.push({ id: hit.column!.id, label: "Column" });
+  return (
+    <nav aria-label="Where this is" data-testid="ds-breadcrumb" style={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", fontSize: 11, color: "#64748B", margin: "6px 0 0" }}>
+      {crumbs.map((c, i) => {
+        const last = i === crumbs.length - 1;
+        return (
+          <span key={`${c.id}-${i}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+            {last ? <strong style={{ color: "#0F1F2A" }}>{c.label}</strong>
+              : <button type="button" onClick={() => onPick(c.id)} style={{ all: "unset", cursor: "pointer", color: "#2563EB", textDecoration: "underline" }}>{c.label}</button>}
+            {!last && <span aria-hidden="true">›</span>}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}
+
 /** A section's background picture: choose (the one media picker), or remove. */
 function ImageSlotLike({ label: l, value, pick, onChange }: { label: string; value: ImageValue | undefined; pick: PickImage; onChange: (v: ImageValue | null) => void }) {
   return (
@@ -1205,6 +1373,12 @@ function newFrame(doc: DesignDoc | null, type: string): { x: number; y: number; 
   const w = Math.round(box.width * (square ? 0.25 : 0.6));
   const h = square ? w : Math.round(box.height * (type === "text" ? 0.15 : type === "shape" ? 0.2 : 0.12));
   return { x: Math.round((box.width - w) / 2), y: Math.round((box.height - h) / 2), w, h };
+}
+
+/** A duplicate on a canvas sits a little down and to the right, so it is seen (not hidden under the original). */
+function nudgeCopy(site: DesignSite, page: number, id: string): DesignSite {
+  const w = findInSite(site, page, id)?.widget;
+  return w?.frame ? setFrame(site, page, id, { x: w.frame.x + 20, y: w.frame.y + 20 }) : site;
 }
 
 /** Canvas documents keep every widget in their one canvas section. */
