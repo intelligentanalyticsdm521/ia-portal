@@ -34,6 +34,7 @@ import {
 import { keyAction } from "./keys";
 import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
+import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -301,6 +302,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [structureOpen, setStructureOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
+  // Save as template where the builder has no account store (item 26): kept in this browser, beside the design.
+  const localTplKey = !props.onSaveTemplate && !isCanvas ? `ia.design.sections.v1:${props.storageKey}` : null;
+  const [savedSections, setSavedSections] = useState<SavedSections[]>(() => (localTplKey ? readSavedSections(localTplKey) : []));
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -751,6 +755,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
     else if (a === "paste-style") doPasteStyle(id);
     else if (a === "reset-style") doResetStyle(id);
     else if (a === "delete") doDelete(id);
+    else if (a === "save-template" && !props.onSaveTemplate && localTplKey) {
+      const h = findInSite(site, page, id);
+      const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
+      if (!sections.length) return;
+      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
+      if (!name) return;
+      const r = saveSections(localTplKey, name, sections, Date.now());
+      setSavedSections(r.list);
+      setToast({ text: r.ok ? `Saved "${name.trim() || "My section"}". Add template on the page lists it.` : "This browser would not keep the template (it may be full, or private). Try again after clearing some space." });
+    }
     else if (a === "save-template" && props.onSaveTemplate) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
@@ -1449,7 +1463,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             kind: menu.id ? chromeApi.kindOf(menu.id) : null,
             canPaste: !!clipKind,
             canPasteStyle: !!clipKind && !!menu.id,
-            canSaveTemplate: !!props.onSaveTemplate,
+            canSaveTemplate: !!props.onSaveTemplate || !!localTplKey,
             canStructure: !isCanvas,
           })} />
       )}
@@ -1484,8 +1498,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
       {templatesAt !== null && (
         <TemplatesDialog
           title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
-          templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? [])]}
+          templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? []),
+            ...savedSections.map((t) => ({ id: t.id, name: `${t.name} (saved in this browser)`, site: { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections: t.sections }] } }))]}
           canSave={!!props.onSaveTemplate}
+          canSaveLocal={!!localTplKey}
+          onRemove={localTplKey ? (id) => setSavedSections(removeSavedSections(localTplKey, id)) : undefined}
+          removable={new Set(savedSections.map((t) => t.id))}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
             try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
@@ -1518,8 +1536,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
  * this mode, the whole template or one of its sections, put on the page where
  * the button was pressed.
  */
-function TemplatesDialog({ title, templates, canSave, onInsert, onClose, preview }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; onInsert: (sections: Section[]) => void; onClose: () => void; preview?: (site: DesignSite, s: Section) => string }) {
+function TemplatesDialog({ title, templates, canSave, canSaveLocal, onRemove, removable, onInsert, onClose, preview }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; canSaveLocal?: boolean; onRemove?: (id: string) => void; removable?: Set<string>; onInsert: (sections: Section[]) => void; onClose: () => void; preview?: (site: DesignSite, s: Section) => string }) {
   const [open, setOpen] = useState<string | null>(templates[0]?.id ?? null);
+  // Filter by kind of section (item 26, S1): Top of the page, Services, Reviews...
+  const [kind, setKind] = useState<SectionKind | "">("");
+  const kinds = SECTION_KINDS.filter(([k]) => templates.some((t) => (t.site.pages[0]?.sections ?? []).some((s) => sectionKind(s) === k)));
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="ds-templates" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 820, maxWidth: "94%", maxHeight: "86%", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
@@ -1528,15 +1549,23 @@ function TemplatesDialog({ title, templates, canSave, onInsert, onClose, preview
           <button type="button" style={smallBtn} onClick={onClose}>Close</button>
         </div>
         {/* Only a mode with Save as template in its top bar says so (1 Nov 2026: the website builder has none, and the words sent Brandon looking for it). */}
-        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>{canSave ? 'No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.' : "Insert our sample layout whole, or one section at a time."}</p>}
+        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>{canSave ? 'No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.' : canSaveLocal ? "Insert our sample layout whole, or one section at a time. To keep one of your own sections, right-click it on the page and pick Save as template." : "Insert our sample layout whole, or one section at a time."}</p>}
+        {kinds.length > 1 && (
+          <div role="group" aria-label="Kind of section" data-testid="ds-template-kinds" style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 10 }}>
+            {([["", "All"], ...kinds] as [SectionKind | "", string][]).map(([k, t]) => <button key={k || "all"} type="button" aria-pressed={kind === k} style={{ ...smallBtn, background: kind === k ? "#E0F2FE" : "#fff" }} onClick={() => setKind(k)}>{t}</button>)}
+          </div>
+        )}
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
           {templates.map((t) => {
-            const secs = t.site.pages[0]?.sections ?? [];
+            const all = t.site.pages[0]?.sections ?? [];
+            const secs = kind ? all.filter((s) => sectionKind(s) === kind) : all;
+            if (kind && !secs.length) return null;
             return (
               <div key={t.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
                   <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} style={{ all: "unset", cursor: "pointer", flex: 1, fontWeight: 700, fontSize: 13 }}>{open === t.id ? "▾" : "▸"} {t.name} <span style={{ fontWeight: 400, color: "#64748B" }}>· {secs.length} section{secs.length === 1 ? "" : "s"}</span></button>
-                  <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>Insert all</button>
+                  <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>{kind ? "Insert these" : "Insert all"}</button>
+                  {onRemove && removable?.has(t.id) && <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} data-testid="ds-template-remove" onClick={() => onRemove(t.id)}>Remove</button>}
                 </div>
                 {open === t.id && (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 10, padding: "0 12px 12px" }}>

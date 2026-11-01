@@ -548,3 +548,43 @@ describe("item 24: Site settings (global colors, fonts, buttons, layout, form fi
     assert.match(read("src/design/ui/StyleControls.tsx"), /data-testid="ds-color-globals"/);
   });
 });
+
+import * as lib from "../src/design/sectionLibrary.ts";
+
+describe("item 26: Save as template in every page mode, and the gallery by kind of section", () => {
+  const mem = () => { const m = new Map(); globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; return m; };
+  const sec = (id, label, widgets) => ({ id, label, columns: [{ id: `${id}-c`, widgets }] });
+
+  test("a saved section is kept in this browser, newest first, and can be removed; a browser that will not keep it says so", () => {
+    mem();
+    const a = lib.saveSections("k", "Hero", [sec("s1", "Hero", [])], 1);
+    assert.equal(a.ok, true);
+    lib.saveSections("k", "  ", [sec("s2", "", [])], 2);
+    const list = lib.readSavedSections("k");
+    assert.deepEqual(list.map((x) => x.name), ["My section", "Hero"]);
+    assert.deepEqual(lib.removeSavedSections("k", list[0].id).map((x) => x.name), ["Hero"]);
+    globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+    assert.equal(lib.saveSections("k", "X", [sec("s3", "", [])], 3).ok, false);
+    delete globalThis.localStorage;
+    assert.deepEqual(lib.readSavedSections("k"), [], "no storage: an empty list, never a crash");
+  });
+
+  test("each section has a kind for the gallery's filter", () => {
+    assert.equal(lib.sectionKind(sec("a", "", [{ id: "h", type: "heading", content: {}, options: { level: "h1" } }])), "top");
+    assert.equal(lib.sectionKind(sec("b", "", [{ id: "f", type: "form", content: {} }])), "contact");
+    assert.equal(lib.sectionKind(sec("c", "", [{ id: "t", type: "testimonial", content: {} }])), "reviews");
+    assert.equal(lib.sectionKind(sec("d", "", [{ id: "p", type: "price-table", content: {} }])), "prices");
+    assert.equal(lib.sectionKind(sec("e", "", [{ id: "q", type: "accordion", content: {} }])), "questions");
+    assert.equal(lib.sectionKind(sec("f", "Our services", [])), "services");
+    assert.equal(lib.sectionKind(sec("g", "", [{ id: "x", type: "text", content: {} }])), "other");
+  });
+
+  test("the builder offers Save as template on the right-click menu where there is no account store, lists saved ones with Remove, and filters by kind", () => {
+    const b = read("src/design/ui/DesignBuilder.tsx");
+    assert.match(b, /const localTplKey = !props\.onSaveTemplate && !isCanvas \? `ia\.design\.sections\.v1:\$\{props\.storageKey\}` : null;/);
+    assert.match(b, /canSaveTemplate: !!props\.onSaveTemplate \|\| !!localTplKey/);
+    assert.match(b, /\(saved in this browser\)/);
+    assert.match(b, /data-testid="ds-template-remove"/);
+    assert.match(b, /data-testid="ds-template-kinds"/);
+  });
+});
