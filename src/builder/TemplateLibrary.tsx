@@ -120,6 +120,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
             <button
               type="button"
               style={{ ...ghost, marginRight: "auto" }}
+              data-tour="template-library-blank"
               title={`Open the builder with nothing on the page — ${blankLabel.toLowerCase()}`}
               onClick={() => p.onPick(blankId)}
             >{blankLabel}</button>

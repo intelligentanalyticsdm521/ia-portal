@@ -408,6 +408,18 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         whenMissing: "No card yet: make a deal first.",
       },
       {
+        // 2 Nov 2026 (clicked on production): Make a proposal opens the
+        // template library first, so the next step's builder never showed
+        // until the person picked how to start.
+        targetSelector: "[data-tour='template-library-blank']",
+        advance: "click",
+        waitForMs: 5000,
+        title: "Pick how to start",
+        body: "The template library opens first. Click a template, then Load it, or click Start from an empty page at the bottom left. Click Start from an empty page to carry on.",
+        placement: "top",
+        whenMissing: "The proposal opened straight in the builder: press Next.",
+      },
+      {
         targetSelector: "[data-measure-property]",
         advance: "next",
         waitForMs: 8000,

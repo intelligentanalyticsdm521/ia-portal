@@ -43,7 +43,7 @@ const PAGE_FILES = {
     "src/components/spark/salesAuthority/ProposalApprovalChip.tsx",
     "src/components/spark/salesGrowth/AccountGrowthPanel.tsx",
     "src/components/propertyMeasure/MeasurePropertyDialog.tsx", "src/components/propertyMeasure/SmartPricing.tsx",
-    "src/builder/proposal/ProposalBuilder.tsx",
+    "src/builder/proposal/ProposalBuilder.tsx", "src/builder/TemplateLibrary.tsx",
   ],
 };
 const pageSource = (route) => (PAGE_FILES[route] || []).map(read).join("\n");

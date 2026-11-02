@@ -178,8 +178,13 @@ export function MeasureMap(p: Props) {
       style={{ position: "relative", width: "100%", height: p.height || 460, overflow: "hidden", background: "#1f2937", borderRadius: 8, cursor: p.drawMode !== "none" ? "crosshair" : drag?.kind === "pan" && drag.moved ? "grabbing" : "grab", touchAction: "none", userSelect: "none" }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onWheel={onWheel}
       onDoubleClick={(e) => { if (p.drawMode !== "none") { e.preventDefault(); finishDraft(); } }}>
+      {/* The site sends no Referer (staticwebapp.config.json Referrer-Policy:
+          no-referrer), and OpenStreetMap's tile servers answer a browser tile
+          request with no Referer with a "403 Access blocked" picture (2 Nov
+          2026, Measure the property on production). The tiles alone send our
+          origin, as OSM's tile policy asks; every other request keeps no-referrer. */}
       {tiles.map((t) => (
-        <img key={`${zoom}/${t.x}/${t.y}`} src={tileUrl(p.tiles, zoom, t.x, t.y)} alt="" draggable={false}
+        <img key={`${zoom}/${t.x}/${t.y}`} src={tileUrl(p.tiles, zoom, t.x, t.y)} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin"
           style={{ position: "absolute", left: t.px, top: t.py, width: TILE, height: TILE, pointerEvents: "none" }} />
       ))}
       <svg width={size.w} height={size.h} style={{ position: "absolute", left: 0, top: 0 }}>
