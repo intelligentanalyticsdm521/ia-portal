@@ -381,7 +381,8 @@ describe("item 22: canvas words break where the real font does", () => {
   test("the builder, its downloads and the logo versions hand in the browser's measuring, and re-wrap when fonts load", () => {
     const parts = read("src/design/ui/CanvasParts.tsx");
     assert.match(parts, /compileCanvas\(doc, \{ kit, annotate: true, measure: browserMeasure\(\) \}\), \[doc, kit, fontsLoaded\]/);
-    assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 4, "stage, PNG/JPG, PDF, SVG");
+    // 2 Nov 2026: a fifth, the file Save to Media Library keeps (the same compile as the downloads).
+    assert.equal((parts.match(/measure: browserMeasure\(\)/g) || []).length, 5, "stage, PNG/JPG, PDF, SVG, Save to Media Library");
     assert.match(parts, /logoVersions\(doc, kit, browserMeasure\(\)\)/);
     assert.match(read("src/design/ui/SocialPostDoor.tsx"), /measure: browserMeasure\(\)/);
     assert.match(read("src/design/ui/textMeasure.ts"), /fonts\.addEventListener\?\.\("loadingdone", bump\)/);
@@ -580,11 +581,12 @@ describe("item 26: Save as template in every page mode, and the gallery by kind 
     assert.equal(lib.sectionKind(sec("g", "", [{ id: "x", type: "text", content: {} }])), "other");
   });
 
-  test("the builder offers Save as template on the right-click menu where there is no account store, lists saved ones with Remove, and filters by kind", () => {
+  test("the builder offers Save as template on the right-click menu in Website and Documents, lists saved ones with Remove, and filters by kind", () => {
     const b = read("src/design/ui/DesignBuilder.tsx");
     assert.match(b, /const localTplKey = !props\.onSaveTemplate && !isCanvas \? `ia\.design\.sections\.v1:\$\{props\.storageKey\}` : null;/);
-    assert.match(b, /canSaveTemplate: !!props\.onSaveTemplate \|\| !!localTplKey/);
-    assert.match(b, /\(saved in this browser\)/);
+    assert.match(b, /canSaveTemplate: !!saveTemplateFn \|\| !!localTplKey/);
+    // 2 Nov 2026: kept on the account; this browser only when the account does not answer.
+    assert.match(b, /\(saved in this browser only\)/);
     assert.match(b, /data-testid="ds-template-remove"/);
     assert.match(b, /data-testid="ds-template-kinds"/);
   });

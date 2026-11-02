@@ -77,7 +77,8 @@ describe("retire the old editor: Canvas Studio's doors", () => {
     assert.match(page, /data-testid="canvas-new-flyer"/);
     assert.match(page, /onClick=\{\(\) => openCard\(card\)\}/);
     assert.match(page, /sceneToSite\(scene, \{ id: card\.key, title: card\.name, business: businessName \}\)/);
-    assert.match(page, /<DesignBuilder\s+mode="designhub"/);
+    // 2 Nov 2026: the canvas opens in the design's own mode (a logo saved on the account opens in Media Studio's).
+    assert.match(page, /<DesignBuilder\s+mode=\{builder\.mode\}/);
   });
   test("the old editor's code stays, and nothing in the Portal opens it", () => {
     assert.ok(fs.existsSync(path.join(ROOT, "src/builder/adapters/mybrand/StudioBuilder.tsx")));
@@ -87,9 +88,11 @@ describe("retire the old editor: Canvas Studio's doors", () => {
     assert.deepEqual(offenders, []);
   });
   test("the list of what the old editor did that the new one does not is kept with the converter", () => {
-    assert.ok(OLD_EDITOR_ONLY.length >= 8);
-    assert.ok(OLD_EDITOR_ONLY.some((x) => /account/.test(x)));
-    assert.ok(OLD_EDITOR_ONLY.some((x) => /Charts/.test(x)));
+    // 2 Nov 2026: designs and templates save to the account and Save to Media
+    // Library works from the new canvas, so neither is on the list any more.
+    assert.equal(OLD_EDITOR_ONLY.length, 7);
+    assert.ok(!OLD_EDITOR_ONLY.some((x) => /account|Media Library/.test(x)));
+    for (const w of [/More than one page/, /Charts/, /Curved text/, /masks/, /Gradient and pattern/, /Flip/, /Smart Resize/]) assert.ok(OLD_EDITOR_ONLY.some((x) => w.test(x)), String(w));
   });
 });
 

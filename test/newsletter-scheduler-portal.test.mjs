@@ -102,7 +102,8 @@ test("the builder's top bar: Back · Theme · Undo · Redo … Send me a test ·
   assert.match(builder, /\{newsletterBar \? \(\s*<>\s*\{sendTestButton\}\s*\{saveTemplateButton\}\s*\{saveButton\}\s*<\/>/);
   assert.match(builder, /\{props\.onApply && <button type="button" style=\{gold\} onClick=\{apply\}/, "Publish is the accent, last");
   // Every other builder keeps its bar exactly as it was.
-  assert.match(builder, /\) : \(\s*<>\s*\{saveButton\}\s*\{saveTemplateButton\}\s*\{isPage && <button[^\n]*Print \/ Save as PDF<\/button>\}\s*\{sendTestButton\}\s*<\/>/);
+  // (2 Nov 2026: a builder that saves to the account shows where its design is kept first.)
+  assert.match(builder, /\) : \(\s*<>\s*\{accountChip\}\s*\{saveButton\}\s*\{saveTemplateButton\}\s*\{isPage && <button[^\n]*Print \/ Save as PDF<\/button>\}\s*\{sendTestButton\}\s*<\/>/);
 });
 
 test("Publish approves it into the queue; Save draft keeps it a draft; every save keeps the website draft", () => {

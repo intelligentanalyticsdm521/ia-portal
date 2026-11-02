@@ -125,10 +125,12 @@ export function sceneToSite(scene: CanvasDoc | null | undefined, o: { id: string
 
 /**
  * What the old editor did that the new Design Builder canvas does not do yet
- * (shown to Brandon with the retire switch; kept in one place for the test).
+ * (2 Nov 2026, after the account save: designs and templates are kept on the
+ * account and Save to Media Library works from the new canvas, so neither is
+ * here any more). Shown where the old editor used to open (Canvas Studio),
+ * and kept in one place for the test.
  */
 export const OLD_EDITOR_ONLY: string[] = [
-  "Designs saved to the account: the old editor saved each design on the business's account (any computer); the new canvas keeps work in this browser.",
   "More than one page in a design (business card front and back, slides).",
   "Charts (bar, donut, line) with their numbers.",
   "Curved text, text effects (lift, hollow, echo, splice, neon), outlines and shadows; italic, underline and strike on the canvas.",
@@ -136,5 +138,4 @@ export const OLD_EDITOR_ONLY: string[] = [
   "Gradient and pattern fills, a gradient page background.",
   "Flip horizontal and vertical.",
   "Smart Resize to another platform size, and Brand Sync and Fix contrast.",
-  "Export to the Media Library and the server-made PNG and PDF with the brand fonts embedded.",
 ];

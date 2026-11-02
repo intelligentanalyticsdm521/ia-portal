@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Upload, Trash2, Download, Send, ArrowRight, Image as ImageIcon,
-  Loader2, AlertCircle, CheckSquare, Square, Wand2,
+  Loader2, AlertCircle, CheckSquare, Square, Wand2, FileText,
 } from "lucide-react";
 import { useMsal } from "@azure/msal-react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
@@ -736,6 +736,15 @@ function AssetThumb({ asset }: { asset: BrandAsset }) {
       </div>
     );
   }
+  // A PDF saved from Canvas Studio (Save to Media Library) is a document, not a picture.
+  if (asset.mime_type === "application/pdf") {
+    return (
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-1 bg-slate-100 text-slate-500">
+        <FileText className="h-10 w-10" />
+        <span className="text-xs font-semibold">PDF</span>
+      </div>
+    );
+  }
   const url = asset.thumbnail_url || asset.preview_url;
   if (url) {
     return (
@@ -964,6 +973,14 @@ function DetailPreview({ asset }: { asset: BrandAsset }) {
         <div style={{ fontFamily: asset.font_pair.body, fontSize: 14, color: "#475569", textAlign: "center", maxWidth: 420 }}>
           {asset.font_pair.body} — The quick brown fox jumps over the lazy dog. 0123456789.
         </div>
+      </div>
+    );
+  }
+  if (asset.mime_type === "application/pdf") {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-500">
+        <FileText className="h-12 w-12" />
+        <span className="text-sm">A PDF of a design. Download opens it.</span>
       </div>
     );
   }

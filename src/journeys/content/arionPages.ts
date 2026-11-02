@@ -403,18 +403,60 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design asks Social post or Flyer and opens the canvas in your brand; All, Starter templates, Your templates and Your designs filter the cards, and every card opens on the same canvas (a design from before 1 November 2026 opens as a copy, and anything the canvas cannot draw yet is named at the top). Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design asks Social post or Flyer and opens the canvas in your brand; All, Starter templates, Your templates and Your designs filter the cards, and every card opens on the same canvas. Every design saves to your account as you go. A design from the old editor saves back to itself; if it uses something the new canvas does not draw yet, it says what and offers Keep a copy of the original first. Build a layout once and every future post starts most of the way done.",
     onPage: [
       {
         title: "New design",
-        body: "Pick Social post (square) or Flyer (Letter, for print). The canvas opens in your colors, fonts and logo. Change the words, then download it as PNG, JPG, PDF or SVG.",
+        body: "Pick Social post (square) or Flyer (Letter, for print). The canvas opens in your colors, fonts and logo. Change the words; it saves to your account as you go. Download it as PNG, JPG, PDF or SVG, or Save to Media Library.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
       {
         title: "Canvas Studio (new, preview)",
-        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG.",
+        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG, and each one is kept in Your designs.",
         targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+      {
+        title: "What the new editor does not do yet",
+        body: "Open it for the list (more than one page, charts, curved text and effects, picture masks, gradients, flips, Smart Resize). An old design that uses one of these says so before it opens.",
+        targetSelector: '[data-tour="canvas-not-yet"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Canvas Studio (2 Nov 2026): opens a new post and looks at
+    // where it is kept; changes nothing, so nothing is saved.
+    doIt: [
+      {
+        targetSelector: '[data-tour="design-studio-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start a design",
+        body: "Press New design.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="canvas-new-post"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "A social post",
+        body: "Press Social post (square). The canvas opens in your brand.",
+        placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Not saved yet means nothing has changed. Change anything and it says Saving… and then Saved to your account: open it again from Your designs, on any computer. Saved in this browser only means your account did not answer; it goes to your account on the next save that works.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-to-library"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Into your Media Library",
+        body: "Save to Media Library keeps a PNG, JPG, PDF or SVG of the design in Media Studio, where every picture picker finds it. Press Back at the top left to leave this practice post; it was not changed, so nothing was saved.",
         placement: "bottom",
       },
     ],
@@ -422,12 +464,32 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo editor; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
+      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
     onPage: [
       {
         title: "Make or edit your logo",
-        body: "Opens the logo and icon editor in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
+        body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Media Studio (2 Nov 2026): opens the logo and looks at
+    // where it is kept; changes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="design-hub-logo"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open your logo",
+        body: "Press Make or edit your logo. The logo saved on your account opens, or a new one in your brand.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Your logo design is kept on your account and saves as you go: Saved to your account. Press Back at the top left to leave; nothing was changed.",
         placement: "bottom",
       },
     ],

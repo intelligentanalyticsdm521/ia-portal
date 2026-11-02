@@ -103,7 +103,8 @@ test("New issue opens the start screen, never a browser draft by itself", () => 
 
 test("an issue opened and left untouched is not kept in the browser (so it is not offered again)", () => {
   const builder = read("src/design/ui/DesignBuilder.tsx");
-  assert.match(builder, /const keepInBrowser = !props\.onSaveDraft \|\| dirty;/);
+  // (2 Nov 2026: a design on the account is kept in this browser only when the account does not answer.)
+  assert.match(builder, /const keepInBrowser = !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
   assert.match(builder, /if \(!site \|\| !keepInBrowser\) return;/);
 });
 

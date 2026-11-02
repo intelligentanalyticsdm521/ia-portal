@@ -13,7 +13,23 @@ import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAl
 import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
 import { ICON_PACK_HEAD, ICON_PACK_SIZES, icoFromPngs, webManifest, zipFiles, type PackFile } from "../pack";
-import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
+
+function blobDataUrl(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(new Error("The file could not be read."));
+    fr.readAsDataURL(b);
+  });
+}
+
+function bytesBase64(u: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
@@ -481,11 +497,32 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
         setMessage((e as Error).message);
       }
     };
+    /**
+     * The same files as bytes, for Save to Media Library (2 Nov 2026): PNG and
+     * JPG at the download's scale; SVG with its pictures inlined, so the copy
+     * in the library never points at a link that expires; PDF as one page of
+     * the design's real size holding the print-scale PNG (pdf.ts, our code).
+     */
+    const file = async (kind: "png" | "jpg" | "pdf" | "svg"): Promise<{ dataUrl: string; filename: string; width: number; height: number; missing: number }> => {
+      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() });
+      if (kind === "svg") {
+        const { svg, missing } = await inlineImages(c);
+        return { dataUrl: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
+      }
+      const scale = print ? 300 / 96 : 2;
+      const { blob, missing } = await rasterize(c, scale, kind === "jpg" ? "image/jpeg" : "image/png");
+      const dataUrl = await blobDataUrl(blob);
+      if (kind !== "pdf") return { dataUrl, filename: name, width: Math.round(c.width * scale), height: Math.round(c.height * scale), missing: missing.length };
+      // CSS pixels are 1/96 in and a PDF point is 1/72 in.
+      const pdf = await imagePdfFromPngDataUrl(dataUrl, { widthPt: (c.width * 72) / 96, heightPt: (c.height * 72) / 96, dpi: print ? 300 : 192, label: "" }, doc.title);
+      return { dataUrl: `data:application/pdf;base64,${bytesBase64(pdf)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
+    };
     return {
       png: () => go("png"),
       jpg: () => go("jpg"),
       pdf: () => { const c = compileCanvas(doc, { kit, measure: browserMeasure() }); printHtml(canvasPrintHtml(c, doc)); },
       svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      file,
     };
   }, [doc, kit, setMessage]);
 }

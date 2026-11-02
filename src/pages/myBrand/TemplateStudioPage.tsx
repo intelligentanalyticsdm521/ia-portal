@@ -3,36 +3,40 @@
 // The library page: a card grid of what the business has made and what they
 // can start from.
 //
+// 2 Nov 2026 (account save, then the retire; Brandon: "build the account save
+// first, then retire the old editor"): every design made here is kept on the
+// business's ACCOUNT (design/accountStore.ts, LUMEN /my-brand/designs with a
+// format on each row, migration 236). Your designs lists both kinds: the ones
+// made in the Design Builder, and the ones made in the old editor, which open
+// converted (design/fromScene.ts) and save back to THEIR OWN row; the server
+// keeps the old drawing first. An old design that uses something the new
+// canvas does not draw yet says what will not carry over and offers "Keep a
+// copy of the original" before it opens. Save as template keeps a template on
+// the account (kind design-canvas or design-logo); Your templates lists them
+// with the old editor's. What the new editor still does not do is
+// design/fromScene.ts OLD_EDITOR_ONLY, shown on this page.
+//
 // 1 Nov 2026 (retire the old editor): + New design, every starter template
-// card, Your templates and Your designs now open the Design Builder's canvas
-// (design/ui/DesignBuilder.tsx, mode "designhub"), the same one Design a
-// flyer and Design a social post open. A template or a design made in the old
-// editor is converted (design/fromScene.ts); what the new canvas cannot draw
-// yet is named on screen. The old editor (builder/adapters/mybrand/
-// StudioBuilder.tsx) stays in the code but nothing opens it; what it did that
-// the new one does not is design/fromScene.ts OLD_EDITOR_ONLY.
+// card, Your templates and Your designs open the Design Builder's canvas
+// (design/ui/DesignBuilder.tsx). The old editor (builder/adapters/mybrand/
+// StudioBuilder.tsx) stays in the code but nothing opens it.
 //
 // 2026-09-16 (BUILDER_PLATFORM_SCOPE_2026-09-15 §4 step 6): the studio moved
-// onto the shared shell. Two things changed on this page and nothing else:
-//
-//   · TemplateStudioEditorModal is GONE (deleted, not deprecated) and its
-//     replacement takes the same four props, so the route and every entry
-//     point are untouched.
-//   · The "What are you making?" purpose picker is GONE too. It asked the
-//     question the template gallery INSIDE the builder now answers with a
-//     picture of each template already in the business's brand (§7, the
-//     template principle: never a blank page). Two front doors asking the same
-//     question, one of them with previews, is the duplication this scope
-//     exists to remove.
+// onto the shared shell. The "What are you making?" purpose picker is GONE:
+// it asked the question the template gallery answers with a picture of each
+// template already in the business's brand (§7, the template principle).
 //
 // API surface (LUMEN-API My Brand):
 //   GET    /api/v1/my-brand/templates
 //   GET    /api/v1/my-brand/designs?limit=50
+//   PUT    /api/v1/my-brand/designs/:id                { name }   (Rename)
+//   POST   /api/v1/my-brand/designs/:id/duplicate
+//   POST   /api/v1/my-brand/designs/:id/keep-original
 //   DELETE /api/v1/my-brand/designs/:id
-// (Per-record GET / POST / PUT / export live in the builder.)
+// (Save, autosave, Save as template and Save to Media Library live in the builder.)
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, LayoutTemplate, PenTool, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Copy, LayoutTemplate, PenTool, Pencil, Plus, Trash2 } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal } from "../../components/IadmModal";
 import { MyBrandUpgradeGate } from "../../components/MyBrandUpgradeGate";
@@ -40,13 +44,15 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import type { DesignDto, TemplateDto } from "../../builder/adapters/mybrand/scene";
 import { DesignBuilder } from "../../design/ui/DesignBuilder";
-import { sceneToSite } from "../../design/fromScene";
+import { OLD_EDITOR_ONLY, sceneToSite } from "../../design/fromScene";
 import { flyerSample, socialSample } from "../../design/samples/canvas";
-import type { DesignSite } from "../../design/schema";
+import type { DesignSite, ModeId } from "../../design/schema";
+import { canvasModeOf, conversionNote, duplicateDesign, isDesignBuilderRow, keepOriginal, renameDesign, siteOfRow, withName } from "../../design/accountStore";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { designKindLabel } from "../../builder/adapters/mybrand/templates";
 import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
+import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
 type GalleryFilter = "all" | "system" | "brand" | "mine";
 
@@ -57,15 +63,30 @@ const FILTER_SEGMENTS: Array<{ key: GalleryFilter; label: string }> = [
   { key: "mine", label: "Your designs" },
 ];
 
+/** The Design Builder's own template kinds this page lists (section templates belong to Website and Documents). */
+const CANVAS_TEMPLATE_KINDS = new Set(["design-canvas", "design-logo"]);
+
 interface GalleryCard {
   key: string;
   kind: "template" | "design";
   name: string;
   secondary: string;
   isSystem: boolean;
+  /** Made in the old editor: opens converted in the new one. */
+  oldEditor: boolean;
   updatedAt: string;
   templateId: string | null;
   designId: string | null;
+}
+
+interface OpenBuilder {
+  key: string;
+  mode: ModeId;
+  site: DesignSite;
+  notice: string | null;
+  /** The account row this design saves to (null: a new design). */
+  designId: string | null;
+  templateId: string | null;
 }
 
 export function TemplateStudioPage() {
@@ -73,11 +94,14 @@ export function TemplateStudioPage() {
   // (The old page returned before ~20 hooks; when gate.ready flipped after
   // mount the hook count changed between renders and React crashed.)
   const gate = useFeatureGate();
-  const { get, del, ready } = useLumenApi();
+  const lumen = useLumenApi();
+  const { get, del, ready } = lumen;
 
   const [confirmDelete, setConfirmDelete] = useState<GalleryCard | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ card: GalleryCard; name: string; busy: boolean; error: string | null } | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
 
   const [templates, setTemplates] = useState<TemplateDto[]>([]);
   const [designs, setDesigns] = useState<DesignDto[]>([]);
@@ -88,25 +112,44 @@ export function TemplateStudioPage() {
   const [filter, setFilter] = useState<GalleryFilter>("all");
   const [search, setSearch] = useState("");
 
-  // The Design Builder's canvas, opened on a new design, a converted template or a converted design.
+  // The Design Builder's canvas, opened on a new design, a template or a design.
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const business = active?.tenant?.tenantId ?? "business";
   const businessName = (active?.tenant as { name?: string } | undefined)?.name ?? "Your Business";
   const [choosing, setChoosing] = useState(false);
-  const [builder, setBuilder] = useState<{ key: string; site: DesignSite; notice: string | null } | null>(null);
+  const [builder, setBuilder] = useState<OpenBuilder | null>(null);
+  // An old editor design that uses something the new canvas does not draw yet: asked first.
+  const [converting, setConverting] = useState<{ open: OpenBuilder; note: string; busy: boolean; error: string | null } | null>(null);
+
   const openCard = useCallback((card: GalleryCard) => {
-    const src = card.kind === "template" ? templates.find((t) => t.template_id === card.templateId) : designs.find((d) => d.design_id === card.designId);
-    const scene = src?.canvas ?? null;
-    const kind = card.kind === "template" ? String((src as TemplateDto | undefined)?.kind ?? "") : "";
+    setCardError(null);
+    const tpl = card.kind === "template" ? templates.find((t) => t.template_id === card.templateId) : undefined;
+    const des = card.kind === "design" ? designs.find((d) => d.design_id === card.designId) : undefined;
+    const row = tpl ?? des;
+    const asNew = (site: DesignSite, notice: string | null, mode: ModeId = "designhub"): OpenBuilder =>
+      ({ key: card.key, mode, site, notice, designId: des ? des.design_id : null, templateId: tpl ? tpl.template_id : (des?.template_id ?? null) });
+    // A Design Builder row opens as it was saved.
+    if (row && isDesignBuilderRow(row)) {
+      const stored = siteOfRow(row);
+      // A design opens under the name Your designs shows; a template keeps its own.
+      const site = stored && des ? withName(stored, des.name) : stored;
+      if (site) { setBuilder(asNew(site, null, canvasModeOf(site))); return; }
+    }
+    const scene = row?.canvas ?? null;
     // A template with no stored drawing opens as the matching sample.
     if (!scene) {
+      const kind = String(tpl?.kind ?? "");
       const site = /flyer|letter|a4/.test(kind) ? flyerSample(businessName) : socialSample(businessName);
-      setBuilder({ key: `${card.key}`, site: { ...site, pages: site.pages.map((p) => ({ ...p, title: card.name })) }, notice: null });
+      setBuilder(asNew({ ...site, pages: site.pages.map((p) => ({ ...p, title: card.name })) }, null));
       return;
     }
     const r = sceneToSite(scene, { id: card.key, title: card.name, business: businessName });
-    setBuilder({ key: card.key, site: r.site, notice: r.leftOut.length ? `Brought over from the old editor. Not drawn here yet: ${r.leftOut.join("; ")}.` : null });
+    const open = asNew(r.site, r.leftOut.length ? `Brought over from the old editor. Not drawn here yet: ${r.leftOut.join("; ")}.` : null);
+    const note = conversionNote(r.leftOut);
+    // A template opens as a NEW design, so nothing of it is lost; a design is asked first.
+    if (des && note) { setConverting({ open, note, busy: false, error: null }); return; }
+    setBuilder(open);
   }, [templates, designs, businessName]);
 
   // Load once, gated on `ready`. `silent` refreshes (the builder saved) skip
@@ -151,24 +194,64 @@ export function TemplateStudioPage() {
     }
   }, [confirmDelete, del, loadGallery]);
 
+  const performRename = useCallback(async () => {
+    if (!renaming?.card.designId || !renaming.name.trim()) return;
+    setRenaming({ ...renaming, busy: true, error: null });
+    try {
+      await renameDesign(lumen, renaming.card.designId, renaming.name);
+      setRenaming(null);
+      await loadGallery({ silent: true });
+    } catch (e) {
+      setRenaming((r) => (r ? { ...r, busy: false, error: apiErrorMessage(e) } : r));
+    }
+  }, [renaming, lumen, loadGallery]);
+
+  const performDuplicate = useCallback(async (card: GalleryCard) => {
+    if (!card.designId) return;
+    setCardError(null);
+    try {
+      await duplicateDesign(lumen, card.designId);
+      await loadGallery({ silent: true });
+    } catch (e) {
+      setCardError(`"${card.name}" was not duplicated: ${apiErrorMessage(e)}`);
+    }
+  }, [lumen, loadGallery]);
+
+  /** "Keep a copy of the original": the old drawing becomes its own design first, then this one opens. */
+  const convertAfterCopy = useCallback(async () => {
+    if (!converting?.open.designId) return;
+    setConverting({ ...converting, busy: true, error: null });
+    try {
+      await keepOriginal(lumen, converting.open.designId);
+      setBuilder(converting.open);
+      setConverting(null);
+    } catch (e) {
+      setConverting((c) => (c ? { ...c, busy: false, error: apiErrorMessage(e) } : c));
+    }
+  }, [converting, lumen]);
+
   const cards = useMemo<GalleryCard[]>(() => {
-    const tpl: GalleryCard[] = templates.map((t) => ({
-      key: `tpl-${t.template_id}`,
-      kind: "template",
-      name: t.name,
-      // D-32: "Instagram post", never the stored enum "Ig_post".
-      secondary: designKindLabel(t.kind),
-      isSystem: t.is_system,
-      updatedAt: t.updated_at,
-      templateId: t.template_id,
-      designId: null,
-    }));
+    const tpl: GalleryCard[] = templates
+      .filter((t) => !isDesignBuilderRow(t) || CANVAS_TEMPLATE_KINDS.has(t.kind))
+      .map((t) => ({
+        key: `tpl-${t.template_id}`,
+        kind: "template",
+        name: t.name,
+        // D-32: "Instagram post", never the stored enum "Ig_post".
+        secondary: t.kind === "design-logo" ? "Logo" : t.kind === "design-canvas" ? "Canvas design" : designKindLabel(t.kind),
+        isSystem: t.is_system,
+        oldEditor: false,
+        updatedAt: t.updated_at,
+        templateId: t.template_id,
+        designId: null,
+      }));
     const mine: GalleryCard[] = designs.map((d) => ({
       key: `des-${d.design_id}`,
       kind: "design",
       name: d.name || "Untitled design",
       secondary: `Updated ${new Date(d.updated_at).toLocaleDateString()}`,
       isSystem: false,
+      oldEditor: !isDesignBuilderRow(d),
       updatedAt: d.updated_at,
       templateId: null,
       designId: d.design_id,
@@ -206,7 +289,7 @@ export function TemplateStudioPage() {
     <SparkPageShell
       title="Canvas Studio"
       subtitle="Social posts, flyers and infographics on a free canvas, already in your brand"
-      help="Click + New design and pick what you are making — the studio opens with that template already in your colors, your fonts and your logo. Change the words, then download it or send it straight to a post."
+      help="Click + New design and pick what you are making: the studio opens with that template already in your colors, your fonts and your logo. Change the words; it saves to your account as you go. Then download it, keep it in your Media Library, or send it straight to a post."
       actions={
         <button
           type="button"
@@ -248,7 +331,16 @@ export function TemplateStudioPage() {
       loading={galleryLoading}
       error={galleryError}
     >
-      <DesignHubDoor kinds={["flyer", "post"]} />
+      <DesignHubDoor kinds={["flyer", "post"]} onClosed={() => { void loadGallery({ silent: true }); }} />
+      {/* Where the old editor used to open: what the new one does not do yet, so nobody loses work silently. */}
+      <details data-testid="canvas-not-yet" data-tour="canvas-not-yet" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <summary className="cursor-pointer font-semibold">What the new editor does not do yet</summary>
+        <ul className="mt-1 list-disc pl-5">
+          {OLD_EDITOR_ONLY.map((x) => <li key={x}>{x}</li>)}
+        </ul>
+        <p className="mt-1">A design from the old editor that uses one of these says so before it opens, and you can keep a copy of the original first.</p>
+      </details>
+      {cardError && <div className="mb-3 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">{cardError}</div>}
       {cards.length === 0 && !galleryLoading ? (
         <EmptyState onNew={() => setChoosing(true)} />
       ) : (
@@ -259,8 +351,9 @@ export function TemplateStudioPage() {
               type="button"
               onClick={() => openCard(card)}
               title={card.kind === "template"
-                ? `${card.name} — opens as a new design, already in your brand`
-                : `${card.name} — carry on editing`}
+                ? `${card.name}: opens as a new design, already in your brand`
+                : `${card.name}: carry on editing`}
+              data-testid={card.kind === "design" ? "canvas-design-card" : "canvas-template-card"}
               className="group relative rounded-lg border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -275,16 +368,32 @@ export function TemplateStudioPage() {
                 {card.isSystem && (
                   <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600">Starter</span>
                 )}
+                {card.oldEditor && (
+                  <span title="Made in the old editor. It opens in the new one and saves back to this design." className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-800">Old editor</span>
+                )}
                 {card.kind === "design" && (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => { e.stopPropagation(); setConfirmDelete(card); }}
-                    onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setConfirmDelete(card); } }}
-                    title="Delete this design"
-                    className="invisible rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover:visible"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
+                  <span className="ml-auto flex items-center gap-0.5">
+                    <span role="button" tabIndex={0} data-testid="canvas-design-rename"
+                      onClick={(e) => { e.stopPropagation(); setRenaming({ card, name: card.name, busy: false, error: null }); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setRenaming({ card, name: card.name, busy: false, error: null }); } }}
+                      title="Rename this design"
+                      className="invisible rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 group-hover:visible">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </span>
+                    <span role="button" tabIndex={0} data-testid="canvas-design-duplicate"
+                      onClick={(e) => { e.stopPropagation(); void performDuplicate(card); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); void performDuplicate(card); } }}
+                      title="Make a copy of this design"
+                      className="invisible rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 group-hover:visible">
+                      <Copy className="h-3.5 w-3.5" />
+                    </span>
+                    <span role="button" tabIndex={0}
+                      onClick={(e) => { e.stopPropagation(); setConfirmDelete(card); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setConfirmDelete(card); } }}
+                      title="Delete this design"
+                      className="invisible rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover:visible">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </span>
                   </span>
                 )}
               </div>
@@ -341,15 +450,49 @@ export function TemplateStudioPage() {
         </IadmModal>
       )}
 
+      {renaming && (
+        <IadmModal open onClose={() => { if (!renaming.busy) setRenaming(null); }} product="spark" eyebrow="CANVAS STUDIO" title="Rename this design" size="confirm"
+          footer={
+            <>
+              <button type="button" onClick={() => setRenaming(null)} disabled={renaming.busy} title="Keep the name it has" className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+              <button type="button" data-testid="canvas-design-rename-save" onClick={() => void performRename()} disabled={renaming.busy || !renaming.name.trim()} title="Save the new name" className="rounded bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] disabled:opacity-50">{renaming.busy ? "Saving…" : "Rename"}</button>
+            </>
+          }>
+          <form className="grid gap-2 p-5 text-sm text-slate-700" onSubmit={(e) => { e.preventDefault(); void performRename(); }}>
+            <label className="grid gap-1 text-xs font-semibold">Name
+              <input autoFocus value={renaming.name} maxLength={120} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1.5 text-sm font-normal" />
+            </label>
+            {renaming.error && <div className="rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">{renaming.error}</div>}
+          </form>
+        </IadmModal>
+      )}
+
+      {converting && (
+        <IadmModal open onClose={() => { if (!converting.busy) setConverting(null); }} product="spark" eyebrow="CANVAS STUDIO" title="Open this design in the new editor?" size="confirm"
+          footer={
+            <>
+              <button type="button" onClick={() => setConverting(null)} disabled={converting.busy} title="Leave the design as it is" className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+              <button type="button" data-testid="canvas-convert-open" onClick={() => { setBuilder(converting.open); setConverting(null); }} disabled={converting.busy} title="Open it in the new editor without a separate copy" className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Open without a copy</button>
+              <button type="button" data-testid="canvas-convert-keep" onClick={() => void convertAfterCopy()} disabled={converting.busy} title="Keep the old design as its own copy in Your designs, then open this one" className="rounded bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25] disabled:opacity-50">{converting.busy ? "Keeping a copy…" : "Keep a copy of the original"}</button>
+            </>
+          }>
+          <div className="grid gap-2 p-5 text-sm text-slate-700" data-testid="canvas-convert-note">
+            <p>{converting.note}</p>
+            <p className="text-xs text-slate-500">Keep a copy of the original puts the old design in Your designs as its own copy, unchanged, before this one opens. The first save here also keeps the old drawing with this design on your account.</p>
+            {converting.error && <div className="rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">{converting.error}</div>}
+          </div>
+        </IadmModal>
+      )}
+
       {choosing && (
         <IadmModal open onClose={() => setChoosing(false)} product="spark" eyebrow="CANVAS STUDIO" title="Start a new design" size="confirm"
           footer={<button type="button" onClick={() => setChoosing(false)} title="Close without starting" className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>}>
           <div className="grid gap-2 p-5 text-sm text-slate-700" data-testid="canvas-new-choices">
-            <button type="button" title="A square social post, in your brand" data-testid="canvas-new-post"
-              onClick={() => { setChoosing(false); setBuilder({ key: "new-post", site: socialSample(businessName), notice: null }); }}
+            <button type="button" title="A square social post, in your brand" data-testid="canvas-new-post" data-tour="canvas-new-post"
+              onClick={() => { setChoosing(false); setBuilder({ key: "new-post", mode: "designhub", site: socialSample(businessName), notice: null, designId: null, templateId: null }); }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-left font-semibold hover:border-[#EF6C33]">Social post (square)</button>
             <button type="button" title="A Letter flyer with print bleed, in your brand" data-testid="canvas-new-flyer"
-              onClick={() => { setChoosing(false); setBuilder({ key: "new-flyer", site: flyerSample(businessName), notice: null }); }}
+              onClick={() => { setChoosing(false); setBuilder({ key: "new-flyer", mode: "designhub", site: flyerSample(businessName), notice: null, designId: null, templateId: null }); }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-left font-semibold hover:border-[#EF6C33]">Flyer (Letter, for print)</button>
             <span className="text-xs text-slate-500">Any other size: start with either, then set Width and Height under This design. The starter templates below open here too.</span>
           </div>
@@ -358,12 +501,14 @@ export function TemplateStudioPage() {
 
       {builder && (
         <DesignBuilder
-          mode="designhub"
+          mode={builder.mode}
           kit={kit}
           storageKey={`ia.design.canvas.v1:${business}:${builder.key}`}
+          initial={builder.site}
           starter={() => builder.site}
           blank={() => builder.site}
           notice={builder.notice}
+          account={{ id: builder.designId, templateId: builder.templateId }}
           onClose={() => { setBuilder(null); void loadGallery({ silent: true }); }}
         />
       )}
@@ -379,7 +524,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </div>
       <h3 className="text-lg font-semibold text-slate-900">Nothing here yet</h3>
       <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-        Start a new design and pick what you are making — the studio opens with a template already in your
+        Start a new design and pick what you are making: the studio opens with a template already in your
         colors, your fonts and your logo.
       </p>
       <button

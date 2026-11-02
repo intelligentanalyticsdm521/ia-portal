@@ -36,6 +36,7 @@ import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
+import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallback, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -131,6 +132,17 @@ export interface DesignBuilderProps {
   onSaveDraft?: (site: DesignSite) => Promise<string>;
   /** Keep this design as a reusable start ("Save as template"); answers what to say. */
   onSaveTemplate?: (site: DesignSite, name: string) => Promise<string>;
+  /**
+   * Keep the design on the business's ACCOUNT (Canvas Studio and Media Studio,
+   * 2 Nov 2026; design/accountStore.ts). Save, and an autosave a moment after
+   * each change, write it there; Save as template keeps a template there and
+   * Save to Media Library keeps the file the canvas draws. When the account
+   * does not answer, the design is kept in this browser and the bar says
+   * "Saved in this browser only" until a save works. `id` is the design's row
+   * (null: a new design, made on the first save; an old editor design saves
+   * back to its own row); `onSaved` hears the row's id.
+   */
+  account?: { id: string | null; templateId?: string | null; onSaved?: (id: string) => void } | null;
   /** Email: the values the preview fills the sender's own tags with (the business's real ones). */
   previewSample?: MergeSample;
   /**
@@ -208,13 +220,19 @@ function naturalSize(src: string): Promise<{ width?: number; height?: number }> 
 
 export function DesignBuilder(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
-  const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? (props.restoreSaved === false ? null : readSaved(props.storageKey)));
+  // A design kept on the account that also has a copy in this browser: the
+  // account did not answer when it was last saved, so the browser copy is the
+  // newer one. It opens, and it goes to the account on the first autosave.
+  const [fromBrowser] = useState<DesignSite | null>(() => (props.account ? readSaved(props.storageKey) : null));
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => fromBrowser ?? props.initial ?? (props.restoreSaved === false ? null : readSaved(props.storageKey)));
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
-  const [edits, setEdits] = useState(0);
+  const [edits, setEdits] = useState(fromBrowser ? 1 : 0);
   const [savedEdits, setSavedEdits] = useState(0);
   const dirty = edits !== savedEdits;
   const [leaving, setLeaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
+  // Back pressed once while the account did not answer: the second press leaves.
+  const [leaveAnyway, setLeaveAnyway] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const isPage = MODES[mode].page === "print";
   const isCanvas = MODES[mode].page === "canvas";
@@ -303,9 +321,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [structureOpen, setStructureOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
-  // Save as template where the builder has no account store (item 26): kept in this browser, beside the design.
+  // Section templates (Website and Documents; item 26) are kept on the
+  // ACCOUNT, shared by everyone in the business (2 Nov 2026). This browser
+  // keeps one only when the account does not answer, and the gallery says so;
+  // any kept here before stay listed as "saved in this browser only".
   const localTplKey = !props.onSaveTemplate && !isCanvas ? `ia.design.sections.v1:${props.storageKey}` : null;
   const [savedSections, setSavedSections] = useState<SavedSections[]>(() => (localTplKey ? readSavedSections(localTplKey) : []));
+  const [accountSections, setAccountSections] = useState<AccountTemplate[]>([]);
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -327,6 +349,62 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
   const lumen = useLumenApi();
+  // Section templates on the account (Website, Documents): read once the client is ready.
+  const sectionsRead = useRef(false);
+  useEffect(() => {
+    if (!localTplKey || !TEMPLATE_KIND[mode] || sectionsRead.current || !lumen.ready) return;
+    sectionsRead.current = true;
+    listAccountTemplates(lumen, mode).then(setAccountSections, () => { /* the account did not answer: this browser's are still listed */ });
+  }, [localTplKey, mode, lumen]);
+  // Canvas Studio and Media Studio: Save as template keeps it on the account, for everyone in the business.
+  const saveTemplateFn = props.onSaveTemplate ?? (props.account && isCanvas && TEMPLATE_KIND[mode]
+    ? async (s: DesignSite, name: string) => { await saveAccountTemplate(lumen, mode, name, s); return `Saved "${name}" as a template on your account. Everyone in your business finds it under Your templates in Canvas Studio.`; }
+    : undefined);
+
+  /*
+   * The design on the ACCOUNT (props.account): Save, and an autosave 1.5
+   * seconds after the last change, write it to the same row. One save at a
+   * time; a change made while one is on its way is saved right after it.
+   */
+  const browserStore = (): BrowserStore | null => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
+  const accountId = useRef<string | null>(props.account?.id ?? (fromBrowser ? browserCopyId(browserStore(), props.storageKey) : null));
+  const [accountWhere, setAccountWhere] = useState<"account" | "browser" | "saving" | "new">(() => (fromBrowser ? "browser" : props.account?.id ? "account" : "new"));
+  const [accountReason, setAccountReason] = useState<string | null>(null);
+  const accountReasonRef = useRef<string | null>(null);
+  const editsRef = useRef(edits);
+  editsRef.current = edits;
+  const accountRef = useRef(props.account);
+  accountRef.current = props.account;
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const saveAgain = useRef(false);
+  const saveToAccount = useCallback((): Promise<boolean> => {
+    const acct = accountRef.current;
+    if (!acct || !siteRef.current) return Promise.resolve(false);
+    if (inFlight.current) { saveAgain.current = true; return inFlight.current; }
+    const run = (async () => {
+      const at = editsRef.current;
+      setAccountWhere("saving");
+      const r = await saveWithFallback(lumen, browserStore(), props.storageKey, accountId.current, siteRef.current!, { templateId: acct.templateId ?? null });
+      if (r.id && r.id !== accountId.current) { accountId.current = r.id; acct.onSaved?.(r.id); }
+      setSavedEdits(at);
+      setAccountWhere(r.where);
+      setAccountReason(r.reason ?? null);
+      accountReasonRef.current = r.reason ?? null;
+      return r.where === "account";
+    })();
+    inFlight.current = run;
+    return run.finally(() => {
+      inFlight.current = null;
+      if (saveAgain.current) { saveAgain.current = false; void saveToAccount(); }
+    });
+  }, [lumen, props.storageKey]);
+  const onAccount = !!props.account;
+  useEffect(() => {
+    if (!onAccount || !dirty || !site) return;
+    const t = setTimeout(() => { void saveToAccount(); }, 1500);
+    return () => clearTimeout(t);
+  }, [site, dirty, onAccount, saveToAccount]);
+  useEffect(() => { if (fromBrowser) setMessage("This design has changes kept in this browser only (your account did not answer last time). They are going to your account now."); }, [fromBrowser]);
   // The server's answer for this builder's higher-plan widgets (panel.ts BUILDER_FEATURE). No entry = offered.
   const gate = useFeatureGate();
   const planEntry = gate.entry(BUILDER_FEATURE[mode].key);
@@ -352,7 +430,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   // With a draft kept on the account (Newsletter Studio), only UNSAVED changes
   // are kept here: an issue opened and left untouched never comes back as
   // "Continue your draft" (D-NEWSLETTER-START-SCREEN).
-  const keepInBrowser = !props.onSaveDraft || dirty;
+  // On the account (props.account): this browser keeps a copy only when the account does not answer (saveWithFallback).
+  const keepInBrowser = !props.account && (!props.onSaveDraft || dirty);
   useEffect(() => {
     if (!site || !keepInBrowser) return;
     const t = setTimeout(() => {
@@ -600,24 +679,51 @@ export function DesignBuilder(props: DesignBuilderProps) {
     }
   };
   /** Back: with unsaved changes (and a place to keep a draft), ask first. */
-  const back = () => {
+  const back = async () => {
+    if (props.account && (dirty || accountWhere === "browser" || accountWhere === "saving") && !leaveAnyway) {
+      const ok = await saveToAccount();
+      if (!ok) {
+        setLeaveAnyway(true);
+        setMessage(`Your account did not answer (${accountReasonRef.current ?? "no reply"}), so this design is kept in this browser only. Press Back again to leave; it goes to your account the next time you open it here and the account answers.`);
+        return;
+      }
+    }
     if (props.onSaveDraft && dirty) { setLeaving(true); return; }
     props.onClose();
   };
   /** Exit without saving: the copy kept in this browser goes too, so it is not offered again. */
   const discard = () => {
-    try { localStorage.removeItem(props.storageKey); } catch { /* private window */ }
+    try { localStorage.removeItem(props.storageKey); localStorage.removeItem(`${props.storageKey}:id`); } catch { /* private window */ }
     setLeaving(false);
     props.onClose();
   };
   const saveTemplate = async (name: string) => {
-    if (!props.onSaveTemplate) return;
+    if (!saveTemplateFn) return;
     setNaming(null);
     setMessage("Keeping it as a template…");
-    try { setMessage(await props.onSaveTemplate(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
+    try { setMessage(await saveTemplateFn(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
+  };
+
+  /** Save to Media Library (canvas): the file the canvas draws (our code), kept on the account beside the design. */
+  const toLibrary = async (format: LibraryFormat) => {
+    if (!exportsFor || !props.account) return;
+    setMessage(`Making the ${format.toUpperCase()} for your Media Library…`);
+    const ok = await saveToAccount();
+    if (!ok || !accountId.current) { setMessage("The design has to be saved to your account before it can go in the Media Library, and the account did not answer. Try again in a moment."); return; }
+    try {
+      const f = await exportsFor.file(format);
+      await keepInLibrary(lumen, accountId.current, { format, ...f });
+      setMessage(`The ${format.toUpperCase()} is in your Media Library${f.missing ? `; ${f.missing} picture(s) could not be read and are left out` : ""}.`);
+    } catch (e) {
+      setMessage(`The ${format.toUpperCase()} did not go in the Media Library: ${(e as Error).message || "try again"}.`);
+    }
   };
 
   const save = () => {
+    if (props.account) {
+      void saveToAccount().then((ok) => setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`));
+      return;
+    }
     if (props.onSaveDraft) { void saveDraft(false); return; }
     try {
       localStorage.setItem(props.storageKey, JSON.stringify(site));
@@ -756,24 +862,31 @@ export function DesignBuilder(props: DesignBuilderProps) {
     else if (a === "paste-style") doPasteStyle(id);
     else if (a === "reset-style") doResetStyle(id);
     else if (a === "delete") doDelete(id);
-    else if (a === "save-template" && !props.onSaveTemplate && localTplKey) {
+    else if (a === "save-template" && !saveTemplateFn && localTplKey) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
       if (!sections.length) return;
       const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
       if (!name) return;
-      const r = saveSections(localTplKey, name, sections, Date.now());
-      setSavedSections(r.list);
-      setToast({ text: r.ok ? `Saved "${name.trim() || "My section"}". Add template on the page lists it.` : "This browser would not keep the template (it may be full, or private). Try again after clearing some space." });
+      const nm = name.trim() || "My section";
+      // The account first (shared by the business); this browser only when the account does not answer.
+      saveAccountTemplate(lumen, mode, nm, sectionTemplateSite(site, page, sections)).then(
+        (t) => { setAccountSections((l) => [t, ...l]); setToast({ text: `Saved "${nm}" to your account. Add template on the page lists it, for everyone in your business.` }); },
+        () => {
+          const r = saveSections(localTplKey, nm, sections, Date.now());
+          setSavedSections(r.list);
+          setToast({ text: r.ok ? `Your account did not answer, so "${nm}" is saved in this browser only. Add template on the page lists it.` : "Your account did not answer and this browser would not keep the template (it may be full, or private). Try again in a moment." });
+        },
+      );
     }
-    else if (a === "save-template" && props.onSaveTemplate) {
+    else if (a === "save-template" && saveTemplateFn) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
       if (!sections.length) return;
       const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
       if (!name) return;
       const one: DesignSite = { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections }] };
-      void props.onSaveTemplate(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
+      void saveTemplateFn(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
     }
   };
 
@@ -783,7 +896,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const newsletterBar = props.studioName === "Newsletter Studio";
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
-  const saveTemplateButton = props.onSaveTemplate ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
+  // Where the design is kept (props.account): on the account, or in this browser only, said plainly.
+  const accountChip = props.account ? (
+    <span data-testid="ds-account-state" data-tour="ds-account-state" data-where={accountWhere} role="status"
+      title={accountWhere === "browser" ? `Your account did not answer (${accountReason ?? "no reply"}). This design is kept in this browser only until a save works.` : "Designs here are kept on your business's account: open them on any computer."}
+      style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: accountWhere === "browser" ? "#7C2D12" : accountWhere === "account" && !dirty ? "#14532D" : "rgba(255,255,255,.12)" }}>
+      {saveStateLabel({ where: accountWhere, dirty })}
+    </span>
+  ) : null;
+  const saveTemplateButton = saveTemplateFn ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
@@ -851,6 +972,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           </>
         ) : (
           <>
+            {accountChip}
             {saveButton}
             {saveTemplateButton}
             {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
@@ -865,6 +987,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
             <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
             <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
             <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+            {props.account && (
+              <select aria-label="Save to Media Library" data-testid="ds-to-library" data-tour="ds-to-library" title="Keep a PNG, JPG, PDF or SVG of this design in your Media Library" style={{ ...field, width: 170, padding: "5px 8px" }} value=""
+                onChange={(e) => { const f = e.target.value as LibraryFormat | ""; if (f) void toLibrary(f); }}>
+                <option value="">Save to Media Library…</option>
+                <option value="png">PNG to Media Library</option>
+                <option value="jpg">JPG to Media Library</option>
+                <option value="pdf">PDF to Media Library</option>
+                <option value="svg">SVG to Media Library</option>
+              </select>
+            )}
           </>
         )}
       </>
@@ -1471,7 +1603,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             kind: menu.id ? chromeApi.kindOf(menu.id) : null,
             canPaste: !!clipKind,
             canPasteStyle: !!clipKind && !!menu.id,
-            canSaveTemplate: !!props.onSaveTemplate || !!localTplKey,
+            canSaveTemplate: !!saveTemplateFn || !!localTplKey,
             canStructure: !isCanvas,
           })} />
       )}
@@ -1492,7 +1624,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
             <strong style={{ fontSize: 16 }}>Save as template</strong>
-            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.</p>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : 'Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.'}</p>
             <label style={label}>Template name
               <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
             </label>
@@ -1507,11 +1639,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <TemplatesDialog
           title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
           templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? []),
-            ...savedSections.map((t) => ({ id: t.id, name: `${t.name} (saved in this browser)`, site: { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections: t.sections }] } }))]}
-          canSave={!!props.onSaveTemplate}
+            ...accountSections.map((t) => ({ id: `acct-${t.id}`, name: t.name, site: t.site })),
+            ...savedSections.map((t) => ({ id: t.id, name: `${t.name} (saved in this browser only)`, site: { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections: t.sections }] } }))]}
+          canSave={!!saveTemplateFn}
           canSaveLocal={!!localTplKey}
-          onRemove={localTplKey ? (id) => setSavedSections(removeSavedSections(localTplKey, id)) : undefined}
-          removable={new Set(savedSections.map((t) => t.id))}
+          onRemove={localTplKey ? (id) => {
+            if (id.startsWith("acct-")) {
+              const tid = id.slice(5);
+              removeAccountTemplate(lumen, tid).then(() => setAccountSections((l) => l.filter((t) => t.id !== tid)), (e) => setToast({ text: `The template was not removed: ${(e as Error).message || "try again"}.` }));
+            } else setSavedSections(removeSavedSections(localTplKey, id));
+          } : undefined}
+          removable={new Set([...savedSections.map((t) => t.id), ...accountSections.map((t) => `acct-${t.id}`)])}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
             try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }

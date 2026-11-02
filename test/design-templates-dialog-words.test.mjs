@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("../src/design/ui/DesignBuilder.tsx", import.meta.url), "utf8");
 
 test("the templates window is told whether this mode can save a template", () => {
-  assert.match(src, /canSave=\{!!props\.onSaveTemplate\}/);
+  // 2 Nov 2026: the mode's own Save as template, or the account's (Canvas Studio, Media Studio).
+  assert.match(src, /canSave=\{!!saveTemplateFn\}/);
 });
 
 test("the top-bar sentence shows only when the mode can save", () => {

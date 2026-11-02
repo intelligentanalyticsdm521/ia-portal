@@ -509,7 +509,8 @@ export function SocialComposerModal({
         const out = unwrap<{ rows: BrandAsset[] }>(
           await spark.get("/api/v1/my-brand/assets?limit=100&offset=0"),
         );
-        setPickerAssets(out?.rows || []);
+        // Pictures only: a PDF a design was saved as (kind 'template') cannot go on a post.
+        setPickerAssets((out?.rows || []).filter((a) => !a.kind || a.kind === "image" || a.kind === "logo"));
       } catch {
         setPickerAssets([]);
       } finally {
