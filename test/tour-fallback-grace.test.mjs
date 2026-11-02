@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 const SRC = readFileSync(new URL("../src/components/GuidedTour.tsx", import.meta.url), "utf8");
 
 test("a stop that found only a fallback keeps polling for its own target", () => {
-  const m = SRC.match(/if \(!isFirstChoice\(step\.targetSelector, el\) && elapsed < \(step\.route \? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS\)\) \{\s*raf = window\.setTimeout\(measure, \d+\);\s*return;\s*\}/);
+  const m = SRC.match(/if \(!isFirstChoice\(step\.targetSelector, el\) && arrivedOnPage && elapsed < \(stepRouteChanged \? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS\)\) \{\s*raf = window\.setTimeout\(measure, \d+\);\s*return;\s*\}/);
   assert.ok(m, "the fallback grace check is in measure()");
   const at = SRC.indexOf(m[0]);
   assert.ok(at < SRC.indexOf("const initialRect = el.getBoundingClientRect();"), "it runs before the rect is captured");
@@ -29,4 +29,10 @@ test("the highlight follows its target while the page is still laying out", () =
   assert.match(SRC, /new ResizeObserver\(onResize\)/, "re-measures when the page changes size");
   assert.match(SRC, /setInterval\(onResize, \d+\)/, "re-checks for the first seconds");
   assert.match(SRC, /layoutObserver\?\.disconnect\(\)/, "cleans up");
+});
+
+test("only a stop that just arrived on its page waits; a same-page stop lights its fallback at once (Lead Gen walk 2 Nov 2026: steps 8-9 froze, Back seemed dead)", () => {
+  assert.match(SRC, /isFirstChoice\(step\.targetSelector, el\) && arrivedOnPage && elapsed </);
+  assert.match(SRC, /const stepRouteChanged = !prevStep \|\| \(prevStep\.route \?\? null\) !== \(step\.route \?\? null\);/);
+  assert.match(SRC, /if \(open\) \{ firstShownRef\.current = true;/);
 });

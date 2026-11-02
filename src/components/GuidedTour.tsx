@@ -95,6 +95,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   const location = useLocation();
   const sparkApi = useSparkApi();
   const [stepIdx, setStepIdx] = useState(() => clampStart(tour));
+  /** True until the first stop of this opening has been measured (a Jump or a section launch lands mid-tour). */
+  const firstShownRef = useRef(true);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
   /** The step's own target is on the page (not only a fallback). */
@@ -147,6 +149,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     let reMeasureTimer = 0;
     const start = performance.now();
     const minWait = step.waitMs ?? (step.route ? 400 : 0);
+    // Did this stop bring the tour to a new page (or is it the first stop shown)?
+    const prevStep = stepIdx > 0 ? tour.steps[stepIdx - 1] : null;
+    const stepRouteChanged = !prevStep || (prevStep.route ?? null) !== (step.route ?? null);
+    const arrivedOnPage = stepRouteChanged || firstShownRef.current;
+    firstShownRef.current = false;
 
     function captureRect() {
       if (!step.targetSelector) return null;
@@ -191,7 +198,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       // give the real target a moment before settling for the fallback.
       // Brandon's Lead Gen tour 1 Nov 2026: Step 3 and Step 4 lit the Cold
       // Emails card because the Lead Journey box loads a moment later.
-      if (!isFirstChoice(step.targetSelector, el) && elapsed < (step.route ? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS)) {
+      // Only a stop that just ARRIVED on its page waits (its boxes may still be
+      // loading). A stop on the page the tour is already on lights its fallback
+      // at once: waiting there froze the tour for seconds on every Next and Back
+      // (Brandon's Lead Gen walk 2 Nov 2026, steps 8-9: stuck, Back not working).
+      if (!isFirstChoice(step.targetSelector, el) && arrivedOnPage && elapsed < (stepRouteChanged ? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS)) {
         raf = window.setTimeout(measure, 50);
         return;
       }
@@ -249,7 +260,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
 
   // Reset to first step whenever the tour opens.
   useEffect(() => {
-    if (open) setStepIdx(clampStart(tour));
+    if (open) { firstShownRef.current = true; setStepIdx(clampStart(tour)); }
   }, [open, tour.id, tour.startAt]);
 
   const finish = (how: "finish" | "skip" = "finish") => {
