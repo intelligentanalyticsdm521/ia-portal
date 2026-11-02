@@ -439,7 +439,8 @@ export class PageCompiler {
     const up = depth ? "../".repeat(depth) : "";
     const meta = this.doc.meta ?? {};
     const lang = meta.lang ?? site?.lang ?? "en";
-    const title = site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title;
+    // The page's own search title (New page, This page > Page) when it has one.
+    const title = meta.title?.trim() || (site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title);
     const origin = site?.origin?.replace(/\/+$/, "");
     const canonical = meta.canonical ?? (origin ? origin + path : "");
     const head = [
@@ -449,7 +450,7 @@ export class PageCompiler {
       meta.description ? `<meta name="description" content="${esc(meta.description)}">` : "",
       canonical ? `<link rel="canonical" href="${esc(canonical)}">` : "",
       meta.noindex ? `<meta name="robots" content="noindex">` : "",
-      `<meta property="og:title" content="${esc(this.doc.title)}">`,
+      `<meta property="og:title" content="${esc(meta.title?.trim() || this.doc.title)}">`,
       meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,

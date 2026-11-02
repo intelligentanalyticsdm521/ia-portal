@@ -94,7 +94,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "Website Studio",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Your website saves to your account as you work (Saved to your account), and Versions lists your last saves so you can restore one.",
+        body: "Builds your pages in your brand: pick a page at the top (or + New page…: the page name, its address, search title and description, share picture, search engines and menu, then Blank page or A page template), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Your website saves to your account as you work (Saved to your account), and Versions lists your last saves so you can restore one.",
         targetSelector: '[data-tour="design-builder-open"]',
         placement: "bottom",
       },

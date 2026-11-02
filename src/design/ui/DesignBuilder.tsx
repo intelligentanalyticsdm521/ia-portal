@@ -25,7 +25,7 @@ import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
-  addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
+  addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
@@ -35,6 +35,8 @@ import { keyAction } from "./keys";
 import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
 import { CanvasSizeField } from "./CanvasSizeField";
+import { NewPageDialog } from "./NewPageDialog";
+import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
@@ -349,6 +351,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [restoring, setRestoring] = useState<string | null>(null);
   // A name the builder asks for (a section template, a new page): its own small box, never a browser pop-up (2 Nov 2026).
   const [nameAsk, setNameAsk] = useState<null | { title: string; text?: string; label: string; value: string; ok: string; onOk: (name: string) => void }>(null);
+  // Website Studio's New page screen (approved mockup screen 6), in place of the name box.
+  const [newPageOpen, setNewPageOpen] = useState(false);
   // Restore asks first, in the row (Yes, restore it / Cancel).
   const [confirmVersion, setConfirmVersion] = useState<string | null>(null);
   // Section templates (Website and Documents; item 26) are kept on the
@@ -907,7 +911,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     const patches = distributeFrames(framesOf(doc).filter((i) => multi.includes(i.id)), axis);
     if (Object.keys(patches).length) commit(setFrames(site, page, patches));
   };
-  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen;
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen || newPageOpen;
   actionsRef.current = {
     del: doDelete,
     undo,
@@ -1010,7 +1014,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   return (
     <Shell onClose={back} title={studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
-        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNameAsk({ title: "New page", label: "Name of the new page", value: "About", ok: "Add page", onOk: (t) => { const cur = siteRef.current; if (!cur) return; const r = addPage(cur, t); commit(r.site); setPage(r.index); } }); } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
@@ -1291,20 +1295,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (
                   <>
-                    <label style={label}>{isPage ? "Title" : "Page title"}
+                    <label style={label}>{isPage ? "Title" : "Page name"}
                       <input style={field} value={doc.title} onChange={(e) => setDoc({ title: e.target.value })} />
                     </label>
                     {!isPage && (
                       <>
-                        <label style={{ ...label, marginTop: 8 }}>Search description
-                          <textarea style={{ ...field, minHeight: 60 }} value={doc.meta?.description ?? ""} onChange={(e) => setMeta({ description: e.target.value })} />
-                        </label>
-                        <label style={{ ...label, marginTop: 8 }}>Page address (slug){page === 0 ? " (this is the home page: it opens at /)" : ""}
-                          <input style={field} data-testid="ds-page-slug" value={doc.meta?.slug ?? ""} placeholder={page === 0 ? "" : doc.id} disabled={page === 0}
-                            onChange={(e) => setMeta({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-/]+/g, "-") })} />
-                        </label>
-                        <ImageSlotLike label="Social share picture (shown when the page is shared)" value={doc.meta?.image ? { src: doc.meta.image, alt: "" } : undefined} pick={pickImage} onChange={(img) => setMeta({ image: img?.src })} />
-                        <Check label="Hide this page from search engines" checked={!!doc.meta?.noindex} testId="ds-page-noindex" onChange={(v) => setMeta({ noindex: v || undefined })} />
+                        {/* The New page screen's fields, still editable (approved mockup screen 6). */}
+                        <PageSearchFields site={site} page={page} onChange={commit} pickImage={pickImage} />
                         {/* Search checklist (item 25, S5): pictures that still need words for search engines and screen readers. */}
                         {(() => {
                           const need = missingAlt(doc);
@@ -1786,6 +1783,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
             </div>
           </form>
         </div>
+      )}
+      {newPageOpen && (
+        <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
+          templates={[{ id: "sample", name: "Our sample page", site: props.starter() }, ...(props.templates ?? []), ...accountSections.map((t) => ({ id: `acct-${t.id}`, name: t.name, site: t.site, yours: true, rowId: t.id }))]}
+          onClose={() => setNewPageOpen(false)}
+          onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
       )}
       {templatesAt !== null && (
         <TemplatesDialog

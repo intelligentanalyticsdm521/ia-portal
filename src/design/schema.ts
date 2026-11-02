@@ -360,6 +360,8 @@ export interface ThemeRef {
 }
 
 export interface PageMeta {
+  /** The search title (the browser tab and Google's blue line); the page name and the business name when unset. */
+  title?: string;
   description?: string;
   slug?: string;
   lang?: string;
