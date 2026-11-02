@@ -67,7 +67,7 @@ export const TOPIC: HelpTopic = {
         "Under Your sending mailboxes (change any of them), check the names before the @. Click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. Use this one shows its monthly price and adds that charge to your plan, so press it only when you mean to.",
         "When you are ready, click OK, set up (it shows the domain's name). That buys the domain and makes its mailboxes: real money moves, so it is your step, never the walkthrough's.",
-        "Wait while it is set up. The status reads, in turn, Bought. Setting up its email records, then Email records set. Making the mailboxes, then Ready to send.",
+        "Wait while it is set up; there is nothing to do on your side. The status reads, in turn, Bought. We are setting up your domain and mailboxes (usually a few minutes, up to 48 hours), then Email records set. Making your mailboxes, then Ready to send.",
         "Each new mailbox warms up: 20 cold emails on its first day, then 5 more each day, up to 50 a day. Sends left today across your mailboxes is what you can still send today.",
       ],
     },
