@@ -19,7 +19,10 @@ export const UNSAFE = Object.freeze([
   { why: "a person's name", words: true, re: /\b(brandon|lilly|alex rivera|avery)\b/i },
   { why: "an AI model or data vendor's name", re: /\b(claude|anthropic|chatgpt|openai|gpt-?\d|gemini|se ?ranking|hunter\.io|apollo\.io|shield security|rank math|azure|acs\b|twilio|plaid|lumen|platform-api|oliver-api|arion-api)\b/i },
   { why: "a defect or internal note", words: true, re: /\b(defect|landmine|TODO|FIXME|hotfix|deprecated|legacy|placeholder|founder|super ?admin|stub)\b/i },
-  { why: "lifecycle wording (say lifecycle status, never stage)", words: true, re: /\bstages?\b/i },
+  // A contact's lifecycle is a status, never a stage; a deal's pipeline has
+  // stages ("time in stage", Pipelines > stages), so only lifecycle phrasing
+  // is refused (the Sales add-on release, 1 Nov 2026).
+  { why: "lifecycle wording (say lifecycle status, never stage)", words: true, re: /\b(lifecycle|customer|contact|lead)\s+stages?\b/i },
   { why: "British spelling", words: true, re: /\b(colours?|organis(e|ed|es|ing|ation)|practise|enquir\w*|favourite|cheque)\b/i },
 ]);
 

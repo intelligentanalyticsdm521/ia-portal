@@ -11,11 +11,17 @@ import { useProductAccess } from '../../hooks/useProductAccess';
 import { apiErrorMessage } from '../../lib/apiErrorMessage';
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, offerOf, priceWords, type Offers } from '../../lib/usagePlan';
 
-/** The three rungs and what each adds, in the scope's words. */
+/**
+ * The three rungs and what each REALLY includes today (Brandon, 23 Oct 2026:
+ * "each tier lists what it really includes"). A line goes here when its
+ * feature is built and gated (catalog addon spark_sales, addon_min_tier), not
+ * when it is planned; test/sales-billing-card.test.mjs pins each line to a
+ * live catalog row.
+ */
 export const SALES_RUNGS: ReadonlyArray<{ key: 'essentials' | 'growth' | 'authority'; name: string; words: string }> = Object.freeze([
-  { key: 'essentials', name: 'Essentials', words: 'Deals and one pipeline board, proposals from the deal card with e-sign, quote tracking, deal steps in workflows, the revenue total.' },
-  { key: 'growth', name: 'Growth', words: 'Everything in Essentials, up to 5 pipelines, and the forecast by rep.' },
-  { key: 'authority', name: 'Authority', words: 'Everything in Growth, with unlimited pipelines.' },
+  { key: 'essentials', name: 'Essentials', words: 'Deals on one pipeline board; proposals from the deal card with e-sign; proposal tracking (sent, opened, viewed again, gone quiet); booking links (from your OLIVER booking page) that move a deal when sent and when booked; an alert when a deal goes quiet; deal steps in workflows; the revenue forecast total.' },
+  { key: 'growth', name: 'Growth', words: 'Everything in Essentials, up to 5 pipelines, the revenue forecast by rep, one-to-one email sequences that stop when they reply, book or accept, click-to-call from the deal with notes and outcomes, and renewal and upsell deals from your OLIVER history.' },
+  { key: 'authority', name: 'Authority', words: 'Everything in Growth, unlimited pipelines, win and loss reasons with time in each stage and where deals stall, manager approval before a proposal goes out, the AI deal assistant (a deal summary and your next email; uses your AI usage), new deals given to reps in turn (round robin), Measure the property (parking lot, sidewalks, lawn and roof from above) and Smart pricing from your own history.' },
 ]);
 
 export function UsageAndSalesAddOns({ canBill }: { canBill: boolean }) {

@@ -99,6 +99,9 @@ import { documentMoneySettings, totalsSettings } from "../totals";
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
 import { measuredLanding, measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
+// SPARK Sales Authority: manager approval before a proposal goes out.
+import { ProposalApprovalChip } from "../../components/spark/salesAuthority/ProposalApprovalChip";
+import { sendAnswerWords } from "../../lib/salesAuthority";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -135,6 +138,8 @@ export interface ProposalBuilderProps {
    * (deal_id), so signing it marks the deal Won and the person a Customer.
    */
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
+  /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
+  onCreated?: (proposalId: string) => void;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -217,7 +222,7 @@ const saveRow: React.CSSProperties = {
   color: "#0B1C24", cursor: "pointer",
 };
 
-export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onClose, onSaved }: ProposalBuilderProps) {
+export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, onClose, onSaved }: ProposalBuilderProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -305,6 +310,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * answers, and every later save is a PATCH of the same row.
    */
   const [liveId, setLiveId] = useState<string | null>(proposalId ?? null);
+  // SPARK Sales Authority: re-read the approval chip after a send or a decision.
+  const [approvalTick, setApprovalTick] = useState(0);
 
   /* ── The consulting project, when the proposal belongs to one ────────── */
   /** The prop for a new proposal; the row's own `project_id` once it opens. */
@@ -1114,6 +1121,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           deal ? { ...body, deal_id: deal.dealId } : body);
         id = (res as any).proposal_id; number = (res as any).proposal_number;
         setLiveId(id);
+        if (id) onCreated?.(id);
       }
       let msg = number ? `Saved ${number}.` : "Saved.";
       if (send && id) {
@@ -1124,6 +1132,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           `/proposals/${id}/send`,
           recipients && recipients.length ? { recipients } : undefined,
         );
+        // SPARK Sales Authority: a business that requires a manager's approval
+        // answers a rep's Send with a hold, and nothing went to the customer.
+        const held = sendAnswerWords(sent as any);
+        if (held) { setApprovalTick((n) => n + 1); setPickingRecipients(false); onSaved(`${msg} ${held}`); return; }
         const to = (sent as any).emailed_to;
         const named = sentMessage((sent as any).sent_to);
         msg += named
@@ -1203,6 +1215,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         tax_rate: docMoney.taxRate,
         discount_amount: docMoney.discount,
       });
+      const held = sendAnswerWords(sent as any);
+      if (held) { setApprovalTick((n) => n + 1); onSaved(held); return; }
       const url = (sent as any)?.data?.public_url || (sent as any)?.public_url;
       onSaved(`Revision v${revMeta?.document_version ?? 2} sent — they must sign it again.${url ? ` Their link is ${url}` : ""}`);
     } catch (e) {
@@ -1489,6 +1503,9 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
               onPickContact={(id) => { setContactId(id); setPickedContact(contacts.find((c) => c.contact_id === id) || null); }}
               locations={locations} picked={pickedLocationIds} onPickLocations={setPickedLocationIds}
             />
+            {/* SPARK Sales Authority: where this proposal stands with a manager's approval. */}
+            <ProposalApprovalChip api={api} proposalId={revision ? revision.proposalId : liveId} revisionId={revision ? revision.revisionId : null}
+              refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
             {revision ? (
             <>
               <button type="button" onClick={() => setAskOpen(true)} style={goldBtn}

@@ -18,6 +18,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+// SPARK Sales Growth (23 Oct 2026): Call and Sequence on the contact.
+import { DealOutreachDrawer } from "../../components/spark/salesGrowth/DealOutreachDrawer";
+import { GROWTH_WORDS } from "../../lib/salesGrowth";
 import {
   User,
   Mail,
@@ -69,7 +72,8 @@ const PRODUCT_COLORS: Record<string, string> = {
 };
 
 export function SparkContact360Page() {
-  const { get, ready } = useSparkApi();
+  const { get, post, ready } = useSparkApi();
+  const [outreachTab, setOutreachTab] = useState<"call" | "sequence" | null>(null);
   const [searchParams] = useSearchParams();
   const urlId = searchParams.get("id") || "";
   // The URL is the single source of truth for WHO this page is about. Derived, not
@@ -138,6 +142,14 @@ export function SparkContact360Page() {
               <div className="text-[10px] text-slate-400 mb-3">Contact #{profile.id} · Locale {profile.preferred_locale || "—"}</div>
               <MetaRow icon={Mail} label="Email" value={profile.email} />
               <MetaRow icon={Phone} label="Phone" value={profile.phone} />
+              <div className="mt-2 flex gap-1.5">
+                <button onClick={() => setOutreachTab("call")} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]" data-contact-call>
+                  <Phone className="h-3 w-3" /> {GROWTH_WORDS.callButton}
+                </button>
+                <button onClick={() => setOutreachTab("sequence")} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]" data-contact-sequence>
+                  <Mail className="h-3 w-3" /> {GROWTH_WORDS.sequenceButton}
+                </button>
+              </div>
               <MetaRow icon={Hash} label="Lead score" value={profile.lead_score != null ? String(profile.lead_score) : null} />
               {(profile.city || profile.state) && (
                 <MetaRow icon={MapPin} label="Location" value={[profile.city, profile.state].filter(Boolean).join(", ")} />
@@ -276,6 +288,14 @@ export function SparkContact360Page() {
             </Card>
           </div>
         </div>
+      )}
+      {outreachTab && profile && (
+        <DealOutreachDrawer
+          api={{ get, post }}
+          target={{ kind: "contact", id: profile.id, name: fullName }}
+          initialTab={outreachTab}
+          onClose={() => { setOutreachTab(null); void fetch360(); }}
+        />
       )}
     </SparkPageShell>
   );

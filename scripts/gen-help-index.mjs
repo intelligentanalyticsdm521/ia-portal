@@ -26,6 +26,8 @@
 // Run:  node --import ./scripts/test-ts-loader.mjs scripts/gen-help-index.mjs
 //       (--check only compares, and exits 1 when the committed file is stale)
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -33,7 +35,30 @@ import { unsafeHits } from "./help-safety.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const INDEX_PATH = path.join(ROOT, "src", "help", "helpIndex.json");
-export const SEED_PATH = path.resolve(ROOT, "..", "platform-api-septa", "db", "seed", "feature_catalog.json");
+/**
+ * The feature catalog the index is built from must be PRODUCTION's, or Help
+ * and Ask ARGUS point customers at screens that are not live (1 Nov 2026: the
+ * index built from the dev line listed Outreach mailboxes). Order:
+ *   1. HELP_SEED (a path), for a release whose catalog is not on main yet;
+ *   2. platform-api's origin/main (main = production since 1 Nov 2026);
+ *   3. the dev line, with a warning, so a laptop without platform-api still builds.
+ */
+function productionSeedPath() {
+  if (process.env.HELP_SEED) return path.resolve(process.env.HELP_SEED);
+  const repo = path.resolve(ROOT, "..", "platform-api");
+  if (existsSync(repo)) {
+    try {
+      const out = execFileSync("git", ["-C", repo, "show", "origin/main:db/seed/feature_catalog.json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+      const file = path.join(os.tmpdir(), "ia-help-seed-production.json");
+      writeFileSync(file, out);
+      return file;
+    } catch { /* fall through */ }
+  }
+  const dev = path.resolve(ROOT, "..", "platform-api-septa", "db", "seed", "feature_catalog.json");
+  if (existsSync(dev)) console.warn(`[help-index] production catalog not found; using the DEV catalog ${dev}. Set HELP_SEED for a release.`);
+  return dev;
+}
+export const SEED_PATH = productionSeedPath();
 
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const src = (rel) => ts.createSourceFile(rel, read(rel), ts.ScriptTarget.ES2022, true, rel.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);

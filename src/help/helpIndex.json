@@ -3,8 +3,8 @@
  "counts": {
   "pages": 325,
   "pages_answerable": 228,
-  "controls": 48,
-  "features": 137,
+  "controls": 59,
+  "features": 133,
   "pages_with_tour": 228,
   "topics": 28
  },
@@ -68,9 +68,7 @@
    "forge_hestia_providers": "custom software built for one business; its own menu and help",
    "forge_hestia_volunteers": "custom software built for one business; its own menu and help",
    "forge_hestia_funders": "custom software built for one business; its own menu and help",
-   "forge_hestia_applications": "custom software built for one business; its own menu and help",
-   "forge_database": "custom software built for one business; its own menu and help",
-   "forge_database_advanced": "custom software built for one business; its own menu and help"
+   "forge_hestia_applications": "custom software built for one business; its own menu and help"
   }
  },
  "entries": [
@@ -4033,16 +4031,28 @@
     "Deals"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Each sale you are working on, with its value, close date, chance of winning and owner, and the forecast.",
+   "answer": "Each sale you are working on, with its value, close date, chance of winning and owner, and the forecast. A deal's card shows its proposal (sent, opened, viewed again, gone quiet) and \"Quiet N days\" when nothing has happened on it; Booking link sends one of your booking pages and moves the deal when they book.",
    "asks": [
     "where are my deals",
     "sales forecast",
     "add a deal",
-    "track an opportunity"
+    "track an opportunity",
+    "did they open my proposal",
+    "has my quote been viewed"
+   ],
+   "steps": [
+    "Open CRM & Marketing > Sales > Deals.",
+    "Each card shows its proposal: Sent, Opened, Viewed again or Gone quiet, with the dates.",
+    "\"Quiet N days\" means nothing has happened on the deal in that long; its owner is told once.",
+    "Press Booking link on a card to send one of your booking pages; choose the pipeline step it moves to when sent and when they book.",
+    "List shows the same as a table; Sales settings sets the days for gone quiet."
    ],
    "synonyms": [
     "opportunities",
-    "sales"
+    "sales",
+    "proposal tracking",
+    "quiet deals",
+    "booking link"
    ],
    "feature": {
     "key": "spark_deals",
@@ -10648,7 +10658,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/oliver_projects",
-   "answer": "Projects.",
+   "answer": "Group multiple jobs into a single multi-stage customer engagement.",
    "asks": [
     "where is projects",
     "how do I use projects",
@@ -14525,6 +14535,450 @@
    "selector": "[data-call-filters]"
   },
   {
+   "id": "spark_deals#call",
+   "kind": "control",
+   "name": "Call",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "a deal's card > Call (or a contact's window > Call)"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Call opens the person's number on your phone or computer, then How did the call go: Connected, Voicemail, No answer or Call back (with a time), a next step and notes. The call goes on the deal's history and the person's timeline.",
+   "asks": [
+    "call a customer from a deal",
+    "log a call",
+    "record a call outcome"
+   ],
+   "synonyms": [
+    "click to call",
+    "phone a lead"
+   ],
+   "feature": {
+    "key": "spark_sales_click_to_call",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-deal-call]"
+  },
+  {
+   "id": "spark_deals#sequence",
+   "kind": "control",
+   "name": "Sequence",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "a deal's card > Sequence (or a contact's window > Sequence)"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Up to six emails sent one by one, days apart, from your business's email address and signed by you; replies go to you. It stops on its own when they reply, book a time, accept a proposal, or the deal is won or lost; or press They replied or Stop it.",
+   "asks": [
+    "send follow-up emails to one person",
+    "email sequence on a deal",
+    "stop a sequence"
+   ],
+   "synonyms": [
+    "drip to one person",
+    "follow-up emails",
+    "cadence"
+   ],
+   "feature": {
+    "key": "spark_sales_sequences",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-deal-sequence]"
+  },
+  {
+   "id": "spark_deals#renewals-and-upsells",
+   "kind": "control",
+   "name": "Renewals and upsells",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "the Renewals and upsells card on Deals"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Deals made from your OLIVER customers: a Renewal deal the days you choose (30 to start) before a yearly plan renews or a plan is set to end, and a suggested Upsell when what their history shows points to a service they don't have yet, with the reason on the card. Find them now runs it at once; it also runs on its own.",
+   "asks": [
+    "renewal deals",
+    "find upsell opportunities",
+    "who should I upsell"
+   ],
+   "synonyms": [
+    "account growth",
+    "cross-sell"
+   ],
+   "feature": {
+    "key": "spark_sales_account_growth",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (growth)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-growth-run]"
+  },
+  {
+   "id": "spark_deals#booking-link",
+   "kind": "control",
+   "name": "Booking link",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "a deal's card > Booking link"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Pick one of your booking pages and Send it (emailed to the deal's person) or Copy the link. Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
+   "asks": [
+    "send a booking link from a deal",
+    "let a prospect book a call",
+    "where is booking link",
+    "how do I use booking link",
+    "open booking link"
+   ],
+   "synonyms": [
+    "scheduling link",
+    "book a meeting"
+   ],
+   "feature": {
+    "key": "spark_sales_booking_links",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-booking-link]"
+  },
+  {
+   "id": "spark_deals#sales-settings",
+   "kind": "control",
+   "name": "Sales settings",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Sales settings (top right)"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "After how many days a sent proposal has gone quiet (no view or reply; 5 to start) and a deal has gone quiet (no activity; 7 to start).",
+   "asks": [
+    "change when a deal goes quiet",
+    "quiet days setting",
+    "where is sales settings",
+    "how do I use sales settings",
+    "open sales settings"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_quiet_alerts",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-open-sales-settings]"
+  },
+  {
+   "id": "spark_deals#list",
+   "kind": "control",
+   "name": "List",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "List (beside the pipelines)"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "The deals as a table: person, pipeline step, value, the proposal's tracking and how quiet each deal is.",
+   "asks": [
+    "deals as a list",
+    "deals table",
+    "where is list",
+    "how do I use list",
+    "open list"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_quote_tracking",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-view-list]"
+  },
+  {
+   "id": "spark_deals#why-deals-are-won-and-lost",
+   "kind": "control",
+   "name": "Why deals are won and lost",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "the Why deals are won and lost card on Deals"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Your loss and win reasons with how many deals and how much money each, the usual days a deal spends in each pipeline step, and the open deals that have stalled. Marking a deal Lost asks why (a reason from the list, or Other with your own words); Won asks too, and that one is optional.",
+   "asks": [
+    "why are we losing deals",
+    "loss reasons",
+    "how long do deals sit in each pipeline step",
+    "which deals are stuck"
+   ],
+   "synonyms": [
+    "win loss analysis",
+    "time in each step",
+    "stalled deals"
+   ],
+   "feature": {
+    "key": "spark_sales_forecast_reasons",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-forecast-reasons]"
+  },
+  {
+   "id": "spark_deals#summarize-this-deal-and-draft-my-next-email",
+   "kind": "control",
+   "name": "Summarize this deal and Draft my next email",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "a deal's card > Summarize this deal (or Draft my next email)"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "The AI deal assistant reads the deal's history, notes, emails and proposal and gives a short summary with the next step, or writes your next email for you to copy and send yourself. It uses your AI usage.",
+   "asks": [
+    "summarize a deal",
+    "write my next email to a prospect",
+    "what should I do next on this deal"
+   ],
+   "synonyms": [
+    "AI deal assistant",
+    "deal summary"
+   ],
+   "feature": {
+    "key": "spark_sales_ai_assistant",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-deal-summarize]"
+  },
+  {
+   "id": "spark_deals#proposal-approval",
+   "kind": "control",
+   "name": "Proposal approval",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Sales settings > Authority settings > Proposal approval"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Require a manager's approval before a proposal goes out, and choose who approves (admins, users, or named people). A rep's Send then waits for approval; the approver is emailed, opens it from Waiting for your approval, and presses Approve or Send back with a note. Every step goes on the deal's history.",
+   "asks": [
+    "require approval before a proposal is sent",
+    "who approves proposals",
+    "approve a proposal",
+    "send a proposal back"
+   ],
+   "synonyms": [
+    "manager approval",
+    "proposal sign-off"
+   ],
+   "feature": {
+    "key": "spark_sales_proposal_approval",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-approval-settings]"
+  },
+  {
+   "id": "spark_deals#round-robin",
+   "kind": "control",
+   "name": "Round robin",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Sales settings > Authority settings > Round robin"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "New deals made without an owner (from a form's workflow, the Lead Inbox or by hand) go to your reps in turn. Choose who is in the rotation, tick Away for anyone out, and give a pipeline its own list if you like. Each assignment goes on the deal's history.",
+   "asks": [
+    "assign deals to reps automatically",
+    "share leads between salespeople",
+    "skip a rep who is away"
+   ],
+   "synonyms": [
+    "auto-assign",
+    "lead rotation"
+   ],
+   "feature": {
+    "key": "spark_sales_round_robin",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-rr-settings]"
+  },
+  {
+   "id": "spark_deals#history",
+   "kind": "control",
+   "name": "History",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "a deal's card > History"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Everything that happened on the deal: when it was made, every move with the win or loss reason, who it was given to, booking links, calls, sequences and each step of a proposal's approval.",
+   "asks": [
+    "deal history",
+    "what happened on this deal",
+    "who moved this deal"
+   ],
+   "synonyms": [
+    "deal timeline",
+    "activity log"
+   ],
+   "feature": {
+    "key": "spark_deals",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
+   "inMenu": true,
+   "parent": "spark_deals",
+   "selector": "[data-deal-history-open]"
+  },
+  {
    "id": "stella_dashboard#catch-up-a-year-of-books",
    "kind": "control",
    "name": "Catch up a year of books",
@@ -14967,35 +15421,6 @@
    "selector": "[data-tour=\"sending-domain-card\"]"
   },
   {
-   "id": "arion_seo_mention_finder",
-   "kind": "feature",
-   "name": "Mention finder",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Mention finder.",
-   "asks": [
-    "can I use mention finder",
-    "where is mention finder",
-    "do I have mention finder"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "arion_seo_mention_finder",
-    "product": "arion",
-    "min_tier": null,
-    "addon": "seo",
-    "availability": "live",
-    "plan": "the seo add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "spark_workflows_automations",
    "kind": "feature",
    "name": "Workflows & Automations",
@@ -15030,42 +15455,6 @@
    "tourStep": "spark.spark_journey_builder",
    "inMenu": false,
    "parent": "spark_journey_builder"
-  },
-  {
-   "id": "spark_outreach_mailboxes",
-   "kind": "feature",
-   "name": "Outreach mailboxes",
-   "product": "spark",
-   "area": "Settings (the gear)",
-   "section": "SPARK",
-   "path": [
-    "Settings (the gear)",
-    "SPARK",
-    "Senders",
-    "Outreach mailboxes"
-   ],
-   "route": "/app/services/spark_senders",
-   "answer": "Outreach mailboxes, on Senders.",
-   "asks": [
-    "can I use outreach mailboxes",
-    "where is outreach mailboxes",
-    "do I have outreach mailboxes"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_outreach_mailboxes",
-    "product": "spark",
-    "min_tier": null,
-    "addon": null,
-    "availability": "live",
-    "plan": null
-   },
-   "related": [
-    "spark_senders"
-   ],
-   "tourStep": "settings.spark_senders",
-   "inMenu": false,
-   "parent": "spark_senders"
   },
   {
    "id": "spark_sales_essentials",
@@ -15261,13 +15650,11 @@
     "Quote and proposal tracking"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Follow the quotes and proposals on each deal (SPARK Sales).",
+   "answer": "See on each deal whether its proposal was sent, opened, viewed again or has gone quiet (no view or reply for 5 days, or the days you set) (SPARK Sales).",
    "asks": [
     "track quotes on a deal",
     "proposal tracking",
-    "where is quote and proposal tracking",
-    "how do I use quote and proposal tracking",
-    "open quote and proposal tracking"
+    "did they open my proposal"
    ],
    "synonyms": [],
    "feature": {
@@ -15290,15 +15677,22 @@
    "kind": "feature",
    "name": "Booking links that move a deal",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Booking links that move a deal.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Booking links that move a deal"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Send one of your booking pages from a deal; sending it, and the person booking through it, moves the deal to the pipeline step you choose (SPARK Sales).",
    "asks": [
-    "can I use booking links that move a deal",
+    "booking link on a deal",
+    "send a booking link",
     "where is booking links that move a deal",
-    "do I have booking links that move a deal"
+    "how do I use booking links that move a deal",
+    "open booking links that move a deal"
    ],
    "synonyms": [],
    "feature": {
@@ -15309,25 +15703,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (essentials)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_quiet_alerts",
    "kind": "feature",
    "name": "Alerts when a deal goes quiet",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Alerts when a deal goes quiet.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Alerts when a deal goes quiet"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "When a deal has had no activity for 7 days (or the days you set), its owner is told once and the card says \"Quiet N days\" (SPARK Sales).",
    "asks": [
-    "can I use alerts when a deal goes quiet",
+    "alert me when a deal goes quiet",
+    "stale deals",
     "where is alerts when a deal goes quiet",
-    "do I have alerts when a deal goes quiet"
+    "how do I use alerts when a deal goes quiet",
+    "open alerts when a deal goes quiet"
    ],
    "synonyms": [],
    "feature": {
@@ -15338,10 +15741,12 @@
     "availability": "live",
     "plan": "the spark sales add-on (essentials)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_deal_steps",
@@ -15422,15 +15827,22 @@
    "kind": "feature",
    "name": "One-to-one sequences",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "One-to-one sequences.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "One-to-one sequences"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "One-to-one follow-up emails on a deal or a contact, sent as you, that stop when they reply, book or accept a proposal (SPARK Sales Growth).",
    "asks": [
-    "can I use one-to-one sequences",
+    "email sequence on a deal",
+    "follow-up emails that stop on reply",
     "where is one-to-one sequences",
-    "do I have one-to-one sequences"
+    "how do I use one-to-one sequences",
+    "open one-to-one sequences"
    ],
    "synonyms": [],
    "feature": {
@@ -15441,25 +15853,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (growth)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_click_to_call",
    "kind": "feature",
    "name": "Click-to-call from the deal",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Click-to-call from the deal.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Click-to-call from the deal"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Call from the deal card or the contact, then log how it went, the next step and notes on the deal (SPARK Sales Growth).",
    "asks": [
-    "can I use click-to-call from the deal",
+    "call from a deal",
+    "log a sales call",
     "where is click-to-call from the deal",
-    "do I have click-to-call from the deal"
+    "how do I use click-to-call from the deal",
+    "open click-to-call from the deal"
    ],
    "synonyms": [],
    "feature": {
@@ -15470,10 +15891,12 @@
     "availability": "live",
     "plan": "the spark sales add-on (growth)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_forecast_by_rep",
@@ -15518,15 +15941,22 @@
    "kind": "feature",
    "name": "Account growth deals",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Account growth deals.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Account growth deals"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Renewal and suggested upsell deals made from your OLIVER customers' plans and history (SPARK Sales Growth).",
    "asks": [
-    "can I use account growth deals",
+    "renewal deals",
+    "upsell suggestions",
     "where is account growth deals",
-    "do I have account growth deals"
+    "how do I use account growth deals",
+    "open account growth deals"
    ],
    "synonyms": [],
    "feature": {
@@ -15537,25 +15967,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (growth)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_forecast_reasons",
    "kind": "feature",
-   "name": "Win and loss reasons, time in each step",
+   "name": "Win and loss reasons, time in stage",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Win and loss reasons, time in each step.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Win and loss reasons, time in stage"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Why deals are won and lost, the usual days in each pipeline step, and the open deals that have stalled (SPARK Sales Authority).",
    "asks": [
-    "can I use win and loss reasons, time in each step",
-    "where is win and loss reasons, time in each step",
-    "do I have win and loss reasons, time in each step"
+    "loss reasons",
+    "time in each pipeline step",
+    "where is win and loss reasons, time in stage",
+    "how do I use win and loss reasons, time in stage",
+    "open win and loss reasons, time in stage"
    ],
    "synonyms": [],
    "feature": {
@@ -15566,25 +16005,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (authority)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_proposal_approval",
    "kind": "feature",
    "name": "Manager approval before a proposal goes out",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Manager approval before a proposal goes out.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Manager approval before a proposal goes out"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "A manager approves a rep's proposal before it goes to the customer, or sends it back with a note (SPARK Sales Authority).",
    "asks": [
-    "can I use manager approval before a proposal goes out",
+    "approve proposals before they go out",
+    "proposal approval",
     "where is manager approval before a proposal goes out",
-    "do I have manager approval before a proposal goes out"
+    "how do I use manager approval before a proposal goes out",
+    "open manager approval before a proposal goes out"
    ],
    "synonyms": [],
    "feature": {
@@ -15595,25 +16043,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (authority)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_ai_assistant",
    "kind": "feature",
    "name": "AI deal assistant",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "AI deal assistant.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "AI deal assistant"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "Summarize this deal and Draft my next email on the deal card; uses your AI usage (SPARK Sales Authority).",
    "asks": [
-    "can I use ai deal assistant",
+    "AI deal summary",
+    "draft a sales email",
     "where is ai deal assistant",
-    "do I have ai deal assistant"
+    "how do I use ai deal assistant",
+    "open ai deal assistant"
    ],
    "synonyms": [],
    "feature": {
@@ -15624,25 +16081,34 @@
     "availability": "live",
     "plan": "the spark sales add-on (authority)"
    },
-   "related": [],
-   "tourStep": null,
+   "related": [
+    "spark_deals"
+   ],
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "spark_sales_round_robin",
    "kind": "feature",
    "name": "Auto-assign deals to reps",
    "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Auto-assign deals to reps.",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals",
+    "Auto-assign deals to reps"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "New deals without an owner go to your reps in turn, skipping anyone away (SPARK Sales Authority).",
    "asks": [
-    "can I use auto-assign deals to reps",
+    "round robin",
+    "assign deals in turn",
     "where is auto-assign deals to reps",
-    "do I have auto-assign deals to reps"
+    "how do I use auto-assign deals to reps",
+    "open auto-assign deals to reps"
    ],
    "synonyms": [],
    "feature": {
@@ -15653,155 +16119,12 @@
     "availability": "live",
     "plan": "the spark sales add-on (authority)"
    },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "spark_sales_property_measure",
-   "kind": "feature",
-   "name": "Measure the property",
-   "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Measure the property.",
-   "asks": [
-    "can I use measure the property",
-    "where is measure the property",
-    "do I have measure the property"
+   "related": [
+    "spark_deals"
    ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_property_measure",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
+   "tourStep": "spark.spark_deals",
    "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "spark_sales_smart_pricing",
-   "kind": "feature",
-   "name": "Smart pricing from your own history",
-   "product": "spark",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Smart pricing from your own history.",
-   "asks": [
-    "can I use smart pricing from your own history",
-    "where is smart pricing from your own history",
-    "do I have smart pricing from your own history"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_smart_pricing",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (authority)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_starter",
-   "kind": "feature",
-   "name": "FORGE Database: Starter",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Starter.",
-   "asks": [
-    "can I use forge database: starter",
-    "where is forge database: starter",
-    "do I have forge database: starter"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_starter",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (starter)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_standard",
-   "kind": "feature",
-   "name": "FORGE Database: Standard",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Standard.",
-   "asks": [
-    "can I use forge database: standard",
-    "where is forge database: standard",
-    "do I have forge database: standard"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_standard",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (Standard)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "forge_database_pro",
-   "kind": "feature",
-   "name": "FORGE Database: Pro",
-   "product": "forge",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "FORGE Database: Pro.",
-   "asks": [
-    "can I use forge database: pro",
-    "where is forge database: pro",
-    "do I have forge database: pro"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "forge_database_pro",
-    "product": "forge",
-    "min_tier": null,
-    "addon": "forge_database",
-    "availability": "live",
-    "plan": "the forge database add-on (Pro)"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
+   "parent": "spark_deals"
   },
   {
    "id": "ai_features",
@@ -17488,64 +17811,6 @@
    "parent": "oliver_payments"
   },
   {
-   "id": "oliver_shop",
-   "kind": "feature",
-   "name": "Shop",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Shop.",
-   "asks": [
-    "can I use shop",
-    "where is shop",
-    "do I have shop"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_shop",
-    "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "ARION Pro"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
-   "id": "oliver_donations",
-   "kind": "feature",
-   "name": "Donations",
-   "product": "arion",
-   "area": null,
-   "section": null,
-   "path": null,
-   "route": null,
-   "answer": "Donations.",
-   "asks": [
-    "can I use donations",
-    "where is donations",
-    "do I have donations"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "oliver_donations",
-    "product": "arion",
-    "min_tier": "pro",
-    "addon": null,
-    "availability": "live",
-    "plan": "ARION Pro"
-   },
-   "related": [],
-   "tourStep": null,
-   "inMenu": false,
-   "parent": null
-  },
-  {
    "id": "oliver_basic_reporting_30d",
    "kind": "feature",
    "name": "Basic ops reporting",
@@ -18942,6 +19207,151 @@
    "tourStep": "spark.spark_campaigns",
    "inMenu": false,
    "parent": "spark_campaigns"
+  },
+  {
+   "id": "oliver_donations",
+   "kind": "feature",
+   "name": "Donations",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Donations.",
+   "asks": [
+    "can I use donations",
+    "where is donations",
+    "do I have donations"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_donations",
+    "product": "arion",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "arion_seo_mention_finder",
+   "kind": "feature",
+   "name": "Mention finder",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Mention finder.",
+   "asks": [
+    "can I use mention finder",
+    "where is mention finder",
+    "do I have mention finder"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "arion_seo_mention_finder",
+    "product": "arion",
+    "min_tier": null,
+    "addon": "seo",
+    "availability": "live",
+    "plan": "the seo add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_smart_pricing",
+   "kind": "feature",
+   "name": "Smart pricing from your own history",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Smart pricing from your own history.",
+   "asks": [
+    "can I use smart pricing from your own history",
+    "where is smart pricing from your own history",
+    "do I have smart pricing from your own history"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_smart_pricing",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "spark_sales_property_measure",
+   "kind": "feature",
+   "name": "Measure the property",
+   "product": "spark",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Measure the property.",
+   "asks": [
+    "can I use measure the property",
+    "where is measure the property",
+    "do I have measure the property"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "spark_sales_property_measure",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (authority)"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
+   "id": "oliver_shop",
+   "kind": "feature",
+   "name": "Shop",
+   "product": "arion",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Shop.",
+   "asks": [
+    "can I use shop",
+    "where is shop",
+    "do I have shop"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_shop",
+    "product": "arion",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "ARION Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
   },
   {
    "id": "spark_campaign_suggest",
