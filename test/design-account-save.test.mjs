@@ -217,7 +217,10 @@ describe("templates on the account", () => {
 
   test("the builder saves Website and Documents section templates to the account first, this browser only on failure", () => {
     const b = read("src/design/ui/DesignBuilder.tsx");
-    assert.match(b, /saveAccountTemplate\(lumen, mode, nm, sectionTemplateSite\(site, page, sections\)\)\.then\(/);
+    // 2 Nov 2026: the name comes from the builder's own box (no browser pop-up); the section is taken when it is asked.
+    assert.match(b, /const snapshot = sectionTemplateSite\(site, page, sections\);\s*setNameAsk\(\{/);
+    assert.match(b, /saveAccountTemplate\(lumen, mode, nm, snapshot\)\.then\(/);
+    assert.match(b, /data-testid="ds-name-ask"/);
     assert.match(b, /const r = saveSections\(localTplKey, nm, sections, Date\.now\(\)\);/);
     assert.match(b, /\(saved in this browser only\)/);
     assert.match(b, /listAccountTemplates\(lumen, mode\)\.then\(setAccountSections/);

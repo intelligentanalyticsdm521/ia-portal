@@ -346,6 +346,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [versionRows, setVersionRows] = useState<{ id: string; label: string; current: boolean }[] | null>(null);
   const [versionsNote, setVersionsNote] = useState<string | null>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
+  // A name the builder asks for (a section template, a new page): its own small box, never a browser pop-up (2 Nov 2026).
+  const [nameAsk, setNameAsk] = useState<null | { title: string; text?: string; label: string; value: string; ok: string; onOk: (name: string) => void }>(null);
   // Restore asks first, in the row (Yes, restore it / Cancel).
   const [confirmVersion, setConfirmVersion] = useState<string | null>(null);
   // Section templates (Website and Documents; item 26) are kept on the
@@ -940,11 +942,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
       if (!sections.length) return;
-      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
-      if (!name) return;
+      const snapshot = sectionTemplateSite(site, page, sections);
+      setNameAsk({
+        title: "Save as template", label: "Template name", ok: "Save template",
+        text: "It is kept on your business's account: Add template on the page lists it, for everyone in your business.",
+        value: h?.kind === "section" ? (h.section.label || "My section") : "My container",
+        onOk: (name) => {
       const nm = name.trim() || "My section";
       // The account first (shared by the business); this browser only when the account does not answer.
-      saveAccountTemplate(lumen, mode, nm, sectionTemplateSite(site, page, sections)).then(
+      saveAccountTemplate(lumen, mode, nm, snapshot).then(
         (t) => { setAccountSections((l) => [t, ...l]); setToast({ text: `Saved "${nm}" to your account. Add template on the page lists it, for everyone in your business.` }); },
         () => {
           const r = saveSections(localTplKey, nm, sections, Date.now());
@@ -952,15 +958,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
           setToast({ text: r.ok ? `Your account did not answer, so "${nm}" is saved in this browser only. Add template on the page lists it.` : "Your account did not answer and this browser would not keep the template (it may be full, or private). Try again in a moment." });
         },
       );
+        },
+      });
     }
     else if (a === "save-template" && saveTemplateFn) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
       if (!sections.length) return;
-      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
-      if (!name) return;
       const one: DesignSite = { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections }] };
-      void saveTemplateFn(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
+      setNameAsk({
+        title: "Save as template", label: "Template name", ok: "Save template",
+        value: h?.kind === "section" ? (h.section.label || "My section") : "My container",
+        onOk: (name) => { void saveTemplateFn(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`)); },
+      });
     }
   };
 
@@ -989,7 +999,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   return (
     <Shell onClose={back} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
       <>
-        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
+        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNameAsk({ title: "New page", label: "Name of the new page", value: "About", ok: "Add page", onOk: (t) => { const cur = siteRef.current; if (!cur) return; const r = addPage(cur, t); commit(r.site); setPage(r.index); } }); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
@@ -1745,6 +1755,21 @@ export function DesignBuilder(props: DesignBuilderProps) {
             <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
               <button type="submit" style={{ ...gold, fontSize: 13, padding: "8px 14px" }} disabled={!naming.trim()}>Save template</button>
               <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px" }} onClick={() => setNaming(null)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+      {nameAsk && (
+        <div role="dialog" aria-modal="true" aria-label={nameAsk.title} data-testid="ds-name-ask" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <form onSubmit={(e) => { e.preventDefault(); const v = nameAsk.value.trim(); if (!v) return; const go = nameAsk.onOk; setNameAsk(null); go(v); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+            <strong style={{ fontSize: 16 }}>{nameAsk.title}</strong>
+            {nameAsk.text && <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{nameAsk.text}</p>}
+            <label style={label}>{nameAsk.label}
+              <input autoFocus data-testid="ds-name-ask-input" style={field} value={nameAsk.value} onChange={(e) => { const v = e.target.value; setNameAsk((a) => (a ? { ...a, value: v } : a)); }} />
+            </label>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              <button type="submit" data-testid="ds-name-ask-ok" style={{ ...gold, fontSize: 13, padding: "8px 14px" }} disabled={!nameAsk.value.trim()}>{nameAsk.ok}</button>
+              <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px" }} onClick={() => setNameAsk(null)}>Cancel</button>
             </div>
           </form>
         </div>
