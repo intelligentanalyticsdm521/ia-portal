@@ -44,10 +44,28 @@ const START: Record<Kind, { mode: ModeId; label: string; make: (name: string) =>
  * Canvas Studio shows the flyer and the social post; Media Studio shows the
  * logo and icon (Brandon, 1 Nov 2026; names decided 27 Oct).
  */
-export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: { kinds?: Kind[]; onClosed?: () => void } = {}) {
-  const { kit, save } = useBrandKit();
-  const { active } = useAppState();
+/**
+ * The logo editor's two actions, shared by Make or edit your logo and
+ * Media Studio's + New Media: Set as business logo and Save icon to my library.
+ */
+export function useLogoActions() {
+  const { save } = useBrandKit();
   const oliver = useOliverApi();
+  const lumen = useLumenApi();
+  const setBusinessLogo = useCallback(async (svg: string) => {
+    const r = await oliver.post<{ logoUrl: string }>("/settings/logo", { filename: "logo.svg", contentType: "image/svg+xml", dataBase64: svgBase64(svg) });
+    if (!r?.logoUrl) throw new Error("The logo was not stored. Please try again.");
+    await save({ logo_url: r.logoUrl });
+  }, [oliver, save]);
+  const saveIcon = useCallback(async (svg: string) => {
+    await lumen.post("/api/v1/my-brand/assets/upload", { data: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: "icon.svg" });
+  }, [lumen]);
+  return { setBusinessLogo, saveIcon };
+}
+
+export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: { kinds?: Kind[]; onClosed?: () => void } = {}) {
+  const { kit } = useBrandKit();
+  const { active } = useAppState();
   const lumen = useLumenApi();
   const [open, setOpen] = useState<{ kind: Kind; id: string | null; key: string; site: DesignSite } | null>(null);
   const [opening, setOpening] = useState<Kind | null>(null);
@@ -55,15 +73,7 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
   const name = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
     ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "Your Business";
 
-  const setBusinessLogo = useCallback(async (svg: string) => {
-    const r = await oliver.post<{ logoUrl: string }>("/settings/logo", { filename: "logo.svg", contentType: "image/svg+xml", dataBase64: svgBase64(svg) });
-    if (!r?.logoUrl) throw new Error("The logo was not stored. Please try again.");
-    await save({ logo_url: r.logoUrl });
-  }, [oliver, save]);
-
-  const saveIcon = useCallback(async (svg: string) => {
-    await lumen.post("/api/v1/my-brand/assets/upload", { data: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: "icon.svg" });
-  }, [lumen]);
+  const { setBusinessLogo, saveIcon } = useLogoActions();
 
   /** A flyer or a post starts new; the logo opens the one saved last on the account, if there is one. */
   const start = useCallback(async (k: Kind) => {

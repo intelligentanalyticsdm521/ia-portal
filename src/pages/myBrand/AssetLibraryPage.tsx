@@ -30,6 +30,7 @@ import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { getCurrentTenantOverride, useClientTenantIdOverride } from "../../lib/tenantContext";
 import { useActiveAccount } from "../../auth/useAccessToken";
 import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
+import { MediaStudioNew } from "../../design/ui/MediaStudioNew";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types — kept lenient so a backend that ships partial fields still renders.
@@ -378,16 +379,22 @@ export function AssetLibraryPage() {
     <SparkPageShell
       title="Media Studio"
       subtitle="Your logo and icons, and every picture in one place: images, templates, logos, palettes, fonts."
-      help="Filter by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB — drag-drop inside the upload window)."
+      help="+ New Media makes a logo, icon or banner: Blank Media at the size you pick, or Start from a Template (logo starters made from your business name). Templates shows them all with a picture of each. Filter the library by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB, drag-drop inside the upload window)."
       actions={
-        <button
-          type="button"
-          onClick={() => setUploadOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          Upload
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Approved mockup screen 5: Templates, Upload, + New Media. */}
+          <MediaStudioNew onClosed={() => { void load(); }}>
+            <button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              title="Add your own JPG, PNG, WEBP or SVG pictures"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Upload
+            </button>
+          </MediaStudioNew>
+        </div>
       }
       filters={
         <FilterBar
@@ -405,6 +412,10 @@ export function AssetLibraryPage() {
     >
       {/* Media Studio (names decided 27 Oct 2026): logos and icons are made here. */}
       <DesignHubDoor kinds={["logo"]} />
+      {/* Brand kit is a setting (Brandon, 1 Nov 2026), not part of this page: a small link to it. */}
+      <p className="-mt-2 mb-3 text-xs text-slate-500" data-testid="media-brand-kit-link">
+        <a href="/app/services/my_brand_voice" onClick={(e) => { e.preventDefault(); navigate("/app/services/my_brand_voice"); }} className="font-semibold text-[#0C4A60] underline-offset-2 hover:underline">Your colors, fonts and logo live in Brand kit</a>
+      </p>
       {bulkSelected.size > 0 && (
         <BulkSelectToolbar
           count={bulkSelected.size}

@@ -489,8 +489,20 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
+      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box).",
     onPage: [
+      {
+        title: "+ New Media",
+        body: "Blank Media: pick Logo (800 x 800), Wide logo (1200 x 400), Icon (512 x 512), Banner (1500 x 500) or Custom, name it, then Create. Or Start from a Template. It opens in your brand and saves to your account as you go.",
+        targetSelector: '[data-tour="media-new"]',
+        placement: "bottom",
+      },
+      {
+        title: "Templates",
+        body: "Logo starters made from your business name, an icon and a banner, each drawn as it really looks, and Your templates. Click one, then press Load and its name: it opens as a new design and the template never changes.",
+        targetSelector: '[data-tour="media-templates"]',
+        placement: "bottom",
+      },
       {
         title: "Make or edit your logo",
         body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
@@ -498,23 +510,39 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
     ],
-    // Self Guided for Media Studio (2 Nov 2026): opens the logo and looks at
-    // where it is kept; changes nothing.
+    // Self Guided for Media Studio (2 Nov 2026, + New Media): opens a blank
+    // icon and looks at where it is kept; changes nothing.
     doIt: [
       {
-        targetSelector: '[data-tour="design-hub-logo"]',
+        targetSelector: '[data-tour="media-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start something new",
+        body: "Press + New Media.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="new-media-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Media is chosen, with the sizes below it. Start from a Template opens logo starters made from your business name. This time, stay on Blank Media and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
         advance: "click",
         waitForMs: 8000,
-        title: "Open your logo",
-        body: "Press Make or edit your logo. The logo saved on your account opens, or a new one in your brand.",
-        placement: "bottom",
+        title: "Create it",
+        body: "Logo (800 x 800) is picked. Press Create. A blank logo canvas opens in your brand.",
+        placement: "top",
       },
       {
         targetSelector: '[data-tour="ds-account-state"]',
         advance: "next",
         waitForMs: 8000,
         title: "Where it is kept",
-        body: "Your logo design is kept on your account and saves as you go: Saved to your account. Press Back at the top left to leave; nothing was changed.",
+        body: "Not saved yet means nothing has changed; change anything and it is Saved to your account. Press Back at the top left to leave; nothing was changed, so nothing was saved.",
         placement: "bottom",
       },
     ],
