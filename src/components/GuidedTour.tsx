@@ -249,7 +249,20 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     // Emails card where the Lead Journey box had been a moment earlier.
     const layoutObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     layoutObserver?.observe(document.body);
-    const followTimer = window.setInterval(onResize, 250);
+    // While following, a target that the page pushed off screen (a row above it
+    // opened) is brought back into view, a few times at most; a person's own
+    // scrolling is never fought (this runs on the timer, not on scroll).
+    let followScrolls = 0;
+    function followTick() {
+      if (cancelled || !step.targetSelector) return;
+      const el = findTourTarget(step.targetSelector);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setTargetRect(r);
+      const off = r.top < 0 || r.bottom > window.innerHeight - 20;
+      if (off && followScrolls < 3) { followScrolls += 1; el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }
+    const followTimer = window.setInterval(followTick, 250);
     const followStop = window.setTimeout(() => clearInterval(followTimer), TARGET_FOLLOW_MS);
     return () => {
       cancelled = true;

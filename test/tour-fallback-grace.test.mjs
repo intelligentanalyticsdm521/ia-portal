@@ -27,7 +27,8 @@ test("a stop that opened another page waits longer for its own box (Step 4 after
 
 test("the highlight follows its target while the page is still laying out", () => {
   assert.match(SRC, /new ResizeObserver\(onResize\)/, "re-measures when the page changes size");
-  assert.match(SRC, /setInterval\(onResize, \d+\)/, "re-checks for the first seconds");
+  assert.match(SRC, /setInterval\(followTick, \d+\)/, "re-checks for the first seconds");
+  assert.match(SRC, /if \(off && followScrolls < 3\) \{ followScrolls \+= 1; el\.scrollIntoView/, "brings a pushed-off target back into view, a few times at most");
   assert.match(SRC, /layoutObserver\?\.disconnect\(\)/, "cleans up");
 });
 
