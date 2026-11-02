@@ -670,7 +670,8 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
       {/* The builder's draft is per environment: staging is <site id>~staging (arion/sites/siteEnv.ts). */}
-      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite ? builderSiteKey(String((selectedSite as any).id ?? (selectedSite as any).siteId ?? ''), siteEnv) : null} />}
+      {/* The design is on the account (arion.site_design per website and environment), where Publish reads it (2 Nov 2026). */}
+      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite && sid ? builderSiteKey(sid, siteEnv) : null} siteId={selectedSite && sid ? sid : null} env={siteEnv} />}
       {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
       {onPlatform == null ? <Loading /> : onPlatform
         ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} />

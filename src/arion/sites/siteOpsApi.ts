@@ -92,6 +92,9 @@ export interface ReleaseRow {
 /* ── Staging on our own data (piece 3) ─────────────────────────────────── */
 
 export interface SiteDesignRow { design: unknown; updatedAt: string; updatedBy: string | null; hash: string; syncedFromAt: string | null }
+/** A kept save of a website's design (arion-api migration 109). */
+export interface SiteVersion { id: string; kind: string; savedAt: string; savedBy: string | null; hash: string; pages: number | null; bytes: number | null }
+export interface SiteVersions { versions: SiteVersion[]; currentHash: string | null; keep: number }
 
 export interface StagingStatus {
   exists: boolean;
@@ -220,7 +223,13 @@ export function useSiteOps() {
         (await request<{ data: PublishResult }>(`${site(siteId)}/publish`, { method: 'POST', body: { env, files, note }, timeoutMs: 180_000 })).data,
       history: async (siteId: string, env: PublishEnv) => (await request<{ data: ReleaseRow[] }>(`${site(siteId)}/publish/history?env=${env}`)).data,
       getDesign: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteDesignRow | null }>(`${site(siteId)}/design?env=${env}`)).data,
-      putDesign: async (siteId: string, env: PublishEnv, design: unknown) => (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design?env=${env}`, { method: 'PUT', body: { design } })).data,
+      /** Save the design. `o.baseHash` makes it conditional (the builder's autosave): 409 DESIGN_CHANGED when the account's copy is another one. */
+      putDesign: async (siteId: string, env: PublishEnv, design: unknown, o: { kind?: 'autosave' | 'save'; baseHash?: string | null } = {}) =>
+        (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design?env=${env}`, { method: 'PUT', body: { design, ...(o.kind ? { kind: o.kind } : {}), ...('baseHash' in o ? { baseHash: o.baseHash ?? null } : {}) } })).data,
+      designVersions: async (siteId: string, env: PublishEnv) => (await request<{ data: SiteVersions }>(`${site(siteId)}/design/versions?env=${env}`)).data,
+      designVersion: async (siteId: string, env: PublishEnv, versionId: string) => (await request<{ data: SiteVersion & { design: unknown } }>(`${site(siteId)}/design/versions/${encodeURIComponent(versionId)}?env=${env}`)).data,
+      restoreDesignVersion: async (siteId: string, env: PublishEnv, versionId: string) => (await request<{ data: SiteDesignRow }>(`${site(siteId)}/design/versions/${encodeURIComponent(versionId)}/restore?env=${env}`, { method: 'POST' })).data,
+      keepDesignVersion: async (siteId: string, env: PublishEnv, design: unknown) => (await request<{ data: { id: string | null } }>(`${site(siteId)}/design/versions?env=${env}`, { method: 'POST', body: { design } })).data,
       staging: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging`)).data,
       stagingCreate: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/create`, { method: 'POST' })).data,
       stagingSync: async (siteId: string) => (await request<{ data: StagingStatus }>(`${site(siteId)}/staging/sync`, { method: 'POST' })).data,

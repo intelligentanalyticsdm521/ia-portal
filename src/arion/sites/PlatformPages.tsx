@@ -34,9 +34,8 @@ export function PlatformPages({ siteId, env, domain }: { siteId: string; env: Pu
   useEffect(() => {
     let live = true;
     setSite(undefined);
-    const draft = readDraft(business, siteId, env);
-    if (draft) { setSite(draft); return () => { live = false; }; }
-    ops.getDesign(siteId, env).then((d) => { if (live) setSite(d?.design ? normalizeSite(d.design) : null); }).catch(() => { if (live) setSite(null); });
+    // The account's copy (what Publish sends); a copy only in this browser when the account has none.
+    ops.getDesign(siteId, env).then((d) => { if (live) setSite(d?.design ? normalizeSite(d.design) : readDraft(business, siteId, env)); }).catch(() => { if (live) setSite(readDraft(business, siteId, env)); });
     return () => { live = false; };
   }, [ops, business, siteId, env]);
 

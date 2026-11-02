@@ -3,18 +3,21 @@
  * (production or staging) and keeping the Design Builder's browser copy in
  * step with the platform's (SCOPE_ARION_REDESIGN step 5, piece 3).
  *
- * THE SEAM WITH THE BUILDER. The builder keeps its working copy in this
- * browser under ia.design.site.v1:<business>:<siteKey>; production uses the
- * site id as the siteKey (as it always did) and staging uses "<site id>~staging",
- * so the two never share a draft. The platform (arion.site_design) is the
- * record: before anything leaves the browser (publish, sync, push) the draft
- * is saved there, and after a sync or a push the platform's copy is written
- * back into the draft. A draft the owner has changed since we last wrote it
- * is never overwritten by a switch.
+ * THE SEAM WITH THE BUILDER. Since 2 Nov 2026 the builder saves straight to
+ * the platform (arion.site_design, per website and environment) as the owner
+ * works, and the platform's copy is what everything reads
+ * (arion/sites/siteDesignStore.ts). This browser keeps a copy under
+ * ia.design.site.v1:<business>:<siteKey> only when a save did not reach the
+ * account; production uses the site id as the siteKey and staging uses
+ * "<site id>~staging", so the two never share one. Publish, Sync and Push read
+ * the account's copy and refuse while this browser holds changes the account
+ * does not have (accountDesignForPublish), so nothing is sent that the owner
+ * did not see saved.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { normalizeSite, type DesignSite } from '../../design/schema';
 import { builderStorageKey } from './sitePublish';
+import { accountDesignForPublish } from './siteDesignStore';
 import type { PublishEnv, SiteOps } from './siteOpsApi';
 
 const ENV_EVENT = 'arion-site-env';
@@ -86,25 +89,11 @@ export async function draftChanged(business: string, siteId: string, env: Publis
 }
 
 /**
- * Save the draft to the platform (when there is one), and answer the design
- * the platform now holds for this environment (or null when there is none).
+ * The design the platform holds for this environment (the account's copy; or
+ * null when there is none), for Publish, Sync and Push. Refuses, with what to
+ * do, while this browser holds changes the account does not have.
  */
-export async function saveDraftToPlatform(ops: SiteOps, business: string, siteId: string, env: PublishEnv): Promise<DesignSite | null> {
-  const draft = readDraft(business, siteId, env);
-  if (draft && draft.pages?.length) {
-    await ops.putDesign(siteId, env, draft);
-    await writeDraft(business, siteId, env, draft);
-    return draft;
-  }
-  const row = await ops.getDesign(siteId, env);
-  return row?.design ? normalizeSite(row.design) : null;
-}
-
-/** Bring the platform's copy into the draft unless the owner has unsaved changes in it. */
-export async function pullUnlessChanged(ops: SiteOps, business: string, siteId: string, env: PublishEnv): Promise<'pulled' | 'kept' | 'none'> {
-  if (await draftChanged(business, siteId, env)) return 'kept';
-  const row = await ops.getDesign(siteId, env);
-  if (!row?.design) return 'none';
-  await writeDraft(business, siteId, env, row.design);
-  return 'pulled';
+export async function accountDesign(ops: Pick<SiteOps, 'getDesign'>, business: string, siteId: string, env: PublishEnv): Promise<DesignSite | null> {
+  const store = (() => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } })();
+  return accountDesignForPublish(ops, store, { business, siteId, env });
 }

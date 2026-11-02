@@ -33,7 +33,7 @@ function fakeApi({ fail = false } = {}) {
     if (fail) return Promise.reject(new Error("LUMEN 503: Service Unavailable"));
     if (method === "POST" && url === "/api/v1/my-brand/designs") return Promise.resolve({ design_id: `NEW-${++n}`, format: body.format });
     if (method === "PUT") return Promise.resolve({ design_id: decodeURIComponent(url.split("/").pop()), format: body.format });
-    if (method === "POST" && url === "/api/v1/my-brand/templates") return Promise.resolve({ template_id: `TPL-${++n}`, name: body.name, kind: body.kind, format: body.format });
+    if (method === "POST" && url === "/api/v1/design-templates") return Promise.resolve({ template_id: `TPL-${++n}`, name: body.name, kind: body.kind, format: body.format });
     if (method === "POST" && /export-file$/.test(url)) return Promise.resolve({ assetId: "ASSET-1" });
     return Promise.resolve(null);
   };
@@ -207,7 +207,7 @@ describe("templates on the account", () => {
 
   test("the gallery reads only Design Builder templates of its own kind", async () => {
     const site = JSON.parse(JSON.stringify(socialSample("B")));
-    const api = { get: async (url) => { assert.equal(url, "/api/v1/my-brand/templates?kind=design-document"); return [
+    const api = { get: async (url) => { assert.equal(url, "/api/v1/design-templates?kind=design-document"); return [
       { template_id: "a", name: "Ours", kind: "design-document", format: DESIGN_FORMAT, canvas: site },
       { template_id: "b", name: "Old", kind: "design-document", format: "scene-v1", canvas: { version: 1 } },
     ]; } };
@@ -229,9 +229,11 @@ describe("templates on the account", () => {
 describe("the builder's wiring", () => {
   const b = read("src/design/ui/DesignBuilder.tsx");
   test("Save and the autosave write to the account; this browser is only the fallback", () => {
-    assert.match(b, /saveWithFallback\(lumen, browserStore\(\), props\.storageKey, accountId\.current, siteRef\.current!/);
+    // 2 Nov 2026: the save is handed in (the Website builder saves its site to arion-api; the canvases to LUMEN).
+    assert.match(b, /: \(id: string \| null, s: DesignSite\) => saveDesign\(lumen, id, s, \{ templateId: acct\.templateId \?\? null \}\);/);
+    assert.match(b, /saveWithFallbackUsing\(saver, browserStore\(\), props\.storageKey, accountId\.current, siteRef\.current!/);
     assert.match(b, /const t = setTimeout\(\(\) => \{ void saveToAccount\(\); \}, 1500\);/);
-    assert.match(b, /if \(props\.account\) \{\n\s+void saveToAccount\(\)/);
+    assert.match(b, /if \(props\.account\) \{\n\s+explicitSave\.current = true;\n\s+void saveToAccount\(\)/);
     assert.match(b, /const keepInBrowser = !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
     assert.match(b, /data-testid="ds-account-state"/);
   });

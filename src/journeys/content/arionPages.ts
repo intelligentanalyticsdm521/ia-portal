@@ -94,7 +94,7 @@ export const ARION_PAGES: PageContentMap = {
     onPage: [
       {
         title: "The Design Builder",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Save keeps your work in this browser.",
+        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Your website saves to your account as you work (Saved to your account), and Versions lists your last saves so you can restore one.",
         targetSelector: '[data-tour="design-builder-open"]',
         placement: "bottom",
       },
@@ -113,7 +113,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 8000,
         title: "Open the Design Builder",
-        body: "Press Open the Design Builder. Your pages open in the builder, already in your brand colors and fonts.",
+        body: "Press Open the Design Builder. Your pages open from your account, already in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
         placement: "bottom",
       },
       {
@@ -154,6 +154,22 @@ export const ARION_PAGES: PageContentMap = {
         waitForMs: 4000,
         title: "Take it back out",
         body: "Press Undo. The heading goes away. Undo and Redo (or Ctrl+Z) work for every change you make here; the trash on a selected widget, or the Delete key, deletes it.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Saved to your account",
+        body: "Every change saves to your account by itself a moment later: this box says Saving…, then Saved to your account (your page is back as it was, and that is saved too). Saved in this browser only means your account did not answer; it goes up on the next save that works. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-versions"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Versions",
+        body: "Versions lists your last saves, newest first, and Restore puts your website back to one of them (the one you had stays in the list). This practice does not open it: press Next.",
         placement: "bottom",
       },
       {

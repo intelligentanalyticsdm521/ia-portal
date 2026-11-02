@@ -38,9 +38,8 @@ export function StaticSiteOverview({ siteId }: { siteId: string }) {
     ops.publishing(siteId).then((v) => { if (live) setPub(v); }).catch(() => {});
     ops.hostingHealth(siteId).then((v) => { if (live) setHealth(v); }).catch(() => {});
     ops.postsState(siteId).then((v) => { if (live) setPosts(v); }).catch(() => {});
-    const draft = readDraft(business, siteId, 'production');
-    if (draft) setDesign(draft);
-    else ops.getDesign(siteId, 'production').then((d) => { if (live && d?.design) setDesign(d.design as DesignSite); }).catch(() => {});
+    // The account's copy (what Publish sends); a copy only in this browser when the account has none.
+    ops.getDesign(siteId, 'production').then((d) => { if (live) setDesign(d?.design ? (d.design as DesignSite) : readDraft(business, siteId, 'production')); }).catch(() => { if (live) setDesign(readDraft(business, siteId, 'production')); });
     return () => { live = false; };
   }, [ops, siteId, business]);
 

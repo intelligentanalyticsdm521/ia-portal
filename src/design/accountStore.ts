@@ -47,7 +47,14 @@ export interface AccountRow {
 }
 
 const DESIGNS = "/api/v1/my-brand/designs";
-const TEMPLATES = "/api/v1/my-brand/templates";
+/**
+ * The Design Builder's templates (LUMEN routes/designTemplates.js, 2 Nov 2026):
+ * the same rows as /my-brand/templates, each kind gated by ITS builder's plan
+ * (Website: Pages; Documents: OLIVER Proposals; Canvas Studio; Media Studio),
+ * so a business with only the Website builder or only OLIVER keeps its
+ * section templates on its account, not in this browser.
+ */
+const TEMPLATES = "/api/v1/design-templates";
 
 /** The client may hand back the envelope or what is inside it. */
 function inner<T>(r: unknown): T {
@@ -116,8 +123,17 @@ function reasonOf(e: unknown): string {
  * so a copy in this browser always means "not on the account yet".
  */
 export async function saveWithFallback(api: AccountApi, store: BrowserStore | null, key: string, id: string | null, site: DesignSite, o: { templateId?: string | null } = {}): Promise<SaveOutcome> {
+  return saveWithFallbackUsing((rowId, s) => saveDesign(api, rowId, s, o), store, key, id, site);
+}
+
+/**
+ * The same rule with the save handed in: the Website Design Builder saves its
+ * site to arion-api (arion/sites/siteDesignStore.ts), the canvases to LUMEN.
+ * `saver` answers the row's id.
+ */
+export async function saveWithFallbackUsing(saver: (id: string | null, site: DesignSite) => Promise<string>, store: BrowserStore | null, key: string, id: string | null, site: DesignSite): Promise<SaveOutcome> {
   try {
-    const saved = await saveDesign(api, id, site, o);
+    const saved = await saver(id, site);
     try { store?.removeItem(key); store?.removeItem(`${key}:id`); } catch { /* private window */ }
     return { id: saved, where: "account" };
   } catch (e) {

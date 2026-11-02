@@ -1,6 +1,6 @@
 import type { HelpTopic } from "./types";
 
-// Words read 31 Oct 2026 from src/arion/pages/website/WebsitePages.tsx, src/design/ui/DesignBuilderDoor.tsx,
+// Words read 31 Oct 2026 (saving to the account, Versions and Move it to your account: 2 Nov 2026) from src/arion/pages/website/WebsitePages.tsx, src/design/ui/DesignBuilderDoor.tsx,
 // src/design/ui/DesignBuilder.tsx, src/arion/sites/SitePublishBar.tsx, src/arion/sites/PlatformPages.tsx
 // and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
 //
@@ -37,15 +37,19 @@ export const TOPIC: HelpTopic = {
     "update the words on my website",
     "where is the design builder",
     "make a new page",
+    "is my website saved",
+    "undo a save on my website",
+    "move it to your account",
   ],
   minutes: 6,
-  updated: "2026-11-01",
+  updated: "2026-11-02",
   sections: [
     {
       heading: "What the Design Builder is",
       text: [
         "The Design Builder is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. It lives on Digital Presence → Website → Pages, at the top: Design Builder (new, preview), with the button Open the Design Builder.",
         "Changing a page never touches your live website by itself. Your website only changes when you press Publish now.",
+        "Your website's design (every page, the theme and the site settings) is kept on your business's account, one copy for each website (and one for its Staging copy). It saves there as you work, so it opens on any computer and for anyone in your business, and Publish now sends exactly that copy.",
       ],
     },
     {
@@ -54,6 +58,8 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Website → Pages.",
         "Press Open the Design Builder.",
         "The first time, you see Start a website: press Start from the sample home page, or Start blank.",
+        "If you built this website in this browser before your account kept it, the builder first asks Move it to your account. Press Move it to your account: it goes onto your account and saves there from then on. Not now keeps it in this browser for this visit only, and Publish now will not send it until it is moved.",
+        "If this browser has a copy that is different from the one on your account (for example a save that could not reach your account), it asks Which copy of your website do you want? Pick Use the copy on your account or Use this browser's copy. The one you do not pick is kept in Versions, so nothing is lost.",
         "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… and type the new page's name.",
         "Pages, next to the Page box, lists every page: Rename (the page address and every menu link and button that pointed to it follow), Duplicate, Move up, Move down, Set as home (that page opens at /) and Delete (it asks first). The first page is always the home page.",
         "To add a new part of the page, press + Add section on the page (under the last section, or the + on a section's handle) and pick its columns. An empty page shows Add your first section with the choices already open; Add template next to it puts in a ready-made section, with a picture of each.",
@@ -83,7 +89,9 @@ export const TOPIC: HelpTopic = {
         "Site settings (with nothing selected, at the top of This page) sets the whole website at once: Colors (your own named colors, offered in every color box; change one and every place that uses it follows), Typography (heading and body fonts, body text size, heading weight), Buttons (corners, padding, weight, capitals, background, text color, and the background with the pointer over it; small, large and outline buttons keep their own), Layout (content width, space between columns) and Form fields (corners, border color, background). A widget's own Style tab still wins. Back to this page returns to the page's own settings.",
         "Press Theme to change the look of every page at once (Light or Dark, Simple, Classic or Bold, and Buttons in my brand color), then Done. Your words and pictures stay as they are.",
         "Made a mistake? Press Undo (and Redo to bring it back).",
-        "Press Save. It keeps your work in this browser.",
+        "Your work saves to your account by itself a moment after each change. The box next to Save says Not saved yet, Saving…, then Saved to your account. Press Save to save at once.",
+        "Saved in this browser only means your account did not answer (or you chose Not now). Your work is kept in this browser and goes to your account on the next save that works.",
+        "Press Versions (next to Save) to see your last saves, newest first: when, Saved or Autosave, how many pages and who. Every Save is kept, and an autosave every few minutes while you work; the last 30 are kept. Press Restore on one to put your website back to how it was then. Current marks the one you have now, and the version you had before a restore stays in the list, so a restore can be undone too.",
         "Press ← Back to close the builder.",
         "When the page is ready, press Publish now on the Publish card. It says which version is live on your website, with Open it to see it.",
       ],
@@ -108,6 +116,7 @@ export const TOPIC: HelpTopic = {
         "Your colors, fonts and logo come from Settings (the gear) → ARION → Brand kit. Change them there and every page follows.",
         "A new page needs a way in: add it to Digital Presence → Website → Menus, so people can find it.",
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
+        "If the website on your account changed while you were working (another tab, someone else in your business, or Staging), the builder does not save over it: it asks which copy you want, and keeps the other in Versions.",
       ],
     },
   ],

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useAppState } from '../../app/AppState';
 import { useBrandKit } from '../../brand/BrandKitProvider';
 import { compileForPublish, originFor, postsStep, withLocalMedia } from './sitePublish';
-import { saveDraftToPlatform } from './siteEnv';
+import { accountDesign } from './siteEnv';
 import { useSiteOps, type PublishEnv, type PublishResult } from './siteOpsApi';
 import type { DesignSite } from '../../design/schema';
 
@@ -48,8 +48,8 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
     setError(null);
     setResult(null);
     try {
-      // The builder's draft for this environment is saved to the platform first (the record), then published.
-      const site = loadSite ? await loadSite() : await saveDraftToPlatform(ops, businessId, siteId, env);
+      // The design on the ACCOUNT for this environment (the builder saves there as the owner works; 2 Nov 2026).
+      const site = loadSite ? await loadSite() : await accountDesign(ops, businessId, siteId, env);
       if (!site || !site.pages?.length) {
         setError('There is nothing to publish yet. Build your pages in the Design Builder first (Website, Pages, Open the Design Builder).');
         return;

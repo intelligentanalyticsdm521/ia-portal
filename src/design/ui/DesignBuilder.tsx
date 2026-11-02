@@ -36,7 +36,7 @@ import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
-import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallback, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
+import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
@@ -142,7 +142,27 @@ export interface DesignBuilderProps {
    * (null: a new design, made on the first save; an old editor design saves
    * back to its own row); `onSaved` hears the row's id.
    */
-  account?: { id: string | null; templateId?: string | null; onSaved?: (id: string) => void } | null;
+  account?: {
+    id: string | null; templateId?: string | null; onSaved?: (id: string) => void;
+    /**
+     * The save itself, when it is not a LUMEN design row (the Website Design
+     * Builder saves its site to arion-api, per website; 2 Nov 2026). Answers
+     * the row's id; `kind` is "save" for the Save button, "autosave" otherwise.
+     * A throw keeps the design in this browser ("Saved in this browser only").
+     */
+    save?: (site: DesignSite, id: string | null, kind: "autosave" | "save") => Promise<string>;
+    /** What the chip's title says about where the design is kept. */
+    where?: string;
+  } | null;
+  /**
+   * Versions (the Website Design Builder): the last saves kept on the account,
+   * newest first, and Restore. `restore` answers the design as restored; the
+   * builder shows it and it is already saved.
+   */
+  versions?: {
+    list: () => Promise<{ id: string; label: string; current: boolean }[]>;
+    restore: (id: string) => Promise<DesignSite>;
+  } | null;
   /** Email: the values the preview fills the sender's own tags with (the business's real ones). */
   previewSample?: MergeSample;
   /**
@@ -321,6 +341,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [structureOpen, setStructureOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
+  // Versions (website): the list as the account answered it, null while it is read.
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [versionRows, setVersionRows] = useState<{ id: string; label: string; current: boolean }[] | null>(null);
+  const [versionsNote, setVersionsNote] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  // Restore asks first, in the row (Yes, restore it / Cancel).
+  const [confirmVersion, setConfirmVersion] = useState<string | null>(null);
   // Section templates (Website and Documents; item 26) are kept on the
   // ACCOUNT, shared by everyone in the business (2 Nov 2026). This browser
   // keeps one only when the account does not answer, and the gallery says so;
@@ -377,6 +404,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   accountRef.current = props.account;
   const inFlight = useRef<Promise<boolean> | null>(null);
   const saveAgain = useRef(false);
+  // The next save is the Save button's (a version of its own on a website), not an autosave.
+  const explicitSave = useRef(false);
   const saveToAccount = useCallback((): Promise<boolean> => {
     const acct = accountRef.current;
     if (!acct || !siteRef.current) return Promise.resolve(false);
@@ -384,7 +413,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
     const run = (async () => {
       const at = editsRef.current;
       setAccountWhere("saving");
-      const r = await saveWithFallback(lumen, browserStore(), props.storageKey, accountId.current, siteRef.current!, { templateId: acct.templateId ?? null });
+      const kind = explicitSave.current ? "save" : "autosave";
+      explicitSave.current = false;
+      const saver = acct.save
+        ? (id: string | null, s: DesignSite) => acct.save!(s, id, kind)
+        : (id: string | null, s: DesignSite) => saveDesign(lumen, id, s, { templateId: acct.templateId ?? null });
+      const r = await saveWithFallbackUsing(saver, browserStore(), props.storageKey, accountId.current, siteRef.current!);
       if (r.id && r.id !== accountId.current) { accountId.current = r.id; acct.onSaved?.(r.id); }
       setSavedEdits(at);
       setAccountWhere(r.where);
@@ -404,6 +438,45 @@ export function DesignBuilder(props: DesignBuilderProps) {
     const t = setTimeout(() => { void saveToAccount(); }, 1500);
     return () => clearTimeout(t);
   }, [site, dirty, onAccount, saveToAccount]);
+  useEffect(() => {
+    if (!versionsOpen || !props.versions) return;
+    let live = true;
+    setVersionRows(null);
+    setVersionsNote(null);
+    setConfirmVersion(null);
+    props.versions.list().then((rows) => { if (live) setVersionRows(rows); }, (e) => { if (live) { setVersionRows([]); setVersionsNote(`Your versions could not be read: ${(e as Error).message || "try again"}.`); } });
+    return () => { live = false; };
+  }, [versionsOpen, props.versions]);
+  /**
+   * Restore a version: what is on screen is saved first (so it is a version
+   * too and the restore can be undone), then the account's design goes back
+   * to that version and the builder shows it, already saved.
+   */
+  const restoreVersion = async (id: string, label: string) => {
+    if (!props.versions || restoring) return;
+    setRestoring(id);
+    setVersionsNote(null);
+    try {
+      if (props.account && (dirty || accountWhere === "browser")) {
+        const ok = await saveToAccount();
+        if (!ok) { setVersionsNote(`Nothing was restored: your account did not answer (${accountReasonRef.current ?? "no reply"}). Try again in a moment.`); return; }
+      }
+      const next = await props.versions.restore(id);
+      commit(next);
+      // Already on the account: the builder shows it as saved.
+      setSavedEdits(editsRef.current + 1);
+      setAccountWhere("account");
+      setPage(0);
+      setSelected(null);
+      setVersionsOpen(false);
+      setConfirmVersion(null);
+      setMessage(`Restored the version from ${label}. It is your website on the account now; the one you had is in Versions.`);
+    } catch (e) {
+      setVersionsNote(`That version was not restored: ${(e as Error).message || "try again"}.`);
+    } finally {
+      setRestoring(null);
+    }
+  };
   useEffect(() => { if (fromBrowser) setMessage("This design has changes kept in this browser only (your account did not answer last time). They are going to your account now."); }, [fromBrowser]);
   // The server's answer for this builder's higher-plan widgets (panel.ts BUILDER_FEATURE). No entry = offered.
   const gate = useFeatureGate();
@@ -721,6 +794,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   const save = () => {
     if (props.account) {
+      explicitSave.current = true;
       void saveToAccount().then((ok) => setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`));
       return;
     }
@@ -896,13 +970,18 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const newsletterBar = props.studioName === "Newsletter Studio";
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
+  // Versions (the website): beside where it is kept.
+  const versionsButton = props.versions ? <button type="button" style={ghost} aria-expanded={versionsOpen} data-testid="ds-versions-open" data-tour="ds-versions" title="Your last saves, kept on your account: open one to restore it" onClick={() => { setVersionsOpen((o) => !o); }}>Versions</button> : null;
   // Where the design is kept (props.account): on the account, or in this browser only, said plainly.
   const accountChip = props.account ? (
-    <span data-testid="ds-account-state" data-tour="ds-account-state" data-where={accountWhere} role="status"
-      title={accountWhere === "browser" ? `Your account did not answer (${accountReason ?? "no reply"}). This design is kept in this browser only until a save works.` : "Designs here are kept on your business's account: open them on any computer."}
-      style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: accountWhere === "browser" ? "#7C2D12" : accountWhere === "account" && !dirty ? "#14532D" : "rgba(255,255,255,.12)" }}>
-      {saveStateLabel({ where: accountWhere, dirty })}
-    </span>
+    <>
+      <span data-testid="ds-account-state" data-tour="ds-account-state" data-where={accountWhere} role="status"
+        title={accountWhere === "browser" ? `This design is kept in this browser only (${accountReason ?? "your account did not answer"}) until a save works.` : props.account.where ?? "Designs here are kept on your business's account: open them on any computer."}
+        style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: accountWhere === "browser" ? "#7C2D12" : accountWhere === "account" && !dirty ? "#14532D" : "rgba(255,255,255,.12)" }}>
+        {saveStateLabel({ where: accountWhere, dirty })}
+      </span>
+      {versionsButton}
+    </>
   ) : null;
   const saveTemplateButton = saveTemplateFn ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
@@ -1585,6 +1664,41 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
           <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+        </div>
+      )}
+      {versionsOpen && props.versions && (
+        <div role="dialog" aria-modal="true" aria-label="Versions" data-testid="ds-versions" style={{ position: "absolute", inset: 0, zIndex: 25, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "#fff", borderRadius: 10, padding: 18, width: "min(520px, calc(100vw - 32px))", maxHeight: "80vh", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <strong style={{ fontSize: 16 }}>Versions</strong>
+              <button type="button" style={smallBtn} onClick={() => setVersionsOpen(false)}>Close</button>
+            </div>
+            <p style={{ fontSize: 13, color: "#475569", margin: "6px 0 10px" }}>Your last saves of this website, kept on your account (newest first). Every Save is kept, and while you work an autosave is kept every few minutes. Restore one to go back to it; the version you have now stays here.</p>
+            {versionsNote && <p role="alert" style={{ fontSize: 13, color: "#B91C1C" }}>{versionsNote}</p>}
+            {versionRows === null ? <p style={{ fontSize: 13 }}>Reading your versions…</p> : versionRows.length === 0 ? <p style={{ fontSize: 13 }}>No versions yet. They start with your first save to the account.</p> : (
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                {versionRows.map((v) => (
+                  <li key={v.id} data-testid="ds-version-row" style={{ padding: "8px 0", borderTop: "1px solid #E2E8F0" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ flex: 1, fontSize: 13 }}>{v.label}</span>
+                      {v.current
+                        ? <span style={{ fontSize: 12, color: "#14532D", fontWeight: 600 }}>Current</span>
+                        : confirmVersion !== v.id && <button type="button" style={smallBtn} disabled={!!restoring} data-testid="ds-version-restore" onClick={() => { setConfirmVersion(v.id); }}>Restore</button>}
+                    </div>
+                    {confirmVersion === v.id && (
+                      <div data-testid="ds-version-confirm" style={{ marginTop: 6, background: "#FFF7ED", border: "1px solid #FED7AA", borderRadius: 8, padding: 10, fontSize: 13 }}>
+                        Restore this version? Your website on the account goes back to how it was then. What you have now stays in Versions, so you can come back to it.
+                        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                          <button type="button" style={{ ...smallBtn, background: "#0F6CBD", color: "#fff", borderColor: "#0F6CBD" }} disabled={!!restoring} data-testid="ds-version-restore-yes" onClick={() => { void restoreVersion(v.id, v.label); }}>{restoring === v.id ? "Restoring…" : "Yes, restore it"}</button>
+                          <button type="button" style={smallBtn} disabled={!!restoring} onClick={() => setConfirmVersion(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       )}
       {pagesOpen && <PagesDialog site={site} current={page} onClose={() => setPagesOpen(false)} onOpen={(i) => { setPage(i); setSelected(null); setPagesOpen(false); }} onChange={(next, show) => { commit(next); setPage(Math.max(0, Math.min(show, next.pages.length - 1))); setSelected(null); }} />}
