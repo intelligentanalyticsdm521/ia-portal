@@ -462,7 +462,7 @@ export function TemplateStudioPage() {
           open
           onClose={() => { if (!deleteBusy) setConfirmDelete(null); }}
           product="spark"
-          eyebrow="MY BRAND · DESIGN STUDIO"
+          eyebrow="CANVAS STUDIO"
           title="Delete this design?"
           size="confirm"
           footer={

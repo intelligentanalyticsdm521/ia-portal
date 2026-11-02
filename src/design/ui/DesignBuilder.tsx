@@ -679,7 +679,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   if (!site) {
     return (
-      <Shell onClose={props.onClose} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)}>
+      <Shell onClose={props.onClose} title={props.studioName ?? MODES[mode].studio}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
           <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
           <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
@@ -1007,7 +1007,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
+    <Shell onClose={back} title={studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
         {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNameAsk({ title: "New page", label: "Name of the new page", value: "About", ok: "Add page", onOk: (t) => { const cur = siteRef.current; if (!cur) return; const r = addPage(cur, t); commit(r.site); setPage(r.index); } }); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
@@ -1984,6 +1984,20 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
       {unknown.length > 0 && <p style={{ fontSize: 12, color: "#B91C1C" }}>Widgets this builder does not know yet: {unknown.join(", ")}.</p>}
     </>
   );
+}
+
+/**
+ * Top left in the builder (D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct 2026):
+ * "<Studio> · <design or page name>": Website Studio, Canvas Studio, Media
+ * Studio, Document Studio. Email Studio and Newsletter Studio keep their own
+ * name. Never "Design Builder".
+ */
+export function studioTitle(o: { mode: ModeId; studioName?: string; name?: string | null }): string {
+  if (o.studioName) return o.studioName;
+  const studio = MODES[o.mode].studio;
+  if (MODES[o.mode].page === "email") return studio;
+  const n = String(o.name ?? "").trim();
+  return `${studio} · ${n || "Untitled"}`;
 }
 
 function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {

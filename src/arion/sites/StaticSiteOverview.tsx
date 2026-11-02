@@ -64,7 +64,7 @@ export function StaticSiteOverview({ siteId }: { siteId: string }) {
           <div style={tile} data-testid="overview-pages">
             <span style={label}>Pages</span>
             <span style={big}>{pages ?? '--'}</span>
-            <span style={small}>Built in the Design Builder</span>
+            <span style={small}>Built in Website Studio</span>
           </div>
           <div style={tile} data-testid="overview-posts">
             <span style={label}>Posts</span>

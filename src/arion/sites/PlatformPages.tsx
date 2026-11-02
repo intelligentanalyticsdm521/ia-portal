@@ -43,10 +43,10 @@ export function PlatformPages({ siteId, env, domain }: { siteId: string; env: Pu
 
   if (site === undefined) return <Loading message="Reading your pages…" />;
   if (!site || !site.pages.length) {
-    return <Card title="Pages"><p style={{ fontSize: 14, margin: 0 }}>No pages yet. Open the Design Builder above to build your first page.</p></Card>;
+    return <Card title="Pages"><p style={{ fontSize: 14, margin: 0 }}>No pages yet. Open Website Studio above to build your first page.</p></Card>;
   }
   return (
-    <Card title="Pages" subtitle="Built in the Design Builder. Each page is checked the way search engines and browsers will see it once it is published.">
+    <Card title="Pages" subtitle="Built in Website Studio. Each page is checked the way search engines and browsers will see it once it is published.">
       <table className="data-table" data-testid="platform-pages">
         <thead><tr><th>Page</th><th>Address</th><th title="Our SEO check, out of 100">SEO</th><th>Speed</th><th><span className="wpp-sr">What to fix</span></th></tr></thead>
         <tbody>
@@ -73,7 +73,7 @@ export function PlatformPages({ siteId, env, domain }: { siteId: string; env: Pu
                         {todo.map((c) => <li key={c.id}>{c.words}</li>)}
                         {r.advice.map((a) => <li key={a}>{a}</li>)}
                       </ul>
-                      <p style={{ fontSize: 12, margin: '8px 0 0', opacity: 0.8 }}>Fix these in the Design Builder (the page's settings hold its search title and description).</p>
+                      <p style={{ fontSize: 12, margin: '8px 0 0', opacity: 0.8 }}>Fix these in Website Studio (the page's settings hold its search title and description).</p>
                     </td>
                   </tr>
                 )}

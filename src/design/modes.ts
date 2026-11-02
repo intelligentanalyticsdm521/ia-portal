@@ -12,6 +12,12 @@ import type { WidgetDef } from "./widgets/types";
 export interface ModeConfig {
   id: ModeId;
   label: string;
+  /**
+   * The studio's name on screen, top left in the builder ("Canvas Studio ·
+   * Spring flyer"). Decided 27 Oct 2026: no "Design Builder" anywhere on
+   * screen; each mode is its own studio (Design Studio is the family name).
+   */
+  studio: string;
   /** What one document is. "email" is a 600px table layout for inboxes (Email Studio). */
   page: "web" | "print" | "canvas" | "email";
   /** Widget types the panel offers, in panel order. Types not yet built are listed in `planned`. */
@@ -30,7 +36,7 @@ const PX = (w: number, h: number, name: string): PageSize => ({ name, width: w, 
 
 export const MODES: Record<ModeId, ModeConfig> = {
   website: {
-    id: "website", label: "Website", page: "web", status: "built", phase: 1,
+    id: "website", label: "Website", studio: "Website Studio", page: "web", status: "built", phase: 1,
     widgets: [
       "group", "heading", "text", "button", "buttons", "image", "icon", "spacer", "divider", "html", "anchor", "code",
       "icon-list", "icon-box", "image-box", "testimonial", "counter", "progress-bar", "rating", "price-table", "alert", "cta", "countdown",
@@ -44,25 +50,25 @@ export const MODES: Record<ModeId, ModeConfig> = {
     exports: ["html", "folder"],
   },
   document: {
-    id: "document", label: "Documents", page: "print", status: "built", phase: 2,
+    id: "document", label: "Documents", studio: "Document Studio", page: "print", status: "built", phase: 2,
     widgets: ["group", "heading", "text", "data-field", "line-items", "totals", "price-table", "signature", "page-break", "image", "icon-list", "spacer", "divider", "site-logo", "testimonial", "button", "proposal-block", "alert", "progress-bar", "code"],
     exports: ["pdf", "html"],
     sizes: [IN(8.5, 11, "letter"), IN(8.27, 11.69, "a4"), IN(8.5, 14, "legal")],
   },
   designhub: {
-    id: "designhub", label: "Canvas Studio", page: "canvas", status: "built", phase: 3,
+    id: "designhub", label: "Canvas Studio", studio: "Canvas Studio", page: "canvas", status: "built", phase: 3,
     widgets: ["heading", "text", "image", "shape", "icon", "qr-code", "button", "icon-list", "divider", "site-logo"],
     exports: ["png", "jpg", "pdf"],
     sizes: [PX(1080, 1080, "square"), PX(1920, 1080, "presentation"), IN(8.5, 11, "flyer-letter", 0.125), IN(3.5, 2, "business-card", 0.125), IN(4, 6, "postcard", 0.125), IN(24, 36, "poster", 0.125)],
   },
   logo: {
-    id: "logo", label: "Media Studio: logo and icon", page: "canvas", status: "built", phase: 3,
+    id: "logo", label: "Media Studio", studio: "Media Studio", page: "canvas", status: "built", phase: 3,
     widgets: ["text-mark", "shape", "icon", "image"],
     exports: ["svg", "png"],
     sizes: [PX(512, 512, "icon"), PX(1200, 400, "horizontal"), PX(800, 800, "primary")],
   },
   social: {
-    id: "social", label: "Social", page: "canvas", status: "built", phase: 4,
+    id: "social", label: "Social", studio: "Social Studio", page: "canvas", status: "built", phase: 4,
     widgets: ["heading", "text", "image", "shape", "site-logo", "button"],
     exports: ["png", "jpg"],
     sizes: [PX(1080, 1080, "instagram-square"), PX(1080, 1350, "instagram-portrait"), PX(1080, 1920, "story"), PX(1200, 630, "facebook-link"), PX(1200, 627, "linkedin"), PX(1600, 900, "x"), PX(1200, 900, "google-business")],
@@ -71,7 +77,7 @@ export const MODES: Record<ModeId, ModeConfig> = {
   // menus, no maps; a video is its picture linking to the video. Compiled by
   // email/compileEmail.ts to a 600px table layout, never by compile.ts.
   email: {
-    id: "email", label: "Email Studio", page: "email", status: "built", phase: 5,
+    id: "email", label: "Email Studio", studio: "Email Studio", page: "email", status: "built", phase: 5,
     widgets: [
       // The Box is Elementor's Container: side by side it compiles to a table row (28 Oct 2026).
       "group", "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",

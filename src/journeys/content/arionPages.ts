@@ -77,7 +77,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
+        body: "Open Website Studio builds and changes your pages. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -90,17 +90,17 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "Every page on your website, and the one place to change what they say. Open Website Studio builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
     onPage: [
       {
-        title: "The Design Builder",
+        title: "Website Studio",
         body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Your website saves to your account as you work (Saved to your account), and Versions lists your last saves so you can restore one.",
         targetSelector: '[data-tour="design-builder-open"]',
         placement: "bottom",
       },
       {
         title: "Publish",
-        body: "Sends your website, the pages built in the Design Builder and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },
@@ -112,16 +112,16 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="design-builder-open"]',
         advance: "click",
         waitForMs: 8000,
-        title: "Open the Design Builder",
-        body: "Press Open the Design Builder. Your pages open from your account, already in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
+        title: "Open Website Studio",
+        body: "Press Open Website Studio. Your pages open from your account, already in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
         placement: "bottom",
       },
       {
         targetSelector: '[data-tour="ds-shell"]',
         advance: "next",
         waitForMs: 6000,
-        title: "The first time: Start a website",
-        body: "If you see Start a website, press Start from the sample home page (or Start blank). If your pages are already there, carry on. Then press Next.",
+        title: "The first time: Start your website",
+        body: "If you see Start your website, press Blank (or A template). If your pages are already there, carry on. Then press Next.",
         placement: "auto",
       },
       {
@@ -650,7 +650,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first. On a website built in the Design Builder, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
       {
         title: "Start a post here",
@@ -692,6 +692,6 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_shop: {
     title: "Shop — sell and take donations on your website",
     body:
-      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and the Design Builder's Shop widgets put it all on your site.",
+      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and Website Studio's Shop widgets put it all on your site.",
   },
 };

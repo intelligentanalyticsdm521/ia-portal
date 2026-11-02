@@ -96,7 +96,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
   /** The builder's save: the site to the account, from the copy it was opened with. */
   const save = useCallback(async (site: DesignSite, _id: string | null, kind: "autosave" | "save") => {
     if (!ref) throw new Error("no website is picked");
-    if (declined.current) throw new Error("you chose to keep it in this browser for now; open the Design Builder again to move it to your account");
+    if (declined.current) throw new Error("you chose to keep it in this browser for now; open Website Studio again to move it to your account");
     try {
       hash.current = await saveSiteDesign(ops, store(), ref, site, hash.current, kind);
       latest.current = site;
@@ -145,7 +145,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     if (phase.at !== "move") return;
     declined.current = true;
     // The builder keeps it in this browser as it always did (no account save, so nothing says the account "did not answer").
-    setPhase({ at: "builder", initial: phase.browser, onAccount: false, notice: "Kept in this browser only, as you chose. Publish sends only what is on your account, so open the Design Builder again and choose Move it to your account before you publish." });
+    setPhase({ at: "builder", initial: phase.browser, onAccount: false, notice: "Kept in this browser only, as you chose. Publish sends only what is on your account, so open Website Studio again and choose Move it to your account before you publish." });
   };
   const choose = async (which: "browser" | "account") => {
     if (!ref || phase.at !== "choose") return;
@@ -174,11 +174,11 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     <>
       <div data-testid="design-builder-door" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: 10, padding: "10px 14px", margin: "0 0 14px" }}>
         <div style={{ flex: 1, minWidth: 220 }}>
-          <strong>Design Builder</strong> <span style={{ fontSize: 12, opacity: 0.75 }}>(new, preview)</span>
+          <strong>Website Studio</strong>
           <div style={{ fontSize: 13, opacity: 0.8 }}>Build pages that publish as fast, clean files, in your brand, with themes you can switch without retyping a word. Your website saves to your account as you work.</div>
         </div>
         <button type="button" data-tour="design-builder-open" onClick={() => setOpen(true)} style={{ background: "#FEC82C", color: "#1A1A1A", border: "none", borderRadius: 6, padding: "8px 14px", fontWeight: 700, cursor: "pointer" }}>
-          Open the Design Builder
+          Open Website Studio
         </button>
       </div>
       {open && phase.at === "opening" && overlay("Opening your website", <p style={{ margin: 0, fontSize: 14 }}>Opening your website from your account…</p>)}

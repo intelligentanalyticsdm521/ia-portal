@@ -51,7 +51,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
       // The design on the ACCOUNT for this environment (the builder saves there as the owner works; 2 Nov 2026).
       const site = loadSite ? await loadSite() : await accountDesign(ops, businessId, siteId, env);
       if (!site || !site.pages?.length) {
-        setError('There is nothing to publish yet. Build your pages in the Design Builder first (Website, Pages, Open the Design Builder).');
+        setError('There is nothing to publish yet. Build your pages in Website Studio first (Website, Pages, Open Website Studio).');
         return;
       }
       const prep = prepare ? await prepare(site) : { site };
@@ -80,7 +80,7 @@ export function SitePublishBar({ siteId, env = 'production', loadSite, origin, o
         <div style={{ fontSize: 13, opacity: 0.8 }}>
           {result
             ? <span data-testid="publish-result">Version {result.version} is live on {where}: {result.uploaded} file{result.uploaded === 1 ? '' : 's'} sent, {result.unchanged} unchanged{result.removed ? `, ${result.removed} removed` : ''}.{result.url ? <> <a href={result.url} target="_blank" rel="noreferrer">Open it</a></> : null}</span>
-            : `Sends your website (the pages built in the Design Builder and your posts) to ${where}. Only the files that changed are sent.`}
+            : `Sends your website (the pages built in Website Studio and your posts) to ${where}. Only the files that changed are sent.`}
         </div>
         {error && <div role="alert" style={{ fontSize: 13, color: '#B91C1C', marginTop: 4 }}>{error}</div>}
       </div>

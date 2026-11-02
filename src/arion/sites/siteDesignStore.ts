@@ -254,8 +254,8 @@ export async function accountDesignForPublish(api: Pick<SiteDesignApi, 'getDesig
       dropBrowserCopy(store, r);
     } else {
       throw new Error(r.env === 'staging'
-        ? 'This browser has changes to your staging website that are not on your account yet, so nothing was sent. Open the Design Builder (Website, Pages, Open the Design Builder) while building in Staging, keep the copy you want, then try again.'
-        : 'This browser has changes to your website that are not on your account yet, so nothing was published. Open the Design Builder (Website, Pages, Open the Design Builder): it saves them to your account, or offers Move it to your account, or asks which copy to keep. Then publish.');
+        ? 'This browser has changes to your staging website that are not on your account yet, so nothing was sent. Open Website Studio (Website, Pages, Open Website Studio) while building in Staging, keep the copy you want, then try again.'
+        : 'This browser has changes to your website that are not on your account yet, so nothing was published. Open Website Studio (Website, Pages, Open Website Studio): it saves them to your account, or offers Move it to your account, or asks which copy to keep. Then publish.');
     }
   }
   return row?.design ? normalizeSite(row.design) : null;

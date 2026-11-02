@@ -4,18 +4,17 @@ import type { HelpTopic } from "./types";
 // src/design/ui/DesignBuilder.tsx, src/arion/sites/SitePublishBar.tsx, src/arion/sites/PlatformPages.tsx
 // and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
 //
-// NAMES ON SCREEN TODAY: pages are built in the "Design Builder" (the button on Pages
-// reads "Open the Design Builder"). "Design Studio" is the Creative Studio row for
-// flyers, social posts and logos. Brandon decided 27 Oct that Design Studio becomes
-// "Canvas Studio" once the screen changes; it has not changed yet, so this says what
-// the screen says.
+// NAMES ON SCREEN (2 Nov 2026, D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct): pages are
+// built in "Website Studio" (the button on Pages reads "Open Website Studio"; the
+// builder's top left reads "Website Studio · <page name>"). Flyers and social posts
+// are Canvas Studio, logos and icons Media Studio, both under Creative Studio.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
-  title: "Build a web page in the Design Builder",
+  title: "Build a web page in Website Studio",
   short: "Build a web page",
   answer:
-    "Your website's pages are built and changed in the Design Builder, opened from {path}. That page lists every page on your website, has Open the Design Builder at the top, and Publish now, which sends your changes live. (Design Studio, under Creative Studio, is for flyers, social posts and logos.)",
+    "Your website's pages are built and changed in Website Studio, opened from {path}. That page lists every page on your website, has Open Website Studio at the top, and Publish now, which sends your changes live. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
   learn: "To learn how to build or change a page:",
   path: ["Digital Presence", "Website", "Pages"],
   open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
@@ -35,7 +34,7 @@ export const TOPIC: HelpTopic = {
     "where is the page builder",
     "how do I publish my website",
     "update the words on my website",
-    "where is the design builder",
+    "where is website studio",
     "make a new page",
     "is my website saved",
     "undo a save on my website",
@@ -45,9 +44,9 @@ export const TOPIC: HelpTopic = {
   updated: "2026-11-02",
   sections: [
     {
-      heading: "What the Design Builder is",
+      heading: "What Website Studio is",
       text: [
-        "The Design Builder is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. It lives on Digital Presence → Website → Pages, at the top: Design Builder (new, preview), with the button Open the Design Builder.",
+        "Website Studio is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. It lives on Digital Presence → Website → Pages, at the top: Website Studio, with the button Open Website Studio. Inside, the top left reads Website Studio and the name of the page you are on.",
         "Changing a page never touches your live website by itself. Your website only changes when you press Publish now.",
         "Your website's design (every page, the theme and the site settings) is kept on your business's account, one copy for each website (and one for its Staging copy). It saves there as you work, so it opens on any computer and for anyone in your business, and Publish now sends exactly that copy.",
       ],
@@ -56,8 +55,8 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: build or change a page",
       steps: [
         "Open Digital Presence → Website → Pages.",
-        "Press Open the Design Builder.",
-        "The first time, you see Start a website: press Start from the sample home page, or Start blank.",
+        "Press Open Website Studio.",
+        "The first time, you see Start your website: press Blank (your header and footer around an empty first page) or A template.",
         "If you built this website in this browser before your account kept it, the builder first asks Move it to your account. Press Move it to your account: it goes onto your account and saves there from then on. Not now keeps it in this browser for this visit only, and Publish now will not send it until it is moved.",
         "If this browser has a copy that is different from the one on your account (for example a save that could not reach your account), it asks Which copy of your website do you want? Pick Use the copy on your account or Use this browser's copy. The one you do not pick is kept in Versions, so nothing is lost.",
         "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… and type the new page's name.",

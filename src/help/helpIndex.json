@@ -312,7 +312,7 @@
     "Pages"
    ],
    "route": "/app/services/arion_website_pages",
-   "answer": "Every page on your website. Open the Design Builder to build or change pages, then Publish now puts them live.",
+   "answer": "Every page on your website. Open Website Studio to build or change pages, then Publish now puts them live.",
    "asks": [
     "edit my website",
     "change a page on my website",
@@ -8233,7 +8233,7 @@
     "Pages"
    ],
    "route": "/app/services/arion_website_pages",
-   "answer": "Your website's pages are built and changed in the Design Builder, opened from Digital Presence → Website → Pages. That page lists every page on your website, has Open the Design Builder at the top, and Publish now, which sends your changes live. (Design Studio, under Creative Studio, is for flyers, social posts and logos.)",
+   "answer": "Your website's pages are built and changed in Website Studio, opened from Digital Presence → Website → Pages. That page lists every page on your website, has Open Website Studio at the top, and Publish now, which sends your changes live. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
    "asks": [
     "how do I build a web page",
     "where is design studio",
@@ -8243,14 +8243,14 @@
     "where is the page builder",
     "how do I publish my website",
     "update the words on my website",
-    "where is the design builder",
+    "where is website studio",
     "make a new page",
     "is my website saved",
     "undo a save on my website",
     "move it to your account"
    ],
    "synonyms": [
-    "Build a web page in the Design Builder"
+    "Build a web page in Website Studio"
    ],
    "feature": {
     "key": "arion_website_pages",
