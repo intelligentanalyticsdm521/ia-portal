@@ -8,7 +8,8 @@ import type { BrandKit } from "../../lib/brandKit";
 import { canvasPrintHtml, compileCanvas, type CompiledCanvas } from "../canvas";
 import { logoVersions, type LogoSet } from "../logo";
 import type { DesignDoc, Frame, StyleProps, WidgetNode } from "../schema";
-import { alignToPage, HANDLES, resizeFrame, rotateTo, snapFrame, type Arrange, type Guides, type Handle, type PageAlign } from "../canvasTools";
+import { alignToPage, HANDLES, snapFrame, type Arrange, type Handle, type PageAlign } from "../canvasTools";
+import { frameIn, handleDrags, overlayFrame, type Draft } from "../canvasDrag";
 import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAlign } from "../multiSelect";
 import { WIDGETS } from "../widgets";
 import { browserMeasure, useFontsLoaded } from "./textMeasure";
@@ -66,7 +67,12 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   onFrame?: (id: string, patch: Partial<Frame>) => void;
 }) {
   // The selection's handles, drawn over the design in screen pixels (canvas basics K1, K2, K10).
-  const [draft, setDraft] = useState<{ id: string; f: Frame; guides: Guides } | null>(null);
+  // A drag's frame before it is kept; it remembers the frame it started from, so a draft made before a move is never drawn (D-CANVAS-HANDLE-AFTER-MOVE).
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // At most one handle drag at a time; while one runs the iframe takes no pointer events, so the drag keeps the pointer.
+  const drags = useRef(handleDrags()).current;
+  const [handleDragging, setHandleDragging] = useState(false);
+  useEffect(() => () => drags.endAll(), [drags]);
   const [editing, setEditing] = useState<{ id: string; value: string; f: Frame } | null>(null);
   // A drag box on an empty part of the design (K6), in canvas px.
   const [band, setBand] = useState<Box | null>(null);
@@ -85,8 +91,9 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
   const off = (compiled.width - compiled.box.width) / 2;
   const offY = (compiled.height - compiled.box.height) / 2;
   // The latest values for the listeners the iframe got once, at load.
-  const live = useRef({ doc, selection, scale, off, offY });
-  live.current = { doc, selection, scale, off, offY };
+  // The latest callbacks too: a change that does not redraw the design (its name) does not reload the iframe, so its listeners must never hold an older one.
+  const live = useRef({ doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box });
+  live.current = { doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box };
 
   const paint = () => {
     const d = frame.current?.contentDocument;
@@ -137,6 +144,8 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
         return;
       }
       const id = g.getAttribute("data-ds-id")!;
+      // A move starts: any handle drag still open ends, without keeping its frame.
+      drags.endAll();
       if (e.shiftKey && onSelectMore) { onSelectMore(id); e.preventDefault(); return; }
       const items = framesOf(L.doc);
       // A member of the selection drags the selection; a member of a group selects and drags the group.
@@ -159,6 +168,8 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
       }
       const g = drag.current;
       if (!g) return;
+      // The button was let go outside the design: the move ends where it is.
+      if ((e.buttons & 1) === 0) { finishMove(e); return; }
       if (g.ids.length > 1) {
         for (const x of g.els) x.el.setAttribute("transform", `translate(${e.clientX - g.x} ${e.clientY - g.y}) ${x.base}`);
         return;
@@ -167,9 +178,9 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
       const f0 = frameOf(L.doc, g.ids[0]);
       if (!f0) return;
       const raw = { ...f0, x: f0.x + (e.clientX - g.x), y: f0.y + (e.clientY - g.y) };
-      const s = e.altKey ? { frame: raw, guides: { x: [], y: [] } } : snapFrame(raw, compiled.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale));
+      const s = e.altKey ? { frame: raw, guides: { x: [], y: [] } } : snapFrame(raw, L.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale));
       g.els[0]?.el.setAttribute("transform", `translate(${s.frame.x - f0.x} ${s.frame.y - f0.y}) ${g.els[0].base}`);
-      setDraft({ id: g.ids[0], f: s.frame, guides: s.guides });
+      setDraft({ id: g.ids[0], f: s.frame, from: f0, guides: s.guides });
     });
     d.addEventListener("mouseup", (e) => {
       const L = live.current;
@@ -182,22 +193,28 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
         if (onSelectMany) onSelectMany(hits); else onSelect(hits[0] ?? null);
         return;
       }
+      finishMove(e);
+    });
+    paint();
+  };
+
+  /** A move let go: keep where it went (one or several), from the latest design. */
+  function finishMove(e: MouseEvent) {
+      const L = live.current;
       const g = drag.current;
       drag.current = null;
       setDraft(null);
       if (!g) return;
       const dx = e.clientX - g.x, dy = e.clientY - g.y;
       if (g.ids.length > 1) {
-        if (Math.abs(dx) + Math.abs(dy) >= 1 && onMoveMany) onMoveMany(moveFrames(framesOf(L.doc).filter((i) => g.ids.includes(i.id)), Math.round(dx), Math.round(dy)));
+        if (Math.abs(dx) + Math.abs(dy) >= 1 && L.onMoveMany) L.onMoveMany(moveFrames(framesOf(L.doc).filter((i) => g.ids.includes(i.id)), Math.round(dx), Math.round(dy)));
         return;
       }
       const f0 = frameOf(L.doc, g.ids[0]);
       const raw = f0 ? { ...f0, x: f0.x + dx, y: f0.y + dy } : null;
-      const s = raw && !e.altKey ? snapFrame(raw, compiled.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale)).frame : raw;
-      if (f0 && s && Math.abs(s.x - f0.x) + Math.abs(s.y - f0.y) >= 1) onMove(g.ids[0], s.x - f0.x, s.y - f0.y);
-    });
-    paint();
-  };
+      const s = raw && !e.altKey ? snapFrame(raw, L.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale)).frame : raw;
+      if (f0 && s && Math.abs(s.x - f0.x) + Math.abs(s.y - f0.y) >= 1) L.onMove(g.ids[0], s.x - f0.x, s.y - f0.y);
+  }
 
   const one = selection.length === 1 ? selection[0] : null;
   const zoomBtn = (t: string, on: () => void, testId: string, aria: string) => (
@@ -207,7 +224,7 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
     <div style={{ position: "absolute", inset: 0, display: "flex", overflow: zoom === "fit" ? "hidden" : "auto", background: "repeating-conic-gradient(#e2e8f0 0 25%, #f1f5f9 0 50%) 0 0/24px 24px" }}>
       <div style={{ position: "relative", margin: "auto", flex: "none", width: compiled.width * scale, height: compiled.height * scale, boxShadow: "0 6px 30px rgba(0,0,0,.18)" }}>
         <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={html} onLoad={onLoad} data-scale={scale.toFixed(3)}
-          style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block" }} />
+          style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block", pointerEvents: handleDragging ? "none" : undefined }} />
         {(band || selection.length > 1) && (
           <div aria-hidden="true" data-testid="ds-canvas-band" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4 }}>
             {band && <div style={{ position: "absolute", left: (band.x + off) * scale, top: (band.y + offY) * scale, width: band.w * scale, height: band.h * scale, border: "1px solid #38BDF8", background: "rgba(56,189,248,.12)" }} />}
@@ -218,7 +235,8 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
           </div>
         )}
         {one && !editing && onFrame && (() => {
-          const f = draft?.id === one ? draft.f : frameOf(doc, one);
+          // The outline sits on the widget's current place (a draft made before a move is never drawn).
+          const f = overlayFrame(doc, one, draft);
           if (!f) return null;
           const L = (f.x + off) * scale, T = (f.y + offY) * scale, Wd = f.w * scale, Ht = f.h * scale;
           // Locked (K5): a lock mark instead of handles; it cannot be moved, resized or turned.
@@ -230,28 +248,21 @@ export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelec
             );
           }
           const lock = !!f.ratioLock;
-          /** A handle drag, in screen pixels turned into canvas pixels. */
+          /** A handle drag, in screen pixels turned into canvas pixels (canvasDrag.ts: one at a time, from the widget's frame NOW). */
           const start = (mode: Handle | "rotate") => (e: React.PointerEvent) => {
             e.preventDefault(); e.stopPropagation();
-            const f0 = frameOf(doc, one);
+            const f0 = frameIn(live.current.doc, one);
             if (!f0) return;
-            const sx = e.clientX, sy = e.clientY;
-            const box = (e.currentTarget as HTMLElement).closest("[data-testid=ds-canvas-handles]")!.getBoundingClientRect();
-            const toCanvas = (cx: number, cy: number) => ({ x: (cx - box.left) / scale - off, y: (cy - box.top) / scale - offY });
-            let last: Frame = f0;
-            const move = (ev: PointerEvent) => {
-              if (mode === "rotate") { const p = toCanvas(ev.clientX, ev.clientY); last = { ...f0, rotate: rotateTo(f0, p.x, p.y, ev.shiftKey) }; setDraft({ id: one, f: last, guides: { x: [], y: [] } }); return; }
-              const r = resizeFrame(f0, mode, (ev.clientX - sx) / scale, (ev.clientY - sy) / scale, lock || ev.shiftKey);
-              last = r;
-              setDraft({ id: one, f: r, guides: { x: [], y: [] } });
-            };
-            const up = () => {
-              window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-              setDraft(null);
-              if (mode === "rotate") { if (last.rotate !== f0.rotate) onFrame(one, { rotate: last.rotate }); }
-              else if (last.w !== f0.w || last.h !== f0.h || last.x !== f0.x || last.y !== f0.y) onFrame(one, { x: last.x, y: last.y, w: last.w, h: last.h });
-            };
-            window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+            const el = e.currentTarget as HTMLElement;
+            try { el.setPointerCapture(e.pointerId); } catch { /* the window still hears it: the iframe is set aside while a handle is dragged */ }
+            const box = el.closest("[data-testid=ds-canvas-handles]")!.getBoundingClientRect();
+            setHandleDragging(true);
+            drags.begin({
+              source: window, id: one, frame: f0, handle: mode, x: e.clientX, y: e.clientY, scale, lock,
+              toCanvas: (cx, cy) => ({ x: (cx - box.left) / scale - off, y: (cy - box.top) / scale - offY }),
+              onDraft: (d) => { setDraft(d); if (!d) setHandleDragging(false); },
+              onDone: (patch) => onFrame(one, patch),
+            });
           };
           const pos: Record<Handle, [number, number]> = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
           const cursor: Record<Handle, string> = { nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize" };
@@ -298,10 +309,7 @@ export function framesOf(doc: DesignDoc): { id: string; frame: Frame }[] {
 }
 
 /** A widget's frame on the canvas, by id. */
-function frameOf(doc: DesignDoc, id: string): Frame | null {
-  for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) if (w.id === id && w.frame) return w.frame;
-  return null;
-}
+const frameOf = frameIn;
 function othersOf(doc: DesignDoc, id: string): Frame[] {
   const out: Frame[] = [];
   for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) if (w.id !== id && w.frame) out.push(w.frame);
