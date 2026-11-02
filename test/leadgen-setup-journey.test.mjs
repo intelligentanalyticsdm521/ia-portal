@@ -182,13 +182,14 @@ describe("3. it never buys for the person", () => {
   test("GUARD 3: no Self Guided step waits for a click on OK, set up", () => {
     assert.deepEqual(buyClicks(LEADGEN), []);
   });
-  test("the OK step says pressing it is their step, and the rest opens after", () => {
+  test("the OK step says pressing it is their step, and the emails and journey are already made for them (2 Nov 2026)", () => {
     const ok = LEADGEN.steps[0].doIt.find((d) => splitSelectorList(d.targetSelector)[0] === '[data-tour="sending-domain-ok"]');
     assert.ok(ok);
     assert.equal(ok.advance, "next");
     assert.match(ok.body, /never presses it for you/);
     assert.match(ok.body, /Press it yourself/);
-    assert.match(ok.body, /opens after/);
+    assert.match(ok.body, /made for you/);
+    assert.doesNotMatch(ok.body, /opens after/, "the rest no longer waits for the domain");
   });
   test("GUARD 3, mutation: a click step on OK, set up is caught", () => {
     const s0 = LEADGEN.steps[0];

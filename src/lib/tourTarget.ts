@@ -59,3 +59,21 @@ export function tourSections(steps: Array<{ sectionLabel?: string }>): Array<{ l
   });
   return out;
 }
+
+/**
+ * Said on window before a tour or Self Guided stop looks for its target (2 Nov 2026):
+ * a box that keeps the target folded away (the Lead Journey's step rows) opens it.
+ * A listener that opened something calls preventDefault(), and the tour measures
+ * after the page has drawn it.
+ */
+export const TOUR_TARGET_EVENT = "ia:tour-target";
+export interface TourTargetDetail { selector: string }
+/** How long a tour gives the page to draw what it opened before measuring. */
+export const TOUR_TARGET_OPEN_MS = 60;
+
+/** Tells the page which stop is next; true when something on the page opened for it. */
+export function announceTourTarget(selector: string | undefined | null): boolean {
+  if (!selector || typeof window === "undefined" || typeof CustomEvent === "undefined") return false;
+  const ev = new CustomEvent<TourTargetDetail>(TOUR_TARGET_EVENT, { detail: { selector }, cancelable: true });
+  try { return !window.dispatchEvent(ev); } catch { return false; }
+}

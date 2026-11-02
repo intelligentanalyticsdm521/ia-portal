@@ -74,7 +74,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "2. Approve your cold emails",
       steps: [
-        "Under the card, in Set up your Lead Journey, click Set up my Lead Journey. It opens once your sending domain is ready. We make your emails and your journey, switched off; nothing is sent.",
+        "Under the card is Set up your Lead Journey. When the page opens we make your three journey emails, as drafts, and your Lead Journey, switched off, for you; nothing is sent. You can review them before your sending domain is ready. (If you see Set up my Lead Journey, press it.)",
         "Step 1, Review your emails, lists Email 1, Email 2A and Email 2B. Each lead gets two: Email 1, then a week later Email 2A (to people who opened or clicked) or Email 2B (to the rest, with a new subject).",
         "Read each one, then press Publish (it is Ready to send), Edit (opens it in the email editor) or Save & decide later (it stays a draft, and a draft is never sent).",
       ],
@@ -86,9 +86,9 @@ export const TOPIC: HelpTopic = {
         "Someone leaves the journey the moment they reply, unsubscribe, bounce, book, or become a customer.",
       ],
       steps: [
-        "Open step 2, Your Lead Journey. It reads your journey back day by day.",
+        "Open step 2, Your Lead Journey (the one we made for you). It reads your journey back day by day.",
         "If it says a reply stops the emails only once reply watch is on, press Turn on.",
-        "Press Publish to turn it on (if something is missing it lists what to fix), Edit to open it in the journey builder, or Save & decide later to leave it off.",
+        "Press Publish to approve it and turn it on (if something is missing it lists what to fix), Edit to open it in the journey builder, or Save & decide later to leave it off. Publish turns on once your sending domain is ready.",
         "Afterward it lives on CRM & Marketing → Journeys & Automations → Journeys, Active or Paused. Open it to change its days, time or emails, or to add your own third email; changes to one that is on stay a draft until you press Apply changes.",
       ],
     },

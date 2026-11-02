@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
+import { announceTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -228,7 +228,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       }
       setReady(true);
     }
-    measure();
+    // Tell the page which stop is next: a box that keeps it folded away (the Lead Journey's
+    // step rows) opens it, and the stop is measured once that has drawn (Brandon's Lead Gen
+    // walk 2 Nov 2026, steps 8-9: the stop lit the box but never opened the step).
+    const opened = step.placement !== "center" && announceTourTarget(step.targetSelector);
+    if (opened) raf = window.setTimeout(measure, TOUR_TARGET_OPEN_MS);
+    else measure();
 
     function onResize() {
       if (cancelled) return;

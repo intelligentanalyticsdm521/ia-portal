@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { findTourTarget, isFirstChoice, tourSections } from "../../lib/tourTarget";
+import { announceTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
 import { IA_CORE_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -283,7 +283,10 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_
       // 'next' mode doesn't wire anything — user clicks Next button
     }
 
-    findAndWire();
+    // Tell the page which step is next: a box that keeps it folded away (the Lead Journey's
+    // step rows) opens it, and the step is looked for once that has drawn (2 Nov 2026).
+    if (announceTourTarget(step.targetSelector)) raf = window.setTimeout(findAndWire, TOUR_TARGET_OPEN_MS);
+    else findAndWire();
 
     function onResize() {
       if (cancelled) return;

@@ -18,6 +18,7 @@
 //
 // LUMEN GET /api/v1/lead-journey is the answer read here (routes built 28 Oct).
 import { WEEKDAYS, timeWords, scheduleWords, weekdayList, holidayList, holidayLabel, type FlowDefinition, type FlowNodeDef } from "./flowDefinition";
+import { splitSelectorList } from "./tourTarget";
 
 // -- the answer ----------------------------------------------------------------
 
@@ -474,6 +475,36 @@ export function walkSteps(state: Pick<LeadJourneyState, "flow" | "campaigns">, m
 /** The step that opens first: the first one not done, else none (all done). */
 export function firstOpenStep(steps: WalkStep[]): WalkStepKey | null {
   return steps.find((s) => !s.done)?.key ?? null;
+}
+
+/**
+ * The step a tour or Self Guided stop points inside, from its selector list (2 Nov 2026,
+ * Brandon's Lead Gen walk steps 8-9: the stop lit the box but never opened the step).
+ * The first selector in the list that names a hook inside one of the four steps wins;
+ * selectors for the whole section or the Cold Emails card name no step.
+ */
+export const TOUR_HOOK_STEP: Record<string, WalkStepKey> = {
+  "leadjourney-step-emails": "emails",
+  "leadjourney-emails": "emails",
+  "leadjourney-step-journey": "journey",
+  "journey-words": "journey",
+  "journey-summary": "journey",
+  "reply-watch": "journey",
+  "leadjourney-journey-actions": "journey",
+  "leadjourney-step-call_list": "call_list",
+  "leadjourney-step-first_run": "first_run",
+  "leadjourney-run": "first_run",
+  "publish-first": "first_run",
+};
+export function tourStepFor(selectorList: string): WalkStepKey | null {
+  for (const sel of splitSelectorList(String(selectorList || ""))) {
+    const hooks = [...sel.matchAll(/data-(?:tour|walk)=["']([^"']+)["']/g)].map((m) => m[1]);
+    const hook = hooks.find((h) => TOUR_HOOK_STEP[h]);
+    if (hook) return TOUR_HOOK_STEP[hook];
+    const email = /data-walk-email=["']?([a-z0-9_]+)/.exec(sel);
+    if (email) return "emails";
+  }
+  return null;
 }
 
 /** Run it now is offered only while the journey is on. */
