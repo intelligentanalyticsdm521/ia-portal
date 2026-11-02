@@ -1,0 +1,135 @@
+/**
+ * design/ui/StudioTemplatePicker.tsx — THE studio template picker: Canvas
+ * Studio, Media Studio and Website Studio's page templates (approved mockup
+ * MOCKUP_STUDIO_NEW_AND_TEMPLATES_2026-11-02 screen 3, with Brandon's change
+ * on 2 Nov 2026: "the pop up for the create a proposal that's the design we
+ * want for the Start from a Template. That's what the templates should do,
+ * has the background and then the hover over for more details").
+ *
+ * It IS the proposal's library (builder/TemplateLibrary.tsx, D-146/D-153):
+ * search, the category chips, cards with a real render of each template,
+ * the use case and Best for on hover or focus, click selects and the footer
+ * loads it by name, the blank card first. On top, for the studios: the
+ * "IA templates | Your templates" tabs, and Rename and Delete over the
+ * business's own templates (asked here, never a browser pop-up).
+ *
+ * Load opens a NEW design from the template (studioTemplates.newFromTemplate);
+ * the template itself never changes.
+ */
+import { useMemo, useState } from "react";
+import { TemplateLibrary } from "../../builder/TemplateLibrary";
+import type { IadmModalProduct } from "../../components/IadmModal";
+import type { BrandKit } from "../../lib/brandKit";
+import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, type StudioKind, type StudioTemplate } from "../studioTemplates";
+
+const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; search: string; empty: string }> = {
+  canvas: { eyebrow: "CANVAS STUDIO", product: "spark", search: "Search: try “holiday”, “offer” or “story”", empty: "No templates of your own yet. Inside the canvas, Save as template keeps one here for everyone in your business." },
+  media: { eyebrow: "MEDIA STUDIO", product: "spark", search: "Search: try “logo”, “icon” or “banner”", empty: "No templates of your own yet. Inside Media Studio's canvas, Save as template keeps one here." },
+  page: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search page templates", empty: "No page templates of your own yet. Right-click a section and press Save as template to keep one here." },
+};
+
+export interface StudioTemplatePickerProps {
+  kind: StudioKind;
+  templates: StudioTemplate[];
+  kit?: BrandKit;
+  onClose: () => void;
+  /** Load: open a NEW design from this template. */
+  onUse: (t: StudioTemplate) => void;
+  /** The blank card (and the footer's blank button). Absent: no blank card. */
+  onBlank?: () => void;
+  /** Your templates: keep it under a new name; answers when done. */
+  onRename?: (t: StudioTemplate, name: string) => Promise<void>;
+  /** Your templates: remove it from the account; answers when done. */
+  onDelete?: (t: StudioTemplate) => Promise<void>;
+  /** A line above the cards (a template list that did not load). */
+  notice?: string | null;
+  /** Inside a builder (Website Studio): above its full screen. */
+  z?: number;
+}
+
+export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
+  const s = STUDIO[p.kind];
+  const entries = useMemo(() => studioEntries(p.templates, p.kind, p.kit, { blank: !!p.onBlank }), [p.templates, p.kind, p.kit, p.onBlank]);
+  const [asking, setAsking] = useState<{ t: StudioTemplate; what: "rename" | "delete"; name: string; busy: boolean; error: string | null } | null>(null);
+
+  const pick = (id: string) => {
+    if (isBlankPick(id)) { p.onBlank?.(); return; }
+    const t = p.templates.find((x) => x.id === id);
+    if (t) p.onUse(t);
+  };
+
+  const run = async () => {
+    if (!asking) return;
+    setAsking({ ...asking, busy: true, error: null });
+    try {
+      if (asking.what === "rename") await p.onRename?.(asking.t, asking.name);
+      else await p.onDelete?.(asking.t);
+      setAsking(null);
+    } catch (e) {
+      setAsking((a) => (a ? { ...a, busy: false, error: (e as Error).message || "That did not work. Please try again." } : a));
+    }
+  };
+
+  const ask = asking && (
+    <form data-testid="studio-template-ask" onSubmit={(e) => { e.preventDefault(); void run(); }}
+      style={{ border: "1px solid #CBD5E1", borderRadius: 8, padding: 12, background: "#F8FAFC", display: "grid", gap: 8, fontSize: 13 }}>
+      {asking.what === "rename" ? (
+        <label style={{ display: "grid", gap: 4, fontWeight: 600, fontSize: 12 }}>Rename “{asking.t.name}”
+          <input autoFocus data-testid="studio-template-rename-input" value={asking.name} maxLength={120}
+            onChange={(e) => { const v = e.target.value; setAsking((a) => (a ? { ...a, name: v } : a)); }}
+            style={{ border: "1px solid #CBD5E1", borderRadius: 6, padding: "6px 8px", fontSize: 13, fontWeight: 400 }} />
+        </label>
+      ) : (
+        <span>Delete “{asking.t.name}” from your templates? Designs already made from it stay as they are.</span>
+      )}
+      {asking.error && <span style={{ color: "#B91C1C", fontSize: 12 }}>{asking.error}</span>}
+      <span style={{ display: "flex", gap: 8 }}>
+        <button type="submit" data-testid="studio-template-ask-ok" disabled={asking.busy || (asking.what === "rename" && !asking.name.trim())}
+          style={{ border: 0, borderRadius: 6, padding: "6px 12px", fontWeight: 700, fontSize: 12, cursor: "pointer", background: asking.what === "delete" ? "#DC2626" : "#0C4A60", color: "#fff" }}>
+          {asking.busy ? "Working…" : asking.what === "rename" ? "Rename" : "Yes, delete it"}
+        </button>
+        <button type="button" onClick={() => setAsking(null)} disabled={asking.busy}
+          style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "6px 12px", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
+          {asking.what === "rename" ? "Cancel" : "Keep it"}
+        </button>
+      </span>
+    </form>
+  );
+
+  return (
+    <TemplateLibrary
+      open
+      z={p.z}
+      onClose={p.onClose}
+      product={s.product}
+      eyebrow={s.eyebrow}
+      title="Templates"
+      subtitle="Our templates or yours, already in your colors, fonts and logo. Load one and it opens as a new design; the template itself never changes."
+      entries={entries}
+      onPick={pick}
+      categories={categoriesFor(p.kind).length ? categoriesFor(p.kind) : undefined}
+      sources={TEMPLATE_SOURCES}
+      searchPlaceholder={s.search}
+      emptyText={(src) => (src === "yours" ? s.empty : null)}
+      notice={<>{p.notice && <div style={{ fontSize: 12, color: "#B45309" }}>{p.notice}</div>}{ask}</>}
+      cardActions={(e) => {
+        const t = p.templates.find((x) => x.id === e.id);
+        if (!t || t.source !== "yours") return null;
+        return (
+          <>
+            {p.onRename && t.store === "design" && (
+              <button type="button" data-testid="studio-template-rename" title={`Rename ${t.name}`}
+                onClick={() => setAsking({ t, what: "rename", name: t.name, busy: false, error: null })}>Rename</button>
+            )}
+            {p.onDelete && (
+              <button type="button" data-testid="studio-template-delete" title={`Delete ${t.name} from your templates`}
+                onClick={() => setAsking({ t, what: "delete", name: t.name, busy: false, error: null })}>Delete</button>
+            )}
+          </>
+        );
+      }}
+    />
+  );
+}
+
+export default StudioTemplatePicker;

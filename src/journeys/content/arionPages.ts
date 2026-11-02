@@ -419,18 +419,18 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design asks Social post or Flyer and opens the canvas in your brand; All, Starter templates, Your templates and Your designs filter the cards, and every card opens on the same canvas. Every design saves to your account as you go. A design from the old editor saves back to itself; if it uses something the new canvas does not draw yet, it says what and offers Keep a copy of the original first. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go.",
     onPage: [
       {
-        title: "New design",
-        body: "Pick Social post (square) or Flyer (Letter, for print). The canvas opens in your colors, fonts and logo. Change the words; it saves to your account as you go. Download it as PNG, JPG, PDF or SVG, or Save to Media Library.",
+        title: "+ New Canvas",
+        body: "Blank Canvas: pick a size (you can change it any time inside the canvas, under This design > Size) and a name, then Create canvas. Or Start from a Template. It opens in your colors, fonts and logo and saves to your account as you go.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
       {
-        title: "Canvas Studio (new, preview)",
-        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG, and each one is kept in Your designs.",
-        targetSelector: '[data-tour="design-hub-door"]',
+        title: "Templates",
+        body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
+        targetSelector: '[data-tour="canvas-templates"]',
         placement: "bottom",
       },
       {
@@ -440,24 +440,33 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
     ],
-    // Self Guided for Canvas Studio (2 Nov 2026): opens a new post and looks at
-    // where it is kept; changes nothing, so nothing is saved.
+    // Self Guided for Canvas Studio (2 Nov 2026, + New Canvas): opens a blank
+    // square post and looks at where it is kept; changes nothing, so nothing
+    // is saved.
     doIt: [
       {
         targetSelector: '[data-tour="design-studio-new"]',
         advance: "click",
         waitForMs: 6000,
         title: "Start a design",
-        body: "Press New design.",
+        body: "Press + New Canvas.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="canvas-new-post"]',
+        targetSelector: '[data-tour="new-canvas-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Canvas is chosen: the sizes below it, then a Name (Untitled canvas). Start from a Template opens the templates with a picture of each. This time, stay on Blank Canvas and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
         advance: "click",
         waitForMs: 6000,
-        title: "A social post",
-        body: "Press Social post (square). The canvas opens in your brand.",
-        placement: "right",
+        title: "Create it",
+        body: "Square post is picked. Press Create canvas. A blank square opens in your brand.",
+        placement: "top",
       },
       {
         targetSelector: '[data-tour="ds-account-state"]',
@@ -472,7 +481,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Into your Media Library",
-        body: "Save to Media Library keeps a PNG, JPG, PDF or SVG of the design in Media Studio, where every picture picker finds it. Press Back at the top left to leave this practice post; it was not changed, so nothing was saved.",
+        body: "Save to Media Library keeps a PNG, JPG, PDF or SVG of the design in Media Studio, where every picture picker finds it. Press Back at the top left to leave this practice canvas; it was not changed, so nothing was saved.",
         placement: "bottom",
       },
     ],

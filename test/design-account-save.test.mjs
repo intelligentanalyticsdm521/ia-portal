@@ -165,8 +165,10 @@ describe("Your designs lists both formats", () => {
     assert.match(page, /renameDesign\(lumen, renaming\.card\.designId, renaming\.name\)/);
     assert.match(page, /duplicateDesign\(lumen, card\.designId\)/);
     assert.match(page, /del\(`\/api\/v1\/my-brand\/designs\/\$\{confirmDelete\.designId\}`\)/);
-    // Section templates belong to Website and Documents, not this gallery.
-    assert.match(page, /CANVAS_TEMPLATE_KINDS = new Set\(\["design-canvas", "design-logo"\]\)/);
+    // Section templates belong to Website and Documents, not this gallery. 2 Nov 2026 (approved
+    // mockup screens 1 to 3): templates moved behind Templates and + New Canvas, into THE picker,
+    // which leaves logos to Media Studio and section templates to their builders (pinned on purpose).
+    assert.match(read("src/design/studioTemplates.ts"), /const NOT_CANVAS = new Set\(\["design-logo", "design-website", "design-document"\]\);/);
   });
 });
 
@@ -256,8 +258,9 @@ describe("the builder's wiring", () => {
 describe("the retire stands: every way in opens the new editor on the account", () => {
   test("+ New design, the template cards and Your designs open the Design Builder; the doors save to the account", () => {
     const page = read("src/pages/myBrand/TemplateStudioPage.tsx");
-    assert.match(page, /data-testid="canvas-new-post"/);
-    assert.match(page, /data-testid="canvas-new-flyer"/);
+    // 2 Nov 2026 (approved mockup): + New Canvas is Blank Canvas | Start from a Template (pinned on purpose).
+    assert.match(page, /<NewDesignDialog kind="canvas"/);
+    assert.match(page, /<StudioTemplatePicker\s+kind="canvas"/);
     assert.match(page, /onClick=\{\(\) => openCard\(card\)\}/);
     assert.match(page, /<DesignBuilder\s+mode=\{builder\.mode\}/);
     assert.doesNotMatch(page, /<StudioBuilder/);

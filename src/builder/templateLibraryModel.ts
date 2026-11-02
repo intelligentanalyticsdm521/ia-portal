@@ -136,6 +136,18 @@ export interface TemplateEntry {
    */
   blank?: boolean;
   /**
+   * More chips this entry answers besides its `purpose` (the studio picker,
+   * 2 Nov 2026: a holiday post is under Posts AND Holidays). Optional; the
+   * proposal, email and landing libraries never set it.
+   */
+  categories?: string[];
+  /**
+   * Which tab of the library it is listed under ("ia" for our templates,
+   * "yours" for the business's own), when the library has `sources`.
+   * The empty-page card is under every tab.
+   */
+  source?: string;
+  /**
    * Build the picture. Called lazily, at most once per id (`makePreviewCache`),
    * and only for a card that has actually been scrolled to (`nextMounted`).
    */
@@ -150,8 +162,22 @@ export interface TemplateFilter {
   query?: string;
   /** A value from BUSINESS_TYPES, or ALL. */
   businessType?: string;
-  /** One of the adapter's own purposes, or ALL. */
+  /** One of the adapter's own purposes (or one of an entry's `categories`), or ALL. */
   purpose?: string;
+  /** A `source` tab; unset: every entry. */
+  source?: string;
+}
+
+/** Does this entry answer that purpose or category chip? */
+export function matchesPurpose(entry: TemplateEntry, purpose: string): boolean {
+  if (!purpose || purpose === ALL) return true;
+  return entry.purpose === purpose || (entry.categories ?? []).includes(purpose);
+}
+
+/** Is this entry under that tab? The empty-page card is under every tab. */
+export function matchesSource(entry: TemplateEntry, source: string | undefined): boolean {
+  if (!source) return true;
+  return !!entry.blank || entry.source === source;
 }
 
 /**
@@ -178,7 +204,7 @@ export function matchesBusinessType(entry: TemplateEntry, type: string): boolean
 export function matchesQuery(entry: TemplateEntry, query: string): boolean {
   const q = String(query ?? "").trim().toLowerCase();
   if (!q) return true;
-  const hay = [entry.title, entry.useCase, entry.bestFor, entry.purpose, ...entry.tags]
+  const hay = [entry.title, entry.useCase, entry.bestFor, entry.purpose, ...(entry.categories ?? []), ...entry.tags]
     .join(" ").toLowerCase();
   return q.split(/\s+/).every((word) => hay.includes(word));
 }
@@ -188,7 +214,8 @@ export function filterTemplates(list: TemplateEntry[], f: TemplateFilter = {}): 
   return list.filter((e) =>
     matchesQuery(e, f.query || "")
     && matchesBusinessType(e, f.businessType || ALL)
-    && (!f.purpose || f.purpose === ALL || e.purpose === f.purpose));
+    && matchesPurpose(e, f.purpose || ALL)
+    && matchesSource(e, f.source));
 }
 
 /**

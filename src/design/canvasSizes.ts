@@ -134,3 +134,22 @@ export function resizeDesign(site: DesignSite, page: number, size: PageSize, how
   }
   return { ...site, pages: site.pages.map((p, i) => (i === page ? next : p)) };
 }
+
+/** The New Canvas / New Media "Custom" tile's id. */
+export const CUSTOM_SIZE = "custom";
+
+/**
+ * The size a New Canvas or New Media dialog creates: a named size from the
+ * mode's list (print keeps its bleed), or Custom from the width, height and
+ * unit typed in. An id the list does not know falls back to the first size.
+ */
+export function chosenSize(mode: ModeId, id: string, custom?: { width: number; height: number; unit: "px" | "in" }): PageSize {
+  if (id === CUSTOM_SIZE) return customSize(custom?.width ?? 1080, custom?.height ?? 1080, custom?.unit ?? "px");
+  const list = sizesFor(mode);
+  return { ...(list.find((s) => s.id === id) ?? list[0]).size };
+}
+
+/** The name a new design starts with when the box is left empty. */
+export function defaultDesignName(mode: ModeId): string {
+  return mode === "logo" ? "Untitled media" : "Untitled canvas";
+}

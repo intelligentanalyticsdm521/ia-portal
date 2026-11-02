@@ -296,6 +296,29 @@ export function sectionTemplateSite(site: DesignSite, page: number, sections: Se
   return { ...site, header: [], footer: [], pages: [{ ...doc, id: "template", sections }] };
 }
 
+/**
+ * Rename one of the business's own templates. LUMEN keeps no rename for a
+ * template (/api/v1/design-templates has GET, POST and DELETE), so the
+ * template is kept again under the new name, then the old row is removed;
+ * the new row's id comes back. If the second step fails the template is
+ * there twice (under both names) and the error says so; nothing is lost.
+ */
+export async function renameTemplate(api: AccountApi, t: { id: string; kind: string; site: DesignSite }, name: string): Promise<string> {
+  const n = name.trim().slice(0, 120);
+  if (!n) throw new Error("A template needs a name.");
+  const row = inner<TemplateRow>(await api.post<TemplateRow>(TEMPLATES, { name: n, kind: t.kind, canvas: t.site, format: DESIGN_FORMAT }));
+  if (!row?.template_id) throw new Error("The account did not keep the new name. Please try again.");
+  try { await api.del(`${TEMPLATES}/${encodeURIComponent(t.id)}`); } catch (e) {
+    throw new Error(`The template is kept under "${n}", but the old name was not removed (${(e as Error).message || "try again"}). Delete the old one.`);
+  }
+  return String(row.template_id);
+}
+
+/** Delete an old editor template of the business's own (LUMEN /my-brand/templates). */
+export async function removeStudioTemplate(api: AccountApi, id: string): Promise<void> {
+  await api.del(`/api/v1/my-brand/templates/${encodeURIComponent(id)}`);
+}
+
 export async function removeTemplate(api: AccountApi, id: string): Promise<void> {
   await api.del(`${TEMPLATES}/${encodeURIComponent(id)}`);
 }

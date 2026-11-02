@@ -73,8 +73,8 @@ describe("retire the old editor: Canvas Studio's doors", () => {
   test("+ New design asks post or flyer and opens the Design Builder; every card opens it with the converted template or design", () => {
     const page = read("src/pages/myBrand/TemplateStudioPage.tsx");
     assert.match(page, /onClick=\{\(\) => setChoosing\(true\)\}/);
-    assert.match(page, /data-testid="canvas-new-post"/);
-    assert.match(page, /data-testid="canvas-new-flyer"/);
+    // 2 Nov 2026 (approved mockup): + New Canvas asks Blank Canvas (a size) or Start from a Template (pinned on purpose).
+    assert.match(page, /<NewDesignDialog kind="canvas"/);
     assert.match(page, /onClick=\{\(\) => openCard\(card\)\}/);
     assert.match(page, /sceneToSite\(scene, \{ id: card\.key, title: card\.name, business: businessName \}\)/);
     // 2 Nov 2026: the canvas opens in the design's own mode (a logo saved on the account opens in Media Studio's).
