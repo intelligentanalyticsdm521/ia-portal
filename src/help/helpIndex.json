@@ -1585,7 +1585,7 @@
     "Canvas Studio"
    ],
    "route": "/app/services/my_brand_templates",
-   "answer": "Canvas Studio: social posts, flyers and infographics on a free canvas, from templates already in your brand. New design opens the studio; Design a flyer and Design a social post open the canvas.",
+   "answer": "Canvas Studio: social posts, flyers and graphics on a free canvas, already in your brand. + New Canvas starts a new design, blank at the size you pick or from a template; Templates shows every template with a picture of it; Your designs lists what you made.",
    "asks": [
     "design a social post",
     "make a flyer",
@@ -1627,7 +1627,7 @@
     "Media Studio"
    ],
    "route": "/app/services/my_brand_assets",
-   "answer": "Media Studio: make or edit your logo and icons, and keep every logo, photo and design in one library.",
+   "answer": "Media Studio: + New Media makes a logo, icon or banner (blank, or from a template made from your business name), Make or edit your logo opens yours, and every logo, photo and design is kept in one library.",
    "asks": [
     "where are my images",
     "upload a logo",
