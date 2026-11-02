@@ -18,7 +18,7 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
 import { IA_CORE_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -106,6 +106,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_
   const [ready, setReady] = useState(false);
   /** For input steps: they've typed something, so Next is available. */
   const [typedOk, setTypedOk] = useState(false);
+  // An ended Self Guided is on no stop.
+  useEffect(() => () => clearTourTarget(), []);
   /** Target never appeared. We SHOW this rather than skipping past it. */
   const [notFound, setNotFound] = useState(false);
   /** Only a fallback is on the page, not the step's own target. */

@@ -21,7 +21,7 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { announceTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
 
 /** How long a stop waits for its own target before lighting a fallback. */
 export const FALLBACK_GRACE_MS = 1500;
@@ -263,12 +263,16 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     };
   }, [open, step, location.pathname, location.search, inferredRoute]);
 
+  // A closed or unmounted tour is on no stop.
+  useEffect(() => { if (!open) clearTourTarget(); return () => clearTourTarget(); }, [open]);
+
   // Reset to first step whenever the tour opens.
   useEffect(() => {
     if (open) { firstShownRef.current = true; setStepIdx(clampStart(tour)); }
   }, [open, tour.id, tour.startAt]);
 
   const finish = (how: "finish" | "skip" = "finish") => {
+    clearTourTarget();
     if (persistOnFinish) {
       markTourCompleted(tour.id);
       // Walkthrough hook (Onboarding V3 Phase 3, Batch 14+) — close the

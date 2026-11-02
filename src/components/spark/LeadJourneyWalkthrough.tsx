@@ -44,7 +44,7 @@ import { PlatformApiError } from "../../lib/platformApi";
 import { errorsFromBody, type FlowDefinition } from "../../lib/flowDefinition";
 import { CALL_OUTCOMES } from "../../lib/callList";
 import { refusalMessage } from "../../lib/sendingDomain";
-import { TOUR_TARGET_EVENT, type TourTargetDetail } from "../../lib/tourTarget";
+import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import {
   CALL_LIST_WHEN, EMAIL_LABEL, EMAIL_ORDER, EMAIL_STATE_WORDS, canRunNow, dayTitle, emailState, emailWhen, firstOpenStep,
   isNoLeadsPackage, journeyState, journeyWords, memoryKey, normalizeLeadJourney, readMemory, refusalSentences, rememberEmail,
@@ -155,6 +155,15 @@ export function LeadJourneyWalkthrough() {
     void setUp(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsSetup]);
+
+  // A stop that opened this page was said before the box loaded: once the steps
+  // are here, open the row the running tour is on.
+  const stepsReady = !!state && state.set_up;
+  useEffect(() => {
+    if (!stepsReady) return;
+    const key = tourStepFor(currentTourTarget() ?? "");
+    if (key) setOpenStep(key);
+  }, [stepsReady]);
 
   // A tour or Self Guided stop inside a step opens that step's row, so the stop lights the real content.
   const shownRef = useRef<WalkStepKey | null>(null);

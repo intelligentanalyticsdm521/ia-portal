@@ -71,8 +71,18 @@ export interface TourTargetDetail { selector: string }
 /** How long a tour gives the page to draw what it opened before measuring. */
 export const TOUR_TARGET_OPEN_MS = 60;
 
+/**
+ * The stop a running tour is on, for a box that mounts AFTER the stop was said
+ * (a stop that opens another page says it before that page has loaded; Brandon's
+ * Lead Gen walk 2 Nov 2026: Your Call list and Your first leads run lit closed rows).
+ */
+let currentSelector: string | null = null;
+export function currentTourTarget(): string | null { return currentSelector; }
+export function clearTourTarget(): void { currentSelector = null; }
+
 /** Tells the page which stop is next; true when something on the page opened for it. */
 export function announceTourTarget(selector: string | undefined | null): boolean {
+  currentSelector = selector || null;
   if (!selector || typeof window === "undefined" || typeof CustomEvent === "undefined") return false;
   const ev = new CustomEvent<TourTargetDetail>(TOUR_TARGET_EVENT, { detail: { selector }, cancelable: true });
   try { return !window.dispatchEvent(ev); } catch { return false; }
