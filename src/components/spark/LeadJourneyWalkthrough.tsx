@@ -44,7 +44,7 @@ import { PlatformApiError } from "../../lib/platformApi";
 import { errorsFromBody, type FlowDefinition } from "../../lib/flowDefinition";
 import { CALL_OUTCOMES } from "../../lib/callList";
 import { refusalMessage } from "../../lib/sendingDomain";
-import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
+import { TOUR_TARGET_EVENT, currentTourTarget, findTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import {
   CALL_LIST_WHEN, EMAIL_LABEL, EMAIL_ORDER, EMAIL_STATE_WORDS, canRunNow, dayTitle, emailState, emailWhen, firstOpenStep,
   isNoLeadsPackage, journeyState, journeyWords, memoryKey, normalizeLeadJourney, readMemory, refusalSentences, rememberEmail,
@@ -161,8 +161,17 @@ export function LeadJourneyWalkthrough() {
   const stepsReady = !!state && state.set_up;
   useEffect(() => {
     if (!stepsReady) return;
-    const key = tourStepFor(currentTourTarget() ?? "");
-    if (key) setOpenStep(key);
+    const sel = currentTourTarget();
+    const key = tourStepFor(sel ?? "");
+    if (!key || !sel) return;
+    setOpenStep(key);
+    // The tour measured before this box loaded: once the row has drawn, bring
+    // the stop's target into view and have the tour measure again (window resize).
+    const t = window.setTimeout(() => {
+      findTourTarget(sel)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 450);
+    }, 80);
+    return () => window.clearTimeout(t);
   }, [stepsReady]);
 
   // A tour or Self Guided stop inside a step opens that step's row, so the stop lights the real content.

@@ -18,7 +18,9 @@ test("announcing a stop remembers it, and it can be cleared", () => {
 });
 
 test("the Lead Journey box opens the running stop's row once its steps load", () => {
-  assert.match(BOX, /useEffect\(\(\) => \{\n    if \(!stepsReady\) return;\n    const key = tourStepFor\(currentTourTarget\(\) \?\? ""\);\n    if \(key\) setOpenStep\(key\);\n  \}, \[stepsReady\]\);/);
+  assert.match(BOX, /if \(!stepsReady\) return;\n    const sel = currentTourTarget\(\);\n    const key = tourStepFor\(sel \?\? ""\);\n    if \(!key \|\| !sel\) return;\n    setOpenStep\(key\);/);
+  assert.match(BOX, /findTourTarget\(sel\)\?\.scrollIntoView\(/, "brings the stop into view");
+  assert.match(BOX, /window\.dispatchEvent\(new Event\("resize"\)\)/, "has the tour measure again");
 });
 
 test("a finished, closed or unmounted tour or Self Guided forgets its stop", () => {
