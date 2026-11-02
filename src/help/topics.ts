@@ -23,6 +23,9 @@ import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
+// 2 Nov 2026: the SPARK Sales add-on, plan by plan (its Tour and Self Guided are the
+// SPARK Sales add-on section of the CRM & Marketing walkthrough).
+import { TOPIC as salesAddon } from "./howto/sales-addon";
 import { TOPIC as oliverBasics } from "./howto/oliver-basics";
 import { TOPIC as quotesProposals } from "./howto/quotes-proposals";
 import { TOPIC as jobsScheduling } from "./howto/jobs-scheduling";
@@ -47,7 +50,7 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency,
-  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals,
+  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, designStudioWebPage, creativeStudioPosts, seoBasics,

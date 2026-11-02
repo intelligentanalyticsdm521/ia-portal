@@ -6,7 +6,7 @@
   "controls": 59,
   "features": 133,
   "pages_with_tour": 228,
-  "topics": 28
+  "topics": 29
  },
  "excluded": {
   "router_keys": {
@@ -7799,6 +7799,50 @@
    "inMenu": false,
    "parent": "spark_deals",
    "topic": "pipeline-deals"
+  },
+  {
+   "id": "topic:sales-addon",
+   "kind": "topic",
+   "name": "SPARK Sales add-on",
+   "product": "spark",
+   "area": "CRM & Marketing",
+   "section": "Sales",
+   "path": [
+    "CRM & Marketing",
+    "Sales",
+    "Deals"
+   ],
+   "route": "/app/services/spark_deals",
+   "answer": "The SPARK Sales add-on has no menu of its own: it turns on Pipelines and Deals, and adds tools to each deal card and to the proposals you make from a card. It lives in CRM & Marketing → Sales → Deals. That page is your Sales pipeline board, with Sales settings at its top right; Pipelines, just above it in the menu, is where you make your pipeline's columns.",
+   "asks": [
+    "what does the spark sales add-on do",
+    "where is the sales add-on",
+    "how do I use the sales add-on",
+    "what is in spark sales essentials",
+    "what is in spark sales growth",
+    "what is in spark sales authority",
+    "how do I measure a property for a quote",
+    "where are the county assessor facts",
+    "how do I see why deals are lost",
+    "how do I turn on round robin",
+    "how do I require approval before a proposal goes out"
+   ],
+   "synonyms": [
+    "Sell with the SPARK Sales add-on"
+   ],
+   "feature": {
+    "key": "spark_deals",
+    "product": "spark",
+    "min_tier": null,
+    "addon": "spark_sales",
+    "availability": "live",
+    "plan": "the spark sales add-on (essentials)"
+   },
+   "related": [],
+   "tourStep": "spark.spark_deals",
+   "inMenu": false,
+   "parent": "spark_deals",
+   "topic": "sales-addon"
   },
   {
    "id": "topic:oliver-basics",

@@ -7,6 +7,7 @@ import { Plus, GitBranch, DollarSign, Trophy, XCircle } from "lucide-react";
 
 // SPARK Sales (21 Oct 2026): the number of pipelines follows the add-on (Essentials 1,
 // Growth up to 5, Authority unlimited); LUMEN refuses one past it in plain words.
+// data-tour hooks (2 Nov 2026): the SPARK Sales add-on walkthrough (journeys/salesAddonJourney.ts).
 function apiSentence(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
   const m = /^[A-Z ]*API (\d{3}): ([\s\S]*)$/.exec(raw);
@@ -98,7 +99,7 @@ export function SparkPipelinesPage() {
       title="Pipelines"
       subtitle="Your Sales pipelines and their stages (SPARK Sales)"
       actions={
-        <button onClick={() => setPipelineDrawer(true)} className="spark-btn spark-btn-accent">
+        <button onClick={() => setPipelineDrawer(true)} className="spark-btn spark-btn-accent" data-tour="pipeline-new">
           <Plus className="h-3.5 w-3.5" /> New pipeline
         </button>
       }
@@ -111,7 +112,7 @@ export function SparkPipelinesPage() {
         ]} />
       }
       filters={
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5" data-tour="pipeline-list">
           {pipelines.map(p => (
             <button key={p.id} onClick={() => setSelectedId(p.id)}
               className={`spark-pill ${selectedId === p.id ? "spark-pill-active" : ""}`}>
@@ -160,10 +161,10 @@ export function SparkPipelinesPage() {
           </div>
 
           {/* Stages table */}
-          <div className="spark-mini-card">
+          <div className="spark-mini-card" data-tour="pipeline-stages">
             <div className="spark-mini-card-header">
               <span className="spark-mini-card-title">Stages</span>
-              <button onClick={() => setStageDrawer(true)} className="spark-btn spark-btn-sm spark-btn-primary">
+              <button onClick={() => setStageDrawer(true)} className="spark-btn spark-btn-sm spark-btn-primary" data-tour="stage-add">
                 <Plus className="h-3 w-3" /> Add stage
               </button>
             </div>
@@ -195,13 +196,13 @@ export function SparkPipelinesPage() {
         footer={
           <>
             <button onClick={() => setPipelineDrawer(false)} className="spark-btn spark-btn-secondary">Cancel</button>
-            <button onClick={createPipeline} disabled={!pipelineForm.name.trim()} className="spark-btn spark-btn-primary">Create pipeline</button>
+            <button onClick={createPipeline} disabled={!pipelineForm.name.trim()} className="spark-btn spark-btn-primary" data-tour="pipeline-create">Create pipeline</button>
           </>
         }
       >
         <div className="spark-field">
           <label className="spark-field-label">Name</label>
-          <input className="spark-field-input" value={pipelineForm.name} onChange={e => setPipelineForm({ ...pipelineForm, name: e.target.value })} placeholder="Main sales pipeline" autoFocus />
+          <input className="spark-field-input" value={pipelineForm.name} onChange={e => setPipelineForm({ ...pipelineForm, name: e.target.value })} placeholder="Main sales pipeline" autoFocus data-tour="pipeline-name" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Description</label>
@@ -219,19 +220,19 @@ export function SparkPipelinesPage() {
         footer={
           <>
             <button onClick={() => setStageDrawer(false)} className="spark-btn spark-btn-secondary">Cancel</button>
-            <button onClick={addStage} disabled={!stageForm.name.trim()} className="spark-btn spark-btn-primary">Add stage</button>
+            <button onClick={addStage} disabled={!stageForm.name.trim()} className="spark-btn spark-btn-primary" data-tour="stage-save">Add stage</button>
           </>
         }
       >
         <div className="spark-field">
           <label className="spark-field-label">Stage name</label>
-          <input className="spark-field-input" value={stageForm.name} onChange={e => setStageForm({ ...stageForm, name: e.target.value })} placeholder="Discovery / Proposal Sent / Negotiation" autoFocus />
+          <input className="spark-field-input" value={stageForm.name} onChange={e => setStageForm({ ...stageForm, name: e.target.value })} placeholder="Discovery / Proposal Sent / Negotiation" autoFocus data-tour="stage-name" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Win probability ({stageForm.win_probability}%)</label>
-          <input type="range" min={0} max={100} step={5} value={stageForm.win_probability} onChange={e => setStageForm({ ...stageForm, win_probability: Number(e.target.value) })} className="w-full" />
+          <input type="range" min={0} max={100} step={5} value={stageForm.win_probability} onChange={e => setStageForm({ ...stageForm, win_probability: Number(e.target.value) })} className="w-full" data-tour="stage-win" />
         </div>
-        <div className="spark-field">
+        <div className="spark-field" data-tour="stage-won-lost">
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={stageForm.is_won} onChange={e => setStageForm({ ...stageForm, is_won: e.target.checked, is_lost: e.target.checked ? false : stageForm.is_lost })} />
             <span>This is the "Won" stage</span>

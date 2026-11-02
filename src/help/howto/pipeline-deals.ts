@@ -106,6 +106,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
         "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
+        "Everything the SPARK Sales add-on adds, plan by plan, and where each part is: read Sell with the SPARK Sales add-on, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },
   ],

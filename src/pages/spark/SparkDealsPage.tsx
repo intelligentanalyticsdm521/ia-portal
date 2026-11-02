@@ -10,7 +10,8 @@
 // lock with what to buy (SparkPageShell reads LUMEN's refusal).
 //
 // Words and sums: src/lib/salesBoard.ts (pure; test/sales-board.test.mjs).
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import { useLocation } from "react-router-dom";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { RowActions } from "../../components/mobile/Sheet";
@@ -44,7 +45,7 @@ import { DealHistoryDialog } from "../../components/spark/salesAuthority/DealHis
 import {
   AUTHORITY_KEYS, AUTHORITY_WORDS, asksReason, isOn, lockWords, stateOf, type AuthorityAnswer, type WaitingApproval,
 } from "../../lib/salesAuthority";
-import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, type SignalsAnswer } from "../../lib/salesSignals";
+import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
 import {
   SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
   type Forecast, type SalesDeal, type SalesStage,
@@ -108,6 +109,22 @@ export function SparkDealsPage() {
   const [signals, setSignals] = useState<SignalsAnswer | null>(null);
   const [bookingFor, setBookingFor] = useState<SalesDeal | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  // A Tour or Self Guided stop inside Sales settings opens it (the SPARK Sales add-on
+  // walkthrough, journeys/salesAddonJourney.ts, 2 Nov 2026), the way the Lead Journey
+  // box opens its rows, so the stop lights the real card. Opening it saves nothing.
+  const settingsOpenRef = useRef(false);
+  settingsOpenRef.current = showSettings;
+  useEffect(() => {
+    if (wantsSalesSettings(currentTourTarget())) setShowSettings(true);
+    function onTarget(e: Event) {
+      if (!wantsSalesSettings((e as CustomEvent<TourTargetDetail>).detail?.selector)) return;
+      if (settingsOpenRef.current) return;
+      setShowSettings(true);
+      e.preventDefault(); // tells the tour something opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
   // Authority: which of its four features are on, the close-reason box, the AI
   // assistant, and the proposals waiting for this person's approval.
   const [authority, setAuthority] = useState<AuthorityAnswer | null>(null);
@@ -297,7 +314,7 @@ export function SparkDealsPage() {
         </div>
       }
       stats={
-        <SparkStatStrip stats={[
+        <SparkStatStrip dataTour="deals-numbers" stats={[
           { label: "Open deals", value: totals.openCount, icon: Briefcase },
           { label: "Open value", value: money(totals.openValue), icon: DollarSign, accent: "emerald" },
           { label: "Expected", value: forecast ? money(forecast.total.weighted) : "—", icon: TrendingUp, accent: "emerald" },
@@ -477,8 +494,8 @@ export function SparkDealsPage() {
                             <ArrowRight className="h-2.5 w-2.5" /> {s.name}
                           </button>
                         ))}
-                        <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded">Won</button>
-                        <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
+                        <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded" data-deal-won={d.id}>Won</button>
+                        <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded" data-deal-lost={d.id}>Lost</button>
                         <button onClick={() => setHistoryFor(d)} className="text-[10px] bg-white border border-slate-200 hover:bg-slate-100 px-1.5 py-0.5 rounded" data-deal-history-open={d.id}>History</button>
                         {isOn(authority, AUTHORITY_KEYS.ai) && (
                           <>
@@ -557,15 +574,15 @@ export function SparkDealsPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Deal</label>
-          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Roof replacement" />
+          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Roof replacement" data-tour="deal-title" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Value (USD)</label>
-          <input type="number" className="spark-field-input" value={form.value || ""} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" />
+          <input type="number" className="spark-field-input" value={form.value || ""} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" data-tour="deal-value" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Close date</label>
-          <input type="date" className="spark-field-input" value={form.expected_close_date} onChange={(e) => setForm({ ...form, expected_close_date: e.target.value })} />
+          <input type="date" className="spark-field-input" value={form.expected_close_date} onChange={(e) => setForm({ ...form, expected_close_date: e.target.value })} data-tour="deal-close" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Win chance (%), empty = the stage's</label>
@@ -577,7 +594,7 @@ export function SparkDealsPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Starting stage</label>
-          <select className="spark-field-select" value={form.stage_id || ""} onChange={(e) => setForm({ ...form, stage_id: Number(e.target.value) })}>
+          <select className="spark-field-select" value={form.stage_id || ""} onChange={(e) => setForm({ ...form, stage_id: Number(e.target.value) })} data-tour="deal-stage">
             {columns.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>

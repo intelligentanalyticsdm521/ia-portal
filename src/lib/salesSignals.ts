@@ -10,6 +10,7 @@
 // only when the plan says yes; this file shapes the answer for the card and the
 // Deals list. test/sales-signals.test.mjs reads exactly what the page says.
 // No React, no MSAL, no import.meta.
+import { splitSelectorList } from "./tourTarget";
 
 export type QuoteState = "not_sent" | "sent" | "opened" | "viewed_again" | "gone_quiet" | "accepted" | "declined" | "unavailable";
 
@@ -117,4 +118,15 @@ export function bookingLinkWords(l: BookingLink): string {
   if (l.booked_at) return `${page}: booked ${shortDate(l.booked_at)}`;
   if (l.sent_at) return `${page}: sent ${shortDate(l.sent_at)}${l.person_email ? ` to ${l.person_email}` : ""}, not booked yet`;
   return `${page}: link copied ${shortDate(l.created_at)}, not sent from here`;
+}
+
+/**
+ * The hooks inside Sales settings (the Deals page): a Tour or Self Guided stop whose
+ * first choice is one of them opens Sales settings (the SPARK Sales add-on
+ * walkthrough, journeys/salesAddonJourney.ts, 2 Nov 2026). PURE.
+ */
+export const SALES_SETTINGS_HOOKS: readonly string[] = Object.freeze(["[data-sales-settings]", "[data-authority-settings]", "[data-approval-settings]", "[data-rr-settings]"]);
+export function wantsSalesSettings(selector: string | null | undefined): boolean {
+  const first = selector ? splitSelectorList(selector)[0] : "";
+  return !!first && SALES_SETTINGS_HOOKS.includes(first);
 }

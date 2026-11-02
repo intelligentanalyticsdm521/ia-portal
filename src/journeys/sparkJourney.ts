@@ -8,11 +8,16 @@
 // that"): the five Set up Lead Gen sections (leadgenSetupJourney.ts) are sections of
 // this walkthrough, right after Sales (where Lead Inbox and Call list live), so Help
 // and Search list them under CRM & Marketing and Jump to opens them here.
+//
+// 2 Nov 2026 (Brandon: "Do we have a tutorial for the Sales Add-on?"): the SPARK Sales
+// add-on section (salesAddonJourney.ts) follows the Lead Gen sections: leads come in,
+// then you work them as deals. No menu of its own, the same as Lead Gen.
 import type { Journey, JourneyStep } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { SPARK_PAGES } from "./content/sparkPages";
 import { LEADGEN_STEPS } from "./leadgenSetupJourney";
+import { SALES_ADDON_STEPS } from "./salesAddonJourney";
 
 /** The menu's steps with the Lead Gen sections placed after the last Sales step. */
 export function withLeadGen(pages: JourneyStep[], leadgen: JourneyStep[] = LEADGEN_STEPS): JourneyStep[] {
@@ -31,5 +36,5 @@ export const SPARK_JOURNEY: Journey = {
   tourTitle: "CRM & Marketing: Tour",
   interactiveTitle: "CRM & Marketing: Self Guided",
   oneLiner: "Every page of your CRM and marketing, top to bottom",
-  steps: withLeadGen(buildPageSteps("spark", SPARK_PAGES)),
+  steps: withLeadGen(buildPageSteps("spark", SPARK_PAGES), [...LEADGEN_STEPS, ...SALES_ADDON_STEPS]),
 };

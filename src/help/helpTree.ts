@@ -20,7 +20,7 @@
 //              each under the section its menu path names (path[0] the rail label,
 //              path[1] the section or a page in it; one whose path does not start at
 //              a rail group, Home, the account menu or the gear, sits where its Tour
-//              starts). Not shown as documents (Brandon 1 Nov 2026: not what he
+//              starts; one that names a walkthrough's own `section` sits there). Not shown as documents (Brandon 1 Nov 2026: not what he
 //              approved): Search matches their asks, and their old addresses
 //              (/app/help/<id>) open that section's Documentation (help/helpDocs.ts)
 //
@@ -80,6 +80,13 @@ function placeHowTo(t: HelpTopic, groups: HelpTreeGroup[]): HelpTreeSection | nu
     }
     return null;
   };
+  // A walkthrough's own section, named by the topic (the SPARK Sales add-on, 2 Nov 2026).
+  if (t.section) {
+    for (const x of groups) {
+      const s = x.sections.find((y) => y.label === t.section);
+      if (s) return s;
+    }
+  }
   const g = groups.find((x) => x.label === t.path[0]);
   if (g) {
     return g.sections.find((s) => s.label === t.path[1])

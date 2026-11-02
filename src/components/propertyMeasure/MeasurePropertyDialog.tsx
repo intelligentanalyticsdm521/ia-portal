@@ -277,7 +277,7 @@ function MeasureBody({ onClose, deal, proposalId, startAddress, offerings: given
             Add the measured map as an exhibit
           </label>
         )}
-        <button type="button" className="spark-btn spark-btn-secondary" onClick={onClose}>Close</button>
+        <button type="button" className="spark-btn spark-btn-secondary" onClick={onClose} data-measure-close>Close</button>
         <button type="button" className="spark-btn spark-btn-secondary" disabled={!place || !kept.length || !!busy} onClick={() => void onSave()} data-save-measurements>
           {busy === "save" ? "Saving…" : "Save measurements"}
         </button>
