@@ -47,7 +47,7 @@ import { DesignBuilder } from "../../design/ui/DesignBuilder";
 import { OLD_EDITOR_ONLY, sceneToSite } from "../../design/fromScene";
 import { flyerSample, socialSample } from "../../design/samples/canvas";
 import type { DesignSite, ModeId } from "../../design/schema";
-import { canvasModeOf, conversionNote, duplicateDesign, isDesignBuilderRow, keepOriginal, renameDesign, siteOfRow, withName } from "../../design/accountStore";
+import { browserOnlyDesigns, canvasModeOf, conversionNote, designKey, duplicateDesign, forgetBrowserCopy, isDesignBuilderRow, keepOriginal, newDesignKey, renameDesign, siteOfRow, withName, type BrowserOnlyDesign, type ListableStore } from "../../design/accountStore";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { designKindLabel } from "../../builder/adapters/mybrand/templates";
@@ -68,7 +68,8 @@ const CANVAS_TEMPLATE_KINDS = new Set(["design-canvas", "design-logo"]);
 
 interface GalleryCard {
   key: string;
-  kind: "template" | "design";
+  /** "browser": kept in this browser only (the account did not answer); it opens under its own key. */
+  kind: "template" | "design" | "browser";
   name: string;
   secondary: string;
   isSystem: boolean;
@@ -77,10 +78,14 @@ interface GalleryCard {
   updatedAt: string;
   templateId: string | null;
   designId: string | null;
+  /** A browser-only copy: its key in this browser. */
+  browserKey?: string;
 }
 
 interface OpenBuilder {
   key: string;
+  /** This design's OWN browser key (D-DESIGN-NEW-OPENS-LAST): never shared with another design. */
+  storageKey: string;
   mode: ModeId;
   site: DesignSite;
   notice: string | null;
@@ -118,17 +123,26 @@ export function TemplateStudioPage() {
   const business = active?.tenant?.tenantId ?? "business";
   const businessName = (active?.tenant as { name?: string } | undefined)?.name ?? "Your Business";
   const [choosing, setChoosing] = useState(false);
+  // Designs kept in this browser only (the account did not answer): listed, never opened in place of a new one.
+  const [browserOnly, setBrowserOnly] = useState<BrowserOnlyDesign[]>([]);
+  const listStore = (): ListableStore | null => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
   const [builder, setBuilder] = useState<OpenBuilder | null>(null);
   // An old editor design that uses something the new canvas does not draw yet: asked first.
   const [converting, setConverting] = useState<{ open: OpenBuilder; note: string; busy: boolean; error: string | null } | null>(null);
 
   const openCard = useCallback((card: GalleryCard) => {
     setCardError(null);
+    // Kept in this browser only: it opens under its own key and goes to the account on its first save.
+    if (card.kind === "browser") {
+      const b = browserOnly.find((x) => x.key === card.browserKey);
+      if (b) setBuilder({ key: card.key, storageKey: b.key, mode: b.mode, site: b.site, notice: null, designId: b.rowId, templateId: null });
+      return;
+    }
     const tpl = card.kind === "template" ? templates.find((t) => t.template_id === card.templateId) : undefined;
     const des = card.kind === "design" ? designs.find((d) => d.design_id === card.designId) : undefined;
     const row = tpl ?? des;
     const asNew = (site: DesignSite, notice: string | null, mode: ModeId = "designhub"): OpenBuilder =>
-      ({ key: card.key, mode, site, notice, designId: des ? des.design_id : null, templateId: tpl ? tpl.template_id : (des?.template_id ?? null) });
+      ({ key: card.key, storageKey: des ? designKey(business, des.design_id) : newDesignKey(business), mode, site, notice, designId: des ? des.design_id : null, templateId: tpl ? tpl.template_id : (des?.template_id ?? null) });
     // A Design Builder row opens as it was saved.
     if (row && isDesignBuilderRow(row)) {
       const stored = siteOfRow(row);
@@ -150,7 +164,7 @@ export function TemplateStudioPage() {
     // A template opens as a NEW design, so nothing of it is lost; a design is asked first.
     if (des && note) { setConverting({ open, note, busy: false, error: null }); return; }
     setBuilder(open);
-  }, [templates, designs, businessName]);
+  }, [templates, designs, businessName, business, browserOnly]);
 
   // Load once, gated on `ready`. `silent` refreshes (the builder saved) skip
   // the loading/error flips so the shell never unmounts an open studio
@@ -170,16 +184,25 @@ export function TemplateStudioPage() {
       // auto-unwraps to the array.
       setTemplates(Array.isArray(tplRes) ? tplRes : []);
       setDesigns(Array.isArray(dRes) ? dRes : []);
+      setBrowserOnly(browserOnlyDesigns(listStore(), business, (Array.isArray(dRes) ? dRes : []).map((d) => d.design_id)));
     } catch (e) {
+      // The account did not answer: what this browser keeps is still listed.
+      setBrowserOnly(browserOnlyDesigns(listStore(), business, []));
       if (!opts?.silent) setGalleryError(e instanceof Error ? e.message : String(e));
     } finally {
       if (!opts?.silent) setGalleryLoading(false);
     }
-  }, [get, ready]);
+  }, [get, ready, business]);
 
   useEffect(() => { void loadGallery(); }, [loadGallery]);
 
   const performDelete = useCallback(async () => {
+    if (confirmDelete?.kind === "browser" && confirmDelete.browserKey) {
+      forgetBrowserCopy(listStore(), confirmDelete.browserKey);
+      setConfirmDelete(null);
+      await loadGallery({ silent: true });
+      return;
+    }
     if (!confirmDelete?.designId) return;
     setDeleteBusy(true);
     setDeleteError(null);
@@ -256,17 +279,29 @@ export function TemplateStudioPage() {
       templateId: null,
       designId: d.design_id,
     }));
+    const kept: GalleryCard[] = browserOnly.map((b) => ({
+      key: `browser-${b.key}`,
+      kind: "browser",
+      name: b.name,
+      secondary: "Saved in this browser only",
+      isSystem: false,
+      oldEditor: false,
+      updatedAt: "",
+      templateId: null,
+      designId: null,
+      browserKey: b.key,
+    }));
     let list: GalleryCard[];
     if (filter === "system") list = tpl.filter((c) => c.isSystem);
     else if (filter === "brand") list = tpl.filter((c) => !c.isSystem);
-    else if (filter === "mine") list = mine;
-    else list = [...mine, ...tpl];
+    else if (filter === "mine") list = [...kept, ...mine];
+    else list = [...kept, ...mine, ...tpl];
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((c) => c.name.toLowerCase().includes(q));
     }
     return [...list].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
-  }, [templates, designs, filter, search]);
+  }, [templates, designs, filter, search, browserOnly]);
 
   // Tier gate — the studio requires Standard+. Rendered through the shell so
   // the page header survives; the backend mirrors this with
@@ -352,24 +387,36 @@ export function TemplateStudioPage() {
               onClick={() => openCard(card)}
               title={card.kind === "template"
                 ? `${card.name}: opens as a new design, already in your brand`
+                : card.kind === "browser" ? `${card.name}: saved in this browser only (your account did not answer). Open it to send it to your account.`
                 : `${card.name}: carry on editing`}
-              data-testid={card.kind === "design" ? "canvas-design-card" : "canvas-template-card"}
+              data-testid={card.kind === "design" ? "canvas-design-card" : card.kind === "browser" ? "canvas-browser-card" : "canvas-template-card"}
               className="group relative rounded-lg border border-slate-200 bg-white p-4 text-left transition-colors hover:border-[#EF6C33] hover:bg-[#EF6C33]/5"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                    card.kind === "template" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"
+                    card.kind === "template" ? "bg-blue-100 text-blue-700" : card.kind === "browser" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"
                   }`}
                 >
                   {card.kind === "template" ? <LayoutTemplate className="h-3 w-3" /> : <PenTool className="h-3 w-3" />}
-                  {card.kind}
+                  {card.kind === "browser" ? "This browser" : card.kind}
                 </div>
                 {card.isSystem && (
                   <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600">Starter</span>
                 )}
                 {card.oldEditor && (
                   <span title="Made in the old editor. It opens in the new one and saves back to this design." className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-800">Old editor</span>
+                )}
+                {card.kind === "browser" && (
+                  <span className="ml-auto flex items-center gap-0.5">
+                    <span role="button" tabIndex={0} data-testid="canvas-browser-forget"
+                      onClick={(e) => { e.stopPropagation(); setConfirmDelete(card); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setConfirmDelete(card); } }}
+                      title="Remove this copy from this browser"
+                      className="invisible rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 group-hover:visible">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </span>
+                  </span>
                 )}
                 {card.kind === "design" && (
                   <span className="ml-auto flex items-center gap-0.5">
@@ -402,7 +449,7 @@ export function TemplateStudioPage() {
                   CSS capitalisation is what turned "ig_post" into "Ig_post". */}
               <div className="mb-2 truncate text-xs text-slate-600">{card.secondary}</div>
               <div className="flex items-center gap-3 text-[10px] text-slate-500">
-                <span>{card.kind === "template" ? "Opens as a new design" : "Continue editing"}</span>
+                <span>{card.kind === "template" ? "Opens as a new design" : card.kind === "browser" ? "Open it: it goes to your account" : "Continue editing"}</span>
                 <ArrowRight className="ml-auto h-3 w-3 text-[#EF6C33] opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
             </button>
@@ -442,7 +489,9 @@ export function TemplateStudioPage() {
           }
         >
           <div className="p-5 text-sm text-slate-700">
-            “{confirmDelete.name}” will be removed permanently. Anything you already exported stays in your Media Library.
+            {confirmDelete.kind === "browser"
+              ? `“${confirmDelete.name}” is kept in this browser only. Removing it here removes it for good; nothing on your account changes.`
+              : `“${confirmDelete.name}” will be removed permanently. Anything you already exported stays in your Media Library.`}
             {deleteError && (
               <div className="mt-2 rounded border border-red-200 bg-red-50 p-2 text-xs text-red-700">{deleteError}</div>
             )}
@@ -489,10 +538,10 @@ export function TemplateStudioPage() {
           footer={<button type="button" onClick={() => setChoosing(false)} title="Close without starting" className="rounded border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>}>
           <div className="grid gap-2 p-5 text-sm text-slate-700" data-testid="canvas-new-choices">
             <button type="button" title="A square social post, in your brand" data-testid="canvas-new-post" data-tour="canvas-new-post"
-              onClick={() => { setChoosing(false); setBuilder({ key: "new-post", mode: "designhub", site: socialSample(businessName), notice: null, designId: null, templateId: null }); }}
+              onClick={() => { setChoosing(false); setBuilder({ key: "new-post", storageKey: newDesignKey(business), mode: "designhub", site: socialSample(businessName), notice: null, designId: null, templateId: null }); }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-left font-semibold hover:border-[#EF6C33]">Social post (square)</button>
             <button type="button" title="A Letter flyer with print bleed, in your brand" data-testid="canvas-new-flyer"
-              onClick={() => { setChoosing(false); setBuilder({ key: "new-flyer", mode: "designhub", site: flyerSample(businessName), notice: null, designId: null, templateId: null }); }}
+              onClick={() => { setChoosing(false); setBuilder({ key: "new-flyer", storageKey: newDesignKey(business), mode: "designhub", site: flyerSample(businessName), notice: null, designId: null, templateId: null }); }}
               className="rounded-lg border border-slate-200 px-3 py-2 text-left font-semibold hover:border-[#EF6C33]">Flyer (Letter, for print)</button>
             <span className="text-xs text-slate-500">Any other size: start with either, then set Width and Height under This design. The starter templates below open here too.</span>
           </div>
@@ -503,7 +552,7 @@ export function TemplateStudioPage() {
         <DesignBuilder
           mode={builder.mode}
           kit={kit}
-          storageKey={`ia.design.canvas.v1:${business}:${builder.key}`}
+          storageKey={builder.storageKey}
           initial={builder.site}
           starter={() => builder.site}
           blank={() => builder.site}

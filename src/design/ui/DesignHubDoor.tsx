@@ -6,8 +6,12 @@
  * Every design opened here is kept on the business's ACCOUNT (2 Nov 2026,
  * design/accountStore.ts): it saves as it is made, it is listed in Canvas
  * Studio's Your designs, and Make or edit your logo opens the logo saved last.
- * Work kept in this browser before the account save existed (the same key as
- * before) opens once and goes to the account on its first save.
+ *
+ * D-DESIGN-NEW-OPENS-LAST (2 Nov 2026): a NEW design keeps its browser copy
+ * under a key of its own (newDesignKey), never one shared by every new design
+ * of its kind, so it never reopens the one made before; a copy left in this
+ * browser is listed in Your designs as "Saved in this browser only". Blank is
+ * truly blank at the design's size (canvasSizes.blankCanvasSite).
  *
  * "Set as business logo" uploads the SVG through the same door Brand
  * Identity uses (oliver POST /settings/logo, which stores it and records it
@@ -25,7 +29,8 @@ import type { ModeId, DesignSite } from "../schema";
 import { DesignBuilder } from "./DesignBuilder";
 import { svgBase64 } from "./exporters";
 import { flyerSample, logoSample, socialSample } from "../samples/canvas";
-import { canvasModeOf, siteOfRow, withName, type AccountRow } from "../accountStore";
+import { canvasModeOf, designKey, newDesignKey, siteOfRow, withName, type AccountRow } from "../accountStore";
+import { blankCanvasSite } from "../canvasSizes";
 
 type Kind = "flyer" | "post" | "logo";
 
@@ -44,7 +49,7 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
   const { active } = useAppState();
   const oliver = useOliverApi();
   const lumen = useLumenApi();
-  const [open, setOpen] = useState<{ kind: Kind; id: string | null; site: DesignSite } | null>(null);
+  const [open, setOpen] = useState<{ kind: Kind; id: string | null; key: string; site: DesignSite } | null>(null);
   const [opening, setOpening] = useState<Kind | null>(null);
   const business = active?.tenant?.tenantId ?? "business";
   const name = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
@@ -62,17 +67,17 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
 
   /** A flyer or a post starts new; the logo opens the one saved last on the account, if there is one. */
   const start = useCallback(async (k: Kind) => {
-    if (k !== "logo") { setOpen({ kind: k, id: null, site: START[k].make(name) }); return; }
+    if (k !== "logo") { setOpen({ kind: k, id: null, key: newDesignKey(business), site: START[k].make(name) }); return; }
     setOpening(k);
     try {
       const rows = await lumen.get<AccountRow[]>("/api/v1/my-brand/designs?limit=50");
       for (const row of Array.isArray(rows) ? rows : []) {
         const site = siteOfRow(row);
-        if (site && canvasModeOf(site) === "logo") { setOpen({ kind: k, id: row.design_id, site: withName(site, row.name) }); return; }
+        if (site && canvasModeOf(site) === "logo") { setOpen({ kind: k, id: row.design_id, key: designKey(business, row.design_id), site: withName(site, row.name) }); return; }
       }
     } catch { /* the account did not answer: start from the sample; the builder says where it saves */ } finally { setOpening(null); }
-    setOpen({ kind: k, id: null, site: START[k].make(name) });
-  }, [lumen, name]);
+    setOpen({ kind: k, id: null, key: newDesignKey(business), site: START[k].make(name) });
+  }, [lumen, name, business]);
 
   return (
     <>
@@ -91,10 +96,10 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
         <DesignBuilder
           mode={START[open.kind].mode}
           kit={kit}
-          storageKey={open.id ? `ia.design.canvas.v1:${business}:des-${open.id}` : `ia.design.${open.kind}.v1:${business}`}
+          storageKey={open.key}
           initial={open.site}
           starter={() => START[open.kind].make(name)}
-          blank={() => START[open.kind].make(name)}
+          blank={() => blankCanvasSite(START[open.kind].mode, open.site.pages[0]?.size ?? { width: 1080, height: 1080, unit: "px" }, open.kind === "logo" ? `${name} logo` : "Untitled canvas", name)}
           account={{ id: open.id }}
           onSetBusinessLogo={open.kind === "logo" ? setBusinessLogo : undefined}
           onSaveIcon={open.kind === "logo" ? saveIcon : undefined}

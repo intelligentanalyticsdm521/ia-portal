@@ -223,7 +223,8 @@ describe("the wiring", () => {
     const pages = read("src/arion/pages/website/WebsitePages.tsx");
     assert.match(pages, /<DesignBuilderDoor media=\{api\?\.field\.media \?\? null\} siteKey=\{selectedSite && sid \? builderSiteKey\(sid, siteEnv\) : null\} siteId=\{selectedSite && sid \? sid : null\} env=\{siteEnv\} \/>/);
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
-    assert.match(door, /openSiteDesign\(ops, store\(\), ref\)/);
+    // 2 Nov 2026 (D-DESIGN-NEW-OPENS-LAST): the door also hands the untouched starting points to drop.
+    assert.match(door, /openSiteDesign\(ops, store\(\), ref, \[/);
     assert.match(door, /saveSiteDesign\(ops, store\(\), ref, site, hash\.current, kind\)/);
     assert.match(door, /Move it to your account/);
     assert.match(door, /Use this browser's copy/);

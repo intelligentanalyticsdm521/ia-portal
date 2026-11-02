@@ -43,3 +43,13 @@ export function blankSite(name: string): DesignSite {
     }],
   };
 }
+
+/**
+ * Start your website > Blank (2 Nov 2026, approved mockup screen 6): the
+ * business's header and footer around an EMPTY first page, named as asked
+ * ("Home" unless the New page screen says otherwise). Nothing to delete first.
+ */
+export function emptySite(name: string, pageName = "Home"): DesignSite {
+  const s = blankSite(name);
+  return { ...s, pages: [{ ...s.pages[0], title: pageName.trim() || "Home", sections: [] }] };
+}

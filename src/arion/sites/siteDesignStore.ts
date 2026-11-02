@@ -121,9 +121,21 @@ function reasonOf(e: unknown): string {
   return m.trim() || 'your account did not answer';
 }
 
-/** What opening the builder for this site finds, and what it should do. */
-export async function openSiteDesign(api: Pick<SiteDesignApi, 'getDesign'>, store: BrowserStore | null, r: SiteRef): Promise<OpenResult> {
-  const browser = readBrowserCopy(store, r);
+/**
+ * A browser copy that is only a starting point opened and never changed (the
+ * sample home page or the blank site, 2 Nov 2026 walk step 1: "Open Website
+ * Studio went straight into a sample page this browser kept"). It is not the
+ * owner's work, so it is never offered or opened: the website opens on its
+ * account copy, or on Start your website when it has none.
+ */
+export function isUntouchedStart(site: DesignSite, starts: DesignSite[]): boolean {
+  return starts.some((s) => sameDesign(site, normalizeSite(s)));
+}
+
+/** What opening the builder for this site finds, and what it should do. `starts`: the untouched starting points to drop. */
+export async function openSiteDesign(api: Pick<SiteDesignApi, 'getDesign'>, store: BrowserStore | null, r: SiteRef, starts: DesignSite[] = []): Promise<OpenResult> {
+  let browser = readBrowserCopy(store, r);
+  if (browser && starts.length && isUntouchedStart(browser.site, starts)) { dropBrowserCopy(store, r); browser = null; }
   let row: SiteDesignRow | null;
   try {
     row = await api.getDesign(r.siteId, r.env);

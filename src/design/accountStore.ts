@@ -155,6 +155,98 @@ export function browserCopyId(store: BrowserStore | null, key: string): string |
   try { return store?.getItem(`${key}:id`) || null; } catch { return null; }
 }
 
+/* ── this browser's copies: one key per design (D-DESIGN-NEW-OPENS-LAST) ──
+ *
+ * Brandon, 2 Nov 2026: "The start from blank doesn't open a blank page, it
+ * seems to be caching whatever I opened last." Every NEW flyer, post and logo
+ * used to share one browser key per kind (`ia.design.<kind>.v1:<business>`),
+ * and the builder opened whatever that key held. Now a new design gets a key
+ * of its own (`...:new-<nonce>`), a design on the account keeps
+ * `...:des-<row id>`, and a copy left in this browser (the account did not
+ * answer) is listed in Your designs as "Saved in this browser only" with
+ * Open, so it is kept without ever opening in place of a new design.
+ */
+export const CANVAS_KEY_PREFIX = "ia.design.canvas.v1:";
+const LEGACY_KINDS = ["flyer", "post", "logo"] as const;
+
+/** A fresh, unguessable part for a new design's key. */
+export function freshNonce(): string {
+  try { if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID().replace(/-/g, "").slice(0, 16); } catch { /* fall through */ }
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** The browser key of a design that has a row on the account. */
+export function designKey(business: string, id: string): string {
+  return `${CANVAS_KEY_PREFIX}${business}:des-${id}`;
+}
+
+/** The browser key of a NEW design: its own, never shared with another design. */
+export function newDesignKey(business: string, nonce: string = freshNonce()): string {
+  return `${CANVAS_KEY_PREFIX}${business}:new-${nonce}`;
+}
+
+/** The one-per-kind keys used before 2 Nov 2026 (read for the list only; nothing writes them now). */
+export function legacyDesignKeys(business: string): string[] {
+  return LEGACY_KINDS.map((k) => `ia.design.${k}.v1:${business}`);
+}
+
+/** A storage whose keys can be listed (localStorage). */
+export interface ListableStore extends BrowserStore {
+  readonly length: number;
+  key: (i: number) => string | null;
+}
+
+export interface BrowserOnlyDesign {
+  /** Its own browser key: the builder opens it under this key and saves it to the account from there. */
+  key: string;
+  name: string;
+  site: DesignSite;
+  /** The account row it belongs to (null: a design the account has never had). */
+  rowId: string | null;
+  mode: ModeId;
+}
+
+/**
+ * The designs kept in this browser only (the account did not answer when they
+ * were saved), for Your designs. A copy of a design the account lists under
+ * its own `des-<id>` key is NOT listed: opening that design's card opens the
+ * newer browser copy already. Everything else is: a new design that never
+ * reached the account, a copy made from a template, and the old one-per-kind
+ * keys from before the fix.
+ */
+export function browserOnlyDesigns(store: ListableStore | null, business: string, accountIds: Iterable<string> = []): BrowserOnlyDesign[] {
+  if (!store) return [];
+  const listed = new Set([...accountIds].map(String));
+  const prefix = `${CANVAS_KEY_PREFIX}${business}:`;
+  const keys: string[] = [];
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k && k.startsWith(prefix) && !k.endsWith(":id")) keys.push(k);
+    }
+  } catch { return []; }
+  for (const k of legacyDesignKeys(business)) if (!keys.includes(k)) keys.push(k);
+  const out: BrowserOnlyDesign[] = [];
+  for (const key of keys) {
+    let raw: string | null = null;
+    try { raw = store.getItem(key); } catch { raw = null; }
+    if (!raw) continue;
+    let site: DesignSite;
+    try { site = normalizeSite(JSON.parse(raw)); } catch { continue; }
+    const page = site.pages[0];
+    if (!page || !page.size || (page.mode !== "designhub" && page.mode !== "logo" && page.mode !== "social")) continue;
+    const own = key.startsWith(`${prefix}des-`) ? key.slice(`${prefix}des-`.length) : null;
+    if (own && listed.has(own)) continue;
+    out.push({ key, name: designName(site), site, rowId: own ?? browserCopyId(store, key), mode: canvasModeOf(site) });
+  }
+  return out;
+}
+
+/** Remove one browser-only copy (and the row id kept beside it). */
+export function forgetBrowserCopy(store: BrowserStore | null, key: string): void {
+  try { store?.removeItem(key); store?.removeItem(`${key}:id`); } catch { /* private window */ }
+}
+
 /** The words for the save state in the builder's bar. */
 export function saveStateLabel(s: { where: "account" | "browser" | "saving" | "new"; dirty: boolean }): string {
   if (s.where === "saving") return "Saving…";

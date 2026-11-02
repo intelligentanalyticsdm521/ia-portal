@@ -18,7 +18,7 @@ import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { DesignBuilder, type DesignMediaApi } from "./DesignBuilder";
 import { iaSampleSite } from "../samples/iaHome";
-import { blankSite } from "../samples/blank";
+import { blankSite, emptySite } from "../samples/blank";
 import { useShopContextLoader } from "../../lib/useShopContextLoader";
 import { normalizeSite, type DesignSite } from "../schema";
 import { useSiteOps, type PublishEnv, type SiteDesignRow } from "../../arion/sites/siteOpsApi";
@@ -81,7 +81,8 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     declined.current = false;
     latest.current = null;
     setPhase({ at: "opening" });
-    openSiteDesign(ops, store(), ref).then((r) => {
+    // A leftover sample or blank site this browser kept, never changed, is not work: it is dropped, never opened (D-DESIGN-NEW-OPENS-LAST).
+    openSiteDesign(ops, store(), ref, [iaSampleSite(), blankSite(name), emptySite(name)]).then((r) => {
       if (!live) return;
       if (r.state === "account") { hash.current = r.hash; setPhase({ at: "builder", initial: r.site, onAccount: true, notice: null }); }
       else if (r.state === "pending") { hash.current = r.hash; setPhase({ at: "builder", initial: null, onAccount: true, notice: null }); }
@@ -90,7 +91,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
       else { hash.current = undefined; setPhase({ at: "builder", initial: null, onAccount: true, notice: `Your account did not answer when this opened (${r.reason}). Your work is kept in this browser and goes to your account on the next save that works.` }); }
     });
     return () => { live = false; };
-  }, [open, ref, ops, opening]);
+  }, [open, ref, ops, opening, name]);
 
   /** The builder's save: the site to the account, from the copy it was opened with. */
   const save = useCallback(async (site: DesignSite, _id: string | null, kind: "autosave" | "save") => {
@@ -208,7 +209,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
           kit={kit}
           storageKey={`ia.design.site.v1:${business}:${siteKey ?? "site"}`}
           starter={iaSampleSite}
-          blank={() => blankSite(name)}
+          blank={() => emptySite(name)}
           media={media ?? null}
           publishUrl={PUBLISH_URL}
           initial={latest.current ?? phase.initial}
