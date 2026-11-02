@@ -22,6 +22,7 @@ import { useOliverLocations } from "../../../hooks/useOliverLocations";
 // (`useOliverLocations` above is the branch; they are different things and
 // oliver's schema keeps them apart for exactly this reason.)
 import { CustomerLocationPicker } from "../../customers/CustomerLocationPicker";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 
 type Api = {
   get: <T>(p: string) => Promise<T>;
@@ -318,7 +319,7 @@ export function JobCreatePanel({
         } else {
           onCreated(subId);
         }
-      } catch (e) { setErr(`Create failed: ${(e as Error).message}`); }
+      } catch (e) { setErr(`Create failed: ${apiErrorMessage(e)}`); }
       finally { setSubmitting(false); }
       return;
     }
@@ -595,7 +596,7 @@ export function QuoteCreatePanel({ customerId, subject, api, onCancel, onCreated
         })),
       });
       onCreated((res as any)?.quote_id || (res as any)?.id || "");
-    } catch (e) { setErr(`Create failed: ${(e as Error).message}`); }
+    } catch (e) { setErr(`Create failed: ${apiErrorMessage(e)}`); }
     finally { setSubmitting(false); }
   }
 
@@ -674,7 +675,7 @@ export function InvoiceCreatePanel({ customerId, subject, api, onCancel, onCreat
         })),
       });
       onCreated((res as any)?.invoice_id || (res as any)?.id || "");
-    } catch (e) { setErr(`Create failed: ${(e as Error).message}`); }
+    } catch (e) { setErr(`Create failed: ${apiErrorMessage(e)}`); }
     finally { setSubmitting(false); }
   }
 
@@ -857,7 +858,7 @@ export function SubscriptionCreatePanel({
       } else {
         onCreated(subId);
       }
-    } catch (e) { setErr(`Create failed: ${(e as Error).message}`); }
+    } catch (e) { setErr(`Create failed: ${apiErrorMessage(e)}`); }
     finally { setSubmitting(false); }
   }
 
