@@ -34,6 +34,7 @@ import {
 import { keyAction } from "./keys";
 import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
+import { CanvasSizeField } from "./CanvasSizeField";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
 import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
@@ -1040,7 +1041,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             </span>
           </>
         )}
-        {(isPage || isCanvas) && MODES[mode].sizes && doc && (
+        {(isPage || mode === "social") && MODES[mode].sizes && doc && (
           <select aria-label="Size" style={{ ...field, width: 190, padding: "5px 8px" }} value={doc.size?.name ?? ""} onChange={(e) => { const sz = MODES[mode].sizes!.find((x) => x.name === e.target.value); if (sz) commit(setSize(site, page, sz)); }}>
             {!MODES[mode].sizes!.some((x) => x.name === doc.size?.name) && <option value="">Custom size</option>}
             {MODES[mode].sizes!.map((sz) => <option key={sz.name} value={sz.name}>{sz.name!.replace(/-/g, " ")} · {sz.width}×{sz.height}{sz.unit === "px" ? "" : sz.unit}{sz.bleed ? " + bleed" : ""}</option>)}
@@ -1203,8 +1204,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
               </label>
               <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* This design > Size (approved mockup screen 4): the New Canvas / New Media sizes and Custom, Keep or Fit; Undo puts it back. */}
+              {(mode === "designhub" || mode === "logo") && <CanvasSizeField mode={mode} site={site} page={page} onChange={commit} />}
               {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
-              {doc!.size && (
+              {mode === "social" && doc!.size && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} data-testid="ds-custom-size">
                   {(["width", "height"] as const).map((k) => (
                     <label key={k} style={label}>{k === "width" ? "Width" : "Height"} ({doc!.size!.unit})
