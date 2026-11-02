@@ -487,7 +487,7 @@ const CSS = `
 .tl-chip { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 4px 10px; cursor: pointer; border: 1px solid #CBD5E1; background: #fff; color: #334155; }
 .tl-chip:hover { border-color: #94A3B8; }
 .tl-chip-on { background: #0B1C24; border-color: #0B1C24; color: #fff; }
-.tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; overflow-y: auto; padding: 2px; align-content: start; }
+.tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; overflow-y: auto; padding: 2px; align-content: start; grid-auto-rows: max-content; }
 .tl-how { margin: 0; font-size: 11px; color: #5A7A8A; }
 .tl-how b { color: #0B1C24; }
 .tl-card { position: relative; display: flex; flex-direction: column; text-align: left; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; }
@@ -498,7 +498,7 @@ const CSS = `
    would reflow the whole grid the moment anything is chosen. */
 .tl-card-on { border-color: #0C4A60; border-width: 3px; margin: -2px; box-shadow: 0 8px 24px rgba(12,74,96,0.18); }
 .tl-card-on .tl-badge { background: #0C4A60; color: #fff; }
-.tl-thumb { position: relative; display: block; width: 100%; overflow: hidden; background: #F2F6F9; border-bottom: 1px solid #E2E8F0; }
+.tl-thumb { position: relative; display: block; width: 100%; flex-shrink: 0; overflow: hidden; background: #F2F6F9; border-bottom: 1px solid #E2E8F0; }
 .tl-frame { border: 0; display: block; transform-origin: top left; pointer-events: none; background: #fff; }
 .tl-thumb-wait { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, #F2F6F9, #F2F6F9 10px, #EAF1F5 10px, #EAF1F5 20px); }
 .tl-detail { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 12px; background: linear-gradient(to top, rgba(11,28,36,.96), rgba(11,28,36,.86) 60%, rgba(11,28,36,.55)); color: #fff; opacity: 0; transition: opacity .12s ease-in-out; }
