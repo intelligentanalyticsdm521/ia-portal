@@ -12,7 +12,7 @@ export const TOPIC: HelpTopic = {
   title: "Track sales with your pipeline and deals",
   short: "Sales pipeline and deals",
   answer:
-    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column, with your open value, expected value, and what you won and lost.",
+    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column, with the forecast on top: open value, expected this month and in the next 90 days, and your win rate.",
   learn: "To learn how to add and move deals:",
   path: ["CRM & Marketing", "Sales", "Deals"],
   open: { label: "Open Deals", route: "/app/services/spark_deals" },
@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Add a deal",
       steps: [
-        "Open CRM & Marketing → Sales → Deals. The page is called Sales pipeline.",
+        "Open CRM & Marketing → Sales → Deals. The page is called Deals.",
         "Click New deal.",
         "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice.",
         "Type the Deal name, the Value (USD) and the Close date.",
@@ -72,14 +72,16 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open CRM & Marketing → Sales → Deals.",
         "Click Sales settings (top right) to set the days before a sent proposal, and a deal, count as gone quiet (5 and 7 to start), and click Save.",
-        "On a card, click Booking link, pick one of your booking pages and the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
+        "On a card, click Booking link. Your sales booking page is picked to start with (set it up in CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page); pick the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
+        "Every proposal is also listed on CRM & Marketing → Sales → Proposals, with where each one stands.",
+        "The forecast on top of Deals has Full report, which opens the whole forecast by close month, lead source, rep and why deals are won and lost.",
       ],
     },
     {
-      heading: "Call and Sequence (SPARK Sales Growth)",
+      heading: "Call and Follow up (SPARK Sales Growth)",
       steps: [
         "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
-        "On a card, click Sequence to send up to six emails, days apart, from your business's address and signed by you. It stops by itself when they reply, book a time, accept a proposal, or the deal is won or lost.",
+        "On a card, click Follow up, pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
         "The Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
       ],
     },
@@ -97,7 +99,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
         "Click Won on a card to say why you won it, if you want to, and click Mark won.",
-        "The Why deals are won and lost card counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
+        "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
         "In Sales settings, Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
       ],
     },

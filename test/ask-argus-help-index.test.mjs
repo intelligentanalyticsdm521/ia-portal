@@ -105,7 +105,7 @@ describe("4. every answerable entry is business-friendly", () => {
     const e = byId.get("spark_call_list");
     for (const a of ["where is my call list", "who should I call today"]) assert.ok(e.asks.includes(a), a);
     for (const s of ["calls to make", "phone list", "who to call"]) assert.ok(e.synonyms.includes(s), s);
-    assert.deepEqual(e.path, ["CRM & Marketing", "Sales", "Call list"]);
+    assert.deepEqual(e.path, ["CRM & Marketing", "Outreach", "Call list"]);
     assert.equal(e.feature?.key, "spark_call_list");
   });
 });

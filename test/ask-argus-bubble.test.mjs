@@ -63,8 +63,8 @@ describe("1. this page", () => {
     assert.equal(r.kind, "answer");
     const m = r.message;
     assert.match(m.text, /^You're on Call list\.\n\nCall list: The people to call, hottest first/);
-    assert.match(m.text, /Where: CRM & Marketing > Sales > Call list/);
-    assert.match(m.text, /\n1\. Open CRM & Marketing > Sales > Call list\./, "the steps");
+    assert.match(m.text, /Where: CRM & Marketing > Outreach > Call list/);
+    assert.match(m.text, /\n1\. Open CRM & Marketing > Outreach > Call list\./, "the steps");
     assert.equal(m.pages.length, 1);
     assert.equal(m.pages[0].route, CALL_LIST, "Open goes to the page");
     assert.equal(m.pages[0].stepId, "spark.spark_call_list", "Show me starts the Call list's tour");

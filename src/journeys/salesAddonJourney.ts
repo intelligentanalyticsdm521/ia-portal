@@ -5,19 +5,24 @@
 // Brandon, 2 Nov 2026: "Do we have a tutorial for the Sales Add-on? We should probably
 // add that to the tour and self-guided and the read how to document ... I thought there
 // was like a whole new area but all I see is that pipelines and deals were unlocked."
-// So the first stop says it plainly: the add-on has no menu of its own; it is Pipelines
-// and Deals under CRM & Marketing > Sales, the deal cards and the proposals made from them.
+// The Sales & Leads menu (approved 2 Nov 2026, SCOPE_SALES_LEADS_MENU_BUILD) gave it that
+// area: CRM & Marketing > Sales is Deals, Pipelines and Proposals, with Leads (Lead Inbox,
+// Find leads, Lead sources) just above it. The first stop says so.
 //
-//   Tour         Pipelines (make your pipeline) > the Deals board's numbers > Why deals are
-//                won and lost > Forecast > Renewals and upsells > New deal > a deal card and
-//                each button, with the plan each needs > Sales settings
-//   Self Guided  a pipeline with four columns > a deal for a contact > Measure on the card,
-//                an address looked up > a proposal from the card (stops before Send)
+//   Tour         Pipelines (make your pipeline) > Deals: the forecast on top, Full report,
+//                Renewals and upsells, New deal > the full forecast report: its filters, by
+//                month and lead source, by rep, why deals are won and lost, Back to Deals >
+//                a deal card and each button, with the plan each needs > Proposals: its tabs
+//                and chips, New proposal > Sales settings, with Your sales booking page
+//   Self Guided  a pipeline with four columns > a deal for a contact > the full report, a
+//                date range picked > Measure on the card, an address looked up > a proposal
+//                from the card (stops before Send)
 //
 // Plans, from the feature catalog (help/helpIndex.json, the spark_sales_* rows):
-//   Essentials   the board, one pipeline, proposals from a card, proposal tracking, quiet
-//                deals, booking links, the forecast
-//   Growth       up to five pipelines, Call, Sequence, the forecast by rep, Renewals and upsells
+//   Essentials   the board with the forecast on top and its full report, one pipeline,
+//                Proposals, proposals from a card, proposal tracking, quiet deals, your own
+//                sales booking page and booking links
+//   Growth       up to five pipelines, Call, Follow up, the forecast by rep, Renewals and upsells
 //   Authority    any number of pipelines, Why deals are won and lost, Measure the property
 //                (county facts), smart pricing, Summarize this deal / Draft my next email,
 //                round robin, proposal approval
@@ -31,7 +36,7 @@
 // 2 Nov 2026.
 //
 // SAFETY: no step presses a button that sends or spends for the person. Start the
-// sequence, Send it (a booking link), Summarize this deal and Draft my next email (AI
+// follow-up, Send it (a booking link), Summarize this deal and Draft my next email (AI
 // usage) and Send to customer are explained, never waited on as a click
 // (test/sales-addon-journey.test.mjs). The Self Guided walk does save what the person
 // types (a pipeline, its columns, a deal); each of those steps says so.
@@ -44,6 +49,9 @@ import type { InteractiveStep } from "../components/walkthroughs/InteractiveWalk
 
 const PIPELINES = "/app/services/spark_pipelines";
 const DEALS = "/app/services/spark_deals";
+/** Deals > Full report (not a menu row). */
+const REPORT = "/app/services/spark_sales_forecast";
+const PROPOSALS = "/app/services/spark_sales_quote_tracking";
 
 /** The section's name: Help, Search and Jump to a section list it under CRM & Marketing. */
 export const SALES_ADDON_SECTION = "SPARK Sales add-on";
@@ -54,6 +62,7 @@ const CARD = "[data-deal-card]";
 const onCard = (hook: string) => `${hook}, ${CARD}, ${BOARD}`;
 const NO_DEAL = "No deal yet. Press New deal to make one (the Self Guided walk does it with you); then each card's buttons show here.";
 const NO_PIPELINE = "This shows once you have a pipeline with columns. Make one on CRM & Marketing > Sales > Pipelines first.";
+const NO_REPORT = "The report is still loading, or your business does not have SPARK Sales yet (the page then says what it adds). Press Next.";
 
 /** The four columns the Self Guided walk makes. */
 export const PRACTICE_COLUMNS = ["New", "Visit booked", "Proposal sent", "Negotiation"] as const;
@@ -101,10 +110,10 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     label: "Make your pipeline",
     sectionLabel: SALES_ADDON_SECTION,
     route: PIPELINES,
-    keywords: ["sales add-on", "spark sales add-on", "spark sales", "what does the sales add-on do", "where is the sales add-on", "sales essentials", "sales growth", "sales authority"],
+    keywords: ["sales add-on", "spark sales add-on", "spark sales", "what does the sales add-on do", "where is the sales add-on", "sales essentials", "sales growth", "sales authority", "sales menu"],
     explain: {
-      title: "SPARK Sales add-on: no new menu, more on the pages you have",
-      body: "The SPARK Sales add-on has no menu of its own. It turns on Pipelines and Deals under CRM & Marketing > Sales, and adds tools to each deal card and to the proposals you make from a card. It comes in three plans. Essentials: the deals board, proposals from a card and proposal tracking. Growth adds Call, Sequence, the forecast by rep, and Renewals and upsells. Authority adds why deals are won and lost, Measure the property with the county's facts, smart pricing, the AI deal assistant, round robin and proposal approval. We start with your pipeline.",
+      title: "SPARK Sales add-on: the Sales section of the menu",
+      body: "The SPARK Sales add-on is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes in three plans. Essentials: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking and your own sales booking page. Growth adds Call, Follow up, the forecast by rep, and Renewals and upsells. Authority adds why deals are won and lost, Measure the property with the county's facts, smart pricing, the AI deal assistant, round robin and proposal approval. We start with your pipeline.",
       targetSelector: `a[href='${PIPELINES}']`,
       placement: "right",
     },
@@ -161,32 +170,25 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     ],
   },
 
-  // -- Deals: the board's numbers, the reasons, the forecast, renewals ---------------------
+  // -- Deals: the forecast on top, Full report, renewals, New deal --------------------------
   {
     id: "salesaddon.board",
     label: "Your deals board",
     sectionLabel: SALES_ADDON_SECTION,
     route: DEALS,
-    keywords: ["sales pipeline board", "deals board", "sales forecast", "forecast by rep", "why deals are lost", "win and loss reasons", "renewals and upsells", "renewal deals", "upsell deals"],
+    keywords: ["sales pipeline board", "deals board", "sales forecast", "expected this month", "win rate", "renewals and upsells", "renewal deals", "upsell deals"],
     explain: {
-      title: "Your deals board: the numbers at the top",
-      body: "CRM & Marketing > Sales > Deals is your Sales pipeline: one card per deal, in your pipeline's columns. Across the top: Open deals, Open value, Expected (each open deal's value times its win chance), Won and Lost. The board, New deal and proposals from a card come with SPARK Sales Essentials.",
+      title: "Your deals board: the forecast at the top",
+      body: "CRM & Marketing > Sales > Deals is your Sales pipeline: one card per deal, in your pipeline's columns, with the Forecast above it (SPARK Sales Essentials). Its four numbers: Open value; Expected this month and Expected next 90 days (each open deal's value times its win chance, by its close date); and Win rate. The chart below them is won and expected value by close month.",
       targetSelector: '[data-tour="deals-numbers"], [data-new-deal]',
       placement: "bottom",
-      whenMissing: "If this page shows what to buy instead, your business does not have the SPARK Sales add-on yet. The plans are on Account menu (top right) > Business settings > Plan & Pricing.",
+      whenMissing: "If this page shows what its plan adds instead, your business does not have the SPARK Sales add-on yet. The plans are on Account menu (top right) > Business settings > Plan & Pricing.",
     },
     onPage: [
       {
-        title: "Why deals are won and lost",
-        body: "SPARK Sales Authority. Lost: why deals were lost, how many and what they were worth. Won: why you won them. Days in each stage: how long deals usually sit in each column, how many are open there and how many have stalled. Stalled lists the deals that have sat longest. The reasons come from Won and Lost on each card. Below Authority this card is one line saying what it comes with.",
-        targetSelector: '[data-forecast-reasons], [data-tour="deals-numbers"]',
-        placement: "bottom",
-        whenMissing: "This card shows once your plan has been checked. If it does not appear, reload the page.",
-      },
-      {
-        title: "Forecast",
-        body: "The Forecast adds up your open deals by close date and win chance (SPARK Sales Essentials). With SPARK Sales Growth it has one line per rep: their deals, open value and expected value. Without Growth a line says the forecast by rep comes with SPARK Sales Growth.",
-        targetSelector: '[data-forecast], [data-tour="deals-numbers"]',
+        title: "Full report",
+        body: "SPARK Sales Essentials. Full report, on the Forecast, opens the whole forecast: by close month, by lead source, by rep and why deals are won and lost, for the dates, pipeline, rep, stage and lead source you pick. The next part of this walkthrough opens it.",
+        targetSelector: '[data-forecast-full-report], [data-tour="deals-numbers"]',
         placement: "bottom",
         whenMissing: NO_PIPELINE,
       },
@@ -210,7 +212,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 5000,
         title: "Add a deal",
-        body: "Click New deal. (New deal is grey until your pipeline has a column: make one on Pipelines first.)",
+        body: "Click New deal. (New deal is grey until your pipeline has a column: make one on CRM & Marketing > Sales > Pipelines first.)",
         placement: "bottom",
       },
       {
@@ -254,8 +256,73 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         targetSelector: "[data-create-deal]",
         advance: "click",
         title: "Make the deal",
-        body: "Click Make the deal. It goes on the board as a card in that column. Nothing is sent to the person.",
+        body: "Click Make the deal. It goes on the board as a card in that column, and in the Forecast once it has a value and a close date. Nothing is sent to the person.",
         placement: "top",
+      },
+    ],
+  },
+
+  // -- The full forecast report (Deals > Full report) -------------------------------
+  {
+    id: "salesaddon.report",
+    label: "The full forecast report",
+    sectionLabel: SALES_ADDON_SECTION,
+    route: REPORT,
+    keywords: ["forecast report", "full report", "forecast by lead source", "forecast by rep", "why deals are lost", "win and loss reasons", "stalled deals", "days in each stage", "slice the forecast"],
+    explain: {
+      title: "The full forecast report",
+      body: "CRM & Marketing > Sales > Deals > Full report opens the Sales forecast (SPARK Sales Essentials). It is not in the menu; Back to Deals, top left, returns to the board. Pick the dates, the pipeline, the rep, the stage and the lead source across the top: every number and table on the page follows what you pick.",
+      targetSelector: "[data-forecast-filters], [data-back-to-deals]",
+      placement: "bottom",
+      whenMissing: NO_REPORT,
+    },
+    onPage: [
+      {
+        title: "The numbers, by close month and by lead source",
+        body: "SPARK Sales Essentials. Open value, Expected, Won, Win rate and Average days to close, the chart of won and expected value, then By close month (deals, open value, expected and won) and By lead source (deals, open value and win rate for each place your deals came from).",
+        targetSelector: "[data-report-by-month], [data-report-totals], [data-forecast-filters]",
+        placement: "top",
+        whenMissing: NO_REPORT,
+      },
+      {
+        title: "By rep",
+        body: "SPARK Sales Growth. One line per rep: their deals, open value and expected value, and the rep picker at the top. Below Growth this part says what Growth adds and its price.",
+        targetSelector: "[data-report-by-rep], [data-forecast-filters]",
+        placement: "top",
+        whenMissing: NO_REPORT,
+      },
+      {
+        title: "Why deals are won and lost",
+        body: "SPARK Sales Authority. Lost: why deals were lost, how many and what they were worth. Won: why you won them. Then each stage's usual days and how many deals have stalled there now, and the stalled deals themselves (click one to open it on the board). The reasons come from Won and Lost on each card. Below Authority this part says what Authority adds and its price.",
+        targetSelector: "[data-report-reasons], [data-forecast-filters]",
+        placement: "top",
+        whenMissing: NO_REPORT,
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-filter="dates"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Pick the dates",
+        body: "Pick Next 30 days in the first box (Next 90 days to start). Every number below changes to the deals closing in those dates. Nothing is saved. Then press Next.",
+        placement: "bottom",
+        whenMissing: NO_REPORT,
+      },
+      {
+        targetSelector: '[data-filter="source"]',
+        advance: "next",
+        title: "Pick a lead source",
+        body: "Pick one of your lead sources, or leave All lead sources. Pipeline, rep (SPARK Sales Growth) and stage work the same way. Then press Next.",
+        placement: "bottom",
+        whenMissing: NO_REPORT,
+      },
+      {
+        targetSelector: "[data-back-to-deals]",
+        advance: "click",
+        title: "Back to Deals",
+        body: "Click Back to Deals, top left, to return to your board.",
+        placement: "right",
       },
     ],
   },
@@ -266,7 +333,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     label: "A deal card and its buttons",
     sectionLabel: SALES_ADDON_SECTION,
     route: DEALS,
-    keywords: ["deal card buttons", "measure the property", "county facts", "county assessor", "property lookup", "booking link on a deal", "call from a deal", "sales sequence", "summarize this deal", "draft my next email", "make a proposal from a deal", "lost reason", "smart pricing"],
+    keywords: ["deal card buttons", "measure the property", "county facts", "county assessor", "property lookup", "booking link on a deal", "call from a deal", "follow up on a deal", "sales template", "summarize this deal", "draft my next email", "make a proposal from a deal", "lost reason", "smart pricing"],
     explain: {
       title: "A deal card",
       body: "Each card is one deal: its name, the person, the value, the close date, the win chance and the owner. Click another column's name on the card to move it there. The buttons under it are the add-on's tools, and which ones you see depends on your plan. On a phone they are in the card's menu (the dots).",
@@ -298,7 +365,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Booking link",
-        body: "SPARK Sales Essentials. Booking link: pick one of your booking pages, and the stage the deal moves to When it is sent and When they book. Send it emails the link to the deal's person; Copy the link only copies it. Booking pages are made in Invoicing & Administration > Customers > Booking.",
+        body: "SPARK Sales Essentials. Booking link: your sales booking page is picked to start with (set it up in Sales settings > Your sales booking page), then the stage the deal moves to When it is sent and When they book. Send it emails the link to the deal's person; Copy the link only copies it.",
         targetSelector: onCard("[data-booking-link]"),
         placement: "left",
         whenMissing: "Booking link shows on a card when your plan includes booking links and you have a deal.",
@@ -311,9 +378,9 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         whenMissing: NO_DEAL,
       },
       {
-        title: "Sequence",
-        body: "SPARK Sales Growth. Sequence opens the same drawer on its Sequence tab: up to six follow-up emails, days apart, from your business's address and signed by you. Start the sequence sends them, one by one. It stops by itself when they reply, book a time, accept a proposal, or the deal is won or lost; Stop it ends it sooner.",
-        targetSelector: onCard("[data-deal-sequence]"),
+        title: "Follow up",
+        body: "SPARK Sales Growth. Follow up opens the same drawer on its Follow up tab: pick one of the Sales templates (Follow up after a proposal, Wake a quiet deal, Before the booked visit). Start the follow-up runs it for this one person, emailing as the deal's owner, and it leaves by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in CRM & Marketing > Journeys & Automations > Journeys, where you can pause it. A template your plan does not include says what it needs.",
+        targetSelector: onCard("[data-deal-follow-up]"),
         placement: "left",
         whenMissing: NO_DEAL,
       },
@@ -454,13 +521,50 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     ],
   },
 
+  // -- Proposals ---------------------------------------------------------------------
+  {
+    id: "salesaddon.proposals",
+    label: "Proposals",
+    sectionLabel: SALES_ADDON_SECTION,
+    route: PROPOSALS,
+    keywords: ["proposals list", "all my proposals", "which proposals need me", "proposals gone quiet", "accepted proposals", "draft proposals", "new proposal"],
+    explain: {
+      title: "Proposals: every proposal and where it stands",
+      body: "CRM & Marketing > Sales > Proposals (SPARK Sales Essentials) lists every proposal you made, newest first: Customer, Proposal, Deal, Total, Status and Sent. Click a row to open that proposal. Quotes stay in Invoicing & Administration > Billing > Quotes & Proposals.",
+      targetSelector: `a[href='${PROPOSALS}']`,
+      placement: "right",
+    },
+    onPage: [
+      {
+        title: "The tabs",
+        body: "SPARK Sales Essentials. All, Gone quiet, Accepted and Drafts, each with how many it holds. With SPARK Sales Authority, Needs my approval lists the proposals waiting for a manager before they go out.",
+        targetSelector: "[data-proposal-tabs], [data-proposals-list]",
+        placement: "bottom",
+        whenMissing: "The list is still loading. Press Next.",
+      },
+      {
+        title: "Where each one stands",
+        body: "The Status chip is the proposal's tracking, the same as on its deal's card: Draft, Needs approval, Sent, Opened, Viewed again, Gone quiet (with how many days), Accepted or Declined.",
+        targetSelector: "[data-proposal-chip], [data-proposals-list]",
+        placement: "bottom",
+        whenMissing: "No proposals yet: New proposal starts one, or Make a proposal on a deal card.",
+      },
+      {
+        title: "New proposal",
+        body: "New proposal opens the same start as a deal card's Make a proposal: the template library, or Start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
+        targetSelector: "[data-new-proposal]",
+        placement: "bottom",
+      },
+    ],
+  },
+
   // -- Sales settings ----------------------------------------------------------------
   {
     id: "salesaddon.settings",
     label: "Sales settings",
     sectionLabel: SALES_ADDON_SECTION,
     route: DEALS,
-    keywords: ["sales settings", "round robin", "proposal approval", "manager approval", "when a deal goes quiet", "assign deals to reps"],
+    keywords: ["sales settings", "sales booking page", "my booking link for deals", "round robin", "proposal approval", "manager approval", "when a deal goes quiet", "assign deals to reps"],
     explain: {
       title: "Sales settings",
       body: "Sales settings, at the top right of CRM & Marketing > Sales > Deals, opens the add-on's settings above the board. Nothing changes until you press Save.",
@@ -474,6 +578,13 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         targetSelector: "[data-sales-settings], [data-open-sales-settings]",
         placement: "bottom",
         whenMissing: NO_PIPELINE,
+      },
+      {
+        title: "Your sales booking page",
+        body: "SPARK Sales Essentials. Every SPARK Sales plan includes one booking page of its own, separate from your OLIVER booking pages: its Title, Length, Weekly hours (tick each day it can be booked and its times) and Intro, On to take bookings, and Save. Once saved, Your link shows with Copy the link. A deal card's Booking link sends this page, and a booking through it moves the deal.",
+        targetSelector: "[data-sales-booking-page], [data-open-sales-settings]",
+        placement: "bottom",
+        whenMissing: "Press Sales settings to open it; Your sales booking page is under the quiet-days numbers.",
       },
       {
         title: "Proposal approval",

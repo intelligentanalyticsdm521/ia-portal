@@ -13,8 +13,8 @@
 //   1 Create your cold email sender      Settings (the gear) > SPARK > Senders, the Cold Emails card
 //   2 Approve your cold emails           Set up your Lead Journey (made for them), step 1 Review your emails
 //   3 Approve your Lead Journey          step 2 Your Lead Journey; then Journeys & Automations > Journeys
-//   4 Your Call list                     step 3; then Sales > Call list
-//   5 Your first lead run and how to use it   step 4; then Sales > Lead Inbox
+//   4 Your Call list                     step 3; then Outreach > Call list
+//   5 Your first lead run and how to use it   step 4; then Leads > Lead Inbox
 //
 // Words checked against src/components/spark/SendingDomainCard.tsx,
 // src/components/spark/LeadJourneyWalkthrough.tsx, src/lib/coldLeadJourney.ts
@@ -320,7 +320,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: CALL_LIST,
     keywords: ["call list buttons", "call outcome"],
     explain: {
-      title: "CRM & Marketing > Sales > Call list",
+      title: "CRM & Marketing > Outreach > Call list",
       body: "The people to call, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and the buttons for how the call went. Click a row to open the person and add a note while you talk.",
       targetSelector: '[data-call-list], [data-tour="call-list-empty"], [data-call-filters]',
       placement: "top",
@@ -379,7 +379,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: LEAD_INBOX,
     keywords: ["how do I use my lead run", "lead inbox after a run", "flagged for review"],
     explain: {
-      title: "CRM & Marketing > Sales > Lead Inbox",
+      title: "CRM & Marketing > Leads > Lead Inbox",
       body: "Every lead a run finds lands here, with your other new leads. Each row is scored hot, warm or cold; point at the score for the reason.",
       targetSelector: '[data-tour="lead-score"], [data-tour="lead-tab-inbox"]',
       placement: "bottom",

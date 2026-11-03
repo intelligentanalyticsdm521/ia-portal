@@ -6,7 +6,7 @@
 //
 // 1 Nov 2026 (Brandon: "This Lead walkthrough or agent walkthroughs should just be
 // that"): the five Set up Lead Gen sections (leadgenSetupJourney.ts) are sections of
-// this walkthrough, right after Sales (where Lead Inbox and Call list live), so Help
+// this walkthrough, right after Sales (Leads and Sales sit just above), so Help
 // and Search list them under CRM & Marketing and Jump to opens them here.
 //
 // 2 Nov 2026 (Brandon: "Do we have a tutorial for the Sales Add-on?"): the SPARK Sales

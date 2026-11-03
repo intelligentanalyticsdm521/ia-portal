@@ -166,7 +166,7 @@ describe("3. How To: every walkthrough and section has its own page, in the walk
     assert.deepEqual(p.path, ["Settings", "SPARK", "Senders"]);
     assert.equal(p.steps[0], "Open Settings → SPARK → Senders.");
     assert.ok(p.doIt.length > 0);
-    assert.deepEqual(menuPathForRoute("/app/services/spark_lead_inbox"), ["CRM & Marketing", "Sales", "Lead Inbox"]);
+    assert.deepEqual(menuPathForRoute("/app/services/spark_lead_inbox"), ["CRM & Marketing", "Leads", "Lead Inbox"]);
     assert.deepEqual(menuPathForRoute("/app/services/spark_overview"), ["CRM & Marketing", "Dashboard"]);
     assert.equal(plainTitle("Chats — every chat"), "Chats: every chat");
     assert.equal(docRoute("spark", "Create your cold email sender"), "/app/help/docs/spark/create-your-cold-email-sender");
