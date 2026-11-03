@@ -36,6 +36,16 @@ export function SparkPropertyMapsPage() {
   const nav = (state || {}) as { preset?: MapPreset; startProposal?: boolean };
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Map a property and the list open at the top. The page scrolls inside
+  // <main>, which keeps the scroll of the page before it: from a deal card low
+  // on Deals, Map a property opened 387px down with Step 1 out of sight
+  // (clicked on the dev copy, 3 Nov 2026).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.querySelector("main")?.scrollTo?.({ top: 0 });
+    window.scrollTo?.(0, 0);
+  }, [map]);
+
   if (map) {
     return (
       <PropertyMapEditor

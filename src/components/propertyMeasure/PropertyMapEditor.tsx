@@ -164,7 +164,7 @@ export function PropertyMapEditor({ preset, startMeasureId, startProposal, onBac
         </div>
       </div>
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(260px, 1fr)" }}>
+      <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(300px, 2fr)" }}>
         <section className={card} data-map-step="1">
           <div className={heading}>{PW.step1}</div>
           <AddressStep w={w} />

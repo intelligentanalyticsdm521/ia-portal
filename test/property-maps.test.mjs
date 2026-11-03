@@ -284,3 +284,12 @@ describe("8. help: How To, Tour and Self Guided", () => {
     assert.deepEqual(bad, []);
   });
 });
+
+// Map a property opens at the top: from a deal card low on Deals it opened
+// 387px down, Step 1 out of sight (clicked on the dev copy, 3 Nov 2026).
+// Mutation: the effect removed → this fails.
+test("Map a property and the list open scrolled to the top", () => {
+  const page = readFileSync(new URL("../src/pages/spark/SparkPropertyMapsPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /useEffect\(\(\) => \{[\s\S]{0,200}document\.querySelector\("main"\)\?\.scrollTo\?\.\(\{ top: 0 \}\);[\s\S]{0,80}\}, \[map\]\);/);
+  assert.ok(page.indexOf('querySelector("main")') < page.indexOf("if (map) {"), "the effect runs before the early return");
+});
