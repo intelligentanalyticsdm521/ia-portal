@@ -97,6 +97,8 @@ import {
 import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { PROPERTY_MAPS_KEY, lockedButtonWords } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredLanding, measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
 // SPARK Sales Authority: manager approval before a proposal goes out.
@@ -140,6 +142,14 @@ export interface ProposalBuilderProps {
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
   /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
   onCreated?: (proposalId: string) => void;
+  /**
+   * Property Maps (3 Nov 2026): a map's lines and picture arriving from
+   * CRM & Marketing > Sales > Property Maps (Add to a proposal…, Start a
+   * proposal with these lines). They land once, the moment the document is
+   * open (after the start step for a new one), exactly where the builder's own
+   * Property Maps button puts them.
+   */
+  arriving?: MeasureResult | null;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -222,7 +232,7 @@ const saveRow: React.CSSProperties = {
   color: "#0B1C24", cursor: "pointer",
 };
 
-export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, onClose, onSaved }: ProposalBuilderProps) {
+export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalBuilderProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -702,6 +712,18 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
     });
   }, [doc, selection]);
 
+  /* Property Maps (3 Nov 2026): a map's lines arrive ONCE, as soon as the
+     document is open (resetKey moves on every load and every start), and land
+     where the builder's own Property Maps button puts them. */
+  const arrivedRef = useRef(false);
+  useEffect(() => {
+    if (!arriving || arrivedRef.current || picking || resetKey === 0) return;
+    arrivedRef.current = true;
+    placePicked(measuredNodes(arriving), "Measured property", measuredLanding(doc));
+    setSaved(`Added ${arriving.lines.length} measured line${arriving.lines.length === 1 ? "" : "s"}${arriving.exhibit ? " and the measured map" : ""} for ${arriving.address}. Save to keep them.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arriving, picking, resetKey]);
+
   /**
    * SECTION 10 IS ABOUT THE LOCATION THE DOCUMENT IS ABOUT (D-164).
    *
@@ -855,8 +877,11 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * it — so there is nothing here that can drift from what gets sent.
    */
   const [previewing, setPreviewing] = useState(false);
-  /** "Measure the property" is up (SPARK Sales Authority). */
+  /** Property Maps is up (first "Measure the property", SPARK Sales Authority). */
   const [measuring, setMeasuring] = useState(false);
+  /** Without a Pro plan the Property Maps button says what it comes with (the catalog's `needs`). */
+  const featureGate = useFeatureGate();
+  const mapsLocked = featureGate.locked(PROPERTY_MAPS_KEY);
   /** What the business's own past proposals say beside each line and the total (smart pricing). */
   const smart = useSmartPricing(api, doc, liveId);
   /** Where "Measure" starts: the first location the document covers, written as an address. */
@@ -1563,10 +1588,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
                   the customer a link to this document", a sentence on the
                   widest button in the bar. The blanks warning stays: that one
                   says why the button will not do what it says. */}
-              {/* Measure the property (SPARK Sales Authority): the measured shapes become priced lines here. */}
+              {/* Property Maps (first Measure the property): the measured shapes become priced lines here. */}
               <button type="button" data-measure-property onClick={() => setMeasuring(true)} disabled={busy}
-                title="Measure the property" style={measureBtn}>
-                <Ruler size={13} /> Measure
+                title={mapsLocked ? lockedButtonWords("Property Maps", featureGate.needs(PROPERTY_MAPS_KEY)) : "Property Maps"} style={measureBtn}>
+                <Ruler size={13} /> {mapsLocked ? lockedButtonWords("Property Maps", featureGate.needs(PROPERTY_MAPS_KEY)) : "Property Maps"}
               </button>
               <button type="button" data-builder-anchor="send" onClick={() => save(true)} disabled={busy} style={orangeBtn}
                 title={blanks.length ? `${blanks.length} detail(s) are still blank` : "Send"}>

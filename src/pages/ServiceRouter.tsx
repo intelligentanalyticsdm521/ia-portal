@@ -177,6 +177,7 @@ const SparkLeadInboxPage = lazyNamed(() => import('./spark/SparkLeadInboxPage'),
 const SparkLeadSourcesPage = lazyNamed(() => import('./spark/SparkLeadSourcesPage'), 'SparkLeadSourcesPage');
 const SparkFindLeadsPage = lazyNamed(() => import('./spark/SparkFindLeadsPage'), 'SparkFindLeadsPage');
 const SparkProposalsPage = lazyNamed(() => import('./spark/SparkProposalsPage'), 'SparkProposalsPage');
+const SparkPropertyMapsPage = lazyNamed(() => import('./spark/SparkPropertyMapsPage'), 'SparkPropertyMapsPage');
 const SparkForecastReportPage = lazyNamed(() => import('./spark/SparkForecastReportPage'), 'SparkForecastReportPage');
 const SparkIntelligencePage = lazyNamed(() => import('./spark/SparkIntelligencePage'), 'SparkIntelligencePage');
 const SparkContactScoringPage = lazyNamed(() => import('./spark/SparkContactScoringPage'), 'SparkContactScoringPage');
@@ -983,6 +984,8 @@ function ServiceRouterInner() {
       // Sales & Leads menu (2 Nov 2026): Sales > Proposals, and the forecast
       // report opened from Deals > Full report.
       case 'spark_sales_quote_tracking': sparkPage = <SparkProposalsPage />; break;
+      // Property Maps (3 Nov 2026): the saved maps and Map a property.
+      case 'spark_sales_property_measure': sparkPage = <SparkPropertyMapsPage />; break;
       case 'spark_sales_forecast': sparkPage = <SparkForecastReportPage />; break;
       case 'spark_nps': sparkPage = <SparkNpsPage />; break;
       case 'spark_qr_codes': sparkPage = <SparkQrCodesPage />; break;

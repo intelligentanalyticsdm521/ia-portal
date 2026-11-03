@@ -15,7 +15,7 @@
 // Words and sums: src/lib/salesBoard.ts (pure; test/sales-board.test.mjs).
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { RowActions } from "../../components/mobile/Sheet";
 import { useSparkApi } from "../../hooks/useSparkApi";
@@ -29,7 +29,8 @@ import { Phone, Mail } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
-import { MeasurePropertyDialog } from "../../components/propertyMeasure/MeasurePropertyDialog";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { PROPERTY_MAPS_KEY, PROPERTY_MAPS_ROUTE, lockedButtonWords, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
 import { Plus, ArrowRight, FileText, Ruler, CalendarClock, Settings2 } from "lucide-react";
 // SPARK Sales Essentials on the card (23 Oct 2026): proposal tracking, "Quiet N
 // days", booking links and their settings (src/lib/salesSignals.ts).
@@ -108,8 +109,19 @@ export function SparkDealsPage() {
 
   // A proposal from a card
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
-  // Measure the property from a card (SPARK Sales Authority): saved on the deal for its proposal and next season's.
-  const [measureFor, setMeasureFor] = useState<SalesDeal | null>(null);
+  // Measure on a card opens Property Maps > Map a property, already set to this deal and its
+  // person (Brandon approved the Property Maps mockup, 3 Nov 2026): the map is saved on the deal
+  // for its proposal and next season's, and listed on Property Maps. Without a Pro plan the button
+  // says what it comes with (the catalog's needs).
+  const navigate = useNavigate();
+  const featureGate = useFeatureGate();
+  const mapsLocked = featureGate.locked(PROPERTY_MAPS_KEY);
+  const measureWords = mapsLocked ? lockedButtonWords("Measure", featureGate.needs(PROPERTY_MAPS_KEY)) : "Measure";
+  const measureDeal = (d: SalesDeal) => {
+    if (mapsLocked) { setNotice(lockedButtonWords("Property Maps", featureGate.needs(PROPERTY_MAPS_KEY)) + "."); return; }
+    const preset: MapPreset = { deal: { dealId: d.id, title: d.title, personName: d.person_name || null } };
+    navigate(`${PROPERTY_MAPS_ROUTE}?map=new`, { state: { preset } });
+  };
   // Essentials: tracking + quiet days per deal, a booking link from a card, the settings, and the list view.
   const [signals, setSignals] = useState<SignalsAnswer | null>(null);
   const [bookingFor, setBookingFor] = useState<SalesDeal | null>(null);
@@ -443,7 +455,7 @@ export function SparkDealsPage() {
                               ] : []),
                               ...(signals?.features?.booking_links?.allowed ? [{ label: SIGNAL_WORDS.bookingButton, onSelect: () => setBookingFor(d) }] : []),
                               { label: "History", onSelect: () => setHistoryFor(d) },
-                              { label: "Measure the property", onSelect: () => setMeasureFor(d) },
+                              { label: measureWords, onSelect: () => measureDeal(d) },
                             ]}
                           />
                         </div>
@@ -477,9 +489,10 @@ export function SparkDealsPage() {
                         <button onClick={() => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "followup" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-deal-follow-up={d.id}>
                           <Mail className="h-2.5 w-2.5" /> {GROWTH_WORDS.followUpButton}
                         </button>
-                        <button onClick={() => setMeasureFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
-                          title="Measure the property: parking lot, sidewalks, lawn and roof from above">
-                          <Ruler className="h-2.5 w-2.5" /> Measure
+                        <button onClick={() => measureDeal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
+                          data-measure-locked={mapsLocked ? "1" : undefined}
+                          title={mapsLocked ? measureWords : "Property Maps: measure the parking lot, sidewalks, lawn and roof from above"}>
+                          <Ruler className="h-2.5 w-2.5" /> {measureWords}
                         </button>
                         {signals?.features?.booking_links?.allowed && (
                           <button onClick={() => setBookingFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-blue-50 px-1.5 py-0.5 rounded" data-booking-link={d.id}>
@@ -570,14 +583,6 @@ export function SparkDealsPage() {
           errorWords={errorWords}
           onClose={() => setBookingFor(null)}
           onDone={(msg) => { setBookingFor(null); setNotice(msg); void loadBoard(); }}
-        />
-      )}
-
-      {measureFor && (
-        <MeasurePropertyDialog
-          onClose={() => setMeasureFor(null)}
-          deal={{ dealId: measureFor.id, title: measureFor.title }}
-          onSaved={(msg) => setNotice(msg)}
         />
       )}
 

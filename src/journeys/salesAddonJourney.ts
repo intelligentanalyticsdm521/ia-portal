@@ -15,8 +15,9 @@
 //                a deal card and each button, with the plan each needs > Proposals: its tabs
 //                and chips, New proposal > Sales settings, with Your sales booking page
 //   Self Guided  a pipeline with four columns > a deal for a contact > the full report, a
-//                date range picked > Measure on the card, an address looked up > a proposal
-//                from the card (stops before Send)
+//                date range picked > a proposal from the card (stops before Send). Measure
+//                opens Property Maps (its own page since 3 Nov 2026), walked on that page's stop
+//                in the Sales section of the menu (content/sparkPages.ts spark_sales_property_measure)
 //
 // Plans, from the feature catalog (help/helpIndex.json, the spark_sales_* rows). Brandon,
 // 3 Nov 2026: the SPARK Sales add-on is retired and its features are in the plans:
@@ -26,7 +27,8 @@
 //   SPARK Business  any number of pipelines, the forecast by rep, Renewals and upsells, Why
 //                   deals are won and lost, Summarize this deal / Draft my next email, round
 //                   robin, proposal approval
-//   any Pro plan    Property Maps (the Measure buttons, county facts)
+//   any Pro plan    Property Maps (CRM & Marketing > Sales > Property Maps, the deal card's
+//                   Measure and the proposal builder's Property Maps button; county facts)
 //   OLIVER Pro      smart pricing
 //
 // Words checked against src/pages/spark/SparkPipelinesPage.tsx, src/pages/spark/SparkDealsPage.tsx,
@@ -115,7 +117,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     keywords: ["sales", "spark sales", "sales add-on", "where is the sales add-on", "what does spark pro include for sales", "what does spark business add for sales", "deals and pipelines", "sales menu"],
     explain: {
       title: "Sales: the Sales section of the menu",
-      body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (Measure the property, with the county's facts) comes with any Pro plan, and smart pricing with OLIVER Pro. We start with your pipeline.",
+      body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (CRM & Marketing > Sales > Property Maps, with the county's facts) comes with any Pro plan, and smart pricing with OLIVER Pro. We start with your pipeline.",
       targetSelector: `a[href='${PIPELINES}']`,
       placement: "right",
     },
@@ -359,8 +361,8 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         whenMissing: "This shows on a deal with no activity for 7 days, or the days you set in Sales settings.",
       },
       {
-        title: "Measure the property",
-        body: "Property Maps, with any Pro plan. Measure opens Measure the property: type the address, press Find the property and pick it. The map shows it from above with the shapes already known (parking lot, sidewalks, lawn, roof, lot line). Beside the map are the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Tick what you price, Draw an area or Draw a line for the rest, put a rate on each and press Save measurements. Looking a property up is free and does not count against your property lookups.",
+        title: "Measure: Property Maps",
+        body: "Property Maps, with any Pro plan. Measure opens CRM & Marketing > Sales > Property Maps > Map a property, already set to this deal and its person: type the address, press Find the property and pick it. The map shows it from above with the shapes already known (parking lot, sidewalks, lawn, roof, lot line), and the county's facts where the county publishes them free: Parcel, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. Keep what you price, Draw an area or Draw a line for the rest, price each shape and press Save. Looking a property up is free and does not count against your property lookups. Without a Pro plan the button says what it comes with.",
         targetSelector: onCard("[data-measure-deal]"),
         placement: "left",
         whenMissing: NO_DEAL,
@@ -395,7 +397,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Make a proposal",
-        body: "SPARK Pro. Make a proposal opens the proposal builder with this person picked (Open the proposal, once there is one); signing it makes them a Customer and the deal Won. The builder adds Measure in its top bar (Property Maps, with any Pro plan: your measured shapes as priced lines), smart pricing (with OLIVER Pro: what your past proposals say about these prices) and, with SPARK Business when your business asks for it, a manager's approval before it goes out: Needs approval, Waiting for approval, Approved or Sent back.",
+        body: "SPARK Pro. Make a proposal opens the proposal builder with this person picked (Open the proposal, once there is one); signing it makes them a Customer and the deal Won. The builder adds Property Maps in its top bar (any Pro plan: your measured shapes as priced lines), smart pricing (with OLIVER Pro: what your past proposals say about these prices) and, with SPARK Business when your business asks for it, a manager's approval before it goes out: Needs approval, Waiting for approval, Approved or Sent back.",
         targetSelector: onCard("[data-make-proposal]"),
         placement: "left",
         whenMissing: NO_DEAL,
@@ -409,64 +411,6 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
     ],
     doIt: [
-      {
-        targetSelector: "[data-measure-deal]",
-        advance: "click",
-        waitForMs: 5000,
-        title: "Measure the property",
-        body: "Click Measure on your new deal's card. Measure the property is Property Maps, with any Pro plan; without one, the box says what it comes with.",
-        placement: "left",
-        whenMissing: "No card yet: make a deal first (the step before), then come back.",
-      },
-      {
-        targetSelector: "[data-measure-address]",
-        advance: "input",
-        waitForMs: 4000,
-        title: "Type the address",
-        body: "Type the property's address with its city and state, for example 3800 Merle Hay Rd, Des Moines, IA. Then press Next.",
-        placement: "bottom",
-        whenMissing: "No address box: your plan does not include Property Maps yet (any Pro plan). Close the box and carry on.",
-      },
-      {
-        targetSelector: "[data-measure-find]",
-        advance: "click",
-        title: "Find the property",
-        body: "Click Find the property. Looking it up is free and does not count against your property lookups.",
-        placement: "bottom",
-      },
-      {
-        targetSelector: "[data-measure-place]",
-        advance: "click",
-        waitForMs: 6000,
-        title: "Pick it",
-        body: "Click the right address in the list. The map loads it from above.",
-        placement: "bottom",
-        whenMissing: "No list yet? Check the address and press Find the property again.",
-      },
-      {
-        targetSelector: "[data-county-facts]",
-        advance: "next",
-        waitForMs: 10000,
-        title: "The county's facts",
-        body: "Beside the map are the county's own records, where the county publishes them free: Parcel, Address on record, Lot size, Property class, Assessed value, Last sold or deeded, Building sq ft and Year built. A county that is not covered yet says so. Press Next.",
-        placement: "left",
-        whenMissing: "The facts show once the property has loaded.",
-      },
-      {
-        targetSelector: "[data-shape-list]",
-        advance: "next",
-        title: "What you will price",
-        body: "The shapes the map already knows are listed here. Tick the ones in the quote, name them and put a rate on each with its pricing type. Draw an area or Draw a line, above the map, adds your own. Press Next.",
-        placement: "left",
-        whenMissing: "The shapes show once the property has loaded.",
-      },
-      {
-        targetSelector: "[data-measure-close]",
-        advance: "click",
-        title: "Save, then close",
-        body: "Save measurements keeps them on this deal and this address, so a proposal can use them with Use these. Press it if you want them kept, then click Close.",
-        placement: "top",
-      },
       {
         targetSelector: "[data-make-proposal]",
         advance: "click",
@@ -492,8 +436,8 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         targetSelector: "[data-measure-property]",
         advance: "next",
         waitForMs: 8000,
-        title: "Measure, in the proposal",
-        body: "Property Maps, with any Pro plan. Measure in the builder's top bar opens the same box: Use these brings back what you saved on the deal, and Add (the number of) lines to the proposal puts one priced line per shape in the proposal. Press Next.",
+        title: "Property Maps, in the proposal",
+        body: "Any Pro plan. Property Maps in the builder's top bar opens the same tool in a box: Use these brings back what you saved on the deal, and Add (the number of) lines to the proposal puts one priced line per shape, and the picture with each shape's size labeled, in the proposal. Press Next.",
         placement: "bottom",
         whenMissing: "The proposal builder is still opening. Press Next once it has.",
       },

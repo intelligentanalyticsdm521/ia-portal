@@ -32,7 +32,7 @@ const TREE = menuTree();
 /** The scope's topics, by id (1 Nov 2026: cold-email-setup, lead-journey and call-list became set-up-lead-gen; 2 Nov 2026: sales-addon joined). */
 const SCOPE_TOPICS = [
   "find-your-way-around", "business-profile-brand-kit", "team-roles-agency",
-  "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon",
+  "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
   "arion-basics", "design-studio-web-page", "creative-studio-posts", "seo-basics",

@@ -23,6 +23,7 @@ test("the same label in another county is a different place", () => {
 });
 
 test("the dialog lists the unique places", () => {
-  const src = readFileSync(path.join(process.cwd(), "src/components/propertyMeasure/MeasurePropertyDialog.tsx"), "utf8");
+  // The one body the box and the Map a property page both draw (3 Nov 2026).
+  const src = readFileSync(path.join(process.cwd(), "src/components/propertyMeasure/MeasureWorkspace.tsx"), "utf8");
   assert.match(src, /const list = uniquePlaces\(rows<Place>\(r\)\);/);
 });

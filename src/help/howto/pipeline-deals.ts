@@ -88,10 +88,10 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Measure the property (Property Maps, any Pro plan)",
       steps: [
-        "On a card, click Measure.",
-        "Type the property's address and click Find the property.",
-        "Tick the parking lot, sidewalks, lawn or roof you will price, or click Draw a line or draw an area of your own.",
-        "Put a price on each, then click Save measurements. A proposal made from this card can add those lines with Use these.",
+        "On a card, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
+        "Type the property's address and click Find the property, then pick it.",
+        "Tick the parking lot, sidewalks, lawn or roof you will price, or click Draw an area or Draw a line for your own.",
+        "Price each shape, then click Save. A proposal made from this card can add those lines with Use these. Read Measure a property and price it with Property Maps for the rest.",
       ],
     },
     {

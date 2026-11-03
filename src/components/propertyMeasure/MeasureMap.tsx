@@ -35,6 +35,8 @@ interface Props {
   onCancelDraw: () => void;
   /** The view, reported up so the exhibit is drawn at the same place. */
   onView?: (v: { center: LngLat; zoom: number; width: number; height: number }) => void;
+  /** A tile finished loading ("z/x/y"): Property Maps counts what the map servers send (lib/propertyMeasure/tileCounter.ts). */
+  onTileLoad?: (key: string) => void;
   height?: number;
 }
 
@@ -185,6 +187,7 @@ export function MeasureMap(p: Props) {
           origin, as OSM's tile policy asks; every other request keeps no-referrer. */}
       {tiles.map((t) => (
         <img key={`${zoom}/${t.x}/${t.y}`} src={tileUrl(p.tiles, zoom, t.x, t.y)} alt="" draggable={false} referrerPolicy="strict-origin-when-cross-origin"
+          onLoad={() => p.onTileLoad?.(`${zoom}/${t.x}/${t.y}`)}
           style={{ position: "absolute", left: t.px, top: t.py, width: TILE, height: TILE, pointerEvents: "none" }} />
       ))}
       <svg width={size.w} height={size.h} style={{ position: "absolute", left: 0, top: 0 }}>

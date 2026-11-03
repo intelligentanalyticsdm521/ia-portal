@@ -739,9 +739,9 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "left",
       },
       {
-        title: "Measure the property",
+        title: "Measure: Property Maps",
         body:
-          "Property Maps, with any Pro plan. Measure opens a map of the property's address: tick the parking lot, sidewalks, lawn or roof the county and the map show, or draw your own, put a price on each and press Save measurements. A proposal made from the card can add those lines with Use these.",
+          "Any Pro plan. Measure opens Property Maps > Map a property, already set to this deal and its person: type the address, keep or draw the parking lot, sidewalks, lawn or roof, price each shape and press Save. The map is listed on CRM & Marketing > Sales > Property Maps, and a proposal made from the card can add its lines with Use these. Without a Pro plan the button says what it comes with.",
         targetSelector: "[data-measure-deal], [data-sales-board]",
         placement: "left",
       },
@@ -825,6 +825,132 @@ export const SPARK_PAGES: PageContentMap = {
         body:
           "New proposal opens the same start as a deal card's Make a proposal: pick a template or Start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
         targetSelector: "[data-new-proposal]",
+        placement: "bottom",
+      },
+    ],
+  },
+  // Sales > Property Maps (Brandon approved the mockup 3 Nov 2026; catalog key
+  // spark_sales_property_measure, any Pro plan). Words checked against
+  // src/pages/spark/SparkPropertyMapsPage.tsx, src/components/propertyMeasure/
+  // PropertyMapEditor.tsx and MeasureWorkspace.tsx, 3 Nov 2026.
+  spark_sales_property_measure: {
+    title: "Property Maps: measure a property from above",
+    body:
+      "Any Pro plan. Every property you measured, what it is for and the proposal it is in. Map a property opens the tool: type the address, keep or draw the parking lot, drives, sidewalks, lawn, roof or fence line, and price each shape. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs: each shape's size and the labeled picture.",
+    onPage: [
+      {
+        title: "The counts",
+        body:
+          "Saved property maps, how many are in a quote or proposal, and Paid property lookups this month out of your allowance. The line under them is this month's maps: how many you ran and the satellite and street map pictures they loaded. Finding the address, the outlines and the county's facts are free.",
+        targetSelector: "[data-property-maps-counts], [data-new-property-map]",
+        placement: "bottom",
+      },
+      {
+        title: "Find and Not in a quote yet",
+        body:
+          "Find looks through the address, the customer, the deal and the proposal. Tick Not in a quote yet to see the maps that are not in a proposal: each one has Start a quote, which opens a new proposal with its lines.",
+        targetSelector: "[data-property-maps-filters], [data-property-maps-list]",
+        placement: "bottom",
+      },
+      {
+        title: "Your saved maps",
+        body:
+          "One row per map: the Property, the Customer or deal, What was measured, where it is Used in and when it was Measured. Open brings the map back to change it or add it to a proposal. No maps yet? Map a property makes your first one.",
+        targetSelector: "[data-property-map-row], [data-property-maps-list]",
+        placement: "top",
+      },
+      {
+        title: "Map a property",
+        body:
+          "Map a property opens the tool on its own page. A deal card's Measure opens the same page already set to that deal and its person, and the proposal builder's Property Maps button opens it in a box.",
+        targetSelector: "[data-new-property-map]",
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: "[data-new-property-map]",
+        advance: "click",
+        waitForMs: 3000,
+        title: "Map a property",
+        body: "Click Map a property. Nothing is saved until you press Save.",
+        placement: "bottom",
+        whenMissing: "No button: your plan does not include Property Maps yet (any Pro plan). The page says what it comes with.",
+      },
+      {
+        targetSelector: "[data-measure-start], [data-measure-address]",
+        advance: "next",
+        waitForMs: 4000,
+        title: "Where to start",
+        body: "Until a property is found the map says Start here, and Draw an area and Draw a line wait. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: "[data-measure-address]",
+        advance: "input",
+        title: "Step 1. The property's address",
+        body: "Type the address with its city and state, for example 3800 Merle Hay Rd, Des Moines, IA. Then press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-measure-find]",
+        advance: "click",
+        title: "Find the property",
+        body: "Click Find the property. Looking it up is free and does not count against your property lookups.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-measure-place]",
+        advance: "click",
+        waitForMs: 6000,
+        title: "Pick it",
+        body: "Click the right address in the list. The map loads it from above with the shapes already known.",
+        placement: "bottom",
+        whenMissing: "No list yet? Check the address and press Find the property again.",
+      },
+      {
+        targetSelector: "[data-attach-to]",
+        advance: "next",
+        title: "Attach to",
+        body: "Pick a Contact or customer, a Deal and a Proposal if this map is for them. All optional: the map is saved either way and shows on each one you pick. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: "[data-county-facts], [data-shape-list]",
+        advance: "next",
+        waitForMs: 10000,
+        title: "Step 3. The county's facts",
+        body: "The county's own records, where the county publishes them free: Parcel, Lot size, Property class, Assessed value and more. A county that is not covered yet says so. Press Next.",
+        placement: "left",
+        whenMissing: "The facts show once the property has loaded.",
+      },
+      {
+        targetSelector: "[data-shape-list]",
+        advance: "next",
+        title: "Keep, draw and price the shapes",
+        body: "Tick the shapes in the quote and name them. With OLIVER, pick a product from your Products & Services and the price fills in; without OLIVER a rate is optional and you get the specs. Draw an area or Draw a line, above the map, adds your own. Press Next.",
+        placement: "left",
+        whenMissing: "The shapes show once the property has loaded.",
+      },
+      {
+        targetSelector: "[data-map-picture]",
+        advance: "next",
+        title: "The picture that goes with the quote",
+        body: "The satellite picture with each shape's size labeled. Keep the box ticked to put it in the proposal. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: "[data-map-save]",
+        advance: "next",
+        title: "Save, or put it in a proposal",
+        body: "Save keeps the map here and on what you attached it to; press it if you want it kept. Add to a proposal… puts the lines and the picture in a proposal you pick, and Start a proposal with these lines starts a new one. Nothing is sent until you press Send to customer in the proposal. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-back-to-property-maps]",
+        advance: "click",
+        title: "Back to Property Maps",
+        body: "Click Property Maps (top left) to go back to your list of maps.",
         placement: "bottom",
       },
     ],

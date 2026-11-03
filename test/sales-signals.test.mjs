@@ -83,8 +83,9 @@ test("the Sales & Leads menu (approved 2 Nov 2026): Leads and Sales sections; Ca
   assert.equal(groups.some((g) => g.label === "Sales & Leads"), false, "not one merged section");
   assert.deepEqual(labels(leads), ["Lead Inbox", "Find leads", "Lead sources"]);
   assert.deepEqual(keys(leads), ["spark_lead_inbox", "spark_leadgen_new", "spark_lead_sources"]);
-  assert.deepEqual(labels(sales), ["Deals", "Pipelines", "Proposals"]);
-  assert.deepEqual(keys(sales), ["spark_deals", "spark_pipelines", "spark_sales_quote_tracking"]);
+  // Property Maps after Proposals (Brandon approved the mockup, 3 Nov 2026).
+  assert.deepEqual(labels(sales), ["Deals", "Pipelines", "Proposals", "Property Maps"]);
+  assert.deepEqual(keys(sales), ["spark_deals", "spark_pipelines", "spark_sales_quote_tracking", "spark_sales_property_measure"]);
   const names = groups.map((g) => g.label);
   assert.equal(names.indexOf("Sales"), names.indexOf("Leads") + 1, "Sales right under Leads");
   const outreach = groups.find((g) => g.label === "Outreach");

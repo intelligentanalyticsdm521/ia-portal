@@ -193,7 +193,7 @@ describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
       "A deal card",
       "Proposal tracking",
       "Quiet deals",
-      "Measure the property",
+      "Measure: Property Maps",
       "Booking link",
       "Call",
       "Follow up",
@@ -329,23 +329,25 @@ describe("5. each tool names the plan it needs", () => {
   });
   test("the first stop names the plans and what each adds", () => {
     const b = SALES.steps[0].explain.body;
-    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "any Pro plan", "OLIVER Pro", "Measure the property", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
+    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "any Pro plan", "OLIVER Pro", "CRM & Marketing > Sales > Property Maps", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
   });
   test("GUARD 5, mutation: a Measure stop that says the wrong plan is caught", () => {
     const s = CARD;
     const broken = { ...SALES, steps: SALES.steps.map((x) => (x === s ? { ...s, onPage: s.onPage.map((o) => (o.targetSelector.startsWith("[data-measure-deal]") ? { ...o, body: o.body.replace(ANY_PRO, BUSINESS) } : o)) } : x)) };
-    assert.deepEqual(planProblems(broken), [`Measure the property: does not say ${ANY_PRO}`]);
+    assert.deepEqual(planProblems(broken), [`Measure: Property Maps: does not say ${ANY_PRO}`]);
   });
 });
 
-describe("6. Self Guided: a pipeline with four columns, a deal, Measure, a proposal", () => {
+// 3 Nov 2026: Measure opens Property Maps, its own page; its Self Guided steps are that page's
+// stop (content/sparkPages.ts spark_sales_property_measure, test/property-maps.test.mjs).
+describe("6. Self Guided: a pipeline with four columns, a deal, a proposal", () => {
   const self = journeyToInteractive(SPARK_JOURNEY, "salesaddon.pipeline");
   const mine = self.steps.slice(self.startAt).filter((s) => s.sectionLabel === SALES_ADDON_SECTION);
   test("it opens on the section and walks the four parts in order", () => {
     assert.equal(self.steps[self.startAt].sectionLabel, SALES_ADDON_SECTION);
     assert.equal(mine[0].route, "/app/services/spark_pipelines");
     const firstOf = (sel) => mine.findIndex((s) => splitSelectorList(s.targetSelector)[0] === sel);
-    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", '[data-filter="dates"]', "[data-back-to-deals]", "[data-measure-deal]", "[data-measure-address]", "[data-county-facts]", "[data-make-proposal]", '[data-builder-anchor="send"]'].map(firstOf);
+    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", '[data-filter="dates"]', "[data-back-to-deals]", "[data-make-proposal]", '[data-builder-anchor="send"]'].map(firstOf);
     assert.ok(order.every((i) => i >= 0), JSON.stringify(order));
     assert.deepEqual([...order].sort((a, b) => a - b), order, "in this order");
     assert.equal(mine.find((s) => s.targetSelector === "[data-new-deal]").route, "/app/services/spark_deals", "the deal part opens Deals");
@@ -368,7 +370,7 @@ describe("6. Self Guided: a pipeline with four columns, a deal, Measure, a propo
     const words = mine.map((s) => s.body).join(" ");
     assert.match(words, /saves the pipeline; nothing is sent/);
     assert.match(words, /Nothing is sent to the person/);
-    assert.match(words, /free and does not count against your property lookups/);
+    assert.ok(!mine.some((s) => /^\[data-measure-(deal|address)\]/.test(s.targetSelector)), "Measure is walked on the Property Maps page");
   });
 });
 
@@ -406,7 +408,7 @@ describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
     assert.ok(heads.some((h) => h.startsWith("SPARK Pro")) && heads.some((h) => h.startsWith("SPARK Business")) && heads.some((h) => h.startsWith("Property Maps")), heads.join(" | "));
     const all = t.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
     assert.match(all, /is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals/);
-    for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Deals → a deal card → Measure", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
+    for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Property Maps", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
     assert.match(all, /county's facts/);
   });
   test("the two How Tos point at each other", () => {

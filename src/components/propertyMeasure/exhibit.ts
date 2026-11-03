@@ -31,7 +31,11 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function composeExhibit(opts: { tiles: TileSource; shapes: MeasuredShape[]; address: string; title?: string }): Promise<string> {
+/**
+ * `onTile` hears each map tile the picture loaded ("z/x/y"), so Property Maps
+ * counts the picture's tiles with the map's (lib/propertyMeasure/tileCounter.ts).
+ */
+export async function composeExhibit(opts: { tiles: TileSource; shapes: MeasuredShape[]; address: string; title?: string; onTile?: (key: string) => void }): Promise<string> {
   const kept = opts.shapes.filter((s) => s.kept !== false);
   const pts: LngLat[] = kept.flatMap((s) => (s.geometry.type === "Polygon" ? s.geometry.coordinates[0] : s.geometry.coordinates));
   const z = fitZoom(pts, W, MAP_H, 50, maxZoom(opts.tiles));
@@ -49,6 +53,7 @@ export async function composeExhibit(opts: { tiles: TileSource; shapes: Measured
   g.fillStyle = "#1f2937"; g.fillRect(0, 0, W, MAP_H);
   const tiles = tilesFor(left, top, W, MAP_H, z);
   const imgs = await Promise.all(tiles.map((t) => loadImage(tileUrl(opts.tiles, z, t.x, t.y))));
+  tiles.forEach((t, i) => { if (imgs[i]) opts.onTile?.(`${z}/${t.x}/${t.y}`); });
   tiles.forEach((t, i) => { const im = imgs[i]; if (im) g.drawImage(im, t.px, t.py, TILE, TILE); });
   const sp = (p: LngLat) => { const [x, y] = project(p, z); return [x - left, y - top] as const; };
 
