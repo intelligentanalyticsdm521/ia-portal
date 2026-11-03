@@ -31,6 +31,7 @@ import { svgBase64 } from "./exporters";
 import { flyerSample, logoSample, socialSample } from "../samples/canvas";
 import { canvasModeOf, designKey, newDesignKey, siteOfRow, withName, type AccountRow } from "../accountStore";
 import { blankCanvasSite } from "../canvasSizes";
+import { businessNameOf } from "../businessName";
 
 type Kind = "flyer" | "post" | "logo";
 
@@ -70,8 +71,7 @@ export function DesignHubDoor({ kinds = ["flyer", "post", "logo"], onClosed }: {
   const [open, setOpen] = useState<{ kind: Kind; id: string | null; key: string; site: DesignSite } | null>(null);
   const [opening, setOpening] = useState<Kind | null>(null);
   const business = active?.tenant?.tenantId ?? "business";
-  const name = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
-    ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "Your Business";
+  const name = businessNameOf(active?.tenant);
 
   const { setBusinessLogo, saveIcon } = useLogoActions();
 

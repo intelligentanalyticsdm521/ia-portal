@@ -85,6 +85,11 @@ export interface SvgCtx {
 /** Average advance of a glyph as a share of the font size (Latin, sans). */
 const ADVANCE = 0.55;
 
+/** A glyph's estimated advance for a name: wider in CAPITALS and in heavy weights. */
+export function markAdvance(upper: boolean, weight: number): number {
+  return ADVANCE * (upper ? 1.12 : 1) * (weight >= 700 ? 1.1 : 1);
+}
+
 export function wrapLines(text: string, fontSize: number, width: number, upper = false, spacingEm = 0): string[] {
   const per = fontSize * (ADVANCE * (upper ? 1.12 : 1) + spacingEm);
   const max = Math.max(1, Math.floor(width / Math.max(1, per)));
@@ -179,7 +184,11 @@ export function widgetSvg(wd: WidgetNode, f: Frame, ctx: SvgCtx): string {
       const markWords = upper ? String(c.text ?? "").toUpperCase() : String(c.text ?? "");
       // Fit the name to the box: by the real font's width when measured, else the estimate.
       const per100 = ctx.measure && markWords ? (ctx.measure(markWords, { family: ctx.font(st.fontFamily ?? "heading"), size: 100, weight }) + spacingEm * 100 * markWords.length) / 100 : 0;
-      const fitW = per100 > 0 ? f.w / per100 : f.w / Math.max(1, String(c.text ?? "").length * (ADVANCE + spacingEm));
+      // The estimate (no measure: the template picker's previews) allows for
+      // capitals and heavy letters, which run wider than the average glyph:
+      // a long name in CAPITALS overflowed the Badge and Emblem starters
+      // (Media Studio > Templates, dev copy, 3 Nov 2026).
+      const fitW = per100 > 0 ? f.w / per100 : (f.w * 0.94) / Math.max(1, String(c.text ?? "").length * (markAdvance(upper, weight) + spacingEm));
       const nameSize = typeof st.fontSize === "number" ? st.fontSize : Math.max(12, Math.min(f.h * (tag ? 0.62 : 0.8), fitW));
       const fill = ctx.color(st.color, ctx.color("@text"));
       const name = upper ? String(c.text ?? "").toUpperCase() : String(c.text ?? "");

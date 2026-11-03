@@ -28,6 +28,7 @@ import { DesignBuilder } from "./DesignBuilder";
 import { useLogoActions } from "./DesignHubDoor";
 import { NewDesignDialog } from "./NewDesignDialog";
 import { StudioTemplatePicker } from "./StudioTemplatePicker";
+import { businessNameOf } from "../businessName";
 
 /** `children` sit between Templates and + New Media (the page's Upload), as the mockup orders them. */
 export function MediaStudioNew({ onClosed, children }: { onClosed?: () => void; children?: ReactNode }) {
@@ -36,7 +37,7 @@ export function MediaStudioNew({ onClosed, children }: { onClosed?: () => void; 
   const lumen = useLumenApi();
   const { setBusinessLogo, saveIcon } = useLogoActions();
   const business = active?.tenant?.tenantId ?? "business";
-  const name = (active?.tenant as { name?: string } | undefined)?.name ?? "Your Business";
+  const name = businessNameOf(active?.tenant);
   const [choosing, setChoosing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [rows, setRows] = useState<TemplateRowLike[]>([]);

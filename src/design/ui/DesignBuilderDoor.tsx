@@ -26,6 +26,7 @@ import {
   chooseCopy, DesignChangedError, moveToAccount, openSiteDesign, saveSiteDesign, versionKindLabel,
   type BrowserStore, type SiteRef,
 } from "../../arion/sites/siteDesignStore";
+import { businessNameOf } from "../businessName";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
@@ -52,8 +53,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
   // The Shop widgets sell from this business's OLIVER shop (SCOPE_ARION_REDESIGN step 6).
   const shopKnown = useShopContextLoader();
   const business = active?.tenant?.tenantId ?? "business";
-  const name = (active?.tenant as { name?: string; tenantName?: string } | undefined)?.name
-    ?? (active?.tenant as { tenantName?: string } | undefined)?.tenantName ?? "My website";
+  const name = businessNameOf(active?.tenant, "My website");
   const setOpen = (on: boolean) => {
     const next = new URLSearchParams(params);
     if (on) next.set("design", "website"); else next.delete("design");

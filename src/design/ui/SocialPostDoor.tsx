@@ -16,6 +16,7 @@ import type { DesignSite } from "../schema";
 import { socialSample } from "../samples/canvas";
 import { DesignBuilder } from "./DesignBuilder";
 import { rasterize } from "./exporters";
+import { businessNameOf } from "../businessName";
 
 function blobToDataUrl(b: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -33,7 +34,7 @@ export function SocialPostDoor({ onPost }: { onPost: (assetId: string) => void }
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const business = active?.tenant?.tenantId ?? "business";
-  const name = (active?.tenant as { name?: string } | undefined)?.name ?? "Your Business";
+  const name = businessNameOf(active?.tenant);
 
   const use = useCallback(async (site: DesignSite) => {
     setError(null);

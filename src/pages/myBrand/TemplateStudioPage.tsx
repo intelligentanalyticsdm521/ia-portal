@@ -65,6 +65,7 @@ import { canvasStudioTemplates, newFromTemplate, sizeLabel, type StudioTemplate 
 import { StudioTemplatePicker } from "../../design/ui/StudioTemplatePicker";
 import { NewDesignDialog } from "../../design/ui/NewDesignDialog";
 import { DesignThumb } from "../../design/ui/DesignThumb";
+import { businessNameOf } from "../../design/businessName";
 
 interface GalleryCard {
   key: string;
@@ -120,7 +121,7 @@ export function TemplateStudioPage() {
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const business = active?.tenant?.tenantId ?? "business";
-  const businessName = (active?.tenant as { name?: string } | undefined)?.name ?? "Your Business";
+  const businessName = businessNameOf(active?.tenant);
   // + New Canvas, and THE template picker (from Templates or New Canvas > Start from a Template).
   const [choosing, setChoosing] = useState(false);
   const [picking, setPicking] = useState(false);
