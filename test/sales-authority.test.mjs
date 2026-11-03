@@ -102,7 +102,9 @@ test("Deals: the AI buttons show only when the assistant is on; Won and Lost ask
   assert.match(page, /data-deal-summarize=\{d\.id\}/);
   assert.match(page, /data-deal-draft-email=\{d\.id\}/);
   assert.match(page, /if \(!reasons && asksReason\(authority\)\) \{ setCloseFor\(\{ deal: d, status \}\); return; \}/);
-  assert.match(page, /<ForecastReasonsPanel /);
+  // Why deals are won and lost moved from above the board into the full forecast report (2 Nov 2026).
+  assert.doesNotMatch(page, /<ForecastReasonsPanel |ForecastReasonsView/);
+  assert.match(readFileSync(new URL("../src/pages/spark/SparkForecastReportPage.tsx", import.meta.url), "utf8"), /<ForecastReasonsView data=\{data\.reasons\}/);
   assert.match(page, /<AuthoritySettingsCard /);
   assert.match(page, /\/api\/v1\/deals\/authority/);
 });

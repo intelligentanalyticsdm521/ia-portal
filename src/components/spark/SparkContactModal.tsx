@@ -45,7 +45,7 @@ import {
   type ContactCompanyCard, type CompanyAnswers,
   marketingIsOn, marketingAfterRoleChange, companyEditPayload, companyPageHref, companyAddressLine,
 } from "../../lib/contactCompany";
-// SPARK Sales Growth (23 Oct 2026): Call and Sequence on the contact.
+// SPARK Sales Growth (23 Oct 2026): Call and Follow up on the contact (Follow up replaced Sequence, 2 Nov 2026).
 import { DealOutreachDrawer } from "./salesGrowth/DealOutreachDrawer";
 import { GROWTH_WORDS } from "../../lib/salesGrowth";
 
@@ -158,7 +158,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   };
 
   const [tab, setTab] = useState<Tab>("overview");
-  const [outreachTab, setOutreachTab] = useState<"call" | "sequence" | null>(null);
+  const [outreachTab, setOutreachTab] = useState<"call" | "followup" | null>(null);
   const [contact, setContact] = useState<ContactFull | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
   /**
@@ -595,8 +595,8 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
               <button onClick={() => setOutreachTab("call")} className="inline-flex items-center gap-1 rounded border border-white/40 px-2 py-1 text-xs font-medium hover:bg-white/10" data-contact-call>
                 <Phone className="h-3 w-3" /> {GROWTH_WORDS.callButton}
               </button>
-              <button onClick={() => setOutreachTab("sequence")} className="inline-flex items-center gap-1 rounded border border-white/40 px-2 py-1 text-xs font-medium hover:bg-white/10" data-contact-sequence>
-                <Mail className="h-3 w-3" /> {GROWTH_WORDS.sequenceButton}
+              <button onClick={() => setOutreachTab("followup")} className="inline-flex items-center gap-1 rounded border border-white/40 px-2 py-1 text-xs font-medium hover:bg-white/10" data-contact-follow-up>
+                <Mail className="h-3 w-3" /> {GROWTH_WORDS.followUpButton}
               </button>
             </>
           )}

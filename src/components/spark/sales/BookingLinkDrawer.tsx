@@ -2,7 +2,9 @@
 // (SPARK Sales Essentials, catalog key spark_sales_booking_links; 23 Oct 2026).
 //
 // The rep picks one of the business's booking pages (OLIVER's booking system,
-// read through LUMEN GET /api/v1/deals/booking-pages), the stage the deal moves
+// read through LUMEN GET /api/v1/deals/booking-pages), the sales booking page
+// first and picked to start with (every SPARK Sales plan has one, set up in
+// Deals > Sales settings > Your sales booking page; 2 Nov 2026), the stage the deal moves
 // to when the link is sent and when the person books, and either sends it to
 // the deal's person (LUMEN emails it) or copies it. LUMEN saves the link on the
 // deal and, when the person books through it, moves the deal and logs it.
@@ -10,6 +12,7 @@ import { useEffect, useState } from "react";
 import { Copy, Send } from "lucide-react";
 import { SparkDrawer } from "../SparkDrawer";
 import { SIGNAL_WORDS, bookingLinkWords, type BookingLink, type BookingPage } from "../../../lib/salesSignals";
+import { defaultBookingPageId } from "../../../lib/salesApi";
 import type { SalesDeal, SalesStage } from "../../../lib/salesBoard";
 
 interface Api {
@@ -33,7 +36,7 @@ export function BookingLinkDrawer({ api, deal, stages, onClose, onDone, errorWor
   useEffect(() => {
     let off = false;
     api.get<{ data: { pages: BookingPage[] } }>("/api/v1/deals/booking-pages")
-      .then((r) => { if (off) return; setPages(r.data?.pages || []); if (r.data?.pages?.[0]) setPageId(r.data.pages[0].booking_page_id); })
+      .then((r) => { if (off) return; setPages(r.data?.pages || []); setPageId(defaultBookingPageId(r.data?.pages || [])); })
       .catch((err) => { if (!off) { setPages([]); setError(errorWords(err)); } });
     api.get<{ data: BookingLink[] }>(`/api/v1/deals/${deal.id}/booking-links`).then((r) => { if (!off) setLinks(r.data || []); }).catch(() => {});
     return () => { off = true; };
@@ -92,7 +95,7 @@ export function BookingLinkDrawer({ api, deal, stages, onClose, onDone, errorWor
           <div className="spark-field">
             <label className="spark-field-label">{SIGNAL_WORDS.pickPage}</label>
             <select className="spark-field-select" value={pageId} onChange={(e) => setPageId(e.target.value)} data-booking-page>
-              {pages.map((p) => <option key={p.booking_page_id} value={p.booking_page_id}>{p.title}</option>)}
+              {pages.map((p) => <option key={p.booking_page_id} value={p.booking_page_id}>{p.kind === "sales" ? `${p.title} (${SIGNAL_WORDS.salesPage})` : p.title}</option>)}
             </select>
             {page && <p className="mt-1 break-all text-[11px] text-slate-500" data-booking-url>{page.url}</p>}
           </div>

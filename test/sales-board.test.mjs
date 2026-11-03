@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  openStages, dealsIn, winChanceOf, money, closeWords, personWords, forecastWords, proposalButtonLabel, pipelineRefusalWords, SALES_WORDS,
+  openStages, dealsIn, winChanceOf, money, closeWords, personWords, proposalButtonLabel, pipelineRefusalWords, SALES_WORDS,
 } from "../src/lib/salesBoard.ts";
 
 const STAGES = [
@@ -36,9 +36,7 @@ test("a card says who, how much, when and how likely, from the records", () => {
   assert.equal(proposalButtonLabel(deal({ proposal_id: "x" })), "Open the proposal");
 });
 
-test("the forecast line and the pipeline limit's own words", () => {
-  assert.equal(forecastWords({ total: { deals: 3, value: 3400, weighted: 1400 }, by_rep: null }), "$3,400 open, $1,400 expected");
-  assert.equal(forecastWords(null), null);
+test("the pipeline limit's own words (the forecast's words are lib/salesForecast, test/sales-leads-menu)", () => {
   assert.equal(pipelineRefusalWords({ error: "pipeline_limit", message: "Your SPARK Sales plan includes 1 pipeline, and you have 1." }), "Your SPARK Sales plan includes 1 pipeline, and you have 1.");
   assert.equal(pipelineRefusalWords({ error: "other" }), null);
 });
@@ -49,7 +47,9 @@ test("the pages: a deal from a Lead Inbox person, the proposal from the card, th
   assert.match(board, /contact_id: person\.id/);
   assert.match(board, /\/api\/v1\/deals\/\$\{d\.id\}\/proposal-person/, "the card asks LUMEN for the person the proposal goes to");
   assert.match(board, /<ProposalBuilder[\s\S]*deal=\{\{ dealId: proposalFor\.deal_id/, "OLIVER's one builder, with the deal");
-  assert.match(board, /\/api\/v1\/deals\/forecast/);
+  // The forecast on top (2 Nov 2026): one card, its two calls through lib/salesApi.
+  assert.match(board, /<DealsForecastCard get=\{get\} pipelineId=\{pipelineId\}/);
+  assert.match(readFileSync(new URL("../src/lib/salesApi.ts", import.meta.url), "utf8"), /\/api\/v1\/deals\/forecast/);
   assert.match(board, /new URLSearchParams\(search\)\.get\("lead_id"\)/, "Make a deal from the Lead Inbox opens with that person");
   const inbox = readFileSync(new URL("../src/pages/spark/SparkLeadInboxPage.tsx", import.meta.url), "utf8");
   assert.match(inbox, /navigateToDeal\(`\/app\/services\/spark_deals\?lead_id=\$\{l\.id\}`\)/);

@@ -25,7 +25,8 @@ export interface PlanAnswer { allowed: boolean; needs: string | null; undecided?
 export interface SignalFeatures { quote_tracking: PlanAnswer; quiet_alerts: PlanAnswer; booking_links: PlanAnswer }
 export interface SalesSettings { quote_quiet_days: number; deal_quiet_days: number }
 export interface SignalsAnswer { data: Record<string, DealSignal>; features: SignalFeatures; settings: SalesSettings }
-export interface BookingPage { booking_page_id: string; title: string; url: string }
+/** One booking page a deal's link can send; `kind: "sales"` is the sales booking page (listed first). */
+export interface BookingPage { booking_page_id: string; title: string; url: string; kind?: string | null }
 export interface BookingLink {
   id: number; booking_page_id: string; booking_title: string | null; booking_url: string; person_email: string | null;
   sent_stage_id: number | null; booked_stage_id: number | null; sent_at: string | null; booked_at: string | null; created_at: string;
@@ -34,7 +35,8 @@ export interface BookingLink {
 export const SIGNAL_WORDS = {
   bookingButton: "Booking link",
   bookingTitle: "Send a booking link",
-  bookingHelp: "Pick one of your booking pages. Sending it, and the person booking through it, can move this deal to the stage you choose.",
+  bookingHelp: "Your sales booking page is picked to start with. Sending it, and the person booking through it, can move this deal to the stage you choose.",
+  salesPage: "your sales booking page",
   pickPage: "Booking page",
   onSend: "When it is sent, move the deal to",
   onBook: "When they book, move the deal to",
@@ -45,7 +47,7 @@ export const SIGNAL_WORDS = {
   copy: "Copy the link",
   copied: "The link is copied and saved on this deal.",
   sentTo: (email: string) => `Booking link sent to ${email}.`,
-  noPages: "You have no live booking page yet. Booking pages are made in OLIVER > Customers > Booking.",
+  noPages: "You have no live booking page yet. Turn on your sales booking page in Deals > Sales settings > Your sales booking page.",
   settingsTitle: "Sales settings",
   quoteQuietLabel: "A sent proposal has gone quiet after this many days with no view or reply",
   dealQuietLabel: "A deal has gone quiet after this many days with no activity (its owner is told once)",
@@ -125,7 +127,7 @@ export function bookingLinkWords(l: BookingLink): string {
  * first choice is one of them opens Sales settings (the SPARK Sales add-on
  * walkthrough, journeys/salesAddonJourney.ts, 2 Nov 2026). PURE.
  */
-export const SALES_SETTINGS_HOOKS: readonly string[] = Object.freeze(["[data-sales-settings]", "[data-authority-settings]", "[data-approval-settings]", "[data-rr-settings]"]);
+export const SALES_SETTINGS_HOOKS: readonly string[] = Object.freeze(["[data-sales-settings]", "[data-sales-booking-page]", "[data-authority-settings]", "[data-approval-settings]", "[data-rr-settings]"]);
 export function wantsSalesSettings(selector: string | null | undefined): boolean {
   const first = selector ? splitSelectorList(selector)[0] : "";
   return !!first && SALES_SETTINGS_HOOKS.includes(first);
