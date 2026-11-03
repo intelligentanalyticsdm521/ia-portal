@@ -30,6 +30,7 @@ import { Copy, Check, ExternalLink, Share2, Mail, MessageSquare, QrCode, Smartph
 // The ONE place this repo decides where oliver-api lives. Four private copies
 // of that fallback used to exist; do not make a fifth.
 import { OLIVER_API_BASE } from "../../lib/oliverApi";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
 
 type AppKind = "customer" | "crew" | "booking";
 
@@ -169,6 +170,11 @@ function AppRow({ kind, slug }: { kind: AppKind; slug: string }) {
 
 export function AppLinksCard({ slug }: { slug: string | null }) {
   const clean = useMemo(() => (slug || "").toLowerCase().trim(), [slug]);
+  // 3 Nov 2026 (Brandon): the public booking link is Pro and up (catalog
+  // oliver_booking_link). Without it the booking row is not offered; customers
+  // book from the customer portal instead.
+  const gate = useFeatureGate();
+  const apps = APPS.filter((a) => a.kind !== "booking" || !gate.locked("oliver_booking_link"));
 
   if (!clean) {
     return (
@@ -190,12 +196,12 @@ export function AppLinksCard({ slug }: { slug: string | null }) {
         <QrCode className="h-4 w-4" /> Your apps
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        Three addresses, each one installable to a phone's home screen with your name, your logo and
+        {apps.length === 3 ? "Three" : "Two"} addresses, each one installable to a phone's home screen with your name, your logo and
         your color on the icon. Print the QR code on an invoice, a van or a door hanger.
       </p>
 
       <div className="mt-4 grid gap-3">
-        {APPS.map((a) => (
+        {apps.map((a) => (
           <AppRow key={a.kind} kind={a.kind} slug={clean} />
         ))}
       </div>

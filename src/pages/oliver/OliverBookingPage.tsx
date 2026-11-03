@@ -53,6 +53,7 @@ import { IadmModal } from "../../components/IadmModal";
 import { PageHeader, Button } from "../../components/oliver/ui";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { CalendarSyncCard } from "./CalendarSyncCard";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { Copy, ExternalLink, Calendar as CalendarIcon, Link2, Globe, Pencil, Mail, MessageSquare } from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -204,6 +205,17 @@ interface AvailabilityWindow {
 // the host below is only used to render the shape of a page not yet published.
 const BOOKING_HOST_SUFFIX = "book.ia-dm.com";
 
+// THE PUBLIC LINK IS PRO AND UP (Brandon, 3 Nov 2026): "Bookings through the
+// portal work as they do now ... if they want a booking link that's included in
+// the upgrade for Pro+". A plan without the catalog's oliver_booking_link keeps
+// its booking pages for the customer portal's "Book a visit"; the link, website
+// button, embed code, QR and share are not offered, and the public booking site
+// lists no OLIVER page (oliver-api lib/publicOliverAccess.js).
+export const BOOKING_LINK_FEATURE = "oliver_booking_link";
+export function bookingLinkNote(needs: string): string {
+  return `Customers book these pages from your customer portal, and you confirm each booking. A public booking link for your website, with its button, embed code and QR code, comes with ${needs}.`;
+}
+
 /** The zones a US/Canada field-service business actually operates in, plus UTC.
  *  A datalist, not a closed select: an owner in another country types theirs and
  *  the API validates it with Intl (routes/booking.js normalizeTimeZone). */
@@ -349,6 +361,9 @@ function useCopied() {
 // ─────────────────────────────────────────────────────────────────────────────
 export function OliverBookingPage() {
   const { get, post, patch, del } = useOliverApi();
+  const gate = useFeatureGate();
+  const linkLocked = gate.locked(BOOKING_LINK_FEATURE);
+  const linkNeeds = gate.needs(BOOKING_LINK_FEATURE);
 
   const [orgSettings, setOrgSettings] = useState<OrgSettings | null>(null);
   const [pages, setPages] = useState<BookingPageRow[]>([]);
@@ -543,6 +558,12 @@ export function OliverBookingPage() {
         <p className="mb-3 text-xs text-slate-600">{countSentence}</p>
       )}
 
+      {linkLocked && (
+        <div data-booking-link-locked className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          {bookingLinkNote(linkNeeds)}
+        </div>
+      )}
+
       {notice && (
         <div className={`mb-4 flex items-start justify-between gap-3 rounded-md border-2 px-4 py-2 text-sm ${
           notice.tone === "ok"
@@ -582,7 +603,7 @@ export function OliverBookingPage() {
         <>
           <p className="mb-3 text-xs text-slate-600">
             Each booking page has its own link and its own services. Click a card to edit it.
-            {businessLink && (
+            {businessLink && !linkLocked && (
               <> Your business link, <span className="font-mono">{businessLink}</span>, opens the page
               directly when only one is active and lets customers choose when more are.</>
             )}
@@ -592,6 +613,7 @@ export function OliverBookingPage() {
               <BookingPageCard
                 key={p.booking_page_id}
                 page={p}
+                linkLocked={linkLocked}
                 busy={busyId === p.booking_page_id}
                 copied={copiedKey === `card-${p.booking_page_id}`}
                 onCopy={() => copy(`card-${p.booking_page_id}`, p.url)}
@@ -613,6 +635,8 @@ export function OliverBookingPage() {
           offerings={offerings}
           categories={categories}
           onCategoryAdded={(c) => setCategories((cur) => [...cur, c])}
+          linkLocked={linkLocked}
+          linkNeeds={linkNeeds}
           onClose={() => setEditing(null)}
           onSaved={() => { void load(true); }}
         />
@@ -684,9 +708,11 @@ export function OliverBookingPage() {
 }
 
 function BookingPageCard({
-  page, busy, copied, onCopy, onEdit, onSwitchOff, onSwitchOn,
+  page, linkLocked = false, busy, copied, onCopy, onEdit, onSwitchOff, onSwitchOn,
 }: {
   page: BookingPageRow;
+  /** The plan leaves out the public link (Pro and up): no URL, Copy link or Open. */
+  linkLocked?: boolean;
   busy: boolean;
   copied: boolean;
   onCopy: () => void;
@@ -729,7 +755,7 @@ function BookingPageCard({
         </div>
       </div>
 
-      {page.url && (
+      {page.url && !linkLocked && (
         <div className="break-all rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs text-slate-700">
           {page.url}
         </div>
@@ -743,10 +769,12 @@ function BookingPageCard({
 
       {/* Controls do their own thing; they must not also open the editor. */}
       <div className="mt-auto flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-        <button type="button" className={btn} onClick={onCopy} disabled={!page.url} title="Copy this page's link">
-          <Copy className="h-3.5 w-3.5" /> {copied ? "Copied" : "Copy link"}
-        </button>
-        {page.url ? (
+        {!linkLocked && (
+          <button type="button" className={btn} onClick={onCopy} disabled={!page.url} title="Copy this page's link">
+            <Copy className="h-3.5 w-3.5" /> {copied ? "Copied" : "Copy link"}
+          </button>
+        )}
+        {page.url && !linkLocked ? (
           <a href={page.url} target="_blank" rel="noreferrer" className={btn} title="Open this page in a new tab">
             <ExternalLink className="h-3.5 w-3.5" /> Open
           </a>
@@ -775,9 +803,12 @@ function BookingPageCard({
 // The editor — every section it always had, one booking page at a time
 // ─────────────────────────────────────────────────────────────────────────────
 function BookingPageEditor({
-  pageId, takenSlugs, orgSettings, offerings, categories, onCategoryAdded, onClose, onSaved,
+  pageId, takenSlugs, orgSettings, offerings, categories, onCategoryAdded, linkLocked = false, linkNeeds = "Pro", onClose, onSaved,
 }: {
   pageId: string | null;
+  /** The plan leaves out the public link (Pro and up): the link, button, embed and QR are not offered. */
+  linkLocked?: boolean;
+  linkNeeds?: string;
   takenSlugs: string[];
   orgSettings: OrgSettings | null;
   offerings: CatalogOffering[];
@@ -985,7 +1016,9 @@ function BookingPageEditor({
         await loadPage(bookingPage.booking_page_id);
       } else {
         const created = await post<{ booking_page_id?: string }>(`/booking/pages`, body);
-        setToast("Published. Your booking page is live — its link, website button, embed code and QR code are in \"Your booking link\" below.");
+        setToast(linkLocked
+          ? "Published. Customers can book this page from your customer portal."
+          : "Published. Your booking page is live — its link, website button, embed code and QR code are in \"Your booking link\" below.");
         if (created?.booking_page_id) setCurrentId(created.booking_page_id);
       }
       setPreviewNonce((n) => n + 1);
@@ -1242,7 +1275,7 @@ function BookingPageEditor({
               <SectionCard
                 icon={<Link2 className="h-4 w-4" />}
                 title="Your booking link"
-                subtitle="Share this URL anywhere. Customers don't need an account to book."
+                subtitle={linkLocked ? "Customers book this page from your customer portal." : "Share this URL anywhere. Customers don't need an account to book."}
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
@@ -1307,6 +1340,11 @@ function BookingPageEditor({
                   </div>
                 </div>
 
+                {linkLocked ? (
+                  <div data-booking-link-locked className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+                    {bookingLinkNote(linkNeeds)}
+                  </div>
+                ) : (<>
                 {bookingUrl && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <div className="flex-1 min-w-[240px] rounded-md bg-slate-50 border border-slate-200 px-3 py-2 font-mono text-sm text-slate-700 break-all">
@@ -1406,6 +1444,7 @@ function BookingPageEditor({
                     Publish this page to get its link, website button, embed code and QR code.
                   </p>
                 )}
+                </>)}
               </SectionCard>
 
               {/* ─── Section: What you're booking ───────────────────────────── */}

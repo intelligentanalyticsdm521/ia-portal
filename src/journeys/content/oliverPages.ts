@@ -103,9 +103,9 @@ export const OLIVER_PAGES: PageContentMap = {
       "Inbound asks that haven't become jobs yet: booking-page submissions, contact forms, phone notes. Work this list daily; requests go cold within about 24 hours and speed of reply wins more of them than price does.",
   },
   oliver_booking: {
-    title: "Booking — your public booking pages",
+    title: "Booking: your booking pages",
     body:
-      "Your customer-facing booking pages: real availability, real services from your catalog. Customers don't need an account to book. Many inquiries come outside business hours; this is how you capture the ones who would otherwise call the next name on the list.",
+      "Your booking pages: real availability, real services from your catalog. Many inquiries come outside business hours; this is how you capture the ones who would otherwise call the next name on the list. On Standard, customers book from your customer portal and you confirm each one. Pro and up adds the public link for your website, where customers book without an account.",
     onPage: [
       {
         title: "+ Create new",
@@ -117,7 +117,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Each page's card",
         body:
-          "Copy link, Open, Edit and Switch off. Click a card to edit it. A booking made here lands in Service Requests and on the Schedule.",
+          "Edit and Switch off, plus Copy link and Open on Pro and up. Click a card to edit it. A booking made here lands in Service Requests and on the Schedule.",
       },
     ],
     // Click-and-look: opens the editor, types a title, leaves on Cancel. Nothing
