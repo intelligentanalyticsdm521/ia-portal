@@ -175,7 +175,9 @@ const SparkFormsPage = lazyNamed(() => import('./spark/SparkFormsPage'), 'SparkF
 // reference but no longer mounted.
 const SparkLeadInboxPage = lazyNamed(() => import('./spark/SparkLeadInboxPage'), 'SparkLeadInboxPage');
 const SparkLeadSourcesPage = lazyNamed(() => import('./spark/SparkLeadSourcesPage'), 'SparkLeadSourcesPage');
-const SparkSearchProfilesPage = lazyNamed(() => import('./spark/SparkSearchProfilesPage'), 'SparkSearchProfilesPage');
+const SparkFindLeadsPage = lazyNamed(() => import('./spark/SparkFindLeadsPage'), 'SparkFindLeadsPage');
+const SparkProposalsPage = lazyNamed(() => import('./spark/SparkProposalsPage'), 'SparkProposalsPage');
+const SparkForecastReportPage = lazyNamed(() => import('./spark/SparkForecastReportPage'), 'SparkForecastReportPage');
 const SparkIntelligencePage = lazyNamed(() => import('./spark/SparkIntelligencePage'), 'SparkIntelligencePage');
 const SparkContactScoringPage = lazyNamed(() => import('./spark/SparkContactScoringPage'), 'SparkContactScoringPage');
 const SparkUsagePage = lazyNamed(() => import('./spark/SparkUsagePage'), 'SparkUsagePage');
@@ -525,12 +527,20 @@ function ServiceRouterInner() {
     return <Navigate to="/app/services/my_brand_calendar" replace />;
   }
 
-  // SPARK pack 1 — /app/services/spark_search_profiles is the one Lead Gen page
-  // served through the catalog router, so it takes the same answer as the
-  // dedicated /app/spark/leadgen/* routes: the server's allow-list, not who you
-  // are. `null` is unresolved and holds the frame rather than bouncing somebody
-  // off a page they are allowed to be on (see RequireLeadgenRoute).
-  if (serviceKey && LEADGEN_LOCKED_KEYS.includes(serviceKey)) {
+  // Sales & Leads menu (2 Nov 2026): Search Profiles is the second tab of
+  // Leads > Find leads, so its address opens that tab.
+  if (serviceKey === 'spark_search_profiles') {
+    return <Navigate to="/app/services/spark_leadgen_new?tab=profiles" replace />;
+  }
+
+  // SPARK pack 1 — a Lead Gen page served through the catalog router takes the
+  // same answer as the dedicated /app/spark/leadgen/* routes: the server's
+  // allow-list, not who you are. `null` is unresolved and holds the frame
+  // rather than bouncing somebody off a page they are allowed to be on (see
+  // RequireLeadgenRoute). Find leads (spark_leadgen_new) is the exception: it
+  // is a menu row every SPARK business sees, so it opens and says itself why a
+  // search cannot run (its plan card, or the allow-list's sentence).
+  if (serviceKey && LEADGEN_LOCKED_KEYS.includes(serviceKey) && serviceKey !== 'spark_leadgen_new') {
     if (leadgenAccess.allowed === null) return null;
     if (!leadgenAccess.allowed) return <Navigate to="/app/overview" replace />;
   }
@@ -961,7 +971,8 @@ function ServiceRouterInner() {
       case 'spark_leads': sparkPage = <SparkLeadInboxPage />; break;
       // Intake connectors (G-2) — the Lead sources page beside the inbox.
       case 'spark_lead_sources': sparkPage = <SparkLeadSourcesPage />; break;
-      case 'spark_search_profiles': sparkPage = <SparkSearchProfilesPage />; break;
+      // Find leads (2 Nov 2026): New B2B Lead Search and Search Profiles as two tabs.
+      case 'spark_leadgen_new': sparkPage = <SparkFindLeadsPage />; break;
       case 'spark_intelligence': sparkPage = <SparkIntelligencePage />; break;
       case 'spark_contact_scoring': sparkPage = <SparkContactScoringPage />; break;
       case 'spark_usage': sparkPage = <SparkUsagePage />; break;
@@ -969,6 +980,10 @@ function ServiceRouterInner() {
       // SPARK Pro
       case 'spark_pipelines': sparkPage = <SparkPipelinesPage />; break;
       case 'spark_deals': sparkPage = <SparkDealsPage />; break;
+      // Sales & Leads menu (2 Nov 2026): Sales > Proposals, and the forecast
+      // report opened from Deals > Full report.
+      case 'spark_sales_quote_tracking': sparkPage = <SparkProposalsPage />; break;
+      case 'spark_sales_forecast': sparkPage = <SparkForecastReportPage />; break;
       case 'spark_nps': sparkPage = <SparkNpsPage />; break;
       case 'spark_qr_codes': sparkPage = <SparkQrCodesPage />; break;
       case 'spark_referrals': sparkPage = <SparkReferralsPage />; break;

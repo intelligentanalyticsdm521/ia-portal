@@ -73,13 +73,21 @@ test("plain words on screen: no 'tenant', American spelling", () => {
   assert.equal(SIGNAL_WORDS.bookingButton, "Booking link");
 });
 
-test("production's Sales menu: Lead Inbox, Call list, Conversations, Lead sources, Pipelines, Deals (no rename, no Outreach move)", () => {
+test("the Sales & Leads menu (approved 2 Nov 2026): Leads and Sales sections; Call list and Conversations in Outreach", () => {
   const groups = readMenus().spark.groups;
-  const sales = groups.find((g) => g.label === "Sales");
-  assert.ok(sales, "the Sales group keeps its name");
-  assert.equal(groups.some((g) => g.label === "Sales & Leads"), false, "not renamed");
   const keys = (g) => g.items.filter((i) => !i.merged).map((i) => i.key);
-  assert.deepEqual(keys(sales), ["spark_lead_inbox", "spark_call_list", "spark_conversations", "spark_lead_sources", "spark_pipelines", "spark_deals"]);
+  const labels = (g) => g.items.filter((i) => !i.merged).map((i) => i.label);
+  const leads = groups.find((g) => g.label === "Leads");
+  const sales = groups.find((g) => g.label === "Sales");
+  assert.ok(leads && sales, "two sections");
+  assert.equal(groups.some((g) => g.label === "Sales & Leads"), false, "not one merged section");
+  assert.deepEqual(labels(leads), ["Lead Inbox", "Find leads", "Lead sources"]);
+  assert.deepEqual(keys(leads), ["spark_lead_inbox", "spark_leadgen_new", "spark_lead_sources"]);
+  assert.deepEqual(labels(sales), ["Deals", "Pipelines", "Proposals"]);
+  assert.deepEqual(keys(sales), ["spark_deals", "spark_pipelines", "spark_sales_quote_tracking"]);
+  const names = groups.map((g) => g.label);
+  assert.equal(names.indexOf("Sales"), names.indexOf("Leads") + 1, "Sales right under Leads");
   const outreach = groups.find((g) => g.label === "Outreach");
-  assert.equal(outreach ? keys(outreach).includes("spark_call_list") : false, false, "Call list is not in Outreach");
+  assert.deepEqual(keys(outreach).slice(-2), ["spark_call_list", "spark_conversations"], "Call list and Conversations moved up to Outreach");
+  assert.equal(groups.flatMap((g) => g.items).some((i) => /forecast|sequence/i.test(i.label)), false, "no Forecast or Sequences menu item");
 });
