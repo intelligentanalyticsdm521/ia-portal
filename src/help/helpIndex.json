@@ -15841,7 +15841,7 @@
   {
    "id": "spark_sales_booking_links",
    "kind": "feature",
-   "name": "Booking links that move a deal",
+   "name": "Your sales booking page, which moves the deal",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Sales",
@@ -15849,16 +15849,16 @@
     "CRM & Marketing",
     "Sales",
     "Deals",
-    "Booking links that move a deal"
+    "Your sales booking page, which moves the deal"
    ],
    "route": "/app/services/spark_deals",
    "answer": "Send one of your booking pages from a deal; sending it, and the person booking through it, moves the deal to the pipeline step you choose (SPARK Sales).",
    "asks": [
     "booking link on a deal",
     "send a booking link",
-    "where is booking links that move a deal",
-    "how do I use booking links that move a deal",
-    "open booking links that move a deal"
+    "where is your sales booking page, which moves the deal",
+    "how do I use your sales booking page, which moves the deal",
+    "open your sales booking page, which moves the deal"
    ],
    "synonyms": [],
    "feature": {
@@ -15953,7 +15953,7 @@
   {
    "id": "spark_sales_sequences",
    "kind": "feature",
-   "name": "One-to-one sequences",
+   "name": "Follow-up journeys for one deal",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Sales",
@@ -15961,7 +15961,7 @@
     "CRM & Marketing",
     "Sales",
     "Deals",
-    "One-to-one sequences"
+    "Follow-up journeys for one deal"
    ],
    "route": "/app/services/spark_deals",
    "answer": "Follow up on a deal or a contact: one of the Sales templates, run in Journeys for that one person, emailing as the deal's owner and stopping when they reply, book or sign (SPARK Sales Growth).",
