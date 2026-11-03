@@ -215,12 +215,16 @@ export function readSeed(seedPath = SEED_PATH) {
 const PRODUCT_NAME = { spark: "SPARK", oliver: "OLIVER", arion: "ARION", stella: "STELLA", argus: "ARGUS", forge: "FORGE", consulting: "Consulting", settings: "Settings" };
 const TIER_NAME = { lite: "Lite", standard: "Standard", pro: "Pro", business: "Business", active: "Active" };
 
-/** "SPARK Pro", "SPARK Pro with the leadgen add-on", null when every plan has it. */
+/**
+ * "SPARK Pro", "SPARK Pro with the leadgen add-on", "a Pro plan" (a platform-level
+ * row with a tier: any product at that tier, as the catalog's needs words say;
+ * Property Maps, 3 Nov 2026), null when every plan has it.
+ */
 export function planWords(row) {
   if (!row) return null;
   const prod = row.product ? (PRODUCT_NAME[row.product] || row.product.toUpperCase()) : "";
   const parts = [];
-  if (row.min_tier) parts.push(`${prod} ${TIER_NAME[row.min_tier] || row.min_tier}`.trim());
+  if (row.min_tier) parts.push(prod ? `${prod} ${TIER_NAME[row.min_tier] || row.min_tier}` : `a ${TIER_NAME[row.min_tier] || row.min_tier} plan`);
   if (row.addon) parts.push(`the ${String(row.addon).replace(/_/g, " ")} add-on${row.addon_min_tier ? ` (${TIER_NAME[row.addon_min_tier] || row.addon_min_tier})` : ""}`);
   return parts.length ? parts.join(" with ") : null;
 }

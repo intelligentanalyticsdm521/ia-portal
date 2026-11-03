@@ -5,8 +5,8 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { Plus, GitBranch, DollarSign, Trophy, XCircle } from "lucide-react";
 
-// SPARK Sales (21 Oct 2026): the number of pipelines follows the add-on (Essentials 1,
-// Growth up to 5, Authority unlimited); LUMEN refuses one past it in plain words.
+// Pipelines (3 Nov 2026, the Sales add-on retired): SPARK Pro up to 5, SPARK Business
+// unlimited (catalog spark_sales_pipeline_limit); LUMEN refuses one past it in plain words.
 // data-tour hooks (2 Nov 2026): the SPARK Sales add-on walkthrough (journeys/salesAddonJourney.ts).
 function apiSentence(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err ?? "");
@@ -97,7 +97,7 @@ export function SparkPipelinesPage() {
   return (
     <SparkPageShell
       title="Pipelines"
-      subtitle="Your Sales pipelines and their stages (SPARK Sales)"
+      subtitle="Your Sales pipelines and their stages"
       actions={
         <button onClick={() => setPipelineDrawer(true)} className="spark-btn spark-btn-accent" data-tour="pipeline-new">
           <Plus className="h-3.5 w-3.5" /> New pipeline

@@ -23,7 +23,7 @@ export function hoursProblem(title: string, hours: AvailabilityWindow[]): string
 
 export const BOOKING_PAGE_WORDS = Object.freeze({
   title: "Your sales booking page",
-  help: "Every SPARK Sales plan includes one booking page of its own, separate from your OLIVER booking pages. A deal card's Booking link sends it, and when they book through it the deal moves.",
+  help: "SPARK Pro and Business include one booking page of your own, separate from your OLIVER booking pages. A deal card's Booking link sends it, and when they book through it the deal moves.",
   on: "On",
   loading: "Loading your sales booking page...",
   titleLabel: "Title",

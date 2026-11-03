@@ -346,13 +346,13 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_usage', displayName: 'Plan & Pricing', section: 'LUMEN', route: '/app/services/spark_usage', description: 'SPARK volume + feature tier + Lead Gen picker with live total. Current usage shown at top for reference.' },
   { key: 'spark_usage_report', displayName: 'Usage', section: 'LUMEN', route: '/app/services/spark_usage_report', description: 'Email, SMS, contact, and lead usage vs your plan limits.' },
   // SPARK Pro tier
-  { key: 'spark_pipelines', displayName: 'Sales Pipeline', section: 'LUMEN', route: '/app/services/spark_pipelines', description: 'The deal board on your real Lead Inbox people and contacts (SPARK Sales).' },
-  { key: 'spark_deals', displayName: 'Deals', section: 'LUMEN', route: '/app/services/spark_deals', description: 'Deals with value, close date, win chance and owner, and the revenue forecast (SPARK Sales).' },
+  { key: 'spark_pipelines', displayName: 'Sales Pipeline', section: 'LUMEN', route: '/app/services/spark_pipelines', description: 'The deal board on your real Lead Inbox people and contacts (SPARK Pro).' },
+  { key: 'spark_deals', displayName: 'Deals', section: 'LUMEN', route: '/app/services/spark_deals', description: 'Deals with value, close date, win chance and owner, and the revenue forecast (SPARK Pro).' },
   // Sales & Leads menu (2 Nov 2026). Proposals: every proposal and where it
   // stands, on proposal tracking's catalog key. The forecast report opens from
   // Deals > Full report (no menu row), on the forecast's key.
-  { key: 'spark_sales_quote_tracking', displayName: 'Proposals', section: 'LUMEN', route: '/app/services/spark_sales_quote_tracking', description: 'Every proposal you made and where each one stands: sent, opened, gone quiet, accepted (SPARK Sales).' },
-  { key: 'spark_sales_forecast', displayName: 'Sales forecast', section: 'LUMEN', route: '/app/services/spark_sales_forecast', description: 'The full forecast behind Deals: by close month, by lead source, by rep and why deals are won and lost, for the dates, pipeline, rep, stage and lead source you pick (SPARK Sales).' },
+  { key: 'spark_sales_quote_tracking', displayName: 'Proposals', section: 'LUMEN', route: '/app/services/spark_sales_quote_tracking', description: 'Every proposal you made and where each one stands: sent, opened, gone quiet, accepted (SPARK Pro).' },
+  { key: 'spark_sales_forecast', displayName: 'Sales forecast', section: 'LUMEN', route: '/app/services/spark_sales_forecast', description: 'The full forecast behind Deals: by close month, by lead source, by rep and why deals are won and lost, for the dates, pipeline, rep, stage and lead source you pick (SPARK Pro; by rep and the reasons with SPARK Business).' },
   { key: 'spark_nps', displayName: 'NPS', section: 'LUMEN', route: '/app/services/spark_nps', description: 'Net Promoter Score tracking, promoters/detractors, review routing (Pro).' },
   { key: 'spark_qr_codes', displayName: 'QR Codes', section: 'LUMEN', route: '/app/services/spark_qr_codes', description: 'Dynamic QR generator with UTM + scan analytics (Pro).' },
   { key: 'spark_referrals', displayName: 'Referrals', section: 'LUMEN', route: '/app/services/spark_referrals', description: 'Customer referral programs, tracking, rewards, leaderboard (Pro).' },

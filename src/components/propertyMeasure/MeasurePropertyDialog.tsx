@@ -17,7 +17,7 @@
  * ("Use these"). "Add to the proposal" (from a proposal) puts one priced line
  * per kept shape where the author is, and the measured map as an exhibit.
  *
- * Below SPARK Sales Authority the dialog shows the plan card, not an error.
+ * Without the plan (any Pro plan since 3 Nov 2026) the dialog shows the plan card, not an error.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Map as MapIcon, PenLine, Spline, Maximize2, Trash2 } from "lucide-react";
@@ -93,7 +93,7 @@ export function MeasurePropertyDialog(props: {
   const gate = useSalesFeature(PROPERTY_MEASURE_KEY);
   if (gate.locked) {
     return (
-      <IadmModal open onClose={props.onClose} product="spark" eyebrow="SPARK Sales" title="Measure the property" size="info" z={70}>
+      <IadmModal open onClose={props.onClose} product="spark" eyebrow="Property Maps" title="Measure the property" size="info" z={70}>
         <FeatureLocked name="Measure the property" requiredPlan={gate.needs} accent="#EF6C33"
           description="Type the address, see it from above with the parking lot, sidewalks, lawn and roof already outlined, adjust them, and every shape becomes a priced line on your quote: square feet, acres or linear feet.">
           <div style={{ height: 420, background: "#1f2937", borderRadius: 8 }} />
@@ -292,7 +292,7 @@ function MeasureBody({ onClose, deal, proposalId, startAddress, offerings: given
   );
 
   return (
-    <IadmModal open onClose={onClose} product="spark" eyebrow="SPARK Sales" title="Measure the property"
+    <IadmModal open onClose={onClose} product="spark" eyebrow="Property Maps" title="Measure the property"
       subtitle={deal?.title ? `For ${deal.title}` : undefined} size="report" z={70} footer={footer}>
       <div className="flex flex-col gap-3" data-measure-dialog>
         <div className="flex flex-wrap items-center gap-2">

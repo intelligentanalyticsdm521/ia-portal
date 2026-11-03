@@ -173,8 +173,8 @@ export const FORECAST_WORDS = Object.freeze({
   bySource: "By lead source",
   byRep: "By rep",
   reasons: "Why deals are won and lost",
-  byRepAdds: "SPARK Sales Growth splits the forecast by rep.",
-  reasonsAdds: "SPARK Sales Authority asks why on every won and lost deal, counts the reasons, and shows how long deals sit in each stage and which have stalled.",
+  byRepAdds: "SPARK Business splits the forecast by rep.",
+  reasonsAdds: "SPARK Business asks why on every won and lost deal, counts the reasons, and shows how long deals sit in each stage and which have stalled.",
   noRows: "Nothing in this view yet.",
   stageHead: ["Stage", "Usual days here", "Stalled now"],
 });

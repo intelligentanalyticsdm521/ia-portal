@@ -44,7 +44,7 @@ export function isOn(a: AuthorityAnswer | null | undefined, key: string): boolea
 
 export function lockWords(a: AuthorityAnswer | null | undefined, key: string): string {
   const st = stateOf(a, key);
-  if (st === "locked") return `This comes with ${a?.features?.[key]?.needs || "SPARK Sales Authority"}.`;
+  if (st === "locked") return `This comes with ${a?.features?.[key]?.needs || "SPARK Business"}.`;
   return AUTHORITY_WORDS.unchecked;
 }
 

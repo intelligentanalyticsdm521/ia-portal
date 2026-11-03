@@ -23,8 +23,8 @@ import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
-// 2 Nov 2026: the SPARK Sales add-on, plan by plan (its Tour and Self Guided are the
-// SPARK Sales add-on section of the CRM & Marketing walkthrough).
+// 2 Nov 2026: Sales, plan by plan (its Tour and Self Guided are the Sales in SPARK
+// Pro and Business section of the CRM & Marketing walkthrough; the add-on was retired 3 Nov 2026).
 import { TOPIC as salesAddon } from "./howto/sales-addon";
 import { TOPIC as oliverBasics } from "./howto/oliver-basics";
 import { TOPIC as quotesProposals } from "./howto/quotes-proposals";

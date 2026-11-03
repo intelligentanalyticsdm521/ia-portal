@@ -612,7 +612,7 @@ export function SubscriptionBillingTab() {
       {loading && <div className="rounded-md border bg-gray-50 p-3 text-sm text-gray-500">Loading your plan…</div>}
       {error && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-      {/* AI and agent usage, and the SPARK Sales add-on (21 Oct 2026). */}
+      {/* AI and agent usage, and what Sales comes with (the Sales add-on was retired 3 Nov 2026). */}
       {!data?.owner && <UsageAndSalesAddOns canBill={canBill} />}
 
       {/* Per-platform cards */}

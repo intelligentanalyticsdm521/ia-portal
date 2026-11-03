@@ -727,42 +727,42 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Sales settings",
         body:
-          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start), and Your sales booking page: its title, length, weekly hours, intro, on or off, and the link to copy. With SPARK Sales Authority it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
+          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start), and Your sales booking page: its title, length, weekly hours, intro, on or off, and the link to copy. With SPARK Business it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
         targetSelector: "[data-open-sales-settings], [data-sales-board]",
         placement: "bottom",
       },
       {
         title: "Call and Follow up",
         body:
-          "SPARK Sales Growth. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes. It shows in Journeys, where you can pause it.",
+          "SPARK Pro. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes. It shows in Journeys, where you can pause it.",
         targetSelector: "[data-deal-call], [data-deal-follow-up], [data-sales-board]",
         placement: "left",
       },
       {
         title: "Measure the property",
         body:
-          "SPARK Sales Authority. Measure opens a map of the property's address: tick the parking lot, sidewalks, lawn or roof the county and the map show, or draw your own, put a price on each and press Save measurements. A proposal made from the card can add those lines with Use these.",
+          "Property Maps, with any Pro plan. Measure opens a map of the property's address: tick the parking lot, sidewalks, lawn or roof the county and the map show, or draw your own, put a price on each and press Save measurements. A proposal made from the card can add those lines with Use these.",
         targetSelector: "[data-measure-deal], [data-sales-board]",
         placement: "left",
       },
       {
         title: "Why deals are lost and won",
         body:
-          "SPARK Sales Authority. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. The forecast's Full report counts the reasons, the days deals spend in each step, and the deals that have stalled.",
+          "SPARK Business. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. The forecast's Full report counts the reasons, the days deals spend in each step, and the deals that have stalled.",
         targetSelector: "[data-forecast-full-report], [data-forecast], [data-sales-board]",
         placement: "bottom",
       },
       {
         title: "Renewals and upsells",
         body:
-          "SPARK Sales Growth with OLIVER. Renewal deals are made the days you choose (30 to start) before a yearly plan renews or ends, and a suggested upsell when a customer's history points to a service they don't have yet, with the reason on the card.",
+          "SPARK Business with OLIVER. Renewal deals are made the days you choose (30 to start) before a yearly plan renews or ends, and a suggested upsell when a customer's history points to a service they don't have yet, with the reason on the card.",
         targetSelector: "[data-growth-panel], [data-sales-board]",
         placement: "top",
       },
       {
         title: "AI deal assistant and History",
         body:
-          "SPARK Sales Authority. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both read the deal's history, notes, emails and proposal, and use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
+          "SPARK Business. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both read the deal's history, notes, emails and proposal, and use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
         targetSelector: "[data-deal-summarize], [data-deal-history-open], [data-sales-board]",
         placement: "left",
       },
@@ -802,7 +802,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "When a deal goes quiet",
-        body: "The two numbers are the days before a sent proposal, and a deal, count as gone quiet; the deal's owner is told once. With SPARK Sales Authority, approval and round robin are below. For practice, change nothing and press Next.",
+        body: "The two numbers are the days before a sent proposal, and a deal, count as gone quiet; the deal's owner is told once. With SPARK Business, approval and round robin are below. For practice, change nothing and press Next.",
         placement: "bottom",
       },
     ],
@@ -816,7 +816,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "The tabs",
         body:
-          "All, Gone quiet, Accepted and Drafts. With SPARK Sales Authority, Needs my approval lists the proposals waiting for a manager. Each tab says how many it holds.",
+          "All, Gone quiet, Accepted and Drafts. With SPARK Business, Needs my approval lists the proposals waiting for a manager. Each tab says how many it holds.",
         targetSelector: "[data-proposal-tabs], [data-proposals-list]",
         placement: "bottom",
       },

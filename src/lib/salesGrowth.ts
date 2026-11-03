@@ -47,8 +47,8 @@ export const GROWTH_WORDS = {
   startFollowUp: "Start the follow-up",
   followUpStarted: "The follow-up is running. See it in Journeys, where you can pause it.",
   openInJourneys: "Open it in Journeys",
-  noTemplates: "No Sales templates yet. They come with SPARK Sales Growth and show in Journeys > Start from a template.",
-  templateLocked: (needs: string | null | undefined) => `Needs ${needs || "SPARK Sales Growth"}`,
+  noTemplates: "No Sales templates yet. They come with SPARK Pro and show in Journeys > Start from a template.",
+  templateLocked: (needs: string | null | undefined) => `Needs ${needs || "SPARK Pro"}`,
   growthTitle: "Renewals and upsells",
   growthHelp: "Deals made from your OLIVER customers: a Renewal deal before a yearly plan renews or a plan is set to end, and a suggested Upsell when their history points to a service they don't have yet.",
   renewalDays: "Make a Renewal deal this many days before",
@@ -57,8 +57,8 @@ export const GROWTH_WORDS = {
   found: (r: number, u: number) => (r || u ? `Made ${r} renewal and ${u} upsell deal${r + u === 1 ? "" : "s"}.` : "Nothing new to add: every renewal and upsell is already on your board."),
   renewalBadge: "Renewal",
   upsellBadge: "Suggested upsell",
-  lockedNeeds: (needs: string | null | undefined) => `This comes with ${needs || "SPARK Sales Growth"}.`,
-  seePlans: "See the SPARK Sales plans",
+  lockedNeeds: (needs: string | null | undefined) => `This comes with ${needs || "SPARK Pro"}.`,
+  seePlans: "See the SPARK plans",
 } as const;
 
 /** The digits a tel: link dials, or null (matches LUMEN's calls.telHref). */

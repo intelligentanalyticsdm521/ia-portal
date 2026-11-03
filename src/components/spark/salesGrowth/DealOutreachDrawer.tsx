@@ -135,10 +135,10 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
       footer={<button onClick={onClose} className="spark-btn spark-btn-secondary">Close</button>}>
       <div className="mb-3 flex gap-1.5" role="tablist">
         <button role="tab" aria-selected={tab === "call"} onClick={() => { setTab("call"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "call" ? "spark-pill-active" : ""}`} data-outreach-tab="call">
-          <Phone className="mr-1 inline h-3 w-3" />{W.callTab}{calls.locked ? " (Growth)" : ""}
+          <Phone className="mr-1 inline h-3 w-3" />{W.callTab}{calls.locked ? " (Pro)" : ""}
         </button>
         <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
-          <Mail className="mr-1 inline h-3 w-3" />{W.followUpTab}{follow.locked ? " (Growth)" : ""}
+          <Mail className="mr-1 inline h-3 w-3" />{W.followUpTab}{follow.locked ? " (Pro)" : ""}
         </button>
       </div>
 

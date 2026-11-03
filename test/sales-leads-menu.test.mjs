@@ -182,8 +182,8 @@ describe("3. the forecast: one call, any answer", () => {
     assert.match(p, /owner_user_id: rep \|\| null, stage_id: stageId \|\| null, source: source \|\| null/);
     assert.match(p, /\{byRepOpen && \(\s*<select aria-label="Rep"/, "the rep filter is Growth's");
     for (const s of ["data-report-by-month", "data-report-by-source", "data-report-by-rep", "data-report-reasons"]) assert.ok(p.includes(s), s);
-    assert.match(p, /<SalesSectionPlanCard tier="growth"/);
-    assert.match(p, /<SalesSectionPlanCard tier="authority"/);
+    // 3 Nov 2026: by rep and the reasons are SPARK Business.
+    assert.equal((p.match(/<SalesSectionPlanCard tier="business"/g) || []).length, 2);
     assert.match(p, /<ForecastReasonsView data=\{data\.reasons\}/);
   });
 });
@@ -294,17 +294,19 @@ describe("5. Follow up and the sales booking page", () => {
 
 describe("6. plan cards and plain words", () => {
   test("the plan a page needs, read from the catalog's needs; what each adds (the mockup's lines)", () => {
-    assert.equal(tierOfNeeds("SPARK Sales Growth"), "growth");
-    assert.equal(tierOfNeeds("the SPARK Sales add-on (Authority)"), "authority");
-    assert.equal(tierOfNeeds(null), "essentials");
-    assert.equal(planCardTitle("Proposals", "essentials"), "Proposals comes with SPARK Sales Essentials");
-    assert.ok(SALES_PLAN_ADDS.essentials.some((l) => /Your own sales booking page/.test(l)));
-    assert.ok(SALES_PLAN_ADDS.growth.some((l) => /Follow-up journeys/.test(l)));
-    assert.ok(!SALES_PLAN_ADDS.growth.some((l) => /sequence/i.test(l)));
+    // Brandon, 3 Nov 2026: the Sales add-on is retired; the cards name SPARK Pro or SPARK Business.
+    assert.equal(tierOfNeeds("SPARK Business"), "business");
+    assert.equal(tierOfNeeds("SPARK Pro"), "pro");
+    assert.equal(tierOfNeeds(null), "pro");
+    assert.equal(planCardTitle("Proposals", "pro"), "Proposals comes with SPARK Pro");
+    assert.ok(SALES_PLAN_ADDS.pro.some((l) => /Your own sales booking page/.test(l)));
+    assert.ok(SALES_PLAN_ADDS.pro.some((l) => /Follow-up journeys/.test(l)));
+    assert.ok(!SALES_PLAN_ADDS.pro.some((l) => /sequence/i.test(l)));
+    assert.ok(SALES_PLAN_ADDS.business.some((l) => /round robin/.test(l)));
   });
-  test("prices come from Stripe (offers), never written in the cards", () => {
+  test("no price is written in the cards; Sales has no add-on price to read, Leads reads Stripe's", () => {
     const card = read("src/components/spark/sales/SalesPlanCard.tsx");
-    assert.match(card, /priceWords\(offerOf\(offers, "sales", tier\)\)/);
+    assert.doesNotMatch(card, /offerOf\(offers, "sales"/, "the retired Sales add-on's price is never read");
     assert.match(card, /getLeadsOffers\(\{ token: t\.accessToken, tenantId: activeTenantId \}\)/);
     const words = read("src/lib/salesPlans.ts") + card;
     assert.doesNotMatch(words, /\$\d/, "no dollar figure is written");
@@ -312,7 +314,7 @@ describe("6. plan cards and plain words", () => {
   test("plain words on every new screen: no em dash, no 'tenant', American spelling", () => {
     const strings = [
       ...Object.values(FIND_LEADS_WORDS), ...Object.values(BOOKING_PAGE_WORDS), ...Object.values(PROPOSALS_WORDS),
-      ...SALES_PLAN_ADDS.essentials, ...SALES_PLAN_ADDS.growth, ...SALES_PLAN_ADDS.authority,
+      ...SALES_PLAN_ADDS.pro, ...SALES_PLAN_ADDS.business,
     ].filter((s) => typeof s === "string");
     const bad = [];
     for (const s of strings) {

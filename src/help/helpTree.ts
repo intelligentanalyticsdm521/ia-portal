@@ -80,7 +80,7 @@ function placeHowTo(t: HelpTopic, groups: HelpTreeGroup[]): HelpTreeSection | nu
     }
     return null;
   };
-  // A walkthrough's own section, named by the topic (the SPARK Sales add-on, 2 Nov 2026).
+  // A walkthrough's own section, named by the topic (Sales in SPARK Pro and Business, 2 Nov 2026).
   if (t.section) {
     for (const x of groups) {
       const s = x.sections.find((y) => y.label === t.section);

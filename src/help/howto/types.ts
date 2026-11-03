@@ -51,7 +51,7 @@ export interface HelpTopic {
   path: string[];
   /**
    * The Help section it sits under when that is a walkthrough's own section, not the
-   * menu section its path names: "SPARK Sales add-on" (help/helpTree.ts placeHowTo).
+   * menu section its path names: "Sales in SPARK Pro and Business" (help/helpTree.ts placeHowTo).
    * Read it then opens that section's How To.
    */
   section?: string;

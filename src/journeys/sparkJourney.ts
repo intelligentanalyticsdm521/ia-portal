@@ -9,8 +9,9 @@
 // this walkthrough, right after Sales (Leads and Sales sit just above), so Help
 // and Search list them under CRM & Marketing and Jump to opens them here.
 //
-// 2 Nov 2026 (Brandon: "Do we have a tutorial for the Sales Add-on?"): the SPARK Sales
-// add-on section (salesAddonJourney.ts) follows the Lead Gen sections: leads come in,
+// 2 Nov 2026 (Brandon: "Do we have a tutorial for the Sales Add-on?"): the Sales
+// section (salesAddonJourney.ts; SPARK Pro and Business since the add-on was retired,
+// 3 Nov 2026) follows the Lead Gen sections: leads come in,
 // then you work them as deals. No menu of its own, the same as Lead Gen.
 import type { Journey, JourneyStep } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";

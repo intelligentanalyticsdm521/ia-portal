@@ -186,7 +186,7 @@ export function SparkForecastReportPage() {
               <Table head={["Rep", "Deals", W.openValue, W.expected]}
                 rows={(data.by_rep || []).map((r) => [r.owner || "No owner", r.deals, money(r.open_value), money(r.expected)])} />
             ) : (
-              <SalesSectionPlanCard tier="growth" title="See it by rep" body={W.byRepAdds} dataKey="by-rep" />
+              <SalesSectionPlanCard tier="business" title="See it by rep" body={W.byRepAdds} dataKey="by-rep" />
             )}
           </Section>
 
@@ -195,7 +195,7 @@ export function SparkForecastReportPage() {
               <ForecastReasonsView data={data.reasons} money={money} wonColor={PRODUCT_COLORS.spark} lostColor={IA_CORE_BLUE_80}
                 onOpenDeal={(id) => navigate(`${DEALS}?deal=${id}`)} />
             ) : (
-              <SalesSectionPlanCard tier="authority" title="Know why you win and lose" body={W.reasonsAdds} dataKey="reasons" />
+              <SalesSectionPlanCard tier="business" title="Know why you win and lose" body={W.reasonsAdds} dataKey="reasons" />
             )}
           </Section>
         </>

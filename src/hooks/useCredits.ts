@@ -7,7 +7,7 @@
 //   balance()            oliver-api GET /argus/credits/balance (the meter: used_percent)
 //   usage(days)          arion-api GET /argus/usage?days=N (metered work, by kind)
 //   pricing()            arion-api GET /argus/pricing (what each kind of work uses)
-//   offers()             oliver-api GET /argus/offers (boosts, plans, agents, SPARK Sales, Stripe's prices)
+//   offers()             oliver-api GET /argus/offers (boosts, plans, agents, Stripe's prices; SPARK Sales is no longer sold, 3 Nov 2026)
 //   checkout(kind, key)  oliver-api POST /argus/checkout → a Stripe checkout address
 //
 // The automatic top-up and the credit packs are gone: nothing is ever charged

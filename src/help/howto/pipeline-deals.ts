@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "how do I set up my pipeline",
   ],
   minutes: 7,
-  updated: "2026-11-02",
+  updated: "2026-11-03",
   sections: [
     {
       heading: "What it is",
@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "With the SPARK Sales add-on: follow each proposal",
+      heading: "With SPARK Pro: follow each proposal",
       text: [
         "Each card shows its proposal: Sent, Opened, Viewed again (how many times and when) or Gone quiet. \"Quiet N days\" means nothing has happened on the deal in that long, and its owner is told once.",
       ],
@@ -78,15 +78,15 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Call and Follow up (SPARK Sales Growth)",
+      heading: "Call and Follow up (SPARK Pro)",
       steps: [
         "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
         "On a card, click Follow up, pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
-        "The Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
+        "With SPARK Business, the Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
       ],
     },
     {
-      heading: "Measure the property (SPARK Sales Authority)",
+      heading: "Measure the property (Property Maps, any Pro plan)",
       steps: [
         "On a card, click Measure.",
         "Type the property's address and click Find the property.",
@@ -95,7 +95,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Why a deal was lost (SPARK Sales Authority)",
+      heading: "Why a deal was lost (SPARK Business)",
       steps: [
         "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
         "Click Won on a card to say why you won it, if you want to, and click Mark won.",
@@ -108,7 +108,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
         "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
-        "Everything the SPARK Sales add-on adds, plan by plan, and where each part is: read Sell with the SPARK Sales add-on, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
+        "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },
   ],

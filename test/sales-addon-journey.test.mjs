@@ -1,4 +1,5 @@
-// test/sales-addon-journey.test.mjs - the SPARK Sales add-on walkthrough (Brandon,
+// test/sales-addon-journey.test.mjs - the Sales walkthrough (SPARK Pro and Business since
+// Brandon retired the SPARK Sales add-on, 3 Nov 2026; first built 2 Nov 2026, Brandon,
 // 2 Nov 2026: "Do we have a tutorial for the Sales Add-on? We should probably add that
 // to the tour and self-guided and the read how to document"). One section of the CRM &
 // Marketing walkthrough, after the Lead Gen sections, plus its How To.
@@ -120,27 +121,30 @@ function silentFallbacks(journey) {
     .map(([where]) => where);
 }
 
-/** GUARD 5: the plan each tool's stop must name. */
+/** GUARD 5: the plan each tool's stop must name (Brandon, 3 Nov 2026: the plans, not an add-on). */
+const PRO = "SPARK Pro";
+const BUSINESS = "SPARK Business";
+const ANY_PRO = "Property Maps, with any Pro plan";
 const PLAN_OF = {
-  "[data-forecast-full-report]": "Essentials",
-  "[data-report-by-month]": "Essentials",
-  "[data-report-by-rep]": "Growth",
-  "[data-report-reasons]": "Authority",
-  "[data-proposal-tabs]": "Essentials",
-  "[data-sales-booking-page]": "Essentials",
-  "[data-growth-panel]": "Growth",
-  "[data-quote-chip]": "Essentials",
-  "[data-quiet-chip]": "Essentials",
-  "[data-measure-deal]": "Authority",
-  "[data-booking-link]": "Essentials",
-  "[data-deal-call]": "Growth",
-  "[data-deal-follow-up]": "Growth",
-  "[data-deal-summarize]": "Authority",
-  "[data-make-proposal]": "Essentials",
-  "[data-deal-lost]": "Authority",
-  "[data-approval-settings]": "Authority",
-  "[data-rr-settings]": "Authority",
-  "[data-sales-settings]": "Essentials",
+  "[data-forecast-full-report]": PRO,
+  "[data-report-by-month]": PRO,
+  "[data-report-by-rep]": BUSINESS,
+  "[data-report-reasons]": BUSINESS,
+  "[data-proposal-tabs]": PRO,
+  "[data-sales-booking-page]": PRO,
+  "[data-growth-panel]": BUSINESS,
+  "[data-quote-chip]": PRO,
+  "[data-quiet-chip]": PRO,
+  "[data-measure-deal]": ANY_PRO,
+  "[data-booking-link]": PRO,
+  "[data-deal-call]": PRO,
+  "[data-deal-follow-up]": PRO,
+  "[data-deal-summarize]": BUSINESS,
+  "[data-make-proposal]": PRO,
+  "[data-deal-lost]": BUSINESS,
+  "[data-approval-settings]": BUSINESS,
+  "[data-rr-settings]": BUSINESS,
+  "[data-sales-settings]": PRO,
 };
 function planProblems(journey) {
   const bad = [];
@@ -151,7 +155,7 @@ function planProblems(journey) {
       const plan = PLAN_OF[first];
       if (!plan) continue;
       seen.add(first);
-      if (!new RegExp(`SPARK Sales ${plan}`).test(o.body)) bad.push(`${o.title}: does not say SPARK Sales ${plan}`);
+      if (!o.body.startsWith(plan) && !o.body.includes(`With ${plan}`)) bad.push(`${o.title}: does not say ${plan}`);
     }
   }
   for (const k of Object.keys(PLAN_OF)) if (!seen.has(k)) bad.push(`no Tour stop for ${k}`);
@@ -159,13 +163,13 @@ function planProblems(journey) {
 }
 
 describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
-  test("one SPARK Sales add-on section, right after the Lead Gen sections; no journey of its own", () => {
+  test("one Sales section, right after the Lead Gen sections; no journey of its own", () => {
     assert.equal(ALL_JOURNEYS.filter((j) => j.product === "spark").length, 1);
     const ids = SPARK_JOURNEY.steps.map((s) => s.id);
     const lastLeadGen = ids.lastIndexOf(LEADGEN_STEPS[LEADGEN_STEPS.length - 1].id);
     assert.deepEqual(ids.slice(lastLeadGen + 1, lastLeadGen + 1 + SALES_ADDON_STEPS.length), SALES_ADDON_STEPS.map((s) => s.id));
     assert.deepEqual([...new Set(SALES.steps.map((s) => s.sectionLabel))], [SALES_ADDON_SECTION]);
-    assert.equal(SALES_ADDON_SECTION, "SPARK Sales add-on");
+    assert.equal(SALES_ADDON_SECTION, "Sales in SPARK Pro and Business");
     assert.deepEqual(SALES.steps.map((s) => s.route), [
       "/app/services/spark_pipelines", "/app/services/spark_deals", "/app/services/spark_sales_forecast",
       "/app/services/spark_deals", "/app/services/spark_sales_quote_tracking", "/app/services/spark_deals",
@@ -175,7 +179,7 @@ describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
     const tour = journeyToTour(SPARK_JOURNEY, "salesaddon.pipeline");
     const mine = tour.steps.slice(tour.startAt).filter((s) => s.sectionLabel === SALES_ADDON_SECTION).map((s) => s.title);
     assert.deepEqual(mine, [
-      "SPARK Sales add-on: the Sales section of the menu",
+      "Sales: the Sales section of the menu",
       "New pipeline",
       "Your columns are its stages",
       "Your deals board: the forecast at the top",
@@ -320,17 +324,17 @@ describe("4. a stop that needs a pipeline or a deal says what to do first", () =
 });
 
 describe("5. each tool names the plan it needs", () => {
-  test("GUARD 5: Essentials, Growth or Authority on every tool's stop", () => {
+  test("GUARD 5: SPARK Pro, SPARK Business or Property Maps on every tool's stop", () => {
     assert.deepEqual(planProblems(SALES), []);
   });
-  test("the first stop names all three plans and what each adds", () => {
+  test("the first stop names the plans and what each adds", () => {
     const b = SALES.steps[0].explain.body;
-    for (const w of ["Essentials", "Growth", "Authority", "Measure the property", "round robin", "proposal approval", "smart pricing", "Call, Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
+    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "any Pro plan", "OLIVER Pro", "Measure the property", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
   });
   test("GUARD 5, mutation: a Measure stop that says the wrong plan is caught", () => {
     const s = CARD;
-    const broken = { ...SALES, steps: SALES.steps.map((x) => (x === s ? { ...s, onPage: s.onPage.map((o) => (o.targetSelector.startsWith("[data-measure-deal]") ? { ...o, body: o.body.replace("SPARK Sales Authority", "SPARK Sales Growth") } : o)) } : x)) };
-    assert.deepEqual(planProblems(broken), ["Measure the property: does not say SPARK Sales Authority"]);
+    const broken = { ...SALES, steps: SALES.steps.map((x) => (x === s ? { ...s, onPage: s.onPage.map((o) => (o.targetSelector.startsWith("[data-measure-deal]") ? { ...o, body: o.body.replace(ANY_PRO, BUSINESS) } : o)) } : x)) };
+    assert.deepEqual(planProblems(broken), [`Measure the property: does not say ${ANY_PRO}`]);
   });
 });
 
@@ -368,11 +372,12 @@ describe("6. Self Guided: a pipeline with four columns, a deal, Measure, a propo
   });
 });
 
-describe("7. the How To: Sell with the SPARK Sales add-on", () => {
+describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
   const t = topicById("sales-addon");
   test("registered, in the section, and Read it opens the section's How To", () => {
     assert.ok(t);
-    assert.equal(t.title, "Sell with the SPARK Sales add-on");
+    assert.equal(t.title, "Sell with Sales in SPARK Pro and Business");
+    assert.equal(t.updated, "2026-11-03");
     assert.equal(t.group, "spark");
     assert.deepEqual(t.path, ["CRM & Marketing", "Sales", "Deals"]);
     assert.deepEqual(t.tour, SALES_ADDON_STEPS.map((s) => s.id));
@@ -384,7 +389,7 @@ describe("7. the How To: Sell with the SPARK Sales add-on", () => {
     assert.ok(!spark.sections.find((s) => s.label === "Sales").howTos.some((x) => x.id === "sales-addon"), "not under Sales");
     assert.ok(spark.sections.find((s) => s.label === "Sales").howTos.some((x) => x.id === "pipeline-deals"), "the pipeline How To stays under Sales");
     assert.equal(docRouteForTopic(tree, "sales-addon"), docRoute("spark", SALES_ADDON_SECTION));
-    assert.equal(docRoute("spark", SALES_ADDON_SECTION), "/app/help/docs/spark/spark-sales-add-on");
+    assert.equal(docRoute("spark", SALES_ADDON_SECTION), "/app/help/docs/spark/sales-in-spark-pro-and-business");
     assert.ok(topicTour(t).sections);
     assert.ok(topicSelfGuided(t).steps.length > 20);
   });
@@ -398,7 +403,7 @@ describe("7. the How To: Sell with the SPARK Sales add-on", () => {
   });
   test("plan by plan, with the path to each part (group > section > page > control), and it says where the Sales section is", () => {
     const heads = t.sections.map((s) => s.heading);
-    assert.ok(heads.some((h) => h.startsWith("Essentials")) && heads.some((h) => h.startsWith("Growth")) && heads.some((h) => h.startsWith("Authority")), heads.join(" | "));
+    assert.ok(heads.some((h) => h.startsWith("SPARK Pro")) && heads.some((h) => h.startsWith("SPARK Business")) && heads.some((h) => h.startsWith("Property Maps")), heads.join(" | "));
     const all = t.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
     assert.match(all, /is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals/);
     for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Deals → a deal card → Measure", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
@@ -407,6 +412,6 @@ describe("7. the How To: Sell with the SPARK Sales add-on", () => {
   test("the two How Tos point at each other", () => {
     const words = (x) => x.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
     assert.match(words(t), /Track sales with your pipeline and deals/);
-    assert.match(words(topicById("pipeline-deals")), /Sell with the SPARK Sales add-on/);
+    assert.match(words(topicById("pipeline-deals")), /Sell with Sales in SPARK Pro and Business/);
   });
 });

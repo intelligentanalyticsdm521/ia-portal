@@ -4,7 +4,7 @@
   "pages": 327,
   "pages_answerable": 229,
   "controls": 61,
-  "features": 131,
+  "features": 129,
   "pages_with_tour": 229,
   "topics": 29
  },
@@ -4064,10 +4064,10 @@
    "feature": {
     "key": "spark_deals",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_pipelines",
@@ -4105,10 +4105,10 @@
    "feature": {
     "key": "spark_pipelines",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals",
@@ -4131,7 +4131,7 @@
     "Proposals"
    ],
    "route": "/app/services/spark_sales_quote_tracking",
-   "answer": "Every proposal you made and where each one stands: sent, opened, gone quiet, accepted (SPARK Sales).",
+   "answer": "Every proposal you made and where each one stands: sent, opened, gone quiet, accepted (SPARK Pro).",
    "asks": [
     "where is proposals",
     "how do I use proposals",
@@ -4143,10 +4143,10 @@
    "feature": {
     "key": "spark_sales_quote_tracking",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals",
@@ -5459,7 +5459,7 @@
     "min_tier": "business",
     "addon": null,
     "availability": "live",
-    "plan": "Business"
+    "plan": "a Business plan"
    },
    "related": [
     "forge_integrations"
@@ -5505,7 +5505,7 @@
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "Pro"
+    "plan": "a Pro plan"
    },
    "related": [],
    "tourStep": "argus.argus_chat_new",
@@ -7871,10 +7871,10 @@
    "feature": {
     "key": "spark_deals",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [],
    "tourStep": "spark.spark_deals",
@@ -7885,7 +7885,7 @@
   {
    "id": "topic:sales-addon",
    "kind": "topic",
-   "name": "SPARK Sales add-on",
+   "name": "Sales in SPARK Pro and Business",
    "product": "spark",
    "area": "CRM & Marketing",
    "section": "Sales",
@@ -7895,13 +7895,13 @@
     "Deals"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "The SPARK Sales add-on is the Sales section of the menu: Deals, Pipelines and Proposals. It starts in CRM & Marketing → Sales → Deals, your Sales pipeline board with the forecast on top and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
+   "answer": "Sales is the Sales section of the menu: Deals, Pipelines and Proposals, with SPARK Pro and Business. It starts in CRM & Marketing → Sales → Deals, your Sales pipeline board with the forecast on top and Sales settings at its top right; Pipelines, just below it in the menu, is where you make your pipeline's columns, and Proposals lists every proposal and where it stands.",
    "asks": [
-    "what does the spark sales add-on do",
     "where is the sales add-on",
-    "what is in spark sales essentials",
-    "what is in spark sales growth",
-    "what is in spark sales authority",
+    "what does spark pro include for sales",
+    "what does spark business add for sales",
+    "which plan has deals and pipelines",
+    "which plan has round robin",
     "where is the sales forecast report",
     "where are all my proposals",
     "how do I set up my sales booking page",
@@ -7911,15 +7911,15 @@
     "how do I require approval before a proposal goes out"
    ],
    "synonyms": [
-    "Sell with the SPARK Sales add-on"
+    "Sell with Sales in SPARK Pro and Business"
    ],
    "feature": {
     "key": "spark_deals",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [],
    "tourStep": "spark.spark_deals",
@@ -8566,7 +8566,7 @@
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "Pro"
+    "plan": "a Pro plan"
    },
    "related": [],
    "tourStep": "argus.argus_chat_new",
@@ -11160,7 +11160,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_sales_forecast",
-   "answer": "The full sales forecast, opened from Deals > Full report: open value, expected, won, win rate and average days to close, by close month, by lead source, by rep (SPARK Sales Growth) and why deals are won and lost with stalled deals (SPARK Sales Authority), for the dates, pipeline, rep, stage and lead source you pick.",
+   "answer": "The full sales forecast, opened from Deals > Full report: open value, expected, won, win rate and average days to close, by close month, by lead source, by rep (SPARK Business) and why deals are won and lost with stalled deals (SPARK Business), for the dates, pipeline, rep, stage and lead source you pick.",
    "asks": [
     "sales forecast",
     "how much will I close this month",
@@ -11178,10 +11178,10 @@
    "feature": {
     "key": "spark_sales_forecast",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [],
    "tourStep": null,
@@ -14683,10 +14683,10 @@
    "feature": {
     "key": "spark_sales_click_to_call",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14726,10 +14726,10 @@
    "feature": {
     "key": "spark_sales_sequences",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14766,10 +14766,10 @@
    "feature": {
     "key": "spark_sales_account_growth",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -14808,10 +14808,10 @@
    "feature": {
     "key": "spark_sales_booking_links",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14847,10 +14847,10 @@
    "feature": {
     "key": "spark_sales_quiet_alerts",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14874,7 +14874,7 @@
     "Sales settings > Your sales booking page"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Every SPARK Sales plan includes one booking page of its own, separate from OLIVER's: set its Title, Length, Weekly hours and Intro, tick On, press Save, and Copy the link. A deal card's Booking link sends it, and a booking through it moves the deal.",
+   "answer": "SPARK Pro and Business each include one sales booking page of their own, separate from OLIVER's: set its Title, Length, Weekly hours and Intro, tick On, press Save, and Copy the link. A deal card's Booking link sends it, and a booking through it moves the deal.",
    "asks": [
     "set up my sales booking page",
     "sales booking link",
@@ -14887,10 +14887,10 @@
    "feature": {
     "key": "spark_sales_booking_links",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14926,10 +14926,10 @@
    "feature": {
     "key": "spark_sales_forecast",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -14965,10 +14965,10 @@
    "feature": {
     "key": "spark_sales_quote_tracking",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -15007,10 +15007,10 @@
    "feature": {
     "key": "spark_sales_forecast_reasons",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -15047,10 +15047,10 @@
    "feature": {
     "key": "spark_sales_ai_assistant",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -15088,10 +15088,10 @@
    "feature": {
     "key": "spark_sales_proposal_approval",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -15128,10 +15128,10 @@
    "feature": {
     "key": "spark_sales_round_robin",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -15168,10 +15168,10 @@
    "feature": {
     "key": "spark_deals",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -15624,6 +15624,35 @@
    "selector": "[data-tour=\"sending-domain-card\"]"
   },
   {
+   "id": "oliver_booking_link",
+   "kind": "feature",
+   "name": "Public booking link",
+   "product": "oliver",
+   "area": null,
+   "section": null,
+   "path": null,
+   "route": null,
+   "answer": "Public booking link.",
+   "asks": [
+    "can I use public booking link",
+    "where is public booking link",
+    "do I have public booking link"
+   ],
+   "synonyms": [],
+   "feature": {
+    "key": "oliver_booking_link",
+    "product": "oliver",
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "OLIVER Pro"
+   },
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null
+  },
+  {
    "id": "spark_workflows_automations",
    "kind": "feature",
    "name": "Workflows & Automations",
@@ -15660,114 +15689,6 @@
    "parent": "spark_journey_builder"
   },
   {
-   "id": "spark_sales_essentials",
-   "kind": "feature",
-   "name": "SPARK Sales: Essentials",
-   "product": "spark",
-   "area": "Account menu (top right)",
-   "section": "Business settings",
-   "path": [
-    "Account menu (top right)",
-    "Business settings",
-    "Plan & Pricing",
-    "SPARK Sales: Essentials"
-   ],
-   "route": "/app/settings/plan-pricing",
-   "answer": "SPARK Sales: Essentials, on Plan & Pricing.",
-   "asks": [
-    "can I use spark sales: essentials",
-    "where is spark sales: essentials",
-    "do I have spark sales: essentials"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_essentials",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
-   },
-   "related": [
-    "settings_plan_pricing"
-   ],
-   "tourStep": "settings.settings_plan_pricing",
-   "inMenu": false,
-   "parent": "settings_plan_pricing"
-  },
-  {
-   "id": "spark_sales_growth",
-   "kind": "feature",
-   "name": "SPARK Sales: Growth",
-   "product": "spark",
-   "area": "Account menu (top right)",
-   "section": "Business settings",
-   "path": [
-    "Account menu (top right)",
-    "Business settings",
-    "Plan & Pricing",
-    "SPARK Sales: Growth"
-   ],
-   "route": "/app/settings/plan-pricing",
-   "answer": "SPARK Sales: Growth, on Plan & Pricing.",
-   "asks": [
-    "can I use spark sales: growth",
-    "where is spark sales: growth",
-    "do I have spark sales: growth"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_growth",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (growth)"
-   },
-   "related": [
-    "settings_plan_pricing"
-   ],
-   "tourStep": "settings.settings_plan_pricing",
-   "inMenu": false,
-   "parent": "settings_plan_pricing"
-  },
-  {
-   "id": "spark_sales_authority",
-   "kind": "feature",
-   "name": "SPARK Sales: Authority",
-   "product": "spark",
-   "area": "Account menu (top right)",
-   "section": "Business settings",
-   "path": [
-    "Account menu (top right)",
-    "Business settings",
-    "Plan & Pricing",
-    "SPARK Sales: Authority"
-   ],
-   "route": "/app/settings/plan-pricing",
-   "answer": "SPARK Sales: Authority, on Plan & Pricing.",
-   "asks": [
-    "can I use spark sales: authority",
-    "where is spark sales: authority",
-    "do I have spark sales: authority"
-   ],
-   "synonyms": [],
-   "feature": {
-    "key": "spark_sales_authority",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
-    "availability": "live",
-    "plan": "the spark sales add-on (authority)"
-   },
-   "related": [
-    "settings_plan_pricing"
-   ],
-   "tourStep": "settings.settings_plan_pricing",
-   "inMenu": false,
-   "parent": "settings_plan_pricing"
-  },
-  {
    "id": "spark_sales_pipeline_limit",
    "kind": "feature",
    "name": "Sales pipelines",
@@ -15791,10 +15712,10 @@
    "feature": {
     "key": "spark_sales_pipeline_limit",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_pipelines"
@@ -15827,10 +15748,10 @@
    "feature": {
     "key": "spark_sales_proposals",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -15853,7 +15774,7 @@
     "Your sales booking page, which moves the deal"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Send one of your booking pages from a deal; sending it, and the person booking through it, moves the deal to the pipeline step you choose (SPARK Sales).",
+   "answer": "Send one of your booking pages from a deal; sending it, and the person booking through it, moves the deal to the pipeline step you choose (SPARK Pro).",
    "asks": [
     "booking link on a deal",
     "send a booking link",
@@ -15865,10 +15786,10 @@
    "feature": {
     "key": "spark_sales_booking_links",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -15891,7 +15812,7 @@
     "Alerts when a deal goes quiet"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "When a deal has had no activity for 7 days (or the days you set), its owner is told once and the card says \"Quiet N days\" (SPARK Sales).",
+   "answer": "When a deal has had no activity for 7 days (or the days you set), its owner is told once and the card says \"Quiet N days\" (SPARK Pro).",
    "asks": [
     "alert me when a deal goes quiet",
     "stale deals",
@@ -15903,10 +15824,10 @@
    "feature": {
     "key": "spark_sales_quiet_alerts",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -15939,10 +15860,10 @@
    "feature": {
     "key": "spark_sales_deal_steps",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (essentials)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_journey_builder"
@@ -15965,7 +15886,7 @@
     "Follow-up journeys for one deal"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Follow up on a deal or a contact: one of the Sales templates, run in Journeys for that one person, emailing as the deal's owner and stopping when they reply, book or sign (SPARK Sales Growth).",
+   "answer": "Follow up on a deal or a contact: one of the Sales templates, run in Journeys for that one person, emailing as the deal's owner and stopping when they reply, book or sign (SPARK Pro).",
    "asks": [
     "follow-up journey on a deal",
     "follow-up emails that stop on reply",
@@ -15975,10 +15896,10 @@
    "feature": {
     "key": "spark_sales_sequences",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -16001,7 +15922,7 @@
     "Click-to-call from the deal"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Call from the deal card or the contact, then log how it went, the next step and notes on the deal (SPARK Sales Growth).",
+   "answer": "Call from the deal card or the contact, then log how it went, the next step and notes on the deal (SPARK Pro).",
    "asks": [
     "call from a deal",
     "log a sales call",
@@ -16013,10 +15934,10 @@
    "feature": {
     "key": "spark_sales_click_to_call",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals"
@@ -16034,7 +15955,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_sales_forecast",
-   "answer": "The revenue forecast split by who owns each deal (SPARK Sales).",
+   "answer": "The revenue forecast split by who owns each deal (SPARK Business).",
    "asks": [
     "forecast by salesperson",
     "forecast by rep",
@@ -16046,10 +15967,10 @@
    "feature": {
     "key": "spark_sales_forecast_by_rep",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_sales_forecast"
@@ -16072,7 +15993,7 @@
     "Account growth deals"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Renewal and suggested upsell deals made from your OLIVER customers' plans and history (SPARK Sales Growth).",
+   "answer": "Renewal and suggested upsell deals made from your OLIVER customers' plans and history (SPARK Business, with OLIVER).",
    "asks": [
     "renewal deals",
     "upsell suggestions",
@@ -16084,10 +16005,10 @@
    "feature": {
     "key": "spark_sales_account_growth",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (growth)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -16105,7 +16026,7 @@
    "section": null,
    "path": null,
    "route": "/app/services/spark_sales_forecast",
-   "answer": "Why deals are won and lost, the usual days in each pipeline step, and the open deals that have stalled (SPARK Sales Authority).",
+   "answer": "Why deals are won and lost, the usual days in each pipeline step, and the open deals that have stalled (SPARK Business).",
    "asks": [
     "loss reasons",
     "time in each pipeline step",
@@ -16117,10 +16038,10 @@
    "feature": {
     "key": "spark_sales_forecast_reasons",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_sales_forecast"
@@ -16143,7 +16064,7 @@
     "Manager approval before a proposal goes out"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "A manager approves a rep's proposal before it goes to the customer, or sends it back with a note (SPARK Sales Authority).",
+   "answer": "A manager approves a rep's proposal before it goes to the customer, or sends it back with a note (SPARK Business).",
    "asks": [
     "approve proposals before they go out",
     "proposal approval",
@@ -16155,10 +16076,10 @@
    "feature": {
     "key": "spark_sales_proposal_approval",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -16181,7 +16102,7 @@
     "AI deal assistant"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "Summarize this deal and Draft my next email on the deal card; uses your AI usage (SPARK Sales Authority).",
+   "answer": "Summarize this deal and Draft my next email on the deal card; uses your AI usage (SPARK Business).",
    "asks": [
     "AI deal summary",
     "draft a sales email",
@@ -16193,10 +16114,10 @@
    "feature": {
     "key": "spark_sales_ai_assistant",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -16219,7 +16140,7 @@
     "Auto-assign deals to reps"
    ],
    "route": "/app/services/spark_deals",
-   "answer": "New deals without an owner go to your reps in turn, skipping anyone away (SPARK Sales Authority).",
+   "answer": "New deals without an owner go to your reps in turn, skipping anyone away (SPARK Business).",
    "asks": [
     "round robin",
     "assign deals in turn",
@@ -16231,10 +16152,10 @@
    "feature": {
     "key": "spark_sales_round_robin",
     "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "min_tier": "business",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "SPARK Business"
    },
    "related": [
     "spark_deals"
@@ -16272,7 +16193,7 @@
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "Pro"
+    "plan": "a Pro plan"
    },
    "related": [
     "settings_usage_plan"
@@ -19387,7 +19308,7 @@
    "id": "spark_sales_smart_pricing",
    "kind": "feature",
    "name": "Smart pricing from your own history",
-   "product": "spark",
+   "product": "oliver",
    "area": null,
    "section": null,
    "path": null,
@@ -19401,11 +19322,11 @@
    "synonyms": [],
    "feature": {
     "key": "spark_sales_smart_pricing",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "product": "oliver",
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "OLIVER Pro"
    },
    "related": [],
    "tourStep": null,
@@ -19415,26 +19336,26 @@
   {
    "id": "spark_sales_property_measure",
    "kind": "feature",
-   "name": "Measure the property",
-   "product": "spark",
+   "name": "Property Maps",
+   "product": null,
    "area": null,
    "section": null,
    "path": null,
    "route": null,
-   "answer": "Measure the property.",
+   "answer": "Property Maps.",
    "asks": [
-    "can I use measure the property",
-    "where is measure the property",
-    "do I have measure the property"
+    "can I use property maps",
+    "where is property maps",
+    "do I have property maps"
    ],
    "synonyms": [],
    "feature": {
     "key": "spark_sales_property_measure",
-    "product": "spark",
-    "min_tier": null,
-    "addon": "spark_sales",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
     "availability": "live",
-    "plan": "the spark sales add-on (authority)"
+    "plan": "a Pro plan"
    },
    "related": [],
    "tourStep": null,
@@ -19718,7 +19639,7 @@
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "Pro"
+    "plan": "a Pro plan"
    },
    "related": [
     "spark_journey_builder"
@@ -19756,7 +19677,7 @@
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "Pro"
+    "plan": "a Pro plan"
    },
    "related": [
     "spark_journey_builder"
@@ -20188,7 +20109,7 @@
     "min_tier": "pro",
     "addon": "agent_argus",
     "availability": "live",
-    "plan": "Pro with the agent argus add-on"
+    "plan": "a Pro plan with the agent argus add-on"
    },
    "related": [
     "argus_agent_argus"
