@@ -81,7 +81,7 @@ export function BookingLinkDrawer({ api, deal, stages, onClose, onDone, errorWor
             <Copy className="h-3.5 w-3.5" /> {SIGNAL_WORDS.copy}
           </button>
           <button onClick={() => void make(true)} disabled={!page || busy} className="spark-btn spark-btn-primary" data-booking-send>
-            <Send className="h-3.5 w-3.5" /> {SIGNAL_WORDS.send}
+            <Send className="h-3.5 w-3.5" /> {busy ? SIGNAL_WORDS.sending : SIGNAL_WORDS.send}
           </button>
         </>
       }

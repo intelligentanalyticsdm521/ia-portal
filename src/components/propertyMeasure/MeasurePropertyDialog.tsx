@@ -30,6 +30,7 @@ import {
   type Geometry, type LngLat, type MeasuredLine, type MeasuredShape, type Unit,
 } from "../../lib/propertyMeasure/geometry";
 import { boxMiddle, fitZoom, type TileSource } from "../../lib/propertyMeasure/mercator";
+import { uniquePlaces } from "../../lib/propertyMeasure/places";
 import { MeasureMap, colourOf, type DrawMode } from "./MeasureMap";
 import { composeExhibit } from "./exhibit";
 import { PROPERTY_MEASURE_KEY, useSalesFeature } from "./useSalesFeature";
@@ -151,7 +152,7 @@ function MeasureBody({ onClose, deal, proposalId, startAddress, offerings: given
     setBusy("find");
     try {
       const r = await api.get<any>(`/property-measure/geocode?q=${encodeURIComponent(query.trim())}`);
-      const list = rows<Place>(r);
+      const list = uniquePlaces(rows<Place>(r));
       setPlaces(list);
       if (!list.length) setError("No place matched that address. Check the street number and city.");
       // The address's saved measurements, so last season's are one click away.

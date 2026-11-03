@@ -44,6 +44,7 @@ export const SIGNAL_WORDS = {
   message: "Your note (optional)",
   messagePlaceholder: "Pick a time that suits you here:",
   send: "Send it",
+  sending: "Sending…",
   copy: "Copy the link",
   copied: "The link is copied and saved on this deal.",
   sentTo: (email: string) => `Booking link sent to ${email}.`,
