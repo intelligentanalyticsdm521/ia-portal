@@ -192,7 +192,11 @@ export function IadmModal({
       style={{
         ...HEADER_FG_RESET,
         ...(dims.fullBleed ? null : { background: "rgba(0,0,0,0.5)" }),
-        ...(z === undefined ? null : { zIndex: z }),
+        /* A full-bleed editor sits above the amber "Working in" strip
+           (ConsultantModeBanner, sticky at z 60); at z-50 the strip covered
+           the editor's top bar (Menu, Send, Measure the property) in a client
+           workspace (D-BUILDER-UNDER-WORKSPACE-BANNER, 2 Nov 2026). */
+        ...(z === undefined ? (dims.fullBleed ? { zIndex: 70 } : null) : { zIndex: z }),
       }}
       onMouseDown={onBackdropDown}
       onMouseUp={onBackdropUp}

@@ -136,7 +136,7 @@ export function upgradeV1(blocksJson: unknown): BuilderDocument {
  * which the caller supplies — never on a blank page (§7).
  */
 export function openProposalDocument(
-  row: { document_json?: unknown; blocks?: unknown },
+  row: { document_json?: unknown; blocks?: unknown; scope_html?: unknown; terms_html?: unknown; line_items?: unknown; line_items_json?: unknown },
 ): BuilderDocument | null {
   if (row?.document_json) {
     const doc = deserialise(row.document_json);
@@ -146,7 +146,66 @@ export function openProposalDocument(
     const doc = upgradeV1(row.blocks);
     if (doc.sections.length) return doc;
   }
+  // THE OLDEST PROPOSALS (D-PROPOSAL-LEGACY-OPENS-BLANK, 2 Nov 2026). A proposal
+  // made before blocks existed keeps only scope_html, its priced lines and
+  // terms_html. It opened as an empty page, and saving it wrote the empty page
+  // over the customer's words and prices. Its parts become the same v1 blocks
+  // the upgrade above already turns into a document.
+  const legacy = preBuilderBlocks(row);
+  if (legacy.length) {
+    const doc = upgradeV1(legacy);
+    if (doc.sections.length) return doc;
+  }
   return null;
+}
+
+/** HTML from a pre-builder proposal as plain paragraphs (headings kept apart). */
+function legacyText(html: unknown): string {
+  return String(html || "")
+    .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<li[^>]*>/gi, "- ")
+    .replace(/<\/(p|div|li|tr|ul|ol)>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** A pre-builder proposal's scope, priced lines and terms as v1 blocks. */
+export function preBuilderBlocks(
+  row: { scope_html?: unknown; terms_html?: unknown; line_items?: unknown; line_items_json?: unknown } | null | undefined,
+): any[] {
+  if (!row) return [];
+  const out: any[] = [];
+  // Each heading in the scope starts its own text block, so "Test section"
+  // stays a heading over its words instead of running into them.
+  const scope = String(row.scope_html || "");
+  const parts = scope.split(/(<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>)/i);
+  let heading = "";
+  for (const part of parts) {
+    const h = part.match(/^<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>$/i);
+    if (h) {
+      if (heading) out.push({ kind: "text", heading, body: "" });
+      heading = legacyText(h[1]);
+      continue;
+    }
+    const body = legacyText(part);
+    if (body) { out.push({ kind: "text", heading, body }); heading = ""; }
+  }
+  if (heading) out.push({ kind: "text", heading, body: "" });
+  let lines: unknown = row.line_items;
+  if (!Array.isArray(lines) && typeof row.line_items_json === "string") {
+    try { lines = JSON.parse(row.line_items_json); } catch { lines = []; }
+  }
+  for (const li of Array.isArray(lines) ? lines : []) {
+    if (!li || typeof li !== "object") continue;
+    const l = li as Record<string, unknown>;
+    out.push({
+      kind: "line", description: String(l.description || l.name || ""),
+      quantity: Number(l.quantity) || 1, unit_price: Number(l.unit_price) || 0, recommended: !!l.recommended,
+    });
+  }
+  const terms = legacyText(row.terms_html);
+  if (terms) out.push({ kind: "text", heading: "Terms", body: terms });
+  return out;
 }
 
 /**

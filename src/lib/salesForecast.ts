@@ -160,7 +160,7 @@ export const FORECAST_WORDS = Object.freeze({
   chartLabel: "Won and expected value by close month",
   won: "Won",
   expected: "Expected",
-  noMonths: "No deal has a close date yet. Give a deal a close date and it shows here by month.",
+  noMonths: "No deal closes in these dates. A deal with a close date shows here by its close month.",
   reportTitle: "Sales forecast",
   reportSubtitle: "The full report behind the Deals forecast. Pick what to look at; every number follows what you pick.",
   backToDeals: "Back to Deals",

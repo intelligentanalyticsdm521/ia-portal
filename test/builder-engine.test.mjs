@@ -769,6 +769,33 @@ describe("opening a proposal written by the old editor", () => {
     assert.ok(openProposalDocument({ blocks: v1 }));
     assert.equal(openProposalDocument({}), null);
   });
+
+  // D-PROPOSAL-LEGACY-OPENS-BLANK (2 Nov 2026): a proposal from before blocks
+  // (Cold Start Test Co's PROP-00001, Sept 2026) keeps only scope_html, its
+  // priced lines and terms_html. It opened as an empty page. Mutation check:
+  // drop the legacy branch in openProposalDocument and this goes red.
+  test("a pre-builder proposal opens with its scope, its priced lines and its terms", () => {
+    const row = {
+      title: "test proposal",
+      scope_html: "<h3>Test section</h3>\n<p>this is a test</p>",
+      terms_html: "Payment due within 30 days of acceptance.",
+      line_items: [{ description: "test price", quantity: 1, unit_price: 1, line_total: 1, recommended: false }],
+      document_json: null, blocks: null,
+    };
+    const doc = openProposalDocument(row);
+    assert.ok(doc, "it opens as a document, not a blank page");
+    const ws = walkWidgets(doc).map((w) => w.widget);
+    const text = JSON.stringify(ws.map((w) => w.props));
+    assert.ok(text.includes("Test section"), "the scope heading is there");
+    assert.ok(text.includes("this is a test"), "the scope words are there");
+    assert.ok(text.includes("test price"), "the priced line is there");
+    assert.ok(text.includes("Payment due within 30 days"), "the terms are there");
+    assert.ok(!text.includes("<p>") && !text.includes("<h3>"), "no HTML tags reach the page");
+    // line_items_json (the raw column) works when the parsed copy is missing.
+    const raw = openProposalDocument({ line_items_json: JSON.stringify(row.line_items) });
+    assert.ok(JSON.stringify(walkWidgets(raw).map((w) => w.widget.props)).includes("test price"));
+    assert.equal(openProposalDocument({ scope_html: "", terms_html: null, line_items: [] }), null, "nothing saved still means pick a template");
+  });
 });
 
 describe("what goes on the wire", () => {
