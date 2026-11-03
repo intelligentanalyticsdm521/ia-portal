@@ -37,7 +37,7 @@ import { unitsLine } from "./unitsLine";
 import type { CatalogOffering } from "../oliver/ProposalCatalogPicker";
 
 interface Place { label: string; display_name: string; lat: number; lon: number; county: string | null; state: string | null; city?: string | null }
-interface MapCfg { provider: "mapbox" | "osm"; token: string | null; attribution: string; note: string | null }
+interface MapCfg { provider: "esri" | "mapbox" | "osm"; token: string | null; attribution: string; note: string | null }
 interface Lookups { allowance: number; used_this_month: number; left_this_month: number; pack_left: number }
 interface Facts {
   county: string; parcel_number: string | null; address: string | null; lot_sq_ft: number | null; lot_acres: number | null;

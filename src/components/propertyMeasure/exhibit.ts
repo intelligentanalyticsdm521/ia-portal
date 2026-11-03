@@ -21,6 +21,10 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    // The site sends no referrer (staticwebapp.config.json), and OpenStreetMap
+    // refuses a tile without one, as does an Esri key limited to our address:
+    // the exhibit picture asks the way the map's own tiles do (MeasureMap.tsx).
+    img.referrerPolicy = "strict-origin-when-cross-origin";
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
