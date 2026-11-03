@@ -269,6 +269,9 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
   /* ── The document ────────────────────────────────────────────────────── */
   const [doc, setDoc] = useState<BuilderDocument>(() => emptyDocument());
   const [resetKey, setResetKey] = useState(0);
+  /** Something landed from outside the shell (Measure, a catalogue pick) and is not saved. */
+  const [addedOutside, setAddedOutside] = useState(false);
+  useEffect(() => { setAddedOutside(false); }, [resetKey]);
   // A revision never starts from a template — it starts from the document the
   // customer already read.
   const [picking, setPicking] = useState(!proposalId && !revision);   // the "start from" step
@@ -680,6 +683,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    */
   const placePicked = useCallback((nodes: Widget[], label: string, at?: Selection | null) => {
     if (!nodes.length) return;
+    setAddedOutside(true);
     const last = nodes[nodes.length - 1];
     const landed = insertNodes(doc, at ?? selection, nodes);
     if (landed.spot) {
@@ -1147,6 +1151,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
       if (close || send) { setPickingRecipients(false); onSaved(msg); return; }
       // Stay put, and SAY so. A tick that appears and nothing else moving is
       // what "it saved" looks like in every editor a business owner has used.
+      setAddedOutside(false);
       setSaved(`${msg} You are still in the builder.`);
     } catch (e) {
       if (recipients !== undefined) throw new Error(`Could not send: ${apiErrorMessage(e)}`);
@@ -1302,6 +1307,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           lockedReason: "This part has to stay on the document. You can change the wording inside it, but it cannot be removed.",
         }}
         resetKey={resetKey}
+        unsavedOutside={addedOutside}
         /* THE EYE IN THE BAR (D-172, round 2). `BuilderFrame` has drawn one
            all along for any adapter that hands in a preview; the proposal
            builder never did, so the reference's own Preview Changes button

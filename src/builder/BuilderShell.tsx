@@ -148,6 +148,13 @@ export interface BuilderShellProps extends InspectorSlots {
   onChange: (next: BuilderDocument) => void;
   /** Bump this when the adapter replaces the document; the history restarts. */
   resetKey: string | number;
+  /**
+   * The adapter put something on the page from outside the shell (Measure the
+   * property's lines, a catalogue pick) that is not saved yet. Those writes
+   * skip the history, so without this the frame thought nothing was unsaved
+   * and Exit dropped them silently (D-BUILDER-OUTSIDE-ADDS-LOST, 2 Nov 2026).
+   */
+  unsavedOutside?: boolean;
   ctx: RenderContext;
   swatches: string[];
   fonts: string[];
@@ -1287,7 +1294,7 @@ export function BuilderShell(p: BuilderShellProps) {
       /* D-02: with something unsaved on the page, the builder asks before it
          goes. `canUndo` is the honest test — the author has changed something
          since this document was opened or last replaced. */
-      dirty={canUndo(history)}
+      dirty={canUndo(history) || !!p.unsavedOutside}
       onShortcut={onShortcut}
       onFind={() => setFind(true)}
       onHistory={() => setHistoryOpen(true)}
