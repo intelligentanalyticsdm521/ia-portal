@@ -14,8 +14,8 @@ export interface SalesDeal {
   win_chance?: number | null; owner_user_id?: string | null; proposal_id?: string | null;
   person_name?: string | null; person_kind?: "contact" | "lead_inbox" | null;
 }
-export interface ForecastLine { deals: number; value: number; weighted: number; owner?: string | null }
-export interface Forecast { total: ForecastLine; by_rep: ForecastLine[] | null; by_rep_note?: string | null }
+// The forecast's shapes and words are lib/salesForecast.ts since 2 Nov 2026 (the
+// forecast on top of Deals and its full report).
 
 const truthy = (v: unknown) => v === true || v === 1;
 
@@ -55,11 +55,6 @@ export function personWords(deal: SalesDeal): string {
   return deal.person_kind === "lead_inbox" ? `${name} (Lead Inbox)` : name;
 }
 
-/** The forecast line the strip shows: "$3,400 open, $1,400 expected". */
-export function forecastWords(f: Forecast | null | undefined): string | null {
-  if (!f || !f.total) return null;
-  return `${money(f.total.value)} open, ${money(f.total.weighted)} expected`;
-}
 
 /** The deal card's proposal button label. */
 export function proposalButtonLabel(deal: SalesDeal): string {
@@ -67,13 +62,12 @@ export function proposalButtonLabel(deal: SalesDeal): string {
 }
 
 export const SALES_WORDS = Object.freeze({
-  boardTitle: "Sales pipeline",
-  boardSubtitle: "One deal per person, with money attached. Make a proposal from any card; signing it makes them a Customer and the deal Won.",
+  boardTitle: "Deals",
+  boardSubtitle: "Your Sales pipeline, with what it should bring in on top. One deal per person; make a proposal from any card, and signing it makes them a Customer and the deal Won.",
   newDeal: "New deal",
   pickPerson: "Who is this deal for?",
   pickPersonHelp: "Choose someone from your Lead Inbox or your contacts. Nothing is typed twice.",
   noPeople: "Nobody matches. People come into your Lead Inbox from your website, chats and lead searches.",
-  forecastByRepLocked: "The forecast by rep comes with SPARK Sales Growth.",
   proposalMoved: "They were moved from your Lead Inbox to your contacts so the proposal can go to them.",
 });
 

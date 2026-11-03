@@ -1,19 +1,29 @@
 // DealOutreachDrawer — SPARK Sales Growth on a deal card or a contact: Call
-// (a tel: link and the call log) and Sequence (one-to-one emails sent as the
-// rep, stopped on a reply, a booking or an accepted proposal). 23 Oct 2026.
+// (a tel: link and the call log) and Follow up (a Sales template from Journeys,
+// started for this one person). 23 Oct 2026; Follow up 2 Nov 2026.
 //
-// LUMEN routes/salesGrowth.js answers; each tab is its own catalog key
-// (spark_sales_click_to_call, spark_sales_sequences). Below Growth the tab
-// shows what to buy instead of a form, the same answer the API gives.
+// Follow up replaced the Sequence tab and its separate sequence engine (Sales &
+// Leads menu, SCOPE_SALES_LEADS_MENU_BUILD piece 7): the person picks one of
+// the Sales templates (LUMEN GET /api/v1/deals/follow-up-templates) and starts
+// it (POST .../follow-up { template_key }, lib/salesApi.ts). The run is an
+// ordinary journey run: it shows in Journeys, where it can be paused, emails
+// as the deal's owner and leaves when they reply, book, sign or the deal closes.
+//
+// LUMEN routes/salesGrowth.js answers the calls; each tab is its own catalog key
+// (spark_sales_click_to_call, spark_sales_sequences for Follow up). Below Growth
+// the tab shows what to buy instead of a form, the same answer the API gives;
+// a template the plan does not include says what it needs.
 // Words: src/lib/salesGrowth.ts.
 import { useCallback, useEffect, useState } from "react";
-import { Phone, Mail, Lock, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Phone, Mail, Lock } from "lucide-react";
 import { SparkDrawer } from "../SparkDrawer";
 import { useSalesFeature } from "../../propertyMeasure/useSalesFeature";
 import {
-  CALL_OUTCOMES, CALLS_KEY, GROWTH_WORDS as W, SEQUENCES_KEY, STOP_WORDS, callLine, defaultSteps, prettyPhone, stepStatusWords,
-  type CallOutcome, type SequenceStepDraft,
+  CALL_OUTCOMES, CALLS_KEY, FOLLOW_UP_KEY, GROWTH_WORDS as W, callLine, prettyPhone,
+  type CallOutcome,
 } from "../../../lib/salesGrowth";
+import { followUpRunRoute, getFollowUpTemplates, startFollowUp, type FollowUpTemplate } from "../../../lib/salesApi";
 
 type Api = {
   get: <T>(p: string) => Promise<T>;
@@ -24,8 +34,6 @@ export interface OutreachTarget { kind: "deal" | "contact"; id: number; name?: s
 
 interface CallRow { id: number; outcome: string; next_step: string | null; notes: string | null; created_at: string; rep: string | null }
 interface CallsAnswer { phone: string | null; tel: string | null; name: string | null; calls: CallRow[] }
-interface StepRow { id: number; step_no: number; wait_days: number; subject: string; status: string; sent_at: string | null }
-interface SequenceRow { id: number; name: string; status: string; stop_reason: string | null; stop_words: string | null; to_email: string; rep_email: string; started_at: string; ended_at: string | null; next_send_at: string | null; steps: StepRow[] }
 interface Setup { phone_line: { e164: string } | null; replies_detected: boolean; own_mailbox: boolean; rep: { email: string | null; name: string | null } }
 
 function errorWords(err: unknown): string {
@@ -48,12 +56,12 @@ function Locked({ needs }: { needs: string }) {
 }
 
 export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, onChanged }: {
-  api: Api; target: OutreachTarget; initialTab?: "call" | "sequence"; onClose: () => void; onChanged?: (msg: string) => void;
+  api: Api; target: OutreachTarget; initialTab?: "call" | "followup"; onClose: () => void; onChanged?: (msg: string) => void;
 }) {
-  const [tab, setTab] = useState<"call" | "sequence">(initialTab);
+  const [tab, setTab] = useState<"call" | "followup">(initialTab);
   const { get } = api;
   const calls = useSalesFeature(CALLS_KEY);
-  const seqs = useSalesFeature(SEQUENCES_KEY);
+  const follow = useSalesFeature(FOLLOW_UP_KEY);
   const base = target.kind === "deal" ? `/api/v1/deals/${target.id}` : `/api/v1/deals/people/${target.id}`;
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,17 +75,15 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
   const [callBackAt, setCallBackAt] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Sequence
-  const [sequences, setSequences] = useState<SequenceRow[]>([]);
-  const [steps, setSteps] = useState<SequenceStepDraft[]>(defaultSteps());
-  const [seqName, setSeqName] = useState("");
-  const [repName, setRepName] = useState("");
+  // Follow up
+  const [templates, setTemplates] = useState<FollowUpTemplate[] | null>(null);
+  const [templateKey, setTemplateKey] = useState("");
+  const [started, setStarted] = useState<string | null>(null);
 
   const loadSetup = useCallback(async () => {
     try {
       const r = await get<{ data: Setup }>("/api/v1/deals/outreach-setup");
       setSetup(r.data);
-      setRepName((n) => n || r.data.rep?.name || "");
     } catch { setSetup(null); }
   }, [get]);
   const loadCalls = useCallback(async () => {
@@ -85,14 +91,17 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
     try { const r = await get<{ data: CallsAnswer }>(`${base}/calls`); setCallInfo(r.data); }
     catch (err) { setError(errorWords(err)); }
   }, [get, base, calls.locked]);
-  const loadSequences = useCallback(async () => {
-    if (seqs.locked) return;
-    try { const r = await get<{ data: SequenceRow[] }>(`${base}/sequences`); setSequences(r.data || []); }
-    catch (err) { setError(errorWords(err)); }
-  }, [get, base, seqs.locked]);
+  const loadTemplates = useCallback(async () => {
+    if (follow.locked) return;
+    try {
+      const list = await getFollowUpTemplates(get);
+      setTemplates(list);
+      setTemplateKey((k) => k || list.find((t) => !t.locked)?.key || "");
+    } catch (err) { setTemplates([]); setError(errorWords(err)); }
+  }, [get, follow.locked]);
 
   useEffect(() => { void loadSetup(); }, [loadSetup]);
-  useEffect(() => { if (tab === "call") void loadCalls(); else void loadSequences(); }, [tab, loadCalls, loadSequences]);
+  useEffect(() => { if (tab === "call") void loadCalls(); else void loadTemplates(); }, [tab, loadCalls, loadTemplates]);
 
   async function saveCall() {
     if (!outcome) return;
@@ -107,28 +116,19 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
     } catch (err) { setError(errorWords(err)); } finally { setSaving(false); }
   }
 
-  async function startSequence() {
+  async function startTemplate() {
+    const t = templates?.find((x) => x.key === templateKey);
+    if (!t || t.locked) return;
     setSaving(true); setError(null);
     try {
-      await api.post(`${base}/sequences`, { name: seqName.trim() || null, rep_name: repName.trim() || null, steps });
-      setNotice("The sequence is running. The first email goes out on its own.");
-      onChanged?.("A sequence started on the deal.");
-      await loadSequences();
+      const run = await startFollowUp(api.post, target, t.key);
+      setStarted(followUpRunRoute(run));
+      setNotice(W.followUpStarted);
+      onChanged?.(W.followUpStarted);
     } catch (err) { setError(errorWords(err)); } finally { setSaving(false); }
   }
 
-  async function stop(seq: SequenceRow, replied: boolean) {
-    setSaving(true); setError(null);
-    try {
-      await api.post(`/api/v1/deals/sequences/${seq.id}/stop`, replied ? { replied: true } : {});
-      setNotice(replied ? "Stopped: they replied." : "Stopped.");
-      onChanged?.(replied ? "The sequence stopped: they replied." : "The sequence stopped.");
-      await loadSequences();
-    } catch (err) { setError(errorWords(err)); } finally { setSaving(false); }
-  }
-
-  const running = sequences.find((s) => s.status === "active") || null;
-  const setStep = (i: number, patch: Partial<SequenceStepDraft>) => setSteps((list) => list.map((s, n) => (n === i ? { ...s, ...patch } : s)));
+  const picked = templates?.find((x) => x.key === templateKey) || null;
 
   return (
     <SparkDrawer open onClose={onClose} title={W.drawerTitle(target.name)} subtitle={target.title || undefined}
@@ -137,8 +137,8 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
         <button role="tab" aria-selected={tab === "call"} onClick={() => { setTab("call"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "call" ? "spark-pill-active" : ""}`} data-outreach-tab="call">
           <Phone className="mr-1 inline h-3 w-3" />{W.callTab}{calls.locked ? " (Growth)" : ""}
         </button>
-        <button role="tab" aria-selected={tab === "sequence"} onClick={() => { setTab("sequence"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "sequence" ? "spark-pill-active" : ""}`} data-outreach-tab="sequence">
-          <Mail className="mr-1 inline h-3 w-3" />{W.sequenceTab}{seqs.locked ? " (Growth)" : ""}
+        <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
+          <Mail className="mr-1 inline h-3 w-3" />{W.followUpTab}{follow.locked ? " (Growth)" : ""}
         </button>
       </div>
 
@@ -198,89 +198,34 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
         </div>
       ))}
 
-      {tab === "sequence" && (seqs.locked ? <Locked needs={seqs.needs} /> : (
-        <div className="space-y-3" data-sequence-tab>
-          <p className="text-xs text-slate-600">{W.sequenceIntro(setup?.rep?.email || null)}</p>
-          {setup && !setup.replies_detected && <p className="text-xs text-amber-800" data-replies-manual>{W.repliesManual}</p>}
-          {setup && !setup.own_mailbox && <p className="text-[11px] text-slate-500" data-own-mailbox>{W.ownMailbox}</p>}
-
-          {notice && <p className="text-xs text-emerald-800" role="status" data-outreach-notice>{notice}</p>}
-          {error && running && <p className="text-xs text-rose-700" role="alert" data-outreach-error>{error}</p>}
-          {running ? (
-            <div className="rounded-md border border-emerald-200 bg-emerald-50/40 p-3" data-sequence-running={running.id}>
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-slate-900">{running.name}</div>
-                <span className="text-[11px] font-semibold text-emerald-700">{W.running}</span>
-              </div>
-              <div className="text-xs text-slate-500">To {running.to_email} · replies to {running.rep_email}</div>
-              <ol className="mt-2 space-y-1">
-                {running.steps.map((s) => (
-                  <li key={s.id} className="flex justify-between text-xs" data-sequence-step={s.step_no}>
-                    <span>{s.step_no}. {s.subject}</span>
-                    <span className="text-slate-500" data-step-status>{stepStatusWords(s.status, s.sent_at)}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-2 flex gap-1.5">
-                <button onClick={() => void stop(running, true)} disabled={saving} className="spark-btn spark-btn-primary" data-sequence-replied>{W.theyReplied}</button>
-                <button onClick={() => void stop(running, false)} disabled={saving} className="spark-btn spark-btn-secondary" data-sequence-stop>{W.stopSequence}</button>
-              </div>
-            </div>
+      {tab === "followup" && (follow.locked ? <Locked needs={follow.needs} /> : (
+        <div className="space-y-3" data-follow-up-tab>
+          <p className="text-xs text-slate-600">{W.followUpIntro}</p>
+          {templates === null ? (
+            <p className="text-xs text-slate-500">Loading the Sales templates...</p>
+          ) : templates.length === 0 ? (
+            <p className="text-sm text-slate-600" data-follow-up-none>{error || W.noTemplates}</p>
           ) : (
-            <div className="space-y-2" data-sequence-new>
-              <div className="spark-field">
-                <label className="spark-field-label">Name (optional)</label>
-                <input className="spark-field-input" value={seqName} onChange={(e) => setSeqName(e.target.value)} placeholder={`Follow-up for ${target.name || "them"}`} data-sequence-name />
-              </div>
-              <div className="spark-field">
-                <label className="spark-field-label">Signed by</label>
-                <input className="spark-field-input" value={repName} onChange={(e) => setRepName(e.target.value)} placeholder="Your name" data-sequence-rep-name />
-              </div>
-              <p className="text-[11px] text-slate-500">{W.mergeHelp}</p>
-              {steps.map((s, i) => (
-                <div key={i} className="rounded-md border border-slate-200 p-2" data-sequence-draft={i + 1}>
-                  <div className="mb-1 flex items-center justify-between text-xs text-slate-600">
-                    <span className="font-semibold">Email {i + 1}</span>
-                    <span className="flex items-center gap-1">
-                      <input type="number" min={0} max={60} className="w-14 rounded border border-slate-200 px-1 py-0.5 text-xs" value={s.wait_days}
-                        onChange={(e) => setStep(i, { wait_days: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} data-sequence-wait={i + 1} />
-                      <span>{W.waitDays(s.wait_days, i === 0)}</span>
-                      {steps.length > 1 && (
-                        <button onClick={() => setSteps((l) => l.filter((_x, n) => n !== i))} className="ml-1 text-slate-400 hover:text-rose-600" title={W.removeEmail} data-sequence-remove={i + 1}>
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                  <input className="spark-field-input mb-1" value={s.subject} onChange={(e) => setStep(i, { subject: e.target.value })} data-sequence-subject={i + 1} />
-                  <textarea className="spark-field-input" rows={3} value={s.body} onChange={(e) => setStep(i, { body: e.target.value })} data-sequence-body={i + 1} />
-                </div>
+            <div className="space-y-1.5" role="radiogroup" aria-label={W.pickTemplate} data-follow-up-templates>
+              {templates.map((t) => (
+                <label key={t.key} className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 ${templateKey === t.key ? "border-slate-900" : "border-slate-200"} ${t.locked ? "cursor-not-allowed opacity-60" : ""}`} data-follow-up-template={t.key}>
+                  <input type="radio" name="follow-up-template" className="mt-0.5" checked={templateKey === t.key} disabled={t.locked} onChange={() => setTemplateKey(t.key)} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-slate-900">{t.name}</span>
+                    {t.description && <span className="block text-xs text-slate-600">{t.description}</span>}
+                    {t.locked && <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-500" data-follow-up-template-locked><Lock className="h-3 w-3" />{W.templateLocked(t.needs)}</span>}
+                  </span>
+                </label>
               ))}
-              {steps.length < 6 && (
-                <button onClick={() => setSteps((l) => [...l, { wait_days: 3, subject: "", body: "" }])} className="text-xs text-emerald-700 hover:underline" data-sequence-add>
-                  <Plus className="mr-0.5 inline h-3 w-3" />{W.addEmail}
-                </button>
-              )}
-              <div>
-                <button onClick={() => void startSequence()} disabled={saving} className="spark-btn spark-btn-primary" data-sequence-start>{W.startSequence}</button>
-                {error && <p className="mt-2 text-xs text-rose-700" role="alert" data-outreach-error>{error}</p>}
-              </div>
             </div>
           )}
-
-          {sequences.filter((s) => s.status !== "active").length > 0 && (
-            <div>
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Earlier sequences</div>
-              <ul className="space-y-1">
-                {sequences.filter((s) => s.status !== "active").map((s) => (
-                  <li key={s.id} className="rounded border border-slate-100 px-2 py-1 text-xs text-slate-700" data-sequence-ended={s.id}>
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-slate-500"> · {s.stop_words || STOP_WORDS[s.stop_reason || ""] || s.status} · {s.steps.filter((x) => x.status === "sent").length} of {s.steps.length} sent</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {setup && !setup.replies_detected && <p className="text-xs text-amber-800" data-replies-manual>Replies are not read automatically on this account yet: when they reply, pause the follow-up in Journeys. Bookings, a signed proposal and a won or lost deal still stop it on their own.</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => void startTemplate()} disabled={!picked || picked.locked || saving || !!started} className="spark-btn spark-btn-primary" data-follow-up-start>{W.startFollowUp}</button>
+            {started && <Link to={started} className="text-xs font-semibold text-[#EF6C33] hover:underline" data-follow-up-open>{W.openInJourneys}</Link>}
+          </div>
+          {notice && <p className="text-xs text-emerald-800" role="status" data-outreach-notice>{notice}</p>}
+          {error && templates && templates.length > 0 && <p className="text-xs text-rose-700" role="alert" data-outreach-error>{error}</p>}
         </div>
       ))}
     </SparkDrawer>

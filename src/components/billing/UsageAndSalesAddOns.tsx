@@ -19,8 +19,8 @@ import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, offerOf, priceWords, type Offers } 
  * live catalog row.
  */
 export const SALES_RUNGS: ReadonlyArray<{ key: 'essentials' | 'growth' | 'authority'; name: string; words: string }> = Object.freeze([
-  { key: 'essentials', name: 'Essentials', words: 'Deals on one pipeline board; proposals from the deal card with e-sign; proposal tracking (sent, opened, viewed again, gone quiet); booking links (from your OLIVER booking page) that move a deal when sent and when booked; an alert when a deal goes quiet; deal steps in workflows; the revenue forecast total.' },
-  { key: 'growth', name: 'Growth', words: 'Everything in Essentials, up to 5 pipelines, the revenue forecast by rep, one-to-one email sequences that stop when they reply, book or accept, click-to-call from the deal with notes and outcomes, and renewal and upsell deals from your OLIVER history.' },
+  { key: 'essentials', name: 'Essentials', words: 'Deals on one pipeline board with the revenue forecast total on top; a Proposals list; proposals from the deal card with e-sign; proposal tracking (sent, opened, viewed again, gone quiet); your own sales booking page, separate from OLIVER, with booking links that move a deal when sent and when booked; an alert when a deal goes quiet; deal steps in workflows.' },
+  { key: 'growth', name: 'Growth', words: 'Everything in Essentials, up to 5 pipelines, the revenue forecast by rep, follow-up journeys (the Sales templates, emailing as the deal owner) that stop when they reply, book or sign, click-to-call from the deal with notes and outcomes, and renewal and upsell deals from your OLIVER history.' },
   { key: 'authority', name: 'Authority', words: 'Everything in Growth, unlimited pipelines, win and loss reasons with time in each stage and where deals stall, manager approval before a proposal goes out, the AI deal assistant (a deal summary and your next email; uses your AI usage), new deals given to reps in turn (round robin), Measure the property (parking lot, sidewalks, lawn and roof from above) and Smart pricing from your own history.' },
 ]);
 

@@ -46,14 +46,14 @@ const leadInbox = read("pages/spark/SparkLeadInboxPage.tsx");
 
 /* ══ Conversations ═════════════════════════════════════════════════════════ */
 
-test("the Conversations page exists, routes, and is in the nav beside the Lead Inbox", () => {
+test("the Conversations page exists, routes, and is in the nav beside the Call list (Outreach, 2 Nov 2026)", () => {
   assert.ok(fs.existsSync(path.join(SRC, "pages/spark/SparkConversationsPage.tsx")));
   assert.match(router, /case 'spark_conversations': sparkPage = <SparkConversationsPage \/>; break;/);
   assert.match(subnav, /key: "spark_conversations", label: "Conversations"/);
-  // Ordered next to the inbox it feeds.
-  const inboxAt = subnav.indexOf('key: "spark_lead_inbox"');
+  // Somebody trying to reach you: right after the Call list, in Outreach.
+  const callsAt = subnav.indexOf('key: "spark_call_list"');
   const convAt = subnav.indexOf('key: "spark_conversations"');
-  assert.ok(inboxAt > 0 && convAt > inboxAt && convAt - inboxAt < 800);
+  assert.ok(callsAt > 0 && convAt > callsAt && convAt - callsAt < 800);
 });
 
 test("the Lead Inbox offers the way through to everything that is NOT a lead", () => {

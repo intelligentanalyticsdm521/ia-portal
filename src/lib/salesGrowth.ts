@@ -1,12 +1,16 @@
 // salesGrowth.ts — SPARK Sales Growth on the deal card and the contact: the
-// words, the first sequence, and the small pure helpers (23 Oct 2026).
+// words and the small pure helpers (23 Oct 2026).
 // Pure; test/sales-growth.test.mjs executes it.
 //
-//   Sequences       one-to-one emails sent as the rep (spark_sales_sequences)
+//   Follow up       a Sales template (Journeys) run for one person, emails as the
+//                   deal's owner (catalog key spark_sales_sequences, the Growth
+//                   feature the one-to-one sequences were sold as; 2 Nov 2026 the
+//                   separate sequence engine gave way to the one Workflow Builder)
 //   Click-to-call   a tel: link and a call log (spark_sales_click_to_call)
 //   Account growth  Renewal and Upsell deals from OLIVER (spark_sales_account_growth)
 
-export const SEQUENCES_KEY = "spark_sales_sequences";
+/** The Growth key Follow up is sold under. */
+export const FOLLOW_UP_KEY = "spark_sales_sequences";
 export const CALLS_KEY = "spark_sales_click_to_call";
 export const GROWTH_KEY = "spark_sales_account_growth";
 
@@ -21,10 +25,10 @@ export const CALL_OUTCOMES: Array<{ key: CallOutcome; label: string }> = [
 
 export const GROWTH_WORDS = {
   callButton: "Call",
-  sequenceButton: "Sequence",
+  followUpButton: "Follow up",
   drawerTitle: (name: string | null | undefined) => (name ? `Reach ${name}` : "Reach this person"),
   callTab: "Call",
-  sequenceTab: "Sequence",
+  followUpTab: "Follow up",
   noPhone: "There is no phone number for this person yet. Add one on their contact, then call.",
   callFrom: "Calls go out from your own phone or computer.",
   businessLine: (e164: string) => `Your business line is ${e164}: customers who call or text back reach you there.`,
@@ -38,19 +42,13 @@ export const GROWTH_WORDS = {
   saveCall: "Save the call",
   pastCalls: "Calls so far",
   noCalls: "No calls logged yet.",
-  sequenceIntro: (rep: string | null) =>
-    `Each email goes out from your business's email address, signed by you, and replies go to ${rep || "you"}. ` +
-    "It stops on its own when they reply, book a time, accept a proposal, or the deal is won or lost.",
-  repliesManual: "Replies are not read automatically on this account yet, so press \"They replied\" when they do. Bookings, accepted proposals and won or lost deals still stop it on their own.",
-  ownMailbox: "Sending from your own Outlook or Gmail mailbox needs that mailbox connected, which is not available yet.",
-  startSequence: "Start the sequence",
-  stopSequence: "Stop it",
-  theyReplied: "They replied",
-  running: "Running",
-  waitDays: (n: number, first: boolean) => (first ? (n === 0 ? "Sends in the next minute" : `Sends in ${n} day${n === 1 ? "" : "s"}`) : `${n} day${n === 1 ? "" : "s"} after the email before`),
-  addEmail: "Add an email",
-  removeEmail: "Remove",
-  mergeHelp: "You can use {first_name}, {rep_name}, {business_name}, and {deal_title} (the deal's name on your board).",
+  followUpIntro: "Pick a Sales template and start it for this one person. Its emails go out as the deal's owner, and it stops on its own when they reply, book, sign the proposal, or the deal is won or lost. It runs in Journeys, where you can see it and pause it.",
+  pickTemplate: "Sales template",
+  startFollowUp: "Start the follow-up",
+  followUpStarted: "The follow-up is running. See it in Journeys, where you can pause it.",
+  openInJourneys: "Open it in Journeys",
+  noTemplates: "No Sales templates yet. They come with SPARK Sales Growth and show in Journeys > Start from a template.",
+  templateLocked: (needs: string | null | undefined) => `Needs ${needs || "SPARK Sales Growth"}`,
   growthTitle: "Renewals and upsells",
   growthHelp: "Deals made from your OLIVER customers: a Renewal deal before a yearly plan renews or a plan is set to end, and a suggested Upsell when their history points to a service they don't have yet.",
   renewalDays: "Make a Renewal deal this many days before",
@@ -62,31 +60,6 @@ export const GROWTH_WORDS = {
   lockedNeeds: (needs: string | null | undefined) => `This comes with ${needs || "SPARK Sales Growth"}.`,
   seePlans: "See the SPARK Sales plans",
 } as const;
-
-/** The plain words for why a sequence ended (matches LUMEN's STOP_WORDS). */
-export const STOP_WORDS: Record<string, string> = {
-  replied: "They replied",
-  booked: "They booked a time",
-  accepted: "They accepted the proposal",
-  deal_won: "The deal was won",
-  deal_lost: "The deal was lost",
-  unsubscribed: "They asked not to get email",
-  by_rep: "Stopped by you",
-  finished: "Every email was sent",
-};
-
-export interface SequenceStepDraft { wait_days: number; subject: string; body: string }
-
-/** The first sequence a rep sees: three short emails, editable. They leave
- *  out {deal_title}: that is the deal's name on the board ("Deal for Ada Lane"),
- *  which reads oddly in a customer's inbox. */
-export function defaultSteps(): SequenceStepDraft[] {
-  return [
-    { wait_days: 0, subject: "Following up", body: "Hi {first_name},\n\nThanks for your time. I wanted to follow up and see if you have any questions I can answer." },
-    { wait_days: 3, subject: "A quick question", body: "Hi {first_name},\n\nI know things get busy. Would a short call this week help you decide?" },
-    { wait_days: 7, subject: "Should I close this out?", body: "Hi {first_name},\n\nI haven't heard back, so I'll assume now isn't the right time. If anything changes, just reply to this email." },
-  ];
-}
 
 /** The digits a tel: link dials, or null (matches LUMEN's calls.telHref). */
 export function telHref(phone: string | null | undefined): string | null {
@@ -108,15 +81,6 @@ export function prettyPhone(e164: string | null | undefined): string {
 export function callLine(outcome: string, nextStep?: string | null): string {
   const o = CALL_OUTCOMES.find((x) => x.key === outcome)?.label || outcome;
   return nextStep ? `${o}. Next: ${nextStep}` : o;
-}
-
-/** A sequence step's status in plain words. */
-export function stepStatusWords(status: string, sentAt?: string | null): string {
-  if (status === "sent") return sentAt ? `Sent ${new Date(sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Sent";
-  if (status === "sending") return "Sending";
-  if (status === "skipped") return "Not sent";
-  if (status === "refused") return "Not sent: they asked not to get email";
-  return "Waiting";
 }
 
 /** The badge on a deal made from OLIVER history, or null. */

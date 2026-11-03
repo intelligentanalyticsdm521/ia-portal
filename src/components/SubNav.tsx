@@ -5,7 +5,7 @@ import {
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
-  Wallet, Tag, MessageSquare,
+  Wallet, Tag, MessageSquare, UserPlus,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -532,6 +532,17 @@ const SPARK_NAV: SubNavConfig = {
         // the move is documented.
         { key: "spark_newsletter", label: "Newsletter Studio", route: "/app/services/spark_newsletter" },
         { key: "spark_deliverability", label: "Deliverability", route: "/app/services/spark_deliverability", merged: true /* merged: status indicator on Settings -> Senders links to the full dashboard */ },
+        // Sales & Leads menu (approved 2 Nov 2026, SCOPE_SALES_LEADS_MENU_BUILD):
+        // Call list and Conversations moved up from Sales. Calling is outreach,
+        // and so is answering a text, a call or a chat.
+        // Process-flow phase 1 (2026-10-14): the calls a journey's "Create a
+        // call task" step puts on the list, hottest first, five outcome buttons.
+        { key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" },
+        // SPARK pack 2 (2026-09-09). Every text, call, voicemail and website
+        // chat was reachable only THROUGH a lead, and both "is this a lead"
+        // decisions refuse a greeting, so a live chat, or a text that had not
+        // got to the point yet, had no screen anywhere.
+        { key: "spark_conversations", label: "Conversations", route: "/app/services/spark_conversations" },
       ],
     },
     {
@@ -601,41 +612,48 @@ const SPARK_NAV: SubNavConfig = {
       ],
     },
     {
-      // Sales = active human work on leads/deals. Sales rules (scoring,
-      // routing) moved up to Workflow & Automations. Lead suppression +
-      // territories now live as tabs inside the Lead Inbox page below.
-      label: "Sales", icon: Briefcase, collapsible: true, sectionId: "spark_sales",
+      // Leads = the people trying to reach you and the businesses you find
+      // (Sales & Leads menu, approved 2 Nov 2026). Lead suppression and
+      // territories live as tabs inside the Lead Inbox page.
+      label: "Leads", icon: UserPlus, collapsible: true, sectionId: "spark_leads_menu",
       items: [
-        // Unified Lead Inbox page (2026-06-25) — single entry that points at
-        // /app/services/spark_lead_inbox; the page itself hosts three tabs
-        // (Lead Inbox, Suppressed Domains, Territories). Legacy routes
-        // /spark_leads, /spark_lead_suppression, /spark_lead_territories
-        // still resolve and pre-select the correct tab.
+        // Unified Lead Inbox page (2026-06-25): the page hosts the tabs (Lead
+        // Inbox, Suppressed Domains, Territories). Legacy routes /spark_leads,
+        // /spark_lead_suppression, /spark_lead_territories still resolve and
+        // pre-select the correct tab.
         // UNIVERSAL, 2026-09-08 (SPARK pack 1). Both rows carried
         // `addon: "leadgen"`, which hid the Lead Inbox from every SPARK business
-        // that had not bought the Leads package — including their OWN leads. A
+        // that had not bought the Leads package, including their OWN leads. A
         // web-chat conversation, a text, a missed call and a website form all
         // become rows in this inbox and none of them was purchased from us; the
         // add-on is about leads we FIND and sell, and the API already masks those
         // (services/leadgen/billing/mask + leadTierView) for a business that has
-        // not paid for them. So the gate was hiding a business's own mail.
-        //
-        // The same applies to Lead sources: how MANY sources a business may
-        // connect is a Leads-package question the API answers at runtime, and
-        // connecting the first one is how the inbox fills at all.
+        // not paid for them.
         { key: "spark_lead_inbox", label: "Lead Inbox", route: "/app/services/spark_lead_inbox" },
-        // Process-flow phase 1 (2026-10-14): the calls a journey's "Create a
-        // call task" step puts on the list, hottest first, five outcome buttons.
-        { key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" },
-        // SPARK pack 2 (2026-09-09). Every text, call, voicemail and website
-        // chat was reachable only THROUGH a lead, and both "is this a lead"
-        // decisions refuse a greeting — so a live chat, or a text that had not
-        // got to the point yet, had no screen anywhere. Beside the Lead Inbox
-        // because they are the same job: somebody is trying to reach you.
-        { key: "spark_conversations", label: "Conversations", route: "/app/services/spark_conversations" },
+        // Find leads (2 Nov 2026): New B2B Lead Search and Search Profiles in
+        // one page. Its catalog key is the search's (spark_leadgen_new, the
+        // SPARK Leads package), so a business with no package sees the row with
+        // a lock and the page's plan card. AppShell keeps this row when the
+        // search allow-list says no; the page says why (useLeadgenAccess).
+        { key: "spark_leadgen_new", id: "spark_find_leads", label: "Find leads", route: "/app/services/spark_leadgen_new" },
+        // How MANY sources a business may connect is a Leads-package question
+        // the API answers at runtime, and connecting the first one is how the
+        // inbox fills at all, so this row is open to every SPARK business.
         { key: "spark_lead_sources", label: "Lead sources", route: "/app/services/spark_lead_sources" },
+      ],
+    },
+    {
+      // Sales = deals with money attached (the SPARK Sales add-on, Essentials
+      // and up). A page the plan does not include stays here with its lock and
+      // opens on the plan card (PlanWall, SalesPlanAdds). The full forecast
+      // report is reached from Deals > Full report, not from this menu.
+      label: "Sales", icon: Briefcase, collapsible: true, sectionId: "spark_sales",
+      items: [
+        { key: "spark_deals", label: "Deals", route: "/app/services/spark_deals", activeRoutes: ["/app/services/spark_sales_forecast"] },
         { key: "spark_pipelines", label: "Pipelines", route: "/app/services/spark_pipelines"},
-        { key: "spark_deals", label: "Deals", route: "/app/services/spark_deals"},
+        // Every proposal and where it stands (2 Nov 2026). Its catalog key is
+        // proposal tracking's (Essentials); quotes stay in OLIVER.
+        { key: "spark_sales_quote_tracking", label: "Proposals", route: "/app/services/spark_sales_quote_tracking" },
       ],
     },
     {
@@ -1256,7 +1274,12 @@ function getDefaultSection(path: string): string | null {
   // expand the right group.
   if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
-  if (path.includes("/spark_leads") || path.includes("/spark_call_list") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
+  // Sales & Leads menu (2 Nov 2026): the Lead Inbox, Find leads and lead
+  // sources open Leads; Call list and Conversations open Outreach; deals,
+  // pipelines, proposals and the forecast report open Sales.
+  if (path.includes("/spark_call_list") || path.includes("/spark_conversations")) return "spark_outreach";
+  if (path.includes("/spark_leads") || path.includes("/spark_lead_inbox") || path.includes("/spark_lead_sources") || path.includes("/spark_leadgen_new") || path.includes("/spark_search_profiles") || path.includes("/spark/leadgen/")) return "spark_leads_menu";
+  if (path.includes("/spark_pipelines") || path.includes("/spark_deals") || path.includes("/spark_sales_")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
   // Insights is one row under Dashboard (23 Oct 2026); its merged pages
   // (Contact Scoring, Activity Stream, Alerts) and the operational report

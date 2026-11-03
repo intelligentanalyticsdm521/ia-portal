@@ -12,7 +12,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "A lead run finds new businesses to contact, with the people and emails at each one. It starts from {path}, where every new lead lands, scored hot, warm or cold with the reason. That page also holds your Saved Searches and the buttons to move a lead to your contacts or your Call list.",
   learn: "To learn how to run one and work the results:",
-  path: ["CRM & Marketing", "Sales", "Lead Inbox"],
+  path: ["CRM & Marketing", "Leads", "Lead Inbox"],
   open: { label: "Open the Lead Inbox", route: "/app/services/spark_lead_inbox" },
   tour: ["spark.spark_lead_inbox"],
   selfGuided: ["spark.spark_lead_inbox"],
@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Start a lead run",
       steps: [
-        "Open CRM & Marketing → Sales → Lead Inbox.",
+        "Open CRM & Marketing → Leads → Lead Inbox.",
         "Click New B2B Lead Run (top right). The New B2B Lead Search page opens.",
         "Under Business Categories, add one or more kinds of business (for example plumbing contractors). Each brings its search topics underneath; remove any you don't want.",
         "Under Search Mode, keep the one marked Default unless you know you want another.",
@@ -62,7 +62,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Run a saved search again",
       steps: [
-        "On CRM & Marketing → Sales → Lead Inbox, click the Saved Searches tab.",
+        "On CRM & Marketing → Leads → Lead Inbox, click the Saved Searches tab.",
         "Click a search to open it filled in, change anything, and click Start Search; or click Run again to run it as it was saved.",
       ],
     },

@@ -320,7 +320,8 @@ function AutocompleteCombo<T>({
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function SparkLeadGenNewPage() {
+/** `embedded`: drawn as the New search tab of Leads > Find leads (2 Nov 2026), no sticky header of its own. */
+export function SparkLeadGenNewPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, post, patch, ready } = useSparkApi();
   const navigate = useNavigate();
   // A row on the Lead Inbox's Saved Searches tab opens this form on ?edit=<id>.
@@ -994,6 +995,7 @@ export function SparkLeadGenNewPage() {
       }
       error={error}
       loading={false}
+      embedded={embedded}
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 p-1">
         {/* ─── LEFT: form ──────────────────────────────────────────────── */}

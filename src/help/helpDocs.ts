@@ -9,7 +9,7 @@
 //
 // GENERATED from the journey steps themselves (the tree in help/helpTree.ts), so a
 // page can never say something the walkthrough does not:
-//   where         the step's route as the menu path ("CRM & Marketing → Sales → Lead Inbox")
+//   where         the step's route as the menu path ("CRM & Marketing → Leads → Lead Inbox")
 //   what it is    the Tour's first stop (explain.body)
 //   steps         "Open <menu path>", then each Tour stop on the page (onPage), in order
 //   do it         the Self Guided steps (doIt), in order, when the walkthrough has them
@@ -45,20 +45,27 @@ export function plainText(s: string): string {
   return s.replace(/\s*—\s*/g, ", ");
 }
 
-/** The menu path of an address, rail first: ["CRM & Marketing", "Sales", "Lead Inbox"]. Null when no menu row has it. */
+/**
+ * The menu path of an address, rail first: ["CRM & Marketing", "Leads", "Lead Inbox"].
+ * A page with no row of its own that a row stands for (`activeRoutes`: Deals for its
+ * Full report, 2 Nov 2026) takes that row's path. Null when no menu row has it.
+ */
 export function menuPathForRoute(route: string | undefined): string[] | null {
   if (!route) return null;
   const roots = railGroups();
-  for (const [key, config] of Object.entries(SUB_NAV_CONFIGS)) {
-    if (!config) continue;
-    const root = key === "settings" ? GEAR_LABEL : roots.find((r) => r.key === key)?.label;
-    if (!root) continue;
-    for (const g of config.groups) {
-      const item = g.items.find((i) => !i.merged && i.route === route);
-      if (item) return g.label ? [root, g.label, item.label] : [root, item.label];
+  const find = (match: (i: { route: string; merged?: boolean; activeRoutes?: string[] }) => boolean): string[] | null => {
+    for (const [key, config] of Object.entries(SUB_NAV_CONFIGS)) {
+      if (!config) continue;
+      const root = key === "settings" ? GEAR_LABEL : roots.find((r) => r.key === key)?.label;
+      if (!root) continue;
+      for (const g of config.groups) {
+        const item = g.items.find((i) => !i.merged && match(i));
+        if (item) return g.label ? [root, g.label, item.label] : [root, item.label];
+      }
     }
-  }
-  return null;
+    return null;
+  };
+  return find((i) => i.route === route) || find((i) => (i.activeRoutes || []).includes(route));
 }
 
 export interface DocPage {

@@ -538,7 +538,8 @@ export const SPARK_PAGES: PageContentMap = {
       "Pushes segments out to ad platforms so you're advertising to the right people. Useful once your segments are trustworthy; before that it just spends money faster.",
   },
 
-  // ── Sales ───────────────────────────────────────────────────────────────
+  // ── Leads (Lead Inbox, Find leads, Lead sources) and Sales (Deals,
+  // Pipelines, Proposals): the Sales & Leads menu, approved 2 Nov 2026 ───────
   spark_lead_inbox: {
     title: "Lead Inbox — every new lead, before it becomes a contact",
     body:
@@ -653,6 +654,21 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
   },
+  // Leads > Find leads (the lead search's catalog key; the row's id is spark_find_leads).
+  spark_leadgen_new: {
+    title: "Find leads: search for new businesses to contact",
+    body:
+      "New B2B Lead Search and your Search profiles, in one page. Pick the kinds of business, the cities and how far out, see what the search will do before it runs, and save a search to run again. The leads land in your Lead Inbox. It comes with a SPARK Leads package; without one, this page says what a package adds and what it costs.",
+    onPage: [
+      {
+        title: "New search and Search profiles",
+        body:
+          "New search is the lead search itself, with the live preview on the right. Search profiles keeps the searches you set up to run again. A search uses the leads you have and is never charged.",
+        targetSelector: "[data-find-leads-tab], [data-leads-plan-card], [data-find-leads-refused], .spark-page",
+        placement: "bottom",
+      },
+    ],
+  },
   spark_lead_sources: {
     body:
       "The places that already collect inquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
@@ -676,9 +692,16 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Each card moves across the board",
         body:
-          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won. The top shows Open deals, Open value, Expected, Won and Lost.",
+          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won.",
         targetSelector: "[data-deal-card], [data-new-deal]",
         placement: "right",
+      },
+      {
+        title: "The forecast on top",
+        body:
+          "Open value, Expected this month, Expected next 90 days (each open deal's value times its win chance) and Win rate, with won and expected value by close month. Full report opens the whole forecast, which you can look at by dates, pipeline, rep, stage and lead source.",
+        targetSelector: "[data-forecast], [data-sales-board]",
+        placement: "bottom",
       },
       {
         title: "Each card follows its proposal",
@@ -697,22 +720,22 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Booking link moves the deal",
         body:
-          "Send one of your booking pages from the card. Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
+          "Send your sales booking page from the card (it is picked to start with). Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
         targetSelector: "[data-booking-link], [data-sales-board]",
         placement: "left",
       },
       {
         title: "Sales settings",
         body:
-          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start). With SPARK Sales Authority it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
+          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start), and Your sales booking page: its title, length, weekly hours, intro, on or off, and the link to copy. With SPARK Sales Authority it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
         targetSelector: "[data-open-sales-settings], [data-sales-board]",
         placement: "bottom",
       },
       {
-        title: "Call and Sequence",
+        title: "Call and Follow up",
         body:
-          "SPARK Sales Growth. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Sequence sends up to six emails, days apart, from your business's address and signed by you, and stops by itself when they reply, book or accept a proposal.",
-        targetSelector: "[data-deal-call], [data-deal-sequence], [data-sales-board]",
+          "SPARK Sales Growth. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes. It shows in Journeys, where you can pause it.",
+        targetSelector: "[data-deal-call], [data-deal-follow-up], [data-sales-board]",
         placement: "left",
       },
       {
@@ -725,8 +748,8 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Why deals are lost and won",
         body:
-          "SPARK Sales Authority. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. This card counts the reasons, the days deals spend in each step, and the deals that have stalled.",
-        targetSelector: "[data-forecast-reasons], [data-forecast], [data-sales-board]",
+          "SPARK Sales Authority. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. The forecast's Full report counts the reasons, the days deals spend in each step, and the deals that have stalled.",
+        targetSelector: "[data-forecast-full-report], [data-forecast], [data-sales-board]",
         placement: "bottom",
       },
       {
@@ -780,6 +803,28 @@ export const SPARK_PAGES: PageContentMap = {
         waitForMs: 2000,
         title: "When a deal goes quiet",
         body: "The two numbers are the days before a sent proposal, and a deal, count as gone quiet; the deal's owner is told once. With SPARK Sales Authority, approval and round robin are below. For practice, change nothing and press Next.",
+        placement: "bottom",
+      },
+    ],
+  },
+  // Sales > Proposals (its catalog key is proposal tracking's).
+  spark_sales_quote_tracking: {
+    title: "Proposals: every proposal and where it stands",
+    body:
+      "One list of every proposal you made and which one needs you: Draft, Needs approval, Sent, Opened, Viewed again, Gone quiet, Accepted or Declined, with the deal it belongs to. Click a row to open it. Quotes stay in Invoicing & Administration.",
+    onPage: [
+      {
+        title: "The tabs",
+        body:
+          "All, Gone quiet, Accepted and Drafts. With SPARK Sales Authority, Needs my approval lists the proposals waiting for a manager. Each tab says how many it holds.",
+        targetSelector: "[data-proposal-tabs], [data-proposals-list]",
+        placement: "bottom",
+      },
+      {
+        title: "New proposal",
+        body:
+          "New proposal opens the same start as a deal card's Make a proposal: pick a template or Start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
+        targetSelector: "[data-new-proposal]",
         placement: "bottom",
       },
     ],

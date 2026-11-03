@@ -31,15 +31,25 @@ import { unsafeHits } from "../scripts/help-safety.mjs";
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const SALES = { ...SPARK_JOURNEY, steps: SPARK_JOURNEY.steps.filter((s) => s.id.startsWith("salesaddon.")) };
+const CARD = SALES.steps.find((s) => s.id === "salesaddon.card");
+const SETTINGS = SALES.steps.find((s) => s.id === "salesaddon.settings");
 
 /** What each page renders: its own file and the parts it draws (the cards, the dialogs, the builder). */
 const PAGE_FILES = {
   "/app/services/spark_pipelines": ["src/pages/spark/SparkPipelinesPage.tsx", "src/components/SubNav.tsx"],
+  // Sales & Leads menu (2 Nov 2026): the full forecast report and Proposals.
+  "/app/services/spark_sales_forecast": [
+    "src/pages/spark/SparkForecastReportPage.tsx", "src/components/SubNav.tsx",
+    "src/components/spark/sales/ForecastChart.tsx", "src/components/spark/sales/SalesPlanCard.tsx",
+    "src/components/spark/salesAuthority/ForecastReasonsPanel.tsx",
+  ],
+  "/app/services/spark_sales_quote_tracking": ["src/pages/spark/SparkProposalsPage.tsx", "src/components/SubNav.tsx"],
   "/app/services/spark_deals": [
     "src/pages/spark/SparkDealsPage.tsx", "src/components/SubNav.tsx",
-    "src/components/spark/SparkStatStrip.tsx",
+    "src/components/spark/sales/DealsForecastCard.tsx", "src/components/spark/sales/ForecastChart.tsx",
     "src/components/spark/sales/DealSignalChips.tsx", "src/components/spark/sales/SalesSettingsCard.tsx",
-    "src/components/spark/salesAuthority/ForecastReasonsPanel.tsx", "src/components/spark/salesAuthority/AuthoritySettingsCard.tsx",
+    "src/components/spark/sales/SalesBookingPageCard.tsx",
+    "src/components/spark/salesAuthority/AuthoritySettingsCard.tsx",
     "src/components/spark/salesAuthority/ProposalApprovalChip.tsx",
     "src/components/spark/salesGrowth/AccountGrowthPanel.tsx",
     "src/components/propertyMeasure/MeasurePropertyDialog.tsx", "src/components/propertyMeasure/SmartPricing.tsx",
@@ -90,7 +100,7 @@ function missingHooks(journey) {
 }
 
 /** The buttons that send something or spend AI usage. */
-const SENDS = ['[data-builder-anchor="send"]', "[data-sequence-start]", "[data-booking-send]", "[data-deal-summarize]", "[data-deal-draft-email]", "[data-growth-run]", "[data-assistant-switch]"];
+const SENDS = ['[data-builder-anchor="send"]', "[data-follow-up-start]", "[data-booking-send]", "[data-deal-summarize]", "[data-deal-draft-email]", "[data-growth-run]", "[data-assistant-switch]"];
 /** GUARD 3: Self Guided steps that would wait for a click on one of them. */
 function sendClicks(journey) {
   const bad = [];
@@ -112,14 +122,19 @@ function silentFallbacks(journey) {
 
 /** GUARD 5: the plan each tool's stop must name. */
 const PLAN_OF = {
-  "[data-forecast-reasons]": "Authority",
+  "[data-forecast-full-report]": "Essentials",
+  "[data-report-by-month]": "Essentials",
+  "[data-report-by-rep]": "Growth",
+  "[data-report-reasons]": "Authority",
+  "[data-proposal-tabs]": "Essentials",
+  "[data-sales-booking-page]": "Essentials",
   "[data-growth-panel]": "Growth",
   "[data-quote-chip]": "Essentials",
   "[data-quiet-chip]": "Essentials",
   "[data-measure-deal]": "Authority",
   "[data-booking-link]": "Essentials",
   "[data-deal-call]": "Growth",
-  "[data-deal-sequence]": "Growth",
+  "[data-deal-follow-up]": "Growth",
   "[data-deal-summarize]": "Authority",
   "[data-make-proposal]": "Essentials",
   "[data-deal-lost]": "Authority",
@@ -151,38 +166,50 @@ describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
     assert.deepEqual(ids.slice(lastLeadGen + 1, lastLeadGen + 1 + SALES_ADDON_STEPS.length), SALES_ADDON_STEPS.map((s) => s.id));
     assert.deepEqual([...new Set(SALES.steps.map((s) => s.sectionLabel))], [SALES_ADDON_SECTION]);
     assert.equal(SALES_ADDON_SECTION, "SPARK Sales add-on");
-    assert.deepEqual(SALES.steps.map((s) => s.route), ["/app/services/spark_pipelines", "/app/services/spark_deals", "/app/services/spark_deals", "/app/services/spark_deals"], "no new page: Pipelines and Deals only");
+    assert.deepEqual(SALES.steps.map((s) => s.route), [
+      "/app/services/spark_pipelines", "/app/services/spark_deals", "/app/services/spark_sales_forecast",
+      "/app/services/spark_deals", "/app/services/spark_sales_quote_tracking", "/app/services/spark_deals",
+    ], "the Sales section's pages: Pipelines, Deals, its Full report, Proposals");
   });
-  test("the Tour stops, in the order asked: Pipelines > numbers > reasons > Forecast > Renewals > a card and each button > Sales settings", () => {
+  test("the Tour stops, in the order asked: Pipelines > the forecast on Deals > Full report > Renewals > the report > a card and each button > Proposals > Sales settings", () => {
     const tour = journeyToTour(SPARK_JOURNEY, "salesaddon.pipeline");
     const mine = tour.steps.slice(tour.startAt).filter((s) => s.sectionLabel === SALES_ADDON_SECTION).map((s) => s.title);
     assert.deepEqual(mine, [
-      "SPARK Sales add-on: no new menu, more on the pages you have",
+      "SPARK Sales add-on: the Sales section of the menu",
       "New pipeline",
       "Your columns are its stages",
-      "Your deals board: the numbers at the top",
-      "Why deals are won and lost",
-      "Forecast",
+      "Your deals board: the forecast at the top",
+      "Full report",
       "Renewals and upsells",
       "New deal",
+      "The full forecast report",
+      "The numbers, by close month and by lead source",
+      "By rep",
+      "Why deals are won and lost",
       "A deal card",
       "Proposal tracking",
       "Quiet deals",
       "Measure the property",
       "Booking link",
       "Call",
-      "Sequence",
+      "Follow up",
       "Summarize this deal and Draft my next email",
       "Make a proposal",
       "Won, and Lost with a reason",
+      "Proposals: every proposal and where it stands",
+      "The tabs",
+      "Where each one stands",
+      "New proposal",
       "Sales settings",
       "When a deal goes quiet",
+      "Your sales booking page",
       "Proposal approval",
       "Round robin",
     ]);
     assert.equal(tour.steps[tour.startAt].sectionLabel, SALES_ADDON_SECTION, "Jump to opens the whole tour on the section");
     assert.ok(tourSections(tour.steps).some((s) => s.label === SALES_ADDON_SECTION));
-    assert.match(SALES.steps[0].explain.body, /has no menu of its own/, "the first stop answers \"I thought there was a whole new area\"");
+    assert.match(SALES.steps[0].explain.body, /is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals/, "the first stop answers \"I thought there was a whole new area\": now there is one");
+    assert.match(SALES.steps[0].explain.body, /Leads, just above it, holds the Lead Inbox, Find leads and Lead sources/);
   });
   test("Help lists it under CRM & Marketing with Tour and Self Guided; Search finds it", () => {
     const spark = buildHelpTree().find((g) => g.label === "CRM & Marketing");
@@ -190,7 +217,7 @@ describe("1. one section of CRM & Marketing, listed in Help and Search", () => {
     assert.ok(sec, "the section is in Help");
     assert.equal(sec.tourStepId, "salesaddon.pipeline");
     assert.equal(sec.selfStepId, "salesaddon.pipeline");
-    assert.deepEqual(sec.pages, ["Make your pipeline", "Your deals board", "A deal card and its buttons", "Sales settings"]);
+    assert.deepEqual(sec.pages, ["Make your pipeline", "Your deals board", "The full forecast report", "A deal card and its buttons", "Proposals", "Sales settings"]);
     const found = searchHelpTree("sales add-on", buildHelpTree()).sections.map((x) => x.section.label);
     assert.equal(found[0], SALES_ADDON_SECTION);
   });
@@ -221,12 +248,15 @@ describe("2. every stop points at a hook in the source of its page", () => {
     const pipes = read("src/pages/spark/SparkPipelinesPage.tsx");
     for (const h of ["pipeline-new", "pipeline-list", "pipeline-name", "pipeline-create", "pipeline-stages", "stage-add", "stage-name", "stage-win", "stage-won-lost", "stage-save"]) assert.ok(pipes.includes(`data-tour="${h}"`), h);
     const deals = read("src/pages/spark/SparkDealsPage.tsx");
-    for (const h of ['dataTour="deals-numbers"', 'data-tour="deal-title"', 'data-tour="deal-value"', 'data-tour="deal-close"', 'data-tour="deal-stage"', "data-deal-won={d.id}", "data-deal-lost={d.id}"]) assert.ok(deals.includes(h), h);
-    assert.match(read("src/components/spark/SparkStatStrip.tsx"), /data-tour=\{dataTour\}/);
+    for (const h of ['data-tour="deal-title"', 'data-tour="deal-value"', 'data-tour="deal-close"', 'data-tour="deal-stage"', "data-deal-won={d.id}", "data-deal-lost={d.id}", "data-deal-follow-up={d.id}"]) assert.ok(deals.includes(h), h);
+    // The numbers stop is the forecast card on top now (2 Nov 2026), not the old stat strip.
+    assert.match(read("src/components/spark/sales/DealsForecastCard.tsx"), /data-forecast data-tour="deals-numbers"/);
+    const report = read("src/pages/spark/SparkForecastReportPage.tsx");
+    for (const h of ["data-back-to-deals", 'data-filter="dates"', 'data-filter="source"', "data-forecast-filters"]) assert.ok(report.includes(h), h);
     assert.match(read("src/components/propertyMeasure/MeasurePropertyDialog.tsx"), /onClick=\{onClose\} data-measure-close>Close</);
   });
   test("GUARD 2, mutation: a stop pointing at a hook nobody wrote, or at another page's hook, is caught", () => {
-    const s1 = SALES.steps[2];
+    const s1 = CARD;
     const broken = { ...SALES, steps: [{ ...s1, onPage: [{ ...s1.onPage[2], targetSelector: "[data-measure-nowhere], [data-deal-card], [data-sales-board]" }] }] };
     assert.deepEqual(missingHooks(broken), ["salesaddon.card onPage[0]: [data-measure-nowhere] is not on /app/services/spark_deals"]);
     const wrongPage = { ...SALES, steps: [{ ...SALES.steps[0], onPage: [{ title: "x", body: "x", targetSelector: "[data-measure-deal]" }] }] };
@@ -237,22 +267,22 @@ describe("2. every stop points at a hook in the source of its page", () => {
 });
 
 describe("3. it never sends or spends for the person", () => {
-  test("GUARD 3: no Self Guided step waits for a click on Send, Start the sequence, Send it, Find them now or the AI assistant", () => {
+  test("GUARD 3: no Self Guided step waits for a click on Send, Start the follow-up, Send it, Find them now or the AI assistant", () => {
     assert.deepEqual(sendClicks(SALES), []);
   });
   test("the last Self Guided step explains Send to customer and stops before it", () => {
-    const last = SALES.steps[2].doIt[SALES.steps[2].doIt.length - 1];
+    const last = CARD.doIt[CARD.doIt.length - 1];
     assert.equal(last.targetSelector, '[data-builder-anchor="send"]');
     assert.equal(last.advance, "next");
     assert.match(last.body, /never presses it/);
   });
   test("the AI assistant stop says it uses AI usage and is never pressed", () => {
-    const ai = SALES.steps[2].onPage.find((o) => o.targetSelector.startsWith("[data-deal-summarize]"));
+    const ai = CARD.onPage.find((o) => o.targetSelector.startsWith("[data-deal-summarize]"));
     assert.match(ai.body, /uses your AI usage/);
     assert.match(ai.body, /never presses them/);
   });
   test("GUARD 3, mutation: a click step on Send to customer or on Summarize this deal is caught", () => {
-    const s = SALES.steps[2];
+    const s = CARD;
     const send = { ...SALES, steps: [{ ...s, doIt: [{ targetSelector: '[data-builder-anchor="send"]', advance: "click", title: "x", body: "x" }] }] };
     assert.equal(sendClicks(send).length, 1);
     const ai = { ...SALES, steps: [{ ...s, doIt: [{ targetSelector: "[data-deal-summarize], [data-deal-card]", title: "x", body: "x" }] }] };
@@ -265,14 +295,14 @@ describe("4. a stop that needs a pipeline or a deal says what to do first", () =
     assert.deepEqual(silentFallbacks(SALES), []);
   });
   test("the card stops fall back to the card, then the board", () => {
-    for (const o of SALES.steps[2].onPage) {
+    for (const o of CARD.onPage) {
       const list = splitSelectorList(o.targetSelector);
       assert.deepEqual(list.slice(-2), ["[data-deal-card]", "[data-sales-board]"], o.title);
     }
-    assert.match(SALES.steps[2].explain.whenMissing, /Press New deal/);
+    assert.match(CARD.explain.whenMissing, /Press New deal/);
   });
   test("GUARD 4, mutation: a fallback stop with no words is caught", () => {
-    const s = SALES.steps[2];
+    const s = CARD;
     const broken = { ...SALES, steps: [{ ...s, onPage: [{ ...s.onPage[0], whenMissing: undefined }] }] };
     assert.equal(silentFallbacks(broken).length, 1);
   });
@@ -285,7 +315,7 @@ describe("4. a stop that needs a pipeline or a deal says what to do first", () =
     assert.match(page, /window\.addEventListener\(TOUR_TARGET_EVENT, onTarget\)/);
     assert.match(page, /if \(wantsSalesSettings\(currentTourTarget\(\)\)\) setShowSettings\(true\);/);
     assert.match(page, /e\.preventDefault\(\);/);
-    for (const o of SALES.steps[3].onPage) assert.equal(wantsSalesSettings(o.targetSelector), true, o.title);
+    for (const o of SETTINGS.onPage) assert.equal(wantsSalesSettings(o.targetSelector), true, o.title);
   });
 });
 
@@ -295,10 +325,10 @@ describe("5. each tool names the plan it needs", () => {
   });
   test("the first stop names all three plans and what each adds", () => {
     const b = SALES.steps[0].explain.body;
-    for (const w of ["Essentials", "Growth", "Authority", "Measure the property", "round robin", "proposal approval", "smart pricing", "Call, Sequence"]) assert.ok(b.includes(w), w);
+    for (const w of ["Essentials", "Growth", "Authority", "Measure the property", "round robin", "proposal approval", "smart pricing", "Call, Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
   });
   test("GUARD 5, mutation: a Measure stop that says the wrong plan is caught", () => {
-    const s = SALES.steps[2];
+    const s = CARD;
     const broken = { ...SALES, steps: SALES.steps.map((x) => (x === s ? { ...s, onPage: s.onPage.map((o) => (o.targetSelector.startsWith("[data-measure-deal]") ? { ...o, body: o.body.replace("SPARK Sales Authority", "SPARK Sales Growth") } : o)) } : x)) };
     assert.deepEqual(planProblems(broken), ["Measure the property: does not say SPARK Sales Authority"]);
   });
@@ -311,10 +341,11 @@ describe("6. Self Guided: a pipeline with four columns, a deal, Measure, a propo
     assert.equal(self.steps[self.startAt].sectionLabel, SALES_ADDON_SECTION);
     assert.equal(mine[0].route, "/app/services/spark_pipelines");
     const firstOf = (sel) => mine.findIndex((s) => splitSelectorList(s.targetSelector)[0] === sel);
-    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", "[data-measure-deal]", "[data-measure-address]", "[data-county-facts]", "[data-make-proposal]", '[data-builder-anchor="send"]'].map(firstOf);
+    const order = ['[data-tour="pipeline-new"]', '[data-tour="stage-add"]', "[data-new-deal]", "[data-create-deal]", '[data-filter="dates"]', "[data-back-to-deals]", "[data-measure-deal]", "[data-measure-address]", "[data-county-facts]", "[data-make-proposal]", '[data-builder-anchor="send"]'].map(firstOf);
     assert.ok(order.every((i) => i >= 0), JSON.stringify(order));
     assert.deepEqual([...order].sort((a, b) => a - b), order, "in this order");
     assert.equal(mine.find((s) => s.targetSelector === "[data-new-deal]").route, "/app/services/spark_deals", "the deal part opens Deals");
+    assert.equal(mine.find((s) => s.targetSelector === '[data-filter="dates"]').route, "/app/services/spark_sales_forecast", "the report part opens Deals > Full report");
   });
   test("four columns, each typed: what to type is in the step", () => {
     const names = mine.filter((s) => s.targetSelector === '[data-tour="stage-name"]');
@@ -361,16 +392,16 @@ describe("7. the How To: Sell with the SPARK Sales add-on", () => {
     const tree = buildHelpTree();
     const spark = tree.find((g) => g.key === "spark");
     const doc = sectionDoc(spark, spark.sections.find((s) => s.label === SALES_ADDON_SECTION));
-    assert.deepEqual(doc.pages.map((p) => p.heading), ["Make your pipeline", "Your deals board", "A deal card and its buttons", "Sales settings"]);
-    assert.deepEqual(doc.pages.map((p) => p.path?.join(" > ")), ["CRM & Marketing > Sales > Pipelines", "CRM & Marketing > Sales > Deals", "CRM & Marketing > Sales > Deals", "CRM & Marketing > Sales > Deals"]);
+    assert.deepEqual(doc.pages.map((p) => p.heading), ["Make your pipeline", "Your deals board", "The full forecast report", "A deal card and its buttons", "Proposals", "Sales settings"]);
+    assert.deepEqual(doc.pages.map((p) => p.path?.join(" > ")), ["CRM & Marketing > Sales > Pipelines", "CRM & Marketing > Sales > Deals", "CRM & Marketing > Sales > Deals", "CRM & Marketing > Sales > Deals", "CRM & Marketing > Sales > Proposals", "CRM & Marketing > Sales > Deals"]);
     assert.equal(doc.pages.reduce((n, p) => n + p.doIt.length, 0), SALES_ADDON_STEPS.reduce((n, s) => n + (s.doIt || []).length, 0));
   });
-  test("plan by plan, with the path to each part (group > section > page > control), and it says it is not a new menu", () => {
+  test("plan by plan, with the path to each part (group > section > page > control), and it says where the Sales section is", () => {
     const heads = t.sections.map((s) => s.heading);
     assert.ok(heads.some((h) => h.startsWith("Essentials")) && heads.some((h) => h.startsWith("Growth")) && heads.some((h) => h.startsWith("Authority")), heads.join(" | "));
     const all = t.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
-    assert.match(all, /has no menu of its own/);
-    for (const p of ["CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Deals → a deal card → Measure", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
+    assert.match(all, /is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals/);
+    for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Deals → a deal card → Measure", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
     assert.match(all, /county's facts/);
   });
   test("the two How Tos point at each other", () => {

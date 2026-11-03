@@ -5,6 +5,10 @@
 // UsageAndSalesAddOns.tsx:18 did not).
 //
 // MUTATION RUN: Authority's words without "Smart pricing" -> RED.
+// 2 Nov 2026 (Sales & Leads menu): Essentials names your own sales booking page
+// and the Proposals list; Growth says follow-up journeys, not sequences. Both
+// stand on the catalog rows that are live today (booking links, sequences)
+// until platform-api adds rows of their own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -21,6 +25,8 @@ const rows = new Map((seed.features || []).map((f) => [f.key, f]));
 const CLAIMS = {
   essentials: [
     ["one pipeline", "spark_sales_pipeline_limit"],
+    ["a Proposals list", "spark_sales_quote_tracking"],
+    ["your own sales booking page", "spark_sales_booking_links"],
     ["proposals from the deal card", "spark_sales_proposals"],
     ["proposal tracking", "spark_sales_quote_tracking"],
     ["booking links", "spark_sales_booking_links"],
@@ -30,7 +36,7 @@ const CLAIMS = {
   ],
   growth: [
     ["revenue forecast by rep", "spark_sales_forecast_by_rep"],
-    ["email sequences", "spark_sales_sequences"],
+    ["follow-up journeys", "spark_sales_sequences"],
     ["click-to-call", "spark_sales_click_to_call"],
     ["renewal and upsell deals", "spark_sales_account_growth"],
   ],
@@ -58,6 +64,12 @@ test("each line names what its rung includes, and each one is live in the catalo
       assert.ok(ORDER.indexOf(row.addon_min_tier) <= ORDER.indexOf(key), `${featureKey} comes with ${key}`);
     }
   }
+});
+
+test("Growth says follow-up journeys, never sequences (the one Workflow Builder replaced them)", () => {
+  assert.match(rung("growth"), /follow-up journeys/);
+  assert.doesNotMatch(rung("growth"), /sequence/i);
+  assert.doesNotMatch(rung("essentials"), /from your OLIVER booking page/, "the sales booking page is the add-on's own");
 });
 
 test("Authority names Measure the property and Smart pricing", () => {
