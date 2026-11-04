@@ -47,6 +47,13 @@ export interface FieldDef {
   endKey?: string;
   inList?: boolean;
   inForm?: boolean;
+  /**
+   * What the Add/Edit form calls the field when the list's name for it does
+   * not fit the one box the form shows. The Clients list folds street, city,
+   * state and ZIP into one Address column keyed on street; the form's box for
+   * that key is the street alone, so it is labelled Street there.
+   */
+  formLabel?: string;
   required?: boolean;
   /** A value that must not be stated for this row: the list, the record and the CSV show a dash / an empty cell. */
   blankWhen?: (row: Record<string, unknown>) => boolean;
@@ -205,7 +212,11 @@ const ALL_ENTITIES: Record<EntityKey, EntityConfig> = {
       f('full_name', 'Name', 'text', { required: true, maxW: 'max-w-[180px]' }),
       f('phone', 'Phone'),
       f('email', 'Email', 'text', { maxW: 'max-w-[200px]' }),
-      f('street', 'Address', 'address', { inForm: false, maxW: 'max-w-[240px]' }),
+      /* On the form this is the Street box. It was inForm: false from 26 Aug
+         2026 (4aa9f249, when the list folded the address into one column),
+         which took the only Street box off Add/Edit Client: new clients saved
+         city, state and ZIP but never a street (MS Moments, 4 Nov 2026). */
+      f('street', 'Address', 'address', { formLabel: 'Street', maxW: 'max-w-[240px]' }),
       f('county', 'County', 'text', { maxW: 'max-w-[110px]' }),
       /* Who works this case (Phase 3). Shown by name; "Unassigned" is the
          normal state and today every client is unassigned. */
