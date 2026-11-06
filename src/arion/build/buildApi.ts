@@ -186,7 +186,7 @@ export function buildApi(t: BuildTransport) {
     looks: (colors: BuildColors) => t<{ looks: LookOption[] }>('/looks', { method: 'POST', body: { colors } }),
     freeAddress: (label: string) => t<{ label: string; address?: string; available: boolean; problem: string | null }>(`/address/free?label=${encodeURIComponent(label)}`),
     checkDomains: (query: string) => t<{ results: DomainRow[] }>('/domains/check', { method: 'POST', body: { query } }),
-    buyDomain: (domain: string, confirmTotal: number | null, registrant: Registrant) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null; already?: boolean }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal, registrant } }),
+    buyDomain: (domain: string, confirmTotal: number | null, registrant: Registrant) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null; already?: boolean }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal, registrant, returnUrl: typeof window !== 'undefined' ? window.location.href : null } }),
     start: (inputs: StartInputs) => t<{ build: BuildView; reused?: boolean }>('/start', { method: 'POST', body: inputs }),
     status: (buildId?: string) => t<{ build: BuildView }>(`/status${buildId ? `?buildId=${encodeURIComponent(buildId)}` : ''}`),
     design: () => t<{ design: unknown; hash: string }>('/design'),
