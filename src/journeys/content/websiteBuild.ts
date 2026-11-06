@@ -60,7 +60,7 @@ export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
     keywords: ["which pages", "website pages built"],
     explain: {
       title: "D. Your pages",
-      body: "Ticked pages are built now: Home, Services plus one page for each service, About, and Contact with a form that goes to SPARK. Reviews, Service area and Blog are there to tick. Your main header and footer are made too, and show on every page. You can add more pages any time with + New page.",
+      body: "Ticked pages are built now: Home, Services plus one page for each service, About, and Contact with a form connected to your Intelligent Analytics CRM. Reviews, Service area and Blog are there to tick. Your main header and footer are made too, and show on every page. You can add more pages any time with + New page.",
       placement: "center",
     },
   },

@@ -426,7 +426,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
             {pre.pages.map((p) => (
               <label key={p.id} className="flex items-center gap-2">
                 <input type="checkbox" disabled={p.required} checked={pages.includes(p.id)} onChange={(e) => setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id))} data-testid={`build-page-${p.id}`} />
-                {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form that goes to SPARK)' : p.title}
+                {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.title}
               </label>
             ))}
           </div>
