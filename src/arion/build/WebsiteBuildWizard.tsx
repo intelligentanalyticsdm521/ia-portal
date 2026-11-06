@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildApi, BuildBrand, BuildBusiness, BuildView, DomainRow, LookOption, Prefill, StartInputs } from './buildApi';
 import {
-  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
+  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
   problemsFor, startingPages, compilePreview, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
@@ -76,6 +76,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
   const [build, setBuild] = useState<BuildView | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const publishing = useRef(false);
+  const [draftReady, setDraftReady] = useState(false);
 
   // Steps A and B start from the Business Profile and the Brand kit.
   useEffect(() => {
@@ -93,9 +94,40 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       setSiteType(p.site.siteType === 'wordpress' && p.latestBuild ? 'wordpress' : 'static');
       setAddress({ kind: 'buy', label: p.address.label, domain: '' });
       if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
+      else {
+        // A refresh brings back the answers so far and the step (6 Nov 2026).
+        let d: BuildDraft | null = null;
+        try { d = readDraft(window.localStorage.getItem(draftKey(p.site.siteId)), p.site.siteId); } catch { d = null; }
+        if (d) {
+          setBusiness({ ...d.business, hours: d.business.hours || defaultHours() });
+          setServicesText(d.servicesText);
+          setAreaInput(d.areaInput);
+          if (d.brand) setBrand(d.brand);
+          if (d.look) setLook(d.look as LookOption['id']);
+          setAccentMode(d.accentMode);
+          if (d.ownAccents.length) setOwnAccents(d.ownAccents);
+          if (d.pages.length) setPages(d.pages);
+          setSiteType(d.siteType);
+          setAddress(d.address);
+          setDomainQuery(d.domainQuery);
+          setBought(d.bought);
+          setStep(d.step);
+        }
+      }
+      setDraftReady(true);
     }).catch((e) => !cancelled && setLoadError((e as Error).message));
     return () => { cancelled = true; };
   }, [api]);
+
+  // Keep the answers so far in this browser, so a refresh does not start over (6 Nov 2026).
+  useEffect(() => {
+    if (!draftReady || !pre || build) return;
+    const t = setTimeout(() => {
+      const d: BuildDraft = { v: 1, siteId: pre.site.siteId, savedAt: Date.now(), step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought };
+      try { window.localStorage.setItem(draftKey(pre.site.siteId), JSON.stringify(d)); } catch { /* storage full or blocked: the answers just are not kept */ }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [draftReady, pre, build, step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought]);
 
   // The looks follow the brand colors.
   const colorsKey = brand ? `${brand.colors.primary}|${brand.colors.secondary}|${brand.colors.accent}` : '';
@@ -144,6 +176,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
     try {
       const r = await api.start({ business: state.business, brand, look: look as LookOption['id'], accents, pages, siteType, address });
       setBuild(r.build);
+      if (pre) { try { window.localStorage.removeItem(draftKey(pre.site.siteId)); } catch { /* nothing kept */ } }
     } catch (e) {
       setProblems([(e as Error).message]);
     } finally {
