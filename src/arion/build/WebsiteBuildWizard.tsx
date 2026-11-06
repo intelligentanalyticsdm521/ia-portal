@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildApi, BuildBrand, BuildBusiness, BuildView, DomainRow, LookOption, Prefill, StartInputs } from './buildApi';
 import {
   STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
-  problemsFor, startingPages, compilePreview, lookThumb,
+  problemsFor, startingPages, compilePreview, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 
@@ -283,6 +283,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
             <Field title="Phone"><input className={input} value={business.phone} onChange={(e) => setB({ phone: e.target.value })} /></Field>
             <Field title="Email"><input className={input} value={business.email} onChange={(e) => setB({ email: e.target.value })} /></Field>
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field title="Your first name" sub={address.kind === 'buy' ? 'The contact on your domain. Needed to register it.' : 'The contact on your domain, if you buy one.'}><input className={input} value={business.contactFirstName || ''} onChange={(e) => setB({ contactFirstName: e.target.value })} data-testid="build-contact-first" /></Field>
+            <Field title="Your last name"><input className={input} value={business.contactLastName || ''} onChange={(e) => setB({ contactLastName: e.target.value })} data-testid="build-contact-last" /></Field>
+          </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2"><Field title="Street address"><input className={input} value={business.address.line1} onChange={(e) => setB({ address: { ...business.address, line1: e.target.value } })} /></Field></div>
             <Field title="City"><input className={input} value={business.address.city} onChange={(e) => setB({ address: { ...business.address, city: e.target.value } })} /></Field>
@@ -457,7 +461,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
             <label className="flex items-center gap-2"><input type="radio" checked={address.kind === 'buy'} onChange={() => setAddress({ ...address, kind: 'buy' })} /> Buy a domain</label>
             {address.kind === 'buy' && (
               <div className="ml-6 grid gap-2">
-                <span className={hint}>{pre.address.domainRule}</span>
+                <span className={hint}>{pre.address.domainRule} The domain is registered to your business (you own it), with privacy protection on.</span>
                 <span className="flex gap-2">
                   <input className={input} value={domainQuery} onChange={(e) => setDomainQuery(e.target.value)} placeholder="summitlawn" />
                   <button type="button" className={btn} disabled={busy} onClick={async () => { setBusy(true); setDomainMsg(null); try { setDomains((await api.checkDomains(domainQuery)).results); } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); } }}>Search</button>
@@ -467,10 +471,13 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
                     <span><strong>{d.domain}</strong> <span className="text-xs text-slate-500">{d.available ? d.price : 'taken'}</span></span>
                     {bought === d.domain ? <span className="text-xs font-semibold text-emerald-700">Yours</span>
                       : d.canBuy && <button type="button" className={btn} disabled={busy} onClick={async () => {
+                        // The domain is registered to the business: its address, phone and contact come from step 1.
+                        const reg = registrantProblems(state.business);
+                        if (reg.length) { setStep('business'); setProblems(reg); window.scrollTo?.(0, 0); return; }
                         if (!d.included && !window.confirm(`Buy ${d.domain} for ${d.price}? It is added to your bill and renews each year.`)) return;
                         setBusy(true); setDomainMsg(null);
                         try {
-                          const r = await api.buyDomain(d.domain, d.clientYearlyCents);
+                          const r = await api.buyDomain(d.domain, d.clientYearlyCents, registrantFrom(state.business));
                           if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid. Meanwhile the free address is used.`); }
                           else { setBought(d.domain); setAddress({ ...address, kind: 'buy', domain: d.domain }); setDomainMsg(`${d.domain} is yours. We set it all up (address, email records, security certificate).`); }
                         } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); }

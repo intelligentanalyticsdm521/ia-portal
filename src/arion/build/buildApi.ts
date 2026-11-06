@@ -32,6 +32,15 @@ export interface BuildBusiness {
   address: { line1: string; city: string; state: string; postal: string };
   hours: Record<string, { open: string | null; close: string | null; closed: boolean }> | null;
   prefilledFields?: string[];
+  /** The domain's contact (the business's admin user): only asked for when a domain is bought. */
+  contactFirstName?: string;
+  contactLastName?: string;
+}
+
+/** Who a bought domain is registered to: the business, with its admin user as the contact (Brandon, 6 Nov 2026). */
+export interface Registrant {
+  businessName: string; firstName: string; lastName: string; email: string; phone: string;
+  address1: string; city: string; state: string; zip: string; country: string;
 }
 
 export interface BuildColors { primary: string; secondary: string | null; accent: string | null }
@@ -177,7 +186,7 @@ export function buildApi(t: BuildTransport) {
     looks: (colors: BuildColors) => t<{ looks: LookOption[] }>('/looks', { method: 'POST', body: { colors } }),
     freeAddress: (label: string) => t<{ label: string; address?: string; available: boolean; problem: string | null }>(`/address/free?label=${encodeURIComponent(label)}`),
     checkDomains: (query: string) => t<{ results: DomainRow[] }>('/domains/check', { method: 'POST', body: { query } }),
-    buyDomain: (domain: string, confirmTotal: number | null) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal } }),
+    buyDomain: (domain: string, confirmTotal: number | null, registrant: Registrant) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null; already?: boolean }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal, registrant } }),
     start: (inputs: StartInputs) => t<{ build: BuildView; reused?: boolean }>('/start', { method: 'POST', body: inputs }),
     status: (buildId?: string) => t<{ build: BuildView }>(`/status${buildId ? `?buildId=${encodeURIComponent(buildId)}` : ''}`),
     design: () => t<{ design: unknown; hash: string }>('/design'),

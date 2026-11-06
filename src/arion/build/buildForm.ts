@@ -4,7 +4,7 @@
  * before Next, the services list, the hours grid, the social links, the brand
  * kit a preview is drawn with, and the preview's compile. No React, no DOM.
  */
-import type { BuildBrand, BuildBusiness, PageChoice, StartInputs } from './buildApi';
+import type { BuildBrand, BuildBusiness, PageChoice, Registrant, StartInputs } from './buildApi';
 import type { BrandKit } from '../../lib/brandKit';
 import { normalizeSite } from '../../design/schema';
 import { compileForPublish } from '../sites/sitePublish';
@@ -70,6 +70,27 @@ export function areaText(area: BuildBusiness['serviceArea']): string {
   return area.note || '';
 }
 
+/** Who a bought domain is registered to: the business (its name and address), its admin user the contact. */
+export function registrantFrom(b: BuildBusiness): Registrant {
+  return {
+    businessName: b.name.trim(), firstName: String(b.contactFirstName || '').trim(), lastName: String(b.contactLastName || '').trim(),
+    email: b.email.trim(), phone: b.phone.trim(), address1: b.address.line1.trim(), city: b.address.city.trim(),
+    state: b.address.state.trim(), zip: b.address.postal.trim(), country: 'US',
+  };
+}
+
+const REG_WORDS: [keyof Registrant, string][] = [
+  ['firstName', 'your first name'], ['lastName', 'your last name'], ['email', 'an email address'], ['phone', 'a phone number'],
+  ['address1', 'a street address'], ['city', 'a city'], ['state', 'a state'], ['zip', 'a ZIP code'],
+];
+
+/** What a domain registration still needs, in plain words, saying why. */
+export function registrantProblems(b: BuildBusiness): string[] {
+  const r = registrantFrom(b);
+  const missing = REG_WORDS.filter(([k]) => !r[k]).map(([, w]) => w);
+  return missing.length ? [`A domain is registered to your business (you own it), so the registry needs ${missing.join(', ')}. Add ${missing.length === 1 ? 'it' : 'them'} below.`] : [];
+}
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -87,6 +108,7 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
     if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
+    if (s.address.kind === 'buy') out.push(...registrantProblems(b));
     if (b.hours) for (const d of DAYS) {
       const h = b.hours[d.key];
       if (h && !h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close)))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }

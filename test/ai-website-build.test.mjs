@@ -91,3 +91,15 @@ test("the two doors: the signup session rides on every call; signed in sends the
   const bad = buildApi(sessionTransport("cs", async () => new Response(JSON.stringify({ error: { code: "X", message: "Plain words." } }), { status: 409 }), "http://arion"));
   await assert.rejects(() => bad.prefill(), /Plain words\./);
 });
+
+test("buying a domain: step 1 needs the address, phone and contact name, saying why; the registrant is the business", async () => {
+  const { registrantFrom, registrantProblems } = await import("../src/arion/build/buildForm.ts");
+  const b = { ...emptyBusiness(), name: "Summit Lawn LLC", industry: "Lawn care", services: ["Mowing"], email: "pat@summitlawn.com" };
+  const buying = STATE({ business: b, address: { kind: "buy", label: "x", domain: "summitlawn.com" } });
+  const p = problemsFor("business", buying);
+  assert.match(p.join(" "), /registered to your business \(you own it\), so the registry needs your first name, your last name, a phone number, a street address, a city, a state, a ZIP code/);
+  assert.deepEqual(problemsFor("business", STATE({ business: b })), [], "not asked when no domain is bought");
+  const full = { ...b, contactFirstName: "Pat", contactLastName: "Rivers", phone: "515-555-0142", address: { line1: "1 Main St", city: "Ankeny", state: "IA", postal: "50023" } };
+  assert.deepEqual(registrantProblems(full), []);
+  assert.deepEqual(registrantFrom(full), { businessName: "Summit Lawn LLC", firstName: "Pat", lastName: "Rivers", email: "pat@summitlawn.com", phone: "515-555-0142", address1: "1 Main St", city: "Ankeny", state: "IA", zip: "50023", country: "US" });
+});
