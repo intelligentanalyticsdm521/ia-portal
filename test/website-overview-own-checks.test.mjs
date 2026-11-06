@@ -51,7 +51,8 @@ test('the staging banner offers nothing until it knows whether staging exists', 
 test('a static website gets its own overview (what is live, its pages and posts, hosting), never the plugin tiles', () => {
   assert.match(overview, /if \(activeSiteId && selectedSite && !isWordPressSite\(selectedSite as any\)\) \{/);
   assert.match(overview, /<StaticSiteOverview siteId=\{activeSiteId\} \/>/);
-  assert.match(overview, /return <WordPressSiteOverview \/>;/);
+  // 6 Nov 2026: Update my whole site with AI (its card) sits above both overviews.
+  assert.match(overview, /return <>\{aiCard\}<WordPressSiteOverview \/><\/>;/);
   const own = read('src/arion/sites/StaticSiteOverview.tsx');
   for (const id of ['overview-live', 'overview-pages', 'overview-posts', 'overview-hosting']) assert.match(own, new RegExp(`data-testid="${id}"`));
   assert.doesNotMatch(own.replace(/\/\*[\s\S]*?\*\//g, ''), /Plugin not reachable|plugin_version/);
