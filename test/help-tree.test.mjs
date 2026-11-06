@@ -136,9 +136,10 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
       if (g.selfStepId) assert.equal(journeyToInteractive(g.journey).sections, true, g.label);
     }
   });
-  test("Agents & Automations: AI Projects and Chat, Agents (Overview, the role page and its tabs), Workflows, Insights", () => {
+  test("Agents & Automations: AI Projects and Chat, Agents (Overview, the role page and its tabs), Workflows, Insights, Ask ARGUS to do it", () => {
     const argus = TREE.find((g) => g.label === "Agents & Automations");
-    assert.deepEqual(argus.sections.map((s) => s.label), ["AI Projects and Chat", "Agents", "Workflows", "Insights"]);
+    // 6 Nov 2026: Ask ARGUS to do it, its own section (journeys/argusDoJourney.ts, scope SCOPE_ARGUS_DOES_IT_2026-11-06).
+    assert.deepEqual(argus.sections.map((s) => s.label), ["AI Projects and Chat", "Agents", "Workflows", "Insights", "Ask ARGUS to do it"]);
     const agents = argus.sections.find((s) => s.label === "Agents");
     assert.ok(agents.pages.includes("Overview") && agents.pages.includes("ARION - Social"));
     const sel = journeyToTour(argus.journey).steps.filter((s) => s.sectionLabel === "Agents").map((s) => s.targetSelector);

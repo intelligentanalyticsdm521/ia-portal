@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 128,
   "pages_with_tour": 230,
-  "topics": 30
+  "topics": 32
  },
  "excluded": {
   "router_keys": {
@@ -8679,6 +8679,91 @@
    "inMenu": false,
    "parent": "argus_chat",
    "topic": "ask-argus-projects"
+  },
+  {
+   "id": "topic:ask-argus-do-it",
+   "kind": "topic",
+   "name": "Ask ARGUS to do it",
+   "product": "argus",
+   "area": "Agents & Automations",
+   "section": "AI Projects and Chat",
+   "path": [
+    "Agents & Automations",
+    "AI Projects and Chat",
+    "New chat"
+   ],
+   "route": "/app/services/argus_chat?view=new",
+   "answer": "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or Agents & Automations → AI Projects and Chat → New chat: both are the same conversation. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
+   "asks": [
+    "ask argus to do it for me",
+    "can argus do it for me",
+    "ask argus to do something",
+    "have argus send my invoices",
+    "argus chase late invoices",
+    "allow argus",
+    "what does allow once mean",
+    "always allow argus",
+    "undo what argus did",
+    "argus campaign from a sentence",
+    "how do I stop argus from sending"
+   ],
+   "synonyms": [
+    "Ask ARGUS to do it"
+   ],
+   "feature": {
+    "key": "argus_chat",
+    "product": null,
+    "min_tier": "pro",
+    "addon": null,
+    "availability": "live",
+    "plan": "a Pro plan"
+   },
+   "related": [],
+   "tourStep": "argus.argus_chat_new",
+   "inMenu": false,
+   "parent": "argus_chat",
+   "topic": "ask-argus-do-it"
+  },
+  {
+   "id": "topic:argus-permissions",
+   "kind": "topic",
+   "name": "What ARGUS may do",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "ARGUS",
+   "path": [
+    "Settings (the gear)",
+    "ARGUS",
+    "What ARGUS may do"
+   ],
+   "route": "/app/services/argus_settings?view=permissions",
+   "answer": "What ARGUS may do is the list of rules ARGUS follows before it does anything for you: for each kind of work, Always, Ask first or Never. It lives in Settings (the gear) → ARGUS → What ARGUS may do. You build it by answering ARGUS with Always allow, and you can change any line there.",
+   "asks": [
+    "what argus may do",
+    "what can argus do without asking",
+    "stop argus from sending without asking",
+    "let argus send campaigns on its own",
+    "change argus permissions",
+    "argus always allow",
+    "can argus give refunds",
+    "argus limit"
+   ],
+   "synonyms": [
+    "What ARGUS may do"
+   ],
+   "feature": {
+    "key": "argus_settings",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.argus_settings",
+   "inMenu": false,
+   "parent": "argus_settings",
+   "topic": "argus-permissions"
   },
   {
    "id": "topic:agents-playbook-needs-you",

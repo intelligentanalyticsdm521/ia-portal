@@ -45,6 +45,9 @@ import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 import { TOPIC as askArgusProjects } from "./howto/ask-argus-projects";
 import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-you";
+// 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
+import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
+import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -57,7 +60,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
   arionBasics, designStudioWebPage, creativeStudioPosts, seoBasics,
-  argusBasics, askArgusProjects, agentsPlaybookNeedsYou,
+  argusBasics, askArgusProjects, askArgusDoIt, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

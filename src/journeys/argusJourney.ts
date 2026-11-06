@@ -7,6 +7,8 @@ import type { Journey } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARGUS_PAGES } from "./content/argusPages";
+// 6 Nov 2026: Ask ARGUS to do it, its own section after the menu's pages (SCOPE_ARGUS_DOES_IT_2026-11-06).
+import { ARGUS_DO_STEPS } from "./argusDoJourney";
 
 export const ARGUS_JOURNEY: Journey = {
   product: "argus",
@@ -17,5 +19,5 @@ export const ARGUS_JOURNEY: Journey = {
   tourTitle: "Agents & Automations: Tour",
   interactiveTitle: "Agents & Automations: Self Guided",
   oneLiner: "AI Projects and Chat, your agents, Workflows and Insights",
-  steps: buildPageSteps("argus", ARGUS_PAGES),
+  steps: [...buildPageSteps("argus", ARGUS_PAGES), ...ARGUS_DO_STEPS],
 };
