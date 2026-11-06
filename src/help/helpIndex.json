@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 129,
   "pages_with_tour": 230,
-  "topics": 30
+  "topics": 31
  },
  "excluded": {
   "router_keys": {
@@ -8459,6 +8459,47 @@
    "inMenu": false,
    "parent": "arion_dashboard",
    "topic": "arion-basics"
+  },
+  {
+   "id": "topic:ai-website-in-minutes",
+   "kind": "topic",
+   "name": "AI website builder",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Pages"
+   ],
+   "route": "/app/services/arion_website_pages",
+   "answer": "Right after you pay for ARION, your website is built for you: you answer five short steps (your business, your brand, a look, your pages, the website type and address) and the AI writes every page and makes the pictures, in your brand colors. It lands as Website Studio pages you can change any time, from Digital Presence → Website → Pages.",
+   "asks": [
+    "build a website with ai",
+    "ai website",
+    "website in minutes",
+    "how do i change the website the ai built",
+    "what is the website tour",
+    "can i buy a domain",
+    "fast website or wordpress",
+    "who owns my domain"
+   ],
+   "synonyms": [
+    "Build your website in minutes with AI"
+   ],
+   "feature": {
+    "key": "arion_website_pages",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_pages",
+   "inMenu": false,
+   "parent": "arion_website_pages",
+   "topic": "ai-website-in-minutes"
   },
   {
    "id": "topic:design-studio-web-page",

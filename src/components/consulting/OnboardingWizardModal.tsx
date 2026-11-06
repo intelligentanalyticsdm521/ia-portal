@@ -41,6 +41,7 @@ import { AlertTriangle, BarChart3, Building2, CheckCircle2, ExternalLink, Globe,
 import { mergeStrict } from "../../lib/mergeStrict";
 import { createRunner } from "../../lib/onboardingRunner/runner";
 import { buildArionSteps, type ArionDomainPath } from "../../lib/onboardingRunner/arionSteps";
+import { ConsultingWebsiteBuild } from "../../arion/build/ConsultingWebsiteBuild";
 import type { StepRecord, Runner } from "../../lib/onboardingRunner/types";
 import OnboardingRunnerProgress from "../onboarding/OnboardingRunnerProgress";
 import { BrandIntakeStep } from "../BrandIntakeStep";
@@ -1688,161 +1689,13 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
         </div>
       )}
 
-      {/* ── NEW SITE BRANCH ──
-            Full domain picker + questionnaire. Same UI as before, just gated
-            behind siteMode === 'new'. */}
-      {v.siteMode === "new" && (
-      <>
-      {/* Domain — 5 options per Brandon 2026-06-23 ask:
-            byo               = you already own a domain elsewhere, point DNS at us
-            hostinger_existing= you already own a domain on Hostinger (we connect via API, no DNS hop)
-            migrate           = you have an existing WordPress site to migrate IN to ARION
-            purchase          = buy a brand-new domain through our Hostinger pipeline
-            subdomain         = use a free *.ia-dm.com subdomain to get started fast */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-2">Domain</label>
-        <div className="grid grid-cols-3 gap-2">
-          {([
-            ["byo",                "Use an existing domain (DNS hop)",                "Already own a domain anywhere — we'll give you DNS records."],
-            ["hostinger_existing", "Connect a domain on my Hostinger",                "We'll auto-connect a domain already on your Hostinger account."],
-            ["migrate",            "Migrate an existing WordPress site",              "Move a live WP site INTO ARION — we'll copy content + redirect."],
-            ["purchase",           "Buy a new domain",                                "We'll register a new domain via Hostinger as part of provisioning."],
-            ["subdomain",          "Use a free *.ia-dm.com subdomain",                "Get started fast — no registrar, no DNS, no waiting."],
-          ] as const).map(([id, label, desc]) => (
-            <button key={id} type="button" onClick={() => setV({ ...v, domain_choice: id, has_existing_website: false })}
-              className={`p-3 rounded-lg border-2 text-left text-xs ${v.domain_choice === id ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white"}`}>
-              <div className="font-semibold">{label}</div>
-              <div className="text-[10px] text-slate-500 mt-1 leading-tight">{desc}</div>
-            </button>
-          ))}
-        </div>
-        {v.domain_choice && (
-          <div className="mt-2">
-            {v.domain_choice === "hostinger_existing" ? (
-              <HostingerDomainPicker
-                domains={hostingerDomains}
-                loading={hostingerLoading}
-                error={hostingerErr}
-                selected={v.domain}
-                onSelect={(d) => setV({ ...v, domain: d })}
-              />
-            ) : (
-              <Field label={v.domain_choice === "subdomain" ? "Subdomain prefix" : "Domain"}
-                value={v.domain} onChange={(d) => setV({ ...v, domain: d })}
-                placeholder={v.domain_choice === "subdomain" ? "rollinginit (becomes rollinginit.ia-dm.com)" : "example.com"} />
-            )}
-            {v.domain_choice === "purchase" && (
-              <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <b>Coming soon.</b> Automated domain registration via the Hostinger registrar API is queued (defect #247).
-                For V1, either buy the domain directly on Hostinger under the IA master account and then pick <b>Connect a domain on my Hostinger</b>, or point it at us via <b>Use an existing domain (DNS hop)</b>.
-              </div>
-            )}
-            {v.domain_choice === "migrate" && (
-              <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <b>Note:</b> automated WP migration tooling is queued for build. Selecting this flags the business for a guided manual migration —
-                IA Consulting will reach out within 1 business day to schedule the cutover.
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Industry */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Industry</label>
-        <select value={v.industry} onChange={(e) => setV({ ...v, industry: e.target.value })}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white">
-          <option value="">Select an industry…</option>
-          {ARION_INDUSTRY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
-          ))}
-        </select>
-        <div className="text-[10px] text-slate-500 mt-1">Drives WP starter template + keyword seeds.</div>
-      </div>
-
-      {/* Description */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">What does your business do? <span className="text-slate-400">(20+ chars feeds the AI copy generator)</span></label>
-        <textarea value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })}
-          rows={3} placeholder="Family-owned roller skating rink in Marshalltown, IA. We host private parties, public skate sessions, league nights, and birthdays for kids 5-15."
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-      </div>
-
-      {/* Top 3 services */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Top 3 services / offerings</label>
-        <div className="space-y-1.5">
-          {v.services.map((s, i) => (
-            <input key={i} value={s} onChange={(e) => toggleService(i, e.target.value)}
-              placeholder={`Service ${i + 1}`}
-              className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
-          ))}
-        </div>
-      </div>
-
-      <Field label="Target audience" value={v.target_audience} onChange={(a) => setV({ ...v, target_audience: a })}
-        placeholder="Families with kids 5-15 within 30 miles, birthday parties, corporate events" />
-      <Field label="Primary location / service area" value={v.location} onChange={(l) => setV({ ...v, location: l })}
-        placeholder="Marshalltown, IA + surrounding 30 mi" />
-
-      <BrandVoicePicker
-        selected={v.brand_voice}
-        custom={v.brand_voice_custom}
-        onSelectedChange={(arr) => setV({ ...v, brand_voice: arr })}
-        onCustomChange={(s) => setV({ ...v, brand_voice_custom: s })}
-      />
-
-      {/* Style preference */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Style preference</label>
-        <div className="flex flex-wrap gap-1.5">
-          {ARION_STYLE_OPTIONS.map((st) => (
-            <button key={st} type="button"
-              onClick={() => setV({ ...v, style_preference: st })}
-              className={`px-3 py-1.5 rounded text-xs font-semibold border ${v.style_preference === st ? "border-sky-500 bg-sky-50 text-sky-900" : "border-slate-300 bg-white text-slate-700"}`}>
-              {st}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Pages */}
-      <div>
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Pages you want</label>
-        <div className="flex flex-wrap gap-1.5">
-          {ARION_PAGE_OPTIONS.map((p) => (
-            <button key={p} type="button" onClick={() => togglePage(p)}
-              className={`px-3 py-1 rounded-full text-xs border ${v.pages.includes(p) ? "border-sky-500 bg-sky-50 text-sky-900 font-semibold" : "border-slate-300 bg-white text-slate-700"}`}>
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <Field label="Tagline (optional)" value={v.tagline} onChange={(t) => setV({ ...v, tagline: t })}
-        placeholder="Where Marshalltown rolls together since 1998" hint="Goes in the hero, used by the AI copy generator" />
-
-      {/* ── Simplified Brand Intake ──
-            2026-06-25 — Pulled directly from the Rolling-In-It intake form.
-            12-15 fields covering sliders / tones-to-avoid / differentiators
-            / visual direction / photography / admired brands / positioning.
-            Persists to lumen.brand_voice_profile alongside the BrandVoicePicker
-            tags so the AI Website Builder + STELLA + SPARK campaign writer
-            all read from one canonical source. */}
-      <div className="rounded-lg border-2 border-sky-100 bg-white p-4">
-        <div className="text-sm font-bold text-slate-900 mb-1">Brand direction</div>
-        <div className="text-xs text-slate-500 mb-3">
-          These shape every piece of AI-generated copy. Optional but strongly recommended for Build-Your-Brand engagements.
-        </div>
-        <BrandIntakeStep
-          value={brandIntake}
-          onChange={setBrandIntake}
-          intro=""
-          accentColor="#0284c7"
-        />
-      </div>
-      </>
-      )}
+      {/* ── NEW SITE BRANCH (AI website in minutes, approved mockup 6 Nov 2026, consulting tab) ──
+            The same steps A to G and the same build as a business buying ARION
+            itself (src/arion/build/WebsiteBuildWizard.tsx), filled in from the
+            client's Business Profile and Brand kit; the build actually runs, and
+            Ready adds Send it to the client. It replaces the WordPress domain picker,
+            questionnaire and runner this branch had (they never built the site). */}
+      {v.siteMode === "new" && <ConsultingWebsiteBuild tenantId={tenantId} />}
 
       {/* Brand intake is ALSO shown in the existing-site branch — they still
           need a voice/positioning profile for SPARK + OLIVER even though we

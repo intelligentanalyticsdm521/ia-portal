@@ -94,7 +94,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
       setLooks(p.looks);
       setLook(p.suggestedLook);
       setPages(startingPages(p.pages));
-      setSiteType(p.site.siteType === 'wordpress' && p.latestBuild ? 'wordpress' : 'static');
+      // The type the site was made with (the consulting cart's New website (WordPress) makes a WordPress site); Fast otherwise.
+      setSiteType(p.site.siteType === 'wordpress' ? 'wordpress' : 'static');
       setAddress({ kind: 'free', label: p.address.label, domain: '' });
       if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
     }).catch((e) => !cancelled && setLoadError((e as Error).message));
@@ -478,7 +479,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
                         setBusy(true); setDomainMsg(null);
                         try {
                           const r = await api.buyDomain(d.domain, d.clientYearlyCents, registrantFrom(state.business));
-                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid. Meanwhile the free address is used.`); }
+                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid. Then press Buy it again here to use it.`); }
+                          else if (r.order.status === 'awaiting_payment') { setDomainMsg(`${d.domain} is waiting for your payment. When it is paid, press Buy it again. Or use the free address now and add the domain later.`); }
                           else { setBought(d.domain); setAddress({ ...address, kind: 'buy', domain: d.domain }); setDomainMsg(`${d.domain} is yours. We set it all up (address, email records, security certificate).`); }
                         } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); }
                       }}>{d.included ? 'Get it' : 'Buy it'}</button>}

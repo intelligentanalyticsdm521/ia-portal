@@ -12,6 +12,8 @@ import type { Journey } from "./types";
 import { PRODUCT_COLORS } from "../config/productTheme";
 import { buildPageSteps } from "./pageGuide";
 import { ARION_PAGES } from "./content/arionPages";
+// AI website in minutes (6 Nov 2026): steps A to G, then H, the Website Tour. Last, so the Website Tour started from its first step plays only its own stops.
+import { WEBSITE_BUILD_STEPS, WEBSITE_TOUR_STEPS } from "./content/websiteBuild";
 
 export const ARION_JOURNEY: Journey = {
   product: "arion",
@@ -22,5 +24,5 @@ export const ARION_JOURNEY: Journey = {
   tourTitle: "Digital Presence: Tour",
   interactiveTitle: "Digital Presence: Self Guided",
   oneLiner: "Every page of your digital presence, top to bottom",
-  steps: buildPageSteps("arion", ARION_PAGES),
+  steps: [...buildPageSteps("arion", ARION_PAGES), ...WEBSITE_BUILD_STEPS, ...WEBSITE_TOUR_STEPS],
 };
