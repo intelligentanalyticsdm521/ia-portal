@@ -191,14 +191,14 @@ test("the page's and the header meter's words: plain, no credits, no model or ve
   assert.equal(/>\s*\{p\.action_type\}\s*</.test(page), false, "a price row's key is never printed");
 });
 
-// Brandon, 3 Nov 2026: the SPARK Sales add-on is retired; the card says which SPARK plan includes Sales and sells nothing.
-test("Plan & Pricing links to AI and agent usage and says Sales comes with SPARK Pro and Business, with no Sales checkout; the header dialog renders on the page body", () => {
+// Brandon, 6 Nov 2026: Sales is a section of SPARK, so Plan & Pricing has no Sales card at all.
+test("Plan & Pricing links to AI and agent usage and has no Sales card or Sales checkout; the header dialog renders on the page body", () => {
   const plan = read("src/pages/settings/TenantSettings.tsx");
   const addons = read("src/components/billing/UsageAndSalesAddOns.tsx");
   assert.match(plan, /\{!data\?\.owner && <UsageAndSalesAddOns canBill=\{canBill\} \/>\}/);
   assert.match(addons, /<Link to=\{USAGE_PLAN_ROUTE\}/);
   assert.doesNotMatch(addons, /checkout\('sales'/, "the Sales add-on is never sold");
   assert.doesNotMatch(addons, /offerOf\(offers, 'sales'/, "no Sales price is read");
-  assert.match(addons, /Sales comes with SPARK Pro and SPARK Business, with nothing extra to buy\./);
+  assert.doesNotMatch(addons, /Sales comes with|data-sales-in-plans|SALES_PLANS/, "no Sales card on Plan & Pricing (Brandon, 6 Nov 2026)");
   assert.match(badge, /\{createPortal\(<IadmModal/, "the dialog is not trapped under the side menu");
 });
