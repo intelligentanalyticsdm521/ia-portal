@@ -46,6 +46,11 @@ function dispatch(req: LaunchRequest): void {
   if (top) top(req);
 }
 
+/** How many launchers are listening (the header's Help menu registers one once it is on screen). */
+export function launchListenerCount(): number {
+  return listeners.length;
+}
+
 /** Launch a journey step in either mode. */
 export function launchJourneyStep(journeyStepId: string, mode: HelpMode = "explain"): void {
   dispatch({ journeyStepId, mode });

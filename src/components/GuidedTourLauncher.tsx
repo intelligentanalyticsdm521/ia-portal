@@ -33,6 +33,8 @@ import { useHelpTree } from "../help/useHelpTree";
 import { tourKey, useMarkTour, useTourState } from "../help/tourState";
 import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
 import { HelpMenuPanel, type HelpLaunchMode } from "./HelpMenuPanel";
+import { WebsiteTourAutoStart } from "../arion/build/WebsiteTourAutoStart";
+import { enabledFeatureKeys } from "../lib/entitlements";
 
 /** The dropdown: the button, the panel, and its last-taken dates (read when it first opens). */
 function HelpMenu() {
@@ -191,9 +193,12 @@ export function GuidedTourLauncher() {
     return onWalkthroughLaunch(handle);
   }, []);
 
+  // H, the Website Tour, on the first visit after an AI website build (6 Nov 2026).
+  const arionOwned = [...enabledFeatureKeys(features)].some((k) => k.startsWith("arion_"));
   return (
     <>
       <HelpMenu />
+      <WebsiteTourAutoStart arionOwned={arionOwned} />
 
       {active && (
         <GuidedTour
