@@ -33,7 +33,7 @@ test("no Sales feature is back behind an add-on in the catalog the Portal is bui
   assert.deepEqual(live, [], "a row with addon spark_sales must be hidden");
   const pm = rows.get("spark_sales_property_measure");
   assert.equal(pm.name, "Property Maps");
-  assert.equal(pm.product, null, "Property Maps is any Pro plan");
+  assert.equal(pm.product, "spark", "Property Maps is SPARK Pro and up (Brandon, 6 Nov 2026)");
   assert.equal(pm.min_tier, "pro");
   assert.equal(rows.get("spark_sales_smart_pricing").product, "oliver");
 });
