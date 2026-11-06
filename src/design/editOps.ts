@@ -41,7 +41,7 @@ function eachNode(list: WidgetNode[], fn: (w: WidgetNode) => void) {
 export function freshId(site: DesignSite, prefix: string, also: Set<string> = new Set()): string {
   const used = new Set<string>(also);
   const add = (ss: Section[]) => ss.forEach((s) => { used.add(s.id); s.columns.forEach((c) => { used.add(c.id); eachNode(c.widgets, (w) => used.add(w.id)); }); });
-  add(site.header); add(site.footer); site.pages.forEach((p) => add(p.sections));
+  add(site.header); add(site.footer); (site.parts ?? []).forEach((p) => add(p.sections)); site.pages.forEach((p) => add(p.sections));
   const base = prefix.replace(/[^A-Za-z0-9-]+/g, "") || "x";
   let n = 1;
   while (used.has(`${base}-${n}`)) n++;

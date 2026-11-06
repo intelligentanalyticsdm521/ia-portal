@@ -265,3 +265,21 @@ export async function accountDesignForPublish(api: Pick<SiteDesignApi, 'getDesig
 export function versionKindLabel(kind: string): string {
   return ({ autosave: 'Autosave', save: 'Saved', restore: 'Restored', browser: 'Copy from a browser', sync: 'Copied from production', push: 'Pushed from staging', create: 'Staging created' } as Record<string, string>)[kind] ?? 'Saved';
 }
+
+/**
+ * A change made OUTSIDE Website Studio (+ New page, + New header or footer,
+ * Where it shows; 6 Nov 2026): the copy the Studio would open is read, changed
+ * by `fn` and saved from the copy it was read from (so it never writes over a
+ * change made meanwhile). A browser copy the owner has not chosen about, or an
+ * account that does not answer, changes nothing and says what to do.
+ */
+export async function changeSiteDesign(api: Pick<SiteDesignApi, 'getDesign' | 'putDesign'>, store: BrowserStore | null, r: SiteRef, fn: (site: DesignSite | null) => DesignSite, starts: DesignSite[] = []): Promise<{ site: DesignSite; hash: string }> {
+  const o = await openSiteDesign(api, store, r, starts);
+  if (o.state === 'move' || o.state === 'choose') {
+    throw new Error('This browser has changes to your website that are not on your account yet, so nothing was changed. Open any page with Edit: Website Studio asks which copy to keep. Then try again.');
+  }
+  if (o.state === 'offline') throw new Error(`Your account did not answer (${o.reason}), so nothing was changed. Try again in a moment.`);
+  const next = fn(o.site);
+  const hash = await saveSiteDesign(api, store, r, next, o.hash, 'save');
+  return { site: next, hash };
+}

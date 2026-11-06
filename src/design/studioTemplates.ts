@@ -31,8 +31,9 @@ import { isDesignBuilderRow, siteOfRow } from "./accountStore";
 import { sceneToSite } from "./fromScene";
 import { IA_CANVAS_TEMPLATES, iaMediaTemplates, type IaTemplate } from "./samples/canvasTemplates";
 import type { CanvasDoc } from "../builder/adapters/mybrand/scene";
+import { chipsFor, startSite, startsFor, type StartContext } from "./samples/siteStarts";
 
-export type StudioKind = "canvas" | "media" | "page";
+export type StudioKind = "canvas" | "media" | "page" | "post" | "header" | "footer";
 
 /** The chips, exactly as approved (screen 3). */
 export const CANVAS_CATEGORIES = ["Posts", "Stories", "Flyers", "Holidays", "Promotions", "Print"];
@@ -46,7 +47,13 @@ export const TEMPLATE_SOURCES = [
 ];
 
 export function categoriesFor(kind: StudioKind): string[] {
+  if (isWebKind(kind)) return chipsFor(kind as "page" | "post" | "header" | "footer");
   return kind === "canvas" ? CANVAS_CATEGORIES : kind === "media" ? MEDIA_CATEGORIES : PAGE_CATEGORIES;
+}
+
+/** The website kinds (Website Studio's own starts): drawn as a page, never as a canvas. */
+export function isWebKind(k: StudioKind): boolean {
+  return k === "page" || k === "post" || k === "header" || k === "footer";
 }
 
 /** One template in the picker. */
@@ -71,7 +78,7 @@ export function categoriesOfSite(site: DesignSite, kind: StudioKind): string[] {
     const m = matchSize("logo", doc?.size);
     return [m?.id === "icon" ? "Icons" : m?.id === "banner" ? "Banners" : "Logos"];
   }
-  if (kind === "page") return [];
+  if (isWebKind(kind)) return [];
   const m = matchSize("designhub", doc?.size);
   const id = m?.id ?? "";
   if (id === "story") return ["Stories"];
@@ -140,12 +147,19 @@ export function pagePreview(site: DesignSite, kit?: BrandKit): TemplatePreview {
 
 /** The empty card, first and top left (D-153), in the studio's words. */
 export function studioBlankEntry(kind: StudioKind): TemplateEntry {
-  const what = kind === "canvas" ? "canvas" : kind === "media" ? "media" : "page";
+  const what = kind === "canvas" ? "canvas" : kind === "media" ? "media" : kind;
+  const web: Partial<Record<StudioKind, [string, string]>> = {
+    page: ["Start from an empty page", "An empty page with your header and footer. You add every section yourself."],
+    post: ["Start from an empty post", "Your post's title, date and picture, and nothing under them yet. You add every section yourself."],
+    header: ["Start from an empty header", "An empty header band. You add your logo, menu and buttons yourself."],
+    footer: ["Start from an empty footer", "An empty footer band. You add your details and links yourself."],
+  };
+  const own = web[kind];
   return blankEntry({
-    title: kind === "canvas" ? "Blank canvas" : kind === "media" ? "Blank media" : "Blank page",
-    purpose: "Blank",
-    useCase: kind === "page"
-      ? "An empty page with your header and footer. You add every section yourself."
+    title: own ? own[0] : kind === "canvas" ? "Blank canvas" : "Blank media",
+    purpose: own ? "Empty" : "Blank",
+    useCase: own
+      ? own[1]
       : `An empty ${what} in your brand. You pick the size next, and add everything yourself.`,
     bestFor: "Anyone who already knows what they want to make.",
   });
@@ -153,23 +167,23 @@ export function studioBlankEntry(kind: StudioKind): TemplateEntry {
 
 /** The picker's cards: the blank card, then every template with its real picture. */
 export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: BrandKit, o: { blank?: boolean } = {}): TemplateEntry[] {
-  const mode: ModeId = kind === "media" ? "logo" : kind === "page" ? "website" : "designhub";
+  const mode: ModeId = kind === "media" ? "logo" : isWebKind(kind) ? "website" : "designhub";
   const out: TemplateEntry[] = o.blank === false ? [] : [studioBlankEntry(kind)];
   for (const t of list) {
     const cats = unique(t.categories);
     let size = "";
-    try { size = kind === "page" ? "" : sizeLabel(t.site(), mode); } catch { size = ""; }
+    try { size = isWebKind(kind) ? "" : sizeLabel(t.site(), mode); } catch { size = ""; }
     out.push({
       id: t.id,
       title: t.name,
-      purpose: t.source === "yours" ? "Your template" : (cats[0] ?? (kind === "page" ? "Page" : "Template")),
+      purpose: t.source === "yours" ? "Your template" : (cats[0] ?? (isWebKind(kind) ? kind[0].toUpperCase() + kind.slice(1) : "Template")),
       categories: cats,
       source: t.source,
       businessTypes: [ANY_BUSINESS],
       tags: [t.name, ...cats, size],
       useCase: size ? `${t.useCase} ${size}.` : t.useCase,
       bestFor: t.bestFor,
-      preview: () => (kind === "page" ? pagePreview(t.site(), kit) : canvasPreview(t.site(), kit)),
+      preview: () => (isWebKind(kind) ? pagePreview(t.site(), kit) : canvasPreview(t.site(), kit)),
     });
   }
   return out;
@@ -261,4 +275,36 @@ export function pageStudioTemplates(list: { id: string; name: string; site: Desi
     bestFor: t.yours ? "Pages your website has more than one of." : "A page you want started for you.",
     site: () => t.site, rowId: t.rowId, store: t.rowId ? "design" : undefined,
   }));
+}
+
+/* ── Website Studio's starts: pages, posts, headers, footers (6 Nov 2026) ── */
+
+/** What a business template was kept for (its page's ext.templateFor); an older one is a page template. */
+export function templateForOf(site: DesignSite): "page" | "post" | "header" | "footer" {
+  const v = (site.pages[0]?.ext as { templateFor?: string } | undefined)?.templateFor;
+  return v === "post" || v === "header" || v === "footer" ? v : "page";
+}
+
+/**
+ * The picker's list for a website kind: ours (design/samples/siteStarts.ts,
+ * built from the business's details) and the business's own templates kept
+ * on the account (LUMEN /api/v1/design-templates, kind design-website), each
+ * only under the kind it was kept for: a header template never shows among
+ * page templates (mockup screens 3 and 8).
+ */
+export function webStudioTemplates(kind: "page" | "post" | "header" | "footer", ctx: StartContext, base: Pick<DesignSite, "theme" | "name"> | null, rows: { id: string; name: string; site: DesignSite }[] = []): StudioTemplate[] {
+  const out: StudioTemplate[] = startsFor(kind).map((st) => ({
+    id: st.id, name: st.name, source: "ia", categories: st.categories, useCase: st.useCase, bestFor: st.bestFor,
+    site: () => startSite(base, st, ctx),
+  }));
+  for (const r of rows) {
+    if (templateForOf(r.site) !== kind) continue;
+    out.push({
+      id: `acct-${r.id}`, name: r.name || "Template", source: "yours", categories: [],
+      useCase: "A template saved by your business with Save as template.",
+      bestFor: kind === "page" ? "Pages your website has more than one of." : "Anything your business makes again and again.",
+      site: () => r.site, rowId: r.id, store: "design",
+    });
+  }
+  return out;
 }

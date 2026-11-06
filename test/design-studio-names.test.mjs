@@ -92,14 +92,17 @@ describe("each mode is its own studio", () => {
     const b = read("src/design/ui/DesignBuilder.tsx");
     // studioTitle is in the component file (React); its rule is pinned here and drawn on the dev copy.
     assert.match(b, /export function studioTitle\(o: \{ mode: ModeId; studioName\?: string; name\?: string \| null \}\): string \{\n  if \(o\.studioName\) return o\.studioName;\n  const studio = MODES\[o\.mode\]\.studio;\n  if \(MODES\[o\.mode\]\.page === "email"\) return studio;\n  const n = String\(o\.name \?\? ""\)\.trim\(\);\n  return `\$\{studio\} · \$\{n \|\| "Untitled"\}`;/);
-    assert.match(b, /title=\{studioTitle\(\{ mode, studioName: props\.studioName, name: doc\?\.title \}\)\}/);
+    // 6 Nov 2026: a header's or footer's Studio says which ("Website Studio · Header: Landing header").
+    assert.match(b, /: studioTitle\(\{ mode, studioName: props\.studioName, name: doc\?\.title \}\)\}/);
     assert.doesNotMatch(b, /`Design Builder · /);
   });
 
-  test("Website > Pages: Website Studio, Open Website Studio", () => {
+  test("Website > Pages: + New page and Edit open Website Studio (the Open Website Studio card is gone, 6 Nov 2026 mockup screen 1)", () => {
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
-    assert.match(door, /<strong>Website Studio<\/strong>/);
-    assert.match(door, /\n\s*Open Website Studio\n\s*<\/button>/);
-    assert.match(door, /data-tour="design-builder-open"/, "the tour's anchor stays the same");
+    assert.doesNotMatch(door, /data-tour="design-builder-open"/, "the card is gone");
+    assert.doesNotMatch(door, /\n\s*Open Website Studio\n\s*<\/button>/);
+    const pages = read("src/arion/pages/website/WebsitePages.tsx");
+    assert.match(pages, /\n\s*\+ New page\n\s*<\/button>/);
+    assert.match(read("src/arion/sites/PlatformPages.tsx"), /data-testid="platform-page-edit"[\s\S]{0,400}?>Edit<\/button>/);
   });
 });

@@ -7,6 +7,7 @@
 import type { DesignDoc, DesignSite, SlotValue } from "./schema";
 import { pagePathOf } from "./compile";
 import { copySection } from "./editOps";
+import { mapChrome } from "./siteParts";
 
 /** An address made from a page's name, not used by another page. */
 export function slugFor(site: DesignSite, title: string, except = -1): string {
@@ -32,7 +33,8 @@ export function relink(site: DesignSite, from: string, to: string): DesignSite {
     return v;
   };
   const sections = (list: DesignDoc["sections"]) => list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map((w) => fix(w) as typeof w) })) }));
-  return { ...site, header: sections(site.header), footer: sections(site.footer), pages: site.pages.map((p) => ({ ...p, sections: sections(p.sections) })) };
+  // Every header and footer too (Brand & Layout > Headers & footers), so a menu in any of them follows.
+  return { ...mapChrome(site, sections), pages: site.pages.map((p) => ({ ...p, sections: sections(p.sections) })) };
 }
 
 /** Rename a page; with `moveAddress` (not the home page) its address follows the name and every link to it is updated. */

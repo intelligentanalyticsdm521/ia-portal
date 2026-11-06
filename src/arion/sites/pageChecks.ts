@@ -8,8 +8,9 @@ import { compileSite } from '../../design/compile';
 import { effectCosts, weightReadout } from '../../design/effects';
 import { normalizeSite, type DesignSite } from '../../design/schema';
 import { factsFromHtml, scoreSeo, type SeoScore } from './seoCheck';
+import { regionsFor, regionsLine } from '../../design/siteParts';
 
-export interface PageCheck { title: string; path: string; seo: SeoScore; verdict: 'light' | 'medium' | 'heavy'; totalKb: number; lcpMs: number; shiftRisks: number; advice: string[] }
+export interface PageCheck { id: string; title: string; path: string; headerFooter: string; seo: SeoScore; verdict: 'light' | 'medium' | 'heavy'; totalKb: number; lcpMs: number; shiftRisks: number; advice: string[] }
 
 /** Each page of a design, compiled and checked. Pure (exported for the tests). */
 export function checkPages(siteRaw: DesignSite, origin?: string | null): PageCheck[] {
@@ -20,8 +21,11 @@ export function checkPages(siteRaw: DesignSite, origin?: string | null): PageChe
     const costs = effectCosts(doc, page, site);
     const w = weightReadout(page, costs);
     return {
+      id: doc.id,
       title: doc.title || page.path,
       path: page.path,
+      // The header and footer this page gets (design/siteParts.ts: the more specific rule wins; its own choice first).
+      headerFooter: regionsLine(regionsFor(site, doc)),
       seo: scoreSeo(factsFromHtml(page.html, page.path)),
       verdict: w.verdict,
       totalKb: w.totalKb,

@@ -221,11 +221,12 @@ describe("Publish reads the account's copy", () => {
 describe("the wiring", () => {
   test("Website > Pages opens the door with the website and its environment; the door saves through the store and offers Versions", () => {
     const pages = read("src/arion/pages/website/WebsitePages.tsx");
-    assert.match(pages, /<DesignBuilderDoor media=\{api\?\.field\.media \?\? null\} siteKey=\{selectedSite && sid \? builderSiteKey\(sid, siteEnv\) : null\} siteId=\{selectedSite && sid \? sid : null\} env=\{siteEnv\} \/>/);
+    // 6 Nov 2026: the door opens on what the address names (studioRoute), with the website and its environment.
+    assert.match(pages, /<DesignBuilderDoor target=\{target\} media=\{api\?\.field\.media \?\? null\} siteKey=\{selectedSite && sid \? builderSiteKey\(sid, siteEnv\) : null\} siteId=\{selectedSite && sid \? sid : null\} env=\{siteEnv\}/);
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
     // 2 Nov 2026 (D-DESIGN-NEW-OPENS-LAST): the door also hands the untouched starting points to drop.
     assert.match(door, /openSiteDesign\(ops, store\(\), ref, \[/);
-    assert.match(door, /saveSiteDesign\(ops, store\(\), ref, site, hash\.current, kind\)/);
+    assert.match(door, /saveSiteDesign\(ops, store\(\), ref, whole, hash\.current, kind\)/, "the whole website (a header\x27s Studio puts its band back first)");
     assert.match(door, /Move it to your account/);
     assert.match(door, /Use this browser's copy/);
     assert.match(door, /versions=\{phase\.onAccount && !declined\.current \? versions : null\}/);

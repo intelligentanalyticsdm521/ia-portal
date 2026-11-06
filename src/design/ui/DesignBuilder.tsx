@@ -36,6 +36,9 @@ import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
 import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
+import { regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
+import { builderStart } from "../studioOpen";
+import { webStudioTemplates } from "../studioTemplates";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
@@ -175,6 +178,33 @@ export interface DesignBuilderProps {
    */
   templates?: { id: string; name: string; site: DesignSite }[] | null;
   onClose: () => void;
+  /**
+   * Website Studio opens on THIS page (its index in the site), never on
+   * whatever was open last (D-STUDIO-REOPENS-LAST-CACHED, 6 Nov 2026).
+   */
+  initialPage?: number;
+  /**
+   * false: the builder never opens or keeps a copy of its own in this browser;
+   * the screen that opened it chose the copy and keeps one itself when a save
+   * fails (Website Studio: arion/sites/siteDesignStore.ts). Default true.
+   */
+  browserCopy?: boolean;
+  /**
+   * Website Studio on a page: its header and footer are drawn greyed (shared)
+   * with Edit header / Edit footer, which open that one in its own Studio.
+   */
+  onEditPart?: (kind: PartKind, id: string) => void;
+  /**
+   * Website Studio on ONE header or footer (mockup screen 9): the working copy's
+   * one page is the band; the rest of a page is drawn around it, greyed, from
+   * `previews` (pick another page to preview); the panel holds the header
+   * settings when nothing is selected.
+   */
+  part?: { kind: PartKind; previews: { id: string; title: string; before: Section[]; after: Section[] }[] } | null;
+  /** Website Studio on a post's body: one page, no page list; the title and details stay in Website > Posts. */
+  post?: { title: string } | null;
+  /** The business's booking page, for the templates' Book now buttons. */
+  booking?: { label: string; href: string } | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -223,6 +253,13 @@ function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) 
 
 const pane: React.CSSProperties = { width: 300, flex: "none", overflowY: "auto", background: "#fff", borderColor: "#E2E8F0", borderStyle: "solid", borderWidth: 0 };
 
+/**
+ * Website Studio: the screen that opened the builder keeps the WHOLE website in
+ * this browser when a save fails (siteDesignStore keepBrowserCopy); the builder
+ * must not write what is on its screen (one page, or one header) over it.
+ */
+const KEPT_BY_CALLER: BrowserStore = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+
 function readSaved(key: string): DesignSite | null {
   try {
     const raw = localStorage.getItem(key);
@@ -246,8 +283,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
   // newer one. It opens, and it goes to the account on the first autosave.
-  const [fromBrowser] = useState<DesignSite | null>(() => (props.account ? readSaved(props.storageKey) : null));
-  const [site, setSiteRaw] = useState<DesignSite | null>(() => fromBrowser ?? props.initial ?? (props.restoreSaved === false ? null : readSaved(props.storageKey)));
+  // Website Studio (browserCopy false): the screen that opened it chose the copy; this browser's is never opened in its place.
+  const ownCopy = props.browserCopy !== false;
+  // What opens, decided in one place (design/studioOpen.ts, D-STUDIO-REOPENS-LAST-CACHED).
+  const [start] = useState(() => builderStart({ account: !!props.account, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage, restoreSaved: props.restoreSaved }));
+  const [fromBrowser] = useState<DesignSite | null>(() => (start.fromBrowser ? start.site : null));
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => start.site);
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
   const [edits, setEdits] = useState(fromBrowser ? 1 : 0);
   const [savedEdits, setSavedEdits] = useState(0);
@@ -271,7 +312,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [testing, setTesting] = useState(false);
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
-  const [page, setPage] = useState(0);
+  // The page asked for (Edit on a row, a new page just set up), never the one open last.
+  const [page, setPage] = useState(start.page);
+  // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
+  const [previewAt, setPreviewAt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
@@ -425,7 +469,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
       const saver = acct.save
         ? (id: string | null, s: DesignSite) => acct.save!(s, id, kind)
         : (id: string | null, s: DesignSite) => saveDesign(lumen, id, s, { templateId: acct.templateId ?? null });
-      const r = await saveWithFallbackUsing(saver, browserStore(), props.storageKey, accountId.current, siteRef.current!);
+      // Website Studio keeps its own browser copy (the whole website) when a save fails: the builder's would be only what is on screen.
+      const r = await saveWithFallbackUsing(saver, ownCopy ? browserStore() : KEPT_BY_CALLER, props.storageKey, accountId.current, siteRef.current!);
       if (r.id && r.id !== accountId.current) { accountId.current = r.id; acct.onSaved?.(r.id); }
       setSavedEdits(at);
       setAccountWhere(r.where);
@@ -511,7 +556,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   // are kept here: an issue opened and left untouched never comes back as
   // "Continue your draft" (D-NEWSLETTER-START-SCREEN).
   // On the account (props.account): this browser keeps a copy only when the account does not answer (saveWithFallback).
-  const keepInBrowser = !props.account && (!props.onSaveDraft || dirty);
+  const keepInBrowser = ownCopy && !props.account && (!props.onSaveDraft || dirty);
   useEffect(() => {
     if (!site || !keepInBrowser) return;
     const t = setTimeout(() => {
@@ -523,7 +568,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
-  const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras]);
+  // Website Studio: a page's header and footer are shared, drawn greyed (lockRegions); a header or footer is drawn with a page around it.
+  const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
+  const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
+  const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
+    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras,
+    ...(studioWeb && !props.part ? { lockRegions: true } : {}),
+    ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
+  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
+  // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
+  const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
+  const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
   const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
@@ -769,7 +824,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
     }
   };
   /** Back: with unsaved changes (and a place to keep a draft), ask first. */
-  const back = async () => {
+  /** Leave for `then` (Back: the list it came from; Edit header: that header's Studio), the work saved first. */
+  const leaveTo = async (then: () => void) => {
     if (props.account && (dirty || accountWhere === "browser" || accountWhere === "saving") && !leaveAnyway) {
       const ok = await saveToAccount();
       if (!ok) {
@@ -779,8 +835,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
       }
     }
     if (props.onSaveDraft && dirty) { setLeaving(true); return; }
-    props.onClose();
+    then();
   };
+  const back = () => leaveTo(props.onClose);
   /** Exit without saving: the copy kept in this browser goes too, so it is not offered again. */
   const discard = () => {
     try { localStorage.removeItem(props.storageKey); localStorage.removeItem(`${props.storageKey}:id`); } catch { /* private window */ }
@@ -1012,13 +1069,20 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} title={studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} title={props.part ? `${studioTitle({ mode, studioName: props.studioName, name: null })} · ${props.part.kind === "header" ? "Header" : "Footer"}: ${doc?.title ?? ""}` : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
-        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
+        {props.part && (
+          <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
+            <select aria-label="Preview under this page" data-testid="ds-part-preview" style={{ ...field, width: 190, padding: "5px 8px" }} value={Math.min(previewAt, props.part.previews.length - 1)} onChange={(e) => setPreviewAt(Number(e.target.value))}>
+              {props.part.previews.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
+            </select>
+          </label>
+        )}
+        {!isEmail && !props.part && !props.post && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
-        {!isEmail && !isCanvas && mode === "website" && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -1175,9 +1239,24 @@ export function DesignBuilder(props: DesignBuilderProps) {
             // so the desktop layout is the desktop layout even on a small screen.
             const dw = deviceWidth ?? 1280;
             const scale = Math.min(1, Math.max(0.2, (canvasBox.w - 24) / dw));
-            const h = Math.max(300, (canvasBox.h - 24) / scale);
+            // Website Studio on a page: a strip above for its header and one below for its footer (Edit header / Edit footer).
+            const strips = regions ? 44 : 0;
+            const h = Math.max(300, (canvasBox.h - 24 - strips * 2) / scale);
+            const strip = (kind: PartKind, at: "top" | "bottom") => {
+              const part = regions?.[kind] ?? null;
+              const words = kind === "header" ? "header" : "footer";
+              return (
+                <div data-testid={`ds-region-${kind}`} style={{ position: "absolute", [at]: 6, left: 12, right: 12, height: 36, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", border: "1px dashed #94A3B8", borderRadius: 6, background: "rgba(255,255,255,.85)", color: "#475569", fontSize: 12 }}>
+                  <span style={{ flex: 1 }}>{part ? `${part.name} (from Brand & Layout; shared, so edit it there)` : `No ${words} on this page`}</span>
+                  {part && props.onEditPart && <button type="button" style={smallBtn} data-testid={`ds-edit-${kind}`} onClick={() => { void leaveTo(() => props.onEditPart!(kind, part.id)); }}>Edit {words}</button>}
+                </div>
+              );
+            };
             return (
-              <div style={{ position: "absolute", top: 12, left: Math.max(12, (canvasBox.w - dw * scale) / 2), width: dw * scale, height: h * scale }}>
+              <>
+              {regions && strip("header", "top")}
+              {regions && strip("footer", "bottom")}
+              <div style={{ position: "absolute", top: 12 + strips, left: Math.max(12, (canvasBox.w - dw * scale) / 2), width: dw * scale, height: h * scale }}>
                 <iframe
                   ref={frame}
                   title="Page preview"
@@ -1188,6 +1267,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                   style={{ border: 0, background: "#fff", width: dw, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", boxShadow: "0 4px 24px rgba(0,0,0,.15)" }}
                 />
               </div>
+              </>
             );
           })()}
         </main>
@@ -1278,7 +1358,61 @@ export function DesignBuilder(props: DesignBuilderProps) {
             <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
               onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
           )}
-          {!hit && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
+          {!hit && props.part && doc && !siteSettingsOpen && (() => {
+            // Header (or footer) settings (mockup screen 9): its name, stick to the top, background when stuck, hide on phone or desktop.
+            const st: PartSettings = partDoc?.settings ?? {};
+            const setSt = (patch: Partial<PartSettings>) => {
+              const next: PartSettings = { ...st, ...patch };
+              for (const k of Object.keys(next) as (keyof PartSettings)[]) if (next[k] === undefined || next[k] === false || next[k] === "") delete next[k];
+              const ext = { ...(doc.ext ?? {}), part: { ...(partDoc ?? {}), settings: next } };
+              commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ext } : p)) });
+            };
+            const isHeader = props.part.kind === "header";
+            return (
+              <div data-testid="ds-part-settings" style={{ display: "grid", gap: 10 }}>
+                <h4 style={{ ...h4, margin: 0 }}>{isHeader ? "Header settings" : "Footer settings"}</h4>
+                <label style={label}>Name <span style={{ fontWeight: 400, color: "#64748B" }}>(only you see this)</span>
+                  <input style={field} data-testid="ds-part-name" value={doc.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+                </label>
+                {isHeader && <Check label="Stick to the top when scrolling" testId="ds-part-sticky" checked={!!st.sticky} onChange={(v) => setSt({ sticky: v || undefined, ...(v ? {} : { stuckBackground: undefined }) })} />}
+                {isHeader && st.sticky && (
+                  <label style={label}>Background when stuck
+                    <select style={field} data-testid="ds-part-stuck-bg" value={st.stuckBackground ?? ""} onChange={(e) => setSt({ stuckBackground: e.target.value || undefined })}>
+                      <option value="">As it is (see-through)</option>
+                      <option value="@bg">Page background</option>
+                      <option value="@surface">Card background</option>
+                      <option value="@primary">Main brand color</option>
+                      <option value="@text">Dark (your text color)</option>
+                    </select>
+                  </label>
+                )}
+                <Check label="Hide on phones" testId="ds-part-hide-phone" checked={!!st.hideOnPhone} onChange={(v) => setSt({ hideOnPhone: v || undefined })} />
+                <Check label="Hide on desktops" testId="ds-part-hide-desktop" checked={!!st.hideOnDesktop} onChange={(v) => setSt({ hideOnDesktop: v || undefined })} />
+                <p style={{ fontSize: 12, color: "#64748B", margin: 0 }}>Where it shows is set in Brand &amp; Layout, Headers &amp; footers, Where it shows. Click anything in the {isHeader ? "header" : "footer"} for its Content, Style and Advanced settings.</p>
+              </div>
+            );
+          })()}
+          {!hit && props.post && doc && !siteSettingsOpen && (
+            <div data-testid="ds-post-settings" style={{ display: "grid", gap: 10 }}>
+              <h4 style={{ ...h4, margin: 0 }}>This post</h4>
+              <p style={{ fontSize: 12, color: "#475569", margin: 0 }}>Here you build what is under the post's title, date and picture. The title, address, category, tags, summary and search words are the post's details in Website, Posts.</p>
+              {(["header", "footer"] as PartKind[]).map((kind) => (
+                <label key={kind} style={label}>{kind === "header" ? "Header" : "Footer"}
+                  <select style={field} data-testid={`ds-post-${kind}`} value={doc.parts?.[kind] ?? ""} onChange={(e) => {
+                    const v = e.target.value;
+                    const pc = { ...(doc.parts ?? {}) };
+                    if (v) pc[kind] = v; else delete pc[kind];
+                    commit({ ...site, pages: site.pages.map((x, i) => (i === page ? { ...x, parts: pc.header || pc.footer ? pc : undefined } : x)) });
+                  }}>
+                    <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
+                    {siteParts(site).filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    <option value="none">No {kind}</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
+          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
@@ -1302,6 +1436,24 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       <>
                         {/* The New page screen's fields, still editable (approved mockup screen 6). */}
                         <PageSearchFields site={site} page={page} onChange={commit} pickImage={pickImage} />
+                        {/* This page's own header and footer (New page > Header and footer), beating the rules in Brand & Layout. */}
+                        {studioWeb && (["header", "footer"] as PartKind[]).map((kind) => {
+                          const list = siteParts(site).filter((x) => x.kind === kind);
+                          return (
+                            <label key={kind} style={label}>{kind === "header" ? "Header" : "Footer"}
+                              <select style={field} data-testid={`ds-page-${kind}`} value={doc.parts?.[kind] ?? ""} onChange={(e) => {
+                                const v = e.target.value;
+                                const pc = { ...(doc.parts ?? {}) };
+                                if (v) pc[kind] = v; else delete pc[kind];
+                                setDoc({ parts: pc.header || pc.footer ? pc : undefined });
+                              }}>
+                                <option value="">Whatever fits this page (the rules in Brand &amp; Layout)</option>
+                                {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                                <option value="none">No {kind}</option>
+                              </select>
+                            </label>
+                          );
+                        })}
                         {/* Search checklist (item 25, S5): pictures that still need words for search engines and screen readers. */}
                         {(() => {
                           const need = missingAlt(doc);
@@ -1786,7 +1938,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
       )}
       {newPageOpen && (
         <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
-          templates={[{ id: "sample", name: "Our sample page", site: props.starter() }, ...(props.templates ?? []), ...accountSections.map((t) => ({ id: `acct-${t.id}`, name: t.name, site: t.site, yours: true, rowId: t.id }))]}
+          templates={webStudioTemplates("page", { name: site.name, menu: siteMenuItems(site, pagePathOf), booking: props.booking ?? null }, site, accountSections)}
           onClose={() => setNewPageOpen(false)}
           onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
       )}

@@ -27,6 +27,7 @@ import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
 import type { RenderCtx } from "./widgets/types";
+import { regionsFor, type PartSettings } from "./siteParts";
 
 export interface CompileOptions {
   kit?: BrandKit;
@@ -42,6 +43,17 @@ export interface CompileOptions {
   data?: Record<string, unknown>;
   /** Handed to the mode's own widgets (see RenderCtx.extras). */
   extras?: Record<string, unknown>;
+  /**
+   * Website Studio on a page (6 Nov 2026): the page's header and footer are
+   * drawn as published but cannot be picked (they are shared; Edit header
+   * opens them), and greyed.
+   */
+  lockRegions?: boolean;
+  /**
+   * Website Studio on a header or footer: the rest of a page drawn around it,
+   * greyed and not pickable (a header sits above `after`; a footer below `before`).
+   */
+  around?: { before?: Section[]; after?: Section[] };
 }
 
 export interface CompileNote {
@@ -205,6 +217,8 @@ export class PageCompiler {
   private images = 0;
 
   constructor(private doc: DesignDoc, private o: CompileOptions) {
+    // Our own copy: the header and footer are drawn with annotations off in the Studio (lockRegions).
+    this.o = { ...o };
     this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
     let n = 0;
     for (const s of doc.sections) if (s.numbered && s.audience !== "internal") this.numbers[s.id] = String(++n).padStart(2, "0");
@@ -322,6 +336,31 @@ export class PageCompiler {
     return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id, c.editorHidden)}>${inner}</div>`;
   }
 
+  private bandCss = "";
+  private stuckJs = false;
+
+  /**
+   * A header's or footer's settings (Website Studio, header settings): stick
+   * to the top, its background once stuck, hide on phones or desktops. No
+   * settings: the sections as they always were, byte for byte.
+   */
+  private band(html: string, st: PartSettings | undefined): string {
+    if (!html || !st || !(st.sticky || st.hideOnPhone || st.hideOnDesktop)) return html;
+    const cls = ["ds-band"];
+    let css = "";
+    let attr = "";
+    if (st.sticky) {
+      cls.push("ds-stick");
+      css += ".ds-stick{position:sticky;top:0;z-index:40}";
+      const bg = cssColor(st.stuckBackground);
+      if (bg) { css += `.ds-stick.ds-stuck{background:${bg};box-shadow:0 2px 10px rgba(0,0,0,.08)}`; attr = " data-ds-stuck"; this.stuckJs = true; }
+    }
+    if (st.hideOnPhone) { cls.push("ds-hide-p"); css += `${MQ_PHONE}{.ds-hide-p{display:none!important}}`; }
+    if (st.hideOnDesktop) { cls.push("ds-hide-d"); css += `@media (min-width:1025px){.ds-hide-d{display:none!important}}`; }
+    this.bandCss += css;
+    return `<div class="${cls.join(" ")}"${attr}>${html}</div>`;
+  }
+
   section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
     // A note for the team is drawn for the author and never published or printed.
     if (s.audience === "internal" && !this.o.annotate) return "";
@@ -392,14 +431,26 @@ export class PageCompiler {
   compile(): CompiledPage {
     const site = this.o.site;
     const fold = Math.max(0, this.o.foldSections ?? 1);
-    const header = (site?.header ?? []).map((s) => this.section(s, true, "header")).join("");
+    // The header and footer THIS page gets (design/siteParts.ts: its own choice, else the more specific rule wins).
+    // A site from before the headers-and-footers list reads as its one header and footer, byte for byte.
+    const regions = site ? regionsFor(site, this.doc) : { header: null, footer: null };
+    const headerSecs = regions.header?.sections ?? [];
+    const footerSecs = regions.footer?.sections ?? [];
+    const ann = this.o.annotate;
+    const locked = (fn: () => string, on: boolean) => { if (!on) return fn(); this.o.annotate = false; try { return fn(); } finally { this.o.annotate = ann; } };
+    const greyed = (html: string, on: boolean, what: string) => (on && html ? `<div class="ds-locked" data-ds-locked="${what}">${html}</div>` : html);
+    const lock = !!this.o.lockRegions;
+    const before = this.o.around?.before?.length ? greyed(locked(() => this.o.around!.before!.map((s) => this.section(s, true, "main")).join(""), true), true, "page") : "";
+    const header = greyed(this.band(locked(() => headerSecs.map((s) => this.section(s, true, "header")).join(""), lock), regions.header?.settings), lock, "header");
     const main = this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join("");
-    const footer = (site?.footer ?? []).map((s) => this.section(s, false, "footer")).join("");
+    const after = this.o.around?.after?.length ? greyed(locked(() => this.o.around!.after!.map((s) => this.section(s, false, "main")).join(""), true), true, "page") : "";
+    const footer = greyed(this.band(locked(() => footerSecs.map((s) => this.section(s, false, "footer")).join(""), lock), regions.footer?.settings), lock, "footer");
+    const bandCss = this.bandCss + (lock || this.o.around ? ".ds-locked{opacity:.55;filter:grayscale(.6);pointer-events:none;user-select:none}" : "");
 
     // ── CSS ──────────────────────────────────────────────────────────────
     const theme: ThemeRef = this.doc.theme ?? site?.theme;
     // Site settings (item 24) follow the theme's variables; the page's own content width below still wins.
-    const tokens = tokenCss(theme, this.kit) + siteRootCss(settingsOf(site)) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
+    const tokens = tokenCss(theme, this.kit) + bandCss + siteRootCss(settingsOf(site)) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
       // Page settings > Style > Page background (absent: the theme's, and the bytes are as before).
       + (cssColor(this.doc.background) ? `body{background:${cssColor(this.doc.background)}}` : "");
     const order = Object.keys(WIDGETS);
@@ -430,6 +481,8 @@ export class PageCompiler {
     const scripts = new Map<string, string>();
     for (const t of order) if (this.typesUsed.has(t) && WIDGETS[t].js) scripts.set(WIDGETS[t].js!.id, WIDGETS[t].js!.code);
     for (const k of [...this.extraFold, ...this.extraRest]) { const [t, key] = k.split(":"); const sp = WIDGETS[t].extraJs?.[key]; if (sp) scripts.set(sp.id, sp.code); }
+    // A sticky header with a background of its own once the page scrolls under it.
+    if (this.stuckJs) scripts.set("stuck", 'var st=document.querySelector(".ds-stick[data-ds-stuck]");if(st){var sf=function(){st.classList.toggle("ds-stuck",window.scrollY>4)};window.addEventListener("scroll",sf,{passive:true});sf();}');
     const js = scripts.size ? minJs(`(function(){${[...scripts.keys()].sort().map((k) => scripts.get(k)).join("\n")}})();`) : "";
     const jsFile = js ? `assets/p-${hash8(js)}.js` : null;
 
@@ -455,11 +508,11 @@ export class PageCompiler {
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
       // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
-      webFontLink(webFontsUsed([...familiesOf([...(site?.header ?? []), ...this.doc.sections, ...(site?.footer ?? [])]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
+      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
-    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${main}</main>${footer}${tail}</body></html>`;
+    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${before}${main}${after}</main>${footer}${tail}</body></html>`;
 
     this.images = (html.match(/<img\b/g) || []).length;
     const weight: PageWeight = {

@@ -93,7 +93,9 @@ test("New issue opens the start screen, never a browser draft by itself", () => 
   assert.match(page, /<NewsletterStart\b/);
   assert.match(page, /restoreSaved=\{false\}/, "Newsletter Studio never restores the browser copy itself");
   const builder = read("src/design/ui/DesignBuilder.tsx");
-  assert.match(builder, /props\.restoreSaved === false \? null : readSaved\(props\.storageKey\)/);
+  // The rule moved to design/studioOpen.ts builderStart (6 Nov 2026): restoreSaved false never opens the browser copy.
+  assert.match(builder, /restoreSaved: props\.restoreSaved \}\)\);/);
+  assert.match(read("src/design/studioOpen.ts"), /i\.restoreSaved === false \|\| !own \? null : i\.saved/);
   const start = read("src/design/ui/NewsletterStart.tsx");
   for (const label of ["Continue your draft", "Start fresh", "From a past issue", "From a website post", "From a saved template"]) {
     assert.ok(start.includes(label), `the start screen offers "${label}"`);
@@ -104,7 +106,7 @@ test("New issue opens the start screen, never a browser draft by itself", () => 
 test("an issue opened and left untouched is not kept in the browser (so it is not offered again)", () => {
   const builder = read("src/design/ui/DesignBuilder.tsx");
   // (2 Nov 2026: a design on the account is kept in this browser only when the account does not answer.)
-  assert.match(builder, /const keepInBrowser = !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
+  assert.match(builder, /const keepInBrowser = ownCopy && !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
   assert.match(builder, /if \(!site \|\| !keepInBrowser\) return;/);
 });
 

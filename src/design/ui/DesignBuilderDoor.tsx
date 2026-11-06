@@ -1,41 +1,61 @@
 /**
- * design/ui/DesignBuilderDoor.tsx — the way in to the Design Builder from
- * ARION → Website → Pages. One line on the Pages screen and the builder
- * itself; `?design=website` keeps it open across a reload.
+ * design/ui/DesignBuilderDoor.tsx — Website Studio, opened on EXACTLY what was
+ * asked for (Brandon's approved mockup, 6 Nov 2026: "Website: new pages, and
+ * headers and footers you build"; D-STUDIO-REOPENS-LAST-CACHED).
+ *
+ * The big "Open Website Studio" card is gone. The address names what opens
+ * (arion/sites/studioRoute.ts):
+ *   page    a page of the website (Website > Pages: Edit, + New page)
+ *   post    a post's body (Website > Posts: Edit, + New post)
+ *   header  one header or footer (Brand & Layout > Headers & footers: Edit,
+ *   footer  or Edit header / Edit footer inside the Studio)
+ * and the Studio opens on that, never on whatever was open last: a new target
+ * is a new Studio (keyed by it), the builder opens the asked page, and it
+ * never opens or writes a browser copy of its own (design/studioOpen.ts).
  *
  * THE SITE IS ON THE ACCOUNT (2 Nov 2026, D-WEBSITE-DESIGN-BROWSER-ONLY): the
- * design of each website (all pages, theme, site settings) is arion-api's
- * arion.site_design for that website and environment, the copy Publish,
- * Staging and Website > Pages read. The builder autosaves it there and keeps
- * the last saves as Versions; this browser keeps a copy only when the account
- * does not answer, and the bar says "Saved in this browser only". The rules
- * (which copy opens, Move it to your account, choosing between two copies)
- * are arion/sites/siteDesignStore.ts.
+ * design of each website (all pages, theme, headers and footers, site
+ * settings) is arion-api's arion.site_design for that website and environment,
+ * the copy Publish, Staging and Website > Pages read. The Studio autosaves it
+ * there and keeps the last saves as Versions; this browser keeps a copy only
+ * when the account does not answer. The rules (which copy opens, Move it to
+ * your account, choosing between two copies) are arion/sites/siteDesignStore.ts.
+ *
+ * A header or footer is edited as the one page of a working copy
+ * (design/siteParts.ts workingCopy); each save puts it back into the website
+ * (applyWorking) and saves the whole website, so everything else stays as it
+ * is. A post's body is saved to the post (arion-api PUT /posts/:id/design).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useAppState } from "../../app/AppState";
 import { DesignBuilder, type DesignMediaApi } from "./DesignBuilder";
 import { iaSampleSite } from "../samples/iaHome";
 import { blankSite, emptySite } from "../samples/blank";
 import { useShopContextLoader } from "../../lib/useShopContextLoader";
-import { normalizeSite, type DesignSite } from "../schema";
-import { useSiteOps, type PublishEnv, type SiteDesignRow } from "../../arion/sites/siteOpsApi";
+import { normalizeSite, type DesignDoc, type DesignSite, type Section } from "../schema";
+import { useSiteOps, type PublishEnv, type SiteDesignRow, type SitePost } from "../../arion/sites/siteOpsApi";
 import {
   chooseCopy, DesignChangedError, moveToAccount, openSiteDesign, saveSiteDesign, versionKindLabel,
   type BrowserStore, type SiteRef,
 } from "../../arion/sites/siteDesignStore";
+import { studioKey, type StudioTarget } from "../../arion/sites/studioRoute";
 import { businessNameOf } from "../businessName";
+import { pageIndexOf } from "../studioOpen";
+import { applyWorking, regionsFor, siteParts, workingCopy, type PartKind, type SitePart } from "../siteParts";
+import { splitBody } from "../../arion/sites/postPages";
+import { saveTemplate as saveAccountTemplate } from "../accountStore";
+import { useLumenApi } from "../../hooks/useLumenApi";
 
 /** The dev publish target (scripts/design/dev-publish.mjs). Dev builds only. */
 const PUBLISH_URL = import.meta.env.DEV ? String(import.meta.env.VITE_DESIGN_PUBLISH_URL || "http://127.0.0.1:5190") : null;
 
 type Phase =
   | { at: "opening" }
-  | { at: "builder"; initial: DesignSite | null; onAccount: boolean; notice: string | null; keptHere?: string }
+  | { at: "builder"; real: DesignSite; onAccount: boolean; notice: string | null; post?: SitePost | null }
   | { at: "move"; browser: DesignSite }
-  | { at: "choose"; browser: DesignSite; account: SiteDesignRow };
+  | { at: "choose"; browser: DesignSite; account: SiteDesignRow }
+  | { at: "missing"; words: string };
 
 function when(iso: string | null | undefined): string {
   if (!iso) return "an earlier time";
@@ -44,21 +64,58 @@ function when(iso: string | null | undefined): string {
 }
 const pagesOf = (s: DesignSite) => `${s.pages.length} page${s.pages.length === 1 ? "" : "s"}`;
 
-export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }: { media?: DesignMediaApi | null; siteKey: string | null; siteId?: string | null; env?: PublishEnv }) {
-  const [params, setParams] = useSearchParams();
+/** This browser's copy of a post's Studio body, kept only when a save did not reach the account (named by the post). */
+const postKey = (business: string, postId: string) => `ia.design.post.v1:${business}:${postId}`;
+
+/** The one page a post's Studio holds: its body (built here, or the words editor's body split at its pictures). */
+export function postDoc(site: DesignSite, post: Pick<SitePost, "postId" | "title" | "bodyHtml" | "design">): DesignDoc {
+  let n = 0;
+  const sections: Section[] = post.design?.sections?.length
+    ? post.design.sections
+    : [{ id: "post-body", width: "narrow", columns: [{ id: "post-body-c1", widgets: splitBody(post.bodyHtml || "", () => `post-w${++n}`) }] }];
+  return {
+    schema: "ia-design", version: 1, mode: "website", id: "post", title: post.title, theme: site.theme, sections,
+    ext: { target: { type: "post", id: String(post.postId) } },
+    ...(post.design?.parts && (post.design.parts.header || post.design.parts.footer) ? { parts: post.design.parts } : {}),
+  };
+}
+
+/** The pages a header's or footer's Studio can preview it on: each page, with the rest of that page around it. */
+export function partPreviews(real: DesignSite, kind: PartKind): { id: string; title: string; before: Section[]; after: Section[] }[] {
+  return real.pages.map((d) => {
+    const r = regionsFor(real, d);
+    return kind === "header"
+      ? { id: d.id, title: d.title, before: [], after: [...d.sections, ...(r.footer?.sections ?? [])] }
+      : { id: d.id, title: d.title, before: [...(r.header?.sections ?? []), ...d.sections], after: [] };
+  });
+}
+
+export interface DesignBuilderDoorProps {
+  media?: DesignMediaApi | null;
+  siteKey: string | null;
+  siteId?: string | null;
+  env?: PublishEnv;
+  /** What to open (the address: arion/sites/studioRoute.ts). Null: closed. */
+  target: StudioTarget | null;
+  /** Back: the list it came from (or the Studio it came from). */
+  onClose: () => void;
+  /** Edit header / Edit footer inside the Studio. */
+  onEditPart: (kind: PartKind, id: string) => void;
+  /** The business's booking page, for the templates' Book now buttons. */
+  booking?: { label: string; href: string } | null;
+}
+
+export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", target, onClose, onEditPart, booking }: DesignBuilderDoorProps) {
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const ops = useSiteOps();
-  const open = params.get("design") === "website";
+  const lumen = useLumenApi();
+  const open = !!target;
   // The Shop widgets sell from this business's OLIVER shop (SCOPE_ARION_REDESIGN step 6).
   const shopKnown = useShopContextLoader();
   const business = active?.tenant?.tenantId ?? "business";
   const name = businessNameOf(active?.tenant, "My website");
-  const setOpen = (on: boolean) => {
-    const next = new URLSearchParams(params);
-    if (on) next.set("design", "website"); else next.delete("design");
-    setParams(next, { replace: false });
-  };
+  const tKey = target ? studioKey(target) : "";
 
   const ref = useMemo<SiteRef | null>(() => (siteId ? { business, siteId, env } : null), [business, siteId, env]);
   const store = (): BrowserStore | null => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
@@ -69,49 +126,98 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
   const hash = useRef<string | null | undefined>(undefined);
   // "Not now": this opening keeps the site in this browser.
   const declined = useRef(false);
-  // A fresh opening each time the door opens, or the website or environment changes.
+  // A fresh opening each time the target, the website or the environment changes.
   const [opening, setOpening] = useState(0);
-  // The last design the account took: the builder reopens on it if it is drawn again (the shop arriving).
+  // The whole website as last saved (a header's or a post's Studio saves into it).
+  const realRef = useRef<DesignSite | null>(null);
+  // The builder's last work in THIS opening: it reopens on it if it is drawn again (the shop arriving).
   const latest = useRef<DesignSite | null>(null);
 
   useEffect(() => {
-    if (!open) { setPhase({ at: "opening" }); return; }
-    if (!ref) { setPhase({ at: "builder", initial: null, onAccount: false, notice: "Pick your website first: until one is picked, this design is kept in this browser only." }); return; }
+    if (!target) { setPhase({ at: "opening" }); return; }
+    if (!ref) { setPhase({ at: "missing", words: "Pick your website first." }); return; }
     let live = true;
     declined.current = false;
     latest.current = null;
+    realRef.current = null;
     setPhase({ at: "opening" });
     // A leftover sample or blank site this browser kept, never changed, is not work: it is dropped, never opened (D-DESIGN-NEW-OPENS-LAST).
-    openSiteDesign(ops, store(), ref, [iaSampleSite(), blankSite(name), emptySite(name)]).then((r) => {
+    openSiteDesign(ops, store(), ref, [iaSampleSite(), blankSite(name), emptySite(name)]).then(async (r) => {
       if (!live) return;
-      if (r.state === "account") { hash.current = r.hash; setPhase({ at: "builder", initial: r.site, onAccount: true, notice: null }); }
-      else if (r.state === "pending") { hash.current = r.hash; setPhase({ at: "builder", initial: null, onAccount: true, notice: null }); }
-      else if (r.state === "move") setPhase({ at: "move", browser: r.browser });
-      else if (r.state === "choose") setPhase({ at: "choose", browser: r.browser, account: r.account });
-      else { hash.current = undefined; setPhase({ at: "builder", initial: null, onAccount: true, notice: `Your account did not answer when this opened (${r.reason}). Your work is kept in this browser and goes to your account on the next save that works.` }); }
+      if (r.state === "move") { setPhase({ at: "move", browser: r.browser }); return; }
+      if (r.state === "choose") { setPhase({ at: "choose", browser: r.browser, account: r.account }); return; }
+      const real = r.site;
+      hash.current = r.state === "offline" ? undefined : r.hash;
+      const notice = r.state === "offline" ? `Your account did not answer when this opened (${r.reason}). Your work is kept in this browser and goes to your account on the next save that works.` : null;
+      if (!real) { setPhase({ at: "missing", words: "This website has no pages yet. Use + New page to make the first one." }); return; }
+      realRef.current = real;
+      if (target.kind === "post") {
+        try {
+          const post = await ops.getPost(ref.siteId, target.id);
+          if (!live) return;
+          setPhase({ at: "builder", real, onAccount: true, notice, post });
+        } catch (e) {
+          if (live) setPhase({ at: "missing", words: `That post could not be opened: ${(e as Error).message || "try again"}.` });
+        }
+        return;
+      }
+      setPhase({ at: "builder", real, onAccount: true, notice });
     });
     return () => { live = false; };
-  }, [open, ref, ops, opening, name]);
+  }, [tKey, ref, ops, opening, name]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The builder's save: the site to the account, from the copy it was opened with. */
+  /** What the builder opens: the website on the asked page, one header or footer, or one post's body. */
+  const working = useMemo(() => {
+    if (phase.at !== "builder" || !target) return null;
+    const real = phase.real;
+    if (target.kind === "page") {
+      const i = pageIndexOf(real, target.id);
+      return i < 0 ? { missing: "That page is not on your website any more." } : { site: real, page: i };
+    }
+    if (target.kind === "post") {
+      if (!phase.post) return { missing: "That post could not be read." };
+      let site: DesignSite = { ...real, pages: [postDoc(real, phase.post)] };
+      try { const kept = localStorage.getItem(postKey(business, target.id)); if (kept) site = { ...site, pages: [normalizeSite({ ...site, pages: [JSON.parse(kept)] }).pages[0]] }; } catch { /* nothing kept */ }
+      return { site, page: 0, post: phase.post };
+    }
+    const part = siteParts(real).find((p) => p.id === target.id && p.kind === target.kind);
+    if (!part) return { missing: `That ${target.kind} is not on your website any more.` };
+    return { site: workingCopy(real, part), page: 0, part };
+  }, [phase, target, business]);
+
+  /** The builder's save: the whole website to the account (a header's or a post's Studio through the website or the post). */
   const save = useCallback(async (site: DesignSite, _id: string | null, kind: "autosave" | "save") => {
-    if (!ref) throw new Error("no website is picked");
+    if (!ref || !target) throw new Error("no website is picked");
     if (declined.current) throw new Error("you chose to keep it in this browser for now; open Website Studio again to move it to your account");
+    if (target.kind === "post") {
+      const d = site.pages[0];
+      try {
+        await ops.savePostDesign(ref.siteId, target.id, { sections: d?.sections ?? [], ...(d?.parts ? { parts: d.parts } : {}) });
+        try { localStorage.removeItem(postKey(business, target.id)); } catch { /* private window */ }
+      } catch (e) {
+        try { localStorage.setItem(postKey(business, target.id), JSON.stringify(d)); } catch { /* full or private */ }
+        throw e;
+      }
+      latest.current = site;
+      return target.id;
+    }
+    const whole = target.kind === "page" ? site : applyWorking(realRef.current ?? site, target.id, site, new Date().toISOString());
     try {
-      hash.current = await saveSiteDesign(ops, store(), ref, site, hash.current, kind);
+      hash.current = await saveSiteDesign(ops, store(), ref, whole, hash.current, kind);
+      realRef.current = whole;
       latest.current = site;
       return ref.siteId;
     } catch (e) {
       if (e instanceof DesignChangedError) {
         // Someone changed the account's copy: the owner chooses (the copy on screen is kept in this browser meanwhile).
-        if (e.current?.design) setPhase({ at: "choose", browser: site, account: e.current });
-        else setPhase({ at: "move", browser: site });
+        if (e.current?.design) setPhase({ at: "choose", browser: whole, account: e.current });
+        else setPhase({ at: "move", browser: whole });
       }
       throw e;
     }
-  }, [ref, ops]);
+  }, [ref, ops, target, business]);
 
-  const versions = useMemo(() => (ref ? {
+  const versions = useMemo(() => (ref && target?.kind === "page" ? {
     list: async () => {
       const v = await ops.designVersions(ref.siteId, ref.env);
       let currentShown = false;
@@ -125,9 +231,18 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     restore: async (id: string) => {
       const row = await ops.restoreDesignVersion(ref.siteId, ref.env, id);
       hash.current = row.hash;
-      return normalizeSite(row.design);
+      realRef.current = normalizeSite(row.design);
+      return realRef.current;
     },
-  } : null), [ref, ops]);
+  } : null), [ref, ops, target?.kind]);
+
+  // Save as template from a header's, footer's or post's Studio: kept on the account for that kind only.
+  const saveAsTemplate = useMemo(() => (target && target.kind !== "page" ? async (s: DesignSite, nm: string) => {
+    const d = s.pages[0];
+    const one: DesignSite = { ...s, header: [], footer: [], parts: undefined, pages: d ? [{ ...d, id: "template", ext: { ...(d.ext ?? {}), templateFor: target.kind } }] : [] };
+    await saveAccountTemplate(lumen, "website", nm, one);
+    return `Saved "${nm}" as a ${target.kind} template on your account. It shows under Your templates when you start a new ${target.kind}.`;
+  } : undefined), [target, lumen]);
 
   const move = async () => {
     if (!ref || phase.at !== "move") return;
@@ -135,7 +250,8 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     try {
       const r = await moveToAccount(ops, store(), ref, phase.browser);
       hash.current = r.hash;
-      setPhase({ at: "builder", initial: r.site, onAccount: true, notice: "Moved to your account. Your website now saves there as you work, and Publish sends this copy." });
+      realRef.current = r.site;
+      setPhase({ at: "builder", real: r.site, onAccount: true, notice: "Moved to your account. Your website now saves there as you work, and Publish sends this copy." });
     } catch (e) {
       if (e instanceof DesignChangedError && e.current?.design) setPhase({ at: "choose", browser: phase.browser, account: e.current });
       else setDialogError(`It did not move: ${(e as Error).message || "try again"}. It is still in this browser.`);
@@ -144,8 +260,9 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
   const notNow = () => {
     if (phase.at !== "move") return;
     declined.current = true;
+    realRef.current = phase.browser;
     // The builder keeps it in this browser as it always did (no account save, so nothing says the account "did not answer").
-    setPhase({ at: "builder", initial: phase.browser, onAccount: false, notice: "Kept in this browser only, as you chose. Publish sends only what is on your account, so open Website Studio again and choose Move it to your account before you publish." });
+    setPhase({ at: "builder", real: phase.browser, onAccount: false, notice: "Kept in this browser only, as you chose. Publish sends only what is on your account, so open Website Studio again and choose Move it to your account before you publish." });
   };
   const choose = async (which: "browser" | "account") => {
     if (!ref || phase.at !== "choose") return;
@@ -153,7 +270,9 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     try {
       const r = await chooseCopy(ops, store(), ref, which, phase.browser, phase.account);
       hash.current = r.hash;
-      setPhase({ at: "builder", initial: r.site, onAccount: true, notice: which === "browser"
+      realRef.current = r.site;
+      latest.current = null;
+      setPhase({ at: "builder", real: r.site, onAccount: true, notice: which === "browser"
         ? "This browser's copy is on your account now. The copy that was there is kept in Versions."
         : "You are working on your account's copy. This browser's copy is kept in Versions." });
     } catch (e) {
@@ -170,29 +289,32 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
     </div>
   );
 
+  if (!open) return null;
+  const missing = phase.at === "missing" ? phase.words : working && "missing" in working ? working.missing : null;
+  const w = working && !("missing" in working) ? working : null;
+  const part: SitePart | null = w && "part" in w ? (w.part ?? null) : null;
+  const post: SitePost | null = w && "post" in w ? (w.post ?? null) : null;
+
   return (
     <>
-      <div data-testid="design-builder-door" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: 10, padding: "10px 14px", margin: "0 0 14px" }}>
-        <div style={{ flex: 1, minWidth: 220 }}>
-          <strong>Website Studio</strong>
-          <div style={{ fontSize: 13, opacity: 0.8 }}>Build pages that publish as fast, clean files, in your brand, with themes you can switch without retyping a word. Your website saves to your account as you work.</div>
+      {phase.at === "opening" && overlay("Opening your website", <p style={{ margin: 0, fontSize: 14 }}>Opening your website from your account…</p>)}
+      {missing && overlay("Not found", (
+        <div data-testid="site-design-missing">
+          <p style={{ fontSize: 14, marginTop: 0 }}>{missing}</p>
+          <button type="button" data-testid="site-design-missing-back" style={btn("#0F6CBD")} onClick={onClose}>Back</button>
         </div>
-        <button type="button" data-tour="design-builder-open" onClick={() => setOpen(true)} style={{ background: "#FEC82C", color: "#1A1A1A", border: "none", borderRadius: 6, padding: "8px 14px", fontWeight: 700, cursor: "pointer" }}>
-          Open Website Studio
-        </button>
-      </div>
-      {open && phase.at === "opening" && overlay("Opening your website", <p style={{ margin: 0, fontSize: 14 }}>Opening your website from your account…</p>)}
-      {open && phase.at === "move" && overlay("Move it to your account", (
+      ))}
+      {phase.at === "move" && overlay("Move it to your account", (
         <div data-testid="site-design-move">
           <strong style={{ fontSize: 16 }}>Move it to your account</strong>
           <p style={{ fontSize: 14 }}>The design of this website ({pagesOf(phase.browser)}) is saved in this browser only. Move it to your account so it is kept with your business, opens on any computer and is what Publish sends. From then on it saves to your account as you work.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" data-testid="site-design-move-yes" disabled={busy} style={btn("#0F6CBD")} onClick={() => { void move(); }}>{busy ? "Moving…" : "Move it to your account"}</button>
-            <button type="button" data-testid="site-design-move-later" disabled={busy} style={btn("#E2E8F0", "#0F1F2A")} onClick={notNow}>Not now (keep it in this browser)</button>
+            {target?.kind === "page" && <button type="button" data-testid="site-design-move-later" disabled={busy} style={btn("#E2E8F0", "#0F1F2A")} onClick={notNow}>Not now (keep it in this browser)</button>}
           </div>
         </div>
       ))}
-      {open && phase.at === "choose" && overlay("Which copy to keep", (
+      {phase.at === "choose" && overlay("Which copy to keep", (
         <div data-testid="site-design-choose">
           <strong style={{ fontSize: 16 }}>Which copy of your website do you want?</strong>
           <p style={{ fontSize: 14 }}>This browser has a copy of this website ({pagesOf(phase.browser)}) that is different from the one on your account ({pagesOf(normalizeSite(phase.account.design))}, saved {when(phase.account.updatedAt)}{phase.account.updatedBy ? ` by ${phase.account.updatedBy}` : ""}). Pick the one to keep working on. The other is kept in Versions on your account, so you can go back to it.</p>
@@ -202,21 +324,30 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production" }
           </div>
         </div>
       ))}
-      {open && phase.at === "builder" && (
+      {phase.at === "builder" && w && target && (
         <DesignBuilder
-          key={`${shopKnown ? "shop" : "no-shop"}:${opening}`}
+          key={`${shopKnown ? "shop" : "no-shop"}:${tKey}:${opening}`}
           mode="website"
           kit={kit}
           storageKey={`ia.design.site.v1:${business}:${siteKey ?? "site"}`}
+          // The Studio never opens or writes a browser copy of its own; only "Not now" (kept in this browser, as chosen) does.
+          browserCopy={!phase.onAccount}
+          restoreSaved={false}
           starter={iaSampleSite}
           blank={() => emptySite(name)}
           media={media ?? null}
-          publishUrl={PUBLISH_URL}
-          initial={latest.current ?? phase.initial}
+          publishUrl={target.kind === "page" ? PUBLISH_URL : null}
+          initial={latest.current ?? w.site}
+          initialPage={w.page}
           notice={phase.notice}
-          account={phase.onAccount && ref ? { id: phase.initial || latest.current || hash.current ? ref.siteId : null, save, where: env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
+          booking={booking ?? null}
+          onEditPart={onEditPart}
+          part={part ? { kind: part.kind, previews: partPreviews(phase.real, part.kind) } : null}
+          post={post ? { title: post.title } : null}
+          onSaveTemplate={saveAsTemplate}
+          account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}
-          onClose={() => setOpen(false)}
+          onClose={onClose}
         />
       )}
     </>

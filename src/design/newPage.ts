@@ -16,7 +16,8 @@
 import { pagePathOf } from "./compile";
 import { addPage, copySection } from "./editOps";
 import { relink, slugFor } from "./pagesOps";
-import type { DesignDoc, DesignSite, Section, WidgetNode } from "./schema";
+import type { DesignDoc, DesignSite, PartChoice, Section } from "./schema";
+import { addToEveryMenu } from "./siteParts";
 import { NAV_MENU } from "./widgets/site";
 
 /** The lengths Google shows (the counters turn amber past them). */
@@ -29,9 +30,23 @@ export function counter(text: string, max: number): { text: string; over: boolea
   return { text: `${n} / ${max}`, over: n > max };
 }
 
-/** The address made from the name, not used by another page: "snow-removal". */
-export function addressFor(site: DesignSite, name: string): string {
-  return slugFor(site, name);
+/** The address made from the name, not used by another page: "snow-removal"; under a parent page, "services/snow-removal". */
+export function addressFor(site: DesignSite, name: string, parent = ""): string {
+  const pre = parentAddress(site, parent);
+  if (!pre) return slugFor(site, name);
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
+  const taken = new Set(site.pages.map((p, i) => pagePathOf(p, i)));
+  let slug = `${pre}/${base}`;
+  let n = 2;
+  while (taken.has(`/${slug}/`)) slug = `${pre}/${base}-${n++}`;
+  return slug;
+}
+
+/** A parent page's address without slashes ("services"; the home page and none: ""). */
+export function parentAddress(site: DesignSite, parent: string): string {
+  const i = parent ? site.pages.findIndex((p) => p.id === parent) : -1;
+  if (i <= 0) return "";
+  return pagePathOf(site.pages[i], i).replace(/^\/+|\/+$/g, "");
 }
 
 /** An address typed in: lower case, letters, numbers and dashes, no slashes at the ends. */
@@ -63,27 +78,23 @@ export interface NewPageFields {
   image: string;
   showInSearch: boolean;
   addToMenu: boolean;
+  /** The page it sits under (its id), or "" for the top level. */
+  parent?: string;
+  /** Its own header and footer (a part id or "none"); absent = the rules in Brand & Layout. */
+  parts?: PartChoice;
 }
 
 /** The screen's starting fields for a name. */
 export function startingFields(site: DesignSite, name: string, business: string): NewPageFields {
   return {
     name, address: addressFor(site, name), searchTitle: suggestSearchTitle(name, business),
-    searchDescription: suggestSearchDescription(name, business), image: "", showInSearch: true, addToMenu: true,
+    searchDescription: suggestSearchDescription(name, business), image: "", showInSearch: true, addToMenu: true, parent: "", parts: {},
   };
 }
 
-/** Every Menu widget in the header (and the footer), with the new page's link added at the end. */
+/** Every Menu widget in every header and footer, with the new page's link added at the end. */
 function addToMenus(site: DesignSite, label: string, href: string): DesignSite {
-  const fix = (w: WidgetNode): WidgetNode => {
-    const kids = w.children ? { children: w.children.map(fix) } : {};
-    if (w.type !== "nav-menu") return { ...w, ...kids };
-    const items = (Array.isArray(w.content?.items) ? w.content.items : (NAV_MENU.slots.items as { default: unknown[] }).default) as Record<string, unknown>[];
-    if (items.some((i) => (i.link as { href?: string } | undefined)?.href === href)) return { ...w, ...kids };
-    return { ...w, ...kids, content: { ...w.content, items: [...items, { label, link: { href } }] } as WidgetNode["content"] };
-  };
-  const sections = (list: Section[]) => list.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(fix) })) }));
-  return { ...site, header: sections(site.header), footer: sections(site.footer) };
+  return addToEveryMenu(site, label, href, (NAV_MENU.slots.items as { default: Record<string, unknown>[] }).default);
 }
 
 /**
@@ -95,19 +106,24 @@ export function createPage(site: DesignSite, f: NewPageFields, from?: DesignSite
   const name = f.name.trim() || "New page";
   const r = addPage(site, name);
   let next = r.site;
-  const slug = cleanAddress(f.address) || addressFor(site, name);
+  // The first page of a website is its home page, at "/".
+  const slug = site.pages.length === 0 ? "" : cleanAddress(f.address) || addressFor(site, name);
   const meta: NonNullable<DesignDoc["meta"]> = { slug };
   if (f.searchTitle.trim()) meta.title = f.searchTitle.trim();
   if (f.searchDescription.trim()) meta.description = f.searchDescription.trim();
   if (f.image) meta.image = f.image;
   if (!f.showInSearch) meta.noindex = true;
+  if (f.parent && site.pages.some((p) => p.id === f.parent)) meta.parent = f.parent;
   let sections: Section[] = [];
   const tpl = from?.pages[0];
   if (tpl) {
     const taken = new Set<string>();
     sections = tpl.sections.map((s) => copySection(next, s, taken));
   }
-  next = { ...next, pages: next.pages.map((p, i) => (i === r.index ? { ...p, meta, sections } : p)) };
+  const own: PartChoice = {};
+  if (f.parts?.header) own.header = f.parts.header;
+  if (f.parts?.footer) own.footer = f.parts.footer;
+  next = { ...next, pages: next.pages.map((p, i) => (i === r.index ? { ...p, meta, sections, ...(own.header || own.footer ? { parts: own } : {}) } : p)) };
   if (f.addToMenu) next = addToMenus(next, name, pagePathOf(next.pages[r.index], r.index));
   return { site: next, index: r.index };
 }

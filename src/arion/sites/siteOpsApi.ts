@@ -126,6 +126,8 @@ export interface SitePost {
   postId: string; landingId: string; title: string; slug: string; excerpt: string | null; bodyHtml: string; image: PostImage | null;
   status: 'draft' | 'published'; publishedAt: string | null; authorName: string | null; seoTitle: string | null; seoDescription: string | null;
   focusKeyword: string | null; noindex: boolean; source: 'platform' | 'wordpress'; trashed: boolean; updatedAt: string; updatedBy?: string | null; termIds: string[];
+  /** Built in Website Studio (6 Nov 2026): the post's body as Studio sections and its own header and footer; null = the words editor's body. */
+  design?: PostDesign | null;
 }
 export interface SiteTerm { termId: string; kind: 'category' | 'tag'; name: string; slug: string; description: string | null; posts: number }
 export interface PostsState { landings: PostLanding[]; posts: SitePost[]; terms: SiteTerm[]; landingLimit: number | null }
@@ -134,6 +136,8 @@ export interface PostInput {
   status: 'draft' | 'published'; publishedAt?: string | null; authorName?: string | null; seoTitle?: string | null; seoDescription?: string | null;
   focusKeyword?: string | null; noindex?: boolean; categories: string[]; tags: string[];
 }
+/** A post's body built in Website Studio (arion-api arion.site_post.design_json, migration 111). */
+export interface PostDesign { sections: import('../../design/schema').Section[]; parts?: import('../../design/schema').PartChoice }
 export interface PublishedPost extends Omit<SitePost, 'termIds' | 'trashed' | 'updatedBy'> { categories: { name: string; slug: string }[]; tags: { name: string; slug: string }[] }
 export interface PostsForPublish { landings: PostLanding[]; posts: PublishedPost[]; terms: { kind: 'category' | 'tag'; name: string; slug: string; description: string | null }[] }
 export interface ImportResult { found: number; imported: number; skipped: number; renamed: number; pictures: number; picturesMissed: number; from: string }
@@ -240,6 +244,8 @@ export function useSiteOps() {
       getPost: async (siteId: string, postId: string) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}`)).data,
       createPost: async (siteId: string, p: PostInput) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts`, { method: 'POST', body: p })).data,
       updatePost: async (siteId: string, postId: string, p: PostInput) => (await request<{ data: SitePost }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}`, { method: 'PUT', body: p })).data,
+      /** The post's body as Website Studio sections and its own header and footer (PUT /posts/:id/design). */
+      savePostDesign: async (siteId: string, postId: string, design: PostDesign) => (await request<{ data: { postId: string; updatedAt: string } }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}/design`, { method: 'PUT', body: { design } })).data,
       trashPost: async (siteId: string, postId: string, trash: boolean) => (await request<{ data: unknown }>(`${posts(siteId)}/posts/${encodeURIComponent(postId)}/${trash ? 'trash' : 'restore'}`, { method: 'POST' })).data,
       createLanding: async (siteId: string, l: Omit<PostLanding, 'landingId' | 'posts'>) => (await request<{ data: PostLanding }>(`${posts(siteId)}/landings`, { method: 'POST', body: l })).data,
       updateLanding: async (siteId: string, landingId: string, l: Omit<PostLanding, 'landingId' | 'posts'>) => (await request<{ data: PostLanding }>(`${posts(siteId)}/landings/${encodeURIComponent(landingId)}`, { method: 'PUT', body: l })).data,

@@ -303,4 +303,54 @@ export const BREADCRUMBS: WidgetDef = {
   },
 };
 
-export const SITE_WIDGETS: WidgetDef[] = [SITE_LOGO, SITE_TITLE, NAV_MENU, FORM, POSTS, BREADCRUMBS];
+/**
+ * Phone / hours (header widgets, 6 Nov 2026 mockup screen 9): the phone
+ * number as a tap-to-call link and the opening hours, side by side, for a
+ * header's top bar. No script.
+ */
+export const PHONE_HOURS: WidgetDef = {
+  type: "phone-hours", label: "Phone / hours", group: "Site", modes: ["website"], elementor: [],
+  hint: "Your phone number (tap to call) and your opening hours, for the top of a header.",
+  slots: {
+    phone: { type: "text", label: "Phone number", default: "" },
+    hours: { type: "text", label: "Opening hours", default: "Mon to Fri, 8am to 5pm" },
+    email: { type: "text", label: "Email (optional)", default: "" },
+  },
+  css: ".ds-ph{display:flex;flex-wrap:wrap;gap:.4em 1.4em;align-items:center;font-size:.9em}.ds-ph>*{display:inline-flex;align-items:center;gap:.4em;color:inherit;text-decoration:none}.ds-ph svg{flex:none}",
+  render(w, ctx) {
+    const phone = str(w.content.phone).trim();
+    const hours = str(w.content.hours).trim();
+    const email = str(w.content.email).trim();
+    const bits: string[] = [];
+    if (phone) bits.push(`<a href="tel:${esc(phone.replace(/[^0-9+]/g, ""))}">${svgIcon("phone", 16)}${esc(phone)}</a>`);
+    if (email) bits.push(`<a href="mailto:${esc(email)}">${svgIcon("mail", 16)}${esc(email)}</a>`);
+    if (hours) bits.push(`<span>${svgIcon("clock", 16)}${esc(hours)}</span>`);
+    if (!bits.length && ctx.mode === "website") bits.push(`<span>${svgIcon("phone", 16)}Add your phone number</span>`);
+    return `<div${ctx.root("ds-ph")}>${bits.join("")}</div>`;
+  },
+};
+
+/**
+ * Search (header widgets, 6 Nov 2026 mockup screen 9): a search box that
+ * looks through THIS website. A published site is plain files with no search
+ * of its own, so the box asks DuckDuckGo for results from the website's own
+ * address only (the `sites` parameter); without an address yet it searches
+ * the web. No script.
+ */
+export const SITE_SEARCH: WidgetDef = {
+  type: "site-search", label: "Search", group: "Site", modes: ["website"], elementor: ["search-form", "search"],
+  hint: "A search box that finds pages on your website.",
+  slots: {
+    placeholder: { type: "text", label: "Words in the empty box", default: "Search this website" },
+    button: { type: "text", label: "Button words", default: "Search" },
+  },
+  css: ".ds-search{display:flex;gap:.4em;align-items:center}.ds-search input{font:inherit;padding:.45em .7em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);min-width:0;width:100%;max-width:16em;background:var(--ds-surface);color:var(--ds-text)}.ds-search button{font:inherit;padding:.45em .8em;border:0;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);cursor:pointer}",
+  render(w, ctx) {
+    const host = String(ctx.site?.origin ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const ph = str(w.content.placeholder) || "Search this website";
+    const label = str(w.content.button) || "Search";
+    return `<form${ctx.root("ds-search")} role="search" action="https://duckduckgo.com/" method="get">${host ? `<input type="hidden" name="sites" value="${esc(host)}">` : ""}<input type="search" name="q" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button type="submit">${esc(label)}</button></form>`;
+  },
+};
+
+export const SITE_WIDGETS: WidgetDef[] = [SITE_LOGO, SITE_TITLE, NAV_MENU, FORM, POSTS, BREADCRUMBS, PHONE_HOURS, SITE_SEARCH];

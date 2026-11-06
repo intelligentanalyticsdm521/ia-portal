@@ -236,14 +236,17 @@ describe("the builder's wiring", () => {
   test("Save and the autosave write to the account; this browser is only the fallback", () => {
     // 2 Nov 2026: the save is handed in (the Website builder saves its site to arion-api; the canvases to LUMEN).
     assert.match(b, /: \(id: string \| null, s: DesignSite\) => saveDesign\(lumen, id, s, \{ templateId: acct\.templateId \?\? null \}\);/);
-    assert.match(b, /saveWithFallbackUsing\(saver, browserStore\(\), props\.storageKey, accountId\.current, siteRef\.current!/);
+    // 6 Nov 2026: Website Studio keeps the whole website in this browser itself (KEPT_BY_CALLER), never what is on its screen.
+    assert.match(b, /saveWithFallbackUsing\(saver, ownCopy \? browserStore\(\) : KEPT_BY_CALLER, props\.storageKey, accountId\.current, siteRef\.current!/);
     assert.match(b, /const t = setTimeout\(\(\) => \{ void saveToAccount\(\); \}, 1500\);/);
     assert.match(b, /if \(props\.account\) \{\n\s+explicitSave\.current = true;\n\s+void saveToAccount\(\)/);
-    assert.match(b, /const keepInBrowser = !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
+    assert.match(b, /const keepInBrowser = ownCopy && !props\.account && \(!props\.onSaveDraft \|\| dirty\);/);
     assert.match(b, /data-testid="ds-account-state"/);
   });
   test("a copy left in this browser opens first and goes to the account", () => {
-    assert.match(b, /const \[fromBrowser\] = useState<DesignSite \| null>\(\(\) => \(props\.account \? readSaved\(props\.storageKey\) : null\)\);/);
+    // The rule is design/studioOpen.ts builderStart (D-STUDIO-REOPENS-LAST-CACHED): only a builder that keeps its own copy opens it.
+    assert.match(b, /const \[start\] = useState\(\(\) => builderStart\(\{ account: !!props\.account, browserCopy: props\.browserCopy, saved: ownCopy \? readSaved\(props\.storageKey\) : null,/);
+    assert.match(b, /const \[fromBrowser\] = useState<DesignSite \| null>\(\(\) => \(start\.fromBrowser \? start\.site : null\)\);/);
     assert.match(b, /useState\(fromBrowser \? 1 : 0\)/);
   });
   test("Save to Media Library sends the file the canvas drew to the account", async () => {

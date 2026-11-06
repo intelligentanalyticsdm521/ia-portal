@@ -25,7 +25,18 @@ import { TEMPLATE_SOURCES, categoriesFor, isBlankPick, studioEntries, type Studi
 const STUDIO: Record<StudioKind, { eyebrow: string; product: IadmModalProduct; search: string; empty: string }> = {
   canvas: { eyebrow: "CANVAS STUDIO", product: "spark", search: "Search: try “holiday”, “offer” or “story”", empty: "No templates of your own yet. Inside the canvas, Save as template keeps one here for everyone in your business." },
   media: { eyebrow: "MEDIA STUDIO", product: "spark", search: "Search: try “logo”, “icon” or “banner”", empty: "No templates of your own yet. Inside Media Studio's canvas, Save as template keeps one here." },
-  page: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search page templates", empty: "No page templates of your own yet. Right-click a section and press Save as template to keep one here." },
+  page: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search: try “services”, “about” or “offer”", empty: "No page templates of your own yet. In Website Studio, Save as template keeps one here." },
+  post: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search post templates", empty: "No post templates of your own yet. In Website Studio, Save as template keeps one here." },
+  header: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search header templates", empty: "No header templates of your own yet. In Website Studio, Save as template keeps one here." },
+  footer: { eyebrow: "WEBSITE STUDIO", product: "arion", search: "Search footer templates", empty: "No footer templates of your own yet. In Website Studio, Save as template keeps one here." },
+};
+
+/** The picker's heading and line for Website Studio's starts (mockup screens 3 and 8). */
+const WEB_WORDS: Partial<Record<StudioKind, { title: string; subtitle: string }>> = {
+  page: { title: "Start your page", subtitle: "Every one of these opens in your colors and fonts with your details already on it. Pick the one closest to what you need, change anything." },
+  post: { title: "Start your post", subtitle: "Only post templates. Each opens in your colors and fonts under your post's title, date and picture." },
+  header: { title: "Start your header", subtitle: "Only header templates. Each opens with your logo, colors and menu already in it." },
+  footer: { title: "Start your footer", subtitle: "Only footer templates. Each opens with your name, colors and menu already in it." },
 };
 
 export interface StudioTemplatePickerProps {
@@ -103,8 +114,8 @@ export function StudioTemplatePicker(p: StudioTemplatePickerProps) {
       onClose={p.onClose}
       product={s.product}
       eyebrow={s.eyebrow}
-      title="Templates"
-      subtitle="Our templates or yours, already in your colors, fonts and logo. Load one and it opens as a new design; the template itself never changes."
+      title={WEB_WORDS[p.kind]?.title ?? "Templates"}
+      subtitle={WEB_WORDS[p.kind]?.subtitle ?? "Our templates or yours, already in your colors, fonts and logo. Load one and it opens as a new design; the template itself never changes."}
       entries={entries}
       onPick={pick}
       categories={categoriesFor(p.kind).length ? categoriesFor(p.kind) : undefined}

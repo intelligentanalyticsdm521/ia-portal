@@ -6,6 +6,9 @@ import { useArionData } from '../../useArionData';
 import { smallButton } from '../../components/SectionFieldInputs';
 import { MediaPicker } from '../../components/MediaPicker';
 import type { SiteKit, SiteChrome, SiteChromeField, SiteOptions } from '../../../lib/arionApi';
+import { useOnPlatform } from '../../sites/useOnPlatform';
+import { useSiteEnv } from '../../sites/siteEnv';
+import { HeadersFooters } from '../../sites/HeadersFooters';
 
 /**
  * ARION → Website → Brand & Layout
@@ -121,6 +124,14 @@ export function WebsiteDesign() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  /* Headers & footers (6 Nov 2026 mockup screens 5 to 9): a website built in
+     Website Studio lists the headers and footers it builds there, each with
+     where it shows. A WordPress website not built in Website Studio keeps the
+     settings of its WordPress design below, as before (nothing it saved is
+     dropped). */
+  const sid = String((selectedSite as any)?.siteId ?? (selectedSite as any)?.id ?? activeSiteId ?? '');
+  const onPlatform = useOnPlatform(selectedSite as any, sid);
+  const [siteEnv] = useSiteEnv(sid || null);
 
   // The same picture library the page editor uses. Choosing only — a logo is
   // never deleted or replaced from this screen.
@@ -270,7 +281,7 @@ export function WebsiteDesign() {
   if (loading) return <Loading />;
   if (!selectedSite) return <EmptyPanel message="No website selected." />;
   if (!ready) return <Loading message="Reading your website’s design…" />;
-  if (loadError) {
+  if (loadError && !onPlatform) {
     return (
       <Card title="Brand & Layout">
         <ErrorBanner message={loadError} />
@@ -363,7 +374,7 @@ export function WebsiteDesign() {
   const DESIGN_TABS: Array<{ id: DesignTab; label: string }> = [
     { id: 'colors', label: 'Colors' },
     { id: 'text', label: 'Text' },
-    { id: 'header-footer', label: 'Header & footer' },
+    { id: 'header-footer', label: 'Headers & footers' },
   ];
 
   const kitSaveBar = (label: string) => (
@@ -484,7 +495,26 @@ export function WebsiteDesign() {
         </Card>
       )}
 
-      {tab === 'header-footer' && (<>
+      {tab === 'header-footer' && onPlatform && sid && (<>
+        <HeadersFooters siteId={sid} env={siteEnv} media={mediaApi}
+          booking={options?.booking?.url && options.booking.tierAllows ? { label: options.booking.label || 'Book now', href: options.booking.url } : null} />
+        {/* The chat bubble stays a website setting (not a header widget): it shows in the corner of every page. */}
+        {options && (
+          <Card title="The chat bubble" subtitle="Shows in the corner of every page." style={{ marginTop: 12 }}>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: TAP, cursor: 'pointer' }}>
+              <input
+                type="checkbox" checked={options.chat.enabled} disabled={busy !== null} data-testid="chat-bubble-switch"
+                onChange={(e) => void saveBooking({ chatEnabled: e.target.checked })}
+                style={{ width: 18, height: 18 }}
+              />
+              <span style={{ fontSize: 13 }}>Show the “chat to us” button on my website</span>
+            </label>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Messages come to your inbox.</div>
+          </Card>
+        )}
+      </>)}
+
+      {tab === 'header-footer' && onPlatform === false && (<>
       {/* ── Header ────────────────────────────────────────────────────── */}
       <Card
         title="The top of every page"

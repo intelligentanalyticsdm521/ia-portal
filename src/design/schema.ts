@@ -369,6 +369,8 @@ export interface PageMeta {
   noindex?: boolean;
   /** Social share picture. */
   image?: string;
+  /** The page this one sits under (New page > Parent page): its id. Its address starts with the parent's. */
+  parent?: string;
 }
 
 /** Page-sized modes (documents, print, social) carry a size. */
@@ -418,7 +420,19 @@ export interface DesignDoc {
   sections: Section[];
   /** Email Studio only. */
   email?: EmailMeta;
+  /**
+   * Website: this page's own header and footer (New page > Header and footer),
+   * beating the rules in Brand & Layout. A part's id, or "none"; absent = by
+   * the rules (design/siteParts.ts).
+   */
+  parts?: PartChoice;
   ext?: Record<string, unknown>;
+}
+
+/** A page's or post's own header and footer: a part id, "none", or absent (the rules decide). */
+export interface PartChoice {
+  header?: string;
+  footer?: string;
 }
 
 /** A website: shared header and footer, a theme, and its pages. */
@@ -438,6 +452,13 @@ export interface DesignSite {
   formAction?: string;
   /** Site settings (item 24): global colors, fonts, buttons, layout, form fields. Absent = the theme's. */
   settings?: import("./siteSettings").SiteSettings;
+  /**
+   * The headers and footers built in Brand & Layout > Headers & footers (6 Nov
+   * 2026), each with where it shows. Absent = the site's one `header` and
+   * `footer` above, shown on every page (every site before this change);
+   * design/siteParts.ts reads both.
+   */
+  parts?: import("./siteParts").SitePart[];
 }
 
 /* ── Defaults and normalisation ──────────────────────────────────────────── */
@@ -534,6 +555,13 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   if (isObj(o.print)) doc.print = o.print as DesignDoc["print"];
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
   if (isObj(o.email)) doc.email = o.email as EmailMeta;
+  if (isObj(o.parts)) {
+    const pc: PartChoice = {};
+    const pp = o.parts as Record<string, unknown>;
+    if (typeof pp.header === "string" && pp.header) pc.header = pp.header;
+    if (typeof pp.footer === "string" && pp.footer) pc.footer = pp.footer;
+    if (pc.header || pc.footer) doc.parts = pc;
+  }
   if (isObj(o.ext)) doc.ext = o.ext;
   return doc;
 }
@@ -554,7 +582,36 @@ export function normalizeSite(raw: unknown): DesignSite {
     pages: (Array.isArray(o.pages) ? o.pages : []).map((p) => normalizeDoc(p)),
     formAction: typeof o.formAction === "string" ? o.formAction : undefined,
     ...(isObj(o.settings) ? { settings: o.settings as DesignSite["settings"] } : {}),
+    // Each header and footer keeps its own ids (like a page): a working copy of one never renames the other.
+    ...(Array.isArray(o.parts) ? { parts: normalizeParts(o.parts) } : {}),
   };
+}
+
+/** The headers and footers, read into valid ones (a part with no kind or id is dropped). */
+export function normalizeParts(list: unknown[]): import("./siteParts").SitePart[] {
+  const out: import("./siteParts").SitePart[] = [];
+  const ids = new Set<string>();
+  for (const raw of list) {
+    if (!isObj(raw)) continue;
+    const kind = raw.kind === "header" || raw.kind === "footer" ? raw.kind : null;
+    if (!kind) continue;
+    const id = cleanId(raw.id, "");
+    if (!id || ids.has(id)) continue;
+    ids.add(id);
+    const rules = (Array.isArray(raw.rules) ? raw.rules : []).filter(isObj).map((r) => ({
+      show: r.show !== false,
+      place: (["site", "pages", "posts", "blog", "page", "post"].includes(String(r.place)) ? r.place : "site") as import("./siteParts").PartPlace,
+      ...(Array.isArray(r.ids) ? { ids: (r.ids as unknown[]).map(String).filter(Boolean) } : {}),
+    }));
+    out.push({
+      id, kind, name: typeof raw.name === "string" && raw.name.trim() ? raw.name : kind === "header" ? "Header" : "Footer",
+      rules,
+      sections: normalizeSections(raw.sections, `${id}-s`, new Set<string>()),
+      ...(isObj(raw.settings) ? { settings: raw.settings as import("./siteParts").PartSettings } : {}),
+      ...(typeof raw.updatedAt === "string" ? { updatedAt: raw.updatedAt } : {}),
+    });
+  }
+  return out;
 }
 
 /* ── Validation (what the JSON schema says, as code) ─────────────────────── */

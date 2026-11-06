@@ -12,6 +12,8 @@ import {
 } from '../../utils/pagesTable';
 import { WebsiteBuilder, type WebsiteBuilderApi } from '../../../builder/adapters/website/WebsiteBuilder';
 import { DesignBuilderDoor } from '../../../design/ui/DesignBuilderDoor';
+import { closeStudio, openStudio, studioTarget } from '../../sites/studioRoute';
+import { NewPageFlow } from '../../sites/StudioStarts';
 import { SitePublishBar } from '../../sites/SitePublishBar';
 import { builderSiteKey, useSiteEnv } from '../../sites/siteEnv';
 import { PlatformPages } from '../../sites/PlatformPages';
@@ -549,7 +551,7 @@ function PagesList({ onOpen, kind }: { onOpen: (pageId: number) => void; kind: P
  * same library, the same upload, the same alt text and the same "where is
  * this picture used" the sheet this replaces had.
  */
-function useWebsiteBuilderApi(): WebsiteBuilderApi | null {
+function useWebsiteBuilderApi(): (WebsiteBuilderApi & { bookingHref: string }) | null {
   const { activeSiteId, arionApi } = useArionContext();
   const [bookingHref, setBookingHref] = useState('');
 
@@ -633,7 +635,7 @@ function useWebsiteBuilderApi(): WebsiteBuilderApi | null {
       undoPage: (pageId: number) => arionApi.undoSitePage(siteId, pageId),
       field,
     };
-    return api;
+    return { ...api, bookingHref };
   }, [activeSiteId, arionApi, bookingHref]);
 }
 
@@ -651,6 +653,13 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
   // with their SEO and speed checks (piece 6); otherwise the list it has today.
   const sid = String((selectedSite as any)?.siteId ?? (selectedSite as any)?.id ?? '');
   const onPlatform = useOnPlatform(selectedSite as any, sid, kind === 'page');
+  /* Website Studio opens on what the address names (6 Nov 2026 mockup screens
+     1 to 4; D-STUDIO-REOPENS-LAST-CACHED): a row's Edit, + New page, Edit
+     header inside the Studio. Back returns to this list. */
+  const target = kind === 'page' ? studioTarget(params) : null;
+  const [newPage, setNewPage] = useState(false);
+  const [listAt, setListAt] = useState(0);
+  const booking = api?.bookingHref ? { label: 'Book now', href: api.bookingHref } : null;
 
   const open = (id: number) => {
     const next = new URLSearchParams(params);
@@ -662,19 +671,37 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
     next.delete('pageId');
     setParams(next, { replace: false });
   };
+  const editPage = (id: string) => setParams(openStudio(params, { kind: 'page', id }), { replace: false });
 
   if (loading) return <Loading />;
   if (!selectedSite) return <EmptyPanel message="No website selected." />;
 
+  const newButton = (
+    <button type="button" className="abtn abtn-orange" data-testid="pages-new" data-tour="pages-new" style={{ minHeight: 44, background: '#EF6C33', color: '#fff', border: 'none', borderRadius: 8, padding: '0 16px', fontWeight: 700, cursor: 'pointer' }} onClick={() => setNewPage(true)}>
+      + New page
+    </button>
+  );
+
   return (
     <>
       {saved && <Banner tone="good" onClose={() => setSaved(null)}>{saved}</Banner>}
-      {/* The builder's draft is per environment: staging is <site id>~staging (arion/sites/siteEnv.ts). */}
       {/* The design is on the account (arion.site_design per website and environment), where Publish reads it (2 Nov 2026). */}
-      {kind === 'page' && <DesignBuilderDoor media={api?.field.media ?? null} siteKey={selectedSite && sid ? builderSiteKey(sid, siteEnv) : null} siteId={selectedSite && sid ? sid : null} env={siteEnv} />}
       {kind === 'page' && selectedSite && <SitePublishBar siteId={String((selectedSite as any).siteId ?? (selectedSite as any).id ?? '')} env={siteEnv} />}
+      {kind === 'page' && onPlatform && (
+        <div className="wpp-head" data-testid="pages-head" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 6px' }}>
+          <h1 className="wpp-title" style={{ flex: 1 }}>Pages</h1>
+          {newButton}
+        </div>
+      )}
+      {/* A WordPress website not built in Website Studio yet keeps its WordPress list; + New page starts its first Studio page. */}
+      {kind === 'page' && onPlatform === false && (
+        <div data-testid="pages-studio-line" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', border: '1px solid var(--border-color, #E2E8F0)', borderRadius: 10, padding: '10px 14px', margin: '0 0 14px' }}>
+          <span style={{ flex: 1, minWidth: 220, fontSize: 13 }}>Build a new page in Website Studio, in your brand. The pages listed below stay as they are until your website is built there.</span>
+          {newButton}
+        </div>
+      )}
       {onPlatform == null ? <Loading /> : onPlatform
-        ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} />
+        ? <PlatformPages siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} onEdit={editPage} reload={listAt} />
         : <PagesList onOpen={open} kind={kind} />}
       {pageId != null && api && (
         <WebsiteBuilder
@@ -684,6 +711,16 @@ export function WebsitePages({ kind = 'page' }: { kind?: PageKind } = {}) {
           onClose={back}
           onSaved={(m) => setSaved(m)}
         />
+      )}
+      {kind === 'page' && newPage && sid && (
+        <NewPageFlow siteId={sid} env={siteEnv} domain={(selectedSite as any)?.primaryDomain ?? null} media={api?.field.media ?? null} booking={booking}
+          onCancel={() => setNewPage(false)}
+          onMade={(id) => { setNewPage(false); setListAt((n) => n + 1); editPage(id); }} />
+      )}
+      {kind === 'page' && (
+        <DesignBuilderDoor target={target} media={api?.field.media ?? null} siteKey={selectedSite && sid ? builderSiteKey(sid, siteEnv) : null} siteId={selectedSite && sid ? sid : null} env={siteEnv} booking={booking}
+          onClose={() => { setListAt((n) => n + 1); setParams(closeStudio(params), { replace: false }); }}
+          onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
       )}
     </>
   );

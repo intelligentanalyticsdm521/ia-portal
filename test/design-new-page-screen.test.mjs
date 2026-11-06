@@ -121,8 +121,10 @@ describe("This page > Page keeps the same fields", () => {
     assert.match(b, /onCreate=\{\(r\) => \{ setNewPageOpen\(false\); commit\(r\.site\); setPage\(r\.index\); setSelected\(null\); \}\}/);
     assert.match(b, /<PageSearchFields site=\{site\} page=\{page\} onChange=\{commit\} pickImage=\{pickImage\} \/>/);
     const d = read("src/design/ui/NewPageDialog.tsx");
-    for (const words of ["Page name", "Address", "Search title", "Search description", "Share picture", "Show this page in search engines", "Add it to the menu", "How it can look on Google", "Blank page", "A page template", "Create page"]) assert.ok(d.includes(words), `the screen has ${words}`);
-    assert.match(d, /<StudioTemplatePicker kind="page"/, "A page template opens THE picker");
+    // 6 Nov 2026 (approved mockup screens 2 and 3): set up the page, then Next: choose a template (Start from an empty page is in the picker).
+    for (const words of ["Page name", "Address", "Search title", "Search description", "Share picture", "Parent page", "Show this page in search engines", "Add it to the menu", "How it can look on Google", "Next: choose a template"]) assert.ok(d.includes(words), `the screen has ${words}`);
+    assert.match(d, /<StudioTemplatePicker kind="page"/, "Next opens THE picker");
+    assert.match(d, /onBlank=\{\(\) => create\(null\)\}/, "Start from an empty page makes the page empty");
     assert.doesNotMatch(d, /fetch\(|\/ai\/|textAssist|anthropic/i, "no AI call: our code fills the starting words");
     const panel = read("src/design/ui/PageSearchFields.tsx");
     assert.match(panel, /onBlur=\{\(\) => \{ if \(page > 0 && address !== String\(doc\.meta\?\.slug \?\? ""\)\) onChange\(setAddress\(site, page, address\)\); \}\}/);
