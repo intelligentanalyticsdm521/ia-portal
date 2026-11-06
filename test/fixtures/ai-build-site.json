@@ -522,7 +522,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-home"
    }
   },
   {
@@ -878,7 +879,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
    }
   },
   {
@@ -958,9 +960,8 @@
      ]
     },
     {
-     "id": "service_deep_plant_clean-s-7",
+     "id": "service_deep_plant_clean-s-8",
      "label": "The service",
-     "width": "narrow",
      "style": {
       "base": {
        "padding": {
@@ -971,7 +972,7 @@
      },
      "columns": [
       {
-       "id": "service_deep_plant_clean-s-7-c1",
+       "id": "service_deep_plant_clean-s-8-c1",
        "widgets": [
         {
          "id": "service_deep_plant_clean-h-5",
@@ -991,12 +992,34 @@
          }
         }
        ]
+      },
+      {
+       "id": "service_deep_plant_clean-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_deep_plant_clean-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPkRlZXAgUGxhbnQgQ2xlYW5pbmcgYnkgQ2VkYXIgUmlkZ2U8L3RleHQ+PC9zdmc+",
+           "alt": "Deep Plant Cleaning by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
       }
      ]
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
    }
   },
   {
@@ -1076,9 +1099,8 @@
      ]
     },
     {
-     "id": "service_warehouse_floor_-s-7",
+     "id": "service_warehouse_floor_-s-8",
      "label": "The service",
-     "width": "narrow",
      "style": {
       "base": {
        "padding": {
@@ -1089,7 +1111,7 @@
      },
      "columns": [
       {
-       "id": "service_warehouse_floor_-s-7-c1",
+       "id": "service_warehouse_floor_-s-8-c1",
        "widgets": [
         {
          "id": "service_warehouse_floor_-h-5",
@@ -1109,12 +1131,34 @@
          }
         }
        ]
+      },
+      {
+       "id": "service_warehouse_floor_-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_warehouse_floor_-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPldhcmVob3VzZSBGbG9vciBDYXJlIGJ5IENlZGFyIFJpZGdlPC90ZXh0Pjwvc3ZnPg==",
+           "alt": "Warehouse Floor Care by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
       }
      ]
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
    }
   },
   {
@@ -1194,9 +1238,8 @@
      ]
     },
     {
-     "id": "service_office_janitoria-s-7",
+     "id": "service_office_janitoria-s-8",
      "label": "The service",
-     "width": "narrow",
      "style": {
       "base": {
        "padding": {
@@ -1207,7 +1250,7 @@
      },
      "columns": [
       {
-       "id": "service_office_janitoria-s-7-c1",
+       "id": "service_office_janitoria-s-8-c1",
        "widgets": [
         {
          "id": "service_office_janitoria-h-5",
@@ -1227,12 +1270,34 @@
          }
         }
        ]
+      },
+      {
+       "id": "service_office_janitoria-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_office_janitoria-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPk9mZmljZSBKYW5pdG9yaWFsIGJ5IENlZGFyIFJpZGdlPC90ZXh0Pjwvc3ZnPg==",
+           "alt": "Office Janitorial by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
       }
      ]
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
    }
   },
   {
@@ -1377,6 +1442,36 @@
          },
          "ext": {
           "standIn": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-26",
+     "label": "Team and area",
+     "perRow": 1,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-26-c1",
+       "widgets": [
+        {
+         "id": "about-ib-25",
+         "type": "icon-box",
+         "content": {
+          "icon": "pin",
+          "title": "Where we work",
+          "body": "<p>Cedar Rapids, Iowa City</p>"
          }
         }
        ]
@@ -1651,7 +1746,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-about"
    }
   },
   {
@@ -1931,7 +2027,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-home"
    }
   },
   {
@@ -2148,7 +2245,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-about"
    }
   },
   {
@@ -2261,7 +2359,8 @@
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-blog"
    }
   },
   {
@@ -2465,10 +2564,30 @@
        ]
       }
      ]
+    },
+    {
+     "id": "contact-s-11",
+     "label": "Map",
+     "columns": [
+      {
+       "id": "contact-s-11-c1",
+       "widgets": [
+        {
+         "id": "contact-m-10",
+         "type": "map",
+         "content": {
+          "address": "115 16th Ave SW, Cedar Rapids, IA",
+          "title": "Map to Cedar Ridge"
+         }
+        }
+       ]
+      }
+     ]
     }
    ],
    "ext": {
-    "builtBy": "ai-website-builder"
+    "builtBy": "ai-website-builder",
+    "template": "page-contact"
    }
   }
  ],
