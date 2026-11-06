@@ -1,0 +1,300 @@
+// ArgusDoParts - one ARGUS turn drawn as the approved mockup draws it (scope
+// SCOPE_ARGUS_DOES_IT_2026-11-06, mockup https://claude.ai/artifact/RaDF1hEfeqYytbJ1P4JXpH
+// tabs 1 to 5), the same in the Ask ARGUS bubble, on ARGUS AI and on Home's
+// daily summary:
+//
+//   text         the answer's words (**bold** and lists kept)
+//   link         "Open the forecast in Insights": opens the Portal page; the bubble stays open
+//   sources      "From: Insights > Sales forecast, ..."
+//   suggestions  a card each: Do it and Show me first, or Turn it on (each sends the item's ask)
+//   permission   the card: title, bullets, See it links, the usage and undo words, then
+//                Allow once | Always allow ... | Change something (opens a box) | No
+//   steps        done, working, failed
+//   done         Done. + the summary, Open it, Undo (until ...)
+//   refused      a Never rule, no AI usage left, the cap: said plainly
+//
+// No button here sends anything itself: each calls its handler (components/argus/do/ArgusDoChat.tsx
+// hands the shared store's calls in), so a test can press every one.
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
+import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import {
+  answeredWords, permissionButtons, showMeFirstAsk, undoLabel,
+  type DoLink, type Part, type PermissionChoice, type PermissionRequest,
+} from "../../../lib/argusDo";
+import type { Answered } from "../../../lib/argusDoStore";
+
+const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
+const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
+const OK = `${BTN} border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800`;
+
+function GoButton({ children, onClick, disabled, ...rest }: { children: React.ReactNode; onClick: () => void; disabled?: boolean } & Record<`data-${string}`, string | boolean | undefined>) {
+  const accent = productColor("argus");
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={BTN} style={{ background: accent, borderColor: accent, color: textOnColor(accent) }} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+/** Plain words, with **bold** and numbered or bulleted lines kept. */
+export function DoText({ text }: { text: string }) {
+  const bold = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((bit, i) => (/^\*\*[^*]+\*\*$/.test(bit) ? <b key={i}>{bit.slice(2, -2)}</b> : bit));
+  const lines = text.split("\n");
+  const LIST = /^\s*(\d{1,3}[.)]|[-*•])\s+(.*)$/;
+  if (!lines.some((l) => LIST.test(l))) return <span className="whitespace-pre-line break-words">{bold(text)}</span>;
+  return (
+    <span className="block break-words">
+      {lines.map((l, i) => {
+        const m = LIST.exec(l);
+        if (!l.trim()) return <span key={i} className="block h-2" />;
+        return m
+          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{bold(m[2])}</span></span>
+          : <span key={i} className="block">{bold(l)}</span>;
+      })}
+    </span>
+  );
+}
+
+function PortalLink({ link, onOpen, className }: { link: DoLink; onOpen?: (href: string) => void; className?: string }) {
+  return (
+    <Link to={link.href} onClick={() => onOpen?.(link.href)} className={className || "font-semibold text-sky-700 underline"}>
+      {link.label}
+    </Link>
+  );
+}
+
+export interface PermissionCardProps {
+  request: PermissionRequest;
+  answered?: Answered | null;
+  busy?: boolean;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onOpen?: (href: string) => void;
+}
+
+/** The permission card (mockup tabs 3 and 4). Change something opens a box; its Send sends the change. */
+export function PermissionCard({ request, answered = null, busy = false, onChoose, onOpen }: PermissionCardProps) {
+  const titleId = useId();
+  const boxId = useId();
+  const [changing, setChanging] = useState(false);
+  const [change, setChange] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (changing) box.current?.focus(); }, [changing]);
+  const accent = productColor("argus");
+  const done = !!answered && !answered.sending;
+  const sendChange = () => {
+    const words = change.trim();
+    if (!words) return;
+    onChoose(request.id, "no", words);
+    setChanging(false);
+    setChange("");
+  };
+  return (
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      data-do-permission={request.id}
+      data-tour="argus-do-permission"
+      className="rounded-xl border-2 bg-white px-3 py-2.5 text-[13px] text-slate-800"
+      style={{ borderColor: accent }}
+    >
+      <h4 id={titleId} className="text-[13px] font-bold text-slate-900">{request.title}</h4>
+      {request.bullets.length > 0 && (
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
+          {request.bullets.map((b, i) => <li key={i}><DoText text={b} /></li>)}
+        </ul>
+      )}
+      {request.previews.length > 0 && (
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[12px]" data-do-previews>
+          {request.previews.map((p) => <PortalLink key={p.href + p.label} link={p} onOpen={onOpen} />)}
+        </p>
+      )}
+      {(request.usageText || request.undoText) && (
+        <p className="mt-1.5 text-[11px] text-slate-600" data-do-usage>{[request.usageText, request.undoText].filter(Boolean).join(" ")}</p>
+      )}
+      {done ? (
+        <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.change ? "change" : answered!.choice}>
+          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel)}
+        </p>
+      ) : (
+        <>
+          <div className="mt-2 flex flex-wrap gap-1.5" aria-busy={busy || undefined}>
+            {permissionButtons(request).map((b) => {
+              const disabled = busy || !!answered?.sending;
+              if (b.key === "allow_once") return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, "allow_once")} className={OK} data-do-choice="allow_once">{b.label}</button>;
+              if (b.key === "change") return <button key={b.key} type="button" disabled={disabled} aria-expanded={changing} aria-controls={boxId} onClick={() => setChanging((c) => !c)} className={PLAIN} data-do-choice="change">{b.label}</button>;
+              return <button key={b.key} type="button" disabled={disabled} onClick={() => onChoose(request.id, b.key as PermissionChoice)} className={PLAIN} data-do-choice={b.key}>{b.label}</button>;
+            })}
+          </div>
+          {answered?.sending && <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-slate-600" role="status"><Loader2 className="h-3 w-3 animate-spin" aria-hidden />Sending your answer...</p>}
+          {changing && (
+            <form id={boxId} className="mt-2" onSubmit={(e) => { e.preventDefault(); sendChange(); }} data-do-change-box>
+              <label className="block text-[11px] font-semibold text-slate-700" htmlFor={`${boxId}-t`}>What should ARGUS change?</label>
+              <textarea
+                id={`${boxId}-t`}
+                ref={box}
+                rows={2}
+                value={change}
+                onChange={(e) => setChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChange(); }
+                  if (e.key === "Escape") { e.preventDefault(); setChanging(false); }
+                }}
+                className="mt-1 w-full resize-none rounded-md border border-slate-300 px-2 py-1 text-[12px]"
+                placeholder="For example: send it Wednesday instead"
+              />
+              <div className="mt-1 flex gap-1.5">
+                <GoButton onClick={sendChange} disabled={busy || !change.trim()} data-do-change-send>Send the change</GoButton>
+                <button type="button" onClick={() => setChanging(false)} className={PLAIN}>Cancel</button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export interface DoneCardProps {
+  part: Extract<Part, { type: "done" }>;
+  undone?: { sending: boolean; words: string | null } | null;
+  onUndo: (actionId: string) => void;
+  onOpen?: (href: string) => void;
+}
+
+/** Done, with Open it and Undo (mockup tab 5). */
+export function DoneCard({ part, undone = null, onUndo, onOpen }: DoneCardProps) {
+  return (
+    <div className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${TONE.ok.box} ${TONE.ok.ring}`} data-do-done data-tour="argus-do-done" role="status">
+      <b>Done.</b> <DoText text={part.summary} />
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {part.links.map((l) => (
+          <Link key={l.href + l.label} to={l.href} onClick={() => onOpen?.(l.href)} className={PLAIN} data-do-open>
+            <ExternalLink className="h-3 w-3" aria-hidden />{l.label || "Open it"}
+          </Link>
+        ))}
+        {part.undo && !undone?.words && (
+          <button type="button" onClick={() => onUndo(part.undo!.actionId)} disabled={!!undone?.sending} className={PLAIN} data-do-undo={part.undo.actionId}>
+            <Undo2 className="h-3 w-3" aria-hidden />{undoLabel(part.undo.until)}
+          </button>
+        )}
+      </div>
+      {undone?.sending && <p className="mt-1 text-[11px]" role="status">Undoing...</p>}
+      {undone?.words && <p className="mt-1 text-[11px] font-semibold" data-do-undone>{undone.words}</p>}
+    </div>
+  );
+}
+
+export interface ArgusDoPartsProps {
+  parts: Part[];
+  answered: Record<string, Answered>;
+  undone: Record<string, { sending: boolean; words: string | null }>;
+  busy: boolean;
+  onAsk: (text: string) => void;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onUndo: (actionId: string) => void;
+  onOpen?: (href: string) => void;
+}
+
+/** One ARGUS turn, part by part. */
+export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen }: ArgusDoPartsProps) {
+  // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
+  const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
+  parts.forEach((p, i) => {
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused";
+    const last = groups[groups.length - 1];
+    if (!card && last && !last.card) last.parts.push({ p, i });
+    else groups.push({ card, parts: [{ p, i }] });
+  });
+  return (
+    <div className="space-y-2" data-do-turn>
+      {groups.map((g, gi) => g.card ? (
+        <div key={gi}>{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} />)}</div>
+      ) : (
+        <div key={gi} className="max-w-[92%] rounded-xl px-3 py-2 text-[13px] leading-snug text-slate-800" style={{ background: `${productColor("argus")}1F` }} data-chat-answer>
+          <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">ARGUS</div>
+          {g.parts.map(({ p, i }) => <BubblePart key={i} p={p} busy={busy} onAsk={onAsk} onOpen={onOpen} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BubblePart({ p, busy, onAsk, onOpen }: { p: Part; busy: boolean; onAsk: (text: string) => void; onOpen?: (href: string) => void }) {
+  switch (p.type) {
+    case "text":
+      return <div className="mt-0.5" data-do-part="text"><DoText text={p.text} /></div>;
+    case "link":
+      return (
+        <div className="mt-1.5" data-do-part="link">
+          <Link to={p.href} onClick={() => onOpen?.(p.href)} className="inline-flex items-center gap-1 font-semibold text-sky-700 underline">
+            {p.label}<ArrowRight className="h-3 w-3" aria-hidden />
+          </Link>
+        </div>
+      );
+    case "sources":
+      return <p className="mt-1 text-[11px] text-slate-500" data-do-part="sources">{p.text}</p>;
+    case "suggestions":
+      return (
+        <div className="mt-1 space-y-1.5" data-do-part="suggestions">
+          {p.items.map((s) => (
+            <div key={s.id} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2" data-do-suggestion={s.id}>
+              <b className="block text-slate-900">{s.title}</b>
+              {s.why && <span className="text-[12px] text-slate-700">{s.why}</span>}
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {s.kind === "turn_on" ? (
+                  <GoButton onClick={() => onAsk(s.ask)} disabled={busy} data-do-suggest="turn_on">Turn it on</GoButton>
+                ) : (
+                  <>
+                    <GoButton onClick={() => onAsk(s.ask)} disabled={busy} data-do-suggest="do">Do it</GoButton>
+                    <button type="button" onClick={() => onAsk(showMeFirstAsk(s.ask))} disabled={busy} className={PLAIN} data-do-suggest="show">Show me first</button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen }: {
+  p: Part;
+  answered: Record<string, Answered>;
+  undone: Record<string, { sending: boolean; words: string | null }>;
+  busy: boolean;
+  onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
+  onUndo: (actionId: string) => void;
+  onOpen?: (href: string) => void;
+}) {
+  switch (p.type) {
+    case "permission":
+      return <PermissionCard request={p.request} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} onOpen={onOpen} />;
+    case "steps":
+      return (
+        <ul className="space-y-0.5 text-[12px] text-slate-700" data-do-part="steps" aria-label="What ARGUS did">
+          {p.items.map((s, i) => (
+            <li key={i} className="flex items-start gap-1.5" data-do-step={s.state}>
+              {s.state === "done" && <Check className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 ${TONE.ok.icon}`} aria-label="Done" />}
+              {s.state === "working" && <Loader2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 animate-spin text-slate-500" aria-label="Working" />}
+              {s.state === "failed" && <X className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 ${TONE.bad.text}`} aria-label="Didn't work" />}
+              <span className={s.state === "failed" ? TONE.bad.text : undefined}>{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case "done":
+      return <DoneCard part={p} undone={p.undo ? undone[p.undo.actionId] || null : null} onUndo={onUndo} onOpen={onOpen} />;
+    case "refused":
+      return (
+        <p className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status" data-do-part="refused">
+          <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-hidden />{p.text}
+        </p>
+      );
+    default:
+      return null;
+  }
+}

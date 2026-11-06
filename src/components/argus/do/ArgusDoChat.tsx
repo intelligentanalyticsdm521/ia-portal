@@ -1,0 +1,211 @@
+// ArgusDoChat - the conversation when ARGUS can do work (scope
+// SCOPE_ARGUS_DOES_IT_2026-11-06; mockup tabs 1 to 5). The Ask ARGUS bubble
+// (AskArgusPanel, through ArgusDoPanel) and the ARGUS AI page (AskArgusPage)
+// both draw it, from the business's one shared conversation
+// (lib/argusDoStore.ts), only when GET /argus/do/enabled said yes.
+//
+//   Free first   a how-do-I, where-is, this page or I'm stuck question is answered
+//                from the help index, as the bubble always has, with no AI usage
+//                (lib/argusDo.ts doRoute); everything else goes to /argus/do.
+//   While a permission card waits, the box is for what to change (mockup tab 3:
+//                "Or tell me what to change..."): its words are sent as the change.
+//   Busy         Send and the cards' buttons wait; "ARGUS is working on it..." is read out.
+//   Failures     one plain sentence (lib/argusDo.ts doFailure), never the raw answer.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { AlertTriangle, Loader2, Send } from "lucide-react";
+import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import { HELP_INDEX } from "../../../hooks/useFreeAnswers";
+import { useArgusDoConversation } from "../../../hooks/useArgusDo";
+import { answerData, type DataSources } from "../../../lib/askArgusData";
+import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
+import {
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, DO_INTRO, DO_PLACEHOLDER, DO_STARTS, doRoute,
+  type ArgusDoApi, type PermissionChoice,
+} from "../../../lib/argusDo";
+import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
+import { topicForTourId } from "../../../help/topics";
+import { HelpAnswerParts } from "../HelpAnswerParts";
+import { TicketForm } from "../TicketForm";
+import { ArgusDoParts } from "./ArgusDoParts";
+
+export interface FreeHelp {
+  localDeps: BubbleDeps;
+  sources: () => DataSources;
+}
+
+export interface ArgusDoChatProps {
+  variant: "panel" | "page";
+  businessId: string | null;
+  api: ArgusDoApi & { ready?: boolean };
+  free: FreeHelp;
+  /** The bubble steps aside before a tour starts, so the spotlight can reach the page. */
+  onStepAside?: () => void;
+}
+
+export function ArgusDoChat({ variant, businessId, api, free, onStepAside }: ArgusDoChatProps) {
+  const { pathname } = useLocation();
+  const { store, state } = useArgusDoConversation(businessId, api);
+  const [input, setInput] = useState("");
+  const [freeBusy, setFreeBusy] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
+  const pending = store.pendingRequestId();
+  const busy = state.busy || freeBusy;
+
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, [state.entries.length, busy, ticketOpen]);
+
+  const ask = (text: string) => void store.ask(api, text, { path: pathname, ...(entry?.name ? { title: entry.name } : {}) });
+  const choose = (requestId: string, choice: PermissionChoice, change?: string) => void store.answer(api, requestId, choice, change);
+
+  const send = async (raw?: string) => {
+    const text = (raw ?? input).trim();
+    if (!text || busy) return;
+    setInput("");
+    // A permission card is waiting: what is typed is what to change (sent as the change, never as an allow).
+    if (pending && raw === undefined) { choose(pending, "no", text); return; }
+    const r = doRoute(text, pathname, free.localDeps);
+    if (r.kind === "do") { ask(text); return; }
+    const route = r.route;
+    if (route.kind === "ticket") {
+      store.addLocal([{ from: "you", text }, { from: "help", message: { text: "Tell us what's wrong and we'll get back to you at your account email.", ticket: true } }]);
+      setTicketOpen(true);
+      return;
+    }
+    if (route.kind === "answer") { store.addLocal([{ from: "you", text }, { from: "help", message: route.message }]); return; }
+    store.addLocal([{ from: "you", text }]);
+    setFreeBusy(true);
+    try {
+      const a = await answerData(route.intent, text, free.sources(), HELP_INDEX, route.flowName);
+      store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone } }]);
+    } finally {
+      setFreeBusy(false);
+    }
+  };
+
+  const stepAside = (go: () => void) => {
+    if (!onStepAside) { go(); return; }
+    onStepAside();
+    window.setTimeout(go, 250);
+  };
+  const showMe = (stepId: string, mode: HelpMode) => stepAside(() => launchJourneyStep(stepId, mode));
+  const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
+
+  const accent = productColor("argus");
+  const wide = variant === "page";
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat">
+      <div
+        ref={scroller}
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation with ARGUS"
+        className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50 ${wide ? "px-4 py-3" : "px-3 py-3"}`}
+      >
+        {state.loading && <p className="text-xs text-slate-500" role="status">Loading your conversation...</p>}
+        {!state.loading && state.entries.length === 0 && (
+          <div className="py-3 text-center" data-do-empty>
+            <p className="text-sm font-semibold text-slate-800">What can I do for you?</p>
+            <p className="mx-auto mt-0.5 max-w-md text-xs text-slate-600">{DO_INTRO}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              {DO_STARTS.map((q) => (
+                <button key={q} type="button" onClick={() => void send(q)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {state.entries.map((e) => {
+          if (e.from === "you") {
+            return (
+              <div key={e.id} className="flex justify-end" data-do-you>
+                <div className="max-w-[85%] whitespace-pre-line rounded-xl bg-slate-900 px-3 py-2 text-[13px] text-white">
+                  <span className="sr-only">You: </span>{e.text}
+                </div>
+              </div>
+            );
+          }
+          if (e.from === "argus") {
+            return (
+              <ArgusDoParts
+                key={e.id}
+                parts={e.parts}
+                answered={state.answered}
+                undone={state.undone}
+                busy={busy}
+                // A suggestion's Do it sends its ask straight to ARGUS (the server wrote it).
+                onAsk={(text) => { if (!busy) ask(text); }}
+                onChoose={choose}
+                onUndo={(actionId) => void store.undo(api, actionId)}
+              />
+            );
+          }
+          if (e.from === "note") {
+            return (
+              <p key={e.id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${e.tone === "bad" ? `${TONE.bad.box} ${TONE.bad.ring}` : `${TONE.warn.box} ${TONE.warn.ring}`}`} role={e.tone === "bad" ? "alert" : "status"} data-do-note={e.tone}>
+                <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-hidden />{e.words}
+              </p>
+            );
+          }
+          const m = e.message;
+          return (
+            <div key={e.id} className="flex justify-start" data-do-help>
+              <div className={`max-w-[92%] rounded-xl px-3 py-2 text-[13px] leading-snug ${m.tone === "warn" ? `${TONE.warn.box} ring-1 ${TONE.warn.ring}` : m.tone === "bad" ? `${TONE.bad.box} ring-1 ${TONE.bad.ring}` : "bg-white text-slate-800 ring-1 ring-slate-200"}`}>
+                <span className="whitespace-pre-line">{m.text}</span>
+                <HelpAnswerParts
+                  m={{ ...m, id: e.id, at: "", from: "argus" }}
+                  onAsk={(q) => void send(q)}
+                  onTour={(id) => { const t = topicForTourId(id); if (t) runTopic(t.id, "tour"); }}
+                  onTicket={() => setTicketOpen(true)}
+                  onShowMe={showMe}
+                  onTopic={runTopic}
+                />
+              </div>
+            </div>
+          );
+        })}
+        {busy && (
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{DO_BUSY_WORDS}
+          </p>
+        )}
+        {ticketOpen && (
+          <TicketForm
+            onClose={() => setTicketOpen(false)}
+            onSubmitted={(ref) => store.addLocal([{ from: "help", message: { text: ref ? `Your ticket #${ref} is in. We'll reply at your account email; keep that number if you follow up.` : "Your ticket is in. We'll reply at your account email." } }])}
+          />
+        )}
+      </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); void send(); }} className={`flex items-end gap-2 border-t border-slate-200 bg-white ${wide ? "p-3" : "p-2"}`}>
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+          rows={wide ? 2 : 1}
+          placeholder={pending ? DO_CHANGE_PLACEHOLDER : DO_PLACEHOLDER}
+          className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          aria-label={pending ? "Tell ARGUS what to change" : "Message ARGUS"}
+          data-tour="argus-do-message"
+          data-do-input
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          aria-busy={busy || undefined}
+          className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          style={{ background: accent, color: textOnColor(accent) }}
+          data-tour="argus-do-send"
+          data-do-send
+        >
+          <Send className="h-3.5 w-3.5" aria-hidden />Send
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default ArgusDoChat;

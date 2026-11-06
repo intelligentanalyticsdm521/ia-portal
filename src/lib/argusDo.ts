@@ -1,0 +1,602 @@
+// argusDo.ts - ARGUS does it: the Portal's half of the contract with LUMEN's
+// /api/v1/argus/do* (scope SCOPE_ARGUS_DOES_IT_2026-11-06, approved by Brandon
+// 6 Nov 2026: "I want ask argus and the argus AI to be able to run everything.
+// It can flip things on with client approval.").
+//
+//   POST /argus/do                          ask (a question, or work to do)
+//   POST /argus/do/permissions/:requestId   the owner's answer to a permission card
+//   POST /argus/do/actions/:actionId/undo   Undo on a done card
+//   GET  /argus/do/permissions              the rules (Settings > ARGUS > What ARGUS may do)
+//   PUT  /argus/do/permissions/:kind        change one rule
+//   GET  /argus/do/summary?date=YYYY-MM-DD  Home's daily summary card
+//   GET  /argus/do/conversations/:id        the shared conversation's turns
+//   GET  /argus/do/enabled                  is it on for this business (ARGUS_DO_TENANTS)
+//
+// Every answer is read defensively: a Part the Portal does not know is dropped,
+// a link that is not a Portal path is never made a link, and a failure is said
+// in plain words, never the raw body.
+//
+// PURE: no React, no MSAL, no fetch of its own (the transport is handed in), so
+// test/argus-do-lib.test.mjs imports it directly.
+import { OUT_OF_CREDITS_WORDS, type StorageLike } from "./askArgus";
+import { asksAboutThisPage, routeBubble, NOT_HERE_WORDS, type BubbleDeps, type BubbleRoute } from "./askArgusBubble";
+
+// -- the contract's shapes ---------------------------------------------------------------------------
+
+export interface DoLink { label: string; href: string }
+
+export interface DoSuggestion {
+  id: string;
+  title: string;
+  why: string;
+  kind: "do" | "turn_on";
+  /** The message the Portal sends when Do it (or Turn it on) is pressed. */
+  ask: string;
+}
+
+export interface PermissionRequest {
+  id: string;
+  kind: string;
+  tool: string;
+  title: string;
+  bullets: string[];
+  previews: DoLink[];
+  usageText: string;
+  undoText: string;
+  /** "Always allow campaigns under 200 people"; null: Always is not offered for this one. */
+  alwaysLabel: string | null;
+  limit: Record<string, unknown> | null;
+}
+
+export type StepState = "done" | "working" | "failed";
+
+export type Part =
+  | { type: "text"; text: string }
+  | { type: "link"; label: string; href: string }
+  | { type: "sources"; text: string }
+  | { type: "suggestions"; items: DoSuggestion[] }
+  | { type: "permission"; request: PermissionRequest }
+  | { type: "steps"; items: Array<{ label: string; state: StepState }> }
+  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null } | null }
+  | { type: "refused"; text: string };
+
+export interface Turn { parts: Part[] }
+
+export interface DoUsage { percentOfMonth: number | null; costUsd: number }
+
+export interface DoAnswer { conversationId: string | null; turn: Turn; usage: DoUsage }
+
+export type PermissionChoice = "allow_once" | "always" | "no";
+export type PermissionMode = "always" | "ask" | "never";
+
+export interface PermissionRule {
+  kind: string;
+  label: string;
+  mode: PermissionMode;
+  limit: Record<string, unknown> | null;
+  setBy: string | null;
+  setAt: string | null;
+  default: boolean;
+}
+
+export interface SummaryLine { text: string; href: string | null }
+
+export interface DoSummary {
+  done: SummaryLine[];
+  waiting: PermissionRequest[];
+  worthALook: SummaryLine[];
+  usagePercent: number | null;
+}
+
+/** One turn of the shared conversation as the server keeps it: who said it, and what. */
+export type ConversationTurn = { from: "you"; text: string } | { from: "argus"; parts: Part[] };
+
+export interface DoConversation { conversationId: string | null; turns: ConversationTurn[] }
+
+// -- the addresses -----------------------------------------------------------------------------------
+
+export const DO_BASE = "/api/v1/argus/do";
+const enc = (s: string) => encodeURIComponent(s);
+export const DO_PATHS = Object.freeze({
+  ask: DO_BASE,
+  enabled: `${DO_BASE}/enabled`,
+  permission: (requestId: string) => `${DO_BASE}/permissions/${enc(requestId)}`,
+  undo: (actionId: string) => `${DO_BASE}/actions/${enc(actionId)}/undo`,
+  rules: `${DO_BASE}/permissions`,
+  rule: (kind: string) => `${DO_BASE}/permissions/${enc(kind)}`,
+  summary: (date: string) => `${DO_BASE}/summary?date=${enc(date)}`,
+  conversation: (id: string) => `${DO_BASE}/conversations/${enc(id)}`,
+});
+
+// -- reading the answers -----------------------------------------------------------------------------
+
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+const strOrNull = (v: unknown): string | null => str(v) || null;
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** `{ data: X }` -> X; anything else as it came. */
+export function unwrap(body: unknown): unknown {
+  return isRec(body) && "data" in body ? body.data : body;
+}
+
+/** Only a Portal path is a link (an address the app opens itself): never javascript:, never another site. */
+export function isPortalPath(href: unknown): href is string {
+  return typeof href === "string" && /^\/(?!\/)/.test(href) && !/[\s<>"]/.test(href);
+}
+
+function readLink(v: unknown): DoLink | null {
+  if (!isRec(v)) return null;
+  const href = str(v.href);
+  const label = str(v.label);
+  return isPortalPath(href) && label ? { label, href } : null;
+}
+
+export function readPermissionRequest(v: unknown): PermissionRequest | null {
+  if (!isRec(v)) return null;
+  const id = str(v.id);
+  const title = str(v.title);
+  if (!id || !title) return null;
+  return {
+    id,
+    kind: str(v.kind),
+    tool: str(v.tool),
+    title,
+    bullets: arr(v.bullets).map(str).filter(Boolean),
+    previews: arr(v.previews).map(readLink).filter((l): l is DoLink => !!l),
+    usageText: str(v.usageText),
+    undoText: str(v.undoText),
+    alwaysLabel: strOrNull(v.alwaysLabel),
+    limit: isRec(v.limit) ? v.limit : null,
+  };
+}
+
+const STEP_STATES: readonly StepState[] = ["done", "working", "failed"];
+
+/** One Part, or null when it is not one the Portal draws (it is left out, never shown raw). */
+export function readPart(v: unknown): Part | null {
+  if (!isRec(v)) return null;
+  switch (v.type) {
+    case "text": { const text = str(v.text); return text ? { type: "text", text } : null; }
+    case "sources": { const text = str(v.text); return text ? { type: "sources", text } : null; }
+    case "refused": { const text = str(v.text); return text ? { type: "refused", text } : null; }
+    case "link": { const l = readLink(v); return l ? { type: "link", ...l } : null; }
+    case "suggestions": {
+      const items = arr(v.items).map((x): DoSuggestion | null => {
+        if (!isRec(x)) return null;
+        const title = str(x.title);
+        const ask = str(x.ask);
+        if (!title || !ask) return null;
+        return { id: str(x.id) || title, title, why: str(x.why), kind: x.kind === "turn_on" ? "turn_on" : "do", ask };
+      }).filter((x): x is DoSuggestion => !!x);
+      return items.length ? { type: "suggestions", items } : null;
+    }
+    case "permission": { const request = readPermissionRequest(v.request); return request ? { type: "permission", request } : null; }
+    case "steps": {
+      const items = arr(v.items).map((x) => {
+        if (!isRec(x)) return null;
+        const label = str(x.label);
+        const state = STEP_STATES.includes(x.state as StepState) ? (x.state as StepState) : "working";
+        return label ? { label, state } : null;
+      }).filter((x): x is { label: string; state: StepState } => !!x);
+      return items.length ? { type: "steps", items } : null;
+    }
+    case "done": {
+      const summary = str(v.summary);
+      if (!summary) return null;
+      const u = isRec(v.undo) ? v.undo : null;
+      const actionId = u ? str(u.actionId) : "";
+      return {
+        type: "done",
+        summary,
+        links: arr(v.links).map(readLink).filter((l): l is DoLink => !!l),
+        undo: actionId ? { actionId, until: strOrNull(u!.until) } : null,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export function readTurn(v: unknown): Turn {
+  return { parts: arr(isRec(v) ? v.parts : null).map(readPart).filter((p): p is Part => !!p) };
+}
+
+/** POST /argus/do and POST /argus/do/permissions/:id: { data: { conversationId, turn, usage } }. */
+export function readAnswer(body: unknown): DoAnswer {
+  const d = unwrap(body);
+  const r = isRec(d) ? d : {};
+  const u = isRec(r.usage) ? r.usage : {};
+  return {
+    conversationId: strOrNull(r.conversationId),
+    turn: readTurn(r.turn),
+    usage: { percentOfMonth: num(u.percentOfMonth), costUsd: num(u.costUsd) ?? 0 },
+  };
+}
+
+export function readEnabled(body: unknown): boolean {
+  const d = unwrap(body);
+  return isRec(d) && d.enabled === true;
+}
+
+export function readUndo(body: unknown): { ok: boolean; summary: string } {
+  const d = unwrap(body);
+  const r = isRec(d) ? d : {};
+  return { ok: r.ok === true, summary: str(r.summary) };
+}
+
+const MODES: readonly PermissionMode[] = ["always", "ask", "never"];
+
+export function readRule(v: unknown): PermissionRule | null {
+  if (!isRec(v)) return null;
+  const kind = str(v.kind);
+  if (!kind) return null;
+  const mode = MODES.includes(v.mode as PermissionMode) ? (v.mode as PermissionMode) : "ask";
+  return {
+    kind,
+    label: str(v.label) || KIND_LABELS[kind] || kind,
+    mode,
+    limit: isRec(v.limit) ? v.limit : null,
+    setBy: strOrNull(v.setBy),
+    setAt: strOrNull(v.setAt),
+    default: typeof v.default === "boolean" ? v.default : !v.setBy && mode === DEFAULT_MODES[kind],
+  };
+}
+
+/** GET /argus/do/permissions: { data: { rules } }, in the order the table shows them. */
+export function readRules(body: unknown): PermissionRule[] {
+  const d = unwrap(body);
+  const rows = arr(isRec(d) ? d.rules : d).map(readRule).filter((r): r is PermissionRule => !!r);
+  const order = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
+  return rows.sort((a, b) => order(a.kind) - order(b.kind));
+}
+
+function readLine(v: unknown): SummaryLine | null {
+  if (typeof v === "string") return v.trim() ? { text: v.trim(), href: null } : null;
+  if (!isRec(v)) return null;
+  const text = str(v.text) || str(v.summary) || str(v.label);
+  if (!text) return null;
+  const href = str(v.href);
+  return { text, href: isPortalPath(href) ? href : null };
+}
+
+/** GET /argus/do/summary: { data: { done, waiting, worthALook, usagePercent } }. */
+export function readSummary(body: unknown): DoSummary {
+  const d = unwrap(body);
+  const r = isRec(d) ? d : {};
+  return {
+    done: arr(r.done).map(readLine).filter((l): l is SummaryLine => !!l),
+    waiting: arr(r.waiting).map(readPermissionRequest).filter((p): p is PermissionRequest => !!p),
+    worthALook: arr(r.worthALook).map(readLine).filter((l): l is SummaryLine => !!l),
+    usagePercent: num(r.usagePercent),
+  };
+}
+
+const YOU = new Set(["user", "you", "owner", "human"]);
+
+/**
+ * GET /argus/do/conversations/:id: the turns. The contract's Turn is ARGUS's
+ * parts; the owner's own words are read from a turn that says it is theirs
+ * (role/from "user"), or from the message a turn answered (`message`).
+ */
+export function readConversation(body: unknown): DoConversation {
+  const d = unwrap(body);
+  const r = isRec(d) ? d : {};
+  const rows = Array.isArray(d) ? d : arr(r.turns);
+  const turns: ConversationTurn[] = [];
+  for (const row of rows) {
+    if (!isRec(row)) continue;
+    const who = str(row.role) || str(row.from);
+    if (YOU.has(who.toLowerCase())) {
+      const text = str(row.message) || str(row.text) || readTurn(row).parts.map((p) => (p.type === "text" ? p.text : "")).join("\n").trim();
+      if (text) turns.push({ from: "you", text });
+      continue;
+    }
+    const asked = str(row.message);
+    if (asked) turns.push({ from: "you", text: asked });
+    const parts = readTurn(isRec(row.turn) ? row.turn : row).parts;
+    if (parts.length) turns.push({ from: "argus", parts });
+  }
+  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns };
+}
+
+// -- the client --------------------------------------------------------------------------------------
+
+/** The SPARK/LUMEN client's three verbs (hooks/useSparkApi.ts), or a fake in a test. */
+export interface DoTransport {
+  get: <T>(path: string) => Promise<T>;
+  post: <T>(path: string, body?: unknown) => Promise<T>;
+  put: <T>(path: string, body: unknown) => Promise<T>;
+}
+
+export interface AskOptions { conversationId?: string | null; page?: { path: string; title?: string } | null }
+
+export interface ArgusDoApi {
+  enabled: () => Promise<boolean>;
+  ask: (message: string, opts?: AskOptions) => Promise<DoAnswer>;
+  answer: (requestId: string, choice: PermissionChoice, change?: string) => Promise<DoAnswer>;
+  undo: (actionId: string) => Promise<{ ok: boolean; summary: string }>;
+  rules: () => Promise<PermissionRule[]>;
+  setRule: (kind: string, mode: PermissionMode, limit?: Record<string, unknown> | null) => Promise<PermissionRule | null>;
+  summary: (date: string) => Promise<DoSummary>;
+  conversation: (id: string) => Promise<DoConversation>;
+}
+
+export function createArgusDoApi(t: DoTransport): ArgusDoApi {
+  return {
+    enabled: async () => readEnabled(await t.get<unknown>(DO_PATHS.enabled)),
+    ask: async (message, opts = {}) => {
+      const body: Rec = { message };
+      if (opts.conversationId) body.conversationId = opts.conversationId;
+      if (opts.page?.path) body.page = opts.page.title ? { path: opts.page.path, title: opts.page.title } : { path: opts.page.path };
+      return readAnswer(await t.post<unknown>(DO_PATHS.ask, body));
+    },
+    answer: async (requestId, choice, change) => {
+      const words = (change || "").trim();
+      return readAnswer(await t.post<unknown>(DO_PATHS.permission(requestId), words ? { choice, change: words } : { choice }));
+    },
+    undo: async (actionId) => readUndo(await t.post<unknown>(DO_PATHS.undo(actionId))),
+    rules: async () => readRules(await t.get<unknown>(DO_PATHS.rules)),
+    setRule: async (kind, mode, limit) => {
+      const back = unwrap(await t.put<unknown>(DO_PATHS.rule(kind), limit ? { mode, limit } : { mode }));
+      return readRule(isRec(back) && isRec(back.rule) ? back.rule : back);
+    },
+    summary: async (date) => readSummary(await t.get<unknown>(DO_PATHS.summary(date))),
+    conversation: async (id) => readConversation(await t.get<unknown>(DO_PATHS.conversation(id))),
+  };
+}
+
+// -- plain words for a failure -----------------------------------------------------------------------
+
+export interface DoFailure { words: string; tone: "warn" | "bad" }
+
+export const DO_FAILED_WORDS = "ARGUS couldn't answer just now. Try again in a minute.";
+export const DO_OFF_WORDS = "ARGUS can't do work for your business yet. You can still ask where things are and how they work.";
+
+/** The server's sentence inside "SPARK API 4xx: {...}", when it wrote one. */
+function serverSentence(msg: string): string | null {
+  const m = /^(?:SPARK|LUMEN) API \d{3}: (.*)$/s.exec(msg);
+  if (!m) return null;
+  try {
+    const b = JSON.parse(m[1]) as Rec;
+    const err = isRec(b.error) ? b.error : null;
+    return str(b.words) || str(b.message) || str(err?.message) || (typeof b.error === "string" && /\s/.test(b.error) ? b.error : null) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** A failed call to /argus/do*, in one plain sentence and its tone. Never the raw body. */
+export function doFailure(err: unknown): DoFailure {
+  const e = (isRec(err) ? err : {}) as Rec;
+  if (e.type === "tier_gate") return { words: str(e.message) || "That isn't part of your plan yet.", tone: "warn" };
+  const msg = typeof e.message === "string" ? e.message : "";
+  const m = /^(?:SPARK|LUMEN) API (\d{3}):/.exec(msg);
+  const status = num(e.status) ?? (m ? Number(m[1]) : null);
+  const sentence = serverSentence(msg);
+  if (status === 402 || /usage is used up|out of credits/i.test(msg)) return { words: sentence && !/credit/i.test(sentence) ? sentence : OUT_OF_CREDITS_WORDS, tone: "warn" };
+  if (status === 404 && !sentence) return { words: DO_OFF_WORDS, tone: "warn" };
+  if (status && status >= 400 && status < 500) return { words: sentence || "ARGUS couldn't do that. Try asking another way.", tone: "warn" };
+  return { words: DO_FAILED_WORDS, tone: "bad" };
+}
+
+// -- the words on the screens ------------------------------------------------------------------------
+
+export const DO_TITLE = "Ask ARGUS";
+/** Mockup tab 1: the panel's second line. */
+export const DO_SUBTITLE = "Ask anything, or ask me to do it";
+export const DO_PLACEHOLDER = 'Ask anything, or "do it for me"...';
+/** Mockup tab 3: while a permission card waits, the box is for what to change. */
+export const DO_CHANGE_PLACEHOLDER = "Or tell me what to change...";
+export const DO_INTRO = "Ask about your business, or ask me to do something. Asking is free. Doing work uses your AI usage, and I say roughly how much and wait for your OK before I do anything.";
+export const DO_BUSY_WORDS = "ARGUS is working on it...";
+/** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
+export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
+  "What are my projected sales next quarter?",
+  "How can we increase sales?",
+  "Chase my late invoices",
+]);
+
+/** What a pressed choice says on the card afterwards. */
+export function answeredWords(choice: PermissionChoice, change: string | null, alwaysLabel: string | null): string {
+  if (change) return `You asked for a change: ${change}`;
+  if (choice === "allow_once") return "You allowed it once.";
+  if (choice === "always") return alwaysLabel ? `You said: ${alwaysLabel}.` : "You said always.";
+  return "You said no. Nothing was done.";
+}
+
+/** The permission card's buttons, in order. A helper being turned on reads Turn it on / Not now (mockup tab 4). */
+export function permissionButtons(req: Pick<PermissionRequest, "kind" | "alwaysLabel">): Array<{ key: "allow_once" | "always" | "change" | "no"; label: string }> {
+  const turnOn = req.kind === "helpers.turn_on";
+  return [
+    { key: "allow_once", label: turnOn ? "Turn it on" : "Allow once" },
+    ...(req.alwaysLabel ? [{ key: "always" as const, label: req.alwaysLabel }] : []),
+    { key: "change", label: "Change something" },
+    { key: "no", label: turnOn ? "Not now" : "No" },
+  ];
+}
+
+/** The message "Show me first" sends: the suggestion's own ask, with the owner wanting to see it before anything is done. */
+export function showMeFirstAsk(ask: string): string {
+  return `Show me first, before you do anything: ${ask}`;
+}
+
+/** "Undo (until it sends)", "Undo (until Tue, Nov 10, 9:00 am)", or "Undo". */
+export function undoLabel(until: string | null): string {
+  if (!until) return "Undo";
+  if (/^\d{4}-\d{2}-\d{2}T/.test(until)) {
+    const d = new Date(until);
+    if (!Number.isNaN(d.getTime())) return `Undo (until ${whenWords(d)})`;
+  }
+  return `Undo (until ${until})`;
+}
+
+/** Tue, Nov 10, 9:00 am */
+export function whenWords(d: Date): string {
+  const day = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?AM$/i, " am").replace(/\s?PM$/i, " pm");
+  return `${day}, ${time}`;
+}
+
+/** The day before `now`, as YYYY-MM-DD in local time: the daily summary is about yesterday. */
+export function yesterdayIso(now: Date = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// -- the rules (Settings > ARGUS > What ARGUS may do) ------------------------------------------------
+
+export const PERMISSIONS_TITLE = "What ARGUS may do";
+/** Settings > ARGUS > What ARGUS may do: a view of the ARGUS settings page (its catalog key gates it). */
+export const PERMISSIONS_VIEW = "permissions";
+export const PERMISSIONS_ROUTE = `/app/services/argus_settings?view=${PERMISSIONS_VIEW}`;
+export const PERMISSIONS_INTRO = 'The list you build by answering ARGUS ("Always allow ..."). Change any line here. The defaults are marked; anything not listed asks first.';
+export const PERMISSIONS_WHY = "Anything that can't be undone once it's out (a sent email, a charge, a refund) can be Always only with a limit, and refunds and payments stay Never unless you change them here yourself. Every action is listed with who allowed it and when.";
+export const REFUND_NOTE = "Only you can change this.";
+export const MODE_LABELS: Readonly<Record<PermissionMode, string>> = Object.freeze({ always: "Always", ask: "Ask first", never: "Never" });
+
+/** The kinds of the pilot, in the table's order (scope "Kinds and defaults"). */
+export const KIND_ORDER: readonly string[] = Object.freeze([
+  "read", "draft", "internal.bank_lines", "send.campaign", "send.invoice", "send.invoice_reminder", "send.inquiry_reply", "website.publish", "money.refund", "helpers.turn_on",
+]);
+
+export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
+  read: "always",
+  draft: "always",
+  "internal.bank_lines": "ask",
+  "send.invoice": "ask",
+  "send.invoice_reminder": "ask",
+  "send.inquiry_reply": "ask",
+  "send.campaign": "ask",
+  "helpers.turn_on": "ask",
+  "money.refund": "never",
+  "website.publish": "ask",
+});
+
+/** The table's words for a kind when the server sends no label (mockup tab 6). */
+export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  read: "Answer questions and open reports",
+  draft: "Draft anything (emails, posts, pages, invoices)",
+  "internal.bank_lines": "Sort bank lines",
+  "send.campaign": "Send campaigns",
+  "send.invoice": "Send invoices",
+  "send.invoice_reminder": "Send invoice reminders",
+  "send.inquiry_reply": "Answer inquiries",
+  "website.publish": "Change or publish the website",
+  "money.refund": "Refunds and payments",
+  "helpers.turn_on": "Turn helpers on or off (follow-ups, reminders)",
+});
+
+/** The Limit column's words for a kind with no limit to set (mockup tab 6). */
+export const KIND_NOTES: Readonly<Record<string, string>> = Object.freeze({
+  read: "Free",
+  draft: "Drafts wait for you",
+  "internal.bank_lines": "Internal only",
+  "money.refund": "Always you",
+  "helpers.turn_on": "Never on its own",
+});
+
+/** Kinds that cannot be undone once out and have no limit to set: Always is not offered. */
+export const NO_UNDO_KINDS: readonly string[] = Object.freeze(["send.invoice", "send.invoice_reminder", "send.inquiry_reply", "money.refund"]);
+/** The one limit of the pilot: the most people a campaign may go to on Always. */
+export const CAMPAIGN_KIND = "send.campaign";
+export const REFUND_KIND = "money.refund";
+export const CAMPAIGN_LIMIT_MAX = 100000;
+
+export function maxRecipientsOf(limit: Record<string, unknown> | null | undefined): number | null {
+  const n = limit ? limit.maxRecipients : null;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export function limitWords(rule: Pick<PermissionRule, "kind" | "limit">): string {
+  if (rule.kind === CAMPAIGN_KIND) {
+    const n = maxRecipientsOf(rule.limit);
+    return n ? `Up to ${n.toLocaleString("en-US")} people` : "No limit set";
+  }
+  return KIND_NOTES[rule.kind] || "None";
+}
+
+/** Who set a rule, in words: "Default", or "Set Nov 6 by owner@business.com". */
+export function setWords(rule: Pick<PermissionRule, "default" | "setAt" | "setBy">): string {
+  if (rule.default) return "Default";
+  const d = rule.setAt ? new Date(rule.setAt) : null;
+  const day = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null;
+  return ["Set", day, rule.setBy ? `by ${rule.setBy}` : null].filter(Boolean).join(" ");
+}
+
+/**
+ * Can this rule be saved as it is in the editor? The standing rules: anything
+ * with no Undo is Always only with a limit (the campaign's most people; the
+ * other sends have no limit to set, so they are never Always).
+ */
+export function ruleProblem(kind: string, mode: PermissionMode, maxRecipients: number | null): string | null {
+  if (mode !== "always") return null;
+  if (NO_UNDO_KINDS.includes(kind)) return "This can't be undone once it's out, so ARGUS always asks first.";
+  if (kind === CAMPAIGN_KIND) {
+    if (!maxRecipients || maxRecipients < 1) return "Set the most people a campaign may go to first.";
+    if (maxRecipients > CAMPAIGN_LIMIT_MAX) return `The most is ${CAMPAIGN_LIMIT_MAX.toLocaleString("en-US")} people.`;
+  }
+  return null;
+}
+
+/** May the editor offer Always for this kind at all? */
+export function alwaysOffered(kind: string): boolean {
+  return !NO_UNDO_KINDS.includes(kind);
+}
+
+/** The PUT body's limit for a rule: the campaign's most people; null for every other kind. */
+export function limitFor(kind: string, maxRecipients: number | null): Record<string, unknown> | null {
+  return kind === CAMPAIGN_KIND && maxRecipients ? { maxRecipients } : null;
+}
+
+// -- free help first ---------------------------------------------------------------------------------
+
+/** A how-do-I or where-is question: the free help index answers it, no AI usage. */
+export const FREE_HELP = /^(how (do|can|should) i|how to|how does|where('?s| (do|can|is|are)\b)|show me how|teach me|walk me through|take me to|i need help|help me find|i can'?t find|take a tour|tour\b)/i;
+const STUCK = /\b(i'?m stuck|i am stuck|submit a ticket|open a ticket|support ticket|talk to (a )?(person|human|someone))\b/i;
+
+/**
+ * Where a typed message goes when ARGUS can do work: a how-do-I, where-is, this
+ * page or I'm stuck question is answered free from the help index (the bubble's
+ * own routing); everything else goes to /argus/do. A how-to question the help
+ * index has no answer for goes to /argus/do too, never "ask ARGUS AI".
+ */
+export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kind: "free"; route: BubbleRoute } | { kind: "do" } {
+  const t = text.trim();
+  if (!t) return { kind: "do" };
+  if (STUCK.test(t)) return { kind: "free", route: { kind: "ticket" } };
+  if (!asksAboutThisPage(t) && !FREE_HELP.test(t)) return { kind: "do" };
+  const route = routeBubble(t, pathname, deps);
+  if (route.kind === "answer" && route.message.text === NOT_HERE_WORDS) return { kind: "do" };
+  return { kind: "free", route };
+}
+
+// -- the shared conversation's id --------------------------------------------------------------------
+
+/** The conversation the bubble and ARGUS AI share, per business, in this browser (the server keeps its turns). */
+export const conversationKey = (businessId: string) => `iadm.argusDo.conversation.${businessId}`;
+
+/** This browser's storage (a removeItem is used when it has one). */
+export type DoStorage = StorageLike & { removeItem?: (k: string) => void };
+
+export function readConversationId(storage: DoStorage | null, businessId: string | null): string | null {
+  if (!storage || !businessId) return null;
+  try {
+    return storage.getItem(conversationKey(businessId)) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeConversationId(storage: DoStorage | null, businessId: string | null, id: string | null): void {
+  if (!storage || !businessId) return;
+  try {
+    if (id) storage.setItem(conversationKey(businessId), id);
+    else if (storage.removeItem) storage.removeItem(conversationKey(businessId));
+    else storage.setItem(conversationKey(businessId), "");
+  } catch {
+    /* a private window may refuse it: the conversation still works for this visit */
+  }
+}
