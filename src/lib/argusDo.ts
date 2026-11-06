@@ -376,6 +376,7 @@ export function doFailure(err: unknown): DoFailure {
   const m = /^(?:SPARK|LUMEN) API (\d{3}):/.exec(msg);
   const status = num(e.status) ?? (m ? Number(m[1]) : null);
   const sentence = serverSentence(msg);
+  if (/"code"\s*:\s*"not_enabled"/.test(msg)) return { words: DO_OFF_WORDS, tone: "warn" };
   if (status === 402 || /usage is used up|out of credits/i.test(msg)) return { words: sentence && !/credit/i.test(sentence) ? sentence : OUT_OF_CREDITS_WORDS, tone: "warn" };
   if (status === 404 && !sentence) return { words: DO_OFF_WORDS, tone: "warn" };
   if (status && status >= 400 && status < 500) return { words: sentence || "ARGUS couldn't do that. Try asking another way.", tone: "warn" };
@@ -453,7 +454,7 @@ export const PERMISSIONS_TITLE = "What ARGUS may do";
 export const PERMISSIONS_VIEW = "permissions";
 export const PERMISSIONS_ROUTE = `/app/services/argus_settings?view=${PERMISSIONS_VIEW}`;
 export const PERMISSIONS_INTRO = 'The list you build by answering ARGUS ("Always allow ..."). Change any line here. The defaults are marked; anything not listed asks first.';
-export const PERMISSIONS_WHY = "Anything that can't be undone once it's out (a sent email, a charge, a refund) can be Always only with a limit, and refunds and payments stay Never unless you change them here yourself. Every action is listed with who allowed it and when.";
+export const PERMISSIONS_WHY = "Anything that can't be undone once it's out (a sent email, an invoice, a refund) can be Always only with a limit, and refunds stay Never unless you change them here yourself. Only an admin can change these. Every action is listed with who allowed it and when.";
 export const REFUND_NOTE = "Only you can change this.";
 export const MODE_LABELS: Readonly<Record<PermissionMode, string>> = Object.freeze({ always: "Always", ask: "Ask first", never: "Never" });
 
@@ -494,28 +495,73 @@ export const KIND_NOTES: Readonly<Record<string, string>> = Object.freeze({
   read: "Free",
   draft: "Drafts wait for you",
   "internal.bank_lines": "Internal only",
-  "money.refund": "Always you",
   "helpers.turn_on": "Never on its own",
 });
 
-/** Kinds that cannot be undone once out and have no limit to set: Always is not offered. */
-export const NO_UNDO_KINDS: readonly string[] = Object.freeze(["send.invoice", "send.invoice_reminder", "send.inquiry_reply", "money.refund"]);
-/** The one limit of the pilot: the most people a campaign may go to on Always. */
+/**
+ * The limits LUMEN keeps (src/services/argus/doer/kinds.js): one field per kind,
+ * and Always on any of these kinds needs it (400 limit_required otherwise).
+ *   send.campaign          { maxRecipients }   the most people one campaign goes to
+ *   send.invoice           { maxAmountCents }  the most one invoice may be
+ *   send.invoice_reminder  { maxPerDay }       the most reminders in a day
+ *   send.inquiry_reply     { maxPerDay }       the most replies in a day
+ *   money.refund           { maxAmountCents }  the most one refund may be
+ */
+export type LimitField = "maxRecipients" | "maxAmountCents" | "maxPerDay";
+export const KIND_LIMITS: Readonly<Record<string, LimitField>> = Object.freeze({
+  "send.campaign": "maxRecipients",
+  "send.invoice": "maxAmountCents",
+  "send.invoice_reminder": "maxPerDay",
+  "send.inquiry_reply": "maxPerDay",
+  "money.refund": "maxAmountCents",
+});
+export const LIMIT_MAX: Readonly<Record<LimitField, number>> = Object.freeze({ maxRecipients: 1_000_000, maxAmountCents: 100_000_000, maxPerDay: 1000 });
+/** `read` is always on and can't be changed (400 fixed_kind). */
+export const FIXED_KINDS: readonly string[] = Object.freeze(["read"]);
+export const FIXED_NOTE = "ARGUS always looks at your data to answer, so this one can't change.";
 export const CAMPAIGN_KIND = "send.campaign";
 export const REFUND_KIND = "money.refund";
-export const CAMPAIGN_LIMIT_MAX = 100000;
 
-export function maxRecipientsOf(limit: Record<string, unknown> | null | undefined): number | null {
-  const n = limit ? limit.maxRecipients : null;
+/** The words around a limit's box: "Up to [200] people", "Up to $[500] each", "Up to [20] a day". */
+export const LIMIT_WORDS: Readonly<Record<LimitField, { before: string; after: string; label: string; help: string }>> = Object.freeze({
+  maxRecipients: { before: "Up to", after: "people", label: "Most people per campaign", help: "The most people one campaign may go to without asking you." },
+  maxAmountCents: { before: "Up to $", after: "each", label: "Most money each time", help: "The most one may be without asking you." },
+  maxPerDay: { before: "Up to", after: "a day", label: "Most each day", help: "The most ARGUS may send in a day without asking you." },
+});
+
+/** A rule's limit as stored (people, cents, a day), or null when it has none. */
+export function limitValueOf(kind: string, limit: Record<string, unknown> | null | undefined): number | null {
+  const field = KIND_LIMITS[kind];
+  const n = field && limit ? limit[field] : null;
   return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
 }
 
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+/** What the owner types (dollars for money) to the stored number (cents); null when it is not a number above zero. */
+export function limitFromTyped(kind: string, typed: string): number | null {
+  const field = KIND_LIMITS[kind];
+  const t = typed.trim().replace(/[$,\s]/g, "");
+  if (!field || !t || !/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  if (field !== "maxAmountCents" && t.includes(".")) return null;
+  const n = field === "maxAmountCents" ? Math.round(Number(t) * 100) : Number(t);
+  return n > 0 ? n : null;
+}
+
+/** The stored number as the box shows it (dollars for money). */
+export function limitToTyped(kind: string, value: number | null): string {
+  if (value === null) return "";
+  return KIND_LIMITS[kind] === "maxAmountCents" ? String(value / 100) : String(value);
+}
+
 export function limitWords(rule: Pick<PermissionRule, "kind" | "limit">): string {
-  if (rule.kind === CAMPAIGN_KIND) {
-    const n = maxRecipientsOf(rule.limit);
-    return n ? `Up to ${n.toLocaleString("en-US")} people` : "No limit set";
-  }
-  return KIND_NOTES[rule.kind] || "None";
+  const field = KIND_LIMITS[rule.kind];
+  if (!field) return KIND_NOTES[rule.kind] || "None";
+  const n = limitValueOf(rule.kind, rule.limit);
+  if (!n) return "No limit set";
+  if (field === "maxAmountCents") return `Up to ${money(n)} each`;
+  if (field === "maxPerDay") return `Up to ${n.toLocaleString("en-US")} a day`;
+  return `Up to ${n.toLocaleString("en-US")} people`;
 }
 
 /** Who set a rule, in words: "Default", or "Set Nov 6 by owner@business.com". */
@@ -527,28 +573,34 @@ export function setWords(rule: Pick<PermissionRule, "default" | "setAt" | "setBy
 }
 
 /**
- * Can this rule be saved as it is in the editor? The standing rules: anything
- * with no Undo is Always only with a limit (the campaign's most people; the
- * other sends have no limit to set, so they are never Always).
+ * Can this rule be saved as it is in the editor? The standing rules (the server
+ * holds them too): `read` can't change; Always on a kind that sends, charges or
+ * refunds needs its limit, a whole number above zero and no more than the most.
  */
-export function ruleProblem(kind: string, mode: PermissionMode, maxRecipients: number | null): string | null {
-  if (mode !== "always") return null;
-  if (NO_UNDO_KINDS.includes(kind)) return "This can't be undone once it's out, so ARGUS always asks first.";
-  if (kind === CAMPAIGN_KIND) {
-    if (!maxRecipients || maxRecipients < 1) return "Set the most people a campaign may go to first.";
-    if (maxRecipients > CAMPAIGN_LIMIT_MAX) return `The most is ${CAMPAIGN_LIMIT_MAX.toLocaleString("en-US")} people.`;
+export function ruleProblem(kind: string, mode: PermissionMode, value: number | null): string | null {
+  if (FIXED_KINDS.includes(kind)) return mode === "always" ? null : FIXED_NOTE;
+  const field = KIND_LIMITS[kind];
+  if (mode !== "always" || !field) return null;
+  if (!value || value < 1) {
+    return field === "maxAmountCents" ? "Set the most money first: Always needs a limit, because this can't be undone once it happens."
+      : field === "maxPerDay" ? "Set how many a day first: Always needs a limit, because this can't be undone once it happens."
+        : "Set the most people a campaign may go to first.";
+  }
+  if (value > LIMIT_MAX[field]) {
+    return field === "maxAmountCents" ? `The most is ${money(LIMIT_MAX[field])}.` : `The most is ${LIMIT_MAX[field].toLocaleString("en-US")}${field === "maxPerDay" ? " a day" : " people"}.`;
   }
   return null;
 }
 
-/** May the editor offer Always for this kind at all? */
-export function alwaysOffered(kind: string): boolean {
-  return !NO_UNDO_KINDS.includes(kind);
+/** Is this kind fixed (shown, never changed)? */
+export function ruleFixed(kind: string): boolean {
+  return FIXED_KINDS.includes(kind);
 }
 
-/** The PUT body's limit for a rule: the campaign's most people; null for every other kind. */
-export function limitFor(kind: string, maxRecipients: number | null): Record<string, unknown> | null {
-  return kind === CAMPAIGN_KIND && maxRecipients ? { maxRecipients } : null;
+/** The PUT body's limit: { <its field>: value } for a kind with a limit and a value; null otherwise. */
+export function limitFor(kind: string, value: number | null): Record<string, unknown> | null {
+  const field = KIND_LIMITS[kind];
+  return field && value ? { [field]: value } : null;
 }
 
 // -- free help first ---------------------------------------------------------------------------------

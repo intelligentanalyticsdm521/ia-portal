@@ -1,17 +1,18 @@
 // ArgusPermissionsPage - Settings → ARGUS → What ARGUS may do (scope
 // SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6). The rules ARGUS
 // follows before it does anything: Always, Ask first or Never for each kind
-// of work, the defaults marked, and the one limit of the pilot (the most
-// people a campaign may go to on Always).
+// of work, the defaults marked, and each kind's limit (the most
+// people a campaign may go to, the most money an invoice or a refund may be,
+// the most reminders or replies a day: each Always needs its one).
 //
 //   GET /argus/do/permissions        the rules
 //   PUT /argus/do/permissions/:kind  { mode, limit? } when Save is pressed on a row
 //
 // The standing rules, kept on the screen too (lib/argusDo.ts ruleProblem):
-// anything with no Undo can be Always only with a limit, so the other sends
-// never offer Always; refunds and payments are Never by default and say "Only
-// you can change this." The server holds the same rules; this page never
-// pretends a refused save went through.
+// Always on a kind that sends, charges or refunds needs its limit; answering
+// questions (read) is always on and can't change; refunds are Never by default
+// and say "Only you can change this." Only an admin may save (403 otherwise).
+// The server holds the same rules; this page never pretends a refused save went through.
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
@@ -20,8 +21,8 @@ import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { ARGUS_SETTINGS_ROUTE, ARGUS_SETTINGS_TITLE } from "../../lib/argusSettings";
 import {
-  CAMPAIGN_KIND, CAMPAIGN_LIMIT_MAX, DO_OFF_WORDS, MODE_LABELS, PERMISSIONS_INTRO, PERMISSIONS_TITLE, PERMISSIONS_WHY, REFUND_KIND, REFUND_NOTE,
-  alwaysOffered, doFailure, limitFor, limitWords, maxRecipientsOf, ruleProblem, setWords,
+  DO_OFF_WORDS, FIXED_NOTE, KIND_LIMITS, LIMIT_WORDS, MODE_LABELS, PERMISSIONS_INTRO, PERMISSIONS_TITLE, PERMISSIONS_WHY, REFUND_KIND, REFUND_NOTE,
+  doFailure, limitFor, limitFromTyped, limitToTyped, limitValueOf, limitWords, ruleFixed, ruleProblem, setWords,
   type ArgusDoApi, type PermissionMode, type PermissionRule,
 } from "../../lib/argusDo";
 
@@ -29,12 +30,8 @@ const PILL: Record<PermissionMode, string> = { always: TONE.ok.pill, ask: TONE.w
 
 interface Draft { mode: PermissionMode; max: string }
 
-const draftOf = (r: PermissionRule): Draft => ({ mode: r.mode, max: String(maxRecipientsOf(r.limit) ?? "") });
-const maxOf = (d: Draft): number | null => {
-  const n = Number(d.max);
-  return d.max.trim() && Number.isInteger(n) ? n : null;
-};
-const sameAs = (r: PermissionRule, d: Draft) => d.mode === r.mode && (r.kind !== CAMPAIGN_KIND || maxOf(d) === maxRecipientsOf(r.limit));
+const draftOf = (r: PermissionRule): Draft => ({ mode: r.mode, max: limitToTyped(r.kind, limitValueOf(r.kind, r.limit)) });
+const sameAs = (r: PermissionRule, d: Draft) => d.mode === r.mode && (!KIND_LIMITS[r.kind] || limitFromTyped(r.kind, d.max) === limitValueOf(r.kind, r.limit));
 
 function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string, mode: PermissionMode, limit: Record<string, unknown> | null) => Promise<string | null> }) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(rule));
@@ -43,13 +40,16 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
   const id = useId();
   useEffect(() => { setDraft(draftOf(rule)); }, [rule]);
   const dirty = !sameAs(rule, draft);
-  const problem = ruleProblem(rule.kind, draft.mode, maxOf(draft));
+  const value = limitFromTyped(rule.kind, draft.max);
+  const problem = ruleProblem(rule.kind, draft.mode, value);
+  const field = KIND_LIMITS[rule.kind];
+  const fixed = ruleFixed(rule.kind);
   const accent = productColor("argus");
   const save = async () => {
     if (problem || saving) return;
     setSaving(true);
     setSaid(null);
-    const err = await onSave(rule.kind, draft.mode, limitFor(rule.kind, maxOf(draft)));
+    const err = await onSave(rule.kind, draft.mode, limitFor(rule.kind, value));
     setSaving(false);
     setSaid(err ? { words: err, ok: false } : { words: "Saved.", ok: true });
   };
@@ -59,6 +59,7 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
         <span id={`${id}-label`}>{rule.label}</span>
         <span className={`ml-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${rule.default ? "bg-slate-100 text-slate-600" : "bg-sky-50 text-sky-800"}`} data-rule-set={rule.default ? "default" : "set"}>{setWords(rule)}</span>
         {rule.kind === REFUND_KIND && <span className="mt-0.5 block text-[11px] font-normal text-slate-600" data-refund-note>{REFUND_NOTE}</span>}
+        {fixed && <span className="mt-0.5 block text-[11px] font-normal text-slate-600" data-fixed-note>{FIXED_NOTE}</span>}
       </th>
       <td className="py-2 pr-3">
         <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${PILL[rule.mode]}`} data-rule-mode={rule.mode}>{MODE_LABELS[rule.mode]}</span>
@@ -67,33 +68,32 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
           id={`${id}-mode`}
           value={draft.mode}
           onChange={(e) => { setDraft((d) => ({ ...d, mode: e.target.value as PermissionMode })); setSaid(null); }}
-          className="mt-1 rounded border border-slate-300 px-1.5 py-1 text-xs sm:mt-0"
+          className="mt-1 rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-60 sm:mt-0"
+          disabled={fixed}
           data-rule-select
         >
-          <option value="always" disabled={!alwaysOffered(rule.kind)}>{MODE_LABELS.always}</option>
+          <option value="always">{MODE_LABELS.always}</option>
           <option value="ask">{MODE_LABELS.ask}</option>
           <option value="never">{MODE_LABELS.never}</option>
         </select>
       </td>
       <td className="py-2 pr-3 text-slate-700">
-        {rule.kind === CAMPAIGN_KIND ? (
+        {field ? (
           <span className="inline-flex flex-wrap items-center gap-1">
-            <label htmlFor={`${id}-max`}>Up to</label>
+            <label htmlFor={`${id}-max`}>{LIMIT_WORDS[field].before}</label>
             <input
               id={`${id}-max`}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={CAMPAIGN_LIMIT_MAX}
-              step={1}
+              type="text"
+              inputMode={field === "maxAmountCents" ? "decimal" : "numeric"}
               value={draft.max}
               onChange={(e) => { setDraft((d) => ({ ...d, max: e.target.value })); setSaid(null); }}
               className="w-20 rounded border border-slate-300 px-1.5 py-1 text-xs"
+              aria-label={LIMIT_WORDS[field].label}
               aria-describedby={`${id}-maxhelp`}
               data-rule-max
             />
-            <span>people</span>
-            <span id={`${id}-maxhelp`} className="block w-full text-[11px] text-slate-500">The most people one campaign may go to without asking you.</span>
+            <span>{LIMIT_WORDS[field].after}</span>
+            <span id={`${id}-maxhelp`} className="block w-full text-[11px] text-slate-500">{LIMIT_WORDS[field].help} Always needs it.</span>
           </span>
         ) : (
           <span data-rule-limit>{limitWords(rule)}</span>

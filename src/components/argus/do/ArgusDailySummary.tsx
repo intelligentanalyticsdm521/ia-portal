@@ -72,7 +72,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
         )}
         {summary && summary.waiting.length > 0 && (
           <div data-summary-waiting>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Waiting for your OK ({summary.waiting.length})</h3>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{`Waiting for your OK (${summary.waiting.length})`}</h3>
             <ul className="mt-1 space-y-2">
               {summary.waiting.map((req) => {
                 const open = openId === req.id;
@@ -118,7 +118,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
           </div>
         )}
         {summary && summary.usagePercent !== null && (
-          <p className="text-xs text-slate-600" data-summary-usage>This month: {Math.round(summary.usagePercent)}% of your AI usage.</p>
+          <p className="text-xs text-slate-600" data-summary-usage>{`This month: ${Math.round(summary.usagePercent)}% of your AI usage.`}</p>
         )}
       </div>
     </section>

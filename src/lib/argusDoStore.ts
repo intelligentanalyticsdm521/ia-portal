@@ -92,18 +92,20 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
     load: (api) => {
       if (state.loaded || loading) return loading || Promise.resolve();
+      // No id kept in this browser (a new device, a cleared browser): the person's latest
+      // conversation (GET /argus/do/conversations/latest); New chat starts another.
       const id = state.conversationId;
-      if (!id) { set({ loaded: true }); return Promise.resolve(); }
       set({ loading: true });
-      loading = api.conversation(id).then(
+      loading = api.conversation(id || "latest").then(
         (c) => {
           // Anything said while it loaded stays after what the server had.
           const earlier = c.turns.map((t) => ({ ...t, id: nextId(t.from) }) as DoEntry);
           set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true }));
+          if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {
           // A conversation the server no longer has (or can't read now): start a fresh one.
-          writeConversationId(storage, businessId, null);
+          if (id) writeConversationId(storage, businessId, null);
           set({ conversationId: null, loading: false, loaded: true });
         },
       ).finally(() => { loading = null; });

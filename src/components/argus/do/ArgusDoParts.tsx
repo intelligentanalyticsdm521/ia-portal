@@ -3,7 +3,7 @@
 // tabs 1 to 5), the same in the Ask ARGUS bubble, on ARGUS AI and on Home's
 // daily summary:
 //
-//   text         the answer's words (**bold** and lists kept)
+//   text         the answer's words, plain text as LUMEN sends it (numbered or bulleted lines laid out)
 //   link         "Open the forecast in Insights": opens the Portal page; the bubble stays open
 //   sources      "From: Insights > Sales forecast, ..."
 //   suggestions  a card each: Do it and Show me first, or Turn it on (each sends the item's ask)
@@ -38,20 +38,19 @@ function GoButton({ children, onClick, disabled, ...rest }: { children: React.Re
   );
 }
 
-/** Plain words, with **bold** and numbered or bulleted lines kept. */
+/** Plain words (LUMEN sends plain text, never markdown), with numbered or bulleted lines laid out. */
 export function DoText({ text }: { text: string }) {
-  const bold = (line: string) => line.split(/(\*\*[^*]+\*\*)/g).map((bit, i) => (/^\*\*[^*]+\*\*$/.test(bit) ? <b key={i}>{bit.slice(2, -2)}</b> : bit));
   const lines = text.split("\n");
   const LIST = /^\s*(\d{1,3}[.)]|[-*•])\s+(.*)$/;
-  if (!lines.some((l) => LIST.test(l))) return <span className="whitespace-pre-line break-words">{bold(text)}</span>;
+  if (!lines.some((l) => LIST.test(l))) return <span className="whitespace-pre-line break-words">{text}</span>;
   return (
     <span className="block break-words">
       {lines.map((l, i) => {
         const m = LIST.exec(l);
         if (!l.trim()) return <span key={i} className="block h-2" />;
         return m
-          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{bold(m[2])}</span></span>
-          : <span key={i} className="block">{bold(l)}</span>;
+          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{m[2]}</span></span>
+          : <span key={i} className="block">{l}</span>;
       })}
     </span>
   );
