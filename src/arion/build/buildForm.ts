@@ -219,3 +219,56 @@ export function readDraft(raw: string | null, siteId: string, now: number = Date
     bought: typeof d.bought === 'string' ? d.bought : null,
   };
 }
+
+/**
+ * Does the website answer at its own address, from this browser? (Brandon,
+ * production walk 6 Nov 2026: "we need to make sure that we don't skip ahead.
+ * If the domain is not ready then we should have it be spinning until it is
+ * ready.") A domain that is not registered, not found yet, or has no security
+ * certificate yet makes the request fail; an answer of any kind means the
+ * site is there. The answer itself cannot be read (another site), only that
+ * it came.
+ */
+export async function siteAnswers(url: string, fetchFn: typeof fetch = fetch, timeoutMs = 10000): Promise<boolean> {
+  if (!/^https:\/\//.test(url)) return false;
+  try {
+    const bust = `${url}${url.includes('?') ? '&' : '?'}ia_live_check=${Date.now()}`;
+    await fetchFn(bust, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** After this long without an answer, the waiting screen says so (it keeps checking). */
+export const LIVE_WAIT_NOTE_MS = 20 * 60 * 1000;
+
+/**
+ * The Ready screen's preview as one page, from the files the build compiled
+ * (Brandon, production walk 6 Nov 2026: "if we can show it before the domain
+ * is technically live like still pending then we can do that"). The page's
+ * stylesheets and scripts are put inside it; its links open the real address
+ * in a new tab.
+ */
+export function previewDoc(files: Record<string, string>, siteUrl: string | null, page = 'index.html'): string | null {
+  const html = files[page];
+  if (typeof html !== 'string') return null;
+  const file = (ref: string): string | null => {
+    const key = ref.replace(/^(\.\/|\/)+/, '').split(/[?#]/)[0];
+    return typeof files[key] === 'string' ? files[key] : null;
+  };
+  const safe = (s: string, tag: string) => s.replace(new RegExp(`</${tag}`, 'gi'), `<\/${tag}`);
+  let out = html
+    .replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, (tag) => {
+      const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1];
+      const css = href ? file(href) : null;
+      return css === null ? tag : `<style>${safe(css, 'style')}</style>`;
+    })
+    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src) => {
+      const js = file(src);
+      return js === null ? tag : `<script>${safe(js, 'script')}</script>`;
+    });
+  const base = siteUrl && /^https?:\/\//.test(siteUrl) ? `<base href="${siteUrl.replace(/"/g, '')}" target="_blank">` : '<base target="_blank">';
+  out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => `${h}${base}`) : `${base}${out}`;
+  return out;
+}

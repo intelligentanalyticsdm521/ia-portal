@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildApi, BuildBrand, BuildBusiness, BuildView, DomainRow, LookOption, Prefill, StartInputs } from './buildApi';
 import {
   STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
-  problemsFor, startingPages, compilePreview, lookThumb, registrantFrom, registrantProblems,
+  problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
 
@@ -77,6 +77,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
   const [publishError, setPublishError] = useState<string | null>(null);
   const publishing = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
+  // Ready only once the website answers at its own address (6 Nov 2026: "we don't skip ahead").
+  const [live, setLive] = useState(false);
+  const [liveSince, setLiveSince] = useState<number | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   // Steps A and B start from the Business Profile and the Brand kit.
   useEffect(() => {
@@ -194,6 +198,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       // The preview's own address is not its origin (a dev folder address carries a path): no origin, so no sitemap is written for it.
       const files = compilePreview(d.design, brand, null);
       const r = await api.publishPreview(b.buildId, files);
+      setPreviewHtml(previewDoc(files, r.build.previewUrl || null));
       setBuild(r.build);
     } catch (e) {
       setPublishError((e as Error).message);
@@ -212,19 +217,49 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
     return () => clearTimeout(t);
   }, [api, build, brand, publishError, publishPreview]);
 
+  // Ready after a reload: the preview is compiled again here, so it never waits for the domain.
+  useEffect(() => {
+    if (!build || build.status !== 'ready' || !build.previewPublishedAt || previewHtml || !brand) return;
+    let cancelled = false;
+    api.design().then((d) => { if (!cancelled) setPreviewHtml(previewDoc(compilePreview(d.design, brand, null), build.previewUrl || null)); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [api, build, brand, previewHtml]);
+
+  // Published: check every 5 seconds until the website answers at its own address.
+  useEffect(() => {
+    if (live || !build || build.status !== 'ready' || !build.previewPublishedAt || !build.previewUrl) return;
+    if (liveSince === null) setLiveSince(Date.now());
+    let cancelled = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      if (await siteAnswers(build.previewUrl as string)) { if (!cancelled) setLive(true); return; }
+      if (!cancelled) t = setTimeout(check, 5000);
+    };
+    void check();
+    return () => { cancelled = true; if (t) clearTimeout(t); };
+  }, [build, live, liveSince]);
+
   if (loadError) return <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">{loadError}</div>;
   if (!pre || !brand) return <div className="p-10 text-center text-sm text-slate-500">Reading your Business Profile and Brand kit...</div>;
 
   /* ── F and G ───────────────────────────────────────────────────────── */
   if (build) {
-    const ready = build.status === 'ready' && !!build.previewPublishedAt;
+    const published = build.status === 'ready' && !!build.previewPublishedAt;
+    const ready = published;
+    const liveAt = (build.result?.address?.address || (build.previewUrl || '').replace(/^https?:\/\//, '')).replace(/\/$/, '');
+    const steps = build.steps;
+    const liveNote = live
+      ? `${liveAt} is live.`
+      : liveSince !== null && Date.now() - liveSince > LIVE_WAIT_NOTE_MS
+        ? `${liveAt} is still going live. We keep checking and email you when it answers. This preview is your website as built.`
+        : `${liveAt} is going live: your website is on our servers and a new domain usually answers within 5 to 15 minutes. This preview is your website as built.`;
     if (!ready) {
       return (
         <section data-testid="build-building" className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="text-xl font-bold text-slate-900">Building your website</h2>
           <p className="mt-1 text-sm text-slate-500">Usually 3 to 5 minutes. You can leave this page; we email you when it is ready.</p>
           <ol className="mt-4 grid max-w-xl gap-2">
-            {build.steps.map((s) => (
+            {steps.map((s) => (
               <li key={s.id} className="flex items-start gap-3 text-sm" data-step={s.id} data-state={s.state}>
                 <span className={`mt-0.5 inline-flex h-5 w-5 flex-none items-center justify-center rounded-full text-[11px] ${s.state === 'done' ? 'bg-emerald-50 text-emerald-700' : s.state === 'working' ? 'bg-violet-50 text-violet-700' : s.state === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-400'}`}>
                   {s.state === 'done' ? '✓' : s.state === 'working' ? '…' : s.state === 'failed' ? '!' : ''}
@@ -253,13 +288,21 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
         <h2 className="text-xl font-bold text-slate-900">Your website is ready</h2>
         <div className="mt-3 max-w-3xl overflow-hidden rounded-lg border border-slate-200">
           <div className="bg-slate-100 px-3 py-1.5 text-xs text-slate-600">{shown}</div>
-          {where ? <iframe title="Your new website" src={where} className="h-[480px] w-full bg-white" /> : <div className="p-6 text-sm text-slate-500">The preview address is not set.</div>}
+          {live && where
+            ? <iframe title="Your new website" src={where} className="h-[480px] w-full bg-white" data-testid="build-preview-live" />
+            : previewHtml
+              ? <iframe title="Your new website" srcDoc={previewHtml} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" className="h-[480px] w-full bg-white" data-testid="build-preview" />
+              : <div className="p-6 text-sm text-slate-500">Showing your home page...</div>}
         </div>
+        {where && <p className={`mt-2 flex items-center gap-2 text-xs ${live ? 'text-emerald-700' : 'text-slate-600'}`} data-testid="build-live-state">
+          {!live && <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" aria-hidden="true" />}
+          {liveNote}
+        </p>}
         {!!build.result?.standIns?.length && (
           <p className="mt-2 text-xs text-slate-500">{build.result.standIns.length} stand-in picture{build.result.standIns.length === 1 ? '' : 's'} and sample review{build.result.standIns.length === 1 ? '' : 's'} are marked; replace them with your own in Website Studio.</p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          {where && <a className={btn} href={where} target="_blank" rel="noreferrer">See it full size</a>}
+          {where && live && <a className={btn} href={where} target="_blank" rel="noreferrer">See it full size</a>}
           <button type="button" className={orange} data-testid="build-open-portal" onClick={onOpenPortal}>Open my portal</button>
           {path === 'consulting' && onSendToClient && (
             <button type="button" className={primary} disabled={!!build.sentToClientAt || busy} onClick={async () => { setBusy(true); try { await onSendToClient(build); const r = await api.sentToClient(build.buildId); setBuild(r.build); } catch (e) { setProblems([(e as Error).message]); } finally { setBusy(false); } }}>
