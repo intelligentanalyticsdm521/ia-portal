@@ -294,7 +294,8 @@ test("the page states what the record is used for, by the agents' names", () => 
 /* ── the Brief rework: kind first, catalog read-through, confidentiality ──── */
 
 test("the kind of business: six kinds, the words follow it, and an unpicked kind reads as before", () => {
-  assert.deepEqual(BUSINESS_KINDS.map((k) => k.key), ["trades_field_service", "professional_services", "clinic_practice", "retail_food_hospitality", "nonprofit", "software_product"]);
+  assert.deepEqual(BUSINESS_KINDS.map((k) => k.key), ["trades_field_service", "professional_services", "clinic_practice", "retail_food_hospitality", "store_shop", "nonprofit", "software_product", "other"]);
+  assert.deepEqual(BUSINESS_KINDS.filter((k) => ["store_shop", "other"].includes(k.key)).map((k) => k.label), ["Store or shop", "Other"], "Brandon, 6 Nov 2026");
   assert.equal(kindWords("professional_services").jobs, "projects");
   assert.equal(kindWords("professional_services").customer, "client");
   assert.equal(kindWords("clinic_practice").customers, "patients");
