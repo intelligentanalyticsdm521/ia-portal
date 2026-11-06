@@ -600,7 +600,7 @@ describe("H. where the screens are wired", () => {
   test("H2 the menu row shows only when it is on, as a view of ARGUS settings", () => {
     const nav = read("src/components/SubNav.tsx");
     assert.match(nav, /\{ key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "\/app\/services\/argus_settings\?view=permissions", argusDo: true \}/);
-    assert.match(nav, /&& \(!it\.argusDo \|\| argusDoOn\)\)/);
+    assert.match(nav, /\.filter\(\(it\) => !it\.argusDo \|\| argusDoOn\)/);
     assert.match(read("src/pages/argus/ArgusSettingsPage.tsx"), /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <ArgusPermissionsPage \/>; \}/);
   });
   test("H3 no em dash and never 'tenant' in the words on these screens", () => {

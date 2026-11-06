@@ -1426,7 +1426,8 @@ export function SubNav({ config }: SubNavProps) {
     .map((g) => ({
       ...g,
       items: g.items
-        .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx) && (!it.argusDo || argusDoOn))
+        .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
+        .filter((it) => !it.argusDo || argusDoOn)
         .map((it) =>
           FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
             ? { ...it, locked: true as const }

@@ -48,7 +48,9 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 
 const MENUS = readMenus();
-const visible = (g) => g.items.filter((i) => !i.merged);
+// A row only the ARGUS does it pilot sees (argusDo, Settings > ARGUS > What ARGUS may do,
+// 6 Nov 2026) is not counted: every other business's menu still shows the one row.
+const visible = (g) => g.items.filter((i) => !i.merged && !i.argusDo);
 
 // Lone on purpose (decided 23 Oct 2026): Settings > ARGUS stays (each product
 // has its own settings group). The product Dashboards were lone too until the

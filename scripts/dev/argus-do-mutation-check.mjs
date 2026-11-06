@@ -35,7 +35,7 @@ const MUTATIONS = [
   { id: "M16", what: "Home draws the summary card for every business", file: "src/pages/OverviewPage.tsx",
     find: "{argusDoOn && <ArgusDailySummary api={argusDoApi} />}", to: "{<ArgusDailySummary api={argusDoApi} />}", test: UI },
   { id: "M17", what: "the What ARGUS may do row shows for every business", file: "src/components/SubNav.tsx",
-    find: "&& (!it.argusDo || argusDoOn))", to: "&& true)", test: UI },
+    find: ".filter((it) => !it.argusDo || argusDoOn)", to: ".filter((it) => !!it || argusDoOn)", test: UI },
   // Reading the answers
   { id: "M3", what: "a link to another site (or javascript:) is drawn as a link", file: "src/lib/argusDo.ts",
     find: 'return typeof href === "string" && /^\\/(?!\\/)/.test(href) && !/[\\s<>"]/.test(href);', to: 'return typeof href === "string";', test: LIB },
