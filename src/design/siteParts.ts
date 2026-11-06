@@ -274,6 +274,14 @@ export function firstPageOf(site: Pick<DesignSite, "parts" | "header" | "footer"
   return i < 0 ? 0 : i;
 }
 
+/** What the setup screen says when Next (or Save) is pressed with no name (6 Nov 2026, found clicking: it did nothing and said nothing). */
+export const PART_NAME_NEEDED = "Give it a name first. Only you see it.";
+
+/** Why this name cannot be used yet, or null when it can. */
+export function partNameProblem(name: string): string | null {
+  return String(name ?? "").trim() ? null : PART_NAME_NEEDED;
+}
+
 /** The title of Website Studio on one header or footer: "Website Studio · Header: Landing header". */
 export function partStudioTitle(kind: PartKind, name: string): string {
   const k = kind === "header" ? "Header" : "Footer";

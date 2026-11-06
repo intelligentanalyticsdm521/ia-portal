@@ -21,7 +21,7 @@
  * Every change is made on the account's copy of the website (siteDesignStore
  * changeSiteDesign), the copy Publish sends.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, Loading, ErrorBanner } from '../components/Ui';
 import { useBrandKit } from '../../brand/BrandKitProvider';
@@ -32,7 +32,7 @@ import { webStudioTemplates } from '../../design/studioTemplates';
 import { pagePathOf } from '../../design/compile';
 import { copySection } from '../../design/editOps';
 import {
-  addPart, describeRules, liveLine, PLACES, siteMenuItems, siteParts, updatePart,
+  addPart, describeRules, liveLine, partNameProblem, PLACES, siteMenuItems, siteParts, updatePart,
   type Names, type PartKind, type PartPlace, type PartRule, type SitePart,
 } from '../../design/siteParts';
 import type { DesignSite, PartChoice } from '../../design/schema';
@@ -118,6 +118,15 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   const rows = useAccountWebTemplates();
   const [posts, setPosts] = useState<RulePost[]>([]);
   const [step, setStep] = useState<Step>({ at: 'list' });
+  // Next (or Save) with no name says why, under the Name box, and puts the cursor there.
+  const nameRef = useRef<HTMLInputElement | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const named = (name: string): boolean => {
+    const why = partNameProblem(name);
+    setNameError(why);
+    if (why) nameRef.current?.focus();
+    return !why;
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -190,7 +199,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 12, maxWidth: 640, justifyContent: 'space-between' }}>
           <button type="button" style={btn} onClick={() => setStep({ at: 'list' })}>Cancel</button>
-          <button type="button" style={primary} data-testid="part-kind-next" onClick={() => setStep({ at: 'setup', editing: false, draft: { id: '__new__', kind: step.kind, name: '', rules: [{ show: true, place: 'site' }], sections: [] } })}>Next</button>
+          <button type="button" style={primary} data-testid="part-kind-next" onClick={() => { setNameError(null); setStep({ at: 'setup', editing: false, draft: { id: '__new__', kind: step.kind, name: '', rules: [{ show: true, place: 'site' }], sections: [] } }); }}>Next</button>
         </div>
       </Card>
     );
@@ -205,15 +214,19 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
           {error && <ErrorBanner message={error} />}
           <div style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
             <label style={{ display: 'grid', gap: 4, fontSize: 13, fontWeight: 600 }}>Name
-              <input data-testid="part-name" style={field} value={d.name} placeholder={d.kind === 'header' ? 'Landing header' : 'Main footer'} onChange={(e) => setStep({ ...step, draft: { ...d, name: e.target.value } } as Step)} />
-              <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted, #64748B)' }}>Only you see this.</span>
+              <input ref={nameRef} data-testid="part-name" style={{ ...field, ...(nameError ? { borderColor: '#B91C1C' } : {}) }} value={d.name} placeholder={d.kind === 'header' ? 'Landing header' : 'Main footer'}
+                aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'part-name-error' : undefined}
+                onChange={(e) => { if (nameError && e.target.value.trim()) setNameError(null); setStep({ ...step, draft: { ...d, name: e.target.value } } as Step); }} />
+              {nameError
+                ? <span id="part-name-error" role="alert" data-testid="part-name-error" style={{ fontSize: 12, fontWeight: 600, color: '#B91C1C' }}>{nameError}</span>
+                : <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted, #64748B)' }}>Only you see this.</span>}
             </label>
             <RulesEditor part={d} site={site} posts={posts} onChange={(rules) => setStep({ ...step, draft: { ...d, rules } } as Step)} />
             <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
               <button type="button" style={btn} onClick={() => setStep(step.at === 'setup' && step.editing ? { at: 'list' } : { at: 'kind', kind: d.kind })}>Back</button>
               {step.at === 'setup' && step.editing
-                ? <button type="button" style={primary} data-testid="part-rules-save" disabled={busy || !d.name.trim()} onClick={() => saveRules(d)}>{busy ? 'Saving…' : 'Save'}</button>
-                : <button type="button" style={primary} data-testid="part-setup-next" disabled={!d.name.trim()} onClick={() => setStep({ at: 'template', draft: d })}>Next: choose a template</button>}
+                ? <button type="button" style={primary} data-testid="part-rules-save" disabled={busy} onClick={() => { if (named(d.name)) saveRules(d); }}>{busy ? 'Saving…' : 'Save'}</button>
+                : <button type="button" style={primary} data-testid="part-setup-next" onClick={() => { if (named(d.name)) setStep({ at: 'template', draft: d }); }}>Next: choose a template</button>}
             </div>
           </div>
         </Card>
@@ -249,7 +262,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
                     <td>{shortDay(p.updatedAt) || '—'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <button type="button" style={btn} data-testid="parts-edit" data-tour="parts-edit" onClick={() => editPart(p)}>Edit</button>{' '}
-                      <button type="button" style={btn} data-testid="parts-where" data-tour="parts-where" onClick={() => { setNote(null); setStep({ at: 'setup', editing: true, draft: { ...p, rules: p.rules.map((r) => ({ ...r })) } }); }}>Where it shows</button>
+                      <button type="button" style={btn} data-testid="parts-where" data-tour="parts-where" onClick={() => { setNote(null); setNameError(null); setStep({ at: 'setup', editing: true, draft: { ...p, rules: p.rules.map((r) => ({ ...r })) } }); }}>Where it shows</button>
                     </td>
                   </tr>
                 ))}
