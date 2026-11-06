@@ -55,6 +55,8 @@ const PAGE_FILES = {
     "src/components/spark/salesGrowth/AccountGrowthPanel.tsx",
     "src/components/propertyMeasure/MeasurePropertyDialog.tsx", "src/components/propertyMeasure/SmartPricing.tsx",
     "src/builder/proposal/ProposalBuilder.tsx", "src/builder/TemplateLibrary.tsx",
+    // 6 Nov 2026: the Property Maps widget's tile, drawn by the builder's Elements list.
+    "src/builder/proposal/propertyMapsTile.ts",
   ],
 };
 const pageSource = (route) => (PAGE_FILES[route] || []).map(read).join("\n");
@@ -124,7 +126,8 @@ function silentFallbacks(journey) {
 /** GUARD 5: the plan each tool's stop must name (Brandon, 3 Nov 2026: the plans, not an add-on). */
 const PRO = "SPARK Pro";
 const BUSINESS = "SPARK Business";
-const ANY_PRO = "Property Maps, with any Pro plan";
+// Brandon, 6 Nov 2026 (platform-api migration 115): Property Maps is SPARK Pro, not any Pro plan.
+const ANY_PRO = "Property Maps, with SPARK Pro";
 const PLAN_OF = {
   "[data-forecast-full-report]": PRO,
   "[data-report-by-month]": PRO,
@@ -329,7 +332,7 @@ describe("5. each tool names the plan it needs", () => {
   });
   test("the first stop names the plans and what each adds", () => {
     const b = SALES.steps[0].explain.body;
-    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "any Pro plan", "OLIVER Pro", "CRM & Marketing > Sales > Property Maps", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
+    for (const w of ["SPARK Pro", "SPARK Business", "Property Maps", "a widget in the proposal builder) comes with SPARK Pro", "OLIVER Pro", "CRM & Marketing > Sales > Property Maps", "round robin", "proposal approval", "smart pricing", "Call and Follow up", "Proposals", "your own sales booking page"]) assert.ok(b.includes(w), w);
   });
   test("GUARD 5, mutation: a Measure stop that says the wrong plan is caught", () => {
     const s = CARD;
@@ -379,7 +382,7 @@ describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
   test("registered, in the section, and Read it opens the section's How To", () => {
     assert.ok(t);
     assert.equal(t.title, "Sell with Sales in SPARK Pro and Business");
-    assert.equal(t.updated, "2026-11-03");
+    assert.equal(t.updated, "2026-11-06");  // Property Maps is SPARK Pro and a widget in the proposal builder (6 Nov 2026)
     assert.equal(t.group, "spark");
     assert.deepEqual(t.path, ["CRM & Marketing", "Sales", "Deals"]);
     assert.deepEqual(t.tour, SALES_ADDON_STEPS.map((s) => s.id));

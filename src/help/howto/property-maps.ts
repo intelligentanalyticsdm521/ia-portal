@@ -5,8 +5,9 @@ import type { HelpTopic } from "./types";
 // src/pages/spark/SparkPropertyMapsPage.tsx, src/components/propertyMeasure/
 // PropertyMapEditor.tsx, MeasureWorkspace.tsx and MeasurePropertyDialog.tsx,
 // src/pages/spark/SparkDealsPage.tsx (Measure on a card) and
-// src/builder/proposal/ProposalBuilder.tsx (Property Maps in the top bar),
-// 3 Nov 2026. Its Tour and Self Guided are the Property Maps stop of the CRM &
+// src/builder/proposal/ProposalBuilder.tsx and propertyMapsTile.ts (the Property
+// Maps widget in the Elements list, 6 Nov 2026; it was a top-bar button), 3 Nov 2026.
+// SPARK Pro and up since 6 Nov 2026 (platform-api migration 115). Its Tour and Self Guided are the Property Maps stop of the CRM &
 // Marketing walkthrough (journeys/content/sparkPages.ts spark_sales_property_measure).
 export const TOPIC: HelpTopic = {
   id: "property-maps",
@@ -14,7 +15,7 @@ export const TOPIC: HelpTopic = {
   title: "Measure a property and price it with Property Maps",
   short: "Property Maps",
   answer:
-    "Property Maps measures a property from above (parking lots, drives, sidewalks, lawns, roofs and fence lines) so you can price each shape and put it in a proposal. It lives in {path} and comes with any Pro plan. That page lists every map you saved, with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one.",
+    "Property Maps measures a property from above (parking lots, drives, sidewalks, lawns, roofs and fence lines) so you can price each shape and put it in a proposal. It lives in {path} and comes with SPARK Pro. That page lists every map you saved, with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one.",
   learn: "To learn how to map a property:",
   path: ["CRM & Marketing", "Sales", "Property Maps"],
   open: { label: "Open Property Maps", route: "/app/services/spark_sales_property_measure" },
@@ -31,13 +32,13 @@ export const TOPIC: HelpTopic = {
     "what does property maps cost",
   ],
   minutes: 6,
-  updated: "2026-11-03",
+  updated: "2026-11-06",
   sections: [
     {
       heading: "What it is",
       text: [
-        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and from the Property Maps button in the proposal builder's top bar. Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
-        "It comes with any Pro plan on any product (SPARK Pro, OLIVER Pro or another Pro). Without one, the buttons say what it comes with.",
+        "One tool, used three ways: on its own in CRM & Marketing → Sales → Property Maps, from a deal card's Measure button, and as the Property Maps widget in the proposal builder's Elements list. Every map you save is listed on the Property Maps page, so next season's quote starts from it.",
+        "It comes with SPARK Pro (and SPARK Business and Enterprise). OLIVER Pro or ARION Pro alone does not include it. Without SPARK Pro, the Property Maps widget in the proposal builder is greyed with a padlock and says Not on your plan. Property Maps comes with SPARK Pro and above, and the Measure button says Measure: comes with SPARK Pro. To move SPARK to Pro: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
     },
     {
@@ -74,7 +75,11 @@ export const TOPIC: HelpTopic = {
       heading: "From a deal card or a proposal",
       steps: [
         "CRM & Marketing → Sales → Deals: on a card, click Measure. Map a property opens already set to that deal and its person.",
-        "In the proposal builder, click Property Maps in the top bar. The same tool opens in a box: Use these brings back a map saved on the deal or at that address, and Add (the number of) lines to the proposal puts the lines and the picture where you are in the proposal.",
+        "In the proposal builder, find Property Maps in the Elements list on the left, in the last group (or type Property in Search Widget).",
+        "Drag Property Maps onto the proposal, to the spot where the map and its lines should go. Or click it to put them where you are.",
+        "The same tool opens in a box. Use these brings back a map saved on the deal or at that address; or type the address, keep or draw the shapes and price them.",
+        "Click Add (the number of) lines to the proposal. The map picture and one priced line per shape land at the spot you dropped it. Close the box instead and nothing is added.",
+        "Without SPARK Pro the widget is greyed with a padlock; point at it to read what it comes with.",
       ],
     },
     {

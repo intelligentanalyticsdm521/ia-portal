@@ -263,8 +263,13 @@ export interface BuilderShellProps extends InspectorSlots {
    * widget there is a whole new section whose Elementor node the SERVER
    * builds — the Portal never invents Elementor JSON. Return false for "I
    * handled it"; anything else falls through to the engine's own insert.
+   *
+   * `place` is where a DRAG dropped the tile (and, for a drop on the add area,
+   * the document holding the new section it lands in), so an adapter that
+   * opens its own box first can still land the result exactly there (Property
+   * Maps, Brandon 6 Nov 2026). Absent for a click: the adapter uses the caret.
    */
-  onInsertWidget?: (def: WidgetDef, count?: number) => boolean;
+  onInsertWidget?: (def: WidgetDef, count?: number, place?: { at: InsertSpot; doc?: BuilderDocument }) => boolean;
   /**
    * The adapter's own "place a pre-made section".
    *
@@ -600,7 +605,7 @@ export function BuilderShell(p: BuilderShellProps) {
    * would be a second set of rules about what a new widget's props are.
    */
   const insertWidget = useCallback((def: WidgetDef, count?: number, at?: InsertSpot, from?: BuilderDocument) => {
-    if (p.onInsertWidget && p.onInsertWidget(def, count) === false) return;
+    if (p.onInsertWidget && p.onInsertWidget(def, count, at ? { at, ...(from ? { doc: from } : {}) } : undefined) === false) return;
     let next = from ?? doc;
     let spot = at ?? insertSpotFor(doc, selection, visibleSectionId);
     if (!spot) {

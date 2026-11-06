@@ -6,8 +6,12 @@
  * "Measure the property" became Property Maps, a tool of its own: CRM &
  * Marketing > Sales > Property Maps lists every saved map; Map a property is
  * the same tool the deal card's Measure and the proposal builder's Property
- * Maps button open. Catalog key spark_sales_property_measure: any Pro plan on
- * any product (platform-api migration 114).
+ * Maps widget open. Catalog key spark_sales_property_measure: SPARK Pro and up
+ * (Brandon, 6 Nov 2026, platform-api migration 115: "It's a SPARK feature used
+ * in Design Studio ... locked unless you have SPARK Pro+"; it was any Pro plan
+ * from 3 Nov, migration 114). In the document builder it is a widget in the
+ * Elements list, Document Studio only, locked unless the plan answer says
+ * allowed: true (propertyMapsAnswer below).
  */
 
 export const PROPERTY_MAPS_KEY = "spark_sales_property_measure";
@@ -143,7 +147,56 @@ export interface MapPreset {
   proposal?: { proposalId: string; title: string } | null;
 }
 
+/** The plan Property Maps comes with (platform-api migration 115). */
+export const PROPERTY_MAPS_NEEDS = "SPARK Pro";
+
+/**
+ * The plan words for Property Maps: the catalog's `needs` when it names SPARK
+ * (SPARK Pro today; SPARK Business if Brandon ever moves it), else SPARK Pro.
+ * Never "a Pro plan", "any Pro plan" or "a higher plan": OLIVER Pro or ARION
+ * Pro alone does not open it. PURE.
+ */
+export function propertyMapsNeeds(needs?: string | null): string {
+  const n = String(needs ?? "").trim();
+  return /\bSPARK\b/.test(n) ? n : PROPERTY_MAPS_NEEDS;
+}
+
 /** The button words when the plan does not include Property Maps: the catalog's `needs`. PURE. */
 export function lockedButtonWords(label: string, needs: string): string {
-  return `${label}: comes with ${needs || "a Pro plan"}`;
+  return `${label}: comes with ${propertyMapsNeeds(needs)}`;
+}
+
+/** The kind of the Property Maps tile in the document builder's Elements list. */
+export const PROPERTY_MAPS_TILE_KIND = "property_maps";
+
+export interface PropertyMapsAnswer {
+  /** Only a plan answer of allowed: true opens it. */
+  open: boolean;
+  /** The plan answered (allowed true or false); false while it is unknown. */
+  decided: boolean;
+  /** The plan it comes with, in the words a person reads. */
+  needs: string;
+  /** Why it is locked, for the tile and the deal card; null when open. */
+  sentence: string | null;
+}
+
+/**
+ * IS PROPERTY MAPS OPEN FOR THIS BUSINESS? One answer for the document
+ * builder's tile and the deal card's Measure (Brandon, 6 Nov 2026).
+ *
+ * Reads the platform's entry, features[spark_sales_property_measure]. Only
+ * allowed === true opens it: a decided no names the plan, and an answer that
+ * is not in yet (no entry, allowed null) stays locked too, so an undecided
+ * answer never opens the tool that can spend (the paid lookup meter in
+ * oliver-api refuses undecided as well). PURE.
+ */
+export function propertyMapsAnswer(
+  entry: { allowed?: boolean | null; needs?: string | null } | null | undefined,
+): PropertyMapsAnswer {
+  const needs = propertyMapsNeeds(entry?.needs);
+  if (entry?.allowed === true) return { open: true, decided: true, needs, sentence: null };
+  if (entry?.allowed === false) {
+    return { open: false, decided: true, needs, sentence: `Not on your plan. Property Maps comes with ${needs} and above, under Settings > Plan & Pricing.` };
+  }
+  return { open: false, decided: false, needs, sentence: `Your plan is still being checked. Property Maps comes with ${needs} and above; try again in a moment.` };
 }

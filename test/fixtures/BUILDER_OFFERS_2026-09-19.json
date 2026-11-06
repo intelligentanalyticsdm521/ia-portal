@@ -4,6 +4,7 @@
  "ia_twins": {
   "product_cards": "twin of Price Table / Call to Action: title, text, image, price, tags; pick products or services from the catalogue and it pre-fills",
   "product_line_items": "twin of Price List, laid out like the quote and invoice line items; pick from the catalogue",
+  "property_maps": "Property Maps (SPARK Pro): measure the property from above and drop the map picture and one priced line per shape where it is placed; proposal only, locked without SPARK Pro",
   "totals": "discounts, sales tax, estimated total under the line items",
   "custom_field": "ONE widget: pick one database field (customer, service location, business; lumen contacts shared by OLIVER and SPARK); styled like text; editable in place",
   "ia_reviews": "twin of Reviews: the business's real reviews",
@@ -287,6 +288,7 @@
     "custom_field",
     "product_cards",
     "product_line_items",
+    "property_maps",
     "table",
     "totals",
     "signature",
@@ -341,6 +343,7 @@
   "pop_ups": "later"
  },
  "_changes": [
-  "2026-09-19 13:50 CDT: `table` added to proposal.ia - an existing, in-use widget with no Elementor equivalent, omitted from v1 in error. Brandon told the same hour."
+  "2026-09-19 13:50 CDT: `table` added to proposal.ia - an existing, in-use widget with no Elementor equivalent, omitted from v1 in error. Brandon told the same hour.",
+  "2026-11-06: `property_maps` added to proposal.ia - Brandon: Property Maps is a SPARK feature used in Document Studio, shown in the widget list like the other widgets but locked unless the business has SPARK Pro, so authors drop it exactly where they want it. Document Studio only (not website, email, landing or brand)."
  ]
 }

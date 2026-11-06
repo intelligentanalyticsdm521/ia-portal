@@ -91,9 +91,12 @@ test("gating: both doors read their own catalog keys; below Authority the plan c
   assert.match(smart, /if \(smart\.locked \|\| !a\) return null;/, "under the minimum history nothing is shown beside a line");
 });
 
-test("the doors: the builder's bar opens Property Maps, the deal card opens Map a property; the builder shows smart pricing by the line and the total", () => {
+test("the doors: the builder's Property Maps widget opens Property Maps, the deal card opens Map a property; the builder shows smart pricing by the line and the total", () => {
   const b = src("src/builder/proposal/ProposalBuilder.tsx");
-  assert.match(b, /data-measure-property onClick=\{\(\) => setMeasuring\(true\)\}/);
+  // 6 Nov 2026 (Brandon): the top-bar button is gone; the Property Maps widget in the Elements
+  // list opens the box and lands the result where it was dropped (test/property-maps-widget.test.mjs).
+  assert.doesNotMatch(b, /<button[^>]*data-measure-property/);
+  assert.match(b, /setMeasureAt\(place \?\? null\);\s*setMeasuring\(true\);/);
   assert.match(b, /placePicked\(nodes, "Measured property", selection \? null : measuredLanding\(doc\)\)/);
   assert.match(b, /<SmartPricePanel smart=\{smart\} doc=\{doc\} noTotal=\{!!perEventBasis\} \/>/, "no total comparison on a document priced per event");
   assert.match(b, /<SmartPriceHint smart=\{smart\} widgetId=\{w\.id\} \/>/);

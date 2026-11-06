@@ -3,7 +3,7 @@
  * page (CRM & Marketing > Sales > Property Maps > Map a property; Brandon
  * approved the mockup 3 Nov 2026, screen 2).
  *
- * The body is the same tool the proposal builder's Property Maps button opens
+ * The body is the same tool the proposal builder's Property Maps widget opens
  * (MeasureWorkspace: Step 1 the address, Step 2 the shapes, Step 3 the prices
  * or the specs); this page adds what the box has no room for:
  *
