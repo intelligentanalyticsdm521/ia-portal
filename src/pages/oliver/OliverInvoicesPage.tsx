@@ -20,6 +20,7 @@ import { withLocation, rowLocationId, rowLocationName, locationNameOf } from "..
 import { depositReceivedOf, depositReceivedLabel } from "../../lib/onsiteMoney";
 import { isChangeOrderHeader } from "../../lib/onsiteJob";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { invoiceToOpen } from "../../lib/invoiceDeepLink";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -274,6 +275,15 @@ export function OliverInvoicesPage() {
       next.delete("for_customer");
       setSearchParams(next, { replace: true });
     }
+  }, [searchParams, setSearchParams]);
+
+  // Deep-link: ?invoice=<id> opens that invoice's drawer, the same path as oliver:open-invoice
+  // (ARGUS's "Open it" on an invoice it made or sent, 6 Nov 2026; lib/invoiceDeepLink.ts).
+  useEffect(() => {
+    const open = invoiceToOpen(searchParams);
+    if (!open) return;
+    setDetailId(open.invoiceId);
+    setSearchParams(open.next, { replace: true });
   }, [searchParams, setSearchParams]);
 
   // The phone's Quick add / the home-screen shortcut: ?new=invoice opens the creator.
