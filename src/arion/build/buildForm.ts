@@ -60,12 +60,18 @@ export function servicesFromText(text: string): string[] {
 /** "Des Moines, Ankeny, Urbandale" as the Business Profile's service area. */
 export function areaFromText(text: string, prior: BuildBusiness['serviceArea']): BuildBusiness['serviceArea'] {
   const cities = String(text || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
-  if (!cities.length) return prior && prior.kind !== 'list' ? prior : null;
-  return { ...(prior || {}), kind: 'list', cities };
+  // A service area saved as plain words (an older profile: "Des Moines metro") is not an object: spreading it
+  // made one field per letter ({"0":"D","1":"e",...}) and saved that back (dev click 6 Nov 2026). Only an
+  // object is kept; plain words stay as the note.
+  const was: Record<string, unknown> | null = prior && typeof prior === 'object' && !Array.isArray(prior) ? (prior as Record<string, unknown>) : null;
+  const words = typeof prior === 'string' && (prior as string).trim() ? (prior as string).trim() : '';
+  if (!cities.length) return was && was.kind !== 'list' ? (was as BuildBusiness['serviceArea']) : (words ? ({ kind: 'list', cities: [], note: words } as BuildBusiness['serviceArea']) : null);
+  return { ...(was || {}), ...(words ? { note: words } : {}), kind: 'list', cities } as BuildBusiness['serviceArea'];
 }
 
 export function areaText(area: BuildBusiness['serviceArea']): string {
   if (!area) return '';
+  if (typeof area === 'string') return area;
   if (area.cities?.length) return area.cities.join(', ');
   if (area.kind === 'radius' && area.miles && area.center_postal_code) return `Within ${area.miles} miles of ${area.center_postal_code}`;
   return area.note || '';
