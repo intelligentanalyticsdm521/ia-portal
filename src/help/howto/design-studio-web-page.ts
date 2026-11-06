@@ -5,16 +5,21 @@ import type { HelpTopic } from "./types";
 // and src/builder/adapters/website/WebsiteBuilder.tsx (the WordPress page editor).
 //
 // NAMES ON SCREEN (2 Nov 2026, D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct): pages are
-// built in "Website Studio" (the button on Pages reads "Open Website Studio"; the
-// builder's top left reads "Website Studio · <page name>"). Flyers and social posts
-// are Canvas Studio, logos and icons Media Studio, both under Creative Studio.
+// built in "Website Studio" (the builder's top left reads "Website Studio · <page
+// name>"). Flyers and social posts are Canvas Studio, logos and icons Media Studio,
+// both under Creative Studio.
+// 6 Nov 2026 (approved mockup "Website: new pages, and headers and footers you build"):
+// the Open Website Studio card is gone; + New page (set up, then templates) and each
+// row's Edit open the Studio; headers and footers are made in Brand & Layout >
+// Headers & footers (src/arion/sites/HeadersFooters.tsx), words read from there,
+// src/design/ui/NewPageDialog.tsx and src/arion/sites/PlatformPages.tsx.
 export const TOPIC: HelpTopic = {
   id: "design-studio-web-page",
   group: "arion",
   title: "Build a web page in Website Studio",
   short: "Build a web page",
   answer:
-    "Your website's pages are built and changed in Website Studio, opened from {path}. That page lists every page on your website, has Open Website Studio at the top, and Publish now, which sends your changes live. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
+    "Your website's pages are built and changed in Website Studio, opened from {path}. That page lists every page on your website with Edit on each, + New page at the top, and Publish now, which sends your changes live. Headers and footers are made on Digital Presence → Website → Brand & Layout, in its Headers & footers tab. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
   learn: "To learn how to build or change a page:",
   path: ["Digital Presence", "Website", "Pages"],
   open: { label: "Open Pages", route: "/app/services/arion_website_pages" },
@@ -24,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "arion.arion_website_design",
     "arion.arion_website_staging",
   ],
-  selfGuided: ["arion.arion_website_pages"],
+  selfGuided: ["arion.arion_website_pages", "arion.arion_website_design"],
   asks: [
     "how do I build a web page",
     "where is design studio",
@@ -39,14 +44,15 @@ export const TOPIC: HelpTopic = {
     "is my website saved",
     "undo a save on my website",
     "move it to your account",
+    "add a header or a footer",
   ],
-  minutes: 6,
-  updated: "2026-11-02",
+  minutes: 8,
+  updated: "2026-11-06",
   sections: [
     {
       heading: "What Website Studio is",
       text: [
-        "Website Studio is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. It lives on Digital Presence → Website → Pages, at the top: Website Studio, with the button Open Website Studio. Inside, the top left reads Website Studio and the name of the page you are on.",
+        "Website Studio is where your website's pages are built, in your brand colors and fonts. What you see in it is exactly what goes on your website. You open it from Digital Presence → Website → Pages: + New page makes a new page and opens it, and Edit on a page opens that page. It always opens exactly the page you asked for. Inside, the top left reads Website Studio and the name of the page you are on.",
         "Changing a page never touches your live website by itself. Your website only changes when you press Publish now.",
         "Your website's design (every page, the theme and the site settings) is kept on your business's account, one copy for each website (and one for its Staging copy). It saves there as you work, so it opens on any computer and for anyone in your business, and Publish now sends exactly that copy.",
       ],
@@ -55,11 +61,11 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: build or change a page",
       steps: [
         "Open Digital Presence → Website → Pages.",
-        "Press Open Website Studio.",
-        "The first time, you see Start your website: press Blank (your header and footer around an empty first page) or A template.",
+        "To change a page, press Edit on its row. Website Studio opens on that page. To make a new page, press + New page (the steps are in New page, below).",
         "If you built this website in this browser before your account kept it, the builder first asks Move it to your account. Press Move it to your account: it goes onto your account and saves there from then on. Not now keeps it in this browser for this visit only, and Publish now will not send it until it is moved.",
         "If this browser has a copy that is different from the one on your account (for example a save that could not reach your account), it asks Which copy of your website do you want? Pick Use the copy on your account or Use this browser's copy. The one you do not pick is kept in Versions, so nothing is lost.",
-        "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… to open the New page screen: type the Page name (the Address, Search title and Search description fill in from it, from your page name and business name; change any of them), pick a Share picture if you like, and keep Show this page in search engines and Add it to the menu ticked unless you want them off. The Search title counts to 60 and the Search description to 160, and turn amber past that (the lengths Google shows); How it can look on Google shows the result. Under Start from, pick Blank page (an empty page with your header and footer) or A page template (the templates with a picture of each: click one, then Load it), then press Create page.",
+        "At the top left, the Page box shows the page you are on. Pick another page there, or pick + New page… to open the New page screen (the same screen as + New page on Pages).",
+        "The page's header and footer show greyed at the top and bottom, with their names: they are shared by every page that uses them, so they are changed in their own Studio. Press Edit header (or Edit footer) to open it; Back returns to this page.",
         "The same fields stay on the page afterwards: click an empty part of the page and the right side shows This page with Page name, Address (every link to the page follows a change when you leave the box), Search title, Search description, Share picture and Show this page in search engines. The checks on Digital Presence → Website → Pages read them.",
         "Pages, next to the Page box, lists every page: Rename (the page address and every menu link and button that pointed to it follow), Duplicate, Move up, Move down, Set as home (that page opens at /) and Delete (it asks first). The first page is always the home page.",
         "To add a new part of the page, press + Add section on the page (under the last section, or the + on a section's handle) and pick its columns. An empty page shows Add your first section with the choices already open; Add template next to it puts in a ready-made section, with a picture of each.",
@@ -92,8 +98,37 @@ export const TOPIC: HelpTopic = {
         "Your work saves to your account by itself a moment after each change. The box next to Save says Not saved yet, Saving…, then Saved to your account. Press Save to save at once.",
         "Saved in this browser only means your account did not answer (or you chose Not now). Your work is kept in this browser and goes to your account on the next save that works.",
         "Press Versions (next to Save) to see your last saves, newest first: when, Saved or Autosave, how many pages and who. Every Save is kept, and an autosave every few minutes while you work; the last 30 are kept. Press Restore on one to put your website back to how it was then. Current marks the one you have now, and the version you had before a restore stays in the list, so a restore can be undone too.",
-        "Press ← Back to close the builder.",
+        "Press ← Back to close the builder. You are back on the list of pages.",
         "When the page is ready, press Publish now on the Publish card. It says which version is live on your website, with Open it to see it.",
+      ],
+    },
+    {
+      heading: "Steps: New page",
+      steps: [
+        "Open Digital Presence → Website → Pages and press + New page.",
+        "Set up the page. Type the Page name: the Address, Search title and Search description fill in from it, from your page name and business name; change any of them. The Search title counts to 60 and the Search description to 160, and turn amber past that (the lengths Google shows); How it can look on Google shows the result. The first page of a new website is its home page, at /.",
+        "Pick a Share picture from your Media Library if you like (what shows when the page is shared on Facebook or in a text).",
+        "Parent page puts the page under another one: its address starts with the parent's (for example /services/snow-removal). None (top level) keeps it on its own.",
+        "Header and Footer: Whatever fits this page uses the rules in Brand & Layout (the box names the ones it would get). Pick one to use it on this page only, or No header (No footer).",
+        "Keep Show this page in search engines and Add it to the menu ticked unless you want them off. Add it to the menu puts the page in every menu in every header and footer.",
+        "Press Next: choose a template. Start your page shows only page templates, each drawn in your colors and fonts with your details on it: search, or pick Home, About, Services, Contact, Landing / offer, Gallery or Blog list; Your templates are the ones your business kept with Save as template.",
+        "Click one and press Load and its name, or press Start from an empty page. The page is made on your account and Website Studio opens on it. Back on the picker returns to the setup with what you typed.",
+      ],
+    },
+    {
+      heading: "Steps: headers and footers",
+      steps: [
+        "Open Digital Presence → Website → Brand & Layout and press Headers & footers.",
+        "The list shows every header and footer: Name, Type, Shows on, Last changed, Edit and Where it shows. A website built before this list has Main header and Main footer, shown on the entire site.",
+        "Press + New. Pick Create header or Create footer, then Next.",
+        "Type a Name (only you see it). Under Where it shows, each rule is Show on or Not on and a place: Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts (tick the ones it is for). + Add a rule adds another; Remove takes one off.",
+        "The line under the rules says Right now this would show on: and names the pages. When two headers fit a page, the more specific one wins: a chosen page or post beats All pages, All posts or Blog list, which beat Entire site. A Not on rule takes it off a page whatever else fits, and a page's own choice (New page, Header and Footer) beats every rule.",
+        "Press Next: choose a template. Start your header shows only header templates (Logo left, menu right; Centered logo; With a top bar (phone, hours); With a button), each with your logo, colors and menu already in it; Create footer shows only footer templates. Pick one, or Start from an empty header.",
+        "Website Studio opens on that header, with a page under it to preview; Preview under picks another page. The widgets include Site logo, Menu, Button (your Book now button is one), Phone / hours, Search and Social icons.",
+        "With nothing selected, Header settings has its Name, Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops.",
+        "It saves to your account as you work, and every page its rules match shows it. Publish now sends it to your live website with your pages.",
+        "To change where an existing one shows, press Where it shows on its row, change the rules, then Save. Edit opens it in Website Studio again.",
+        "The chat bubble switch is under the list: Show the chat to us button on my website.",
       ],
     },
     {
@@ -114,7 +149,8 @@ export const TOPIC: HelpTopic = {
       heading: "Good to know",
       text: [
         "Your colors, fonts and logo come from Settings (the gear) → ARION → Brand kit. Change them there and every page follows.",
-        "A new page needs a way in: add it to Digital Presence → Website → Menus, so people can find it.",
+        "A new page needs a way in: Add it to the menu on the New page screen does that; on a WordPress website not built in Website Studio, use Digital Presence → Website → Menus.",
+        "On a WordPress website not built in Website Studio yet, Brand & Layout's Headers & footers tab keeps the settings of your WordPress design (business name, logo, menu, the Book now button and the footer words), as before.",
         "The brand check at the top of the builder reads On brand when everything uses your Brand kit.",
         "If the website on your account changed while you were working (another tab, someone else in your business, or Staging), the builder does not save over it: it asks which copy you want, and keeps the other in Versions.",
       ],

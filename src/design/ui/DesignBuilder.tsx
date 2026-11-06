@@ -1246,7 +1246,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
               const part = regions?.[kind] ?? null;
               const words = kind === "header" ? "header" : "footer";
               return (
-                <div data-testid={`ds-region-${kind}`} style={{ position: "absolute", [at]: 6, left: 12, right: 12, height: 36, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", border: "1px dashed #94A3B8", borderRadius: 6, background: "rgba(255,255,255,.85)", color: "#475569", fontSize: 12 }}>
+                <div data-testid={`ds-region-${kind}`} data-tour={`ds-region-${kind}`} style={{ position: "absolute", [at]: 6, left: 12, right: 12, height: 36, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", border: "1px dashed #94A3B8", borderRadius: 6, background: "rgba(255,255,255,.85)", color: "#475569", fontSize: 12 }}>
                   <span style={{ flex: 1 }}>{part ? `${part.name} (from Brand & Layout; shared, so edit it there)` : `No ${words} on this page`}</span>
                   {part && props.onEditPart && <button type="button" style={smallBtn} data-testid={`ds-edit-${kind}`} onClick={() => { void leaveTo(() => props.onEditPart!(kind, part.id)); }}>Edit {words}</button>}
                 </div>

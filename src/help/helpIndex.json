@@ -312,7 +312,7 @@
     "Pages"
    ],
    "route": "/app/services/arion_website_pages",
-   "answer": "Every page on your website. Open Website Studio to build or change pages, then Publish now puts them live.",
+   "answer": "Every page on your website. + New page sets up a new page and opens it in Website Studio; Edit opens a page there. Publish now puts them live.",
    "asks": [
     "edit my website",
     "change a page on my website",
@@ -355,7 +355,7 @@
     "Posts"
    ],
    "route": "/app/services/arion_website_posts",
-   "answer": "Your blog posts. New post opens the editor (Add New Post on a WordPress website); an approved agent post lands here.",
+   "answer": "Your blog posts. + New post sets one up, then a post template, then Website Studio builds its body (Add New Post on a WordPress website); an approved agent post lands here.",
    "asks": [
     "write a blog post",
     "where are my blog posts",
@@ -475,13 +475,14 @@
     "Brand & Layout"
    ],
    "route": "/app/services/arion_website_design",
-   "answer": "Your site's name and tagline, then tabs for Colors, Text, and Header & footer, with the Book now button and the chat bubble.",
+   "answer": "Your site's name and tagline, then tabs for Colors, Text, and Headers & footers: every header and footer, where each shows, + New to make one, and the chat bubble.",
    "asks": [
     "change website colors",
     "website fonts",
     "header and footer",
-    "turn on the chat bubble",
-    "change my site name"
+    "make a new header",
+    "a different footer on one page",
+    "turn on the chat bubble"
    ],
    "synonyms": [
     "website settings",
@@ -8233,7 +8234,7 @@
     "Pages"
    ],
    "route": "/app/services/arion_website_pages",
-   "answer": "Your website's pages are built and changed in Website Studio, opened from Digital Presence → Website → Pages. That page lists every page on your website, has Open Website Studio at the top, and Publish now, which sends your changes live. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
+   "answer": "Your website's pages are built and changed in Website Studio, opened from Digital Presence → Website → Pages. That page lists every page on your website with Edit on each, + New page at the top, and Publish now, which sends your changes live. Headers and footers are made on Digital Presence → Website → Brand & Layout, in its Headers & footers tab. (Canvas Studio and Media Studio, under Creative Studio, are for flyers, social posts and logos.)",
    "asks": [
     "how do I build a web page",
     "where is design studio",
@@ -8247,7 +8248,8 @@
     "make a new page",
     "is my website saved",
     "undo a save on my website",
-    "move it to your account"
+    "move it to your account",
+    "add a header or a footer"
    ],
    "synonyms": [
     "Build a web page in Website Studio"

@@ -59,7 +59,8 @@ describe("the studio tours point at what is on the screen", () => {
   });
 
   test("Website Studio's tour names the New page screen", () => {
-    assert.match(words(ARION_PAGES.arion_website_pages), /\+ New page…: the page name, its address, search title and description/);
+    // 6 Nov 2026: + New page on Pages sets the page up first (approved mockup screen 2).
+    assert.match(words(ARION_PAGES.arion_website_pages), /\+ New page sets up a new page \(its name, address, search words, share picture, parent page/);
   });
 });
 
@@ -70,6 +71,7 @@ describe("How To and Help", () => {
     assert.match(words(POSTS), /Keep things where they are[\s\S]*Fit things to the new size/);
     assert.match(words(BRAND), /Media Studio → \+ New Media/);
     assert.match(words(WEB), /open the New page screen/);
+    assert.match(words(WEB), /Steps: New page/);
     assert.match(words(WEB), /Search title counts to 60 and the Search description to 160/);
   });
 

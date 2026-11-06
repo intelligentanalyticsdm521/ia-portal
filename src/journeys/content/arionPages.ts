@@ -73,11 +73,11 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
-        targetSelector: '[data-tour="design-builder-open"]',
+        targetSelector: '[data-tour="pages-new"]',
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "Open Website Studio builds and changes your pages. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
+        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -90,39 +90,53 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. Open Website Studio builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row's Edit opens that page in Website Studio; the Header / footer column says which ones each page gets (they are made in Brand & Layout). Publish now sends your website live; only the files that changed are sent.",
     onPage: [
       {
-        title: "Website Studio",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…: the page name, its address, search title and description, share picture, search engines and menu, then Blank page or A page template), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Your website saves to your account as you work (Saved to your account), and Versions lists your last saves so you can restore one.",
-        targetSelector: '[data-tour="design-builder-open"]',
+        title: "+ New page",
+        body: "Sets up a new page first: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu, with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates), or Start from an empty page. Website Studio then opens on the new page.",
+        targetSelector: '[data-tour="pages-new"]',
         placement: "bottom",
       },
       {
+        title: "Edit a page",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Back returns to this list.",
+        targetSelector: '[data-tour="pages-row-edit"]',
+        placement: "left",
+      },
+      {
         title: "Publish",
-        body: "Sends your website, the pages built in Website Studio and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer. Nothing goes live until you press Publish now, and it says which version went out.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },
     ],
-    // Self Guided for "Build a web page" (Help, 31 Oct 2026). Adds a section and
-    // takes it back out; never presses Publish now.
+    // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).
+    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish now.
     doIt: [
       {
-        targetSelector: '[data-tour="design-builder-open"]',
-        advance: "click",
+        targetSelector: '[data-tour="pages-new"]',
+        advance: "next",
         waitForMs: 8000,
-        title: "Open Website Studio",
-        body: "Press Open Website Studio. Your pages open from your account, already in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
+        title: "Where a new page starts",
+        body: "+ New page sets up the page first (name, address, search words, share picture, parent page, its header and footer), then Next: choose a template, then Website Studio opens on it. This practice does not make a page: press Next.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="ds-shell"]',
+        targetSelector: '[data-tour="pages-row-edit"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open a page in Website Studio",
+        body: "Press Edit on any page. Website Studio opens on exactly that page, from your account, in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ds-region-header"]',
         advance: "next",
         waitForMs: 6000,
-        title: "The first time: Start your website",
-        body: "If you see Start your website, press Blank (or A template). If your pages are already there, carry on. Then press Next.",
-        placement: "auto",
+        title: "Its header, shared",
+        body: "The page's header shows greyed at the top (and its footer at the bottom) because every page that uses it shares it. Edit header opens it in its own Studio; this practice does not press it. Press Next.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="ds-widget-search"]',
@@ -176,8 +190,8 @@ export const ARION_PAGES: PageContentMap = {
         targetSelector: '[data-tour="ds-back"]',
         advance: "click",
         waitForMs: 4000,
-        title: "Close the builder",
-        body: "Press Back. Nothing went to your website: your website only changes when you press Publish now.",
+        title: "Back to your pages",
+        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish now.",
         placement: "bottom",
       },
       {
@@ -687,13 +701,19 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio) and go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
       {
         title: "Start a post here",
-        body: "New post (Add New Post on a WordPress website) starts a blog post. Nothing is on your website until you press Publish.",
+        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. Nothing is on your website until you press Publish.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
+      },
+      {
+        title: "Edit and Details",
+        body: "Edit opens the post's body in Website Studio, under its title, date and picture, with its header and footer greyed. Details is the title, address, picture, categories, tags, search words, the date and Publish.",
+        targetSelector: '[data-tour="posts-row-edit"]',
+        placement: "left",
       },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): looks and searches; creates nothing.
@@ -703,7 +723,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where a blog post starts",
-        body: "New post opens the editor: Add a title, write the post, add a picture, fill Search engines, then Save draft or Publish. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
         placement: "bottom",
       },
       {
@@ -724,7 +744,56 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_design: {
     title: "Brand & Layout — your site's look, on every page",
     body:
-      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Header & footer is what sits on every page, with your Book now button and the chat bubble.",
+      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list.",
+    onPage: [
+      {
+        title: "Headers & footers",
+        body: "Lists every header and footer: its name, Header or Footer, Shows on, Last changed, Edit (opens it in Website Studio) and Where it shows. When two fit a page, the more specific one wins: a chosen page beats All pages, which beats Entire site; a Not on rule takes it off.",
+        targetSelector: '[data-tour="tab-header-footer"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New",
+        body: "What are you making? Create header or Create footer, then Next. Name it (only you see the name) and say where it shows: Show on or Not on, with Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts; the line under the rules names the pages it would land on. Next: choose a template shows only header (or footer) templates, then Website Studio opens on it.",
+        targetSelector: '[data-tour="parts-new"]',
+        placement: "left",
+      },
+    ],
+    // Self Guided for Headers & footers (6 Nov 2026): looks; makes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="tab-header-footer"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Headers & footers",
+        body: "Press Headers & footers. The list shows every header and footer and where each one shows.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="parts-where"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it shows",
+        body: "Where it shows opens its rules: Show on or Not on, and the places (Entire site, All pages, All posts, Blog list, Chosen pages, Chosen posts). The line under them names the pages it lands on right now. This practice does not change them: press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-edit"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Edit it in Website Studio",
+        body: "Edit opens that header or footer in Website Studio with a page under it to preview (Preview under picks another). The header widgets are Site logo, Menu, Button, Phone / hours, Search and Social icons; with nothing selected, Header settings has Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-new"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Make another",
+        body: "+ New starts a new header or footer: Create header or Create footer, its name and where it shows, then a template. This practice stops here and makes nothing.",
+        placement: "left",
+      },
+    ],
   },
   arion_website_shop: {
     title: "Shop — sell and take donations on your website",
