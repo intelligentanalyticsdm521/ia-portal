@@ -158,8 +158,8 @@ export interface StyleProps {
   width?: number;
   /** Advanced: stacking order (website and documents). */
   zIndex?: number;
-  /** Advanced: "relative" lets a z-index apply; "absolute" takes it out of the flow (website only). */
-  position?: "relative" | "absolute";
+  /** Advanced: "relative" lets a z-index apply; "absolute" takes it out of the flow; "sticky" stays on screen while the page scrolls (website only). */
+  position?: "relative" | "absolute" | "sticky";
   /** Advanced: offsets for an absolute position, in px. */
   offset?: Sides;
   /*
@@ -186,6 +186,8 @@ export interface StyleProps {
   boxShadow?: { x: number; y: number; blur: number; spread?: number; color: ColorValue; inset?: boolean };
   /** Advanced > Transform: rotate (degrees), scale (1 = as it is), move x/y (px). Used by Hover too. */
   transform?: { rotate?: number; scale?: number; x?: number; y?: number };
+  /** A fixed height in px (a part's icon or picture size, parity spec item 20). Absent = no CSS. */
+  height?: number;
 }
 
 
@@ -205,7 +207,9 @@ export interface FlexSpec {
   gap?: number;
 }
 
-export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right";
+export type AnimationName = "fade" | "rise" | "zoom" | "slide-left" | "slide-right"
+  /* Added 1 Nov 2026 (parity spec item 27). */
+  | "fall" | "zoom-out" | "bounce" | "flip" | "turn";
 
 export interface AnimationSpec {
   name: AnimationName;
@@ -286,6 +290,12 @@ export interface Frame {
   opacity?: number;
   /** Lock ratio: resizing keeps the width and height in step (canvas basics, K1). */
   ratioLock?: boolean;
+  /** Locked: it cannot be moved, resized or turned on the canvas until unlocked (K5). */
+  lock?: boolean;
+  /** Members of one group share this id: a click on one selects them all (K5). */
+  group?: string;
+  /** Hidden: kept in the design but not drawn in the exports; faint in the editor (K5). */
+  hidden?: boolean;
 }
 
 /** How deep boxes may nest (Briarwood's deepest page is 7 with its section and column). */
@@ -350,6 +360,8 @@ export interface ThemeRef {
 }
 
 export interface PageMeta {
+  /** The search title (the browser tab and Google's blue line); the page name and the business name when unset. */
+  title?: string;
   description?: string;
   slug?: string;
   lang?: string;
@@ -357,6 +369,8 @@ export interface PageMeta {
   noindex?: boolean;
   /** Social share picture. */
   image?: string;
+  /** The page this one sits under (New page > Parent page): its id. Its address starts with the parent's. */
+  parent?: string;
 }
 
 /** Page-sized modes (documents, print, social) carry a size. */
@@ -406,7 +420,19 @@ export interface DesignDoc {
   sections: Section[];
   /** Email Studio only. */
   email?: EmailMeta;
+  /**
+   * Website: this page's own header and footer (New page > Header and footer),
+   * beating the rules in Brand & Layout. A part's id, or "none"; absent = by
+   * the rules (design/siteParts.ts).
+   */
+  parts?: PartChoice;
   ext?: Record<string, unknown>;
+}
+
+/** A page's or post's own header and footer: a part id, "none", or absent (the rules decide). */
+export interface PartChoice {
+  header?: string;
+  footer?: string;
 }
 
 /** A website: shared header and footer, a theme, and its pages. */
@@ -424,6 +450,15 @@ export interface DesignSite {
   pages: DesignDoc[];
   /** Where forms post. Dev publish target serves "/__forms". */
   formAction?: string;
+  /** Site settings (item 24): global colors, fonts, buttons, layout, form fields. Absent = the theme's. */
+  settings?: import("./siteSettings").SiteSettings;
+  /**
+   * The headers and footers built in Brand & Layout > Headers & footers (6 Nov
+   * 2026), each with where it shows. Absent = the site's one `header` and
+   * `footer` above, shown on every page (every site before this change);
+   * design/siteParts.ts reads both.
+   */
+  parts?: import("./siteParts").SitePart[];
 }
 
 /* ── Defaults and normalisation ──────────────────────────────────────────── */
@@ -520,6 +555,13 @@ export function normalizeDoc(raw: unknown): DesignDoc {
   if (isObj(o.print)) doc.print = o.print as DesignDoc["print"];
   if (isObj(o.size)) doc.size = o.size as unknown as PageSize;
   if (isObj(o.email)) doc.email = o.email as EmailMeta;
+  if (isObj(o.parts)) {
+    const pc: PartChoice = {};
+    const pp = o.parts as Record<string, unknown>;
+    if (typeof pp.header === "string" && pp.header) pc.header = pp.header;
+    if (typeof pp.footer === "string" && pp.footer) pc.footer = pp.footer;
+    if (pc.header || pc.footer) doc.parts = pc;
+  }
   if (isObj(o.ext)) doc.ext = o.ext;
   return doc;
 }
@@ -539,7 +581,37 @@ export function normalizeSite(raw: unknown): DesignSite {
     footer: normalizeSections(o.footer, "ft", seen),
     pages: (Array.isArray(o.pages) ? o.pages : []).map((p) => normalizeDoc(p)),
     formAction: typeof o.formAction === "string" ? o.formAction : undefined,
+    ...(isObj(o.settings) ? { settings: o.settings as DesignSite["settings"] } : {}),
+    // Each header and footer keeps its own ids (like a page): a working copy of one never renames the other.
+    ...(Array.isArray(o.parts) ? { parts: normalizeParts(o.parts) } : {}),
   };
+}
+
+/** The headers and footers, read into valid ones (a part with no kind or id is dropped). */
+export function normalizeParts(list: unknown[]): import("./siteParts").SitePart[] {
+  const out: import("./siteParts").SitePart[] = [];
+  const ids = new Set<string>();
+  for (const raw of list) {
+    if (!isObj(raw)) continue;
+    const kind = raw.kind === "header" || raw.kind === "footer" ? raw.kind : null;
+    if (!kind) continue;
+    const id = cleanId(raw.id, "");
+    if (!id || ids.has(id)) continue;
+    ids.add(id);
+    const rules = (Array.isArray(raw.rules) ? raw.rules : []).filter(isObj).map((r) => ({
+      show: r.show !== false,
+      place: (["site", "pages", "posts", "blog", "page", "post"].includes(String(r.place)) ? r.place : "site") as import("./siteParts").PartPlace,
+      ...(Array.isArray(r.ids) ? { ids: (r.ids as unknown[]).map(String).filter(Boolean) } : {}),
+    }));
+    out.push({
+      id, kind, name: typeof raw.name === "string" && raw.name.trim() ? raw.name : kind === "header" ? "Header" : "Footer",
+      rules,
+      sections: normalizeSections(raw.sections, `${id}-s`, new Set<string>()),
+      ...(isObj(raw.settings) ? { settings: raw.settings as import("./siteParts").PartSettings } : {}),
+      ...(typeof raw.updatedAt === "string" ? { updatedAt: raw.updatedAt } : {}),
+    });
+  }
+  return out;
 }
 
 /* ── Validation (what the JSON schema says, as code) ─────────────────────── */

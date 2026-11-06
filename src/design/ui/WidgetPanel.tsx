@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   heading: Heading, image: Image, text: Type, button: MousePointerClick, buttons: Rows2, divider: Minus, spacer: MoveVertical, icon: Star,
   anchor: Anchor, html: CodeXml, code: Code, video: Video, audio: Music, map: Map, "icon-box": BadgeCheck, "image-box": IdCard,
   "icon-list": ListChecks, testimonial: Quote, counter: Hash, rating: Star, "progress-bar": ChartBar, alert: Bell, tabs: PanelsTopLeft,
-  accordion: ListCollapse, "social-icons": Share2, gallery: Images, carousel: GalleryHorizontal, "price-table": Tag, "flip-box": Rotate3d,
+  accordion: ListCollapse, toggle: ListCollapse, "social-icons": Share2, gallery: Images, carousel: GalleryHorizontal, "price-table": Tag, "flip-box": Rotate3d,
   cta: Megaphone, countdown: Timer, "site-logo": BadgeCheck, "site-title": TypeOutline, "nav-menu": Menu, breadcrumbs: Navigation, form: Form,
   posts: Newspaper, "shop-grid": ShoppingBag, "shop-product": Package, "shop-cart": ShoppingCart, donate: HeartHandshake, "qr-code": QrCode,
   shape: Shapes, "text-mark": Type, signature: Signature, "data-field": TextCursorInput, "line-items": Receipt, totals: Calculator,

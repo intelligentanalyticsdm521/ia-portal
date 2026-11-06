@@ -67,6 +67,10 @@ export interface ChromeApi {
   payload: () => DragPayload | null;
   setPayload: (p: DragPayload | null) => void;
   onSelect: (id: string | null) => void;
+  /** Shift-click a widget: add it to the selection, or take it away (multi-select). */
+  onSelectMore?: (id: string) => void;
+  /** The others selected with the one the panel shows. */
+  others?: () => string[];
   onAddSection: (index: number, spans: number[]) => void;
   onOpenTemplates: (index: number) => void;
   onDuplicate: (id: string) => void;
@@ -240,6 +244,7 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
     const sel = api.selected();
     if (hoverSection && hoverSection !== sel) { const r = rectOf(hoverSection); if (r) box("hs", r); }
     if (hoverWidget && hoverWidget !== sel) { const r = rectOf(hoverWidget); if (r) box("hov", r, 2); }
+    for (const o of api.others?.() ?? []) { const r = rectOf(o); if (r) box("sel", r, 3); }
     if (sel) {
       const k = api.kindOf(sel);
       const r = k === "column" ? colRect(sel) : rectOf(sel);
@@ -433,6 +438,7 @@ export function installChrome(win: Window, d: Document, api: ChromeApi): { repai
     if (t?.closest?.("[data-ds-area]")) return;
     // One click on a widget selects the widget; on a section's own space, the section.
     const w = widgetAt(e.clientX, e.clientY);
+    if (w && e.shiftKey && api.onSelectMore) { api.onSelectMore(w); return; }
     if (w) { api.onSelect(w); return; }
     const ann = annotatedAt(e.clientX, e.clientY);
     const id = ann?.getAttribute("data-ds-id") ?? null;

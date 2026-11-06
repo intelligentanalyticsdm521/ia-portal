@@ -668,10 +668,11 @@ describe("replace means delete", () => {
     assert.deepEqual(offenders, []);
   });
 
-  test("the route and the entry points stay", () => {
+  test("the route and the entry points stay; they open the Design Builder now (the old editor retired, 1 Nov 2026)", () => {
     const page = read("pages/myBrand/TemplateStudioPage.tsx");
     assert.match(page, /export function TemplateStudioPage/);
-    assert.match(page, /<StudioBuilder/);
+    assert.match(page, /<DesignBuilder/);
+    assert.doesNotMatch(page, /<StudioBuilder|from "\.\.\/\.\.\/builder\/adapters\/mybrand\/StudioBuilder"/);
     assert.match(page, /New design/);
     // The library page still lists what the business has made.
     assert.match(page, /\/api\/v1\/my-brand\/designs\?limit=50/);

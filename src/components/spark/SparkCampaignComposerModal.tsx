@@ -197,6 +197,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   const [studioOpen, setStudioOpen] = useState(false);
   /** The checks' summary from the last "Use this email". */
   const [studioNote, setStudioNote] = useState<string | null>(null);
+  // Leaving a design asks beside its button (no browser pop-up, 2 Nov 2026): 'basic' = Use Email Basic instead, 'plain' = Start over as plain text.
+  const [askDrop, setAskDrop] = useState<null | "basic" | "plain">(null);
   /** The plan does not have Email Studio: what it is and where to get it. */
   const [studioUpsell, setStudioUpsell] = useState(false);
 
@@ -1385,7 +1387,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             type="button"
                             className="text-[11px] font-semibold text-slate-500 underline hover:text-rose-600"
                             onClick={() => {
-                              if (contentHtml && !window.confirm("Write this in Email Basic instead? The design is not kept.")) return;
+                              if (contentHtml) { setAskDrop("basic"); return; }
                               setEmailMode("basic");
                               setDocumentJson(null);
                               setContentHtml("");
@@ -1396,6 +1398,16 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             Use Email Basic instead
                           </button>
                         </div>
+                        {askDrop === "basic" && (
+                          <div className="border-b border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-slate-700" data-testid="campaign-basic-confirm">
+                            Write this in Email Basic instead? The design is not kept.
+                            <span className="ml-2 inline-flex gap-2">
+                              <button type="button" className="rounded bg-[#0F1F2A] px-2 py-0.5 font-semibold text-white"
+                                onClick={() => { setAskDrop(null); setEmailMode("basic"); setDocumentJson(null); setContentHtml(""); setContentText(""); setStudioNote(null); }}>Yes, use Email Basic</button>
+                              <button type="button" className="rounded border border-slate-300 px-2 py-0.5 font-semibold" onClick={() => setAskDrop(null)}>Keep the design</button>
+                            </span>
+                          </div>
+                        )}
                         {contentHtml ? (
                           <iframe title="What this campaign will look like" srcDoc={inboxPreview(contentHtml, "apple").html} sandbox="" className="h-[320px] w-full rounded-b bg-white" />
                         ) : (
@@ -1414,16 +1426,21 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                             type="button"
                             title="Throw away the designed version and go back to typing the body here. The design is not kept."
                             className="text-[11px] font-semibold text-slate-500 underline hover:text-rose-600"
-                            onClick={() => {
-                              if (!window.confirm("Go back to a plain typed body? The design you built is not kept.")) return;
-                              setDocumentJson(null);
-                              setContentHtml("");
-                              setContentText("");
-                            }}
+                            onClick={() => setAskDrop("plain")}
                           >
                             Start over as plain text
                           </button>
                         </div>
+                        {askDrop === "plain" && (
+                          <div className="border-b border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-slate-700" data-testid="campaign-plain-confirm">
+                            Go back to a plain typed body? The design you built is not kept.
+                            <span className="ml-2 inline-flex gap-2">
+                              <button type="button" className="rounded bg-[#0F1F2A] px-2 py-0.5 font-semibold text-white"
+                                onClick={() => { setAskDrop(null); setDocumentJson(null); setContentHtml(""); setContentText(""); }}>Yes, start over</button>
+                              <button type="button" className="rounded border border-slate-300 px-2 py-0.5 font-semibold" onClick={() => setAskDrop(null)}>Keep the design</button>
+                            </span>
+                          </div>
+                        )}
                         <iframe
                           title="What this campaign will look like"
                           srcDoc={contentHtml}

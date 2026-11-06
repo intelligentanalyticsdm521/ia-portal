@@ -121,9 +121,9 @@ export function ShopStorefront({ status, onSaved }: { status: ShopStatus; onSave
 
       <Card title="Put the shop on your website">
         <div style={{ display: 'grid', gap: 10, fontSize: 14 }}>
-          <p style={{ margin: 0 }}>In the Design Builder, the <strong>Shop</strong> group adds: <strong>Shop</strong> (your shop page; name a category for a category page), <strong>Product</strong> (one product page for every product), <strong>Cart button</strong> (for the header) and <strong>Donate</strong>. They are already connected to this shop and take your theme's colors and fonts.</p>
+          <p style={{ margin: 0 }}>In Website Studio, the <strong>Shop</strong> group adds: <strong>Shop</strong> (your shop page; name a category for a category page), <strong>Product</strong> (one product page for every product), <strong>Cart button</strong> (for the header) and <strong>Donate</strong>. They are already connected to this shop and take your theme's colors and fonts.</p>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Your shop: <code data-testid="shop-key">{s.shop_key || 'made when you first save'}</code></p>
-          <div><Link className="abtn abtn-sky" to="/app/services/arion_website_pages?design=website" data-tour="shop-open-builder" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40 }}>Open the Design Builder</Link></div>
+          <div><Link className="abtn abtn-sky" to="/app/services/arion_website_pages?studio=page&id=" data-tour="shop-open-builder" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40 }}>Open Website Studio</Link></div>
         </div>
       </Card>
     </div>

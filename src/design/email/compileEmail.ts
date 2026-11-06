@@ -531,7 +531,7 @@ export class EmailCompiler {
         return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${stars ? `<p style="margin:0 0 6px;color:#c98a0b;font-size:18px;letter-spacing:2px${pp("stars")}">${"&#9733;".repeat(stars)}</p>` : ""}<p style="margin:0 0 8px;font-size:18px;line-height:1.5;font-style:italic${pp("quote")}">&ldquo;${esc(quote)}&rdquo;</p><p style="margin:0 0 16px;color:${ctx.ink.muted}${pp("details")}"><b style="color:${ctx.sectionText}${pp("name")}">${esc(name)}</b>${role ? `, ${esc(role)}` : ""}</p></div>`;
       }
       case "counter": {
-        const value = str(c.value ?? def.slots.value?.default);
+        const value = str(c.prefix) + str(c.value ?? def.slots.value?.default) + str(c.suffix);
         const label = str(c.label ?? def.slots.label?.default);
         this.say(`${value} ${label}`.trim());
         this.say("");

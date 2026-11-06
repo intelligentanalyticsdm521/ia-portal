@@ -41,7 +41,7 @@ function eachNode(list: WidgetNode[], fn: (w: WidgetNode) => void) {
 export function freshId(site: DesignSite, prefix: string, also: Set<string> = new Set()): string {
   const used = new Set<string>(also);
   const add = (ss: Section[]) => ss.forEach((s) => { used.add(s.id); s.columns.forEach((c) => { used.add(c.id); eachNode(c.widgets, (w) => used.add(w.id)); }); });
-  add(site.header); add(site.footer); site.pages.forEach((p) => add(p.sections));
+  add(site.header); add(site.footer); (site.parts ?? []).forEach((p) => add(p.sections)); site.pages.forEach((p) => add(p.sections));
   const base = prefix.replace(/[^A-Za-z0-9-]+/g, "") || "x";
   let n = 1;
   while (used.has(`${base}-${n}`)) n++;
@@ -130,6 +130,8 @@ export function setFrame(site: DesignSite, page: number, widgetId: string, patch
   return mapWidget(site, page, widgetId, (w) => {
     const f = { ...(w.frame ?? { x: 0, y: 0, w: 200, h: 100 }), ...patch };
     f.w = Math.max(4, Math.round(f.w)); f.h = Math.max(4, Math.round(f.h)); f.x = Math.round(f.x); f.y = Math.round(f.y);
+    // A flag switched off leaves no key behind (the saved design stays as it was).
+    for (const k of ["lock", "group", "hidden", "ratioLock"] as const) if (k in patch && (patch[k] === undefined || patch[k] === false || patch[k] === "")) delete f[k];
     return { ...w, frame: f };
   });
 }
@@ -484,7 +486,7 @@ export function insertSections(site: DesignSite, page: number, sections: Section
   };
 }
 
-function copySection(site: DesignSite, sec: Section, taken: Set<string>): Section {
+export function copySection(site: DesignSite, sec: Section, taken: Set<string>): Section {
   const sid = freshId(site, "section", taken);
   taken.add(sid);
   const src: Section = JSON.parse(JSON.stringify(sec));

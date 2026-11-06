@@ -7,18 +7,55 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
 import { canvasPrintHtml, compileCanvas, type CompiledCanvas } from "../canvas";
 import { logoVersions, type LogoSet } from "../logo";
-import type { DesignDoc, Frame, WidgetNode } from "../schema";
-import { alignToPage, HANDLES, resizeFrame, rotateTo, snapFrame, type Arrange, type Guides, type Handle, type PageAlign } from "../canvasTools";
-import { printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+import type { DesignDoc, Frame, StyleProps, WidgetNode } from "../schema";
+import { alignToPage, HANDLES, snapFrame, type Arrange, type Handle, type PageAlign } from "../canvasTools";
+import { frameIn, handleDrags, overlayFrame, type Draft } from "../canvasDrag";
+import { boundsOf, boxFrom, boxHits, groupOf, moveFrames, type Box, type GroupAlign } from "../multiSelect";
+import { WIDGETS } from "../widgets";
+import { browserMeasure, useFontsLoaded } from "./textMeasure";
+import { ICON_PACK_HEAD, ICON_PACK_SIZES, icoFromPngs, webManifest, zipFiles, type PackFile } from "../pack";
+import { inlineImages, printHtml, rasterize, saveBlob, svgBase64 } from "./exporters";
+import { imagePdfFromPngDataUrl } from "../../builder/adapters/mybrand/pdf";
+
+function blobDataUrl(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(new Error("The file could not be read."));
+    fr.readAsDataURL(b);
+  });
+}
+
+function bytesBase64(u: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 import { field, label, smallBtn } from "./SlotEditors";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 
-export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, onContext, onText, onFrame }: {
+/** Zoom steps (K12): Fit, or these shares of the real size. */
+export const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
+/** The next zoom step in or out from `now`. */
+export function zoomStep(now: number, dir: 1 | -1): number {
+  if (dir > 0) return ZOOM_STEPS.find((z) => z > now + 0.001) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1];
+  return [...ZOOM_STEPS].reverse().find((z) => z < now - 0.001) ?? ZOOM_STEPS[0];
+}
+
+export function CanvasStage({ doc, kit, selected, others = [], onSelect, onSelectMore, onSelectMany, onMove, onMoveMany, box, onKey, onContext, onText, onFrame }: {
   doc: DesignDoc;
   kit: BrandKit;
   selected: string | null;
+  /** Also selected (Shift-click, a drag box or a group), after `selected`. */
+  others?: string[];
   onSelect: (id: string | null) => void;
+  /** Shift-click: add it to the selection, or take it away. */
+  onSelectMore?: (id: string) => void;
+  /** A drag box or a group: select exactly these. */
+  onSelectMany?: (ids: string[]) => void;
   onMove: (id: string, dx: number, dy: number) => void;
+  /** More than one moved together: each one's new place. */
+  onMoveMany?: (patches: Record<string, Partial<Frame>>) => void;
   box: { w: number; h: number };
   /** Keys pressed while the design has the focus (Delete, Ctrl+D, arrows...). */
   onKey?: (e: KeyboardEvent) => void;
@@ -30,21 +67,42 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, 
   onFrame?: (id: string, patch: Partial<Frame>) => void;
 }) {
   // The selection's handles, drawn over the design in screen pixels (canvas basics K1, K2, K10).
-  const [draft, setDraft] = useState<{ id: string; f: Frame; guides: Guides } | null>(null);
+  // A drag's frame before it is kept; it remembers the frame it started from, so a draft made before a move is never drawn (D-CANVAS-HANDLE-AFTER-MOVE).
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // At most one handle drag at a time; while one runs the iframe takes no pointer events, so the drag keeps the pointer.
+  const drags = useRef(handleDrags()).current;
+  const [handleDragging, setHandleDragging] = useState(false);
+  useEffect(() => () => drags.endAll(), [drags]);
   const [editing, setEditing] = useState<{ id: string; value: string; f: Frame } | null>(null);
+  // A drag box on an empty part of the design (K6), in canvas px.
+  const [band, setBand] = useState<Box | null>(null);
+  // Zoom (K12): "fit" follows the window; a number is a share of the real size.
+  const [zoom, setZoom] = useState<number | "fit">("fit");
   const frame = useRef<HTMLIFrameElement | null>(null);
-  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true }), [doc, kit]);
-  const scale = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
+  // Words break where the real font does (item 22); re-wrapped when the page's fonts finish loading.
+  const fontsLoaded = useFontsLoaded();
+  const compiled = useMemo(() => compileCanvas(doc, { kit, annotate: true, measure: browserMeasure() }), [doc, kit, fontsLoaded]);
+  const fit = Math.min(1, (box.w - 40) / compiled.width, (box.h - 40) / compiled.height);
+  const scale = zoom === "fit" ? fit : zoom;
   const html = useMemo(() => `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}[data-ds-id]{cursor:move}</style></head><body>${compiled.svg}</body></html>`, [compiled]);
-  const drag = useRef<{ id: string; x: number; y: number; el: SVGGElement; base: string } | null>(null);
+  const drag = useRef<{ ids: string[]; x: number; y: number; els: { id: string; el: SVGGElement; base: string }[] } | null>(null);
+  const bandStart = useRef<{ x: number; y: number } | null>(null);
+  const selection = selected ? [selected, ...others.filter((x) => x !== selected)] : others;
+  const off = (compiled.width - compiled.box.width) / 2;
+  const offY = (compiled.height - compiled.box.height) / 2;
+  // The latest values for the listeners the iframe got once, at load.
+  // The latest callbacks too: a change that does not redraw the design (its name) does not reload the iframe, so its listeners must never hold an older one.
+  const live = useRef({ doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box });
+  live.current = { doc, selection, scale, off, offY, onMove, onMoveMany, box: compiled.box };
 
   const paint = () => {
     const d = frame.current?.contentDocument;
     if (!d) return;
     d.querySelectorAll("[data-ds-sel]").forEach((el) => { el.removeAttribute("data-ds-sel"); (el as SVGElement).setAttribute("stroke", "none"); });
-    if (!selected) return;
-    const hit = d.querySelector(`[data-ds-id="${CSS.escape(selected)}"] > rect`);
-    if (hit) { hit.setAttribute("data-ds-sel", "1"); hit.setAttribute("stroke", "#38BDF8"); hit.setAttribute("stroke-width", String(3 / scale)); hit.setAttribute("stroke-dasharray", `${8 / scale} ${5 / scale}`); }
+    for (const id of selection) {
+      const hit = d.querySelector(`[data-ds-id="${CSS.escape(id)}"] > rect`);
+      if (hit) { hit.setAttribute("data-ds-sel", "1"); hit.setAttribute("stroke", "#38BDF8"); hit.setAttribute("stroke-width", String(3 / scale)); hit.setAttribute("stroke-dasharray", `${8 / scale} ${5 / scale}`); }
+    }
   };
   useEffect(paint);
 
@@ -52,128 +110,206 @@ export function CanvasStage({ doc, kit, selected, onSelect, onMove, box, onKey, 
     const d = frame.current?.contentDocument;
     if (!d) return;
     d.addEventListener("keydown", (e) => onKey?.(e));
+    // Ctrl and the wheel zoom in and out (K12).
+    d.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => zoomStep(z === "fit" ? live.current.scale : z, e.deltaY < 0 ? 1 : -1));
+    }, { passive: false });
     // Double-click words: an input over them (parity spec item 14, K15).
     d.addEventListener("dblclick", (e) => {
       const g = (e.target as Element).closest?.("[data-ds-id]");
       const id = g?.getAttribute("data-ds-id");
-      const w = id ? canvasWords(doc, id) : null;
-      if (id && w && onText) setEditing({ id, value: w.words, f: w.frame });
+      const w = id ? canvasWords(live.current.doc, id) : null;
+      if (id && w && onText && !w.frame.lock) setEditing({ id, value: w.words, f: w.frame });
     });
     d.addEventListener("contextmenu", (e) => {
       if (!onContext) return;
       e.preventDefault();
       const g = (e.target as Element).closest?.("[data-ds-id]");
       const id = g?.getAttribute("data-ds-id") ?? null;
-      if (id) onSelect(id);
+      if (id && !live.current.selection.includes(id)) onSelect(id);
       const r = frame.current?.getBoundingClientRect();
       const sc = Number(frame.current?.getAttribute("data-scale") ?? 1) || 1;
       onContext(id, (r?.left ?? 0) + e.clientX * sc, (r?.top ?? 0) + e.clientY * sc);
     });
     d.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
+      const L = live.current;
       const g = (e.target as Element).closest?.("[data-ds-id]") as SVGGElement | null;
-      if (!g) { onSelect(null); return; }
+      if (!g) {
+        // An empty part of the design: drag a box to select what it touches.
+        bandStart.current = { x: e.clientX - L.off, y: e.clientY - L.offY };
+        e.preventDefault();
+        return;
+      }
       const id = g.getAttribute("data-ds-id")!;
-      onSelect(id);
-      drag.current = { id, x: e.clientX, y: e.clientY, el: g, base: g.getAttribute("transform") || "" };
+      // A move starts: any handle drag still open ends, without keeping its frame.
+      drags.endAll();
+      if (e.shiftKey && onSelectMore) { onSelectMore(id); e.preventDefault(); return; }
+      const items = framesOf(L.doc);
+      // A member of the selection drags the selection; a member of a group selects and drags the group.
+      let ids = L.selection.length > 1 && L.selection.includes(id) ? L.selection : groupOf(items, id);
+      if (ids.length > 1 && onSelectMany) { if (!(L.selection.length === ids.length && ids.every((x) => L.selection.includes(x)))) onSelectMany(ids); }
+      else { ids = [id]; onSelect(id); }
+      const movable = ids.filter((x) => !items.find((i) => i.id === x)?.frame.lock);
+      if (!movable.length) { e.preventDefault(); return; }
+      const els = movable.map((x) => ({ id: x, el: d.querySelector(`[data-ds-id="${CSS.escape(x)}"]`) as SVGGElement, base: "" })).filter((x) => x.el);
+      for (const x of els) x.base = x.el.getAttribute("transform") || "";
+      drag.current = { ids: movable, x: e.clientX, y: e.clientY, els };
       e.preventDefault();
     });
     d.addEventListener("mousemove", (e) => {
+      const L = live.current;
+      if (bandStart.current) {
+        const b = bandStart.current;
+        setBand(boxFrom(b.x, b.y, e.clientX - L.off, e.clientY - L.offY));
+        return;
+      }
       const g = drag.current;
       if (!g) return;
-      // Moving snaps to the page's edges and middle and to the other elements (a guide line shows it).
-      const f0 = frameOf(doc, g.id);
+      // The button was let go outside the design: the move ends where it is.
+      if ((e.buttons & 1) === 0) { finishMove(e); return; }
+      if (g.ids.length > 1) {
+        for (const x of g.els) x.el.setAttribute("transform", `translate(${e.clientX - g.x} ${e.clientY - g.y}) ${x.base}`);
+        return;
+      }
+      // Moving one snaps to the page's edges and middle and to the other elements (a guide line shows it).
+      const f0 = frameOf(L.doc, g.ids[0]);
       if (!f0) return;
       const raw = { ...f0, x: f0.x + (e.clientX - g.x), y: f0.y + (e.clientY - g.y) };
-      const s = e.altKey ? { frame: raw, guides: { x: [], y: [] } } : snapFrame(raw, compiled.box, othersOf(doc, g.id), 6 / Math.max(0.2, scale));
-      g.el.setAttribute("transform", `translate(${s.frame.x - f0.x} ${s.frame.y - f0.y}) ${g.base}`);
-      setDraft({ id: g.id, f: s.frame, guides: s.guides });
+      const s = e.altKey ? { frame: raw, guides: { x: [], y: [] } } : snapFrame(raw, L.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale));
+      g.els[0]?.el.setAttribute("transform", `translate(${s.frame.x - f0.x} ${s.frame.y - f0.y}) ${g.els[0].base}`);
+      setDraft({ id: g.ids[0], f: s.frame, from: f0, guides: s.guides });
     });
     d.addEventListener("mouseup", (e) => {
-      const g = drag.current;
-      drag.current = null;
-      setDraft(null);
-      if (!g) return;
-      const f0 = frameOf(doc, g.id);
-      const raw = f0 ? { ...f0, x: f0.x + (e.clientX - g.x), y: f0.y + (e.clientY - g.y) } : null;
-      const s = raw && !e.altKey ? snapFrame(raw, compiled.box, othersOf(doc, g.id), 6 / Math.max(0.2, scale)).frame : raw;
-      if (f0 && s && Math.abs(s.x - f0.x) + Math.abs(s.y - f0.y) >= 1) onMove(g.id, s.x - f0.x, s.y - f0.y);
+      const L = live.current;
+      if (bandStart.current) {
+        const b = boxFrom(bandStart.current.x, bandStart.current.y, e.clientX - L.off, e.clientY - L.offY);
+        bandStart.current = null;
+        setBand(null);
+        if (b.w < 4 && b.h < 4) { onSelect(null); return; }
+        const hits = boxHits(framesOf(L.doc), b);
+        if (onSelectMany) onSelectMany(hits); else onSelect(hits[0] ?? null);
+        return;
+      }
+      finishMove(e);
     });
     paint();
   };
 
+  /** A move let go: keep where it went (one or several), from the latest design. */
+  function finishMove(e: MouseEvent) {
+      const L = live.current;
+      const g = drag.current;
+      drag.current = null;
+      setDraft(null);
+      if (!g) return;
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (g.ids.length > 1) {
+        if (Math.abs(dx) + Math.abs(dy) >= 1 && L.onMoveMany) L.onMoveMany(moveFrames(framesOf(L.doc).filter((i) => g.ids.includes(i.id)), Math.round(dx), Math.round(dy)));
+        return;
+      }
+      const f0 = frameOf(L.doc, g.ids[0]);
+      const raw = f0 ? { ...f0, x: f0.x + dx, y: f0.y + dy } : null;
+      const s = raw && !e.altKey ? snapFrame(raw, L.box, othersOf(L.doc, g.ids[0]), 6 / Math.max(0.2, L.scale)).frame : raw;
+      if (f0 && s && Math.abs(s.x - f0.x) + Math.abs(s.y - f0.y) >= 1) L.onMove(g.ids[0], s.x - f0.x, s.y - f0.y);
+  }
+
+  const one = selection.length === 1 ? selection[0] : null;
+  const zoomBtn = (t: string, on: () => void, testId: string, aria: string) => (
+    <button type="button" style={{ ...smallBtn, padding: "3px 8px", minWidth: 30 }} data-testid={testId} aria-label={aria} title={aria} onClick={on}>{t}</button>
+  );
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "repeating-conic-gradient(#e2e8f0 0 25%, #f1f5f9 0 50%) 0 0/24px 24px" }}>
-      <div style={{ width: compiled.width * scale, height: compiled.height * scale, boxShadow: "0 6px 30px rgba(0,0,0,.18)" }}>
+    <div style={{ position: "absolute", inset: 0, display: "flex", overflow: zoom === "fit" ? "hidden" : "auto", background: "repeating-conic-gradient(#e2e8f0 0 25%, #f1f5f9 0 50%) 0 0/24px 24px" }}>
+      <div style={{ position: "relative", margin: "auto", flex: "none", width: compiled.width * scale, height: compiled.height * scale, boxShadow: "0 6px 30px rgba(0,0,0,.18)" }}>
         <iframe ref={frame} title="Design" sandbox="allow-same-origin" srcDoc={html} onLoad={onLoad} data-scale={scale.toFixed(3)}
-          style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block" }} />
-      </div>
-      {selected && !editing && onFrame && (() => {
-        const f = draft?.id === selected ? draft.f : frameOf(doc, selected);
-        if (!f) return null;
-        const off = (compiled.width - compiled.box.width) / 2;
-        const offY = (compiled.height - compiled.box.height) / 2;
-        const left0 = `calc(50% - ${(compiled.width * scale) / 2}px)`;
-        const top0 = `calc(50% - ${(compiled.height * scale) / 2}px)`;
-        const L = (f.x + off) * scale, T = (f.y + offY) * scale, Wd = f.w * scale, Ht = f.h * scale;
-        const lock = !!f.ratioLock;
-        /** A handle drag, in screen pixels turned into canvas pixels. */
-        const start = (mode: Handle | "rotate") => (e: React.PointerEvent) => {
-          e.preventDefault(); e.stopPropagation();
-          const f0 = frameOf(doc, selected);
-          if (!f0) return;
-          const sx = e.clientX, sy = e.clientY;
-          const box = (e.currentTarget as HTMLElement).closest("[data-testid=ds-canvas-handles]")!.getBoundingClientRect();
-          const toCanvas = (cx: number, cy: number) => ({ x: (cx - box.left) / scale - off, y: (cy - box.top) / scale - offY });
-          let last: Frame = f0;
-          const move = (ev: PointerEvent) => {
-            if (mode === "rotate") { const p = toCanvas(ev.clientX, ev.clientY); last = { ...f0, rotate: rotateTo(f0, p.x, p.y, ev.shiftKey) }; setDraft({ id: selected, f: last, guides: { x: [], y: [] } }); return; }
-            const r = resizeFrame(f0, mode, (ev.clientX - sx) / scale, (ev.clientY - sy) / scale, lock || ev.shiftKey);
-            last = r;
-            setDraft({ id: selected, f: r, guides: { x: [], y: [] } });
-          };
-          const up = () => {
-            window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-            setDraft(null);
-            if (mode === "rotate") { if (last.rotate !== f0.rotate) onFrame(selected, { rotate: last.rotate }); }
-            else if (last.w !== f0.w || last.h !== f0.h || last.x !== f0.x || last.y !== f0.y) onFrame(selected, { x: last.x, y: last.y, w: last.w, h: last.h });
-          };
-          window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
-        };
-        const pos: Record<Handle, [number, number]> = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
-        const cursor: Record<Handle, string> = { nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize" };
-        return (
-          <div aria-hidden="true" data-testid="ds-canvas-handles" style={{ position: "absolute", left: left0, top: top0, width: compiled.width * scale, height: compiled.height * scale, pointerEvents: "none", zIndex: 4 }}>
-            {(draft?.guides.x ?? []).map((gx) => <div key={`gx${gx}`} style={{ position: "absolute", left: (gx + off) * scale, top: 0, bottom: 0, width: 1, background: "#E64A28" }} />)}
-            {(draft?.guides.y ?? []).map((gy) => <div key={`gy${gy}`} style={{ position: "absolute", top: (gy + offY) * scale, left: 0, right: 0, height: 1, background: "#E64A28" }} />)}
-            <div style={{ position: "absolute", left: L, top: T, width: Wd, height: Ht, border: "1.5px solid #38BDF8", transform: f.rotate ? `rotate(${f.rotate}deg)` : undefined, transformOrigin: "50% 50%" }}>
-              {HANDLES.map((hd) => (
-                <span key={hd} title={lock ? "Resize (keeps the shape)" : "Resize (Shift keeps the shape)"} onPointerDown={start(hd)} data-ds-handle={hd}
-                  style={{ position: "absolute", left: `calc(${pos[hd][0] * 100}% - 5px)`, top: `calc(${pos[hd][1] * 100}% - 5px)`, width: 10, height: 10, background: "#fff", border: "1.5px solid #38BDF8", borderRadius: 2, cursor: cursor[hd], pointerEvents: "auto" }} />
-              ))}
-              <span title="Turn (Shift: 15 degree steps)" onPointerDown={start("rotate")} data-ds-handle="rotate"
-                style={{ position: "absolute", left: "calc(50% - 7px)", top: -30, width: 14, height: 14, borderRadius: "50%", background: "#fff", border: "1.5px solid #38BDF8", cursor: "grab", pointerEvents: "auto" }} />
-            </div>
+          style={{ border: 0, width: compiled.width, height: compiled.height, transform: `scale(${scale})`, transformOrigin: "0 0", display: "block", pointerEvents: handleDragging ? "none" : undefined }} />
+        {(band || selection.length > 1) && (
+          <div aria-hidden="true" data-testid="ds-canvas-band" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 4 }}>
+            {band && <div style={{ position: "absolute", left: (band.x + off) * scale, top: (band.y + offY) * scale, width: band.w * scale, height: band.h * scale, border: "1px solid #38BDF8", background: "rgba(56,189,248,.12)" }} />}
+            {!band && (() => {
+              const b = boundsOf(framesOf(doc).filter((i) => selection.includes(i.id)).map((i) => i.frame));
+              return <div style={{ position: "absolute", left: (b.x + off) * scale - 4, top: (b.y + offY) * scale - 4, width: b.w * scale + 8, height: b.h * scale + 8, border: "1.5px dashed #38BDF8", borderRadius: 3 }} />;
+            })()}
           </div>
-        );
-      })()}
-      {editing && (
-        <textarea autoFocus aria-label="Type the words" data-testid="ds-canvas-text"
-          value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })}
-          onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setEditing(null); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onText?.(editing.id, editing.value); setEditing(null); } }}
-          onBlur={() => { onText?.(editing.id, editing.value); setEditing(null); }}
-          style={{ position: "absolute", left: `calc(50% - ${(compiled.width * scale) / 2}px + ${(editing.f.x + (compiled.width - compiled.box.width) / 2) * scale}px)`, top: `calc(50% - ${(compiled.height * scale) / 2}px + ${(editing.f.y + (compiled.height - compiled.box.height) / 2) * scale}px)`, width: Math.max(120, editing.f.w * scale), minHeight: Math.max(36, editing.f.h * scale), font: "16px Inter, system-ui, sans-serif", padding: 6, border: "2px solid #38BDF8", borderRadius: 4, background: "rgba(255,255,255,.96)", zIndex: 5, resize: "both" }} />
-      )}
+        )}
+        {one && !editing && onFrame && (() => {
+          // The outline sits on the widget's current place (a draft made before a move is never drawn).
+          const f = overlayFrame(doc, one, draft);
+          if (!f) return null;
+          const L = (f.x + off) * scale, T = (f.y + offY) * scale, Wd = f.w * scale, Ht = f.h * scale;
+          // Locked (K5): a lock mark instead of handles; it cannot be moved, resized or turned.
+          if (f.lock) {
+            return (
+              <div aria-hidden="true" data-testid="ds-canvas-locked" style={{ position: "absolute", left: L, top: T, width: Wd, height: Ht, border: "1.5px solid #94A3B8", pointerEvents: "none", zIndex: 4, transform: f.rotate ? `rotate(${f.rotate}deg)` : undefined }}>
+                <span style={{ position: "absolute", top: -22, left: 0, background: "#334155", color: "#fff", fontSize: 11, padding: "2px 6px", borderRadius: 4 }}>Locked</span>
+              </div>
+            );
+          }
+          const lock = !!f.ratioLock;
+          /** A handle drag, in screen pixels turned into canvas pixels (canvasDrag.ts: one at a time, from the widget's frame NOW). */
+          const start = (mode: Handle | "rotate") => (e: React.PointerEvent) => {
+            e.preventDefault(); e.stopPropagation();
+            const f0 = frameIn(live.current.doc, one);
+            if (!f0) return;
+            const el = e.currentTarget as HTMLElement;
+            try { el.setPointerCapture(e.pointerId); } catch { /* the window still hears it: the iframe is set aside while a handle is dragged */ }
+            const box = el.closest("[data-testid=ds-canvas-handles]")!.getBoundingClientRect();
+            setHandleDragging(true);
+            drags.begin({
+              source: window, id: one, frame: f0, handle: mode, x: e.clientX, y: e.clientY, scale, lock,
+              toCanvas: (cx, cy) => ({ x: (cx - box.left) / scale - off, y: (cy - box.top) / scale - offY }),
+              onDraft: (d) => { setDraft(d); if (!d) setHandleDragging(false); },
+              onDone: (patch) => onFrame(one, patch),
+            });
+          };
+          const pos: Record<Handle, [number, number]> = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
+          const cursor: Record<Handle, string> = { nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize" };
+          return (
+            <div aria-hidden="true" data-testid="ds-canvas-handles" style={{ position: "absolute", left: 0, top: 0, width: compiled.width * scale, height: compiled.height * scale, pointerEvents: "none", zIndex: 4 }}>
+              {(draft?.guides.x ?? []).map((gx) => <div key={`gx${gx}`} style={{ position: "absolute", left: (gx + off) * scale, top: 0, bottom: 0, width: 1, background: "#E64A28" }} />)}
+              {(draft?.guides.y ?? []).map((gy) => <div key={`gy${gy}`} style={{ position: "absolute", top: (gy + offY) * scale, left: 0, right: 0, height: 1, background: "#E64A28" }} />)}
+              <div style={{ position: "absolute", left: L, top: T, width: Wd, height: Ht, border: "1.5px solid #38BDF8", transform: f.rotate ? `rotate(${f.rotate}deg)` : undefined, transformOrigin: "50% 50%" }}>
+                {HANDLES.map((hd) => (
+                  <span key={hd} title={lock ? "Resize (keeps the shape)" : "Resize (Shift keeps the shape)"} onPointerDown={start(hd)} data-ds-handle={hd}
+                    style={{ position: "absolute", left: `calc(${pos[hd][0] * 100}% - 5px)`, top: `calc(${pos[hd][1] * 100}% - 5px)`, width: 10, height: 10, background: "#fff", border: "1.5px solid #38BDF8", borderRadius: 2, cursor: cursor[hd], pointerEvents: "auto" }} />
+                ))}
+                <span title="Turn (Shift: 15 degree steps)" onPointerDown={start("rotate")} data-ds-handle="rotate"
+                  style={{ position: "absolute", left: "calc(50% - 7px)", top: -30, width: 14, height: 14, borderRadius: "50%", background: "#fff", border: "1.5px solid #38BDF8", cursor: "grab", pointerEvents: "auto" }} />
+              </div>
+            </div>
+          );
+        })()}
+        {editing && (
+          <textarea autoFocus aria-label="Type the words" data-testid="ds-canvas-text"
+            value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+            onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setEditing(null); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onText?.(editing.id, editing.value); setEditing(null); } }}
+            onBlur={() => { onText?.(editing.id, editing.value); setEditing(null); }}
+            style={{ position: "absolute", left: (editing.f.x + off) * scale, top: (editing.f.y + offY) * scale, width: Math.max(120, editing.f.w * scale), minHeight: Math.max(36, editing.f.h * scale), font: "16px Inter, system-ui, sans-serif", padding: 6, border: "2px solid #38BDF8", borderRadius: 4, background: "rgba(255,255,255,.96)", zIndex: 5, resize: "both" }} />
+        )}
+      </div>
+      <div role="group" aria-label="Zoom" data-testid="ds-canvas-zoom" style={{ position: "absolute", right: 12, bottom: 10, display: "flex", gap: 4, alignItems: "center", background: "#fff", border: "1px solid #CBD5E1", borderRadius: 8, padding: 4, zIndex: 6 }}>
+        {zoomBtn("−", () => setZoom(zoomStep(scale, -1)), "ds-zoom-out", "Zoom out (Ctrl and the wheel)")}
+        <span style={{ fontSize: 12, minWidth: 42, textAlign: "center" }} data-testid="ds-zoom-level">{Math.round(scale * 100)}%</span>
+        {zoomBtn("+", () => setZoom(zoomStep(scale, 1)), "ds-zoom-in", "Zoom in (Ctrl and the wheel)")}
+        {zoomBtn("Fit", () => setZoom("fit"), "ds-zoom-fit", "Fit the design in the window")}
+        {zoomBtn("100%", () => setZoom(1), "ds-zoom-100", "Real size")}
+      </div>
       {compiled.box.bleed > 0 && <span style={{ position: "absolute", bottom: 8, left: 12, fontSize: 11, color: "#475569" }}>Includes {compiled.box.bleed}px bleed on each side; keep words inside the trim.</span>}
     </div>
   );
 }
 
-/** A widget's frame on the canvas, by id. */
-function frameOf(doc: DesignDoc, id: string): Frame | null {
-  for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) if (w.id === id && w.frame) return w.frame;
-  return null;
+/** Every framed widget on the canvas, in paint order. */
+export function framesOf(doc: DesignDoc): { id: string; frame: Frame }[] {
+  const out: { id: string; frame: Frame }[] = [];
+  for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) if (w.frame) out.push({ id: w.id, frame: w.frame });
+  return out;
 }
+
+/** A widget's frame on the canvas, by id. */
+const frameOf = frameIn;
 function othersOf(doc: DesignDoc, id: string): Frame[] {
   const out: Frame[] = [];
   for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) if (w.id !== id && w.frame) out.push(w.frame);
@@ -221,6 +357,12 @@ export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; on
       <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
         <input type="checkbox" data-testid="ds-ratio-lock" checked={!!f.ratioLock} onChange={(e) => onFrame({ ratioLock: e.target.checked || undefined })} />Lock ratio (width and height change together)
       </label>
+      <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+        <input type="checkbox" data-testid="ds-frame-lock" checked={!!f.lock} onChange={(e) => onFrame({ lock: e.target.checked || undefined })} />Lock (it cannot be moved, resized or turned)
+      </label>
+      <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+        <input type="checkbox" data-testid="ds-frame-hidden" checked={!!f.hidden} onChange={(e) => onFrame({ hidden: e.target.checked || undefined })} />Hide (kept in the design, left out of the downloads)
+      </label>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {num("rotate", "Turn (degrees)")}
         <label style={label}>Transparency: {Math.round((1 - (f.opacity ?? 1)) * 100)}%
@@ -250,6 +392,103 @@ export function FrameFields({ w, onFrame, page, onArrange }: { w: WidgetNode; on
   );
 }
 
+/**
+ * More than one selected (multi-select): what the group can do together.
+ * On a canvas: Align to each other, Spread out, Group, Lock, Duplicate and
+ * Delete. On a page: Align (each one's Align self), Duplicate and Delete.
+ */
+export function MultiPanel({ count, canvas, grouped, onDelete, onDuplicate, onClose, onAlign, onSpread, onGroup, onLock, onAlignPage }: {
+  count: number;
+  canvas: boolean;
+  grouped: boolean;
+  onDelete: () => void;
+  onDuplicate: () => void;
+  onClose: () => void;
+  onAlign: (how: GroupAlign) => void;
+  onSpread: (axis: "across" | "down") => void;
+  onGroup: (on: boolean) => void;
+  onLock: (on: boolean) => void;
+  onAlignPage: (v: StyleProps["alignSelf"]) => void;
+}) {
+  const btn = (t: string, on: () => void, testId?: string) => <button type="button" style={{ ...smallBtn, padding: "4px 6px" }} data-testid={testId} onClick={on}>{t}</button>;
+  return (
+    <div data-testid="ds-multi-panel" style={{ display: "grid", gap: 10, marginTop: 6 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <strong style={{ flex: 1 }} data-testid="ds-multi-count">{count} selected</strong>
+        <button type="button" style={smallBtn} title="Duplicate (Ctrl+D)" data-testid="ds-multi-duplicate" onClick={onDuplicate}>Duplicate</button>
+        <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} title="Delete (Del)" data-testid="ds-multi-delete" onClick={onDelete}>Delete</button>
+        <button type="button" style={smallBtn} title="Let go (Esc)" aria-label="Let go of the selection" onClick={onClose}>✕</button>
+      </div>
+      <span style={{ fontSize: 12, color: "#475569" }}>Shift-click adds or takes away one{canvas ? "; drag any of them to move them all, or use the arrow keys" : ""}.</span>
+      {canvas ? (
+        <>
+          <div style={label} data-testid="ds-multi-align">
+            <span>Align to each other</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 4 }}>
+              {([["left", "Left"], ["center", "Center"], ["right", "Right"], ["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]] as [GroupAlign, string][]).map(([k, t]) => <span key={k}>{btn(t, () => onAlign(k))}</span>)}
+            </div>
+          </div>
+          <div style={label} data-testid="ds-multi-spread">
+            <span>Spread out evenly (three or more)</span>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              {btn("Across", () => onSpread("across"))}{btn("Down", () => onSpread("down"))}
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            {grouped ? btn("Ungroup", () => onGroup(false), "ds-multi-ungroup") : btn("Group", () => onGroup(true), "ds-multi-group")}
+            {btn("Lock all", () => onLock(true), "ds-multi-lock")}
+            {btn("Unlock all", () => onLock(false), "ds-multi-unlock")}
+          </div>
+        </>
+      ) : (
+        <div style={label} data-testid="ds-multi-align">
+          <span>Align (where each sits in its column)</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 4 }}>
+            {btn("Left", () => onAlignPage("start"))}{btn("Center", () => onAlignPage("center"))}{btn("Right", () => onAlignPage("end"))}{btn("Full", () => onAlignPage("stretch"))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A canvas's layers, front first (K5): click selects (Shift-click adds), the eye hides, the lock locks, the arrows move one up or down. */
+export function CanvasLayers({ doc, onSelect, onFrame, onArrange }: {
+  doc: DesignDoc;
+  onSelect: (id: string, more: boolean) => void;
+  onFrame: (id: string, patch: Partial<Frame>) => void;
+  onArrange: (id: string, how: Arrange) => void;
+}) {
+  const rows = canvasLayerRows(doc);
+  if (!rows.length) return <p style={{ fontSize: 12, color: "#64748B", margin: 0 }}>Nothing on the design yet.</p>;
+  const ib: React.CSSProperties = { ...smallBtn, padding: "2px 6px", fontSize: 11 };
+  return (
+    <ul data-testid="ds-canvas-layers" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 2 }}>
+      {rows.map((r) => (
+        <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 4, opacity: r.hidden ? 0.55 : 1 }}>
+          <button type="button" style={{ flex: 1, textAlign: "left", background: "none", border: 0, padding: "4px 2px", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }} onClick={(e) => onSelect(r.id, e.shiftKey)}>{r.label}{r.group ? " (grouped)" : ""}</button>
+          <button type="button" style={ib} aria-label={r.hidden ? `Show ${r.label}` : `Hide ${r.label}`} title={r.hidden ? "Show" : "Hide"} onClick={() => onFrame(r.id, { hidden: r.hidden ? undefined : true })}>{r.hidden ? "Show" : "Hide"}</button>
+          <button type="button" style={ib} aria-label={r.lock ? `Unlock ${r.label}` : `Lock ${r.label}`} title={r.lock ? "Unlock" : "Lock"} onClick={() => onFrame(r.id, { lock: r.lock ? undefined : true })}>{r.lock ? "Unlock" : "Lock"}</button>
+          <button type="button" style={ib} aria-label={`Bring ${r.label} forward`} title="Bring forward" onClick={() => onArrange(r.id, "forward")}>↑</button>
+          <button type="button" style={ib} aria-label={`Send ${r.label} backward`} title="Send backward" onClick={() => onArrange(r.id, "backward")}>↓</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The layers as rows, front (painted last) first. */
+export function canvasLayerRows(doc: DesignDoc): { id: string; label: string; hidden: boolean; lock: boolean; group?: string }[] {
+  const out: { id: string; label: string; hidden: boolean; lock: boolean; group?: string }[] = [];
+  for (const s of doc.sections) for (const c of s.columns) for (const w of c.widgets) {
+    if (!w.frame) continue;
+    const words = String(w.content?.text ?? w.content?.label ?? "").replace(/<[^>]+>/g, "").trim();
+    const name = w.label || (WIDGETS[w.type]?.label ?? w.type) + (words ? `: ${words.slice(0, 24)}` : "");
+    out.push({ id: w.id, label: name, hidden: !!w.frame.hidden, lock: !!w.frame.lock, group: w.frame.group });
+  }
+  return out.reverse();
+}
+
 export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessage: (m: string) => void) {
   return useMemo(() => {
     if (!doc) return null;
@@ -257,7 +496,7 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
     const print = doc.size && doc.size.unit !== "px";
     const go = async (kind: "png" | "jpg") => {
       try {
-        const c = compileCanvas(doc, { kit, withBleed: false });
+        const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() });
         const scale = print ? 300 / 96 : 2;
         const { blob, missing } = await rasterize(c, scale, kind === "png" ? "image/png" : "image/jpeg");
         saveBlob(`${name}.${kind}`, blob);
@@ -266,11 +505,32 @@ export function useCanvasExports(doc: DesignDoc | null, kit: BrandKit, setMessag
         setMessage((e as Error).message);
       }
     };
+    /**
+     * The same files as bytes, for Save to Media Library (2 Nov 2026): PNG and
+     * JPG at the download's scale; SVG with its pictures inlined, so the copy
+     * in the library never points at a link that expires; PDF as one page of
+     * the design's real size holding the print-scale PNG (pdf.ts, our code).
+     */
+    const file = async (kind: "png" | "jpg" | "pdf" | "svg"): Promise<{ dataUrl: string; filename: string; width: number; height: number; missing: number }> => {
+      const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() });
+      if (kind === "svg") {
+        const { svg, missing } = await inlineImages(c);
+        return { dataUrl: `data:image/svg+xml;base64,${svgBase64(svg)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
+      }
+      const scale = print ? 300 / 96 : 2;
+      const { blob, missing } = await rasterize(c, scale, kind === "jpg" ? "image/jpeg" : "image/png");
+      const dataUrl = await blobDataUrl(blob);
+      if (kind !== "pdf") return { dataUrl, filename: name, width: Math.round(c.width * scale), height: Math.round(c.height * scale), missing: missing.length };
+      // CSS pixels are 1/96 in and a PDF point is 1/72 in.
+      const pdf = await imagePdfFromPngDataUrl(dataUrl, { widthPt: (c.width * 72) / 96, heightPt: (c.height * 72) / 96, dpi: print ? 300 : 192, label: "" }, doc.title);
+      return { dataUrl: `data:application/pdf;base64,${bytesBase64(pdf)}`, filename: name, width: c.width, height: c.height, missing: missing.length };
+    };
     return {
       png: () => go("png"),
       jpg: () => go("jpg"),
-      pdf: () => { const c = compileCanvas(doc, { kit }); printHtml(canvasPrintHtml(c, doc)); },
-      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      pdf: () => { const c = compileCanvas(doc, { kit, measure: browserMeasure() }); printHtml(canvasPrintHtml(c, doc)); },
+      svg: () => { const c = compileCanvas(doc, { kit, withBleed: false, measure: browserMeasure() }); saveBlob(`${name}.svg`, new Blob([c.svg], { type: "image/svg+xml" })); },
+      file,
     };
   }, [doc, kit, setMessage]);
 }
@@ -281,11 +541,38 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
   onSetBusinessLogo?: (svg: string, version: LogoSet["version"]) => Promise<void>;
   onSaveIcon?: (svg: string) => Promise<void>;
 }) {
-  const sets = useMemo(() => logoVersions(doc, kit), [doc, kit]);
+  const fontsLoaded = useFontsLoaded();
+  const sets = useMemo(() => logoVersions(doc, kit, browserMeasure()), [doc, kit, fontsLoaded]);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const LABEL: Record<string, string> = { primary: "Primary", horizontal: "Horizontal", icon: "Icon", light: "On light", dark: "On dark" };
   const thumb = (c: CompiledCanvas) => `data:image/svg+xml;base64,${svgBase64(c.svg)}`;
+  const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
+  const utf8 = (t: string) => new TextEncoder().encode(t);
+  const zip = (name: string, files: PackFile[]) => saveBlob(name, new Blob([zipFiles(files) as BlobPart], { type: "application/zip" }));
+  /** Every version as SVG and PNG, in one ZIP (M5). */
+  const allVersions = async () => {
+    const files: PackFile[] = [];
+    for (const v of sets) {
+      files.push({ name: `logo-${v.version}.svg`, bytes: utf8(v.compiled.svg) });
+      files.push({ name: `logo-${v.version}.png`, bytes: await bytesOf((await rasterize(v.compiled, 2, "image/png")).blob) });
+    }
+    zip("logo-versions.zip", files);
+  };
+  /** The website icon pack (M5): favicon.ico, the PNG sizes browsers and phones ask for, the manifest and a read-me. */
+  const iconPack = async () => {
+    const icon = sets.find((v) => v.version === "icon") ?? sets[0];
+    if (!icon) return;
+    const side = Math.max(icon.compiled.width, icon.compiled.height);
+    const pngs: { size: number; name: string; bytes: Uint8Array }[] = [];
+    for (const p of ICON_PACK_SIZES) pngs.push({ ...p, bytes: await bytesOf((await rasterize(icon.compiled, p.size / side, "image/png")).blob) });
+    zip("website-icons.zip", [
+      ...pngs.map((p) => ({ name: p.name, bytes: p.bytes })),
+      { name: "favicon.ico", bytes: icoFromPngs(pngs.filter((p) => p.size <= 48)) },
+      { name: "site.webmanifest", bytes: utf8(webManifest(doc.title.replace(/ logo$/i, "") || "Website", kit.colours.primary)) },
+      { name: "read-me.txt", bytes: utf8(`Put these files in the top folder of your website, then add these lines inside each page's <head>:\n\n${ICON_PACK_HEAD}\n`) },
+    ]);
+  };
   return (
     <div data-testid="logo-versions" style={{ display: "grid", gap: 10 }}>
       <div style={{ fontSize: 12, color: "#475569" }}>Every version is drawn from your one design, as vector (SVG).</div>
@@ -311,6 +598,11 @@ export function LogoVersionsPanel({ doc, kit, onSetBusinessLogo, onSaveIcon }: {
           </div>
         </div>
       ))}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }} data-testid="logo-packs">
+        <button type="button" style={smallBtn} data-testid="logo-zip" onClick={() => { void allVersions().catch((e) => setSaid(apiErrorMessage(e))); }}>Download every version (zip)</button>
+        <button type="button" style={smallBtn} data-testid="logo-icon-pack" onClick={() => { void iconPack().catch((e) => setSaid(apiErrorMessage(e))); }}>Download the website icon pack (zip)</button>
+      </div>
+      <span style={{ fontSize: 11, color: "#64748B" }}>The icon pack has favicon.ico, the sizes phones and browsers ask for, and a read-me that says where they go.</span>
       {said && <p role="status" style={{ fontSize: 12, margin: 0 }}>{said}</p>}
     </div>
   );

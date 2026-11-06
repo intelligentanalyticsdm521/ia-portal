@@ -1249,6 +1249,8 @@ export interface TemplateDto {
   thumbnail_blob_ref: string | null;
   tags: string[];
   is_system: boolean;
+  /** 'scene-v1' (this editor's drawing) or 'ia-design-v1' (a Design Builder document; LUMEN migration 236). */
+  format?: string;
   created_at: string;
   updated_at: string;
 }
@@ -1261,6 +1263,10 @@ export interface DesignDto {
   canvas: CanvasDoc | null;
   export_asset_id: string | null;
   created_by_user_id: string | null;
+  /** 'scene-v1' (this editor's drawing) or 'ia-design-v1' (a Design Builder document; LUMEN migration 236). */
+  format?: string;
+  /** The old drawing is kept on the account since the design moved to the Design Builder. */
+  has_original?: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -36,6 +36,9 @@ export const COLOR_TOKENS: Readonly<Record<string, string>> = {
   "@cat-4": "var(--ds-cat-4)", "@cat-5": "var(--ds-cat-5)", "@cat-6": "var(--ds-cat-6)",
   "@white": "#fff",
   "@transparent": "transparent",
+  // Site settings > Colors (item 24): the website's own named colors; one removed falls back to the text color.
+  "@g1": "var(--ds-g1,currentColor)", "@g2": "var(--ds-g2,currentColor)", "@g3": "var(--ds-g3,currentColor)", "@g4": "var(--ds-g4,currentColor)",
+  "@g5": "var(--ds-g5,currentColor)", "@g6": "var(--ds-g6,currentColor)", "@g7": "var(--ds-g7,currentColor)", "@g8": "var(--ds-g8,currentColor)",
 };
 
 const LITERAL_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|transparent|currentColor|white|black)$/;
@@ -191,7 +194,10 @@ export function declarations(p: StyleProps | undefined): string[] {
     d.push(`position:${p.position}`);
     if (p.position === "absolute") d.push(...(["top", "right", "bottom", "left"] as const).filter((k) => num(p.offset?.[k])).map((k) => `${k}:${p.offset![k]}px`));
   }
+  // Sticky (item 27, S7): stays at the top of the screen while the page scrolls, above what passes under it.
+  if (p.position === "sticky") d.push("position:sticky", `top:${num(p.offset?.top) ? p.offset!.top : 0}px`);
   if (num(p.zIndex)) d.push(`z-index:${Math.round(p.zIndex)}`);
+  else if (p.position === "sticky") d.push("z-index:50");
   d.push(...layoutDeclarations(p), ...lookDeclarations(p));
   return d;
 }
@@ -249,6 +255,7 @@ export function lookDeclarations(p: StyleProps): string[] {
     if (num(t.scale) && t.scale !== 1) parts.push(`scale(${t.scale})`);
     if (parts.length) d.push(`transform:${parts.join(" ")}`);
   }
+  if (num(p.height) && p.height > 0) d.push(`height:${p.height}px`);
   return d;
 }
 
@@ -339,6 +346,12 @@ export const KEYFRAMES: Readonly<Record<string, string>> = {
   zoom: "@keyframes ds-zoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}",
   "slide-left": "@keyframes ds-slide-left{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}",
   "slide-right": "@keyframes ds-slide-right{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}",
+  // Added 1 Nov 2026 (parity spec item 27).
+  fall: "@keyframes ds-fall{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}",
+  "zoom-out": "@keyframes ds-zoom-out{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}",
+  bounce: "@keyframes ds-bounce{0%{opacity:0;transform:translateY(32px)}60%{opacity:1;transform:translateY(-8px)}80%{transform:translateY(3px)}to{opacity:1;transform:none}}",
+  flip: "@keyframes ds-flip{from{opacity:0;transform:perspective(600px) rotateX(70deg)}to{opacity:1;transform:none}}",
+  turn: "@keyframes ds-turn{from{opacity:0;transform:rotate(-8deg) scale(.96)}to{opacity:1;transform:none}}",
 };
 
 /**
@@ -351,7 +364,9 @@ export function animationCss(selector: string, a: StyleSet["animation"]): string
   const dur = num(a.duration) ? Math.max(100, Math.min(3000, a.duration)) : 600;
   const delay = num(a.delay) ? Math.max(0, Math.min(3000, a.delay)) : 0;
   if (a.trigger === "scroll") {
-    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover 30%}}}`;
+    // Speed on scroll: how far into the screen it has fully arrived (Fast 15%, Normal 30%, Slow 50%).
+    const range = num(a.duration) && a.duration >= 1000 ? 50 : num(a.duration) && a.duration <= 300 ? 15 : 30;
+    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover ${range}%}}}`;
   }
   return `@media (prefers-reduced-motion:no-preference){${selector}{animation:ds-${a.name} ${dur}ms ease-out ${delay}ms both}}`;
 }

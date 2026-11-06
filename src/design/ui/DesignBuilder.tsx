@@ -25,17 +25,31 @@ import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
 import {
-  addColumn, addPage, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
+  addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
   removeNode, setAnimation, setOption, setSlot, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
 } from "../editOps";
 import { keyAction } from "./keys";
+import { missingAlt } from "../pagesOps";
+import { PagesDialog } from "./PagesDialog";
+import { CanvasSizeField } from "./CanvasSizeField";
+import { NewPageDialog } from "./NewPageDialog";
+import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
+import { builderStart } from "../studioOpen";
+import { webStudioTemplates } from "../studioTemplates";
+import { PageSearchFields } from "./PageSearchFields";
+import { logoStartingPoints } from "../samples/canvas";
+import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
+import { browserCopyId, keepInLibrary, listTemplates as listAccountTemplates, removeTemplate as removeAccountTemplate, saveDesign, saveStateLabel, saveTemplate as saveAccountTemplate, saveWithFallbackUsing, sectionTemplateSite, TEMPLATE_KIND, type AccountTemplate, type BrowserStore, type LibraryFormat } from "../accountStore";
+import { SiteSettingsPanel } from "./SiteSettingsPanel";
+import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
 import { StructurePanel } from "./StructurePanel";
 import { installChrome, type ChromeApi, type DragPayload, type Structure } from "./CanvasChrome";
+import { GlobalSwatches } from "./StyleControls";
 import { Alignment, BackgroundFields, BorderFields, BOX_ALIGN, BoxAlignment, Check, Choice, ColorPick, ColorResolve, DeviceOverrides, EffectsFields, FlexFields, Group, HideOnFields, HoverExtras, LayoutFields, NumberIn, PanelTabs, PartFields, ShadowFields, SidesIn, StateTabs, TransformFields, Typography, h4 } from "./StyleControls";
 import { colorResolver } from "../canvas";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -51,7 +65,7 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
-import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports } from "./CanvasParts";
+import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel } from "./CanvasParts";
 import { DesignMediaPicker } from "./DesignMediaPicker";
 import { getShopContext } from "../shopContext";
 import { CANVAS_TYPES, canvasBox as canvasBoxOf } from "../canvas";
@@ -124,6 +138,37 @@ export interface DesignBuilderProps {
   onSaveDraft?: (site: DesignSite) => Promise<string>;
   /** Keep this design as a reusable start ("Save as template"); answers what to say. */
   onSaveTemplate?: (site: DesignSite, name: string) => Promise<string>;
+  /**
+   * Keep the design on the business's ACCOUNT (Canvas Studio and Media Studio,
+   * 2 Nov 2026; design/accountStore.ts). Save, and an autosave a moment after
+   * each change, write it there; Save as template keeps a template there and
+   * Save to Media Library keeps the file the canvas draws. When the account
+   * does not answer, the design is kept in this browser and the bar says
+   * "Saved in this browser only" until a save works. `id` is the design's row
+   * (null: a new design, made on the first save; an old editor design saves
+   * back to its own row); `onSaved` hears the row's id.
+   */
+  account?: {
+    id: string | null; templateId?: string | null; onSaved?: (id: string) => void;
+    /**
+     * The save itself, when it is not a LUMEN design row (the Website Design
+     * Builder saves its site to arion-api, per website; 2 Nov 2026). Answers
+     * the row's id; `kind` is "save" for the Save button, "autosave" otherwise.
+     * A throw keeps the design in this browser ("Saved in this browser only").
+     */
+    save?: (site: DesignSite, id: string | null, kind: "autosave" | "save") => Promise<string>;
+    /** What the chip's title says about where the design is kept. */
+    where?: string;
+  } | null;
+  /**
+   * Versions (the Website Design Builder): the last saves kept on the account,
+   * newest first, and Restore. `restore` answers the design as restored; the
+   * builder shows it and it is already saved.
+   */
+  versions?: {
+    list: () => Promise<{ id: string; label: string; current: boolean }[]>;
+    restore: (id: string) => Promise<DesignSite>;
+  } | null;
   /** Email: the values the preview fills the sender's own tags with (the business's real ones). */
   previewSample?: MergeSample;
   /**
@@ -133,6 +178,33 @@ export interface DesignBuilderProps {
    */
   templates?: { id: string; name: string; site: DesignSite }[] | null;
   onClose: () => void;
+  /**
+   * Website Studio opens on THIS page (its index in the site), never on
+   * whatever was open last (D-STUDIO-REOPENS-LAST-CACHED, 6 Nov 2026).
+   */
+  initialPage?: number;
+  /**
+   * false: the builder never opens or keeps a copy of its own in this browser;
+   * the screen that opened it chose the copy and keeps one itself when a save
+   * fails (Website Studio: arion/sites/siteDesignStore.ts). Default true.
+   */
+  browserCopy?: boolean;
+  /**
+   * Website Studio on a page: its header and footer are drawn greyed (shared)
+   * with Edit header / Edit footer, which open that one in its own Studio.
+   */
+  onEditPart?: (kind: PartKind, id: string) => void;
+  /**
+   * Website Studio on ONE header or footer (mockup screen 9): the working copy's
+   * one page is the band; the rest of a page is drawn around it, greyed, from
+   * `previews` (pick another page to preview); the panel holds the header
+   * settings when nothing is selected.
+   */
+  part?: { kind: PartKind; previews: { id: string; title: string; before: Section[]; after: Section[] }[]; start?: number } | null;
+  /** Website Studio on a post's body: one page, no page list; the title and details stay in Website > Posts. */
+  post?: { title: string } | null;
+  /** The business's booking page, for the templates' Book now buttons. */
+  booking?: { label: string; href: string } | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -146,6 +218,8 @@ const EMAIL_STRUCTURES = STRUCTURES.filter((s) => s.spans.length <= 3);
 const NO_TYPE = new Set(["spacer", "divider", "image", "group", "video", "map", "html", "anchor", "gallery", "carousel", "shape", "qr-code", "audio"]);
 /** Widgets with pictures: the Style tab offers CSS filters (blur, brightness...). */
 const FILTER_TYPES = new Set(["image", "video", "map", "gallery", "carousel", "image-box", "site-logo", "cta"]);
+/** Entrance effects (parity spec item 27): every one is CSS only, and none plays for people who ask for less motion. */
+export const ENTRANCE_EFFECTS: [string, string][] = [["", "None"], ["fade", "Fade in"], ["rise", "Rise"], ["fall", "Drop in"], ["zoom", "Zoom in"], ["zoom-out", "Zoom out"], ["slide-left", "Slide from the right"], ["slide-right", "Slide from the left"], ["bounce", "Bounce in"], ["flip", "Flip in"], ["turn", "Turn in"]];
 
 const DEVICES: { key: "desktop" | "tablet" | "phone"; label: string; width: number | null }[] = [
   { key: "desktop", label: "Desktop (1280px)", width: 1280 },
@@ -179,6 +253,13 @@ function DrawerHead({ title, onClose }: { title: string; onClose: () => void }) 
 
 const pane: React.CSSProperties = { width: 300, flex: "none", overflowY: "auto", background: "#fff", borderColor: "#E2E8F0", borderStyle: "solid", borderWidth: 0 };
 
+/**
+ * Website Studio: the screen that opened the builder keeps the WHOLE website in
+ * this browser when a save fails (siteDesignStore keepBrowserCopy); the builder
+ * must not write what is on its screen (one page, or one header) over it.
+ */
+const KEPT_BY_CALLER: BrowserStore = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+
 function readSaved(key: string): DesignSite | null {
   try {
     const raw = localStorage.getItem(key);
@@ -199,13 +280,23 @@ function naturalSize(src: string): Promise<{ width?: number; height?: number }> 
 
 export function DesignBuilder(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
-  const [site, setSiteRaw] = useState<DesignSite | null>(() => props.initial ?? (props.restoreSaved === false ? null : readSaved(props.storageKey)));
+  // A design kept on the account that also has a copy in this browser: the
+  // account did not answer when it was last saved, so the browser copy is the
+  // newer one. It opens, and it goes to the account on the first autosave.
+  // Website Studio (browserCopy false): the screen that opened it chose the copy; this browser's is never opened in its place.
+  const ownCopy = props.browserCopy !== false;
+  // What opens, decided in one place (design/studioOpen.ts, D-STUDIO-REOPENS-LAST-CACHED).
+  const [start] = useState(() => builderStart({ account: !!props.account, browserCopy: props.browserCopy, saved: ownCopy ? readSaved(props.storageKey) : null, initial: props.initial ?? null, initialPage: props.initialPage, restoreSaved: props.restoreSaved }));
+  const [fromBrowser] = useState<DesignSite | null>(() => (start.fromBrowser ? start.site : null));
+  const [site, setSiteRaw] = useState<DesignSite | null>(() => start.site);
   // Unsaved changes: every edit, undo and redo counts; a draft save catches up.
-  const [edits, setEdits] = useState(0);
+  const [edits, setEdits] = useState(fromBrowser ? 1 : 0);
   const [savedEdits, setSavedEdits] = useState(0);
   const dirty = edits !== savedEdits;
   const [leaving, setLeaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
+  // Back pressed once while the account did not answer: the second press leaves.
+  const [leaveAnyway, setLeaveAnyway] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const isPage = MODES[mode].page === "print";
   const isCanvas = MODES[mode].page === "canvas";
@@ -221,8 +312,18 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [testing, setTesting] = useState(false);
   const [past, setPast] = useState<DesignSite[]>([]);
   const [future, setFuture] = useState<DesignSite[]>([]);
-  const [page, setPage] = useState(0);
+  // The page asked for (Edit on a row, a new page just set up), never the one open last.
+  const [page, setPage] = useState(start.page);
+  // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
+  // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
+  const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
   const [selected, setSelected] = useState<string | null>(null);
+  // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
+  // Empty when one or none is selected; it is let go when the selection moves to something outside it.
+  const [multi, setMulti] = useState<string[]>([]);
+  useEffect(() => { setMulti((m) => (!m.length || (selected && m.includes(selected)) ? m : [])); }, [selected]);
+  const multiRef = useRef<string[]>([]);
+  multiRef.current = multi;
   // NARROW (phone and small tablet; mobile app scope Phase 2, the audit:
   // "the shared Design Builder needs a phone layout like the proposal
   // builder's"). The same number the proposal builder switches at
@@ -263,6 +364,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
   pageRef.current = page;
   const selectedRef = useRef<string | null>(selected);
   selectedRef.current = selected;
+  /** Shift-click: add to the selection or take away. Only widgets go together (a section or column starts afresh). */
+  const toggleMore = (id: string) => {
+    const s0 = siteRef.current;
+    const isWidget = (x: string | null) => !!x && !!s0 && findInSite(s0, pageRef.current, x)?.kind === "widget";
+    if (!isWidget(id)) { setSelected(id); setMulti([]); return; }
+    const prim = selectedRef.current;
+    const cur = multiRef.current.length ? multiRef.current : isWidget(prim) ? [prim!] : [];
+    const next = toggleInSelection(cur, id);
+    setMulti(next.length > 1 ? next : []);
+    setSelected(prim && next.includes(prim) ? prim : next[0] ?? null);
+  };
+  /** A drag box or a group on a canvas: exactly these. */
+  const selectMany = (ids: string[]) => { setMulti(ids.length > 1 ? ids : []); setSelected(ids[0] ?? null); };
   const payloadRef = useRef<DragPayload | null>(null);
   const addAtRef = useRef<number | null>(null);
   const pickingRef = useRef<number | null>(null);
@@ -273,6 +387,26 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [toast, setToast] = useState<{ text: string; undo?: boolean } | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; id: string | null } | null>(null);
   const [structureOpen, setStructureOpen] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(false);
+  const [siteSettingsOpen, setSiteSettingsOpen] = useState(false);
+  // Versions (website): the list as the account answered it, null while it is read.
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [versionRows, setVersionRows] = useState<{ id: string; label: string; current: boolean }[] | null>(null);
+  const [versionsNote, setVersionsNote] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  // A name the builder asks for (a section template, a new page): its own small box, never a browser pop-up (2 Nov 2026).
+  const [nameAsk, setNameAsk] = useState<null | { title: string; text?: string; label: string; value: string; ok: string; onOk: (name: string) => void }>(null);
+  // Website Studio's New page screen (approved mockup screen 6), in place of the name box.
+  const [newPageOpen, setNewPageOpen] = useState(false);
+  // Restore asks first, in the row (Yes, restore it / Cancel).
+  const [confirmVersion, setConfirmVersion] = useState<string | null>(null);
+  // Section templates (Website and Documents; item 26) are kept on the
+  // ACCOUNT, shared by everyone in the business (2 Nov 2026). This browser
+  // keeps one only when the account does not answer, and the gallery says so;
+  // any kept here before stay listed as "saved in this browser only".
+  const localTplKey = !props.onSaveTemplate && !isCanvas ? `ia.design.sections.v1:${props.storageKey}` : null;
+  const [savedSections, setSavedSections] = useState<SavedSections[]>(() => (localTplKey ? readSavedSections(localTplKey) : []));
+  const [accountSections, setAccountSections] = useState<AccountTemplate[]>([]);
   /** The latest edit actions, for listeners installed once (the keyboard, the canvas layer). */
   const actionsRef = useRef<{ key: (e: KeyboardEvent) => void; del: (id: string) => void; undo: () => void } | null>(null);
   useEffect(() => {
@@ -294,6 +428,109 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   // Library pictures: their signed addresses expire, so refresh them by asset id when the work opens.
   const lumen = useLumenApi();
+  // Section templates on the account (Website, Documents): read once the client is ready.
+  const sectionsRead = useRef(false);
+  useEffect(() => {
+    if (!localTplKey || !TEMPLATE_KIND[mode] || sectionsRead.current || !lumen.ready) return;
+    sectionsRead.current = true;
+    listAccountTemplates(lumen, mode).then(setAccountSections, () => { /* the account did not answer: this browser's are still listed */ });
+  }, [localTplKey, mode, lumen]);
+  // Canvas Studio and Media Studio: Save as template keeps it on the account, for everyone in the business.
+  const saveTemplateFn = props.onSaveTemplate ?? (props.account && isCanvas && TEMPLATE_KIND[mode]
+    ? async (s: DesignSite, name: string) => { await saveAccountTemplate(lumen, mode, name, s); return `Saved "${name}" as a template on your account. Everyone in your business finds it under Your templates in Canvas Studio.`; }
+    : undefined);
+
+  /*
+   * The design on the ACCOUNT (props.account): Save, and an autosave 1.5
+   * seconds after the last change, write it to the same row. One save at a
+   * time; a change made while one is on its way is saved right after it.
+   */
+  const browserStore = (): BrowserStore | null => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
+  const accountId = useRef<string | null>(props.account?.id ?? (fromBrowser ? browserCopyId(browserStore(), props.storageKey) : null));
+  const [accountWhere, setAccountWhere] = useState<"account" | "browser" | "saving" | "new">(() => (fromBrowser ? "browser" : props.account?.id ? "account" : "new"));
+  const [accountReason, setAccountReason] = useState<string | null>(null);
+  const accountReasonRef = useRef<string | null>(null);
+  const editsRef = useRef(edits);
+  editsRef.current = edits;
+  const accountRef = useRef(props.account);
+  accountRef.current = props.account;
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const saveAgain = useRef(false);
+  // The next save is the Save button's (a version of its own on a website), not an autosave.
+  const explicitSave = useRef(false);
+  const saveToAccount = useCallback((): Promise<boolean> => {
+    const acct = accountRef.current;
+    if (!acct || !siteRef.current) return Promise.resolve(false);
+    if (inFlight.current) { saveAgain.current = true; return inFlight.current; }
+    const run = (async () => {
+      const at = editsRef.current;
+      setAccountWhere("saving");
+      const kind = explicitSave.current ? "save" : "autosave";
+      explicitSave.current = false;
+      const saver = acct.save
+        ? (id: string | null, s: DesignSite) => acct.save!(s, id, kind)
+        : (id: string | null, s: DesignSite) => saveDesign(lumen, id, s, { templateId: acct.templateId ?? null });
+      // Website Studio keeps its own browser copy (the whole website) when a save fails: the builder's would be only what is on screen.
+      const r = await saveWithFallbackUsing(saver, ownCopy ? browserStore() : KEPT_BY_CALLER, props.storageKey, accountId.current, siteRef.current!);
+      if (r.id && r.id !== accountId.current) { accountId.current = r.id; acct.onSaved?.(r.id); }
+      setSavedEdits(at);
+      setAccountWhere(r.where);
+      setAccountReason(r.reason ?? null);
+      accountReasonRef.current = r.reason ?? null;
+      return r.where === "account";
+    })();
+    inFlight.current = run;
+    return run.finally(() => {
+      inFlight.current = null;
+      if (saveAgain.current) { saveAgain.current = false; void saveToAccount(); }
+    });
+  }, [lumen, props.storageKey]);
+  const onAccount = !!props.account;
+  useEffect(() => {
+    if (!onAccount || !dirty || !site) return;
+    const t = setTimeout(() => { void saveToAccount(); }, 1500);
+    return () => clearTimeout(t);
+  }, [site, dirty, onAccount, saveToAccount]);
+  useEffect(() => {
+    if (!versionsOpen || !props.versions) return;
+    let live = true;
+    setVersionRows(null);
+    setVersionsNote(null);
+    setConfirmVersion(null);
+    props.versions.list().then((rows) => { if (live) setVersionRows(rows); }, (e) => { if (live) { setVersionRows([]); setVersionsNote(`Your versions could not be read: ${(e as Error).message || "try again"}.`); } });
+    return () => { live = false; };
+  }, [versionsOpen, props.versions]);
+  /**
+   * Restore a version: what is on screen is saved first (so it is a version
+   * too and the restore can be undone), then the account's design goes back
+   * to that version and the builder shows it, already saved.
+   */
+  const restoreVersion = async (id: string, label: string) => {
+    if (!props.versions || restoring) return;
+    setRestoring(id);
+    setVersionsNote(null);
+    try {
+      if (props.account && (dirty || accountWhere === "browser")) {
+        const ok = await saveToAccount();
+        if (!ok) { setVersionsNote(`Nothing was restored: your account did not answer (${accountReasonRef.current ?? "no reply"}). Try again in a moment.`); return; }
+      }
+      const next = await props.versions.restore(id);
+      commit(next);
+      // Already on the account: the builder shows it as saved.
+      setSavedEdits(editsRef.current + 1);
+      setAccountWhere("account");
+      setPage(0);
+      setSelected(null);
+      setVersionsOpen(false);
+      setConfirmVersion(null);
+      setMessage(`Restored the version from ${label}. It is your website on the account now; the one you had is in Versions.`);
+    } catch (e) {
+      setVersionsNote(`That version was not restored: ${(e as Error).message || "try again"}.`);
+    } finally {
+      setRestoring(null);
+    }
+  };
+  useEffect(() => { if (fromBrowser) setMessage("This design has changes kept in this browser only (your account did not answer last time). They are going to your account now."); }, [fromBrowser]);
   // The server's answer for this builder's higher-plan widgets (panel.ts BUILDER_FEATURE). No entry = offered.
   const gate = useFeatureGate();
   const planEntry = gate.entry(BUILDER_FEATURE[mode].key);
@@ -319,7 +556,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   // With a draft kept on the account (Newsletter Studio), only UNSAVED changes
   // are kept here: an issue opened and left untouched never comes back as
   // "Continue your draft" (D-NEWSLETTER-START-SCREEN).
-  const keepInBrowser = !props.onSaveDraft || dirty;
+  // On the account (props.account): this browser keeps a copy only when the account does not answer (saveWithFallback).
+  const keepInBrowser = ownCopy && !props.account && (!props.onSaveDraft || dirty);
   useEffect(() => {
     if (!site || !keepInBrowser) return;
     const t = setTimeout(() => {
@@ -331,7 +569,17 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const doc = site?.pages[page] ?? null;
   const pagePath = doc && site ? pagePathOf(doc, page) : "/";
 
-  const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, { site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras]);
+  // Website Studio: a page's header and footer are shared, drawn greyed (lockRegions); a header or footer is drawn with a page around it.
+  const partPreview = props.part ? props.part.previews[Math.min(previewAt, props.part.previews.length - 1)] ?? null : null;
+  const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
+  const compiled = useMemo(() => (doc && site && !isCanvas && !isEmail ? compilePage({ ...doc, theme: site.theme }, {
+    site: isPage ? undefined : site, kit: props.kit, annotate: true, pagePath, data: props.data, extras: props.extras,
+    ...(studioWeb && !props.part ? { lockRegions: true } : {}),
+    ...(props.part ? { around: { before: partPreview?.before ?? [], after: partPreview?.after ?? [] } } : {}),
+  }) : null), [doc, site, props.kit, pagePath, isPage, isCanvas, isEmail, props.data, props.extras, studioWeb, props.part, partPreview]);
+  // The header and footer this page gets, named on the canvas with Edit header / Edit footer.
+  const regions = useMemo(() => (doc && site && studioWeb && !props.part ? regionsFor(site, doc) : null), [doc, site, studioWeb, props.part]);
+  const partDoc = props.part && doc ? ((doc.ext as { part?: { id?: string; settings?: PartSettings } } | undefined)?.part ?? null) : null;
   const email = useMemo(() => (doc && site && isEmail ? compileEmail({ ...doc, theme: site.theme }, { kit: props.kit, annotate: true, businessName: site.name }) : null), [doc, site, isEmail, props.kit]);
   const guards = useMemo<Guard[]>(() => (email ? emailGuards(email, { marketing: props.emailMarketing !== false }) : []), [email, props.emailMarketing]);
   const meter = email ? sizeMeter(email) : null;
@@ -409,7 +657,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
       setPicking: (i) => { pickingRef.current = i; },
       payload: () => payloadRef.current,
       setPayload: (p) => { payloadRef.current = p; },
-      onSelect: (id) => { setSelected(id); setTab("content"); },
+      onSelect: (id) => { setSelected(id); setMulti([]); setTab("content"); },
+      // Shift-click a widget on the page: add it to the selection or take it away (multi-select).
+      onSelectMore: (id) => toggleMore(id),
+      others: () => multiRef.current.filter((x) => x !== selectedRef.current),
       onAddSection: (index, spans) => {
         const r = addSectionAt(cur(), pg(), spans, index);
         addAtRef.current = null; pickingRef.current = null;
@@ -477,11 +728,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
     d.addEventListener("submit", (e) => e.preventDefault(), true);
     // The canvas runs no scripts (sandbox); show the menu and tabs the way
     // their script leaves them on the published page.
-    d.querySelectorAll(".ds-nav,.ds-tabs").forEach((el) => el.classList.add("ds-js"));
+    d.querySelectorAll(".ds-nav,.ds-tabs,.ds-carw").forEach((el) => el.classList.add("ds-js"));
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
   }, [chromeApi]);
-  useEffect(() => { chromeRef.current?.repaint(); }, [selected]);
+  useEffect(() => { chromeRef.current?.repaint(); }, [selected, multi]);
 
   // THE one media picker, in every mode: choose existing (from anywhere the
   // business has pictures), upload, or generate with AI.
@@ -489,13 +740,23 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   if (!site) {
     return (
-      <Shell onClose={props.onClose} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)}>
+      <Shell onClose={props.onClose} title={props.studioName ?? MODES[mode].studio}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
-          <h2 style={{ marginTop: 0 }}>{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start a website"}</h2>
+          <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
           <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : isCanvas ? "Start from a sample" : "Start from the sample home page"}</button>
-            <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
+            {mode === "website" ? (
+              <>
+                {/* A website with no design yet (D-DESIGN-NEW-OPENS-LAST): Blank | A template, never a leftover sample. */}
+                <button type="button" data-testid="ds-start-blank" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Blank</button>
+                <button type="button" data-testid="ds-start-template" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>A template</button>
+              </>
+            ) : (
+              <>
+                <button type="button" style={{ ...gold, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.starter())}>{isEmail ? "Start from a sample" : isPage ? "Start from a sample quote" : "Start from a sample"}</button>
+                <button type="button" style={{ ...smallBtn, fontSize: 14, padding: "10px 16px" }} onClick={() => setSiteRaw(props.blank())}>Start blank</button>
+              </>
+            )}
           </div>
         </div>
       </Shell>
@@ -505,7 +766,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const hit = selected ? findInSite(site, page, selected) : null;
   // Swatches show each token as it looks on THIS design (the brand kit and the theme).
   const resolveColor = colorResolver(site.theme, props.kit);
-  const swatchColor = (t: string) => resolveColor(t, "#CBD5E1");
+  // Site settings > Colors (item 24): the website's own named colors, in every color box (website only).
+  const globalColors = mode === "website" ? site.settings?.colors ?? [] : [];
+  const globalSwatches = globalColors.map((c) => ({ value: c.token, label: c.name }));
+  const swatchColor = (t: string) => globalColors.find((c) => c.token === t)?.value ?? resolveColor(t, "#CBD5E1");
   // Every link offers "Pick one of my pages" (website); Documents offer "Insert field" (item 18, D1).
   const linkPages = !isCanvas && !isPage && !isEmail ? site.pages.map((p, i) => ({ title: p.title, path: pagePathOf(p, i) })) : [];
   const docFields = isPage ? [
@@ -561,24 +825,54 @@ export function DesignBuilder(props: DesignBuilderProps) {
     }
   };
   /** Back: with unsaved changes (and a place to keep a draft), ask first. */
-  const back = () => {
+  /** Leave for `then` (Back: the list it came from; Edit header: that header's Studio), the work saved first. */
+  const leaveTo = async (then: () => void) => {
+    if (props.account && (dirty || accountWhere === "browser" || accountWhere === "saving") && !leaveAnyway) {
+      const ok = await saveToAccount();
+      if (!ok) {
+        setLeaveAnyway(true);
+        setMessage(`Your account did not answer (${accountReasonRef.current ?? "no reply"}), so this design is kept in this browser only. Press Back again to leave; it goes to your account the next time you open it here and the account answers.`);
+        return;
+      }
+    }
     if (props.onSaveDraft && dirty) { setLeaving(true); return; }
-    props.onClose();
+    then();
   };
+  const back = () => leaveTo(props.onClose);
   /** Exit without saving: the copy kept in this browser goes too, so it is not offered again. */
   const discard = () => {
-    try { localStorage.removeItem(props.storageKey); } catch { /* private window */ }
+    try { localStorage.removeItem(props.storageKey); localStorage.removeItem(`${props.storageKey}:id`); } catch { /* private window */ }
     setLeaving(false);
     props.onClose();
   };
   const saveTemplate = async (name: string) => {
-    if (!props.onSaveTemplate) return;
+    if (!saveTemplateFn) return;
     setNaming(null);
     setMessage("Keeping it as a template…");
-    try { setMessage(await props.onSaveTemplate(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
+    try { setMessage(await saveTemplateFn(site, name)); } catch (e) { setMessage(`The template did not save: ${(e as Error).message || "try again"}.`); }
+  };
+
+  /** Save to Media Library (canvas): the file the canvas draws (our code), kept on the account beside the design. */
+  const toLibrary = async (format: LibraryFormat) => {
+    if (!exportsFor || !props.account) return;
+    setMessage(`Making the ${format.toUpperCase()} for your Media Library…`);
+    const ok = await saveToAccount();
+    if (!ok || !accountId.current) { setMessage("The design has to be saved to your account before it can go in the Media Library, and the account did not answer. Try again in a moment."); return; }
+    try {
+      const f = await exportsFor.file(format);
+      await keepInLibrary(lumen, accountId.current, { format, ...f });
+      setMessage(`The ${format.toUpperCase()} is in your Media Library${f.missing ? `; ${f.missing} picture(s) could not be read and are left out` : ""}.`);
+    } catch (e) {
+      setMessage(`The ${format.toUpperCase()} did not go in the Media Library: ${(e as Error).message || "try again"}.`);
+    }
   };
 
   const save = () => {
+    if (props.account) {
+      explicitSave.current = true;
+      void saveToAccount().then((ok) => setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`));
+      return;
+    }
     if (props.onSaveDraft) { void saveDraft(false); return; }
     try {
       localStorage.setItem(props.storageKey, JSON.stringify(site));
@@ -643,10 +937,39 @@ export function DesignBuilder(props: DesignBuilderProps) {
   };
   const doResetStyle = (id: string) => { commit(resetStyle(site, page, id)); setToast({ text: "Style reset to the theme.", undo: true }); };
   const nudge = (dx: number, dy: number) => {
-    const w = selected ? findInSite(site, page, selected)?.widget : null;
-    if (w?.frame) commit(setFrame(site, page, w.id, { x: w.frame.x + dx, y: w.frame.y + dy }));
+    // The arrows move the whole selection; a locked one stays (K5, K11).
+    const ids = multi.length > 1 ? multi : selected ? [selected] : [];
+    const items = doc ? framesOf(doc).filter((i) => ids.includes(i.id)) : [];
+    const patches = moveFrames(items, dx, dy);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
   };
-  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking;
+  /* ── More than one selected (multi-select): delete, duplicate, align and spread out together ── */
+  const doDeleteMany = () => {
+    const r = deleteMany(site, page, multi);
+    if (!r.count) return;
+    commit(r.site);
+    setSelected(null); setMulti([]);
+    setToast({ text: `Deleted ${r.count} ${r.count === 1 ? "item" : "items"}.`, undo: true });
+  };
+  const doDuplicateMany = () => {
+    const r = duplicateMany(site, page, multi);
+    if (!r.ids.length) return;
+    let next = r.site;
+    if (isCanvas) for (const id of r.ids) next = nudgeCopy(next, page, id);
+    commit(next);
+    setSelected(r.ids[0]); setMulti(r.ids.length > 1 ? r.ids : []);
+  };
+  const doAlignMany = (how: GroupAlign) => {
+    if (!doc) return;
+    const patches = alignFrames(framesOf(doc).filter((i) => multi.includes(i.id)), how);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
+  };
+  const doSpreadMany = (axis: "across" | "down") => {
+    if (!doc) return;
+    const patches = distributeFrames(framesOf(doc).filter((i) => multi.includes(i.id)), axis);
+    if (Object.keys(patches).length) commit(setFrames(site, page, patches));
+  };
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen || newPageOpen;
   actionsRef.current = {
     del: doDelete,
     undo,
@@ -658,9 +981,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
       const textChosen = () => { try { const s = (e.target as Node | null)?.ownerDocument?.getSelection?.() ?? window.getSelection(); return !!s && !s.isCollapsed && String(s).length > 0; } catch { return false; } };
       const step = e.shiftKey ? 10 : 1;
       switch (a) {
-        case "escape": if (menu) setMenu(null); else setSelected(null); return;
-        case "delete": if (sel) { e.preventDefault(); doDelete(sel); } return;
-        case "duplicate": if (sel) { e.preventDefault(); doDuplicate(sel); } return;
+        case "escape": if (menu) setMenu(null); else { setSelected(null); setMulti([]); } return;
+        case "delete": if (multi.length > 1) { e.preventDefault(); doDeleteMany(); } else if (sel) { e.preventDefault(); doDelete(sel); } return;
+        case "duplicate": if (multi.length > 1) { e.preventDefault(); doDuplicateMany(); } else if (sel) { e.preventDefault(); doDuplicate(sel); } return;
         case "copy": if (sel && !textChosen()) { e.preventDefault(); doCopy(sel); } return;
         case "paste": if (clipRef.current) { e.preventDefault(); doPaste(); } return;
         case "paste-style": if (sel && clipRef.current) { e.preventDefault(); doPasteStyle(sel); } return;
@@ -680,20 +1003,47 @@ export function DesignBuilder(props: DesignBuilderProps) {
     if (a === "paste") { doPaste(); return; }
     if (a === "structure") { setStructureOpen(true); return; }
     if (!id) return;
+    // A right-click on one of several selected acts on them all.
+    if (multi.length > 1 && multi.includes(id) && (a === "delete" || a === "duplicate")) { if (a === "delete") doDeleteMany(); else doDuplicateMany(); return; }
     if (a === "edit") { setSelected(id); setTab("content"); if (narrow) setDrawer("settings"); }
     else if (a === "duplicate") doDuplicate(id);
     else if (a === "copy") doCopy(id);
     else if (a === "paste-style") doPasteStyle(id);
     else if (a === "reset-style") doResetStyle(id);
     else if (a === "delete") doDelete(id);
-    else if (a === "save-template" && props.onSaveTemplate) {
+    else if (a === "save-template" && !saveTemplateFn && localTplKey) {
       const h = findInSite(site, page, id);
       const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
       if (!sections.length) return;
-      const name = window.prompt("Template name", h?.kind === "section" ? (h.section.label || "My section") : "My container");
-      if (!name) return;
+      const snapshot = sectionTemplateSite(site, page, sections);
+      setNameAsk({
+        title: "Save as template", label: "Template name", ok: "Save template",
+        text: "It is kept on your business's account: Add template on the page lists it, for everyone in your business.",
+        value: h?.kind === "section" ? (h.section.label || "My section") : "My container",
+        onOk: (name) => {
+      const nm = name.trim() || "My section";
+      // The account first (shared by the business); this browser only when the account does not answer.
+      saveAccountTemplate(lumen, mode, nm, snapshot).then(
+        (t) => { setAccountSections((l) => [t, ...l]); setToast({ text: `Saved "${nm}" to your account. Add template on the page lists it, for everyone in your business.` }); },
+        () => {
+          const r = saveSections(localTplKey, nm, sections, Date.now());
+          setSavedSections(r.list);
+          setToast({ text: r.ok ? `Your account did not answer, so "${nm}" is saved in this browser only. Add template on the page lists it.` : "Your account did not answer and this browser would not keep the template (it may be full, or private). Try again in a moment." });
+        },
+      );
+        },
+      });
+    }
+    else if (a === "save-template" && saveTemplateFn) {
+      const h = findInSite(site, page, id);
+      const sections = h?.kind === "section" ? [h.section] : h?.widget ? [{ id: "tpl-s1", columns: [{ id: "tpl-s1-c1", widgets: [h.widget] }] } as Section] : [];
+      if (!sections.length) return;
       const one: DesignSite = { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections }] };
-      void props.onSaveTemplate(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`));
+      setNameAsk({
+        title: "Save as template", label: "Template name", ok: "Save template",
+        value: h?.kind === "section" ? (h.section.label || "My section") : "My container",
+        onOk: (name) => { void saveTemplateFn(one, name).then(setMessage, (e) => setMessage(`The template did not save: ${(e as Error).message || "try again"}.`)); },
+      });
     }
   };
 
@@ -703,16 +1053,37 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const newsletterBar = props.studioName === "Newsletter Studio";
   const themeButton = <button type="button" style={ghost} aria-expanded={themeOpen} onClick={() => setThemeOpen((o) => !o)}>Theme: {SKIN_LABELS[site.theme.skin] ?? site.theme.skin} · {site.theme.scheme} · {site.theme.preset}</button>;
   const saveButton = <button type="button" style={ghost} onClick={save} disabled={savingDraft} data-testid="ds-save">{props.onSaveDraft ? "Save draft" : "Save"}</button>;
-  const saveTemplateButton = props.onSaveTemplate ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
+  // Versions (the website): beside where it is kept.
+  const versionsButton = props.versions ? <button type="button" style={ghost} aria-expanded={versionsOpen} data-testid="ds-versions-open" data-tour="ds-versions" title="Your last saves, kept on your account: open one to restore it" onClick={() => { setVersionsOpen((o) => !o); }}>Versions</button> : null;
+  // Where the design is kept (props.account): on the account, or in this browser only, said plainly.
+  const accountChip = props.account ? (
+    <>
+      <span data-testid="ds-account-state" data-tour="ds-account-state" data-where={accountWhere} role="status"
+        title={accountWhere === "browser" ? `This design is kept in this browser only (${accountReason ?? "your account did not answer"}) until a save works.` : props.account.where ?? "Designs here are kept on your business's account: open them on any computer."}
+        style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: accountWhere === "browser" ? "#7C2D12" : accountWhere === "account" && !dirty ? "#14532D" : "rgba(255,255,255,.12)" }}>
+        {saveStateLabel({ where: accountWhere, dirty })}
+      </span>
+      {versionsButton}
+    </>
+  ) : null;
+  const saveTemplateButton = saveTemplateFn ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} title={props.studioName ?? (isEmail ? MODES[mode].label : `Design Builder · ${MODES[mode].label}`)} toolbar={
+    <Shell onClose={back} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
-        {!isEmail && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { const t = window.prompt("Name of the new page", "About"); if (t) { const r = addPage(site, t); commit(r.site); setPage(r.index); } } else { setPage(Number(v)); setSelected(null); } }}>
+        {props.part && (
+          <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
+            <select aria-label="Preview under this page" data-testid="ds-part-preview" style={{ ...field, width: 190, padding: "5px 8px" }} value={Math.min(previewAt, props.part.previews.length - 1)} onChange={(e) => setPreviewAt(Number(e.target.value))}>
+              {props.part.previews.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
+            </select>
+          </label>
+        )}
+        {!isEmail && !props.part && !props.post && <select aria-label="Page" style={{ ...field, width: 170, padding: "5px 8px" }} value={page} onChange={(e) => { const v = e.target.value; if (v === "new") { setNewPageOpen(true); } else { setPage(Number(v)); setSelected(null); } }}>
           {site.pages.map((p, i) => <option key={p.id} value={i}>{p.title}</option>)}
           <option value="new">+ New page…</option>
         </select>}
+        {!isEmail && !isCanvas && mode === "website" && !props.part && !props.post && <button type="button" style={smallBtn} data-testid="ds-pages-open" title="Rename, duplicate, delete, reorder and set the home page" onClick={() => setPagesOpen(true)}>Pages</button>}
         {isEmail && (
           <>
             <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>View as
@@ -739,7 +1110,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             </span>
           </>
         )}
-        {(isPage || isCanvas) && MODES[mode].sizes && doc && (
+        {(isPage || mode === "social") && MODES[mode].sizes && doc && (
           <select aria-label="Size" style={{ ...field, width: 190, padding: "5px 8px" }} value={doc.size?.name ?? ""} onChange={(e) => { const sz = MODES[mode].sizes!.find((x) => x.name === e.target.value); if (sz) commit(setSize(site, page, sz)); }}>
             {!MODES[mode].sizes!.some((x) => x.name === doc.size?.name) && <option value="">Custom size</option>}
             {MODES[mode].sizes!.map((sz) => <option key={sz.name} value={sz.name}>{sz.name!.replace(/-/g, " ")} · {sz.width}×{sz.height}{sz.unit === "px" ? "" : sz.unit}{sz.bleed ? " + bleed" : ""}</option>)}
@@ -770,6 +1141,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           </>
         ) : (
           <>
+            {accountChip}
             {saveButton}
             {saveTemplateButton}
             {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
@@ -784,6 +1156,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
             <button type="button" style={ghost} onClick={exportsFor.jpg}>JPG</button>
             <button type="button" style={ghost} onClick={exportsFor.pdf}>PDF</button>
             <button type="button" style={ghost} onClick={exportsFor.svg}>SVG</button>
+            {props.account && (
+              <select aria-label="Save to Media Library" data-testid="ds-to-library" data-tour="ds-to-library" title="Keep a PNG, JPG, PDF or SVG of this design in your Media Library" style={{ ...field, width: 170, padding: "5px 8px" }} value=""
+                onChange={(e) => { const f = e.target.value as LibraryFormat | ""; if (f) void toLibrary(f); }}>
+                <option value="">Save to Media Library…</option>
+                <option value="png">PNG to Media Library</option>
+                <option value="jpg">JPG to Media Library</option>
+                <option value="pdf">PDF to Media Library</option>
+                <option value="svg">SVG to Media Library</option>
+              </select>
+            )}
           </>
         )}
       </>
@@ -813,7 +1195,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
           <button type="button" style={smallBtn} onClick={() => setThemeOpen(false)}>Done</button>
         </div>
       )}
-      <ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <GlobalSwatches.Provider value={globalSwatches}><ColorResolve.Provider value={swatchColor}><PagesForLinks.Provider value={linkPages}><DocumentFields.Provider value={docFields}><div style={{ display: "flex", flex: 1, minHeight: 0 }}>
         {/* ── Widgets ── */}
         <aside
           style={narrow
@@ -846,6 +1228,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <main ref={canvas} style={{ flex: 1, minWidth: 0, background: "#E2E8F0", overflow: "hidden", position: "relative" }}>
           {isCanvas && doc && (
             <CanvasStage doc={{ ...doc, theme: site.theme }} kit={props.kit} selected={selected} onSelect={setSelected} box={canvasBox}
+              others={multi.filter((x) => x !== selected)} onSelectMore={toggleMore} onSelectMany={selectMany}
+              onMoveMany={(patches) => commit(setFrames(site, page, patches))}
               onKey={(e) => actionsRef.current?.key(e)} onContext={(id, x, y) => setMenu({ id, x, y })}
               onFrame={(id, patch) => commit(setFrame(site, page, id, patch))}
               onText={(id, words) => { const w = findInSite(site, page, id)?.widget; if (!w) return; const r = canvasSlotValue(w.type, words); if (r.value !== w.content[r.slot]) commit(setSlot(site, page, id, r.slot, r.value)); }}
@@ -856,9 +1240,24 @@ export function DesignBuilder(props: DesignBuilderProps) {
             // so the desktop layout is the desktop layout even on a small screen.
             const dw = deviceWidth ?? 1280;
             const scale = Math.min(1, Math.max(0.2, (canvasBox.w - 24) / dw));
-            const h = Math.max(300, (canvasBox.h - 24) / scale);
+            // Website Studio on a page: a strip above for its header and one below for its footer (Edit header / Edit footer).
+            const strips = regions ? 44 : 0;
+            const h = Math.max(300, (canvasBox.h - 24 - strips * 2) / scale);
+            const strip = (kind: PartKind, at: "top" | "bottom") => {
+              const part = regions?.[kind] ?? null;
+              const words = kind === "header" ? "header" : "footer";
+              return (
+                <div data-testid={`ds-region-${kind}`} data-tour={`ds-region-${kind}`} style={{ position: "absolute", [at]: 6, left: 12, right: 12, height: 36, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", border: "1px dashed #94A3B8", borderRadius: 6, background: "rgba(255,255,255,.85)", color: "#475569", fontSize: 12 }}>
+                  <span style={{ flex: 1 }}>{part ? `${part.name} (from Brand & Layout; shared, so edit it there)` : `No ${words} on this page`}</span>
+                  {part && props.onEditPart && <button type="button" style={smallBtn} data-testid={`ds-edit-${kind}`} onClick={() => { void leaveTo(() => props.onEditPart!(kind, part.id)); }}>Edit {words}</button>}
+                </div>
+              );
+            };
             return (
-              <div style={{ position: "absolute", top: 12, left: Math.max(12, (canvasBox.w - dw * scale) / 2), width: dw * scale, height: h * scale }}>
+              <>
+              {regions && strip("header", "top")}
+              {regions && strip("footer", "bottom")}
+              <div style={{ position: "absolute", top: 12 + strips, left: Math.max(12, (canvasBox.w - dw * scale) / 2), width: dw * scale, height: h * scale }}>
                 <iframe
                   ref={frame}
                   title="Page preview"
@@ -869,6 +1268,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                   style={{ border: 0, background: "#fff", width: dw, height: h, transform: `scale(${scale})`, transformOrigin: "0 0", boxShadow: "0 4px 24px rgba(0,0,0,.15)" }}
                 />
               </div>
+              </>
             );
           })()}
         </main>
@@ -889,8 +1289,10 @@ export function DesignBuilder(props: DesignBuilderProps) {
                 <input style={field} value={doc!.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
               </label>
               <ColorPick label="Background" value={doc!.sections[0]?.style?.base?.background} onChange={(v) => commit(setStyle(site, page, doc!.sections[0].id, "base", { background: v }))} />
+              {/* This design > Size (approved mockup screen 4): the New Canvas / New Media sizes and Custom, Keep or Fit; Undo puts it back. */}
+              {(mode === "designhub" || mode === "logo") && <CanvasSizeField mode={mode} site={site} page={page} onChange={commit} />}
               {/* Custom size (canvas basics K24): any width and height, in the size's own unit. */}
-              {doc!.size && (
+              {mode === "social" && doc!.size && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} data-testid="ds-custom-size">
                   {(["width", "height"] as const).map((k) => (
                     <label key={k} style={label}>{k === "width" ? "Width" : "Height"} ({doc!.size!.unit})
@@ -905,13 +1307,23 @@ export function DesignBuilder(props: DesignBuilderProps) {
               )}
               {mode === "logo" && (
                 <>
+                  {/* Logo starting points (item 23, M2): built from the business name; Undo puts the design back. */}
+                  <h4 style={h4}>Start from</h4>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }} data-testid="logo-starts">
+                    {logoStartingPoints(site.name).map((t) => (
+                      <button key={t.id} type="button" style={smallBtn} onClick={() => { commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...t.site.pages[0], id: p.id, title: p.title } : p)) }); setSelected(null); setToast({ text: `Started from ${t.name}.`, undo: true }); }}>{t.name}</button>
+                    ))}
+                  </div>
                   <h4 style={h4}>Versions</h4>
                   <LogoVersionsPanel doc={{ ...doc!, theme: site.theme }} kit={props.kit} onSetBusinessLogo={props.onSetBusinessLogo} onSaveIcon={props.onSaveIcon} />
                 </>
               )}
+              <h4 style={h4}>Layers</h4>
+              <CanvasLayers doc={doc!} onSelect={(id, more) => (more ? toggleMore(id) : setSelected(id))}
+                onFrame={(id, patch) => commit(setFrame(site, page, id, patch))} onArrange={(id, how) => commit(arrangeWidget(site, page, id, how))} />
               <h4 style={h4}>Brand checks</h4>
               {findings.length === 0 ? <p style={{ fontSize: 12, margin: 0, color: "#166534" }}>Everything uses your Brand kit.</p> : findings.map((f, i) => <button key={i} type="button" onClick={() => setSelected(f.id)} style={{ display: "block", width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid #F1F5F9", padding: "6px 0", cursor: "pointer", fontSize: 12, color: "#0F1F2A" }}><strong>{f.message}</strong><br /><span style={{ color: "#475569" }}>{f.fix}</span></button>)}
-              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it.</p>
+              <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the design to change it; drag it to move it. Shift-click, or drag a box on an empty part, to pick more than one.</p>
             </>
           )}
           {!hit && isEmail && doc && (
@@ -943,7 +1355,65 @@ export function DesignBuilder(props: DesignBuilderProps) {
               <p style={{ fontSize: 12, color: "#64748B" }}>Click anything in the email to change it.</p>
             </>
           )}
-          {!hit && !isCanvas && !isEmail && doc && (() => {
+          {!hit && multi.length < 2 && mode === "website" && siteSettingsOpen && (
+            <SiteSettingsPanel settings={site.settings} onClose={() => setSiteSettingsOpen(false)}
+              onChange={(next) => { const { settings: _old, ...rest } = site; void _old; commit(next ? { ...rest, settings: next } : rest); }} />
+          )}
+          {!hit && props.part && doc && !siteSettingsOpen && (() => {
+            // Header (or footer) settings (mockup screen 9): its name, stick to the top, background when stuck, hide on phone or desktop.
+            const st: PartSettings = partDoc?.settings ?? {};
+            const setSt = (patch: Partial<PartSettings>) => {
+              const next: PartSettings = { ...st, ...patch };
+              for (const k of Object.keys(next) as (keyof PartSettings)[]) if (next[k] === undefined || next[k] === false || next[k] === "") delete next[k];
+              const ext = { ...(doc.ext ?? {}), part: { ...(partDoc ?? {}), settings: next } };
+              commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ext } : p)) });
+            };
+            const isHeader = props.part.kind === "header";
+            return (
+              <div data-testid="ds-part-settings" style={{ display: "grid", gap: 10 }}>
+                <h4 style={{ ...h4, margin: 0 }}>{isHeader ? "Header settings" : "Footer settings"}</h4>
+                <label style={label}>Name <span style={{ fontWeight: 400, color: "#64748B" }}>(only you see this)</span>
+                  <input style={field} data-testid="ds-part-name" value={doc.title} onChange={(e) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, title: e.target.value } : p)) })} />
+                </label>
+                {isHeader && <Check label="Stick to the top when scrolling" testId="ds-part-sticky" checked={!!st.sticky} onChange={(v) => setSt({ sticky: v || undefined, ...(v ? {} : { stuckBackground: undefined }) })} />}
+                {isHeader && st.sticky && (
+                  <label style={label}>Background when stuck
+                    <select style={field} data-testid="ds-part-stuck-bg" value={st.stuckBackground ?? ""} onChange={(e) => setSt({ stuckBackground: e.target.value || undefined })}>
+                      <option value="">As it is (see-through)</option>
+                      <option value="@bg">Page background</option>
+                      <option value="@surface">Card background</option>
+                      <option value="@primary">Main brand color</option>
+                      <option value="@text">Dark (your text color)</option>
+                    </select>
+                  </label>
+                )}
+                <Check label="Hide on phones" testId="ds-part-hide-phone" checked={!!st.hideOnPhone} onChange={(v) => setSt({ hideOnPhone: v || undefined })} />
+                <Check label="Hide on desktops" testId="ds-part-hide-desktop" checked={!!st.hideOnDesktop} onChange={(v) => setSt({ hideOnDesktop: v || undefined })} />
+                <p style={{ fontSize: 12, color: "#64748B", margin: 0 }}>Where it shows is set in Brand &amp; Layout, Headers &amp; footers, Where it shows. Click anything in the {isHeader ? "header" : "footer"} for its Content, Style and Advanced settings.</p>
+              </div>
+            );
+          })()}
+          {!hit && props.post && doc && !siteSettingsOpen && (
+            <div data-testid="ds-post-settings" style={{ display: "grid", gap: 10 }}>
+              <h4 style={{ ...h4, margin: 0 }}>This post</h4>
+              <p style={{ fontSize: 12, color: "#475569", margin: 0 }}>Here you build what is under the post's title, date and picture. The title, address, category, tags, summary and search words are the post's details in Website, Posts.</p>
+              {(["header", "footer"] as PartKind[]).map((kind) => (
+                <label key={kind} style={label}>{kind === "header" ? "Header" : "Footer"}
+                  <select style={field} data-testid={`ds-post-${kind}`} value={doc.parts?.[kind] ?? ""} onChange={(e) => {
+                    const v = e.target.value;
+                    const pc = { ...(doc.parts ?? {}) };
+                    if (v) pc[kind] = v; else delete pc[kind];
+                    commit({ ...site, pages: site.pages.map((x, i) => (i === page ? { ...x, parts: pc.header || pc.footer ? pc : undefined } : x)) });
+                  }}>
+                    <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
+                    {siteParts(site).filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    <option value="none">No {kind}</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
+          {!hit && !props.part && !props.post && !isCanvas && !isEmail && doc && !(mode === "website" && siteSettingsOpen) && (() => {
             // Page settings (parity spec item 4, E17): Page | Style | Advanced, like every element.
             const setDoc = (patch: Partial<DesignDoc>) => commit({ ...site, pages: site.pages.map((p, i) => (i === page ? { ...p, ...patch } : p)) });
             const setMeta = (patch: Partial<NonNullable<DesignDoc["meta"]>>) => {
@@ -953,24 +1423,53 @@ export function DesignBuilder(props: DesignBuilderProps) {
             };
             return (
               <>
-                <h4 style={h4} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <h4 style={{ ...h4, flex: 1 }} data-testid="ds-page-settings">{isPage ? "This document" : "This page"}</h4>
+                  {mode === "website" && <button type="button" style={smallBtn} data-testid="ds-site-settings-open" title="Colors, fonts, buttons, layout and form fields for the whole website" onClick={() => setSiteSettingsOpen(true)}>Site settings</button>}
+                </div>
                 <PanelTabs tab={tab} setTab={setTab} first={isPage ? "Document" : "Page"} />
                 {tab === "content" && (
                   <>
-                    <label style={label}>{isPage ? "Title" : "Page title"}
+                    <label style={label}>{isPage ? "Title" : "Page name"}
                       <input style={field} value={doc.title} onChange={(e) => setDoc({ title: e.target.value })} />
                     </label>
                     {!isPage && (
                       <>
-                        <label style={{ ...label, marginTop: 8 }}>Search description
-                          <textarea style={{ ...field, minHeight: 60 }} value={doc.meta?.description ?? ""} onChange={(e) => setMeta({ description: e.target.value })} />
-                        </label>
-                        <label style={{ ...label, marginTop: 8 }}>Page address (slug){page === 0 ? " (this is the home page: it opens at /)" : ""}
-                          <input style={field} data-testid="ds-page-slug" value={doc.meta?.slug ?? ""} placeholder={page === 0 ? "" : doc.id} disabled={page === 0}
-                            onChange={(e) => setMeta({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-/]+/g, "-") })} />
-                        </label>
-                        <ImageSlotLike label="Social share picture (shown when the page is shared)" value={doc.meta?.image ? { src: doc.meta.image, alt: "" } : undefined} pick={pickImage} onChange={(img) => setMeta({ image: img?.src })} />
-                        <Check label="Hide this page from search engines" checked={!!doc.meta?.noindex} testId="ds-page-noindex" onChange={(v) => setMeta({ noindex: v || undefined })} />
+                        {/* The New page screen's fields, still editable (approved mockup screen 6). */}
+                        <PageSearchFields site={site} page={page} onChange={commit} pickImage={pickImage} />
+                        {/* This page's own header and footer (New page > Header and footer), beating the rules in Brand & Layout. */}
+                        {studioWeb && (["header", "footer"] as PartKind[]).map((kind) => {
+                          const list = siteParts(site).filter((x) => x.kind === kind);
+                          return (
+                            <label key={kind} style={label}>{kind === "header" ? "Header" : "Footer"}
+                              <select style={field} data-testid={`ds-page-${kind}`} value={doc.parts?.[kind] ?? ""} onChange={(e) => {
+                                const v = e.target.value;
+                                const pc = { ...(doc.parts ?? {}) };
+                                if (v) pc[kind] = v; else delete pc[kind];
+                                setDoc({ parts: pc.header || pc.footer ? pc : undefined });
+                              }}>
+                                <option value="">Whatever fits this page (the rules in Brand &amp; Layout)</option>
+                                {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                                <option value="none">No {kind}</option>
+                              </select>
+                            </label>
+                          );
+                        })}
+                        {/* Search checklist (item 25, S5): pictures that still need words for search engines and screen readers. */}
+                        {(() => {
+                          const need = missingAlt(doc);
+                          return (
+                            <div data-testid="ds-alt-check" style={{ marginTop: 8, fontSize: 12 }}>
+                              <strong>Picture words (alt text)</strong>
+                              {need.length === 0 ? <p style={{ margin: "4px 0 0", color: "#166534" }}>Every picture on this page has words for search engines and screen readers.</p> : (
+                                <>
+                                  <p style={{ margin: "4px 0", color: "#B45309" }}>{need.length} {need.length === 1 ? "widget has a picture" : "widgets have pictures"} with no words. Click one, then fill in the picture words in its Content tab.</p>
+                                  {need.map((n) => <button key={n.id} type="button" style={{ ...smallBtn, margin: "0 4px 4px 0" }} onClick={() => setSelected(n.id)}>{WIDGETS[n.type]?.label ?? n.type}</button>)}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </>
                     )}
                     {isPage && (
@@ -1011,7 +1510,16 @@ export function DesignBuilder(props: DesignBuilderProps) {
               </>
             );
           })()}
-          {hit && (() => {
+          {multi.length > 1 && (
+            <MultiPanel count={multi.length} canvas={isCanvas}
+              grouped={isCanvas && !!doc && (() => { const g = framesOf(doc).filter((i) => multi.includes(i.id)).map((i) => i.frame.group); return !!g[0] && g.every((x) => x === g[0]); })()}
+              onDelete={doDeleteMany} onDuplicate={doDuplicateMany} onClose={() => { setSelected(null); setMulti([]); }}
+              onAlign={doAlignMany} onSpread={doSpreadMany}
+              onGroup={(on) => commit(groupFrames(site, page, multi, on ? `g-${multi[0]}` : null))}
+              onLock={(on) => commit(setFrames(site, page, Object.fromEntries(multi.map((id) => [id, { lock: on || undefined }]))))}
+              onAlignPage={(v) => commit(setStyleMany(site, page, multi, styleDevice, { alignSelf: v }))} />
+          )}
+          {hit && multi.length < 2 && (() => {
             // D-BUILDER-PANEL-TABS: Content | Style | Advanced for every widget, column and section (the old single "Look" panel is gone).
             const nodeId = hit.kind === "widget" ? hit.widget!.id : hit.kind === "column" ? hit.column!.id : hit.section.id;
             const nodeStyle: StyleSet | undefined = hit.kind === "widget" ? hit.widget!.style : hit.kind === "column" ? hit.column!.style : hit.section.style;
@@ -1072,7 +1580,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       {def.options && (() => {
                         // The widget's own options, grouped as the definition says (Button: Button, Icon), each
                         // responsive one with its own tablet and phone value (item 13).
-                        const entries = Object.entries(def.options);
+                        const entries = Object.entries(def.options).filter(([, o]) => !o.modes || o.modes.includes(mode));
                         const sections = [...new Set(entries.map(([, o]) => o.section ?? ""))];
                         const responsive = web && entries.some(([, o]) => o.responsive);
                         const dev = styleDevice;
@@ -1220,7 +1728,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
                         <EffectsFields st={st} set={set} filters={!!w && FILTER_TYPES.has(w.type)} />
                       </Group>
                     )}
-                    {w && def?.parts && Object.entries(def.parts).map(([key, part]) => (
+                    {w && def?.parts && Object.entries(def.parts).filter(([, part]) => !part.modes || part.modes.includes(mode)).map(([key, part]) => (
                       <Group key={key} title={part.label} open={false} testId={`ds-part-${key}`}>
                         <PartFields kind={part.kind ?? "text"} st={w.style?.parts?.[key] ?? {}} fonts={fonts} set={(p) => commit(setPartStyle(site, page, w.id, key, p))} />
                       </Group>
@@ -1252,9 +1760,15 @@ export function DesignBuilder(props: DesignBuilderProps) {
                         <TransformFields st={st} set={set} />
                       </Group>
                     )}
+                    {web && hit.kind === "section" && hit.region !== "footer" && (
+                      <Group title="Sticky" open={false} testId="ds-adv-sticky">
+                        <Check label="Stay at the top of the screen while the page scrolls" checked={st.position === "sticky"} testId="ds-sticky" onChange={(v) => set({ position: v ? "sticky" : undefined, offset: v ? st.offset : undefined })} />
+                        {st.position === "sticky" && <NumberIn label="Distance from the top (px)" value={typeof st.offset?.top === "number" ? st.offset.top : undefined} min={0} max={400} placeholder="0" onChange={(v) => set({ offset: v === undefined ? undefined : { top: v } })} />}
+                      </Group>
+                    )}
                     {web && w && (
                       <Group title="Position" open={false}>
-                        <Choice<"relative" | "absolute"> label="Position" value={st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
+                        <Choice<"relative" | "absolute"> label="Position" value={st.position === "sticky" ? undefined : st.position} onChange={(v) => set({ position: v })} choices={isPage ? [["", "Default"], ["relative", "Relative (lets the stacking order work)"]] : [["", "Default"], ["relative", "Relative (lets the stacking order work)"], ["absolute", "Absolute (out of the flow)"]]} />
                         {st.position === "absolute" && <SidesIn label="Offset" value={st.offset} onChange={(v) => set({ offset: v })} />}
                         <NumberIn label="Stacking order (z-index)" value={st.zIndex} min={-10} max={9999} onChange={(v) => set({ zIndex: v })} />
                       </Group>
@@ -1269,9 +1783,19 @@ export function DesignBuilder(props: DesignBuilderProps) {
                       <Group title="Motion effects" open={false}>
                         <label style={label}>Entrance effect
                           <select style={field} value={anim?.name ?? ""} onChange={(e) => commit(setAnimation(site, page, selected!, e.target.value ? { name: e.target.value as NonNullable<typeof anim>["name"], trigger: anim?.trigger ?? "scroll", duration: anim?.duration ?? 600 } : undefined))}>
-                            <option value="">None</option><option value="fade">Fade in</option><option value="rise">Rise</option><option value="zoom">Zoom</option><option value="slide-left">Slide from the right</option><option value="slide-right">Slide from the left</option>
+                            {ENTRANCE_EFFECTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                           </select>
                         </label>
+                        {anim && (
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }} data-testid="ds-motion-speed">
+                            <label style={label}>Speed
+                              <select style={field} value={(anim.duration ?? 600) >= 1000 ? "slow" : (anim.duration ?? 600) <= 300 ? "fast" : "normal"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, duration: e.target.value === "slow" ? 1000 : e.target.value === "fast" ? 300 : 600 }))}>
+                                <option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option>
+                              </select>
+                            </label>
+                            {(anim.trigger ?? "load") === "load" && <NumberIn label="Delay (ms)" value={anim.delay} min={0} max={3000} step={100} onChange={(v) => commit(setAnimation(site, page, selected!, { ...anim, delay: v }))} />}
+                          </div>
+                        )}
                         {anim && (
                           <label style={label}>When
                             <select style={field} value={anim.trigger ?? "load"} onChange={(e) => commit(setAnimation(site, page, selected!, { ...anim, trigger: e.target.value as "load" | "scroll" }))}>
@@ -1294,7 +1818,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             );
           })()}
         </aside>
-      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider>
+      </div></DocumentFields.Provider></PagesForLinks.Provider></ColorResolve.Provider></GlobalSwatches.Provider>
       {narrow && (
         <div data-ds-bottom-bar role="toolbar" aria-label="Builder" style={bottomBar}>
           {!isCanvas && <button type="button" style={barBtn} onClick={() => setDrawer("widgets")}>+ Add</button>}
@@ -1315,6 +1839,42 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: "#FEC82C", fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
+      {versionsOpen && props.versions && (
+        <div role="dialog" aria-modal="true" aria-label="Versions" data-testid="ds-versions" style={{ position: "absolute", inset: 0, zIndex: 25, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "#fff", borderRadius: 10, padding: 18, width: "min(520px, calc(100vw - 32px))", maxHeight: "80vh", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.25)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <strong style={{ fontSize: 16 }}>Versions</strong>
+              <button type="button" style={smallBtn} onClick={() => setVersionsOpen(false)}>Close</button>
+            </div>
+            <p style={{ fontSize: 13, color: "#475569", margin: "6px 0 10px" }}>Your last saves of this website, kept on your account (newest first). Every Save is kept, and while you work an autosave is kept every few minutes. Restore one to go back to it; the version you have now stays here.</p>
+            {versionsNote && <p role="alert" style={{ fontSize: 13, color: "#B91C1C" }}>{versionsNote}</p>}
+            {versionRows === null ? <p style={{ fontSize: 13 }}>Reading your versions…</p> : versionRows.length === 0 ? <p style={{ fontSize: 13 }}>No versions yet. They start with your first save to the account.</p> : (
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                {versionRows.map((v) => (
+                  <li key={v.id} data-testid="ds-version-row" style={{ padding: "8px 0", borderTop: "1px solid #E2E8F0" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ flex: 1, fontSize: 13 }}>{v.label}</span>
+                      {v.current
+                        ? <span style={{ fontSize: 12, color: "#14532D", fontWeight: 600 }}>Current</span>
+                        : confirmVersion !== v.id && <button type="button" style={smallBtn} disabled={!!restoring} data-testid="ds-version-restore" onClick={() => { setConfirmVersion(v.id); }}>Restore</button>}
+                    </div>
+                    {confirmVersion === v.id && (
+                      <div data-testid="ds-version-confirm" style={{ marginTop: 6, background: "#FFF7ED", border: "1px solid #FED7AA", borderRadius: 8, padding: 10, fontSize: 13 }}>
+                        Restore this version? Your website on the account goes back to how it was then. What you have now stays in Versions, so you can come back to it.
+                        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                          <button type="button" style={{ ...smallBtn, background: "#0F6CBD", color: "#fff", borderColor: "#0F6CBD" }} disabled={!!restoring} data-testid="ds-version-restore-yes" onClick={() => { void restoreVersion(v.id, v.label); }}>{restoring === v.id ? "Restoring…" : "Yes, restore it"}</button>
+                          <button type="button" style={smallBtn} disabled={!!restoring} onClick={() => setConfirmVersion(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+      {pagesOpen && <PagesDialog site={site} current={page} onClose={() => setPagesOpen(false)} onOpen={(i) => { setPage(i); setSelected(null); setPagesOpen(false); }} onChange={(next, show) => { commit(next); setPage(Math.max(0, Math.min(show, next.pages.length - 1))); setSelected(null); }} />}
       {structureOpen && doc && !isCanvas && (
         <StructurePanel doc={doc} selected={selected} onClose={() => setStructureOpen(false)}
           onSelect={(id) => { setSelected(id); setTab("content"); }}
@@ -1330,7 +1890,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
             kind: menu.id ? chromeApi.kindOf(menu.id) : null,
             canPaste: !!clipKind,
             canPasteStyle: !!clipKind && !!menu.id,
-            canSaveTemplate: !!props.onSaveTemplate,
+            canSaveTemplate: !!saveTemplateFn || !!localTplKey,
             canStructure: !isCanvas,
           })} />
       )}
@@ -1351,7 +1911,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
         <div role="dialog" aria-modal="true" aria-label="Save as template" data-testid="ds-template-name" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <form onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void saveTemplate(naming.trim()); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
             <strong style={{ fontSize: 16 }}>Save as template</strong>
-            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.</p>
+            <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{isCanvas ? "It is kept on your account: Your templates in Canvas Studio lists it for everyone in your business, and it opens as a new design." : 'Next month, New issue offers it under "From a saved template": this layout and these words, with the next issue number.'}</p>
             <label style={label}>Template name
               <input autoFocus style={field} value={naming} onChange={(e) => setNaming(e.target.value)} />
             </label>
@@ -1362,11 +1922,42 @@ export function DesignBuilder(props: DesignBuilderProps) {
           </form>
         </div>
       )}
+      {nameAsk && (
+        <div role="dialog" aria-modal="true" aria-label={nameAsk.title} data-testid="ds-name-ask" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <form onSubmit={(e) => { e.preventDefault(); const v = nameAsk.value.trim(); if (!v) return; const go = nameAsk.onOk; setNameAsk(null); go(v); }} style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 420, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
+            <strong style={{ fontSize: 16 }}>{nameAsk.title}</strong>
+            {nameAsk.text && <p style={{ fontSize: 13, color: "#475569", margin: "8px 0 10px" }}>{nameAsk.text}</p>}
+            <label style={label}>{nameAsk.label}
+              <input autoFocus data-testid="ds-name-ask-input" style={field} value={nameAsk.value} onChange={(e) => { const v = e.target.value; setNameAsk((a) => (a ? { ...a, value: v } : a)); }} />
+            </label>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              <button type="submit" data-testid="ds-name-ask-ok" style={{ ...gold, fontSize: 13, padding: "8px 14px" }} disabled={!nameAsk.value.trim()}>{nameAsk.ok}</button>
+              <button type="button" style={{ ...smallBtn, fontSize: 13, padding: "8px 14px" }} onClick={() => setNameAsk(null)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+      {newPageOpen && (
+        <NewPageDialog site={site} kit={props.kit} pickImage={pickImage}
+          templates={webStudioTemplates("page", { name: site.name, menu: siteMenuItems(site, pagePathOf), booking: props.booking ?? null }, site, accountSections)}
+          onClose={() => setNewPageOpen(false)}
+          onCreate={(r) => { setNewPageOpen(false); commit(r.site); setPage(r.index); setSelected(null); }} />
+      )}
       {templatesAt !== null && (
         <TemplatesDialog
           title={isEmail ? (props.studioName === "Newsletter Studio" ? "Newsletter templates" : "Email templates") : isPage ? "Document templates" : "Page templates"}
-          templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? [])]}
-          canSave={!!props.onSaveTemplate}
+          templates={[{ id: "sample", name: isEmail ? "Our sample layout" : isPage ? "Our sample document" : "Our sample page", site: props.starter() }, ...(props.templates ?? []),
+            ...accountSections.map((t) => ({ id: `acct-${t.id}`, name: t.name, site: t.site })),
+            ...savedSections.map((t) => ({ id: t.id, name: `${t.name} (saved in this browser only)`, site: { ...site, header: [], footer: [], pages: [{ ...doc!, id: "template", sections: t.sections }] } }))]}
+          canSave={!!saveTemplateFn}
+          canSaveLocal={!!localTplKey}
+          onRemove={localTplKey ? (id) => {
+            if (id.startsWith("acct-")) {
+              const tid = id.slice(5);
+              removeAccountTemplate(lumen, tid).then(() => setAccountSections((l) => l.filter((t) => t.id !== tid)), (e) => setToast({ text: `The template was not removed: ${(e as Error).message || "try again"}.` }));
+            } else setSavedSections(removeSavedSections(localTplKey, id));
+          } : undefined}
+          removable={new Set([...savedSections.map((t) => t.id), ...accountSections.map((t) => `acct-${t.id}`)])}
           preview={(tsite, sec) => {
             const one = { ...(tsite.pages[0] ?? doc!), theme: site.theme, sections: [sec] };
             try { return isEmail ? compileEmail(one, { kit: props.kit, businessName: site.name }).html : previewHtml(compilePage(one, { kit: props.kit, data: props.data, extras: props.extras })); } catch { return ""; }
@@ -1399,8 +1990,11 @@ export function DesignBuilder(props: DesignBuilderProps) {
  * this mode, the whole template or one of its sections, put on the page where
  * the button was pressed.
  */
-function TemplatesDialog({ title, templates, canSave, onInsert, onClose, preview }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; onInsert: (sections: Section[]) => void; onClose: () => void; preview?: (site: DesignSite, s: Section) => string }) {
+function TemplatesDialog({ title, templates, canSave, canSaveLocal, onRemove, removable, onInsert, onClose, preview }: { title: string; templates: { id: string; name: string; site: DesignSite }[]; canSave: boolean; canSaveLocal?: boolean; onRemove?: (id: string) => void; removable?: Set<string>; onInsert: (sections: Section[]) => void; onClose: () => void; preview?: (site: DesignSite, s: Section) => string }) {
   const [open, setOpen] = useState<string | null>(templates[0]?.id ?? null);
+  // Filter by kind of section (item 26, S1): Top of the page, Services, Reviews...
+  const [kind, setKind] = useState<SectionKind | "">("");
+  const kinds = SECTION_KINDS.filter(([k]) => templates.some((t) => (t.site.pages[0]?.sections ?? []).some((s) => sectionKind(s) === k)));
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="ds-templates" style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 820, maxWidth: "94%", maxHeight: "86%", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.3)" }}>
@@ -1409,15 +2003,23 @@ function TemplatesDialog({ title, templates, canSave, onInsert, onClose, preview
           <button type="button" style={smallBtn} onClick={onClose}>Close</button>
         </div>
         {/* Only a mode with Save as template in its top bar says so (1 Nov 2026: the website builder has none, and the words sent Brandon looking for it). */}
-        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>{canSave ? 'No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.' : "Insert our sample layout whole, or one section at a time."}</p>}
+        {templates.length <= 1 && <p style={{ fontSize: 13, color: "#475569" }}>{canSave ? 'No saved templates yet. "Save as template" in the top bar keeps this design as one; until then, our sample layout is here.' : canSaveLocal ? "Insert our sample layout whole, or one section at a time. To keep one of your own sections, right-click it on the page and pick Save as template." : "Insert our sample layout whole, or one section at a time."}</p>}
+        {kinds.length > 1 && (
+          <div role="group" aria-label="Kind of section" data-testid="ds-template-kinds" style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 10 }}>
+            {([["", "All"], ...kinds] as [SectionKind | "", string][]).map(([k, t]) => <button key={k || "all"} type="button" aria-pressed={kind === k} style={{ ...smallBtn, background: kind === k ? "#E0F2FE" : "#fff" }} onClick={() => setKind(k)}>{t}</button>)}
+          </div>
+        )}
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
           {templates.map((t) => {
-            const secs = t.site.pages[0]?.sections ?? [];
+            const all = t.site.pages[0]?.sections ?? [];
+            const secs = kind ? all.filter((s) => sectionKind(s) === kind) : all;
+            if (kind && !secs.length) return null;
             return (
               <div key={t.id} style={{ border: "1px solid #E2E8F0", borderRadius: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px" }}>
                   <button type="button" onClick={() => setOpen(open === t.id ? null : t.id)} style={{ all: "unset", cursor: "pointer", flex: 1, fontWeight: 700, fontSize: 13 }}>{open === t.id ? "▾" : "▸"} {t.name} <span style={{ fontWeight: 400, color: "#64748B" }}>· {secs.length} section{secs.length === 1 ? "" : "s"}</span></button>
-                  <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>Insert all</button>
+                  <button type="button" style={{ ...smallBtn, background: "#0F1F2A", color: "#fff" }} disabled={!secs.length} onClick={() => onInsert(secs)}>{kind ? "Insert these" : "Insert all"}</button>
+                  {onRemove && removable?.has(t.id) && <button type="button" style={{ ...smallBtn, color: "#B91C1C" }} data-testid="ds-template-remove" onClick={() => onRemove(t.id)}>Remove</button>}
                 </div>
                 {open === t.id && (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 10, padding: "0 12px 12px" }}>
@@ -1541,6 +2143,20 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
       {unknown.length > 0 && <p style={{ fontSize: 12, color: "#B91C1C" }}>Widgets this builder does not know yet: {unknown.join(", ")}.</p>}
     </>
   );
+}
+
+/**
+ * Top left in the builder (D-STUDIO-NAMES-ON-SCREEN, decided 27 Oct 2026):
+ * "<Studio> · <design or page name>": Website Studio, Canvas Studio, Media
+ * Studio, Document Studio. Email Studio and Newsletter Studio keep their own
+ * name. Never "Design Builder".
+ */
+export function studioTitle(o: { mode: ModeId; studioName?: string; name?: string | null }): string {
+  if (o.studioName) return o.studioName;
+  const studio = MODES[o.mode].studio;
+  if (MODES[o.mode].page === "email") return studio;
+  const n = String(o.name ?? "").trim();
+  return `${studio} · ${n || "Untitled"}`;
 }
 
 function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {

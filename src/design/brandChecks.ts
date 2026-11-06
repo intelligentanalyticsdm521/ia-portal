@@ -13,6 +13,7 @@
  *
  * Social mode adds its content-plan checks in phase 4.
  */
+import { regionsFor } from "./siteParts";
 import type { BrandKit } from "../lib/brandKit";
 import { textOf } from "./html";
 import type { DesignDoc, DesignSite, Section, StyleProps, StyleSet, WidgetNode } from "./schema";
@@ -104,8 +105,10 @@ export function brandChecks(doc: DesignDoc, kit: BrandKit, site?: DesignSite, vo
       });
     });
   });
-  visit(site?.header ?? []);
+  // The header and footer this page gets (design/siteParts.ts).
+  const reg = site ? regionsFor(site, doc) : null;
+  visit(reg?.header?.sections ?? []);
   visit(doc.sections);
-  visit(site?.footer ?? []);
+  visit(reg?.footer?.sections ?? []);
   return out;
 }

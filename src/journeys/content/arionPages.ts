@@ -73,11 +73,11 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
-        targetSelector: '[data-tour="design-builder-open"]',
+        targetSelector: '[data-tour="pages-new"]',
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
+        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -90,39 +90,53 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: the widgets on the left (search them by name), the page in the middle with + Add section under the last section, and the full settings of whatever you click on the right (Content, Style, Advanced). Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row's Edit opens that page in Website Studio; the Header / footer column says which ones each page gets (they are made in Brand & Layout). Publish now sends your website live; only the files that changed are sent.",
     onPage: [
       {
-        title: "The Design Builder",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), add a section with + Add section on the page, drag widgets in from the left, click anything to change it on the right. The bar on a selected widget has Edit, Duplicate and Delete; right-click for Copy, Paste and Paste style; Delete and Ctrl+Z work too. Save keeps your work in this browser.",
-        targetSelector: '[data-tour="design-builder-open"]',
+        title: "+ New page",
+        body: "Sets up a new page first: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu, with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates), or Start from an empty page. Website Studio then opens on the new page.",
+        targetSelector: '[data-tour="pages-new"]',
         placement: "bottom",
       },
       {
+        title: "Edit a page",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Back returns to this list.",
+        targetSelector: '[data-tour="pages-row-edit"]',
+        placement: "left",
+      },
+      {
         title: "Publish",
-        body: "Sends your website, the pages built in the Design Builder and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer. Nothing goes live until you press Publish now, and it says which version went out.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },
     ],
-    // Self Guided for "Build a web page" (Help, 31 Oct 2026). Adds a section and
-    // takes it back out; never presses Publish now.
+    // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).
+    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish now.
     doIt: [
       {
-        targetSelector: '[data-tour="design-builder-open"]',
-        advance: "click",
+        targetSelector: '[data-tour="pages-new"]',
+        advance: "next",
         waitForMs: 8000,
-        title: "Open the Design Builder",
-        body: "Press Open the Design Builder. Your pages open in the builder, already in your brand colors and fonts.",
+        title: "Where a new page starts",
+        body: "+ New page sets up the page first (name, address, search words, share picture, parent page, its header and footer), then Next: choose a template, then Website Studio opens on it. This practice does not make a page: press Next.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="ds-shell"]',
+        targetSelector: '[data-tour="pages-row-edit"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open a page in Website Studio",
+        body: "Press Edit on any page. Website Studio opens on exactly that page, from your account, in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ds-region-header"]',
         advance: "next",
         waitForMs: 6000,
-        title: "The first time: Start a website",
-        body: "If you see Start a website, press Start from the sample home page (or Start blank). If your pages are already there, carry on. Then press Next.",
-        placement: "auto",
+        title: "Its header, shared",
+        body: "The page's header shows greyed at the top (and its footer at the bottom) because every page that uses it shares it. Edit header opens it in its own Studio; this practice does not press it. Press Next.",
+        placement: "bottom",
       },
       {
         targetSelector: '[data-tour="ds-widget-search"]',
@@ -157,11 +171,27 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Saved to your account",
+        body: "Every change saves to your account by itself a moment later: this box says Saving…, then Saved to your account (your page is back as it was, and that is saved too). Saved in this browser only means your account did not answer; it goes up on the next save that works. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-versions"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Versions",
+        body: "Versions lists your last saves, newest first, and Restore puts your website back to one of them (the one you had stays in the list). This practice does not open it: press Next.",
+        placement: "bottom",
+      },
+      {
         targetSelector: '[data-tour="ds-back"]',
         advance: "click",
         waitForMs: 4000,
-        title: "Close the builder",
-        body: "Press Back. Nothing went to your website: your website only changes when you press Publish now.",
+        title: "Back to your pages",
+        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish now.",
         placement: "bottom",
       },
       {
@@ -403,18 +433,69 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and infographics, already in your brand colors and fonts (logos and icons are made in Media Studio). New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go.",
     onPage: [
       {
-        title: "New design",
-        body: "Opens the studio with templates already in your colors, fonts and logo. Change the words, then download it or send it straight to a post.",
+        title: "+ New Canvas",
+        body: "Blank Canvas: pick a size (you can change it any time inside the canvas, under This design > Size) and a name, then Create canvas. Or Start from a Template. It opens in your colors, fonts and logo and saves to your account as you go.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
       {
-        title: "Canvas Studio (new, preview)",
-        body: "Design a flyer (with print bleed) or Design a social post, on a canvas in your brand: drag the corners to resize, the round handle to turn, right-click for Copy, Paste and Delete. A design downloads as PNG, JPG, PDF or SVG.",
-        targetSelector: '[data-tour="design-hub-door"]',
+        title: "Templates",
+        body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
+        targetSelector: '[data-tour="canvas-templates"]',
+        placement: "bottom",
+      },
+      {
+        title: "What the new editor does not do yet",
+        body: "Open it for the list (more than one page, charts, curved text and effects, picture masks, gradients, flips, Smart Resize). An old design that uses one of these says so before it opens.",
+        targetSelector: '[data-tour="canvas-not-yet"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Canvas Studio (2 Nov 2026, + New Canvas): opens a blank
+    // square post and looks at where it is kept; changes nothing, so nothing
+    // is saved.
+    doIt: [
+      {
+        targetSelector: '[data-tour="design-studio-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start a design",
+        body: "Press + New Canvas.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="new-canvas-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Canvas is chosen: the sizes below it, then a Name (Untitled canvas). Start from a Template opens the templates with a picture of each. This time, stay on Blank Canvas and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Create it",
+        body: "Square post is picked. Press Create canvas. A blank square opens in your brand.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Not saved yet means nothing has changed. Change anything and it says Saving… and then Saved to your account: open it again from Your designs, on any computer. Saved in this browser only means your account did not answer; it goes to your account on the next save that works.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-to-library"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Into your Media Library",
+        body: "Save to Media Library keeps a PNG, JPG, PDF or SVG of the design in Media Studio, where every picture picker finds it. Press Back at the top left to leave this practice canvas; it was not changed, so nothing was saved.",
         placement: "bottom",
       },
     ],
@@ -422,12 +503,60 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo and icons are made, and where every picture is kept: uploads, generated images, logos and finished designs. Make or edit your logo opens the logo editor; Set as business logo puts it on your website, invoices, proposals and emails, and Save icon to my library keeps the icon here for every picture picker.",
+      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box).",
     onPage: [
       {
+        title: "+ New Media",
+        body: "Blank Media: pick Logo (800 x 800), Wide logo (1200 x 400), Icon (512 x 512), Banner (1500 x 500) or Custom, name it, then Create. Or Start from a Template. It opens in your brand and saves to your account as you go.",
+        targetSelector: '[data-tour="media-new"]',
+        placement: "bottom",
+      },
+      {
+        title: "Templates",
+        body: "Logo starters made from your business name, an icon and a banner, each drawn as it really looks, and Your templates. Click one, then press Load and its name: it opens as a new design and the template never changes.",
+        targetSelector: '[data-tour="media-templates"]',
+        placement: "bottom",
+      },
+      {
         title: "Make or edit your logo",
-        body: "Opens the logo and icon editor in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
+        body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Media Studio (2 Nov 2026, + New Media): opens a blank
+    // icon and looks at where it is kept; changes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="media-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start something new",
+        body: "Press + New Media.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="new-media-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Media is chosen, with the sizes below it. Start from a Template opens logo starters made from your business name. This time, stay on Blank Media and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Create it",
+        body: "Logo (800 x 800) is picked. Press Create. A blank logo canvas opens in your brand.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Not saved yet means nothing has changed; change anything and it is Saved to your account. Press Back at the top left to leave; nothing was changed, so nothing was saved.",
         placement: "bottom",
       },
     ],
@@ -572,13 +701,19 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first. On a website built in the Design Builder, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio) and go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
       {
         title: "Start a post here",
-        body: "New post (Add New Post on a WordPress website) starts a blog post. Nothing is on your website until you press Publish.",
+        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. Nothing is on your website until you press Publish.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
+      },
+      {
+        title: "Edit and Details",
+        body: "Edit opens the post's body in Website Studio, under its title, date and picture, with its header and footer greyed. Details is the title, address, picture, categories, tags, search words, the date and Publish.",
+        targetSelector: '[data-tour="posts-row-edit"]',
+        placement: "left",
       },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): looks and searches; creates nothing.
@@ -588,7 +723,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where a blog post starts",
-        body: "New post opens the editor: Add a title, write the post, add a picture, fill Search engines, then Save draft or Publish. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
         placement: "bottom",
       },
       {
@@ -609,11 +744,60 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_design: {
     title: "Brand & Layout — your site's look, on every page",
     body:
-      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Header & footer is what sits on every page, with your Book now button and the chat bubble.",
+      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list.",
+    onPage: [
+      {
+        title: "Headers & footers",
+        body: "Lists every header and footer: its name, Header or Footer, Shows on, Last changed, Edit (opens it in Website Studio) and Where it shows. When two fit a page, the more specific one wins: a chosen page beats All pages, which beats Entire site; a Not on rule takes it off.",
+        targetSelector: '[data-tour="tab-header-footer"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New",
+        body: "What are you making? Create header or Create footer, then Next. Name it (only you see the name) and say where it shows: Show on or Not on, with Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts; the line under the rules names the pages it would land on. Next: choose a template shows only header (or footer) templates, then Website Studio opens on it.",
+        targetSelector: '[data-tour="parts-new"]',
+        placement: "left",
+      },
+    ],
+    // Self Guided for Headers & footers (6 Nov 2026): looks; makes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="tab-header-footer"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Headers & footers",
+        body: "Press Headers & footers. The list shows every header and footer and where each one shows.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="parts-where"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it shows",
+        body: "Where it shows opens its rules: Show on or Not on, and the places (Entire site, All pages, All posts, Blog list, Chosen pages, Chosen posts). The line under them names the pages it lands on right now. This practice does not change them: press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-edit"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Edit it in Website Studio",
+        body: "Edit opens that header or footer in Website Studio with a page under it to preview (Preview under picks another). The header widgets are Site logo, Menu, Button, Phone / hours, Search and Social icons; with nothing selected, Header settings has Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-new"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Make another",
+        body: "+ New starts a new header or footer: Create header or Create footer, its name and where it shows, then a template. This practice stops here and makes nothing.",
+        placement: "left",
+      },
+    ],
   },
   arion_website_shop: {
     title: "Shop — sell and take donations on your website",
     body:
-      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and the Design Builder's Shop widgets put it all on your site.",
+      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and Website Studio's Shop widgets put it all on your site.",
   },
 };
