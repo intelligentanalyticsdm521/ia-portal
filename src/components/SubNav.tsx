@@ -18,6 +18,8 @@ import {
   type VisibilityRules,
 } from "./navVisibility";
 import { useAppState } from "../app/AppState";
+import { useEffectiveTenantId } from "../lib/tenantContext";
+import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { productColor } from "../config/productTheme";
@@ -26,7 +28,7 @@ import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 // A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
 import { pageEntitled } from "../arion/arionNavMap";
-import { ROLE_NAV, navRowActive } from "../lib/agentNav";
+import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
 
@@ -40,6 +42,11 @@ export interface SubNavItem extends VisibilityRules {
    * Projects and Chat: three views of ARGUS AI). Defaults to `key`.
    */
   id?: string;
+  /**
+   * Shown only to a business ARGUS can do work for (GET /argus/do/enabled, the
+   * pilot list; scope SCOPE_ARGUS_DOES_IT_2026-11-06). Everyone else's menu is unchanged.
+   */
+  argusDo?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   intelligence?: boolean; // (legacy) — no longer changes the label color; harmless if set.
@@ -1039,6 +1046,9 @@ const SETTINGS_NAV: SubNavConfig = {
         // live. Now the real settings page: Agents, Workflows, the usage plan.
         // NEVER add this key to ARGUS_NAV (SETTINGS_KEYS would hijack it).
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
+        // 6 Nov 2026 (SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6): the rules for
+        // what ARGUS may do on its own, a view of the same page (its key gates it).
+        { key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
       ],
     },
   ],
@@ -1364,6 +1374,9 @@ export function SubNav({ config }: SubNavProps) {
   const { ownedProducts } = useAppState();
   const productAccess = useProductAccess(location.pathname);
   const visCtx = featureContext(productAccess.payload);
+  // ARGUS does it: its rows show only when the server says yes (asked once per page load, in Settings only).
+  const businessId = useEffectiveTenantId();
+  const argusDoOn = useArgusDoEnabled(config === SETTINGS_NAV ? businessId : null) === true;
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1413,7 +1426,7 @@ export function SubNav({ config }: SubNavProps) {
     .map((g) => ({
       ...g,
       items: g.items
-        .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
+        .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx) && (!it.argusDo || argusDoOn))
         .map((it) =>
           FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
             ? { ...it, locked: true as const }
@@ -1638,7 +1651,8 @@ export function SubNav({ config }: SubNavProps) {
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
                             // A row whose address carries a query (?role=, ?view=) is open only on its own values.
-                            (item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive)
+                            // A plain row sharing its page with such a row (ARGUS settings, What ARGUS may do) steps back while that one is open.
+                            ((item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive) && !plainRowShadowed(item.route, group.items.map((o) => o.route), location.pathname, location.search))
                               || (item.activeRoutes || []).some((r) => location.pathname.startsWith(r))
                               ? "bg-white/10 font-medium text-white"
                               : "text-[#D5E8F0]/80 hover:bg-white/5 hover:text-white"

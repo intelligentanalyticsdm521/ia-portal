@@ -4,12 +4,18 @@ import { CommandDashboard } from "./command/CommandDashboard";
 import { CommandCalendar } from "./command/CommandCalendar";
 import { CommandAlerts } from "./command/CommandAlerts";
 import { greetingFor } from "../lib/greeting";
+import { useEffectiveTenantId } from "../lib/tenantContext";
+import { useArgusDoApi, useArgusDoEnabled } from "../hooks/useArgusDo";
+import { ArgusDailySummary } from "../components/argus/do/ArgusDailySummary";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
 export function OverviewPage() {
   const { active } = useAppState();
   const [tab, setTab] = useState<Tab>("dashboard");
+  // ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06, mockup tab 7): the daily summary card, only when it is on for the business.
+  const argusDoApi = useArgusDoApi();
+  const argusDoOn = useArgusDoEnabled(useEffectiveTenantId()) === true;
 
   return (
     // insights-shell (2026-07-26): home matches the insights surfaces —
@@ -27,6 +33,8 @@ export function OverviewPage() {
           <div className="text-xs text-gray-500">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</div>
         </div>
       </section>
+
+      {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
 
       <nav className="flex border-b border-gray-200">
         {(["dashboard", "calendar", "alerts"] as Tab[]).map(t => (

@@ -1,0 +1,128 @@
+// ArgusDailySummary - Home's "ARGUS, this morning" card (scope
+// SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 7), drawn on Home only
+// when ARGUS can do work for the business (GET /argus/do/enabled).
+//
+//   Done yesterday             what ARGUS did, from GET /argus/do/summary?date=<yesterday>
+//   Waiting for your OK (n)    each request with Allow, which opens its permission card
+//                              right here (Allow once | Always ... | Change something | No)
+//   Worth a look               the server's line, written only from the business's data
+//   This month: n% of your AI usage.
+//
+// An answer given here is sent like one in the chat (POST /argus/do/permissions/:id),
+// and what ARGUS then did is drawn under it (steps, done with Undo).
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
+import { Sparkles } from "lucide-react";
+import { TONE, productColor, textOnColor } from "../../../config/productTheme";
+import { doFailure, yesterdayIso, type ArgusDoApi, type DoSummary, type SummaryLine } from "../../../lib/argusDo";
+import { createDoStore } from "../../../lib/argusDoStore";
+import { ArgusDoParts, PermissionCard } from "./ArgusDoParts";
+
+export const SUMMARY_TITLE = "ARGUS, this morning";
+export const SUMMARY_EMPTY = "Nothing yet. Ask ARGUS to do something with the Ask ARGUS button, and what it did shows here each morning.";
+
+function Lines({ lines }: { lines: SummaryLine[] }) {
+  return (
+    <ul className="mt-1 space-y-0.5 text-sm text-slate-800">
+      {lines.map((l, i) => (
+        <li key={i}>{l.href ? <Link to={l.href} className="underline">{l.text}</Link> : l.text}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: boolean }; now?: Date }) {
+  const [summary, setSummary] = useState<DoSummary | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Answers given on this card: their own little conversation (lib/argusDoStore.ts), never the chat's.
+  const store = useMemo(() => createDoStore(null, null), []);
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const date = useMemo(() => yesterdayIso(now || new Date()), [now]);
+
+  useEffect(() => {
+    if (api.ready === false) return;
+    let gone = false;
+    api.summary(date).then(
+      (s) => { if (!gone) { setSummary(s); setFailed(null); } },
+      (err) => { if (!gone) setFailed(doFailure(err).words); },
+    );
+    return () => { gone = true; };
+  }, [api, date]);
+
+  const accent = productColor("argus");
+  const day = (now || new Date()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const empty = summary && !summary.done.length && !summary.waiting.length && !summary.worthALook.length;
+
+  return (
+    <section className="iadm-card overflow-hidden" aria-labelledby="argus-summary-title" data-argus-summary data-tour="argus-daily-summary">
+      <div className="flex items-center justify-between gap-2 px-4 py-2" style={{ background: accent, color: textOnColor(accent) }}>
+        <h2 id="argus-summary-title" className="flex items-center gap-1.5 text-sm font-bold"><Sparkles className="h-4 w-4" aria-hidden />{SUMMARY_TITLE}</h2>
+        <span className="text-xs opacity-80">{day}</span>
+      </div>
+      <div className="space-y-3 px-4 py-3">
+        {!summary && !failed && <p className="text-sm text-slate-500" role="status">Loading...</p>}
+        {failed && <p className={`text-sm ${TONE.warn.text}`} role="status" data-summary-failed>{failed}</p>}
+        {empty && <p className="text-sm text-slate-600" data-summary-empty>{SUMMARY_EMPTY}</p>}
+        {summary && summary.done.length > 0 && (
+          <div data-summary-done>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Done yesterday</h3>
+            <Lines lines={summary.done} />
+          </div>
+        )}
+        {summary && summary.waiting.length > 0 && (
+          <div data-summary-waiting>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Waiting for your OK ({summary.waiting.length})</h3>
+            <ul className="mt-1 space-y-2">
+              {summary.waiting.map((req) => {
+                const open = openId === req.id;
+                const answered = state.answered[req.id];
+                return (
+                  <li key={req.id} data-summary-request={req.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-800">
+                      <span>{req.title}</span>
+                      {!answered && (
+                        <button
+                          type="button"
+                          onClick={() => setOpenId(open ? null : req.id)}
+                          aria-expanded={open}
+                          className="rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          data-summary-allow
+                        >
+                          Allow
+                        </button>
+                      )}
+                    </div>
+                    {(open || answered) && (
+                      <div className="mt-2">
+                        <PermissionCard request={req} answered={answered || null} busy={state.busy} onChoose={(id, choice, change) => void store.answer(api, id, choice, change)} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {state.entries.filter((e) => e.from !== "you").map((e) => e.from === "argus" ? (
+              <div key={e.id} className="mt-2">
+                <ArgusDoParts parts={e.parts} answered={state.answered} undone={state.undone} busy={state.busy} onAsk={(t) => void store.ask(api, t)} onChoose={(id, choice, change) => void store.answer(api, id, choice, change)} onUndo={(id) => void store.undo(api, id)} />
+              </div>
+            ) : e.from === "note" ? (
+              <p key={e.id} className={`mt-2 text-sm ${e.tone === "bad" ? TONE.bad.text : TONE.warn.text}`} role={e.tone === "bad" ? "alert" : "status"}>{e.words}</p>
+            ) : null)}
+          </div>
+        )}
+        {summary && summary.worthALook.length > 0 && (
+          <div data-summary-worth>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Worth a look</h3>
+            <Lines lines={summary.worthALook} />
+          </div>
+        )}
+        {summary && summary.usagePercent !== null && (
+          <p className="text-xs text-slate-600" data-summary-usage>This month: {Math.round(summary.usagePercent)}% of your AI usage.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default ArgusDailySummary;
