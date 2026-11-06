@@ -246,3 +246,15 @@ test("a website that keeps its domain (Update my whole site) is never asked for 
   assert.ok(problemsFor("business", base).some((p) => /registry needs/i.test(p)), "a new domain still needs the owner's name");
   assert.deepEqual(problemsFor("business", { ...base, update: true }).filter((p) => /registry needs/i.test(p)), []);
 });
+
+test("the setup hides the floating Ask ARGUS bubble while it is on screen, and an update never says it waits for a new domain (dev click 6 Nov 2026)", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../src/arion/build/WebsiteBuildWizard.tsx", import.meta.url), "utf8");
+  assert.match(src, /useEffect\(\(\) => openBuilder\(\), \[\]\)/);
+  assert.match(src, /\? `Publishing the new version to \$\{liveAt\}\. It usually shows within a minute or two\./);
+  const { openBuilder, builderIsOpen } = await import("../src/builder/builderOpen.ts");
+  const close = openBuilder();
+  assert.equal(builderIsOpen(), true, "the bubble's switch turns on");
+  close();
+  assert.equal(builderIsOpen(), false);
+});

@@ -34,6 +34,7 @@ import {
   shouldTickShop, pageLocked, emptyProduct, productsForStart, readBack, upgradeRest, SHOP_PAGE, SHOP_PLAN_WORDS,
 } from './buildInterview';
 import { ArgusInterviewPanel } from './ArgusInterviewPanel';
+import { openBuilder } from '../../builder/builderOpen';
 import { Lock } from 'lucide-react';
 import {
   STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
@@ -109,6 +110,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
   // ARGUS on the side (the interview) and the shop's products.
   const [interview, setInterview] = useState<InterviewState>(emptyInterview());
   const [argusOpen, setArgusOpen] = useState(false);
+  // The setup has its own ARGUS on the side: the portal's floating Ask ARGUS bubble steps aside while it is
+  // on screen, as it does for a builder (dev click 6 Nov 2026: the bubble covered the answer box and Next).
+  useEffect(() => openBuilder(), []);
   const [argusBusy, setArgusBusy] = useState(false);
   const [argusFailed, setArgusFailed] = useState(false);
   const lastSkip = useRef(false);
@@ -337,7 +341,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       ? `${liveAt} is live.`
       : liveSince !== null && Date.now() - liveSince > LIVE_WAIT_NOTE_MS
         ? `${liveAt} is still going live. We keep checking and email you when it answers. This preview is your website as built.`
-        : `${liveAt} is going live: your website is on our servers and a new domain usually answers within 5 to 15 minutes. This preview is your website as built.`;
+        : stays
+          // An update keeps a domain that already works: no "new domain" wait (dev click 6 Nov 2026).
+          ? `Publishing the new version to ${liveAt}. It usually shows within a minute or two. This preview is your website as built.`
+          : `${liveAt} is going live: your website is on our servers and a new domain usually answers within 5 to 15 minutes. This preview is your website as built.`;
     if (!ready) {
       return (
         <section data-testid="build-building" className="rounded-xl border border-slate-200 bg-white p-6">
