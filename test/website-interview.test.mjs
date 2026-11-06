@@ -238,3 +238,11 @@ test("the interview call: POST /interview with the business, the pages and the c
   assert.equal(calls[1].init.headers["x-tenant-key"], "t-1");
   assert.equal(JSON.parse(calls[1].init.body).siteId, "s-1");
 });
+
+test("a website that keeps its domain (Update my whole site) is never asked for the domain owner's name (dev click 6 Nov 2026)", async () => {
+  const { problemsFor, emptyBusiness } = await import("../src/arion/build/buildForm.ts");
+  const b = { ...emptyBusiness(), name: "Summit Lawn", industry: "Landscaping", services: ["Mowing"] };
+  const base = { business: b, brand: {}, look: null, pages: [], address: { kind: "buy", label: "", domain: "summitlawn.com" } };
+  assert.ok(problemsFor("business", base).some((p) => /registry needs/i.test(p)), "a new domain still needs the owner's name");
+  assert.deepEqual(problemsFor("business", { ...base, update: true }).filter((p) => /registry needs/i.test(p)), []);
+});

@@ -109,7 +109,8 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
     if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
-    if (s.address.kind === 'buy') out.push(...registrantProblems(b));
+    // A website that keeps its domain (Update my whole site, or already live at it) buys nothing: no registrant needed (dev click 6 Nov 2026).
+    if (s.address.kind === 'buy' && !s.update) out.push(...registrantProblems(b));
     if (b.hours) for (const d of DAYS) {
       const h = b.hours[d.key];
       if (h && !h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close)))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
