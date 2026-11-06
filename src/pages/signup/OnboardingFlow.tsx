@@ -76,7 +76,7 @@ function ArionWebsiteBuildFlow() {
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
-        <WebsiteBuildWizard api={api} path="self_serve" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+        <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
       </main>
     </div>
   );
