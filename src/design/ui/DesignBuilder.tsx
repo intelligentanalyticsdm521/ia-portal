@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Sparkles } from "lucide-react";
 import type { BrandKit } from "../../lib/brandKit";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
 import { brandChecks } from "../brandChecks";
@@ -74,6 +75,8 @@ import { blockingGuards, emailGuards, sizeMeter, type Guard } from "../email/gua
 import { INBOX_VIEWS, inboxPreview, type InboxView } from "../email/inboxPreview";
 import { fillPreview, type MergeSample } from "../email/mergeTags";
 import { UNSUBSCRIBE_TOKEN } from "../email/widgets";
+import { applyPicture, applyWords, askGate, currentWords, lumenAskSource, runAsk, textSlotOf, type AskAction, type AskSource } from "../askArgus";
+import { aiWriterMessage } from "../../lib/aiWriter";
 
 export interface DesignMediaApi {
   list: (params: { page: number; perPage: number; search: string }) => Promise<any>;
@@ -121,6 +124,12 @@ export interface DesignBuilderProps {
    * so the builder itself names no product.
    */
   textAssist?: TextAssist;
+  /**
+   * Where the bar's Ask ARGUS gets its words and pictures (askArgus.ts).
+   * Default: the old My Brand editor's LUMEN calls. Email Studio passes the
+   * AI Writer's (the calls its "Write with AI" makes).
+   */
+  askSource?: AskSource;
   /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
   studioName?: string;
   /**
@@ -346,6 +355,12 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const [themeOpen, setThemeOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
+  // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
+  const [askOpen, setAskOpen] = useState(false);
+  const [askPrompt, setAskPrompt] = useState("");
+  const [askBusy, setAskBusy] = useState<AskAction | null>(null);
+  const [askOptions, setAskOptions] = useState<string[]>([]);
+  const [askError, setAskError] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const canvas = useRef<HTMLElement | null>(null);
   const [canvasBox, setCanvasBox] = useState({ w: 1000, h: 700 });
@@ -535,6 +550,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const gate = useFeatureGate();
   const planEntry = gate.entry(BUILDER_FEATURE[mode].key);
   const planAnswer = planEntry ? { allowed: planEntry.allowed, needs: planEntry.needs ?? null } : null;
+  // Ask ARGUS: the calls (LUMEN's, or the screen's own) and each action's plan answer, asked as a spend.
+  const askSource = useMemo(() => props.askSource ?? lumenAskSource(lumen.post), [props.askSource, lumen.post]);
+  const askGates = { write: askGate(gate.features, askSource.keys.write), picture: askGate(gate.features, askSource.keys.picture) };
   const refreshed = useRef(false);
   useEffect(() => {
     if (!site || refreshed.current || !lumen.ready) return;
@@ -780,6 +798,57 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const pageWidthPx = doc?.size ? Math.round(doc.size.unit === "in" ? doc.size.width * 96 : doc.size.unit === "mm" ? (doc.size.width * 96) / 25.4 : doc.size.width) : 816;
   const deviceWidth = isEmail ? (INBOX_VIEWS.find((v) => v.key === inbox)?.width ?? 760) : isPage ? pageWidthPx + 120 : DEVICES.find((d) => d.key === device)?.width ?? null;
   const stops = blockingGuards(guards);
+  /** Add a widget where the author is: after the selection; on a canvas, centered; in an email, above the footer. */
+  const addHere = (s: DesignSite, type: string) => {
+    const d = s.pages[page] ?? null;
+    const f = isCanvas ? newFrame(d, type) : undefined;
+    const r = addWidget(s, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(d) : null), f);
+    return { site: isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site, id: r.id };
+  };
+
+  /* ── Ask ARGUS: the old My Brand editor's two actions, in the bar (D-DESIGN-STUDIO-NO-ARGUS-CREATE) ── */
+  const askWidget = hit?.kind === "widget" ? hit.widget! : null;
+  const askWords = askWidget && textSlotOf(askWidget.type) ? askWidget : null;
+  const askImage = askWidget?.type === "image" ? askWidget : null;
+  const askLabel = (w: WidgetNode) => WIDGETS[w.type]?.label ?? w.type;
+  const closeAsk = () => { setAskOpen(false); setAskError(null); setAskOptions([]); };
+  const askWrite = async () => {
+    if (!askPrompt.trim() || askBusy) return;
+    setAskBusy("write"); setAskError(null); setAskOptions([]);
+    try {
+      const r = await runAsk(askGates.write, () => askSource.write(askPrompt, currentWords(askWords)));
+      if (!r.ok) { setAskError(r.why); return; }
+      if (!r.value.length) { setAskError("Nothing came back. Try saying it another way."); return; }
+      setAskOptions(r.value);
+    } catch (e) {
+      setAskError(aiWriterMessage(e));
+    } finally { setAskBusy(null); }
+  };
+  const askUse = (words: string) => {
+    const r = applyWords(site, page, askWords?.id ?? null, words, mode, addHere);
+    if (!r.id) return;
+    commit(r.site); setSelected(r.id); setTab("content");
+    setToast({ text: askWords ? `ARGUS's words are in the ${askLabel(askWords)}.` : "ARGUS's words are on the page.", undo: true });
+    setAskPrompt(""); closeAsk();
+  };
+  const askPicture = async () => {
+    if (!askPrompt.trim() || askBusy) return;
+    setAskBusy("picture"); setAskError(null); setAskOptions([]);
+    try {
+      const r = await runAsk(askGates.picture, () => askSource.picture(askPrompt));
+      if (!r.ok) { setAskError(r.why); return; }
+      // The latest work: the picture took a while, and the canvas may have moved on.
+      const cur = siteRef.current ?? site;
+      const d = cur.pages[page];
+      const placed = applyPicture(cur, page, askImage?.id ?? null, r.value, addHere, isCanvas && d ? canvasBoxOf(d) : undefined);
+      if (!placed.id) return;
+      commit(placed.site); setSelected(placed.id); setTab("content");
+      setToast({ text: askImage ? "ARGUS's picture is in the selected Image. It is kept in your library too." : "ARGUS's picture is on the page. It is kept in your library too.", undo: true });
+      setAskPrompt(""); closeAsk();
+    } catch (e) {
+      setAskError(aiWriterMessage(e));
+    } finally { setAskBusy(null); }
+  };
   const apply = () => {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
@@ -969,7 +1038,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
     const patches = distributeFrames(framesOf(doc).filter((i) => multi.includes(i.id)), axis);
     if (Object.keys(patches).length) commit(setFrames(site, page, patches));
   };
-  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen || newPageOpen;
+  const busyDialog = leaving || naming !== null || templatesAt !== null || !!picking || pagesOpen || newPageOpen || askOpen;
   actionsRef.current = {
     del: doDelete,
     undo,
@@ -1133,6 +1202,13 @@ export function DesignBuilder(props: DesignBuilderProps) {
           {findings.length ? `${findings.length} brand check${findings.length > 1 ? "s" : ""}` : "On brand"}
         </span>
         <span style={{ flex: 1 }} />
+        {/* ASK ARGUS: the old My Brand editor's bar button, in every studio (D-DESIGN-STUDIO-NO-ARGUS-CREATE). */}
+        <button type="button" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
+          title="Ask ARGUS: write words or make a picture for this design"
+          style={{ ...ghost, color: "#FEC82C", borderColor: "rgba(254,200,44,.6)", display: "inline-flex", alignItems: "center", gap: 6 }}
+          onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }}>
+          <Sparkles size={14} aria-hidden="true" />Ask ARGUS
+        </button>
         {newsletterBar ? (
           <>
             {sendTestButton}
@@ -1215,11 +1291,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
             }}
             onDragEnd={() => { payloadRef.current = null; chromeRef.current?.repaint(); }}
             onAdd={(type) => {
-              const f = isCanvas ? newFrame(doc, type) : undefined;
               // Email: with nothing selected, a new widget goes in the last section above the footer, never under the unsubscribe line.
-              const r = addWidget(site, page, type, isCanvas ? null : selected ?? (isEmail ? aboveFooter(doc) : null), f);
-              const placed = isCanvas && r.id ? moveIntoCanvas(r.site, page, r.id) : r.site;
-              commit(placed); if (r.id) setSelected(r.id);
+              const r = addHere(site, type);
+              commit(r.site); if (r.id) setSelected(r.id);
               if (narrow) { setDrawer(r.id ? "settings" : null); if (r.id) setTab("content"); }
             }} />
         </aside>
@@ -1975,6 +2049,56 @@ export function DesignBuilder(props: DesignBuilderProps) {
             setTemplatesAt(null);
           }} />
       )}
+      {askOpen && (() => {
+        const g = askGates;
+        const lockLine = (a: AskAction) => {
+          const x = g[a];
+          return x.state === "locked" ? `${a === "write" ? "Write words" : "Make a picture"} comes with ${x.needs}.` : x.state === "undecided" ? "Checking your plan…" : null;
+        };
+        const btnTitle = (a: AskAction, ok: string) => lockLine(a) ?? ok;
+        const writeTo = askWords ? `It replaces the words in the selected ${askLabel(askWords)}.` : `It adds a new ${mode === "logo" ? "Text mark" : "Heading (a Text block for longer words)"} ${isCanvas ? "on the design" : selected ? "after what you selected" : "on the page"}.`;
+        const pictureTo = askImage ? "It goes into the selected Image." : `It adds a new Image ${isCanvas ? "on the design" : selected ? "after what you selected" : "on the page"}.`;
+        return (
+          <div role="dialog" aria-modal="true" aria-label="Ask ARGUS" data-testid="ds-ask" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); closeAsk(); } }}
+            style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgba(15,31,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ background: "#fff", color: "#0F1F2A", borderRadius: 12, padding: 22, width: 480, maxWidth: "92%", boxShadow: "0 12px 40px rgba(0,0,0,.3)", display: "grid", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Sparkles size={16} aria-hidden="true" color="#B45309" />
+                <strong style={{ fontSize: 16, flex: 1 }}>Ask ARGUS</strong>
+                <button type="button" aria-label="Close" data-testid="ds-ask-close" style={{ ...smallBtn, padding: "4px 10px" }} onClick={closeAsk}>Close</button>
+              </div>
+              <label style={label}>Say what you want, in plain words
+                <textarea autoFocus data-testid="ds-ask-prompt" style={{ ...field, minHeight: 74 }} value={askPrompt} onChange={(e) => setAskPrompt(e.target.value)}
+                  placeholder={'"A punchy headline for our spring special" or "a golden retriever in a hard hat"'} />
+              </label>
+              <div style={{ fontSize: 12, color: "#475569", display: "grid", gap: 2 }}>
+                <span data-testid="ds-ask-write-to"><strong>Write words:</strong> {writeTo}</span>
+                <span data-testid="ds-ask-picture-to"><strong>Make a picture:</strong> {pictureTo}</span>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button type="button" data-testid="ds-ask-write" data-tour="ds-ask-write" style={{ ...smallBtn, padding: "8px 14px", fontWeight: 700 }}
+                  disabled={!askPrompt.trim() || !!askBusy || g.write.state !== "allowed"} title={btnTitle("write", "Write a few options for the words; uses your AI and agent usage")}
+                  onClick={() => { void askWrite(); }}>{askBusy === "write" ? "Writing…" : "Write words"}</button>
+                <button type="button" data-testid="ds-ask-picture" data-tour="ds-ask-picture" style={{ ...gold, fontSize: 13, padding: "8px 14px" }}
+                  disabled={!askPrompt.trim() || !!askBusy || g.picture.state !== "allowed"} title={btnTitle("picture", "Make one picture from your words; uses your AI and agent usage")}
+                  onClick={() => { void askPicture(); }}>{askBusy === "picture" ? "Making it…" : "Make a picture"}</button>
+              </div>
+              {(["write", "picture"] as AskAction[]).map((a) => { const l = lockLine(a); return l ? <span key={a} data-testid={`ds-ask-${a}-plan`} style={{ fontSize: 12, color: "#92400E" }}>{l}</span> : null; })}
+              <span style={{ fontSize: 11, color: "#64748B" }}>Uses your AI and agent usage. Pictures are kept in your library.</span>
+              {askError && <div role="alert" data-testid="ds-ask-error" style={{ fontSize: 12, color: "#991B1B", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 6, padding: "6px 8px" }}>{askError}</div>}
+              {askOptions.length > 0 && (
+                <div data-testid="ds-ask-options" style={{ display: "grid", gap: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600 }}>Pick one to use it</span>
+                  {askOptions.map((o, i) => (
+                    <button key={`${i}-${o}`} type="button" data-testid="ds-ask-option" onClick={() => askUse(o)} title="Use these words"
+                      style={{ ...smallBtn, textAlign: "left", padding: "8px 10px", whiteSpace: "pre-wrap", fontWeight: 400 }}>{o}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
       {picking && (
         <DesignMediaPicker current={picking.current} logoUrl={props.kit.logo_url} site={props.media ?? null}
           onDesign={doc ? imagesOf(doc) : []}

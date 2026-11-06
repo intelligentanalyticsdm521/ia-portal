@@ -29,6 +29,8 @@ import type { TextAssist } from "./SlotEditors";
 // just have the AI piece in them." The AI Writer's calls and plan gate.
 import { AiWriteAssist } from "../../components/spark/AiWriteAssist";
 import { textToParagraphs } from "../../lib/aiWriter";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { emailAskSource } from "../askArgus";
 
 /** A rich-text block's words, for the AI to read. */
 function plainOf(html: string): string {
@@ -82,6 +84,9 @@ export function EmailStudio(props: EmailStudioProps) {
   const { kit } = useBrandKit();
   const { active } = useAppState();
   const lumen = useLumenApi();
+  // The bar's Ask ARGUS writes with the AI Writer call "Write with AI" makes (askArgus.ts emailAskSource).
+  const spark = useSparkApi();
+  const askSource = useMemo(() => emailAskSource(spark.post, lumen.post), [spark.post, lumen.post]);
   const [notice, setNotice] = useState<string | null>(props.notice ?? null);
   const tenant = active?.tenant as { tenantId?: string; name?: string; tenantName?: string } | undefined;
   const business = tenant?.tenantId ?? "business";
@@ -218,6 +223,7 @@ export function EmailStudio(props: EmailStudioProps) {
       onSendTest={sendTest}
       emailMarketing={props.marketing !== false}
       textAssist={emailTextAssist}
+      askSource={askSource}
       studioName={props.kind === "newsletter" ? "Newsletter Studio" : "Email Studio"}
       notice={notice ?? props.notice ?? null}
       onClose={props.onClose}
