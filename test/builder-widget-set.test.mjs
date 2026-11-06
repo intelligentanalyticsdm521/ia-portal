@@ -75,6 +75,8 @@ const IA_NAMES = new Set([
      Terms and conditions section template (D-168). */
   "Custom Field", "Product Cards", "Product Line Items", "Table", "Totals",
   "Signature", "Page Break",
+  // Brandon, 6 Nov 2026: Property Maps (offer file _changes 2026-11-06)
+  "Property Maps",
   // the shared vocabulary's own three
   "Card", "Product Card", "Product Line Item",
   // email

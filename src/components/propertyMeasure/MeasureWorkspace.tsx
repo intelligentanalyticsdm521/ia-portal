@@ -3,7 +3,7 @@
  * (first "Measure the property", SPARK Sales Authority, 22 Oct 2026; its own
  * tool since Brandon approved the Property Maps mockup, 3 Nov 2026).
  *
- * ONE tool, two frames. The proposal builder's Property Maps button opens it in
+ * ONE tool, two frames. The proposal builder's Property Maps widget opens it in
  * a box (MeasurePropertyDialog); CRM & Marketing > Sales > Property Maps > Map
  * a property, and the deal card's Measure, open it as a page
  * (PropertyMapEditor). Both hold the same state (useMeasureWork) and draw the

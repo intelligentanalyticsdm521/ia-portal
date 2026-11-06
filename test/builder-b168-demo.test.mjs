@@ -54,6 +54,8 @@ const ELEMENTOR_TITLES = new Set(OFFERS.all_titles);
 const IA_OFFERED = new Set([
   "Custom Field", "Product Cards", "Product Line Items", "Table", "Totals",
   "Signature", "Page Break",
+  // Brandon, 6 Nov 2026: the offer file's property_maps (SPARK Pro, locked without it)
+  "Property Maps",
   // the shared vocabulary's own names for the atoms the two tiles drop
   "Card", "Product Card", "Product Line Item",
 ]);

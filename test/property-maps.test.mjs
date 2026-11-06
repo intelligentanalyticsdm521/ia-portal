@@ -73,18 +73,21 @@ describe("1. the menu, the route and the gate", () => {
     const row = SERVICE_CATALOG.find((s) => s.key === PROPERTY_MAPS_KEY);
     assert.equal(row?.displayName, "Property Maps");
     assert.equal(row?.route, PROPERTY_MAPS_ROUTE);
-    assert.match(row.description, /any Pro plan/);
+    assert.match(row.description, /\(SPARK Pro\)/, "SPARK Pro since 6 Nov 2026 (platform-api migration 115)");
+    assert.doesNotMatch(row.description, /any Pro plan/);
   });
-  test("without a Pro plan the deal card and the builder say the catalog's needs", () => {
-    assert.equal(lockedButtonWords("Measure", "a Pro plan"), "Measure: comes with a Pro plan");
-    assert.equal(lockedButtonWords("Property Maps", ""), "Property Maps: comes with a Pro plan");
+  test("without SPARK Pro the deal card and the builder's widget say SPARK Pro (Brandon, 6 Nov 2026)", () => {
+    assert.equal(lockedButtonWords("Measure", "SPARK Pro"), "Measure: comes with SPARK Pro");
+    assert.equal(lockedButtonWords("Measure", "a Pro plan"), "Measure: comes with SPARK Pro", "the old catalog words never reach the screen");
+    assert.equal(lockedButtonWords("Property Maps", ""), "Property Maps: comes with SPARK Pro");
     const deals = src("src/pages/spark/SparkDealsPage.tsx");
-    assert.match(deals, /const mapsLocked = featureGate\.locked\(PROPERTY_MAPS_KEY\);/);
-    assert.match(deals, /lockedButtonWords\("Measure", featureGate\.needs\(PROPERTY_MAPS_KEY\)\)/);
+    assert.match(deals, /const maps = propertyMapsAnswer\(featureGate\.entry\(PROPERTY_MAPS_KEY\)\);/, "the same answer as the builder's widget");
+    assert.match(deals, /if \(!maps\.open\) \{ setNotice/, "only allowed: true opens Map a property from a card");
+    assert.match(deals, /lockedButtonWords\("Measure", maps\.needs\)/);
     assert.match(deals, /<Ruler className="h-2\.5 w-2\.5" \/> \{measureWords\}/);
     const b = src("src/builder/proposal/ProposalBuilder.tsx");
-    assert.match(b, /const mapsLocked = featureGate\.locked\(PROPERTY_MAPS_KEY\);/);
-    assert.match(b, /<Ruler size=\{13\} \/> \{mapsLocked \? lockedButtonWords\("Property Maps", featureGate\.needs\(PROPERTY_MAPS_KEY\)\) : "Property Maps"\}/, "the builder's button is labeled Property Maps");
+    assert.match(b, /const mapsLockedKinds = useMemo\(\(\) => propertyMapsLockedKinds\(mapsEntry\)/, "the widget's lock comes from the same answer");
+    assert.match(b, /lockedKinds=\{mapsLockedKinds\}/);
     assert.match(src("src/components/propertyMeasure/MeasurePropertyDialog.tsx"), /<FeatureLocked name="Property Maps" requiredPlan=\{gate\.needs\}/);
   });
 });

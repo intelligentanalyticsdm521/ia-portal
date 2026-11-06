@@ -30,7 +30,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
-import { PROPERTY_MAPS_KEY, PROPERTY_MAPS_ROUTE, lockedButtonWords, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
+import { PROPERTY_MAPS_KEY, PROPERTY_MAPS_ROUTE, lockedButtonWords, propertyMapsAnswer, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
 import { Plus, ArrowRight, FileText, Ruler, CalendarClock, Settings2 } from "lucide-react";
 // SPARK Sales Essentials on the card (23 Oct 2026): proposal tracking, "Quiet N
 // days", booking links and their settings (src/lib/salesSignals.ts).
@@ -111,14 +111,17 @@ export function SparkDealsPage() {
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
   // Measure on a card opens Property Maps > Map a property, already set to this deal and its
   // person (Brandon approved the Property Maps mockup, 3 Nov 2026): the map is saved on the deal
-  // for its proposal and next season's, and listed on Property Maps. Without a Pro plan the button
-  // says what it comes with (the catalog's needs).
+  // for its proposal and next season's, and listed on Property Maps. It follows the same answer as
+  // the document builder's Property Maps widget (propertyMapsAnswer; Brandon, 6 Nov 2026): open only
+  // when the plan answer says allowed: true (SPARK Pro and up). A decided no says SPARK Pro on the
+  // button; an answer not in yet keeps the button's name and says so when pressed.
   const navigate = useNavigate();
   const featureGate = useFeatureGate();
-  const mapsLocked = featureGate.locked(PROPERTY_MAPS_KEY);
-  const measureWords = mapsLocked ? lockedButtonWords("Measure", featureGate.needs(PROPERTY_MAPS_KEY)) : "Measure";
+  const maps = propertyMapsAnswer(featureGate.entry(PROPERTY_MAPS_KEY));
+  const mapsLocked = maps.decided && !maps.open;
+  const measureWords = mapsLocked ? lockedButtonWords("Measure", maps.needs) : "Measure";
   const measureDeal = (d: SalesDeal) => {
-    if (mapsLocked) { setNotice(lockedButtonWords("Property Maps", featureGate.needs(PROPERTY_MAPS_KEY)) + "."); return; }
+    if (!maps.open) { setNotice(maps.decided ? lockedButtonWords("Property Maps", maps.needs) + "." : maps.sentence); return; }
     const preset: MapPreset = { deal: { dealId: d.id, title: d.title, personName: d.person_name || null } };
     navigate(`${PROPERTY_MAPS_ROUTE}?map=new`, { state: { preset } });
   };

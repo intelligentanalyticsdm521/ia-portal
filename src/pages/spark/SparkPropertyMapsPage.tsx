@@ -1,6 +1,6 @@
 // SparkPropertyMapsPage: CRM & Marketing > Sales > Property Maps (Brandon
 // approved the mockup 3 Nov 2026: MOCKUP_PROPERTY_MAPS_2026-11-03.html, screen
-// 1; catalog key spark_sales_property_measure, any Pro plan on any product).
+// 1; catalog key spark_sales_property_measure, SPARK Pro since 6 Nov 2026, migration 115).
 //
 // Every saved map for the business: the property, the customer or deal it is
 // for, what was measured, the quote or proposal it is used in and when it was

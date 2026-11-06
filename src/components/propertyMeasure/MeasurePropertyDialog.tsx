@@ -3,7 +3,7 @@
  * (first "Measure the property", SPARK Sales Authority, 22 Oct 2026; named
  * Property Maps by Brandon, 3 Nov 2026).
  *
- * Opened from the proposal builder's Property Maps button. It is the same tool
+ * Opened from the proposal builder's Property Maps widget. It is the same tool
  * as CRM & Marketing > Sales > Property Maps > Map a property: the body is
  * MeasureWorkspace's (useMeasureWork and its three steps), only the frame
  * differs. "Save measurements" keeps the map on the deal, the person, the
@@ -11,7 +11,7 @@
  * season's quote uses it in one click ("Use these"). "Add to the proposal" puts
  * one priced line per kept shape where the author is, and the labeled picture.
  *
- * Without the plan (any Pro plan since 3 Nov 2026) the box shows the plan card, not an error.
+ * Without the plan (SPARK Pro since 6 Nov 2026; any Pro plan from 3 Nov) the box shows the plan card, not an error.
  */
 import { IadmModal } from "../IadmModal";
 import FeatureLocked from "../FeatureLocked";

@@ -655,7 +655,7 @@ const SPARK_NAV: SubNavConfig = {
         // proposal tracking's (Essentials); quotes stay in OLIVER.
         { key: "spark_sales_quote_tracking", label: "Proposals", route: "/app/services/spark_sales_quote_tracking" },
         // Property Maps (Brandon approved the mockup 3 Nov 2026): every saved map and
-        // Map a property. Its catalog key is the Measure buttons' (any Pro plan on any product).
+        // Map a property. Its catalog key is the Measure buttons' (SPARK Pro since 6 Nov 2026, platform-api migration 115).
         { key: "spark_sales_property_measure", label: "Property Maps", route: "/app/services/spark_sales_property_measure" },
       ],
     },

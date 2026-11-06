@@ -4172,7 +4172,7 @@
     "Property Maps"
    ],
    "route": "/app/services/spark_sales_property_measure",
-   "answer": "Property Maps (any Pro plan): measure a property from above, the parking lot, drives, sidewalks, lawn, roof and fence lines, and price each shape for a proposal. The page lists every saved map with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs (each shape's size and the labeled picture).",
+   "answer": "Property Maps (SPARK Pro): measure a property from above, the parking lot, drives, sidewalks, lawn, roof and fence lines, and price each shape for a proposal. The page lists every saved map with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs (each shape's size and the labeled picture). In a proposal, drag Property Maps from the Elements list to where the map and its lines go.",
    "asks": [
     "measure a parking lot",
     "measure a property",
@@ -4198,11 +4198,11 @@
    ],
    "feature": {
     "key": "spark_sales_property_measure",
-    "product": null,
+    "product": "spark",
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "a Pro plan"
+    "plan": "SPARK Pro"
    },
    "related": [
     "spark_deals",
@@ -7997,7 +7997,7 @@
     "Property Maps"
    ],
    "route": "/app/services/spark_sales_property_measure",
-   "answer": "Property Maps measures a property from above (parking lots, drives, sidewalks, lawns, roofs and fence lines) so you can price each shape and put it in a proposal. It lives in CRM & Marketing → Sales → Property Maps and comes with any Pro plan. That page lists every map you saved, with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one.",
+   "answer": "Property Maps measures a property from above (parking lots, drives, sidewalks, lawns, roofs and fence lines) so you can price each shape and put it in a proposal. It lives in CRM & Marketing → Sales → Property Maps and comes with SPARK Pro. That page lists every map you saved, with its customer or deal, what was measured and the proposal it is in; Map a property makes a new one.",
    "asks": [
     "how do I measure a parking lot",
     "how do I measure a property",
@@ -8013,11 +8013,11 @@
    ],
    "feature": {
     "key": "spark_sales_property_measure",
-    "product": null,
+    "product": "spark",
     "min_tier": "pro",
     "addon": null,
     "availability": "live",
-    "plan": "a Pro plan"
+    "plan": "SPARK Pro"
    },
    "related": [],
    "tourStep": "spark.spark_sales_property_measure",

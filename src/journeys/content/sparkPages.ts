@@ -741,7 +741,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Measure: Property Maps",
         body:
-          "Any Pro plan. Measure opens Property Maps > Map a property, already set to this deal and its person: type the address, keep or draw the parking lot, sidewalks, lawn or roof, price each shape and press Save. The map is listed on CRM & Marketing > Sales > Property Maps, and a proposal made from the card can add its lines with Use these. Without a Pro plan the button says what it comes with.",
+          "SPARK Pro. Measure opens Property Maps > Map a property, already set to this deal and its person: type the address, keep or draw the parking lot, sidewalks, lawn or roof, price each shape and press Save. The map is listed on CRM & Marketing > Sales > Property Maps, and a proposal made from the card can add its lines with Use these. Without SPARK Pro the button says Measure: comes with SPARK Pro.",
         targetSelector: "[data-measure-deal], [data-sales-board]",
         placement: "left",
       },
@@ -830,13 +830,13 @@ export const SPARK_PAGES: PageContentMap = {
     ],
   },
   // Sales > Property Maps (Brandon approved the mockup 3 Nov 2026; catalog key
-  // spark_sales_property_measure, any Pro plan). Words checked against
+  // spark_sales_property_measure, SPARK Pro since 6 Nov 2026; any Pro plan before). Words checked against
   // src/pages/spark/SparkPropertyMapsPage.tsx, src/components/propertyMeasure/
   // PropertyMapEditor.tsx and MeasureWorkspace.tsx, 3 Nov 2026.
   spark_sales_property_measure: {
     title: "Property Maps: measure a property from above",
     body:
-      "Any Pro plan. Every property you measured, what it is for and the proposal it is in. Map a property opens the tool: type the address, keep or draw the parking lot, drives, sidewalks, lawn, roof or fence line, and price each shape. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs: each shape's size and the labeled picture.",
+      "SPARK Pro. Every property you measured, what it is for and the proposal it is in. Map a property opens the tool: type the address, keep or draw the parking lot, drives, sidewalks, lawn, roof or fence line, and price each shape. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs: each shape's size and the labeled picture.",
     onPage: [
       {
         title: "The counts",
@@ -862,7 +862,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Map a property",
         body:
-          "Map a property opens the tool on its own page. A deal card's Measure opens the same page already set to that deal and its person, and the proposal builder's Property Maps button opens it in a box.",
+          "Map a property opens the tool on its own page. A deal card's Measure opens the same page already set to that deal and its person, and the Property Maps widget in the proposal builder's Elements list opens it in a box and drops the map and its lines where you placed it.",
         targetSelector: "[data-new-property-map]",
         placement: "bottom",
       },
@@ -875,7 +875,7 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Map a property",
         body: "Click Map a property. Nothing is saved until you press Save.",
         placement: "bottom",
-        whenMissing: "No button: your plan does not include Property Maps yet (any Pro plan). The page says what it comes with.",
+        whenMissing: "No button: your plan does not include Property Maps yet (SPARK Pro). The page says what it comes with.",
       },
       {
         targetSelector: "[data-measure-start], [data-measure-address]",

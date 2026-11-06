@@ -28,7 +28,7 @@ export const TOPIC: HelpTopic = {
     "how do I set up my pipeline",
   ],
   minutes: 7,
-  updated: "2026-11-03",
+  updated: "2026-11-06",
   sections: [
     {
       heading: "What it is",
@@ -86,7 +86,7 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
-      heading: "Measure the property (Property Maps, any Pro plan)",
+      heading: "Measure the property (Property Maps, SPARK Pro)",
       steps: [
         "On a card, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
         "Type the property's address and click Find the property, then pick it.",

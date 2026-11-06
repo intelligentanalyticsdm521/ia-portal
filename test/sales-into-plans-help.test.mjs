@@ -52,7 +52,8 @@ test("the guard catches the old words and lets SPARK Leads tiers through", () =>
 test("the Sales tutorials name the plans that unlock each part", () => {
   const t = HELP_TOPICS.find((x) => x.id === "sales-addon");
   const words = strings(t, "t").map(([, s]) => s).join(" ");
-  for (const w of ["SPARK Pro", "SPARK Business", "OLIVER Pro", "Property Maps", "any Pro plan"]) assert.ok(words.includes(w), w);
-  assert.equal(t.updated, "2026-11-03");
-  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-03");
+  for (const w of ["SPARK Pro", "SPARK Business", "OLIVER Pro", "Property Maps", "Property Maps (SPARK Pro)"]) assert.ok(words.includes(w), w);
+  assert.ok(!words.includes("any Pro plan"), "Property Maps is SPARK Pro since 6 Nov 2026");
+  assert.equal(t.updated, "2026-11-06");
+  assert.equal(HELP_TOPICS.find((x) => x.id === "pipeline-deals").updated, "2026-11-06");
 });
