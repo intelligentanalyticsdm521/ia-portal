@@ -65,7 +65,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
   const [ownAccents, setOwnAccents] = useState<string[]>(['#0EA5E9', '#F97316']);
   const [pages, setPages] = useState<string[]>([]);
   const [siteType, setSiteType] = useState<'static' | 'wordpress'>('static');
-  const [address, setAddress] = useState<StartInputs['address']>({ kind: 'free', label: '', domain: '' });
+  const [address, setAddress] = useState<StartInputs['address']>({ kind: 'buy', label: '', domain: '' });
   const [freeCheck, setFreeCheck] = useState<{ label: string; ok: boolean; text: string } | null>(null);
   const [domainQuery, setDomainQuery] = useState('');
   const [domains, setDomains] = useState<DomainRow[] | null>(null);
@@ -91,7 +91,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       setLook(p.suggestedLook);
       setPages(startingPages(p.pages));
       setSiteType(p.site.siteType === 'wordpress' && p.latestBuild ? 'wordpress' : 'static');
-      setAddress({ kind: 'free', label: p.address.label, domain: '' });
+      setAddress({ kind: 'buy', label: p.address.label, domain: '' });
       if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
     }).catch((e) => !cancelled && setLoadError((e as Error).message));
     return () => { cancelled = true; };
@@ -425,7 +425,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
             {pre.pages.map((p) => (
               <label key={p.id} className="flex items-center gap-2">
                 <input type="checkbox" disabled={p.required} checked={pages.includes(p.id)} onChange={(e) => setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id))} data-testid={`build-page-${p.id}`} />
-                {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form that goes to SPARK)' : p.title}
+                {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.title}
               </label>
             ))}
           </div>
@@ -450,14 +450,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
           </div>
           <fieldset className="grid gap-2 text-sm">
             <legend className="text-xs font-semibold text-slate-700">Address</legend>
-            <label className="flex items-center gap-2"><input type="radio" checked={address.kind === 'free'} onChange={() => setAddress({ ...address, kind: 'free' })} data-testid="build-address-free" /> Use a free address now</label>
-            {address.kind === 'free' && (
-              <div className="ml-6 grid gap-1">
-                <span className="flex items-center gap-1"><input className={`${input} max-w-xs`} value={address.label} onChange={(e) => setAddress({ ...address, label: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} data-testid="build-free-label" />.{pre.address.freeDomain}</span>
-                {freeCheck && freeCheck.label === address.label && <span className={`text-xs ${freeCheck.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{freeCheck.text}</span>}
-                <span className={hint}>You can add your domain later; the free address keeps working until you do.</span>
-              </div>
-            )}
+            {/* No free address (Brandon, 6 Nov 2026: "we don't want them to be doing a free address. That's not an option we want."): a website goes on a domain the business buys or brings. */}
             <label className="flex items-center gap-2"><input type="radio" checked={address.kind === 'buy'} onChange={() => setAddress({ ...address, kind: 'buy' })} /> Buy a domain</label>
             {address.kind === 'buy' && (
               <div className="ml-6 grid gap-2">
@@ -478,7 +471,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
                         setBusy(true); setDomainMsg(null);
                         try {
                           const r = await api.buyDomain(d.domain, d.clientYearlyCents, registrantFrom(state.business));
-                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid. Meanwhile the free address is used.`); }
+                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid.`); }
                           else { setBought(d.domain); setAddress({ ...address, kind: 'buy', domain: d.domain }); setDomainMsg(`${d.domain} is yours. We set it all up (address, email records, security certificate).`); }
                         } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); }
                       }}>{d.included ? 'Get it' : 'Buy it'}</button>}
@@ -491,7 +484,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
             {address.kind === 'byod' && (
               <div className="ml-6 grid gap-1">
                 <input className={`${input} max-w-xs`} value={address.domain} onChange={(e) => setAddress({ ...address, domain: e.target.value.toLowerCase().trim() })} placeholder="summitlawn.com" />
-                <span className={hint}>The website starts on your free address ({address.label}.{pre.address.freeDomain}); your domain joins when its nameservers point to us. We show you how after the build.</span>
+                <span className={hint}>Your website goes on this domain once its nameservers point to us. We show you how after the build.</span>
               </div>
             )}
           </fieldset>

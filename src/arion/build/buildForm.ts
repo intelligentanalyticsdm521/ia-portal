@@ -122,7 +122,7 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
   if (step === 'pages' && !(s.pages.includes('home') && s.pages.includes('contact'))) out.push('Home and Contact are always built.');
   if (step === 'address') {
     if (s.address.kind === 'free' && !s.addressOk) out.push('Pick a free address that is available.');
-    if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or use the free address now.');
+    if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or bring one you own.');
     if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like summitlawn.com.');
   }
   return out;
