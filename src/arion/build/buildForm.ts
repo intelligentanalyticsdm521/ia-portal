@@ -8,6 +8,7 @@ import type { BuildBrand, BuildBusiness, PageChoice, Registrant, StartInputs } f
 import type { BrandKit } from '../../lib/brandKit';
 import { normalizeSite } from '../../design/schema';
 import { compileForPublish } from '../sites/sitePublish';
+import { type InterviewState, type ProductRow, productProblems, readInterviewDraft, readProductsDraft, SHOP_PAGE } from './buildInterview';
 
 export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
 export const STEPS: { id: StepId; label: string }[] = [
@@ -97,7 +98,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_OK = /^https?:\/\/[^\s]+\.[^\s]+/i;
 
 /** What stops Next on a step, in plain words ([] = go on). */
-export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: BuildBrand; look: string | null; pages: string[]; address: StartInputs['address']; addressOk?: boolean; domainBought?: boolean }): string[] {
+export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: BuildBrand; look: string | null; pages: string[]; address: StartInputs['address']; addressOk?: boolean; domainBought?: boolean; products?: ProductRow[]; update?: boolean }): string[] {
   const out: string[] = [];
   const b = s.business;
   if (step === 'business') {
@@ -120,7 +121,9 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
   }
   if (step === 'look' && !s.look) out.push('Pick a look.');
   if (step === 'pages' && !(s.pages.includes('home') && s.pages.includes('contact'))) out.push('Home and Contact are always built.');
-  if (step === 'address') {
+  if (step === 'pages' && s.pages.includes(SHOP_PAGE)) out.push(...productProblems(s.products || []));
+  // Update my whole site: the website stays at its address, so there is no address to pick.
+  if (step === 'address' && !s.update) {
     if (s.address.kind === 'free' && !s.addressOk) out.push('Pick a free address that is available.');
     if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or bring one you own.');
     if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like summitlawn.com.');
@@ -180,13 +183,18 @@ export interface BuildDraft {
   address: StartInputs['address'];
   domainQuery: string;
   bought: string | null;
+  /** The ARGUS conversation and what it learned (6 Nov 2026 interview scope). */
+  interview?: InterviewState;
+  /** The Shop page's products as typed. */
+  products?: ProductRow[];
 }
 
 /** Kept for 30 days; older answers are dropped and the prefill is used. */
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function draftKey(siteId: string): string {
-  return `ia.websiteBuild.draft.${siteId}`;
+/** One draft per website; Update my whole site keeps its own, so it never picks up a first build's answers. */
+export function draftKey(siteId: string, mode: 'new' | 'update' = 'new'): string {
+  return `ia.websiteBuild.draft.${siteId}${mode === 'update' ? '.update' : ''}`;
 }
 
 /** The saved answers for this website, or null when there are none, they are for another website, too old or unreadable. */
@@ -217,6 +225,8 @@ export function readDraft(raw: string | null, siteId: string, now: number = Date
     address: { kind: address.kind === 'byod' ? 'byod' : 'buy', label: String(address.label || ''), domain: String(address.domain || '') },
     domainQuery: typeof d.domainQuery === 'string' ? d.domainQuery : '',
     bought: typeof d.bought === 'string' ? d.bought : null,
+    interview: readInterviewDraft(d.interview),
+    products: readProductsDraft(d.products),
   };
 }
 
