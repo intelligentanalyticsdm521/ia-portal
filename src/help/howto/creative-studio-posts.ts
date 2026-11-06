@@ -46,6 +46,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "Creative Studio is the part of Digital Presence where you make things in your brand. It has three pages: Social Studio (the calendar of your social posts, and writing them), Canvas Studio (social posts, flyers and infographics on a free canvas, from templates in your brand) and Media Studio (your logo, icons and banners, made with + New Media or Make or edit your logo, and every picture you keep). Your brand itself (logo, colors, text styles and voice) is a setting: Settings (the gear) → ARION → Brand kit.",
         "Blog posts belong to your website, so they live under Digital Presence → Website → Posts.",
+        "Creative Studio (Social Studio, Canvas Studio and Media Studio) comes with ARION Pro and up. On Lite and Standard, each of its pages says which plan has it, with the way to change your plan in Account menu (top right) → Business settings → Plan & Pricing. Website Studio, the website's pictures and your analytics are on Standard, and Ask ARGUS writes words in Website Studio on Standard too.",
       ],
     },
     {

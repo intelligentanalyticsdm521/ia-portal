@@ -10,6 +10,7 @@
  *
  * arion-api routes/websiteBuild.js answers both.
  */
+import type { LogoAnswers } from './logoRules';
 
 export interface BuildBusiness {
   name: string;
@@ -97,7 +98,12 @@ export interface Prefill {
   address: { label: string; freeDomain: string; domainRule: string };
   latestBuild: BuildView | null;
   path: 'self_serve' | 'consulting';
+  /** Step B's logo: may this business make one here (Creative Studio; null allowed = undecided = locked). */
+  logo?: LogoAnswers;
 }
+
+/** Setup's logo, kept: its lasting address (the Brand kit's logo) and a picture to show now. */
+export interface KeptLogo { logoUrl: string; assetId: string | null; previewUrl: string; made: boolean }
 
 export interface DomainRow { domain: string; available: boolean; canBuy: boolean; included: boolean; price: string; clientYearlyCents: number | null }
 
@@ -193,6 +199,13 @@ export function buildApi(t: BuildTransport) {
     publishPreview: (buildId: string, files: Record<string, unknown>) => t<{ publish: { url: string | null }; build: BuildView }>('/publish-preview', { method: 'POST', body: { buildId, files }, timeoutMs: 120_000 }),
     tourSeen: (buildId: string) => t<{ build: BuildView }>('/tour-seen', { method: 'POST', body: { buildId } }),
     sentToClient: (buildId: string) => t<{ build: BuildView }>('/sent-to-client', { method: 'POST', body: { buildId } }),
+    /** Step B: the plan answer again (back from changing the plan). */
+    logoPlan: () => t<LogoAnswers>('/logo/plan'),
+    /** Step B: Upload my logo, or Use this logo (made). Kept in the Media Library and set as the business logo in the Brand kit. */
+    keepLogo: (data: string, filename: string, made: boolean) => t<KeptLogo>('/logo', { method: 'POST', body: { data, filename, made }, timeoutMs: 90_000 }),
+    /** Ask ARGUS in setup's logo editor. */
+    logoWrite: (prompt: string, current: string | null) => t<{ options: string[] }>('/logo/ask', { method: 'POST', body: { action: 'write', prompt, current } }),
+    logoPicture: (prompt: string) => t<{ picture: { src: string; assetId: string | null; alt: string } }>('/logo/ask', { method: 'POST', body: { action: 'picture', prompt }, timeoutMs: 180_000 }),
   };
 }
 
