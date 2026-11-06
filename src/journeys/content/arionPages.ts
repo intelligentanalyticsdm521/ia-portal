@@ -86,7 +86,62 @@ export const ARION_PAGES: PageContentMap = {
   // ── Website ─────────────────────────────────────────────────────────────
   arion_website_overview: {
     body:
-      "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open.",
+      "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open. Update my whole site with AI, at the top, makes a new version of every page.",
+    // Update my whole site with AI and the website interview (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06,
+    // approved 6 Nov 2026). Words read from src/arion/build/WebsiteAiUpdate.tsx, WebsiteBuildWizard.tsx
+    // and ArgusInterviewPanel.tsx.
+    onPage: [
+      {
+        title: "Update my whole site with AI",
+        body: "Opens the same steps a new website is built with, filled in from your Business Profile: check your business details, answer a few questions from ARGUS on the side, pick your pages (the Shop comes with ARION Pro), then Check and build reads back the website it will build. Build the new version replaces your website's pages; the version you have now is kept, and Versions in Website Studio puts it back.",
+        targetSelector: '[data-tour="website-ai-update"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Build or update your website with AI" (Help). Opens the steps and ARGUS,
+    // then goes Back to Overview: it never presses Build the new version.
+    doIt: [
+      {
+        targetSelector: '[data-tour="website-ai-update"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Update my whole site with AI",
+        body: "Press Update my whole site with AI. The steps open here, filled in from your Business Profile. Nothing changes on your website until you press Build the new version at the end, and this practice stops before that.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="build-step-business"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Check your business details",
+        body: "Your business name, what you do, your services (one per line), where you work, phone, email and the rest come from your Business Profile. Fix anything that is wrong; what you change is saved back to it. Press Next on this tip when you have looked.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-testid="build-next"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Next opens ARGUS",
+        body: "Press Next at the bottom of the form. ARGUS opens on the side (the whole screen on a phone) and asks only what changes your website and is not already answered.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-testid="build-argus"]',
+        advance: "next",
+        waitForMs: 20000,
+        title: "One question at a time",
+        body: "Pick a quick answer or type your own and press Send. The top line says Question 1 of about 6, and Skip the rest and build with what you have stops the questions. When ARGUS is done it shows Here's what I learned: Change something, or Looks right to go on. If ARGUS cannot be reached it says so, and Continue without questions goes on. Press Next on this tip.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-testid="website-ai-update-back"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Back to Overview",
+        body: "The rest is Brand, Look, Pages (with the Shop and Your shop products on ARION Pro) and Check and build, where Here's the website I'll build reads back every page and what it says about you. This practice builds nothing: close ARGUS if it is open, then press Back to Overview. Your answers so far are kept in this browser.",
+        placement: "bottom",
+      },
+    ],
   },
   arion_website_pages: {
     body:

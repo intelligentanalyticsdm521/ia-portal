@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 128,
   "pages_with_tour": 230,
-  "topics": 30
+  "topics": 31
  },
  "excluded": {
   "router_keys": {
@@ -8455,6 +8455,51 @@
    "inMenu": false,
    "parent": "arion_dashboard",
    "topic": "arion-basics"
+  },
+  {
+   "id": "topic:ai-website-build",
+   "kind": "topic",
+   "name": "Website with AI",
+   "product": "arion",
+   "area": "Digital Presence",
+   "section": "Website",
+   "path": [
+    "Digital Presence",
+    "Website",
+    "Overview"
+   ],
+   "route": "/app/services/arion_website_overview",
+   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after signing up; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+   "asks": [
+    "build my website with ai",
+    "update my whole website",
+    "redo my website with ai",
+    "rebuild my website",
+    "ai website builder",
+    "why is argus asking me questions",
+    "skip the questions",
+    "add a shop to my website",
+    "sell products on my website",
+    "add products to my shop page",
+    "get my old website back",
+    "what will my website say"
+   ],
+   "synonyms": [
+    "Build or update your whole website with AI"
+   ],
+   "feature": {
+    "key": "arion_website_overview",
+    "product": "arion",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "arion.arion_website_overview",
+   "inMenu": false,
+   "parent": "arion_website_overview",
+   "topic": "ai-website-build"
   },
   {
    "id": "topic:design-studio-web-page",
