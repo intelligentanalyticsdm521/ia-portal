@@ -32,7 +32,7 @@ import { webStudioTemplates } from '../../design/studioTemplates';
 import { pagePathOf } from '../../design/compile';
 import { copySection } from '../../design/editOps';
 import {
-  addPart, describeRules, landsOn, landsOnLine, PLACES, siteMenuItems, siteParts, updatePart,
+  addPart, describeRules, liveLine, PLACES, siteMenuItems, siteParts, updatePart,
   type Names, type PartKind, type PartPlace, type PartRule, type SitePart,
 } from '../../design/siteParts';
 import type { DesignSite, PartChoice } from '../../design/schema';
@@ -60,8 +60,6 @@ export interface RulePost { id: string; title: string; parts?: PartChoice }
 /** The rule editor and its live line (mockup screen 7). */
 export function RulesEditor({ part, site, posts, onChange }: { part: SitePart; site: DesignSite; posts: RulePost[]; onChange: (rules: PartRule[]) => void }) {
   const set = (i: number, patch: Partial<PartRule>) => onChange(part.rules.map((r, j) => (j === i ? { ...r, ...patch, ...(patch.place && patch.place !== 'page' && patch.place !== 'post' ? { ids: undefined } : {}) } : r)));
-  const lands = landsOn(part, site, posts);
-  const kindWord = part.kind === 'header' ? 'headers' : 'footers';
   return (
     <div data-testid="part-rules" style={{ display: 'grid', gap: 8 }}>
       <strong style={{ fontSize: 13 }}>Where it shows</strong>
@@ -98,7 +96,7 @@ export function RulesEditor({ part, site, posts, onChange }: { part: SitePart; s
       })}
       <button type="button" style={{ ...btn, justifySelf: 'start' }} data-testid="part-rule-add" onClick={() => onChange([...part.rules, { show: true, place: 'site' }])}>+ Add a rule</button>
       <span data-testid="part-lands-on" style={{ fontSize: 13, color: 'var(--text-muted, #475569)' }}>
-        Right now this would show on: {landsOnLine(lands)}. When two {kindWord} fit a page, the more specific one wins.
+        {liveLine(part, site, posts)}
       </span>
     </div>
   );

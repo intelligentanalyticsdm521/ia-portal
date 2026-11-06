@@ -410,8 +410,10 @@ describe("the screens", () => {
     assert.match(d, /\{tab === 'header-footer' && onPlatform === false && \(<>/, "a WordPress design keeps what it saved");
     assert.match(d, /data-testid="chat-bubble-switch"/);
     const h = read("src/arion/sites/HeadersFooters.tsx");
-    for (const words of ["Create header", "Create footer", "What are you making?", "Only you see this.", "Next: choose a template", "+ Add a rule", "Right now this would show on:", "the more specific one wins", "Where it shows", "Last changed", "Shows on"]) assert.ok(h.includes(words), `the screen says ${words}`);
+    for (const words of ["Create header", "Create footer", "What are you making?", "Only you see this.", "Next: choose a template", "+ Add a rule", "Where it shows", "Last changed", "Shows on"]) assert.ok(h.includes(words), `the screen says ${words}`);
     assert.match(h, /<StudioTemplatePicker kind=\{d\.kind\}/, "templates of that kind only");
+    // The live line's words are design/siteParts.ts liveLine (6 Nov 2026 walk fix: it names the pages and says a tie).
+    assert.match(h, /\{liveLine\(part, site, posts\)\}/);
     assert.match(h, /addPart\(base, \{ kind: draft\.kind, name: draft\.name, rules: draft\.rules, sections \}/);
     assert.match(h, /editPart\(\{ kind: draft\.kind, id \}\)/, "then the Studio opens on it");
   });

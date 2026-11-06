@@ -379,17 +379,6 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
     el.focus();
   }, [selected]);
 
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const built = useMemo(() => {
     if (!show) return null;
     try {
@@ -402,6 +391,25 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
       return null;
     }
   }, [show, entry, cache]);
+
+  /*
+   * The picture box's width, measured when the card mounts AND again when its
+   * picture arrives, and once more after the box is laid out (6 Nov 2026,
+   * found clicking Start your page: a picture drawn into a box measured before
+   * it was laid out stayed unsized, so the card showed white until a click
+   * changed its border and the box was measured again).
+   */
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame(measure) : 0;
+    if (typeof ResizeObserver === "undefined") return () => { if (raf) cancelAnimationFrame(raf); };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => { ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, [built]);
 
   const scale = built && width ? width / built.width : 1;
   const one = firstSentence(entry.useCase);

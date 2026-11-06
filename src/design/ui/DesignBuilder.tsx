@@ -36,7 +36,7 @@ import { missingAlt } from "../pagesOps";
 import { PagesDialog } from "./PagesDialog";
 import { CanvasSizeField } from "./CanvasSizeField";
 import { NewPageDialog } from "./NewPageDialog";
-import { regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
+import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
 import { webStudioTemplates } from "../studioTemplates";
 import { PageSearchFields } from "./PageSearchFields";
@@ -200,7 +200,7 @@ export interface DesignBuilderProps {
    * `previews` (pick another page to preview); the panel holds the header
    * settings when nothing is selected.
    */
-  part?: { kind: PartKind; previews: { id: string; title: string; before: Section[]; after: Section[] }[] } | null;
+  part?: { kind: PartKind; previews: { id: string; title: string; before: Section[]; after: Section[] }[]; start?: number } | null;
   /** Website Studio on a post's body: one page, no page list; the title and details stay in Website > Posts. */
   post?: { title: string } | null;
   /** The business's booking page, for the templates' Book now buttons. */
@@ -315,7 +315,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   // The page asked for (Edit on a row, a new page just set up), never the one open last.
   const [page, setPage] = useState(start.page);
   // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
-  const [previewAt, setPreviewAt] = useState(0);
+  // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
+  const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
   const [selected, setSelected] = useState<string | null>(null);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
@@ -1069,7 +1070,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} title={props.part ? `${studioTitle({ mode, studioName: props.studioName, name: null })} · ${props.part.kind === "header" ? "Header" : "Footer"}: ${doc?.title ?? ""}` : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under

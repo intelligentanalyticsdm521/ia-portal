@@ -42,7 +42,7 @@ import {
 import { studioKey, type StudioTarget } from "../../arion/sites/studioRoute";
 import { businessNameOf } from "../businessName";
 import { pageIndexOf } from "../studioOpen";
-import { applyWorking, regionsFor, siteParts, workingCopy, type PartKind, type SitePart } from "../siteParts";
+import { applyWorking, firstPageOf, regionsFor, siteParts, workingCopy, type PartKind, type SitePart } from "../siteParts";
 import { splitBody } from "../../arion/sites/postPages";
 import { saveTemplate as saveAccountTemplate } from "../accountStore";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -342,7 +342,7 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           notice={phase.notice}
           booking={booking ?? null}
           onEditPart={onEditPart}
-          part={part ? { kind: part.kind, previews: partPreviews(phase.real, part.kind) } : null}
+          part={part ? { kind: part.kind, previews: partPreviews(phase.real, part.kind), start: firstPageOf(phase.real, part) } : null}
           post={post ? { title: post.title } : null}
           onSaveTemplate={saveAsTemplate}
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work, and Publish sends this copy." } : null}

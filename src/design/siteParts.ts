@@ -205,23 +205,79 @@ export function describeRules(rules: PartRule[], names: Names): string {
   return not.length ? `${shown.join(", ")}, except ${not.join(", ")}` : shown.join(", ");
 }
 
+/** A date later than any real one: a draft on the setup screen is the one changed last (it is, once it is saved). */
+const DRAFT_NOW = "￿";
+
 /**
- * The live line: the pages and posts this part would land on right now, the
- * rule above applied with every other part as it is (a page's own choice
- * counts). `part` may be a draft not saved yet: it stands in for the saved one.
+ * The live line's facts: the pages and posts this part would land on right
+ * now, the rule above applied with every other part as it is (a page's own
+ * choice counts), and the parts it ties with on them (equally specific; the
+ * one changed last wins). `part` may be a draft not saved yet: it stands in
+ * for the saved one and counts as changed last (6 Nov 2026, found clicking:
+ * a new header on the Entire site tied with Main header and the line said
+ * "no page yet").
  */
+export function landsOnReport(part: SitePart, site: Pick<DesignSite, "parts" | "header" | "footer" | "pages">, posts: { id: string; title: string; parts?: PartChoice }[] = []): { names: string[]; pages: number; posts: number; blog: boolean; ties: string[] } {
+  const others = siteParts(site).filter((p) => p.id !== part.id && p.kind === part.kind);
+  const me: SitePart = { ...part, updatedAt: DRAFT_NOW };
+  const all = [...others, me];
+  const names: string[] = [];
+  const ties = new Set<string>();
+  let pages = 0, nposts = 0, blog = false;
+  const look = (t: PartTarget, choice: PartChoice | undefined, name: string) => {
+    if (resolvePart(all, part.kind, t, choice)?.id !== part.id) return false;
+    names.push(name);
+    if (!choice?.[part.kind]) {
+      const mine = partScore(me, t);
+      for (const o of others) if (partScore(o, t) === mine) ties.add(o.name);
+    }
+    return true;
+  };
+  for (const d of site.pages) if (look(targetOfDoc(d), d.parts, d.title)) pages += 1;
+  for (const p of posts) if (look({ type: "post", id: p.id }, p.parts, p.title)) nposts += 1;
+  if (look({ type: "blog" }, undefined, "the blog lists")) blog = true;
+  return { names, pages, posts: nposts, blog, ties: [...ties] };
+}
+
+/** The pages and posts this part would land on right now (landsOnReport's names). */
 export function landsOn(part: SitePart, site: Pick<DesignSite, "parts" | "header" | "footer" | "pages">, posts: { id: string; title: string; parts?: PartChoice }[] = []): string[] {
-  const others = siteParts(site).filter((p) => p.id !== part.id);
-  const all = [...others, part];
-  const out: string[] = [];
-  for (const d of site.pages) {
-    if (resolvePart(all, part.kind, targetOfDoc(d), d.parts)?.id === part.id) out.push(d.title);
+  return landsOnReport(part, site, posts).names;
+}
+
+/**
+ * The setup screen's live line, in plain words: "Right now this would show on:
+ * every page and the blog lists. It ties with Main header there, and the one
+ * changed last wins: this one, once you save it."
+ */
+export function liveLine(part: SitePart, site: Pick<DesignSite, "parts" | "header" | "footer" | "pages">, posts: { id: string; title: string; parts?: PartChoice }[] = []): string {
+  const r = landsOnReport(part, site, posts);
+  const bits: string[] = [];
+  if (r.pages && r.pages === site.pages.length && site.pages.length > 1) {
+    bits.push("every page");
+    if (r.posts && r.posts === posts.length) bits.push("every post");
+    else bits.push(...r.names.slice(r.pages, r.pages + r.posts));
+    if (r.blog) bits.push("the blog lists");
   }
-  for (const p of posts) {
-    if (resolvePart(all, part.kind, { type: "post", id: p.id }, p.parts)?.id === part.id) out.push(p.title);
-  }
-  if (resolvePart(all, part.kind, { type: "blog" })?.id === part.id) out.push("the blog lists");
-  return out;
+  const where = bits.length ? landsOnLine(bits) : landsOnLine(r.names);
+  const kinds = part.kind === "header" ? "headers" : "footers";
+  const tie = r.ties.length
+    ? ` It ties with ${landsOnLine(r.ties)} there, and the one changed last wins: this one, once you save it.`
+    : ` When two ${kinds} fit a page, the more specific one wins.`;
+  return `Right now this would show on: ${where}.${tie}`;
+}
+
+/** The first page a part lands on (its index), for the Studio's Preview under; the home page when it lands on none. */
+export function firstPageOf(site: Pick<DesignSite, "parts" | "header" | "footer" | "pages">, part: SitePart): number {
+  // The part as given stands in for the saved one (its rules may have changed on screen).
+  const all = [...siteParts(site).filter((p) => p.id !== part.id), part];
+  const i = site.pages.findIndex((d) => resolvePart(all, part.kind, targetOfDoc(d), d.parts)?.id === part.id);
+  return i < 0 ? 0 : i;
+}
+
+/** The title of Website Studio on one header or footer: "Website Studio · Header: Landing header". */
+export function partStudioTitle(kind: PartKind, name: string): string {
+  const k = kind === "header" ? "Header" : "Footer";
+  return name.trim() ? `Website Studio · ${k}: ${name.trim()}` : `Website Studio · ${k}`;
 }
 
 /** "Spring Cleanup Offer", "Home, Services and 3 more", "no page yet". */

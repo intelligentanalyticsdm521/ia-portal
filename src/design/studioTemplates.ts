@@ -26,7 +26,7 @@ import {
 import { compileCanvas } from "./canvas";
 import { compilePage, previewHtml } from "./compile";
 import { fromTemplate, matchSize, sizeText } from "./canvasSizes";
-import type { DesignSite, ModeId } from "./schema";
+import type { DesignSite, ModeId, Section, WidgetNode } from "./schema";
 import { isDesignBuilderRow, siteOfRow } from "./accountStore";
 import { sceneToSite } from "./fromScene";
 import { IA_CANVAS_TEMPLATES, iaMediaTemplates, type IaTemplate } from "./samples/canvasTemplates";
@@ -138,11 +138,29 @@ export function canvasPreview(site: DesignSite, kit?: BrandKit): TemplatePreview
   };
 }
 
-/** A page template's picture: the page as Website Studio publishes it, in the business's Brand kit. */
-export function pagePreview(site: DesignSite, kit?: BrandKit): TemplatePreview {
+/** The greyed page a header or footer template is drawn on, so its picture reads as the top (or bottom) of a page. */
+function stubPage(kind: "header" | "footer"): Section[] {
+  const w = (id: string, type: string, content: Record<string, unknown>, options?: Record<string, string | number | boolean>) => ({ id: `pv-${kind}-${id}`, type, content: content as WidgetNode["content"], ...(options ? { options } : {}) });
+  const sec = (id: string, widgets: WidgetNode[]): Section => ({ id: `pv-${kind}-${id}`, columns: [{ id: `pv-${kind}-${id}-c1`, widgets }] });
+  return [
+    sec("s1", [w("h", "heading", { text: "Your page" }, { level: "h1" }), w("t", "text", { body: "<p>What your page says goes here, under your header and above your footer.</p>" }), w("b", "button", { label: "A button", link: { href: "#" } })]),
+    sec("s2", [w("t2", "text", { body: "<p>More of your page.</p>" })]),
+  ];
+}
+
+/**
+ * A page template's picture: the page as Website Studio publishes it, in the
+ * business's Brand kit, with the business's name (its Site logo and title).
+ * A header or footer is drawn on a greyed page, the band above (or below) it
+ * (6 Nov 2026, found clicking: a header alone was a thin band at the top of a
+ * white 1280 x 960 picture, so the card looked blank, and its logo read the
+ * template's name).
+ */
+export function pagePreview(site: DesignSite, kit?: BrandKit, kind: StudioKind = "page"): TemplatePreview {
   const doc = site.pages[0];
   if (!doc) return { width: 1280, html: "" };
-  return { width: 1280, html: previewHtml(compilePage({ ...doc, theme: site.theme ?? doc.theme }, { kit })) };
+  const around = kind === "header" ? { after: stubPage("header") } : kind === "footer" ? { before: stubPage("footer") } : undefined;
+  return { width: 1280, html: previewHtml(compilePage({ ...doc, theme: site.theme ?? doc.theme }, { kit, site: { ...site, header: [], footer: [], parts: [] }, ...(around ? { around } : {}) })) };
 }
 
 /** The empty card, first and top left (D-153), in the studio's words. */
@@ -183,7 +201,7 @@ export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: Br
       tags: [t.name, ...cats, size],
       useCase: size ? `${t.useCase} ${size}.` : t.useCase,
       bestFor: t.bestFor,
-      preview: () => (isWebKind(kind) ? pagePreview(t.site(), kit) : canvasPreview(t.site(), kit)),
+      preview: () => (isWebKind(kind) ? pagePreview(t.site(), kit, kind) : canvasPreview(t.site(), kit)),
     });
   }
   return out;
