@@ -90,7 +90,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       setLooks(p.looks);
       setLook(p.suggestedLook);
       setPages(startingPages(p.pages));
-      setSiteType(p.site.siteType === 'wordpress' && p.latestBuild ? 'wordpress' : 'static');
+      // The type the site was made with (the consulting cart's New website (WordPress) makes a WordPress site); Fast otherwise.
+      setSiteType(p.site.siteType === 'wordpress' ? 'wordpress' : 'static');
       setAddress({ kind: 'free', label: p.address.label, domain: '' });
       if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
     }).catch((e) => !cancelled && setLoadError((e as Error).message));
