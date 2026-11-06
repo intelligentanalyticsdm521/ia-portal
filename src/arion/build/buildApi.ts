@@ -1,0 +1,190 @@
+/**
+ * arion/build/buildApi.ts — the AI website build's calls (Brandon's approved
+ * mockup "AI website in minutes", 6 Nov 2026). ONE set of calls for both
+ * paths; only the door differs:
+ *
+ *   session   a business that just bought ARION (not signed in yet):
+ *             arion-api /onboarding/build/*?session_id=<the signup session>
+ *   tenant    signed in (the owner, or IA's consultant for a client):
+ *             arion-api /arion/website-build/* with the sign-in and the business
+ *
+ * arion-api routes/websiteBuild.js answers both.
+ */
+
+export interface BuildBusiness {
+  name: string;
+  kind: string;
+  industry: string;
+  description: string;
+  tagline: string;
+  targetAudience: string;
+  brandVoice: string;
+  services: string[];
+  serviceArea: { kind?: string; cities?: string[]; states?: string[]; note?: string; miles?: number; center_postal_code?: string } | null;
+  differentiators: string;
+  licenses: string;
+  reviewsUrl: string;
+  social: { network: string; href: string }[];
+  team: { name: string; role: string }[];
+  phone: string;
+  email: string;
+  websiteUrl: string;
+  address: { line1: string; city: string; state: string; postal: string };
+  hours: Record<string, { open: string | null; close: string | null; closed: boolean }> | null;
+  prefilledFields?: string[];
+}
+
+export interface BuildColors { primary: string; secondary: string | null; accent: string | null }
+
+export interface BuildBrand {
+  colors: BuildColors;
+  fonts: { heading: string; body: string };
+  logoUrl: string | null;
+  hasBrand: boolean;
+  suggested: { colors: BuildColors & { text?: string; background?: string }; fonts: { heading: string; body: string }; because: string };
+  fontChoices?: { value: string; label: string }[];
+  /** Step B's pictures: the owner's own, or marked stand-ins. */
+  pictures?: { about?: { src: string; alt: string } | null; gallery?: { src: string; alt: string }[] };
+  pictureChoice?: 'upload' | 'standins';
+}
+
+export interface LookOption {
+  id: 'classic' | 'bold' | 'modern' | 'minimal';
+  name: string;
+  blurb: string;
+  theme: { skin: string; scheme: 'light' | 'dark'; preset: 'simple' | 'classic' | 'bold'; useBrandColors?: boolean };
+  colors: BuildColors;
+  accents: string[];
+}
+
+export interface PageChoice { id: string; title: string; ticked: boolean; required?: boolean; perService?: boolean }
+
+export interface BuildStep { id: string; label: string; state: 'waiting' | 'working' | 'done' | 'failed'; note?: string; total?: number; done?: number }
+
+export interface BuildView {
+  buildId: string;
+  siteId: string;
+  status: 'queued' | 'running' | 'ready' | 'failed';
+  path: 'self_serve' | 'consulting';
+  siteType: 'static' | 'wordpress';
+  look: string;
+  steps: BuildStep[];
+  result: { pages: { id: string; title: string; slug: string }[]; standIns: { page: string; what: string }[]; warnings: { step: string; note: string }[]; address?: { url: string | null; address: string } | null } | null;
+  error: string | null;
+  previewUrl: string | null;
+  previewPublishedAt: string | null;
+  sentToClientAt: string | null;
+  tourSeenAt: string | null;
+}
+
+export interface Prefill {
+  site: { siteId: string; tier: string; siteType: 'static' | 'wordpress'; domain: string };
+  business: BuildBusiness;
+  brand: BuildBrand;
+  readProblems: string[];
+  looks: LookOption[];
+  suggestedLook: LookOption['id'];
+  pages: PageChoice[];
+  address: { label: string; freeDomain: string; domainRule: string };
+  latestBuild: BuildView | null;
+  path: 'self_serve' | 'consulting';
+}
+
+export interface DomainRow { domain: string; available: boolean; canBuy: boolean; included: boolean; price: string; clientYearlyCents: number | null }
+
+export interface StartInputs {
+  business: BuildBusiness;
+  brand: BuildBrand;
+  look: LookOption['id'];
+  accents: string[];
+  pages: string[];
+  siteType: 'static' | 'wordpress';
+  address: { kind: 'free' | 'buy' | 'byod'; label: string; domain: string };
+}
+
+export class BuildApiError extends Error {
+  status: number;
+  code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** One call: a path under the door, a method and a body. */
+export type BuildTransport = <T>(path: string, init?: { method?: string; body?: unknown; timeoutMs?: number }) => Promise<T>;
+
+const ARION_BASE = () => String(import.meta.env?.VITE_ARION_API_BASE_URL || '').replace(/\/+$/, '');
+
+async function send<T>(url: string, init: { method?: string; body?: unknown; timeoutMs?: number }, headers: Record<string, string>, fetchImpl: typeof fetch): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), init.timeoutMs ?? 30_000);
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: init.method || 'GET',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    throw new BuildApiError((e as Error)?.name === 'AbortError' ? 'The website builder took too long to answer. Try again.' : 'The website builder could not be reached. Try again.', 0, 'network');
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = await res.text();
+  let body: { data?: unknown; error?: { message?: string; code?: string } | string } | null = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+  if (!res.ok) {
+    const e = body?.error;
+    throw new BuildApiError((typeof e === 'string' ? e : e?.message) || `Request failed (${res.status})`, res.status, typeof e === 'object' && e ? e.code || null : null);
+  }
+  return (body?.data ?? body) as T;
+}
+
+/** The signup-session door. */
+export function sessionTransport(sessionId: string, fetchImpl: typeof fetch = (...a) => fetch(...a), base = ARION_BASE()): BuildTransport {
+  return <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}) => {
+    const method = init.method || 'GET';
+    const sep = path.includes('?') ? '&' : '?';
+    const url = `${base}/onboarding/build${path}${method === 'GET' ? `${sep}session_id=${encodeURIComponent(sessionId)}` : ''}`;
+    const body = method === 'GET' ? undefined : { ...(init.body as object || {}), session_id: sessionId };
+    return send<T>(url, { ...init, body }, {}, fetchImpl);
+  };
+}
+
+/** The signed-in door: a token getter, the business, and (optionally) which site and that it is IA building it for a client. */
+export function tenantTransport(o: { getToken: () => Promise<string>; tenantId: string; siteId?: string | null; consulting?: boolean; extraHeaders?: () => Record<string, string> }, fetchImpl: typeof fetch = (...a) => fetch(...a), base = ARION_BASE()): BuildTransport {
+  return async <T,>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}) => {
+    const token = await o.getToken();
+    const method = init.method || 'GET';
+    const q = new URLSearchParams();
+    if (method === 'GET') {
+      if (o.siteId) q.set('siteId', o.siteId);
+      if (o.consulting) q.set('path', 'consulting');
+    }
+    const sep = path.includes('?') ? '&' : '?';
+    const url = `${base}/arion/website-build${path}${q.toString() ? `${sep}${q}` : ''}`;
+    const body = method === 'GET' ? undefined : { ...(init.body as object || {}), ...(o.siteId ? { siteId: o.siteId } : {}), ...(o.consulting ? { path: 'consulting' } : {}) };
+    return send<T>(url, { ...init, body }, { Authorization: `Bearer ${token}`, 'x-tenant-key': o.tenantId, ...(o.extraHeaders ? o.extraHeaders() : {}) }, fetchImpl);
+  };
+}
+
+export function buildApi(t: BuildTransport) {
+  return {
+    prefill: () => t<Prefill>('/prefill'),
+    looks: (colors: BuildColors) => t<{ looks: LookOption[] }>('/looks', { method: 'POST', body: { colors } }),
+    freeAddress: (label: string) => t<{ label: string; address?: string; available: boolean; problem: string | null }>(`/address/free?label=${encodeURIComponent(label)}`),
+    checkDomains: (query: string) => t<{ results: DomainRow[] }>('/domains/check', { method: 'POST', body: { query } }),
+    buyDomain: (domain: string, confirmTotal: number | null) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal } }),
+    start: (inputs: StartInputs) => t<{ build: BuildView; reused?: boolean }>('/start', { method: 'POST', body: inputs }),
+    status: (buildId?: string) => t<{ build: BuildView }>(`/status${buildId ? `?buildId=${encodeURIComponent(buildId)}` : ''}`),
+    design: () => t<{ design: unknown; hash: string }>('/design'),
+    publishPreview: (buildId: string, files: Record<string, unknown>) => t<{ publish: { url: string | null }; build: BuildView }>('/publish-preview', { method: 'POST', body: { buildId, files }, timeoutMs: 120_000 }),
+    tourSeen: (buildId: string) => t<{ build: BuildView }>('/tour-seen', { method: 'POST', body: { buildId } }),
+    sentToClient: (buildId: string) => t<{ build: BuildView }>('/sent-to-client', { method: 'POST', body: { buildId } }),
+  };
+}
+
+export type BuildApi = ReturnType<typeof buildApi>;

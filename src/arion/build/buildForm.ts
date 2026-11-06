@@ -1,0 +1,136 @@
+/**
+ * arion/build/buildForm.ts — the pure half of the AI website build's steps
+ * (approved mockup "AI website in minutes", 6 Nov 2026): what each step needs
+ * before Next, the services list, the hours grid, the social links, the brand
+ * kit a preview is drawn with, and the preview's compile. No React, no DOM.
+ */
+import type { BuildBrand, BuildBusiness, PageChoice, StartInputs } from './buildApi';
+import type { BrandKit } from '../../lib/brandKit';
+import { normalizeSite } from '../../design/schema';
+import { compileForPublish } from '../sites/sitePublish';
+
+export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
+export const STEPS: { id: StepId; label: string }[] = [
+  { id: 'business', label: 'Your business' },
+  { id: 'brand', label: 'Brand' },
+  { id: 'look', label: 'Look' },
+  { id: 'pages', label: 'Pages' },
+  { id: 'address', label: 'Type + address' },
+];
+
+export const DAYS: { key: string; label: string }[] = [
+  { key: 'mon', label: 'Monday' }, { key: 'tue', label: 'Tuesday' }, { key: 'wed', label: 'Wednesday' }, { key: 'thu', label: 'Thursday' },
+  { key: 'fri', label: 'Friday' }, { key: 'sat', label: 'Saturday' }, { key: 'sun', label: 'Sunday' },
+];
+
+export const NETWORKS: { value: string; label: string }[] = [
+  { value: 'facebook', label: 'Facebook' }, { value: 'instagram', label: 'Instagram' }, { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'x-social', label: 'X' }, { value: 'youtube', label: 'YouTube' }, { value: 'tiktok', label: 'TikTok' }, { value: 'google', label: 'Google' },
+];
+
+/** The brand kit's fonts (platform-api FONT_CATALOG), for a business whose kit sent no list. */
+export const FONT_NAMES = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'Oswald', 'Bebas Neue', 'Source Sans Pro', 'Playfair Display', 'Merriweather', 'Lora', 'Georgia', 'Inconsolata'];
+
+export function emptyBusiness(): BuildBusiness {
+  return {
+    name: '', kind: '', industry: '', description: '', tagline: '', targetAudience: '', brandVoice: '', services: [], serviceArea: null,
+    differentiators: '', licenses: '', reviewsUrl: '', social: [], team: [], phone: '', email: '', websiteUrl: '',
+    address: { line1: '', city: '', state: '', postal: '' }, hours: null,
+  };
+}
+
+/** Weekdays 8 to 5, weekends closed: the grid's start when the Business Profile has no hours. */
+export function defaultHours(): NonNullable<BuildBusiness['hours']> {
+  const out: NonNullable<BuildBusiness['hours']> = {};
+  for (const d of DAYS) out[d.key] = d.key === 'sat' || d.key === 'sun' ? { open: null, close: null, closed: true } : { open: '08:00', close: '17:00', closed: false };
+  return out;
+}
+
+/** One service per line, no blanks, no repeats, at most 12. */
+export function servicesFromText(text: string): string[] {
+  const out: string[] = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const s = line.replace(/^[-*•]\s*/, '').trim();
+    if (s && !out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s);
+  }
+  return out.slice(0, 12);
+}
+
+/** "Des Moines, Ankeny, Urbandale" as the Business Profile's service area. */
+export function areaFromText(text: string, prior: BuildBusiness['serviceArea']): BuildBusiness['serviceArea'] {
+  const cities = String(text || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  if (!cities.length) return prior && prior.kind !== 'list' ? prior : null;
+  return { ...(prior || {}), kind: 'list', cities };
+}
+
+export function areaText(area: BuildBusiness['serviceArea']): string {
+  if (!area) return '';
+  if (area.cities?.length) return area.cities.join(', ');
+  if (area.kind === 'radius' && area.miles && area.center_postal_code) return `Within ${area.miles} miles of ${area.center_postal_code}`;
+  return area.note || '';
+}
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const URL_OK = /^https?:\/\/[^\s]+\.[^\s]+/i;
+
+/** What stops Next on a step, in plain words ([] = go on). */
+export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: BuildBrand; look: string | null; pages: string[]; address: StartInputs['address']; addressOk?: boolean; domainBought?: boolean }): string[] {
+  const out: string[] = [];
+  const b = s.business;
+  if (step === 'business') {
+    if (b.name.trim().length < 2) out.push('Your business name is needed.');
+    if (!b.industry.trim()) out.push('Say what you do, in a few words.');
+    if (!b.services.length) out.push('Add at least one service (one per line).');
+    if (b.email && !EMAIL.test(b.email.trim())) out.push('That email does not look right.');
+    if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
+    if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
+    for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
+    if (b.hours) for (const d of DAYS) {
+      const h = b.hours[d.key];
+      if (h && !h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close)))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
+    }
+  }
+  if (step === 'brand') {
+    if (!HEX.test(s.brand.colors.primary || '')) out.push('Pick your main color.');
+    for (const k of ['secondary', 'accent'] as const) if (s.brand.colors[k] && !HEX.test(String(s.brand.colors[k]))) out.push(`The ${k === 'secondary' ? 'second' : 'accent'} color is not a color.`);
+  }
+  if (step === 'look' && !s.look) out.push('Pick a look.');
+  if (step === 'pages' && !(s.pages.includes('home') && s.pages.includes('contact'))) out.push('Home and Contact are always built.');
+  if (step === 'address') {
+    if (s.address.kind === 'free' && !s.addressOk) out.push('Pick a free address that is available.');
+    if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or use the free address now.');
+    if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like summitlawn.com.');
+  }
+  return out;
+}
+
+/** The pages ticked at the start (step D), Home and Contact always. */
+export function startingPages(choices: PageChoice[]): string[] {
+  return choices.filter((c) => c.ticked || c.required).map((c) => c.id);
+}
+
+/** The brand kit the preview is drawn with: the colors and fonts the owner just picked. */
+export function kitFromBrand(brand: BuildBrand): BrandKit {
+  return {
+    colours: { primary: brand.colors.primary, secondary: brand.colors.secondary || brand.colors.primary, accent: brand.colors.accent || brand.colors.secondary || brand.colors.primary, text: '#111827', background: '#FFFFFF' },
+    fonts: { heading: brand.fonts.heading || 'Inter', body: brand.fonts.body || 'Inter', catalog: [] },
+    logo_url: brand.logoUrl || null,
+    updated_at: null,
+  };
+}
+
+/** The saved design as the files of a publish (the same compiler as Website Studio's Publish). */
+export function compilePreview(design: unknown, brand: BuildBrand, origin: string | null): Record<string, string> {
+  return compileForPublish(normalizeSite(design), { kit: kitFromBrand(brand), origin: origin || undefined });
+}
+
+/** The thumbnail band for a look in step C: what fills the top of its pages. */
+export function lookThumb(lookId: string, colors: { primary: string; secondary: string | null }, accents: string[]): { background: string; color: string } {
+  const p = colors.primary || '#1D4ED8';
+  if (lookId === 'bold') return { background: `linear-gradient(90deg, ${p}, ${accents[0] || colors.secondary || p})`, color: '#fff' };
+  if (lookId === 'modern') return { background: '#F8FAFC', color: p };
+  if (lookId === 'minimal') return { background: '#0F172A', color: '#fff' };
+  return { background: p, color: '#fff' };
+}

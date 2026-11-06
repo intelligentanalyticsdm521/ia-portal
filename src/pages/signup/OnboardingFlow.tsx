@@ -21,6 +21,8 @@ import { fetchSignupSession, createSignupComplete } from '../../lib/signupChecko
 import { getMsalInitialized } from '../../auth/pca';
 import { authScopes } from '../../auth/msalConfig';
 import PhoneInput from '../../components/PhoneInput';
+import { WebsiteBuildWizard } from '../../arion/build/WebsiteBuildWizard';
+import { buildApi, sessionTransport } from '../../arion/build/buildApi';
 
 // Strip formatting for backend submission. Keeps a leading '+' for E.164,
 // otherwise digits only. /signup/complete writes to a NVarChar(50) column
@@ -52,9 +54,38 @@ import { BrandIntakeStep } from '../../components/BrandIntakeStep';
 const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
   || 'https://app-arion-api-prod-e6fuc9gzd8f3hqfe.centralus-01.azurewebsites.net';
 
-// Legacy ARION website-build wizard (domain/questionnaire/branding) —
-// unchanged. Reached only when the session is NOT an OLIVER/SPARK signup.
-function ArionOnboardingFlow() {
+// AI website in minutes (Brandon's approved mockup, 6 Nov 2026): after paying
+// for ARION the business builds its website here, steps A to G
+// (src/arion/build/WebsiteBuildWizard.tsx; arion-api /onboarding/build, the
+// signup session is the key). It replaces the WordPress + Elementor wizard
+// below for new sites: Fast website (static) is recommended, WordPress (PHP)
+// is still a choice. Open my portal signs in (the invitation is the buyer's
+// email) and lands on the portal.
+function ArionWebsiteBuildFlow() {
+  const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
+  const api = useMemo(() => buildApi(sessionTransport(sessionId)), [sessionId]);
+  if (!sessionId) {
+    return <CenteredMessage title="Session not found" body="We couldn't find your signup session. Please start signup again." />;
+  }
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto max-w-4xl px-6 py-4">
+          <span className="text-xl font-bold text-gray-900">Intelligent Analytics</span>
+          <span className="ml-3 text-sm text-gray-500">After payment &gt; Build your website</span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-6 py-8">
+        <WebsiteBuildWizard api={api} path="self_serve" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+      </main>
+    </div>
+  );
+}
+
+// The WordPress + Elementor wizard (domain/questionnaire/branding -> /onboarding/submit).
+// No longer reached by a new signup (AI website in minutes, 6 Nov 2026); kept
+// while the Elementor path is retired, as the brief says.
+export function ArionOnboardingFlow() {
   const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
 
   const [step, setStep] = useState<WizardStep>('domain');
@@ -269,7 +300,7 @@ export function OnboardingFlow() {
   if (kind === 'loading') {
     return <div className="min-h-screen flex items-center justify-center text-gray-500">Activating your account…</div>;
   }
-  if (kind === 'arion') return <ArionOnboardingFlow />;
+  if (kind === 'arion') return <ArionWebsiteBuildFlow />;
   return <ProductSignupFlow sessionId={sessionId} email={sess?.email || ''} product={sess?.product || 'oliver'} plan={sess?.plan || ''} />;
 }
 
