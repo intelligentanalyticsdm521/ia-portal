@@ -387,3 +387,12 @@ describe("5. GUARD 4: the header's Help dropdown, drawn", () => {
     assert.ok(off.some((j) => j.accent !== railGroupColor(j.product)));
   });
 });
+
+test("the Help dropdown opens to the right of Help, which sits by the left rail (dev click 6 Nov 2026: it ran 146px off the left edge)", () => {
+  const src = read("src/components/HelpMenuPanel.tsx");
+  const cls = /data-help-menu/.test(src) && (src.match(/className="(absolute [^"]*w-\[34rem\][^"]*)"/) || [])[1];
+  assert.ok(cls, "the panel's classes");
+  assert.match(cls, /(^| )left-0( |$)/);
+  assert.doesNotMatch(cls, /(^| )right-0( |$)/);
+  assert.match(cls, /max-w-\[calc\(100vw-1rem\)\]/, "never wider than the screen");
+});
