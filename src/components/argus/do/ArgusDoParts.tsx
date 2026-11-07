@@ -165,8 +165,8 @@ export interface DoneCardProps {
 /** Done, with Open it and Undo (mockup tab 5). */
 export function DoneCard({ part, undone = null, onUndo, onOpen }: DoneCardProps) {
   return (
-    <div className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${TONE.ok.box} ${TONE.ok.ring}`} data-do-done data-tour="argus-do-done" role="status">
-      <b>Done.</b> <DoText text={part.summary} />
+    <div className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${part.ok === false ? `${TONE.warn.box} ${TONE.warn.ring}` : `${TONE.ok.box} ${TONE.ok.ring}`}`} data-do-done={part.ok === false ? "failed" : "ok"} data-tour="argus-do-done" role="status">
+      <b>{part.ok === false ? "Not done." : "Done."}</b> <DoText text={part.summary} />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {part.links.map((l) => (
           <Link key={l.href + l.label} to={l.href} onClick={() => onOpen?.(l.href)} className={PLAIN} data-do-open>

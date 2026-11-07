@@ -269,6 +269,16 @@ describe("B. every Part drawn as the mockup", () => {
     // the owner's own words on the right
     assert.match(text(h.querySelector("[data-do-you]")), /How can we increase sales\?/);
   });
+  test("B1b a failed action reads Not done, never Done (dev click 6 Nov 2026)", async () => {
+    server({ ...ON, "POST /api/v1/argus/do": turn([{ type: "done", summary: "The email could not go out just now, so nothing was sent. The draft is still waiting.", links: [], undo: null, ok: false }]) });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "Send it");
+    const done = m.host.querySelector("[data-do-done]");
+    assert.equal(done.getAttribute("data-do-done"), "failed");
+    assert.match(text(done), /^Not done\. The email could not go out just now/);
+    assert.doesNotMatch(text(done), /^Done\./);
+  });
   test("B2 a helper's card reads Turn it on / Change something / Not now (mockup tab 4); no Always unless the server names it", async () => {
     const req = { id: "req-h", kind: "helpers.turn_on", tool: "helpers.turn_on", title: "Turn on Quote follow-up?", bullets: ["Emails a customer 3, 7 and 14 days after a quote"], previews: [], usageText: "About 2 cents of AI usage per email.", undoText: "", alwaysLabel: null, limit: null };
     server({ ...ON, "POST /api/v1/argus/do": turn([{ type: "permission", request: req }]) });

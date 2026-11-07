@@ -57,7 +57,7 @@ export type Part =
   | { type: "suggestions"; items: DoSuggestion[] }
   | { type: "permission"; request: PermissionRequest }
   | { type: "steps"; items: Array<{ label: string; state: StepState }> }
-  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null } | null }
+  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null } | null; ok: boolean }
   | { type: "refused"; text: string };
 
 export interface Turn { parts: Part[] }
@@ -195,6 +195,8 @@ export function readPart(v: unknown): Part | null {
         summary,
         links: arr(v.links).map(readLink).filter((l): l is DoLink => !!l),
         undo: actionId ? { actionId, until: strOrNull(u!.until) } : null,
+        // A failed action is never shown as Done (dev click 6 Nov 2026); only an explicit false is a failure.
+        ok: v.ok !== false,
       };
     }
     default:
