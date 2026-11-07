@@ -8461,34 +8461,38 @@
    "topic": "arion-basics"
   },
   {
-   "id": "topic:ai-website-in-minutes",
+   "id": "topic:ai-website-build",
    "kind": "topic",
-   "name": "AI website builder",
+   "name": "Website with AI",
    "product": "arion",
    "area": "Digital Presence",
    "section": "Website",
    "path": [
     "Digital Presence",
     "Website",
-    "Pages"
+    "Overview"
    ],
-   "route": "/app/services/arion_website_pages",
-   "answer": "Right after you pay for ARION, your website is built for you: you answer five short steps (your business, your brand, a look, your pages, the website type and address) and the AI writes every page and makes the pictures, in your brand colors. It lands as Website Studio pages you can change any time, from Digital Presence → Website → Pages.",
+   "route": "/app/services/arion_website_overview",
+   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
    "asks": [
-    "build a website with ai",
-    "ai website",
-    "website in minutes",
-    "how do i change the website the ai built",
-    "what is the website tour",
-    "can i buy a domain",
-    "fast website or wordpress",
-    "who owns my domain"
+    "build my website with ai",
+    "update my whole website",
+    "redo my website with ai",
+    "rebuild my website",
+    "ai website builder",
+    "why is argus asking me questions",
+    "skip the questions",
+    "add a shop to my website",
+    "sell products on my website",
+    "add products to my shop page",
+    "get my old website back",
+    "what will my website say"
    ],
    "synonyms": [
-    "Build your website in minutes with AI"
+    "Build or update your whole website with AI"
    ],
    "feature": {
-    "key": "arion_website_pages",
+    "key": "arion_website_overview",
     "product": "arion",
     "min_tier": null,
     "addon": null,
@@ -8496,10 +8500,10 @@
     "plan": null
    },
    "related": [],
-   "tourStep": "arion.arion_website_pages",
+   "tourStep": "arion.arion_website_overview",
    "inMenu": false,
-   "parent": "arion_website_pages",
-   "topic": "ai-website-in-minutes"
+   "parent": "arion_website_overview",
+   "topic": "ai-website-build"
   },
   {
    "id": "topic:design-studio-web-page",

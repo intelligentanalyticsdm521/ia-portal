@@ -40,9 +40,21 @@ function shopOf(w: WidgetNode, ctx: RenderCtx): ShopRef | null {
   return { key, api, products: extra?.products ?? c.products ?? null, orgName: extra?.orgName ?? c.orgName ?? null };
 }
 
+/**
+ * No shop connected yet. The owner is told in Website Studio's checks (the
+ * note: "not connected to a shop yet; open Website, then Shop"); a visitor
+ * never sees an instruction meant for the owner (dev click 6 Nov 2026: the
+ * header cart printed "Open Website, then Shop, to set it up" on every page).
+ * The cart shows nothing; a shop, product or donate block says it is opening
+ * soon and how to order or give meanwhile.
+ */
 function missing(ctx: RenderCtx, cls: string, what: string): string {
-  ctx.note("shop", `${what}: not connected to a shop yet`);
-  return `<div${ctx.root(`${cls} ds-shop-missing`)}><p>The shop is not connected yet. Open Website, then Shop, to set it up.</p></div>`;
+  ctx.note("shop", `${what}: not connected to a shop yet. Open Website, then Shop, to set it up.`);
+  if (cls === "ds-cart-btn") return "";
+  const words = cls === "ds-donate"
+    ? "Online giving opens soon. Get in touch to give today."
+    : "Our shop is opening soon. Get in touch to order.";
+  return `<div${ctx.root(`${cls} ds-shop-missing`)}><p>${words} <a href="/contact/">Contact us</a></p></div>`;
 }
 
 function money(cents: number, currency = "USD"): string {

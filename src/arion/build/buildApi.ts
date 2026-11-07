@@ -67,7 +67,65 @@ export interface LookOption {
   accents: string[];
 }
 
-export interface PageChoice { id: string; title: string; ticked: boolean; required?: boolean; perService?: boolean }
+/**
+ * A page step D can build. `locked` (with `upgrade`) is a page the site's plan
+ * does not have: the Shop below ARION Pro (catalog arion_website_shop, min_tier
+ * pro). The prefill says it; the Portal never decides a plan on its own.
+ */
+export interface PageChoice {
+  id: string; title: string; ticked: boolean; required?: boolean; perService?: boolean;
+  locked?: boolean;
+  upgrade?: { plan: string; text: string } | null;
+}
+
+/* -- The interview (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06, approved
+   6 Nov 2026): after step A, ARGUS asks only what changes the website and is
+   not already answered, one question at a time, at most 6 owner answers.
+   POST {build base}/interview. -- */
+
+export interface InterviewMessage { from: 'argus' | 'owner'; text: string }
+
+export type InterviewTopic = 'service' | 'shop' | 'audience' | 'difference' | 'pictures' | 'other';
+
+export interface InterviewQuestion {
+  kind: 'question';
+  text: string;
+  /** 0 to 4 quick picks. */
+  choices: string[];
+  topic: InterviewTopic;
+  service?: string;
+  /** Only when the site's plan is below Pro and the question is about a shop. */
+  upsell?: { feature: 'shop'; plan: 'pro'; text: string };
+}
+
+export interface InterviewSummary {
+  /** Plain facts, the owner's own words where possible. */
+  lines: string[];
+  services: { name: string; details: string }[];
+  shop: { wanted: boolean; allowed: boolean } | null;
+  notes: string;
+}
+
+export interface InterviewDone {
+  kind: 'done';
+  reason: 'enough' | 'max_questions' | 'cost_cap' | 'owner_skipped';
+  summary: InterviewSummary;
+}
+
+export type InterviewTurn = InterviewQuestion | InterviewDone;
+
+export interface InterviewBody {
+  business: BuildBusiness;
+  pages: string[];
+  messages: InterviewMessage[];
+  skip?: true;
+}
+
+/** asked = the owner's answers so far; max = 6. */
+export interface InterviewAnswer { turn: InterviewTurn; asked: number; max: number }
+
+/** One product for the Shop page (created in OLIVER's shop catalog by the build). */
+export interface ShopProduct { name: string; priceCents: number; description?: string; imageUrl?: string; assetId?: string }
 
 export interface BuildStep { id: string; label: string; state: 'waiting' | 'working' | 'done' | 'failed'; note?: string; total?: number; done?: number }
 
@@ -88,7 +146,8 @@ export interface BuildView {
 }
 
 export interface Prefill {
-  site: { siteId: string; tier: string; siteType: 'static' | 'wordpress'; domain: string };
+  /** connectedDomain: the domain the website is live at now (a build keeps it: nothing is bought or set up again). */
+  site: { siteId: string; tier: string; siteType: 'static' | 'wordpress'; domain: string; connectedDomain?: string | null };
   business: BuildBusiness;
   brand: BuildBrand;
   readProblems: string[];
@@ -115,6 +174,16 @@ export interface StartInputs {
   pages: string[];
   siteType: 'static' | 'wordpress';
   address: { kind: 'free' | 'buy' | 'byod'; label: string; domain: string };
+  /** What the owner told ARGUS: the summary is the facts every page is written from. */
+  interview?: { summary: InterviewSummary; messages: InterviewMessage[] };
+  /** The Shop page's products (Pro and up). */
+  shop?: { products: ShopProduct[] };
+  /**
+   * 'update' = "Update my whole site with AI" from Website > Overview (signed
+   * in, a website already built): the new version replaces the pages, the one
+   * there now is kept as a version, and the website stays at its address.
+   */
+  mode?: 'new' | 'update';
 }
 
 export class BuildApiError extends Error {
@@ -186,6 +255,16 @@ export function tenantTransport(o: { getToken: () => Promise<string>; tenantId: 
   };
 }
 
+/**
+ * The signup-session door only: has this checkout's owner made their sign-in
+ * yet (arion-api GET /onboarding/build/verified, answers { verified }). Sign-in
+ * first, 6 Nov 2026 (SignInFirst.tsx). Anything but a plain true is a no.
+ */
+export async function signInMade(t: BuildTransport): Promise<boolean> {
+  const r = await t<{ verified?: unknown }>('/verified', { timeoutMs: 15_000 });
+  return r?.verified === true;
+}
+
 export function buildApi(t: BuildTransport) {
   return {
     prefill: () => t<Prefill>('/prefill'),
@@ -193,6 +272,7 @@ export function buildApi(t: BuildTransport) {
     freeAddress: (label: string) => t<{ label: string; address?: string; available: boolean; problem: string | null }>(`/address/free?label=${encodeURIComponent(label)}`),
     checkDomains: (query: string) => t<{ results: DomainRow[] }>('/domains/check', { method: 'POST', body: { query } }),
     buyDomain: (domain: string, confirmTotal: number | null, registrant: Registrant) => t<{ order: { domain: string; status: string; included: boolean; clientYearlyCents: number }; checkoutUrl?: string | null; already?: boolean }>('/domains/buy', { method: 'POST', body: { domain, confirmTotal, registrant, returnUrl: typeof window !== 'undefined' ? window.location.href : null } }),
+    interview: (body: InterviewBody) => t<InterviewAnswer>('/interview', { method: 'POST', body, timeoutMs: 60_000 }),
     start: (inputs: StartInputs) => t<{ build: BuildView; reused?: boolean }>('/start', { method: 'POST', body: inputs }),
     status: (buildId?: string) => t<{ build: BuildView }>(`/status${buildId ? `?buildId=${encodeURIComponent(buildId)}` : ''}`),
     design: () => t<{ design: unknown; hash: string }>('/design'),

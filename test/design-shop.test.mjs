@@ -29,11 +29,13 @@ describe("the Shop widgets", () => {
     assert.deepEqual(plannedForMode("website"), []);
   });
 
-  test("not connected to a shop: a plain note, never a broken checkout", () => {
-    const p = compilePage(doc([{ id: "g", type: "shop-grid", content: {} }]));
-    assert.match(p.html, /The shop is not connected yet/);
+  test("not connected to a shop: the owner gets the note, a visitor never sees an instruction meant for the owner, never a broken checkout", () => {
+    const p = compilePage(doc([{ id: "g", type: "shop-grid", content: {} }, { id: "c", type: "shop-cart", content: {} }]));
+    assert.match(p.html, /Our shop is opening soon\. Get in touch to order\./);
+    assert.doesNotMatch(p.html, /not connected|Open Website, then Shop/, "owner instructions on the public page (dev click 6 Nov 2026)");
+    assert.doesNotMatch(p.html, /class="[^"]*ds-cart-btn/, "no cart without a shop");
     assert.ok(!/data-shop=/.test(p.html));
-    assert.ok(p.notes.some((n) => n.kind === "shop"));
+    assert.ok(p.notes.some((n) => n.kind === "shop" && /Open Website, then Shop/.test(n.text || n.message || JSON.stringify(n))));
   });
 
   test("connected: the page names the shop and oliver-api, and ships one shared script", () => {

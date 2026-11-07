@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { WEBSITE_BUILD_STEPS, WEBSITE_TOUR_STEPS, WEBSITE_TOUR_FIRST_STEP } from "../src/journeys/content/websiteBuild.ts";
 import { ARION_JOURNEY } from "../src/journeys/arionJourney.ts";
 import { journeyToTour } from "../src/journeys/types.ts";
-import { TOPIC } from "../src/help/howto/ai-website-in-minutes.ts";
+import { TOPIC } from "../src/help/howto/ai-website-build.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
 import { shouldStartWebsiteTour } from "../src/arion/build/WebsiteTourAutoStart.tsx";
 
@@ -61,12 +61,14 @@ test("the Tour of steps A to G names each screen's words", () => {
 });
 
 test("the How To: registered, its Tour and Self Guided open journey steps, in the help index", () => {
-  assert.ok(HELP_TOPICS.some((t) => t.id === "ai-website-in-minutes"));
+  assert.ok(HELP_TOPICS.some((t) => t.id === "ai-website-build"));
   const ids = new Set(ARION_JOURNEY.steps.map((s) => s.id));
   for (const id of TOPIC.tour) assert.ok(ids.has(id), id);
   for (const id of TOPIC.selfGuided) assert.ok((ARION_JOURNEY.steps.find((s) => s.id === id)?.doIt || []).length, `${id} has practice steps`);
   assert.match(JSON.stringify(TOPIC.sections), /Steps: the Website Tour/);
-  assert.match(read("src/help/helpIndex.json"), /ai-website-in-minutes/);
+  assert.match(read("src/help/helpIndex.json"), /ai-website-build/);
+  // The old id still opens it (MERGED_TOPICS, 7 Nov 2026).
+  assert.match(read("src/help/topics.ts"), /"ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" }/);
 });
 
 test("the tour starts by itself once: a ready build with its preview published, never seen, not while viewing as a client", () => {

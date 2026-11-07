@@ -13,6 +13,7 @@ import {
   getEmergencyActAsState,
 } from '../lib/emergencyActAs';
 import { getActAsTenantId } from '../lib/actAsSession';
+import { setupReturnFrom } from '../arion/build/signInLink';
 
 /**
  * Clear stale MSAL interaction-tracking flags from session/local storage.
@@ -139,6 +140,8 @@ export function AppGate({ children }: { children: React.ReactNode }) {
 
       // Already bootstrapped for this session — don't re-run
       if (bootstrapDoneRef.current) return;
+
+      const backToSetup = setupReturnFrom(window.location.search);
 
       // Prevent overlapping bootstraps (e.g., rapid auth/account churn).
       if (inFlightRef.current) return;
@@ -335,6 +338,17 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         bootstrapDoneRef.current = true;
         // Clear any leftover auto-recovery flag from a prior broken session
         try { sessionStorage.removeItem('iadm.portal.auth_auto_recovery'); } catch {}
+
+        // Sign-in first (6 Nov 2026): "Create my sign-in" on the page after
+        // payment (and the payment email) comes here with return_to = that
+        // page. The session check above has now claimed the owner invitation,
+        // so go back to the website setup, which moves on to step A by itself.
+        // Only ever /pricing/onboarding?session_id=... (setupReturnFrom; read
+        // before the first await, while the address is still the one we came in on).
+        if (backToSetup) {
+          window.location.replace(backToSetup);
+          return;
+        }
 
         // ── Emergency act-as rehydrate ─────────────────────────────────────
         // If this user is super-user (founder), ask oliver-api whether they

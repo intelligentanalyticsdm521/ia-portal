@@ -40,7 +40,9 @@ import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
-import { TOPIC as aiWebsiteInMinutes } from "./howto/ai-website-in-minutes";
+// 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
+// 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
+import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
@@ -60,7 +62,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, aiWebsiteInMinutes, designStudioWebPage, creativeStudioPosts, seoBasics,
+  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
   argusBasics, askArgusProjects, askArgusDoIt, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
@@ -91,6 +93,8 @@ export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: strin
   "cold-email-setup": { topic: "set-up-lead-gen", step: "leadgen.cold_sender" },
   "lead-journey": { topic: "set-up-lead-gen", step: "leadgen.lead_journey" },
   "call-list": { topic: "set-up-lead-gen", step: "leadgen.call_list" },
+  // 7 Nov 2026: one How To for the AI website (the Thursday release joined two).
+  "ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" },
 });
 
 export function topicById(id: string | null | undefined): HelpTopic | null {

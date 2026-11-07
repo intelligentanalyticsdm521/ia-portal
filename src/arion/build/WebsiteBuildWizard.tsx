@@ -16,12 +16,30 @@
  *   F Building        the build's real progress
  *   G Ready           the preview, Open my portal (and, for IA, Send it to the client)
  *
+ * The interview (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06, approved 6 Nov
+ * 2026): step A's Next opens ARGUS on the side (ArgusInterviewPanel), which
+ * asks only what changes the website; Looks right goes on to B. D has the Shop
+ * (Pro and up) and its products; the last step reads back "Here's the website
+ * I'll build" above the button.
+ *
+ * mode 'update' is "Update my whole site with AI" (Website > Overview, signed
+ * in, a website already built): the same steps from the Business Profile, the
+ * website stays at its address, and the last step says plainly that the new
+ * version replaces the pages and the one there now is kept.
+ *
  * The server is arion-api routes/websiteBuild.js; the calls are buildApi.ts.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildApi, BuildBrand, BuildBusiness, BuildView, DomainRow, LookOption, Prefill, StartInputs } from './buildApi';
 import {
-  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
+  type InterviewState, type ProductRow, emptyInterview, cleanAnswer, applyAnswer, withOwnerAnswer, startChange, needsCall, interviewForStart,
+  shouldTickShop, pageLocked, emptyProduct, productsForStart, readBack, upgradeRest, SHOP_PAGE, SHOP_PLAN_WORDS,
+} from './buildInterview';
+import { ArgusInterviewPanel } from './ArgusInterviewPanel';
+import { openBuilder } from '../../builder/builderOpen';
+import { Lock } from 'lucide-react';
+import {
+  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, blankHours, hoursOrNull, servicesFromText, areaFromText, areaText,
   problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
@@ -35,6 +53,16 @@ export interface WebsiteBuildWizardProps {
   onOpenPortal: () => void;
   /** G, consulting only: send the client their invite and the preview link. */
   onSendToClient?: (build: BuildView) => Promise<void>;
+  /** Signed in: Media Studio can make a logo (the address the owner gets back goes in the box). */
+  mediaStudioHref?: string | null;
+  /** 'update' = Update my whole site with AI (a website already built). Default 'new'. */
+  mode?: 'new' | 'update';
+  /** Where See Pro goes (signed in: Plan & Pricing; at signup: the public pricing page). */
+  seeProHref?: string;
+  /** Signed in: a product photo is uploaded to the website's Media Library. Without it the owner gives a photo address. */
+  uploadPicture?: (file: File) => Promise<{ url: string; assetId?: string }>;
+  /** G: the words on the way out ("Open my portal"; Update: "Back to Overview"). */
+  openLabel?: string;
 }
 
 const input = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -53,7 +81,7 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
-export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: WebsiteBuildWizardProps) {
+export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mediaStudioHref, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal' }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
   /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
   const [logoAnswers, setLogoAnswers] = useState<LogoAnswers | null>(null);
@@ -85,6 +113,18 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
   const [live, setLive] = useState(false);
   const [liveSince, setLiveSince] = useState<number | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  // ARGUS on the side (the interview) and the shop's products.
+  const [interview, setInterview] = useState<InterviewState>(emptyInterview());
+  const [argusOpen, setArgusOpen] = useState(false);
+  // The setup has its own ARGUS on the side: the portal's floating Ask ARGUS bubble steps aside while it is
+  // on screen, as it does for a builder (dev click 6 Nov 2026: the bubble covered the answer box and Next).
+  useEffect(() => openBuilder(), []);
+  const [argusBusy, setArgusBusy] = useState(false);
+  const [argusFailed, setArgusFailed] = useState(false);
+  const lastSkip = useRef(false);
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [uploading, setUploading] = useState<number | null>(null);
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null);
 
   // Steps A and B start from the Business Profile and the Brand kit.
   useEffect(() => {
@@ -92,7 +132,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
     api.prefill().then((p) => {
       if (cancelled) return;
       setPre(p);
-      setBusiness({ ...emptyBusiness(), ...p.business, hours: p.business.hours || defaultHours() });
+      setBusiness({ ...emptyBusiness(), ...p.business, hours: p.business.hours || blankHours() });
       setServicesText((p.business.services || []).join('\n'));
       setAreaInput(areaText(p.business.serviceArea));
       setBrand({ ...p.brand, pictureChoice: 'standins' });
@@ -101,14 +141,17 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
       setPages(startingPages(p.pages));
       // The type the site was made with (the consulting cart's New website (WordPress) makes a WordPress site); Fast otherwise.
       setSiteType(p.site.siteType === 'wordpress' ? 'wordpress' : 'static');
-      setAddress({ kind: 'buy', label: p.address.label, domain: '' });
-      if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
+      // Update my whole site: the website stays on the domain it has.
+      setAddress({ kind: 'buy', label: p.address.label, domain: p.site.connectedDomain || (mode === 'update' ? p.site.domain || '' : '') });
+      // A first build shows the build it has; Update starts a new one unless one is still running.
+      const showing = mode === 'update' ? ['queued', 'running'] : ['queued', 'running', 'ready'];
+      if (p.latestBuild && showing.includes(p.latestBuild.status)) setBuild(p.latestBuild);
       else {
         // A refresh brings back the answers so far and the step (6 Nov 2026).
         let d: BuildDraft | null = null;
-        try { d = readDraft(window.localStorage.getItem(draftKey(p.site.siteId)), p.site.siteId); } catch { d = null; }
+        try { d = readDraft(window.localStorage.getItem(draftKey(p.site.siteId, mode)), p.site.siteId); } catch { d = null; }
         if (d) {
-          setBusiness({ ...d.business, hours: d.business.hours || defaultHours() });
+          setBusiness({ ...d.business, hours: d.business.hours || blankHours() });
           setServicesText(d.servicesText);
           setAreaInput(d.areaInput);
           if (d.brand) setBrand(d.brand);
@@ -116,8 +159,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
           setAccentMode(d.accentMode);
           if (d.ownAccents.length) setOwnAccents(d.ownAccents);
           if (d.pages.length) setPages(d.pages);
-          setSiteType(d.siteType);
-          setAddress(d.address);
+          if (mode !== 'update' && !p.site.connectedDomain) { setSiteType(d.siteType); setAddress(d.address); }
+          // The ARGUS conversation and the shop's products come back too (interview scope).
+          if (d.interview) setInterview(d.interview);
+          if (d.products) setProducts(d.products);
           setDomainQuery(d.domainQuery);
           setBought(d.bought);
           setStep(d.step);
@@ -126,17 +171,17 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
       setDraftReady(true);
     }).catch((e) => !cancelled && setLoadError((e as Error).message));
     return () => { cancelled = true; };
-  }, [api]);
+  }, [api, mode]);
 
   // Keep the answers so far in this browser, so a refresh does not start over (6 Nov 2026).
   useEffect(() => {
     if (!draftReady || !pre || build) return;
     const t = setTimeout(() => {
-      const d: BuildDraft = { v: 1, siteId: pre.site.siteId, savedAt: Date.now(), step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought };
-      try { window.localStorage.setItem(draftKey(pre.site.siteId), JSON.stringify(d)); } catch { /* storage full or blocked: the answers just are not kept */ }
+      const d: BuildDraft = { v: 1, siteId: pre.site.siteId, savedAt: Date.now(), step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products };
+      try { window.localStorage.setItem(draftKey(pre.site.siteId, mode), JSON.stringify(d)); } catch { /* storage full or blocked: the answers just are not kept */ }
     }, 400);
     return () => clearTimeout(t);
-  }, [draftReady, pre, build, step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought]);
+  }, [draftReady, pre, build, step, business, servicesText, areaInput, brand, look, accentMode, ownAccents, pages, siteType, address, domainQuery, bought, interview, products, mode]);
 
   // The looks follow the brand colors.
   const colorsKey = brand ? `${brand.colors.primary}|${brand.colors.secondary}|${brand.colors.accent}` : '';
@@ -163,12 +208,52 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
   const accents = look === 'bold' ? (accentMode === 'own' ? ownAccents : bold?.accents || []) : [];
   const serviceCount = servicesFromText(servicesText).length;
 
+  // A website live at its own domain keeps it (the server keeps it too), and Update my whole site keeps its address: no address step.
+  const stays = pre?.site.connectedDomain || (mode === 'update' ? pre?.site.domain : '') || '';
+  const keepAddress = !!stays;
+  // A website that is already built is replaced by the new version (the one there now is kept as a version).
+  const replacing = mode === 'update' || !!pre?.site.connectedDomain;
   const state = useMemo(() => ({
     business: { ...business, services: servicesFromText(servicesText), serviceArea: areaFromText(areaInput, business.serviceArea) },
-    brand: brand as BuildBrand, look, pages, address,
+    brand: brand as BuildBrand, look, pages, address, products, update: keepAddress,
     addressOk: !!freeCheck && freeCheck.ok && freeCheck.label === address.label,
     domainBought: !!bought && bought === address.domain,
-  }), [business, servicesText, areaInput, brand, look, pages, address, freeCheck, bought]);
+  }), [business, servicesText, areaInput, brand, look, pages, address, freeCheck, bought, products, keepAddress]);
+
+  /* ── ARGUS on the side: one call per owner turn; a failure never blocks. ── */
+  const ask = async (base: InterviewState, skip = false) => {
+    lastSkip.current = skip;
+    setArgusBusy(true);
+    setArgusFailed(false);
+    try {
+      const a = cleanAnswer(await api.interview({ business: state.business, pages, messages: base.messages, ...(skip ? { skip: true as const } : {}) }));
+      if (!a) throw new Error('not an answer');
+      setInterview(applyAnswer(base, a));
+      // "you're a retail do you want shop": wanted and on the plan ticks Shop.
+      if (a.turn.kind === 'done' && pre && shouldTickShop(a.turn.summary, pre.pages, pre.site.tier)) {
+        setPages((ps) => (ps.includes(SHOP_PAGE) ? ps : [...ps, SHOP_PAGE]));
+        setProducts((rows) => (rows.length ? rows : [emptyProduct()]));
+      }
+    } catch {
+      setInterview(base);
+      setArgusFailed(true);
+    } finally {
+      setArgusBusy(false);
+    }
+  };
+  const openArgus = () => {
+    const p = problemsFor('business', state);
+    setProblems(p);
+    if (p.length) return;
+    setArgusOpen(true);
+    if (needsCall(interview)) void ask(interview);
+  };
+  const answerArgus = (text: string) => {
+    const base = withOwnerAnswer(interview, text);
+    setInterview(base);
+    void ask(base);
+  };
+  const leaveArgus = () => { setArgusOpen(false); setArgusFailed(false); go('brand'); };
 
   const go = (to: StepId) => { setProblems([]); setStep(to); window.scrollTo?.(0, 0); };
   const next = (from: StepId, to: StepId) => {
@@ -178,14 +263,20 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
   };
 
   const start = async () => {
-    const p = problemsFor('address', state);
+    const p = [...problemsFor('pages', state), ...problemsFor('address', state)];
     setProblems(p);
     if (p.length || !brand) return;
     setBusy(true);
     try {
-      const r = await api.start({ business: state.business, brand, look: look as LookOption['id'], accents, pages, siteType, address });
+      const inputs: StartInputs = { business: { ...state.business, hours: hoursOrNull(state.business.hours) }, brand, look: look as LookOption['id'], accents, pages, siteType, address };
+      // What the owner told ARGUS, and the Shop's products (interview scope, 6 Nov 2026).
+      const told = interviewForStart(interview);
+      if (told) inputs.interview = told;
+      if (pages.includes(SHOP_PAGE)) inputs.shop = { products: productsForStart(products) };
+      if (mode === 'update') inputs.mode = 'update';
+      const r = await api.start(inputs);
       setBuild(r.build);
-      if (pre) { try { window.localStorage.removeItem(draftKey(pre.site.siteId)); } catch { /* nothing kept */ } }
+      if (pre) { try { window.localStorage.removeItem(draftKey(pre.site.siteId, mode)); } catch { /* nothing kept */ } }
     } catch (e) {
       setProblems([(e as Error).message]);
     } finally {
@@ -257,7 +348,10 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
       ? `${liveAt} is live.`
       : liveSince !== null && Date.now() - liveSince > LIVE_WAIT_NOTE_MS
         ? `${liveAt} is still going live. We keep checking and email you when it answers. This preview is your website as built.`
-        : `${liveAt} is going live: your website is on our servers and a new domain usually answers within 5 to 15 minutes. This preview is your website as built.`;
+        : stays
+          // An update keeps a domain that already works: no "new domain" wait (dev click 6 Nov 2026).
+          ? `Publishing the new version to ${liveAt}. It usually shows within a minute or two. This preview is your website as built.`
+          : `${liveAt} is going live: your website is on our servers and a new domain usually answers within 5 to 15 minutes. This preview is your website as built.`;
     if (!ready) {
       return (
         <section data-testid="build-building" className="rounded-xl border border-slate-200 bg-white p-6">
@@ -304,11 +398,11 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
           {liveNote}
         </p>}
         {!!build.result?.standIns?.length && (
-          <p className="mt-2 text-xs text-slate-500">{build.result.standIns.length} stand-in picture{build.result.standIns.length === 1 ? '' : 's'} and sample review{build.result.standIns.length === 1 ? '' : 's'} are marked; replace them with your own in Website Studio.</p>
+          <p className="mt-2 text-xs text-slate-500">{build.result.standIns.length} stand-in picture{build.result.standIns.length === 1 ? ' is' : 's are'} marked; replace {build.result.standIns.length === 1 ? 'it' : 'them'} with your own in Website Studio.</p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           {where && live && <a className={btn} href={where} target="_blank" rel="noreferrer">See it full size</a>}
-          <button type="button" className={orange} data-testid="build-open-portal" onClick={onOpenPortal}>Open my portal</button>
+          <button type="button" className={orange} data-testid="build-open-portal" onClick={onOpenPortal}>{openLabel}</button>
           {path === 'consulting' && onSendToClient && (
             <button type="button" className={primary} disabled={!!build.sentToClientAt || busy} onClick={async () => { setBusy(true); try { await onSendToClient(build); const r = await api.sentToClient(build.buildId); setBuild(r.build); } catch (e) { setProblems([(e as Error).message]); } finally { setBusy(false); } }}>
               {build.sentToClientAt ? 'Sent to the client' : 'Send it to the client'}
@@ -325,13 +419,29 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
     <div className="mb-4 flex flex-wrap gap-1">
       {STEPS.map((s, i) => {
         const idx = STEPS.findIndex((x) => x.id === step);
-        return <span key={s.id} className={`rounded-full border px-2.5 py-0.5 text-[11px] ${s.id === step ? 'border-slate-900 bg-slate-900 text-white' : i < idx ? 'border-emerald-600 text-emerald-700' : 'border-slate-300 text-slate-500'}`}>{s.label}</span>;
+        return <span key={s.id} className={`rounded-full border px-2.5 py-0.5 text-[11px] ${s.id === step ? 'border-slate-900 bg-slate-900 text-white' : i < idx ? 'border-emerald-600 text-emerald-700' : 'border-slate-300 text-slate-500'}`}>{s.id === 'address' && keepAddress ? 'Check and build' : s.label}</span>;
       })}
     </div>
   );
   const setB = (patch: Partial<BuildBusiness>) => setBusiness((b) => ({ ...b, ...patch }));
   const setBr = (patch: Partial<BuildBrand>) => setBrand((b) => (b ? { ...b, ...patch } : b));
   const fonts = (brand.fontChoices?.length ? brand.fontChoices.map((f) => f.value) : FONT_NAMES);
+  const readBackNow = readBack({
+    choices: pre.pages, pages, business: { ...state.business, areaText: areaInput }, summary: interview.summary,
+    products: pages.includes(SHOP_PAGE) ? productsForStart(products) : [],
+  });
+  const argusPanel = argusOpen && (
+    <ArgusInterviewPanel
+      state={interview} busy={argusBusy} failed={argusFailed} seeProHref={seeProHref}
+      onAnswer={answerArgus}
+      onSkip={() => void ask(interview, true)}
+      onRetry={() => void ask(interview, lastSkip.current)}
+      onContinueWithout={leaveArgus}
+      onChange={() => setInterview(startChange(interview))}
+      onLooksRight={leaveArgus}
+      onClose={() => { setArgusOpen(false); setArgusFailed(false); }}
+    />
+  );
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-6" data-testid={`build-step-${step}`}>
@@ -376,7 +486,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
           <fieldset className="grid gap-1 rounded-md border border-slate-200 p-3">
             <legend className="px-1 text-xs font-semibold text-slate-700">Opening hours</legend>
             {DAYS.map((d) => {
-              const h = business.hours?.[d.key] || { open: '08:00', close: '17:00', closed: false };
+              const h = business.hours?.[d.key] || { open: null, close: null, closed: false };
               const setH = (patch: Partial<typeof h>) => setB({ hours: { ...(business.hours || {}), [d.key]: { ...h, ...patch } } });
               return (
                 <div key={d.key} className="flex flex-wrap items-center gap-2 text-sm">
@@ -421,7 +531,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
             <button type="button" className={`${btn} justify-self-start`} onClick={() => setB({ team: [...business.team, { name: '', role: '' }] })}>+ Add a person</button>
           </fieldset>
           <Problems list={problems} />
-          <div className="flex justify-end"><button type="button" className={primary} data-testid="build-next" onClick={() => next('business', 'brand')}>Next</button></div>
+          {/* Next opens ARGUS on the side; Looks right (or Continue without questions) goes on to Brand. */}
+          <div className="flex justify-end"><button type="button" className={primary} data-testid="build-next" onClick={openArgus}>Next</button></div>
         </div>
       )}
 
@@ -499,13 +610,65 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
           <h2 className="text-xl font-bold text-slate-900">Your pages</h2>
           <p className="text-sm text-slate-500">Ticked pages are built now. You can add more any time with + New page.</p>
           <div className="grid gap-1.5 text-sm">
-            {pre.pages.map((p) => (
-              <label key={p.id} className="flex items-center gap-2">
-                <input type="checkbox" disabled={p.required} checked={pages.includes(p.id)} onChange={(e) => setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id))} data-testid={`build-page-${p.id}`} />
-                {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.title}
-              </label>
-            ))}
+            {pre.pages.map((p) => {
+              // The Shop is Pro and up: below Pro it shows locked with the upgrade words (what the prefill says).
+              const locked = p.id === SHOP_PAGE && pageLocked(p, pre.site.tier);
+              return (
+                <div key={p.id}>
+                  <label className={`flex items-center gap-2 ${locked ? 'text-slate-400' : ''}`}>
+                    <input type="checkbox" disabled={p.required || locked} checked={!locked && pages.includes(p.id)} onChange={(e) => {
+                      setPages(e.target.checked ? [...pages, p.id] : pages.filter((x) => x !== p.id));
+                      if (p.id === SHOP_PAGE && e.target.checked && !products.length) setProducts([emptyProduct()]);
+                    }} data-testid={`build-page-${p.id}`} />
+                    {p.id === 'services' ? `Services, plus one page for each service (${serviceCount})` : p.id === 'contact' ? 'Contact (with a form connected to your Intelligent Analytics CRM)' : p.id === SHOP_PAGE ? 'Shop (your products, prices, photos and checkout)' : p.title}
+                  </label>
+                  {locked && (
+                    <p className="ml-6 flex flex-wrap items-center gap-x-2 text-xs text-slate-500" data-testid="build-shop-locked">
+                      <Lock className="h-3.5 w-3.5" aria-hidden /><strong className="text-slate-700">{SHOP_PLAN_WORDS}</strong>
+                      {upgradeRest(p.upgrade?.text) && <span>{upgradeRest(p.upgrade?.text)}</span>}
+                      <a href={seeProHref} target="_blank" rel="noreferrer" className="font-semibold text-slate-900 underline" data-testid="build-shop-see-pro">See Pro</a>
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          {pages.includes(SHOP_PAGE) && !pageLocked(pre.pages.find((c) => c.id === SHOP_PAGE) || null, pre.site.tier) && (
+            <fieldset className="grid gap-2 rounded-md border border-slate-200 p-3 text-sm" data-testid="build-shop-products">
+              <legend className="px-1 text-xs font-semibold text-slate-700">Your shop products</legend>
+              <p className={hint}>Add what you sell. A few is fine; you can add more in your shop any time. No products yet? Leave this empty: the Shop page is built with a note to add them, never a made-up product.</p>
+              {!uploadPicture && <p className={hint}>Photos: paste the address of each photo (https://...). Once you are in your portal you can upload photos in Website, Shop.</p>}
+              {products.map((r, i) => {
+                const setR = (patch: Partial<ProductRow>) => setProducts(products.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                return (
+                  <div key={i} className="grid gap-2 rounded border border-slate-200 p-2 sm:grid-cols-[1fr_120px]" data-product-row={i}>
+                    <input className={input} value={r.name} onChange={(e) => setR({ name: e.target.value })} placeholder="Product name" aria-label={`Product ${i + 1} name`} data-testid={`build-product-name-${i}`} />
+                    <input className={input} value={r.price} inputMode="decimal" onChange={(e) => setR({ price: e.target.value })} placeholder="Price, like 9.99" aria-label={`Product ${i + 1} price`} data-testid={`build-product-price-${i}`} />
+                    <input className={`${input} sm:col-span-2`} value={r.description} onChange={(e) => setR({ description: e.target.value })} placeholder="A short description" aria-label={`Product ${i + 1} description`} data-testid={`build-product-description-${i}`} />
+                    <span className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                      {r.imageUrl && /^https:\/\//.test(r.imageUrl) && <img src={r.imageUrl} alt="" className="h-10 w-10 rounded object-cover" />}
+                      {uploadPicture ? (
+                        <label className={`${btn} cursor-pointer`}>
+                          {uploading === i ? 'Uploading...' : r.imageUrl ? 'Change the photo' : 'Upload a photo'}
+                          <input type="file" accept="image/*" className="sr-only" disabled={uploading !== null} data-testid={`build-product-photo-${i}`} onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setUploading(i); setUploadMsg(null);
+                            try { const up = await uploadPicture(file); setR({ imageUrl: up.url, assetId: up.assetId }); } catch (err) { setUploadMsg(`The photo could not be uploaded: ${(err as Error).message}`); } finally { setUploading(null); }
+                          }} />
+                        </label>
+                      ) : (
+                        <input className={`${input} flex-1`} value={r.imageUrl} onChange={(e) => setR({ imageUrl: e.target.value.trim(), assetId: undefined })} placeholder="Photo address (https://...)" aria-label={`Product ${i + 1} photo address`} data-testid={`build-product-photo-${i}`} />
+                      )}
+                      <button type="button" className={btn} onClick={() => setProducts(products.filter((_, j) => j !== i))}>Remove</button>
+                    </span>
+                  </div>
+                );
+              })}
+              {uploadMsg && <span role="alert" className="text-xs text-rose-700">{uploadMsg}</span>}
+              <button type="button" className={`${btn} justify-self-start`} onClick={() => setProducts([...products, emptyProduct()])} data-testid="build-product-add">+ Add a product</button>
+            </fieldset>
+          )}
           <p className="text-xs text-slate-500">Your main header and footer are made too (logo, menu, phone, Get a free quote button), and show on every page.</p>
           <Problems list={problems} />
           <div className="flex justify-between"><button type="button" className={btn} onClick={() => go('look')}>Back</button><button type="button" className={primary} data-testid="build-next" onClick={() => next('pages', 'address')}>Next</button></div>
@@ -514,7 +677,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
 
       {step === 'address' && (
         <div className="grid max-w-2xl gap-4">
-          <h2 className="text-xl font-bold text-slate-900">Website type and address</h2>
+          <h2 className="text-xl font-bold text-slate-900">{keepAddress ? 'Check and build' : 'Website type and address'}</h2>
+          {keepAddress && <p className="text-sm text-slate-600" data-testid="build-keeps-address">Your website stays at <strong>{stays}</strong>, as a {siteType === 'wordpress' ? 'WordPress website' : 'fast website'}.</p>}
+          {!keepAddress && (<>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" data-testid="build-type-static" onClick={() => setSiteType('static')} className={`grid gap-1 rounded-lg border p-3 text-left ${siteType === 'static' ? 'border-2 border-slate-900' : 'border-slate-200'}`}>
               <strong className="text-sm">Fast website <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700">Recommended</span></strong>
@@ -567,10 +732,36 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: 
             )}
           </fieldset>
           <p className="text-xs text-slate-500">Moving an existing website? Coming next: bring an HTML site or a WordPress site over and turn it into Website Studio pages.</p>
+          </>)}
+          {/* Check before we build (mockup tab 5): only what the owner gave; anything not known is left out. */}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4" data-testid="build-readback">
+            <h3 className="text-base font-bold text-slate-900">Here's the website I'll build</h3>
+            <p className="text-xs text-slate-500">Change anything before I start. I only write what's here; anything I don't know is left out, never made up.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0 rounded-md border border-slate-200 bg-white p-3">
+                <h4 className="text-xs font-semibold text-slate-700">Pages</h4>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm" data-testid="build-readback-pages">{readBackNow.pages.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
+              <div className="min-w-0 rounded-md border border-slate-200 bg-white p-3">
+                <h4 className="text-xs font-semibold text-slate-700">What it says about you</h4>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm" data-testid="build-readback-about">{readBackNow.about.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className={btn} onClick={() => go('business')} data-testid="build-readback-change">Change something</button>
+              {interview.summary && <button type="button" className={btn} onClick={() => { go('business'); setArgusOpen(true); }}>See what ARGUS learned</button>}
+            </div>
+          </div>
+          {replacing && (
+            <p role="note" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="build-replace-note">
+              This replaces your website's pages with a new version. The version you have now is kept: you can put it back any time from Versions in Website Studio.
+            </p>
+          )}
           <Problems list={problems} />
-          <div className="flex justify-between"><button type="button" className={btn} onClick={() => go('pages')}>Back</button><button type="button" className={orange} disabled={busy} data-testid="build-start" onClick={start}>{busy ? 'Starting...' : 'Build my website'}</button></div>
+          <div className="flex justify-between"><button type="button" className={btn} onClick={() => go('pages')}>Back</button><button type="button" className={orange} disabled={busy} data-testid="build-start" onClick={start}>{busy ? 'Starting...' : replacing ? 'Build the new version' : 'Build my website'}</button></div>
         </div>
       )}
+      {argusPanel}
     </section>
   );
 }

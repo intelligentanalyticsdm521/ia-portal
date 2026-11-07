@@ -8,6 +8,7 @@ import type { BuildBrand, BuildBusiness, PageChoice, Registrant, StartInputs } f
 import type { BrandKit } from '../../lib/brandKit';
 import { normalizeSite } from '../../design/schema';
 import { compileForPublish } from '../sites/sitePublish';
+import { type InterviewState, type ProductRow, productProblems, readInterviewDraft, readProductsDraft, SHOP_PAGE } from './buildInterview';
 
 export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
 export const STEPS: { id: StepId; label: string }[] = [
@@ -39,11 +40,21 @@ export function emptyBusiness(): BuildBusiness {
   };
 }
 
-/** Weekdays 8 to 5, weekends closed: the grid's start when the Business Profile has no hours. */
-export function defaultHours(): NonNullable<BuildBusiness['hours']> {
+/**
+ * An empty grid when the Business Profile has no hours: nothing is made up (Brandon's walk, 6 Nov 2026:
+ * "Mon to Fri, 8 to 5" appeared that nobody entered). Left empty, the website shows no hours.
+ */
+export function blankHours(): NonNullable<BuildBusiness['hours']> {
   const out: NonNullable<BuildBusiness['hours']> = {};
-  for (const d of DAYS) out[d.key] = d.key === 'sat' || d.key === 'sun' ? { open: null, close: null, closed: true } : { open: '08:00', close: '17:00', closed: false };
+  for (const d of DAYS) out[d.key] = { open: null, close: null, closed: false };
   return out;
+}
+
+/** The hours to send: null when the owner set none (no day open with both times, none marked closed). */
+export function hoursOrNull(h: BuildBusiness['hours']): BuildBusiness['hours'] {
+  if (!h) return null;
+  const any = Object.values(h).some((d) => d && (d.closed || (d.open && d.close)));
+  return any ? h : null;
 }
 
 /** One service per line, no blanks, no repeats, at most 12. */
@@ -59,12 +70,18 @@ export function servicesFromText(text: string): string[] {
 /** "Des Moines, Ankeny, Urbandale" as the Business Profile's service area. */
 export function areaFromText(text: string, prior: BuildBusiness['serviceArea']): BuildBusiness['serviceArea'] {
   const cities = String(text || '').split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
-  if (!cities.length) return prior && prior.kind !== 'list' ? prior : null;
-  return { ...(prior || {}), kind: 'list', cities };
+  // A service area saved as plain words (an older profile: "Des Moines metro") is not an object: spreading it
+  // made one field per letter ({"0":"D","1":"e",...}) and saved that back (dev click 6 Nov 2026). Only an
+  // object is kept; plain words stay as the note.
+  const was: Record<string, unknown> | null = prior && typeof prior === 'object' && !Array.isArray(prior) ? (prior as Record<string, unknown>) : null;
+  const words = typeof prior === 'string' && (prior as string).trim() ? (prior as string).trim() : '';
+  if (!cities.length) return was && was.kind !== 'list' ? (was as BuildBusiness['serviceArea']) : (words ? ({ kind: 'list', cities: [], note: words } as BuildBusiness['serviceArea']) : null);
+  return { ...(was || {}), ...(words ? { note: words } : {}), kind: 'list', cities } as BuildBusiness['serviceArea'];
 }
 
 export function areaText(area: BuildBusiness['serviceArea']): string {
   if (!area) return '';
+  if (typeof area === 'string') return area;
   if (area.cities?.length) return area.cities.join(', ');
   if (area.kind === 'radius' && area.miles && area.center_postal_code) return `Within ${area.miles} miles of ${area.center_postal_code}`;
   return area.note || '';
@@ -97,7 +114,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_OK = /^https?:\/\/[^\s]+\.[^\s]+/i;
 
 /** What stops Next on a step, in plain words ([] = go on). */
-export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: BuildBrand; look: string | null; pages: string[]; address: StartInputs['address']; addressOk?: boolean; domainBought?: boolean }): string[] {
+export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: BuildBrand; look: string | null; pages: string[]; address: StartInputs['address']; addressOk?: boolean; domainBought?: boolean; products?: ProductRow[]; update?: boolean }): string[] {
   const out: string[] = [];
   const b = s.business;
   if (step === 'business') {
@@ -108,10 +125,14 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     if (b.websiteUrl && !URL_OK.test(b.websiteUrl.trim()) && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(b.websiteUrl.trim())) out.push('Your current website should be an address like summitlawn.com.');
     if (b.reviewsUrl && !URL_OK.test(b.reviewsUrl.trim())) out.push('The reviews link should start with https://.');
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
-    if (s.address.kind === 'buy') out.push(...registrantProblems(b));
-    if (b.hours) for (const d of DAYS) {
-      const h = b.hours[d.key];
-      if (h && !h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close)))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
+    // A website that keeps its domain (Update my whole site, or already live at it) buys nothing: no registrant needed (dev click 6 Nov 2026).
+    if (s.address.kind === 'buy' && !s.update) out.push(...registrantProblems(b));
+    // No hours at all is fine (the website shows none; nothing is made up). A day that is half filled,
+    // or blank while other days are set, needs its times or Closed.
+    const hours = hoursOrNull(b.hours);
+    if (hours) for (const d of DAYS) {
+      const h = hours[d.key];
+      if (!h || (!h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close))))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
     }
   }
   if (step === 'brand') {
@@ -120,7 +141,9 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
   }
   if (step === 'look' && !s.look) out.push('Pick a look.');
   if (step === 'pages' && !(s.pages.includes('home') && s.pages.includes('contact'))) out.push('Home and Contact are always built.');
-  if (step === 'address') {
+  if (step === 'pages' && s.pages.includes(SHOP_PAGE)) out.push(...productProblems(s.products || []));
+  // Update my whole site: the website stays at its address, so there is no address to pick.
+  if (step === 'address' && !s.update) {
     if (s.address.kind === 'free' && !s.addressOk) out.push('Pick a free address that is available.');
     if (s.address.kind === 'buy' && !s.domainBought) out.push('Buy a domain first, or bring one you own.');
     if (s.address.kind === 'byod' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s.address.domain)) out.push('Type the domain you own, like summitlawn.com.');
@@ -180,13 +203,18 @@ export interface BuildDraft {
   address: StartInputs['address'];
   domainQuery: string;
   bought: string | null;
+  /** The ARGUS conversation and what it learned (6 Nov 2026 interview scope). */
+  interview?: InterviewState;
+  /** The Shop page's products as typed. */
+  products?: ProductRow[];
 }
 
 /** Kept for 30 days; older answers are dropped and the prefill is used. */
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function draftKey(siteId: string): string {
-  return `ia.websiteBuild.draft.${siteId}`;
+/** One draft per website; Update my whole site keeps its own, so it never picks up a first build's answers. */
+export function draftKey(siteId: string, mode: 'new' | 'update' = 'new'): string {
+  return `ia.websiteBuild.draft.${siteId}${mode === 'update' ? '.update' : ''}`;
 }
 
 /** The saved answers for this website, or null when there are none, they are for another website, too old or unreadable. */
@@ -217,6 +245,8 @@ export function readDraft(raw: string | null, siteId: string, now: number = Date
     address: { kind: address.kind === 'byod' ? 'byod' : 'buy', label: String(address.label || ''), domain: String(address.domain || '') },
     domainQuery: typeof d.domainQuery === 'string' ? d.domainQuery : '',
     bought: typeof d.bought === 'string' ? d.bought : null,
+    interview: readInterviewDraft(d.interview),
+    products: readProductsDraft(d.products),
   };
 }
 

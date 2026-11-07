@@ -13,7 +13,7 @@ import { normalizeSite, validateDoc } from "../src/design/schema.ts";
 import { knownTypes } from "../src/design/widgets/index.ts";
 import { siteParts, resolvePart } from "../src/design/siteParts.ts";
 import { compileForPublish } from "../src/arion/sites/sitePublish.ts";
-import { problemsFor, servicesFromText, areaFromText, kitFromBrand, compilePreview, emptyBusiness, defaultHours, startingPages, lookThumb } from "../src/arion/build/buildForm.ts";
+import { problemsFor, servicesFromText, areaFromText, kitFromBrand, compilePreview, emptyBusiness, blankHours, hoursOrNull, startingPages, lookThumb } from "../src/arion/build/buildForm.ts";
 import { sessionTransport, tenantTransport, buildApi } from "../src/arion/build/buildApi.ts";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,7 +52,7 @@ test("it compiles to a website: a page per address, the services under /services
 });
 
 const STATE = (o = {}) => ({
-  business: { ...emptyBusiness(), name: "Summit Lawn", industry: "Lawn care", services: ["Mowing"], hours: defaultHours() },
+  business: { ...emptyBusiness(), name: "Summit Lawn", industry: "Lawn care", services: ["Mowing"], hours: blankHours() },
   brand: { colors: { primary: "#14532D", secondary: null, accent: null }, fonts: { heading: "Inter", body: "Inter" } },
   look: "classic", pages: ["home", "contact"], address: { kind: "free", label: "summitlawn", domain: "" }, addressOk: true, domainBought: false, ...o,
 });
@@ -60,7 +60,7 @@ const STATE = (o = {}) => ({
 test("each step says what stops Next, in plain words", () => {
   assert.deepEqual(problemsFor("business", STATE()), []);
   assert.deepEqual(problemsFor("business", STATE({ business: { ...emptyBusiness() } })), ["Your business name is needed.", "Say what you do, in a few words.", "Add at least one service (one per line)."]);
-  assert.match(problemsFor("business", STATE({ business: { ...STATE().business, hours: { ...defaultHours(), mon: { open: "", close: "17:00", closed: false } } } }))[0], /Monday/);
+  assert.match(problemsFor("business", STATE({ business: { ...STATE().business, hours: { ...blankHours(), mon: { open: "", close: "17:00", closed: false }, tue: { open: "08:00", close: "17:00", closed: false } } } }))[0], /Monday/);
   assert.match(problemsFor("brand", STATE({ brand: { colors: { primary: "green" } } }))[0], /main color/);
   assert.deepEqual(problemsFor("look", STATE({ look: null })), ["Pick a look."]);
   assert.match(problemsFor("address", STATE({ addressOk: false }))[0], /free address/);
@@ -102,4 +102,32 @@ test("buying a domain: step 1 needs the address, phone and contact name, saying 
   const full = { ...b, contactFirstName: "Pat", contactLastName: "Rivers", phone: "515-555-0142", address: { line1: "1 Main St", city: "Ankeny", state: "IA", postal: "50023" } };
   assert.deepEqual(registrantProblems(full), []);
   assert.deepEqual(registrantFrom(full), { businessName: "Summit Lawn LLC", firstName: "Pat", lastName: "Rivers", email: "pat@summitlawn.com", phone: "515-555-0142", address1: "1 Main St", city: "Ankeny", state: "IA", zip: "50023", country: "US" });
+});
+
+test("no made-up hours: the grid starts empty and nothing is sent until the owner sets a day (Brandon's walk, 6 Nov 2026)", () => {
+  const h = blankHours();
+  assert.equal(Object.keys(h).length, 7);
+  assert.ok(Object.values(h).every((d) => d.open === null && d.close === null && d.closed === false), "no 8 to 5, no weekend closed");
+  assert.equal(hoursOrNull(h), null, "an untouched grid is not saved");
+  assert.equal(hoursOrNull(null), null);
+  const one = { ...h, mon: { open: "07:30", close: "17:00", closed: false } };
+  assert.deepEqual(hoursOrNull(one), one);
+  const closedOnly = { ...h, sun: { open: null, close: null, closed: true } };
+  assert.deepEqual(hoursOrNull(closedOnly), closedOnly, "a day marked closed is the owner's word");
+  const half = { ...h, tue: { open: "08:00", close: null, closed: false } };
+  assert.equal(hoursOrNull(half), null, "half a day is not hours");
+});
+
+test("the wizard sends hoursOrNull and starts from blankHours, never 8 to 5", () => {
+  const src = fs.readFileSync(new URL("../src/arion/build/WebsiteBuildWizard.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /'08:00'|'17:00'|defaultHours/);
+  assert.match(src, /business: \{ \.\.\.state\.business, hours: hoursOrNull\(state\.business\.hours\) \}/);
+});
+
+
+test("step A: no hours at all is fine; once a day is set, every day needs its times or Closed", () => {
+  const base = { ...STATE().business };
+  assert.deepEqual(problemsFor("business", STATE({ business: { ...base, hours: blankHours() } })).filter((p) => /pick the opening/.test(p)), []);
+  const one = { ...blankHours(), mon: { open: "07:30", close: "17:00", closed: false } };
+  assert.match(problemsFor("business", STATE({ business: { ...base, hours: one } })).join(" "), /Tuesday: pick the opening and closing times, or mark it closed\./);
 });
