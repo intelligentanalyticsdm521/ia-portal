@@ -87,7 +87,7 @@ import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../
 import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import { DO_SUBTITLE } from "../../lib/argusDo";
 import {
-  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_BUBBLE_LINE_DO, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
@@ -675,7 +675,7 @@ export function AskArgusPage() {
       <header className="mb-3 border-l-4 pl-3" style={{ borderColor: accent }}>
         <h1 className="text-xl font-bold text-slate-900">{AI_PROJECTS_AND_CHAT}</h1>
         <p className="mt-0.5 text-sm text-slate-600">{ARGUS_AI_INTRO}</p>
-        <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{ARGUS_AI_BUBBLE_LINE}</p>
+        <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{doOn ? ARGUS_AI_BUBBLE_LINE_DO : ARGUS_AI_BUBBLE_LINE}</p>
       </header>
 
       <Meter />

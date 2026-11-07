@@ -25,7 +25,7 @@ import {
   lockedVarsOf, roleFlowId, roleFlowSource, isAgentFlow, noFlowWords, settingList, showsRoleChanges,
 } from "../src/lib/roleCard.ts";
 import {
-  ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, ARGUS_AI_KEY, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, ARGUS_AI_INTRO, ARGUS_AI_BUBBLE_LINE, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
+  ASK_ARGUS_KEY, ASK_ARGUS_ROUTE, ARGUS_AI_KEY, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, ARGUS_AI_INTRO, ARGUS_AI_BUBBLE_LINE, ARGUS_AI_BUBBLE_LINE_DO, RESEARCH_PATH, CONTEXT_STATE_KEY, OUT_OF_CREDITS_WORDS, ENTRY_LABEL,
   routeLocally, actionCall, normalizeAnswer, researchFailure, researchBody, actionDoneWords,
   newChat, addMessage, moveChat, createProject, updateProject, deleteProject, pinThing, unpinThing, chatsIn, deleteChat, renameChat,
   readCache, writeCache, storageKey, toContext, contextFromState, contextQuestion, chatTitleFrom, EMPTY_STATE,
@@ -375,7 +375,9 @@ test("ARGUS AI is the page under ARGUS (21 Oct 2026; it was called Ask ARGUS): m
   assert.match(chatPage, /<h1 className="text-xl font-bold text-slate-900">\{AI_PROJECTS_AND_CHAT\}<\/h1>/);
   assert.doesNotMatch(chatPage, /<h1[^>]*>\{ARGUS_AI_TITLE\}<\/h1>/, "the heading no longer says ARGUS AI");
   assert.equal(AI_PROJECTS_AND_CHAT, "AI Projects and Chat");
-  assert.match(chatPage, /data-research-bubble-line>\{ARGUS_AI_BUBBLE_LINE\}<\/p>/, "the header points at the bubble");
+  // ARGUS does it (6 Nov 2026 click): where the bubble does work too, the header says so; elsewhere it stays the questions line.
+  assert.equal(ARGUS_AI_BUBBLE_LINE_DO, "Ask ARGUS (the chat bubble) answers questions for free, and does work for you when you allow it.");
+  assert.match(chatPage, /data-research-bubble-line>\{doOn \? ARGUS_AI_BUBBLE_LINE_DO : ARGUS_AI_BUBBLE_LINE\}<\/p>/, "the header points at the bubble");
   assert.match(read("src/journeys/content/argusPages.ts"), /argus_chat: \{/);
   assert.match(read("src/lib/productAccess.ts"), /'argus_chat', 'argus_agents',/);
   const fixture = JSON.parse(read("test/fixtures/feature-keys.json"));
