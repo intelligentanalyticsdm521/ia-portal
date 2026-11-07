@@ -8,7 +8,7 @@
  * semantic HTML with the root attributes the compiler hands it.
  */
 import type { BrandKit } from "../../lib/brandKit";
-import type { DesignDoc, DesignSite, ModeId, SlotValue, WidgetNode } from "../schema";
+import type { DesignDoc, DesignSite, ImageValue, LinkValue, ModeId, SlotValue, WidgetNode } from "../schema";
 
 export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data" | "choice" | "datetime" | "network";
 
@@ -54,6 +54,22 @@ export interface ScriptPart {
 
 export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop";
 
+/**
+ * What a website's header says about the business, read from its own widgets
+ * (design/widgets/site.ts headerFactsOf): the first Phone / hours, the first
+ * Button and the Site logo. A Menu in a header folds them into the phone menu
+ * (approved mockup "Phone menu for AI-built websites", 6 Nov 2026).
+ */
+export interface HeaderFacts {
+  phone: string;
+  hours: string;
+  cta: { label: string; link: LinkValue } | null;
+  /** The header's Site logo picture when it has its own; else the Brand kit logo is used. */
+  logo: ImageValue | null;
+  /** Where the logo goes (the Site logo's link, else "/"). */
+  home: LinkValue;
+}
+
 export interface RenderCtx {
   doc: DesignDoc;
   site?: DesignSite;
@@ -89,6 +105,8 @@ export interface RenderCtx {
    * that option, so older designs keep their bytes and pages stay light.
    */
   use?: (key: string) => void;
+  /** Set only while drawing a website's header (or a header in Website Studio): what that header says. */
+  header?: HeaderFacts;
 }
 
 /**

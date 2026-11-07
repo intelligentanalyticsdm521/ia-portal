@@ -26,7 +26,8 @@ import { WIDGETS } from "./widgets";
 import { webFontLink, webFontsUsed } from "./fonts";
 import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
-import type { RenderCtx } from "./widgets/types";
+import type { HeaderFacts, RenderCtx } from "./widgets/types";
+import { headerFactsOf } from "./widgets/site";
 import { regionsFor, type PartSettings } from "./siteParts";
 
 export interface CompileOptions {
@@ -215,6 +216,9 @@ export class PageCompiler {
   /** Section id → "01": numbered sections the customer sees, in order. */
   private numbers: Record<string, string> = {};
   private images = 0;
+  /** What the header says (phone, hours, button, logo), handed to widgets only while the header is drawn. */
+  private headerFacts: HeaderFacts | undefined;
+  private inHeader = false;
 
   constructor(private doc: DesignDoc, private o: CompileOptions) {
     // Our own copy: the header and footer are drawn with annotations off in the Studio (lockRegions).
@@ -276,6 +280,7 @@ export class PageCompiler {
       extras: this.o.extras,
       note: this.note,
       use: (key) => { if (def.extraCss?.[key] || def.extraJs?.[key]) (fold ? this.extraFold : this.extraRest).add(`${def.type}:${key}`); },
+      ...(this.inHeader && this.headerFacts ? { header: this.headerFacts } : {}),
       renderChildren: (children, share = 1) => (depth >= MAX_BOX_DEPTH ? "" : (children ?? []).map((c) => this.widget(c, fold, colShare * share, depth + 1)).join("")),
       rule: (d: string) => {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
@@ -441,8 +446,12 @@ export class PageCompiler {
     const greyed = (html: string, on: boolean, what: string) => (on && html ? `<div class="ds-locked" data-ds-locked="${what}">${html}</div>` : html);
     const lock = !!this.o.lockRegions;
     const before = this.o.around?.before?.length ? greyed(locked(() => this.o.around!.before!.map((s) => this.section(s, true, "main")).join(""), true), true, "page") : "";
-    const header = greyed(this.band(locked(() => headerSecs.map((s) => this.section(s, true, "header")).join(""), lock), regions.header?.settings), lock, "header");
-    const main = this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join("");
+    // Widgets in the header learn what it says (the phone menu); so do they in Website Studio on a header (its working copy's one page).
+    const headerDoc = (this.doc.ext as { part?: { kind?: string } } | undefined)?.part?.kind === "header";
+    const inHeader = (on: boolean, fn: () => string) => { this.inHeader = on; try { return fn(); } finally { this.inHeader = false; } };
+    this.headerFacts = headerDoc ? headerFactsOf(this.doc.sections) : headerSecs.length ? headerFactsOf(headerSecs) : undefined;
+    const header = greyed(this.band(locked(() => inHeader(true, () => headerSecs.map((s) => this.section(s, true, "header")).join("")), lock), regions.header?.settings), lock, "header");
+    const main = inHeader(headerDoc, () => this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join(""));
     const after = this.o.around?.after?.length ? greyed(locked(() => this.o.around!.after!.map((s) => this.section(s, false, "main")).join(""), true), true, "page") : "";
     const footer = greyed(this.band(locked(() => footerSecs.map((s) => this.section(s, false, "footer")).join(""), lock), regions.footer?.settings), lock, "footer");
     const bandCss = this.bandCss + (lock || this.o.around ? ".ds-locked{opacity:.55;filter:grayscale(.6);pointer-events:none;user-select:none}" : "");

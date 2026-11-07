@@ -11,7 +11,8 @@ import { esc, safeHref } from "../html";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
-import { list, opt, slot, str, type WidgetDef } from "./types";
+import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
+import type { Section, WidgetNode } from "../schema";
 
 export const SITE_LOGO: WidgetDef = {
   type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],
@@ -54,6 +55,116 @@ function navUnfold(media: string, cls: string): string {
     + `${n} li ul{position:absolute;display:none;padding:.5em 0;background:var(--ds-surface);border:1px solid var(--ds-border);box-shadow:0 10px 30px rgba(0,0,0,.12)}${n} li:hover>ul,${n} li:focus-within>ul{display:block}}`;
 }
 
+/* -- The phone menu (approved mockup "Phone menu for AI-built websites", 6 Nov 2026) --
+ *
+ * Phones only (up to 767px). A Menu in a website's header with "On a phone"
+ * set to the full-screen menu turns the header into ONE 56px row that stays
+ * at the top: the logo (or the business name in the brand color, never an
+ * underlined link) on the left; Call (when the header has a phone number) and
+ * Menu, 40px buttons, on the right. The rest of the header (the top bar, the
+ * logo, the button) is hidden on a phone; its phone, button and hours move
+ * into the open menu. Open: a full-screen menu with the same row and a Close
+ * button, the links as big rows (a link's own list folded under it), then the
+ * button, "Call <phone>" and the hours at the bottom.
+ *
+ * Computers and tablets keep the header as it was: every new piece is hidden
+ * outside the phone media query, and the CSS and script ship only on a page
+ * whose header uses it (extraCss / extraJs "screen").
+ */
+
+/** The phone, hours, button and logo a header holds, read from its own widgets (first of each). Pure. */
+export function headerFactsOf(sections: Section[]): HeaderFacts {
+  const f: HeaderFacts = { phone: "", hours: "", cta: null, logo: null, home: { href: "/" } };
+  let ph = false;
+  let logo = false;
+  const see = (w: WidgetNode) => {
+    if (w.type === "phone-hours" && !ph) {
+      ph = true;
+      f.phone = str(w.content?.phone).trim();
+      f.hours = str(w.content?.hours).trim();
+    } else if (w.type === "button" && !f.cta) {
+      const label = str(w.content?.label).trim();
+      const link = linkOf(w.content?.link);
+      if (label && link) f.cta = { label, link };
+    } else if (w.type === "site-logo" && !logo) {
+      logo = true;
+      f.logo = asImage(w.content?.image);
+      f.home = linkOf(w.content?.link) ?? { href: "/" };
+    }
+    for (const c of w.children ?? []) see(c);
+  };
+  for (const s of sections ?? []) for (const c of s.columns ?? []) for (const w of c.widgets ?? []) see(w);
+  return f;
+}
+
+/** The AI build's own Menu in its Main header (arion-api lib/websiteBuilder/studioAdapter.js ids "hdr-menu-<n>"). */
+const AI_HEADER_MENU = /^hdr-menu-\d+$/;
+
+/**
+ * The phone menu a Menu draws: "screen" (the full-screen one) or "dropdown"
+ * (as before). Only in a header. A Menu with the option set keeps what was
+ * set; the AI build's header from before the option existed gets "screen"
+ * (Brandon, 6 Nov 2026: every AI-built site gets it).
+ */
+export function phoneMenuOf(w: WidgetNode, ctx: Pick<RenderCtx, "header">): "screen" | "dropdown" {
+  if (!ctx.header) return "dropdown";
+  const v = w.options?.phoneMenu;
+  if (v === undefined || v === "") return AI_HEADER_MENU.test(w.id) ? "screen" : "dropdown";
+  return v === "screen" ? "screen" : "dropdown";
+}
+
+const PM = ".ds-nav.ds-pm";
+const PM_OPEN = `${PM}.ds-open`;
+/** The phone menu's CSS: outside the phone query it only hides its own new pieces. */
+// Hidden with the weight of two classes, over the Menu's own ".ds-nav a{display:inline-block}".
+export const PHONE_MENU_CSS = ".ds-nav .ds-pm-brand,.ds-nav .ds-pm-call,.ds-nav .ds-pm-foot,.ds-nav .ds-pm-x{display:none}"
+  + "@media (max-width:767px){"
+  // The header on a phone: only the menu's row. Its other sections, and the other columns of its row, are hidden (a Cart stays).
+  + ":has(>.ds-s .ds-pm)>header.ds-s:not(:has(.ds-pm)),main:has(>.ds-s .ds-pm)>.ds-s:not(:has(.ds-pm)){display:none}"
+  + ".ds-s:has(.ds-pm){position:sticky;top:0;z-index:40;padding:0 12px;background:var(--ds-surface);color:var(--ds-text);border-bottom:1px solid var(--ds-border)}"
+  + ".ds-s:has(.ds-pm)>.ds-in{display:flex;flex-direction:row;align-items:center;gap:8px}"
+  + ".ds-s:has(.ds-pm)>.ds-in>.ds-col:not(:has(.ds-pm,.ds-cart-btn)){display:none}"
+  + ".ds-s:has(.ds-pm)>.ds-in>.ds-col:has(.ds-pm){flex:1 1 auto;min-width:0}"
+  + ".ds-col:has(.ds-pm)>:not(.ds-pm):not(:has(.ds-pm)){display:none}"
+  // Closed: logo or name, Call, Menu.
+  // The Menu's own box weighs one class (:where), so its Style tab still wins (the item 7 rule).
+  + `.ds-nav:where(.ds-pm){display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:55px}${PM}>ul{flex-basis:100%}`
+  + `${PM} .ds-pm-brand{display:flex;align-items:center;flex:1 1 0;min-width:0;margin-right:auto;padding:0;color:var(--ds-action);font-family:var(--ds-font-heading);font-weight:800;font-size:1.05rem;line-height:1.2;text-decoration:none}`
+  + ".ds-pm-brand>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-pm-brand img{display:block;width:auto;height:36px;max-width:100%}"
+  + `${PM} .ds-pm-call,${PM}.ds-js .ds-nav-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0;border:1px solid var(--ds-border);border-radius:10px;background:var(--ds-surface);color:var(--ds-text)}`
+  + `${PM} .ds-nav-tg>.ds-ic{width:22px;height:22px}`
+  // Open: the whole screen.
+  + `.ds-nav:where(.ds-pm.ds-open){position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:56px minmax(0,1fr) auto;align-items:center;gap:0;padding:0;background:var(--ds-surface);color:var(--ds-text)}`
+  + `${PM_OPEN} .ds-pm-call,${PM_OPEN} .ds-nav-tg>.ds-ic,${PM_OPEN} .ds-sub-i{display:none}`
+  + `${PM_OPEN} .ds-pm-brand{grid-area:1/1;margin:0 0 0 12px}${PM_OPEN} .ds-nav-tg{grid-area:1/2;margin-right:12px}${PM_OPEN} .ds-pm-x{display:inline-flex}`
+  + `${PM_OPEN}>ul{grid-area:2/1/3/3;align-self:stretch;display:block;position:static;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:8px 0;min-width:0;border:0;border-top:1px solid var(--ds-border);border-radius:0;box-shadow:none;background:none;color:inherit}`
+  + `${PM_OPEN}>ul>li>a{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;font-size:16px;font-weight:600;border-bottom:1px solid var(--ds-border)}`
+  + `${PM_OPEN}>ul>li:has(>ul)>a::after{content:"";position:static;flex:none;width:8px;height:8px;margin:-4px 4px 0 12px;border:solid currentColor;border-width:0 2px 2px 0;background:none;transform:rotate(45deg)}`
+  + `${PM_OPEN} li ul{display:grid;position:static;margin:0;padding:0 0 6px 30px;min-width:0;border:0;border-radius:0;box-shadow:none;background:none}`
+  + `${PM_OPEN} li ul a{display:block;padding:9px 0;font-size:14px;font-weight:400}`
+  + `${PM_OPEN} .ds-pm-foot{grid-area:3/1/4/3;display:grid;gap:10px;padding:14px 16px;border-top:1px solid var(--ds-border);background:var(--ds-bg)}`
+  + `${PM} .ds-pm-cta{display:block;padding:13px;border-radius:10px;background:var(--ds-action);color:var(--ds-on-action);font-weight:700;text-align:center}`
+  + `${PM} .ds-pm-tel{display:block;padding:11px;border:1px solid var(--ds-border);border-radius:10px;color:var(--ds-text);font-weight:600;text-align:center}`
+  + `${PM} .ds-pm-hrs{margin:0;font-size:12px;color:var(--ds-muted);text-align:center}`
+  + "html.ds-pm-on{overflow:hidden}}";
+
+/**
+ * The phone menu's script, after the Menu's own (which opens and closes it,
+ * and shuts it on Escape with the focus back on the Menu button): the page
+ * behind does not scroll while it is open, a tap on a link closes it, and the
+ * focus leaving it closes it (nothing is trapped).
+ */
+export const PHONE_MENU_JS = `document.querySelectorAll(".ds-nav.ds-pm").forEach(function(n){
+var b=n.querySelector(".ds-nav-tg"),r=document.documentElement,mq=window.matchMedia("(max-width:767px)");if(!b)return;
+var sync=function(){r.classList.toggle("ds-pm-on",n.classList.contains("ds-open")&&mq.matches);};
+var shut=function(){if(!n.classList.contains("ds-open"))return;n.classList.remove("ds-open");b.setAttribute("aria-expanded","false");sync();};
+b.addEventListener("click",sync);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")sync();});
+n.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a"):null;if(a&&mq.matches)shut();});
+n.addEventListener("focusout",function(e){if(mq.matches&&e.relatedTarget&&!n.contains(e.relatedTarget))shut();});
+if(mq.addEventListener)mq.addEventListener("change",sync);
+});`;
+
 export const NAV_MENU: WidgetDef = {
   type: "nav-menu", label: "Menu", group: "Site", modes: ["website"], elementor: ["nav-menu", "mega-menu", "ia_mega_menu", "ia_mobile_menu"],
   hint: "On a phone it folds into a button.",
@@ -74,6 +185,8 @@ export const NAV_MENU: WidgetDef = {
     pointer: { label: "Pointer (pointer over a link, and this page's link)", type: "select", default: "text", choices: [{ value: "text", label: "Color only" }, { value: "underline", label: "Underline" }, { value: "overline", label: "Overline" }, { value: "double", label: "Double line" }, { value: "framed", label: "Framed" }, { value: "background", label: "Background" }] },
     indicator: { label: "Mark links that open a list", type: "select", default: "none", choices: [{ value: "none", label: "No mark" }, { value: "chevron", label: "Arrow" }, { value: "plus", label: "Plus" }] },
     breakpoint: { label: "Fold into a button on", type: "select", default: "tablet", choices: [{ value: "tablet", label: "Tablets and phones" }, { value: "phone", label: "Phones only" }, { value: "never", label: "Never" }] },
+    // The approved phone menu (6 Nov 2026). Only in a header; computers and tablets do not change.
+    phoneMenu: { label: "On a phone (in a header)", type: "select", default: "dropdown", choices: [{ value: "dropdown", label: "The list drops down" }, { value: "screen", label: "One row with Call and Menu; the menu fills the screen" }] },
   },
   parts: {
     links: { label: "Links", selector: ">ul>li>a", kind: "text" },
@@ -92,7 +205,9 @@ export const NAV_MENU: WidgetDef = {
     indicator: ".ds-nav .ds-sub-i{margin-left:.35em;font-size:.8em;opacity:.8}",
     phone: navUnfold("(min-width:768px) and (max-width:1024px)", "ds-bp-phone"),
     never: navUnfold("(max-width:1024px)", "ds-bp-never"),
+    screen: PHONE_MENU_CSS,
   },
+  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS } },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
     + ".ds-nav a{color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}.ds-nav a:hover,.ds-nav a[aria-current]{color:var(--ds-action)}"
     + ".ds-nav li{position:relative}.ds-nav li ul{list-style:none;margin:0;padding:.5em 0;position:absolute;top:100%;left:-1em;min-width:14em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;z-index:20}"
@@ -113,7 +228,10 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
     if (align !== "end") ctx.rule(`--ds-nav-j:${align === "start" ? "flex-start" : "center"}`);
     const pointer = String(opt(w, NAV_MENU, "pointer"));
     const mark = String(opt(w, NAV_MENU, "indicator"));
-    const bp = String(opt(w, NAV_MENU, "breakpoint"));
+    const screen = phoneMenuOf(w, ctx) === "screen";
+    // The full-screen phone menu folds on a phone: "Never" reads as "Phones only" with it.
+    const bp0 = String(opt(w, NAV_MENU, "breakpoint"));
+    const bp = screen && bp0 === "never" ? "phone" : bp0;
     const cls = ["ds-nav"];
     if (pointer === "underline" || pointer === "overline" || pointer === "double") { ctx.use?.("line"); cls.push("ds-pt-line", `ds-pt-${pointer}`); }
     if (pointer === "framed") { ctx.use?.("framed"); cls.push("ds-pt-framed"); }
@@ -130,7 +248,23 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
     };
     const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("");
     const menuId = `${w.id}-m`;
-    return `<nav${ctx.root(cls.join(" "))} aria-label="${esc(str(slot(w, NAV_MENU, "label")))}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+    const label = esc(str(slot(w, NAV_MENU, "label")));
+    if (!screen || !ctx.header) {
+      return `<nav${ctx.root(cls.join(" "))} aria-label="${label}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+    }
+    ctx.use?.("screen");
+    cls.push("ds-pm");
+    const f = ctx.header;
+    const name = ctx.site?.name ?? ctx.doc.title;
+    const kit = ctx.kit.logo_url ? { src: ctx.kit.logo_url, alt: name, height: 36 } : null;
+    const logo = f.logo ?? kit;
+    const brand = `<a class="ds-pm-brand"${linkAttrs(f.home)}>${logo ? pictureHtml({ ...logo, alt: logo.alt || name }, ctx, { noLcp: true }) : `<span>${esc(name)}</span>`}</a>`;
+    const tel = f.phone.replace(/[^0-9+]/g, "");
+    const call = tel ? `<a class="ds-pm-call" href="tel:${esc(tel)}" aria-label="Call ${esc(f.phone)}">${svgIcon("phone", 20)}</a>` : "";
+    const foot = (f.cta ? `<a class="ds-pm-cta"${linkAttrs(f.cta.link)}>${esc(f.cta.label)}</a>` : "")
+      + (tel ? `<a class="ds-pm-tel" href="tel:${esc(tel)}">Call ${esc(f.phone)}</a>` : "")
+      + (f.hours ? `<p class="ds-pm-hrs">${esc(f.hours)}</p>` : "");
+    return `<nav${ctx.root(cls.join(" "))} aria-label="${label}">${brand}${call}<button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}<span class="ds-pm-x">${svgIcon("x", 22)}</span></button><ul id="${menuId}">${items}</ul>${foot ? `<div class="ds-pm-foot">${foot}</div>` : ""}</nav>`;
   },
 };
 
