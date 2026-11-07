@@ -91,7 +91,9 @@ export interface DoSummary {
 /** One turn of the shared conversation as the server keeps it: who said it, and what. */
 export type ConversationTurn = { from: "you"; text: string } | { from: "argus"; parts: Part[] };
 
-export interface DoConversation { conversationId: string | null; turns: ConversationTurn[] }
+/** What a card in the conversation became (GET /argus/do/conversations/:id "decisions"), by request/action id. */
+export interface ConversationDecision { answer: PermissionChoice | "change" | "expired"; change: string | null; undone: string | null }
+export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision> }
 
 // -- the addresses -----------------------------------------------------------------------------------
 
@@ -299,7 +301,17 @@ export function readConversation(body: unknown): DoConversation {
     const parts = readTurn(isRec(row.turn) ? row.turn : row).parts;
     if (parts.length) turns.push({ from: "argus", parts });
   }
-  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns };
+  // What each card became (dev click 6 Nov 2026: the page offered Allow once on an allowed card and Undo on an undone one).
+  const decisions: Record<string, ConversationDecision> = {};
+  if (isRec(r.decisions)) {
+    for (const [id, v] of Object.entries(r.decisions)) {
+      if (!isRec(v)) continue;
+      const answer = str(v.answer);
+      if (!["allow_once", "always", "no", "change", "expired"].includes(answer)) continue;
+      decisions[id.toLowerCase()] = { answer: answer as ConversationDecision["answer"], change: strOrNull(v.change), undone: strOrNull(v.undone) };
+    }
+  }
+  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions };
 }
 
 // -- the client --------------------------------------------------------------------------------------
@@ -401,7 +413,8 @@ export const DO_STARTS: ReadonlyArray<string> = Object.freeze([
 ]);
 
 /** What a pressed choice says on the card afterwards. */
-export function answeredWords(choice: PermissionChoice, change: string | null, alwaysLabel: string | null): string {
+export function answeredWords(choice: PermissionChoice, change: string | null, alwaysLabel: string | null, expired = false): string {
+  if (expired) return "This waited too long and expired. Nothing was done.";
   if (change) return `You asked for a change: ${change}`;
   if (choice === "allow_once") return "You allowed it once.";
   if (choice === "always") return alwaysLabel ? `You said: ${alwaysLabel}.` : "You said always.";

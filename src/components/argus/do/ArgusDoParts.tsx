@@ -113,8 +113,8 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
         <p className="mt-1.5 text-[11px] text-slate-600" data-do-usage>{[request.usageText, request.undoText].filter(Boolean).join(" ")}</p>
       )}
       {done ? (
-        <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.change ? "change" : answered!.choice}>
-          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel)}
+        <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.expired ? "expired" : answered!.change ? "change" : answered!.choice}>
+          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel, !!answered!.expired)}
         </p>
       ) : (
         <>

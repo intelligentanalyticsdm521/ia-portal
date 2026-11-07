@@ -30,7 +30,7 @@ export type DoEntry =
 /** An entry before it has its id (Omit kept per kind of entry). */
 export type NewDoEntry = DoEntry extends infer E ? (E extends DoEntry ? Omit<E, "id"> : never) : never;
 
-export interface Answered { choice: PermissionChoice; change: string | null; sending: boolean }
+export interface Answered { choice: PermissionChoice; change: string | null; sending: boolean; expired?: boolean }
 
 export interface DoState {
   conversationId: string | null;
@@ -100,7 +100,16 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
         (c) => {
           // Anything said while it loaded stays after what the server had.
           const earlier = c.turns.map((t) => ({ ...t, id: nextId(t.from) }) as DoEntry);
-          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true }));
+          // Cards answered or undone before (here or on another device) show what they became; anything pressed while loading wins.
+          const answered: Record<string, Answered> = {};
+          const undone: DoState["undone"] = {};
+          for (const [id, d] of Object.entries(c.decisions || {})) {
+            answered[id] = d.answer === "expired" ? { choice: "no", change: null, sending: false, expired: true }
+              : d.answer === "change" ? { choice: "no", change: d.change, sending: false }
+              : { choice: d.answer, change: null, sending: false };
+            if (d.undone) undone[id] = { sending: false, words: d.undone };
+          }
+          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone } }));
           if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {

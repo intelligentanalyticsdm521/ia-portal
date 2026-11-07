@@ -315,6 +315,26 @@ describe("6. the shared conversation", () => {
     assert.equal(storage.getItem(conversationKey("biz-2")), null);
     void gone;
   });
+  test("a conversation read back shows what its cards became: allowed, undone, changed, expired (dev click 6 Nov 2026)", async () => {
+    const storage = mem();
+    storage.setItem(conversationKey("biz-7"), "conv-7");
+    const t = fakeTransport({ "GET /api/v1/argus/do/conversations/conv-7": { data: { conversationId: "conv-7", turns: [{ from: "you", text: "hi" }, { from: "argus", parts: [ALL_PARTS[4]] }], decisions: {
+      "REQ-1": { answer: "allow_once", change: null, undone: "\"Spring\" is back to a draft. Nothing was sent." },
+      "req-2": { answer: "change", change: "make it Friday", undone: null },
+      "req-3": { answer: "expired", change: null, undone: null },
+      "req-4": { answer: "maybe", change: null, undone: null },
+    } } } });
+    const store = createDoStore("biz-7", storage);
+    await store.load(createArgusDoApi(t));
+    const st = store.get();
+    assert.deepEqual(st.answered["req-1"], { choice: "allow_once", change: null, sending: false });
+    assert.deepEqual(st.undone["req-1"], { sending: false, words: "\"Spring\" is back to a draft. Nothing was sent." });
+    assert.deepEqual(st.answered["req-2"], { choice: "no", change: "make it Friday", sending: false });
+    assert.deepEqual(st.answered["req-3"], { choice: "no", change: null, sending: false, expired: true });
+    assert.equal(st.answered["req-4"], undefined, "an answer the Portal does not know is left open");
+    assert.equal(store.pendingRequestId(), null, "the read-back card is not waiting");
+    assert.equal(answeredWords("no", null, null, true), "This waited too long and expired. Nothing was done.");
+  });
   test("a permission answered is marked; a failed answer gives the buttons back and says why; the pending card is found", async () => {
     const t = fakeTransport({
       "POST /api/v1/argus/do": { data: { conversationId: "c1", turn: { parts: [ALL_PARTS[4]] } } },
