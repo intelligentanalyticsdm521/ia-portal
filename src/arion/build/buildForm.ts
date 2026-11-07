@@ -40,11 +40,21 @@ export function emptyBusiness(): BuildBusiness {
   };
 }
 
-/** Weekdays 8 to 5, weekends closed: the grid's start when the Business Profile has no hours. */
-export function defaultHours(): NonNullable<BuildBusiness['hours']> {
+/**
+ * An empty grid when the Business Profile has no hours: nothing is made up (Brandon's walk, 6 Nov 2026:
+ * "Mon to Fri, 8 to 5" appeared that nobody entered). Left empty, the website shows no hours.
+ */
+export function blankHours(): NonNullable<BuildBusiness['hours']> {
   const out: NonNullable<BuildBusiness['hours']> = {};
-  for (const d of DAYS) out[d.key] = d.key === 'sat' || d.key === 'sun' ? { open: null, close: null, closed: true } : { open: '08:00', close: '17:00', closed: false };
+  for (const d of DAYS) out[d.key] = { open: null, close: null, closed: false };
   return out;
+}
+
+/** The hours to send: null when the owner set none (no day open with both times, none marked closed). */
+export function hoursOrNull(h: BuildBusiness['hours']): BuildBusiness['hours'] {
+  if (!h) return null;
+  const any = Object.values(h).some((d) => d && (d.closed || (d.open && d.close)));
+  return any ? h : null;
 }
 
 /** One service per line, no blanks, no repeats, at most 12. */
@@ -117,9 +127,12 @@ export function problemsFor(step: StepId, s: { business: BuildBusiness; brand: B
     for (const x of b.social) if (x.href && !URL_OK.test(x.href.trim())) { out.push('Each social link should start with https://.'); break; }
     // A website that keeps its domain (Update my whole site, or already live at it) buys nothing: no registrant needed (dev click 6 Nov 2026).
     if (s.address.kind === 'buy' && !s.update) out.push(...registrantProblems(b));
-    if (b.hours) for (const d of DAYS) {
-      const h = b.hours[d.key];
-      if (h && !h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close)))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
+    // No hours at all is fine (the website shows none; nothing is made up). A day that is half filled,
+    // or blank while other days are set, needs its times or Closed.
+    const hours = hoursOrNull(b.hours);
+    if (hours) for (const d of DAYS) {
+      const h = hours[d.key];
+      if (!h || (!h.closed && (!TIME.test(String(h.open)) || !TIME.test(String(h.close))))) { out.push(`${d.label}: pick the opening and closing times, or mark it closed.`); break; }
     }
   }
   if (step === 'brand') {

@@ -37,7 +37,7 @@ import { ArgusInterviewPanel } from './ArgusInterviewPanel';
 import { openBuilder } from '../../builder/builderOpen';
 import { Lock } from 'lucide-react';
 import {
-  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, defaultHours, servicesFromText, areaFromText, areaText,
+  STEPS, DAYS, NETWORKS, FONT_NAMES, type StepId, type BuildDraft, draftKey, readDraft, emptyBusiness, blankHours, hoursOrNull, servicesFromText, areaFromText, areaText,
   problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
@@ -126,7 +126,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
     api.prefill().then((p) => {
       if (cancelled) return;
       setPre(p);
-      setBusiness({ ...emptyBusiness(), ...p.business, hours: p.business.hours || defaultHours() });
+      setBusiness({ ...emptyBusiness(), ...p.business, hours: p.business.hours || blankHours() });
       setServicesText((p.business.services || []).join('\n'));
       setAreaInput(areaText(p.business.serviceArea));
       setBrand({ ...p.brand, pictureChoice: 'standins' });
@@ -144,7 +144,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
         let d: BuildDraft | null = null;
         try { d = readDraft(window.localStorage.getItem(draftKey(p.site.siteId, mode)), p.site.siteId); } catch { d = null; }
         if (d) {
-          setBusiness({ ...d.business, hours: d.business.hours || defaultHours() });
+          setBusiness({ ...d.business, hours: d.business.hours || blankHours() });
           setServicesText(d.servicesText);
           setAreaInput(d.areaInput);
           if (d.brand) setBrand(d.brand);
@@ -261,7 +261,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
     if (p.length || !brand) return;
     setBusy(true);
     try {
-      const inputs: StartInputs = { business: state.business, brand, look: look as LookOption['id'], accents, pages, siteType, address };
+      const inputs: StartInputs = { business: { ...state.business, hours: hoursOrNull(state.business.hours) }, brand, look: look as LookOption['id'], accents, pages, siteType, address };
       // What the owner told ARGUS, and the Shop's products (interview scope, 6 Nov 2026).
       const told = interviewForStart(interview);
       if (told) inputs.interview = told;
@@ -479,7 +479,7 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
           <fieldset className="grid gap-1 rounded-md border border-slate-200 p-3">
             <legend className="px-1 text-xs font-semibold text-slate-700">Opening hours</legend>
             {DAYS.map((d) => {
-              const h = business.hours?.[d.key] || { open: '08:00', close: '17:00', closed: false };
+              const h = business.hours?.[d.key] || { open: null, close: null, closed: false };
               const setH = (patch: Partial<typeof h>) => setB({ hours: { ...(business.hours || {}), [d.key]: { ...h, ...patch } } });
               return (
                 <div key={d.key} className="flex flex-wrap items-center gap-2 text-sm">
