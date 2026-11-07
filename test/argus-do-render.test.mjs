@@ -487,12 +487,14 @@ describe("F. Settings > ARGUS > What ARGUS may do", () => {
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
     // Each kind that sends, charges or refunds has its limit's box (LUMEN's kinds.js).
     const box = (kind) => { const r = row(m.host, kind); const i = r.querySelector("[data-rule-max]"); return i ? `${text(i.parentElement).replace(/ The most.*$/, "")}|${i.getAttribute("aria-label")}` : null; };
-    assert.equal(box("send.campaign"), "Up to people|Most people per campaign");
-    assert.equal(box("send.invoice"), "Up to $ each|Most money each time");
-    assert.equal(box("send.inquiry_reply"), "Up to a day|Most each day");
-    assert.equal(box("money.refund"), "Up to $ each|Most money each time");
+    assert.equal(box("send.campaign"), "Up to people|Most people per campaign: Send campaigns");
+    assert.match(box("send.invoice"), /^Up to \$ each\|Most money each time: /);
+    assert.match(box("send.inquiry_reply"), /^Up to a day\|Most each day: /);
+    assert.match(box("money.refund"), /^Up to \$ each\|Most money each time: /);
     assert.equal(box("draft"), null);
     assert.ok(row(m.host, "send.campaign").querySelector("select").id && m.host.querySelector(`label[for="${row(m.host, "send.campaign").querySelector("select").id}"]`), "each select has its label");
+    // Each dropdown and limit box is named by its kind of work (dev click 6 Nov 2026: read out as "Ask first").
+    for (const r of m.host.querySelectorAll("tr")) { const sel = r.querySelector("[data-rule-select]"); if (sel) assert.match(sel.getAttribute("aria-label") || "", /^What ARGUS may do: \S/); }
   });
   test("F2 campaigns on Always need the most people; Save sends PUT { mode, limit } and says Saved.", async () => {
     server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.campaign": (b) => ({ data: { rule: { kind: "send.campaign", label: "Send campaigns", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });

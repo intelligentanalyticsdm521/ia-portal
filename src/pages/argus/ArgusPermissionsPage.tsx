@@ -66,6 +66,7 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
         <label className="sr-only" htmlFor={`${id}-mode`}>What ARGUS may do: {rule.label}</label>
         <select
           id={`${id}-mode`}
+          aria-label={`What ARGUS may do: ${rule.label}`}
           value={draft.mode}
           onChange={(e) => { setDraft((d) => ({ ...d, mode: e.target.value as PermissionMode })); setSaid(null); }}
           className="mt-1 rounded border border-slate-300 px-1.5 py-1 text-xs disabled:opacity-60 sm:mt-0"
@@ -88,7 +89,7 @@ function RuleRow({ rule, onSave }: { rule: PermissionRule; onSave: (kind: string
               value={draft.max}
               onChange={(e) => { setDraft((d) => ({ ...d, max: e.target.value })); setSaid(null); }}
               className="w-20 rounded border border-slate-300 px-1.5 py-1 text-xs"
-              aria-label={LIMIT_WORDS[field].label}
+              aria-label={`${LIMIT_WORDS[field].label}: ${rule.label}`}
               aria-describedby={`${id}-maxhelp`}
               data-rule-max
             />
