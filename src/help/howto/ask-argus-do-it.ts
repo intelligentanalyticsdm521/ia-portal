@@ -72,7 +72,7 @@ export const TOPIC: HelpTopic = {
         "When it is done, the green card says Done and what happened. Open it goes to the page where the work lives.",
         "Undo takes it back while it still can. The button says until when, like Undo (until it sends).",
         "If something could not be done, the card says Not done and why, in plain words, and nothing went out.",
-        "Times are in your business's own time zone (Settings (the gear) → Your business → What time zone is your business in?): say next Tuesday at 2pm and the card says Sends Tuesday, Nov 10 at 2:00 pm.",
+        "Times are in your business's own time zone (Account menu (top right) → Business settings → Your business → What time zone is your business in?): say next Tuesday at 2pm and the card says Sends Tuesday, Nov 10 at 2:00 pm.",
         "Open the same conversation later, here or in the Ask ARGUS window, and each card shows what happened to it: You allowed it once, You said no, or what Undo put back.",
         "To start a new conversation, press New chat in the Ask ARGUS window, or Start over on AI Projects and Chat. Your earlier chats are still under Chats.",
       ],
