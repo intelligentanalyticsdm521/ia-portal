@@ -382,3 +382,11 @@ describe("6. the shared conversation", () => {
     assert.equal(store.get().busy, false);
   });
 });
+
+
+test("the Undo button uses the server's words for the deadline (the business's zone) when it sends them (7 Nov 2026)", () => {
+  const p = readPart({ type: "done", summary: "x", links: [], undo: { actionId: "a1", until: "2026-11-10T22:00:00.000Z", untilText: "Tuesday, Nov 10 at 2:00 pm" } });
+  assert.equal(p.undo.untilText, "Tuesday, Nov 10 at 2:00 pm");
+  assert.equal(undoLabel(p.undo.until, p.undo.untilText), "Undo (until Tuesday, Nov 10 at 2:00 pm)");
+  assert.match(undoLabel("2026-11-10T22:00:00.000Z"), /^Undo \(until /, "older answers still read");
+});

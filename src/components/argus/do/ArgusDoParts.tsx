@@ -175,7 +175,7 @@ export function DoneCard({ part, undone = null, onUndo, onOpen }: DoneCardProps)
         ))}
         {part.undo && !undone?.words && (
           <button type="button" onClick={() => onUndo(part.undo!.actionId)} disabled={!!undone?.sending} className={PLAIN} data-do-undo={part.undo.actionId}>
-            <Undo2 className="h-3 w-3" aria-hidden />{undoLabel(part.undo.until)}
+            <Undo2 className="h-3 w-3" aria-hidden />{undoLabel(part.undo.until, part.undo.untilText ?? null)}
           </button>
         )}
       </div>
