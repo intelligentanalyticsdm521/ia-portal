@@ -76,7 +76,9 @@ function lastTakenLine(loading: boolean, d: TourDates): string {
 export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, loadingDates, done }: Props) {
   return (
     <div
-      className="absolute right-0 top-full z-[10000] mt-1 w-[34rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-iadm-blueMid bg-white shadow-xl"
+      // Opens to the RIGHT of Help: Help sits by the left rail, so a right-anchored 34rem panel ran
+      // about 146px off the left edge at every desktop width (dev click 6 Nov 2026: group names cut).
+      className="absolute left-0 top-full z-[10000] mt-1 w-[34rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-iadm-blueMid bg-white shadow-xl"
       data-help-menu
     >
       <div className="border-b border-iadm-blueMid bg-iadm-blueMid/20 px-3 py-2">
