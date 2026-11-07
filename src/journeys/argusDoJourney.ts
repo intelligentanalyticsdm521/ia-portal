@@ -61,7 +61,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
       {
         title: "Done, with Undo",
-        body: "When it is done, ARGUS lists its steps and says Done with what it did. Open it goes to the page where the work lives, and the chat stays open. Undo takes it back while it still can, for example until a campaign sends.",
+        body: "When it is done, ARGUS lists its steps and says Done with what it did. Open it goes to the page where the work lives, and the chat stays open. Undo takes it back while it still can, for example until a campaign sends. If something could not be done, the card says Not done and why, and nothing went out. Times are in your business's own time zone.",
         targetSelector: '[data-tour="argus-do-done"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The Done card shows after ARGUS does something. Press Next.",
