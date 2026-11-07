@@ -11,7 +11,7 @@ export const TOPIC: HelpTopic = {
   title: "Build or update your whole website with AI",
   short: "Website with AI",
   answer:
-    "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after signing up; a business with a website updates it from {path}, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+    "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from {path}, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
   learn: "To learn how to build or update your website with AI:",
   path: ["Digital Presence", "Website", "Overview"],
   open: { label: "Open Website Overview", route: "/app/services/arion_website_overview" },
@@ -38,7 +38,16 @@ export const TOPIC: HelpTopic = {
       heading: "What it is",
       text: [
         "The AI writes every page of your website from what you tell it: your business details, then a few questions from ARGUS. It only writes what you gave it. Anything it does not know is left out, never made up, and there are no reviews on your website until you have real ones.",
-        "A new business builds its website right after paying for ARION. A business that already has a website uses Update my whole site with AI on Digital Presence → Website → Overview: the same steps, filled in from your Business Profile. The AI for the build is on us; it does not use your AI and agent usage.",
+        "A new business builds its website right after paying for ARION, as soon as it has created its sign-in (the way back to the website and the portal). A business that already has a website uses Update my whole site with AI on Digital Presence → Website → Overview: the same steps, filled in from your Business Profile. The AI for the build is on us; it does not use your AI and agent usage.",
+      ],
+    },
+    {
+      heading: "Steps: right after paying, create your sign-in",
+      steps: [
+        "Right after you pay for ARION, the page shows Payment received with your plan, then First, create your sign-in, with the email you paid with under Your email.",
+        "Press Create my sign-in. The sign-up page opens with your email filled in. Type the code we send to your email, then pick a password.",
+        "You come back to the website setup, already signed in, and it goes on to Tell us about your business by itself. The website steps do not start until your sign-in is made.",
+        "The same link is in the email Payment received: create your sign-in (Create my sign-in, or Continue building my website to come back to the setup). If you made your sign-in somewhere else, the setup page moves on by itself within a few seconds.",
       ],
     },
     {

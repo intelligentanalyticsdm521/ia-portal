@@ -15,14 +15,15 @@
  *   - Submit → POST /onboarding/submit, redirect to /pricing/status
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchSessionInfo, type SignupSessionInfo } from '../../lib/onboardingApi';
 import { fetchSignupSession, createSignupComplete } from '../../lib/signupCheckout';
 import { getMsalInitialized } from '../../auth/pca';
 import { authScopes } from '../../auth/msalConfig';
 import PhoneInput from '../../components/PhoneInput';
 import { WebsiteBuildWizard } from '../../arion/build/WebsiteBuildWizard';
-import { buildApi, sessionTransport } from '../../arion/build/buildApi';
+import { buildApi, sessionTransport, signInMade } from '../../arion/build/buildApi';
+import { SignInFirst } from '../../arion/build/SignInFirst';
 
 // Strip formatting for backend submission. Keeps a leading '+' for E.164,
 // otherwise digits only. /signup/complete writes to a NVarChar(50) column
@@ -61,9 +62,21 @@ const API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string)
 // below for new sites: Fast website (static) is recommended, WordPress (PHP)
 // is still a choice. Open my portal signs in (the invitation is the buyer's
 // email) and lands on the portal.
+//
+// Sign-in first (Brandon, 6 Nov 2026: "it should be payment send the verify
+// your account then it should wait until the account is verified before
+// proceeding"): SignInFirst shows "First, create your sign-in" and the steps
+// start only once the sign-in is made (src/arion/build/SignInFirst.tsx).
 function ArionWebsiteBuildFlow() {
   const sessionId = useMemo(() => new URLSearchParams(window.location.search).get('session_id') || '', []);
-  const api = useMemo(() => buildApi(sessionTransport(sessionId)), [sessionId]);
+  const transport = useMemo(() => sessionTransport(sessionId), [sessionId]);
+  const api = useMemo(() => buildApi(transport), [transport]);
+  const check = useCallback(() => signInMade(transport), [transport]);
+  const info = useCallback(async () => {
+    const i = await fetchSessionInfo(sessionId);
+    return { email: i.email || '', planName: i.plan?.name || '' };
+  }, [sessionId]);
+  const [signedUp, setSignedUp] = useState(false);
   if (!sessionId) {
     return <CenteredMessage title="Session not found" body="We couldn't find your signup session. Please start signup again." />;
   }
@@ -72,11 +85,13 @@ function ArionWebsiteBuildFlow() {
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto max-w-4xl px-6 py-4">
           <span className="text-xl font-bold text-gray-900">Intelligent Analytics</span>
-          <span className="ml-3 text-sm text-gray-500">After payment &gt; Build your website</span>
+          <span className="ml-3 text-sm text-gray-500">{signedUp ? <>After payment &gt; Build your website</> : 'After payment'}</span>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-6 py-8">
-        <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+        <SignInFirst sessionId={sessionId} check={check} info={info} onVerified={() => setSignedUp(true)}>
+          <WebsiteBuildWizard api={api} path="self_serve" seeProHref="/pricing" onOpenPortal={() => { window.location.href = '/app/overview'; }} />
+        </SignInFirst>
       </main>
     </div>
   );

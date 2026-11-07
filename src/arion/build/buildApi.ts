@@ -249,6 +249,16 @@ export function tenantTransport(o: { getToken: () => Promise<string>; tenantId: 
   };
 }
 
+/**
+ * The signup-session door only: has this checkout's owner made their sign-in
+ * yet (arion-api GET /onboarding/build/verified, answers { verified }). Sign-in
+ * first, 6 Nov 2026 (SignInFirst.tsx). Anything but a plain true is a no.
+ */
+export async function signInMade(t: BuildTransport): Promise<boolean> {
+  const r = await t<{ verified?: unknown }>('/verified', { timeoutMs: 15_000 });
+  return r?.verified === true;
+}
+
 export function buildApi(t: BuildTransport) {
   return {
     prefill: () => t<Prefill>('/prefill'),

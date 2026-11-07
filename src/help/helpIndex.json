@@ -8469,7 +8469,7 @@
     "Overview"
    ],
    "route": "/app/services/arion_website_overview",
-   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after signing up; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
+   "answer": "Your website is built with AI from your business details and a few questions from ARGUS. A new business does it right after paying for ARION, once it has created its sign-in; a business with a website updates it from Digital Presence → Website → Overview, with Update my whole site with AI at the top. That opens the steps: your business details, ARGUS's questions on the side, Brand, Look, Pages (with the Shop on ARION Pro) and Check and build, which reads back the website before it is built.",
    "asks": [
     "build my website with ai",
     "update my whole website",
