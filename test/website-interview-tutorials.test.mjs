@@ -75,8 +75,11 @@ test("the practice never builds", () => {
 
 test("the topic is in Help, with its Tour and Self Guided on the Overview step, and in the help index", () => {
   assert.ok(HELP_TOPICS.some((t) => t.id === "ai-website-build"), "the topic is in Help");
-  assert.deepEqual(TOPIC.tour, ["arion.arion_website_overview"]);
-  assert.deepEqual(TOPIC.selfGuided, ["arion.arion_website_overview"]);
+  // 7 Nov 2026: the one AI website How To (rel3's "in minutes" folded in): the Tour starts on Overview, then
+  // steps A to G and the Website Tour; the Self Guided is the Website Tour's hands-on stops.
+  assert.equal(TOPIC.tour[0], "arion.arion_website_overview");
+  assert.ok(TOPIC.tour.includes("arion.newsite_build") && TOPIC.tour.includes("arion.newsite_publish"));
+  assert.deepEqual(TOPIC.selfGuided, ["arion.newsite_pages", "arion.newsite_edit", "arion.newsite_parts", "arion.newsite_publish"]);
   const index = read("src/help/helpIndex.json");
   assert.ok(index.includes('"ai-website-build"'), "the help index was rebuilt with it");
 });

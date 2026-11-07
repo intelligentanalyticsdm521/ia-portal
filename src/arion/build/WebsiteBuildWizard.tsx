@@ -53,8 +53,6 @@ export interface WebsiteBuildWizardProps {
   onOpenPortal: () => void;
   /** G, consulting only: send the client their invite and the preview link. */
   onSendToClient?: (build: BuildView) => Promise<void>;
-  /** Signed in: Media Studio can make a logo (the address the owner gets back goes in the box). */
-  mediaStudioHref?: string | null;
   /** 'update' = Update my whole site with AI (a website already built). Default 'new'. */
   mode?: 'new' | 'update';
   /** Where See Pro goes (signed in: Plan & Pricing; at signup: the public pricing page). */
@@ -81,7 +79,7 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
-export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mediaStudioHref, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal' }: WebsiteBuildWizardProps) {
+export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mode = 'new', seeProHref = '/app/settings/plan-pricing', uploadPicture, openLabel = 'Open my portal' }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
   /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
   const [logoAnswers, setLogoAnswers] = useState<LogoAnswers | null>(null);

@@ -244,7 +244,9 @@ describe("4. always available: the Senders page and Help", () => {
       const self = topicSelfGuided(t, ALL_JOURNEYS, () => true, topicStartStep(old));
       assert.equal(self.steps[self.startAt ?? 0].sectionLabel, section, `${old} Self Guided`);
     }
-    assert.deepEqual(Object.keys(MERGED_TOPICS).sort(), ["call-list", "cold-email-setup", "lead-journey"]);
+    // 7 Nov 2026: the AI website's old How To id joined the folds (it opens ai-website-build).
+    assert.deepEqual(Object.keys(MERGED_TOPICS).sort(), ["ai-website-in-minutes", "call-list", "cold-email-setup", "lead-journey"]);
+    assert.equal(topicById("ai-website-in-minutes")?.id, "ai-website-build");
   });
   test("the launcher and the How To pass the old id through, so it lands on its section", () => {
     assert.match(read("src/components/GuidedTourLauncher.tsx"), /topicStartStep\(req\.topicId\)/);

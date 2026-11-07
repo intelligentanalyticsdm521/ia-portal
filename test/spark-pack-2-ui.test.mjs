@@ -156,7 +156,7 @@ test("the page never says 'posted' on its own", () => {
   assert.match(reviews, /response_source_status === "published"/);
   assert.match(reviews, /response_source_status === "failed"/);
   assert.match(reviews, /Posted on Google/);
-  assert.match(reviews, /Saved — not posted/);
+  assert.match(reviews, /Saved, not posted/); // no em dash on screen (7 Nov 2026)
   assert.match(reviews, /Saved here/);
 });
 
