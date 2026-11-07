@@ -156,3 +156,119 @@ export function lookThumb(lookId: string, colors: { primary: string; secondary: 
   if (lookId === 'minimal') return { background: '#0F172A', color: '#fff' };
   return { background: p, color: '#fff' };
 }
+
+/* -- The answers so far survive a refresh (Brandon, production walk 6 Nov 2026:
+   "I also refreshed and it made me start all over"). Every answer and the
+   step are kept in this browser per website while the owner works; a refresh
+   brings them back over the Business Profile prefill. Removed once the build
+   starts (the build itself is on the server and comes back on its own). -- */
+
+export interface BuildDraft {
+  v: 1;
+  siteId: string;
+  savedAt: number;
+  step: StepId;
+  business: BuildBusiness;
+  servicesText: string;
+  areaInput: string;
+  brand: BuildBrand | null;
+  look: string | null;
+  accentMode: 'suggested' | 'own';
+  ownAccents: string[];
+  pages: string[];
+  siteType: 'static' | 'wordpress';
+  address: StartInputs['address'];
+  domainQuery: string;
+  bought: string | null;
+}
+
+/** Kept for 30 days; older answers are dropped and the prefill is used. */
+export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function draftKey(siteId: string): string {
+  return `ia.websiteBuild.draft.${siteId}`;
+}
+
+/** The saved answers for this website, or null when there are none, they are for another website, too old or unreadable. */
+export function readDraft(raw: string | null, siteId: string, now: number = Date.now()): BuildDraft | null {
+  if (!raw || !siteId) return null;
+  let d: Partial<BuildDraft>;
+  try { d = JSON.parse(raw); } catch { return null; }
+  if (!d || d.v !== 1 || d.siteId !== siteId) return null;
+  if (typeof d.savedAt !== 'number' || now - d.savedAt > DRAFT_MAX_AGE_MS) return null;
+  if (!STEPS.some((s) => s.id === d.step)) return null;
+  if (!d.business || typeof d.business !== 'object' || !Array.isArray(d.pages)) return null;
+  const address = d.address && typeof d.address === 'object' ? d.address : { kind: 'buy' as const, label: '', domain: '' };
+  return {
+    v: 1,
+    siteId,
+    savedAt: d.savedAt,
+    step: d.step as StepId,
+    business: { ...emptyBusiness(), ...d.business },
+    servicesText: typeof d.servicesText === 'string' ? d.servicesText : '',
+    areaInput: typeof d.areaInput === 'string' ? d.areaInput : '',
+    brand: d.brand && typeof d.brand === 'object' ? d.brand : null,
+    look: typeof d.look === 'string' ? d.look : null,
+    accentMode: d.accentMode === 'own' ? 'own' : 'suggested',
+    ownAccents: Array.isArray(d.ownAccents) ? d.ownAccents.filter((x) => typeof x === 'string') : [],
+    pages: d.pages.filter((x) => typeof x === 'string'),
+    siteType: d.siteType === 'wordpress' ? 'wordpress' : 'static',
+    // There is no free address (6 Nov 2026): an old draft that picked it reads as Buy a domain.
+    address: { kind: address.kind === 'byod' ? 'byod' : 'buy', label: String(address.label || ''), domain: String(address.domain || '') },
+    domainQuery: typeof d.domainQuery === 'string' ? d.domainQuery : '',
+    bought: typeof d.bought === 'string' ? d.bought : null,
+  };
+}
+
+/**
+ * Does the website answer at its own address, from this browser? (Brandon,
+ * production walk 6 Nov 2026: "we need to make sure that we don't skip ahead.
+ * If the domain is not ready then we should have it be spinning until it is
+ * ready.") A domain that is not registered, not found yet, or has no security
+ * certificate yet makes the request fail; an answer of any kind means the
+ * site is there. The answer itself cannot be read (another site), only that
+ * it came.
+ */
+export async function siteAnswers(url: string, fetchFn: typeof fetch = fetch, timeoutMs = 10000): Promise<boolean> {
+  if (!/^https:\/\//.test(url)) return false;
+  try {
+    const bust = `${url}${url.includes('?') ? '&' : '?'}ia_live_check=${Date.now()}`;
+    await fetchFn(bust, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** After this long without an answer, the waiting screen says so (it keeps checking). */
+export const LIVE_WAIT_NOTE_MS = 20 * 60 * 1000;
+
+/**
+ * The Ready screen's preview as one page, from the files the build compiled
+ * (Brandon, production walk 6 Nov 2026: "if we can show it before the domain
+ * is technically live like still pending then we can do that"). The page's
+ * stylesheets and scripts are put inside it; its links open the real address
+ * in a new tab.
+ */
+export function previewDoc(files: Record<string, string>, siteUrl: string | null, page = 'index.html'): string | null {
+  const html = files[page];
+  if (typeof html !== 'string') return null;
+  const file = (ref: string): string | null => {
+    const key = ref.replace(/^(\.\/|\/)+/, '').split(/[?#]/)[0];
+    return typeof files[key] === 'string' ? files[key] : null;
+  };
+  const safe = (s: string, tag: string) => s.replace(new RegExp(`</${tag}`, 'gi'), `<\/${tag}`);
+  let out = html
+    .replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, (tag) => {
+      const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1];
+      const css = href ? file(href) : null;
+      return css === null ? tag : `<style>${safe(css, 'style')}</style>`;
+    })
+    .replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src) => {
+      const js = file(src);
+      return js === null ? tag : `<script>${safe(js, 'script')}</script>`;
+    });
+  const base = siteUrl && /^https?:\/\//.test(siteUrl) ? `<base href="${siteUrl.replace(/"/g, '')}" target="_blank">` : '<base target="_blank">';
+  out = /<head[^>]*>/i.test(out) ? out.replace(/<head[^>]*>/i, (h) => `${h}${base}`) : `${base}${out}`;
+  return out;
+}
