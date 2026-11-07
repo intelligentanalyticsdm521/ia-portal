@@ -5,7 +5,9 @@
  * (the consulting wizard):
  *
  *   A Your business   the whole Business Profile, filled in from it, saved back
- *   B Brand           the Brand kit, filled in from it (or suggested), saved back
+ *   B Brand           the Brand kit, filled in from it (or suggested), saved back;
+ *                     the logo: Upload my logo | make one here (Creative Studio,
+ *                     locked with an upgrade link without it) | Skip (LogoStep.tsx)
  *   C Pick a look     Classic, Bold, Modern, Minimal, drawn in the brand colors;
  *                     Bold's accent colors worked out from them (Use them | Pick my own)
  *   D Pages           Home, Services + one page per service, About, Contact (SPARK form) ...
@@ -23,6 +25,8 @@ import {
   problemsFor, startingPages, compilePreview, previewDoc, siteAnswers, LIVE_WAIT_NOTE_MS, lookThumb, registrantFrom, registrantProblems,
 } from './buildForm';
 import { BUSINESS_KINDS } from '../../lib/businessProfileForm';
+import { LogoStep } from './LogoStep';
+import type { LogoAnswers } from './logoRules';
 
 export interface WebsiteBuildWizardProps {
   api: BuildApi;
@@ -31,8 +35,6 @@ export interface WebsiteBuildWizardProps {
   onOpenPortal: () => void;
   /** G, consulting only: send the client their invite and the preview link. */
   onSendToClient?: (build: BuildView) => Promise<void>;
-  /** Signed in: Media Studio can make a logo (the address the owner gets back goes in the box). */
-  mediaStudioHref?: string | null;
 }
 
 const input = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -51,8 +53,10 @@ function Problems({ list }: { list: string[] }) {
   return <ul role="alert" className="list-disc rounded-md bg-amber-50 px-6 py-2 text-sm text-amber-900">{list.map((p) => <li key={p}>{p}</li>)}</ul>;
 }
 
-export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, mediaStudioHref }: WebsiteBuildWizardProps) {
+export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient }: WebsiteBuildWizardProps) {
   const [pre, setPre] = useState<Prefill | null>(null);
+  /** Step B's plan answer, asked again when the owner comes back from changing the plan. */
+  const [logoAnswers, setLogoAnswers] = useState<LogoAnswers | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<StepId>('business');
   const [business, setBusiness] = useState<BuildBusiness>(emptyBusiness());
@@ -95,7 +99,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
       setLooks(p.looks);
       setLook(p.suggestedLook);
       setPages(startingPages(p.pages));
-      setSiteType(p.site.siteType === 'wordpress' && p.latestBuild ? 'wordpress' : 'static');
+      // The type the site was made with (the consulting cart's New website (WordPress) makes a WordPress site); Fast otherwise.
+      setSiteType(p.site.siteType === 'wordpress' ? 'wordpress' : 'static');
       setAddress({ kind: 'buy', label: p.address.label, domain: '' });
       if (p.latestBuild && ['queued', 'running', 'ready'].includes(p.latestBuild.status)) setBuild(p.latestBuild);
       else {
@@ -424,13 +429,9 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
         <div className="grid max-w-2xl gap-3">
           <h2 className="text-xl font-bold text-slate-900">Your brand</h2>
           <p className="text-sm text-slate-500">{brand.hasBrand ? 'Filled in from your Brand kit, and saved back to it, so every page, email and post uses it.' : `No brand yet: these are suggested colors and fonts for ${brand.suggested.because}. Change anything; it is saved to your Brand kit.`}</p>
-          <Field title="Logo" sub="Skip it and we use your business name.">
-            <span className="flex flex-wrap items-center gap-2">
-              <input className={input} value={brand.logoUrl || ''} onChange={(e) => setBr({ logoUrl: e.target.value || null })} placeholder="The address of your logo (https://...)" />
-              {mediaStudioHref ? <a className={btn} href={mediaStudioHref} target="_blank" rel="noreferrer">Make one in Media Studio</a> : <span className={hint}>Make one in Media Studio once you are in your portal.</span>}
-              <button type="button" className={btn} onClick={() => setBr({ logoUrl: null })}>Skip for now</button>
-            </span>
-          </Field>
+          {/* Your logo (approved mockup 6 Nov 2026): Upload my logo | make one here (Creative Studio) | Skip for now. */}
+          <LogoStep api={api} brand={brand} setBrand={setBr} businessName={business.name} siteId={pre.site.siteId}
+            answers={logoAnswers ?? pre.logo ?? null} onAnswers={setLogoAnswers} />
           <div className="grid gap-3 sm:grid-cols-3">
             {(['primary', 'secondary', 'accent'] as const).map((k) => (
               <Field key={k} title={k === 'primary' ? 'Main color' : k === 'secondary' ? 'Second color' : 'Accent color'}>
@@ -547,7 +548,8 @@ export function WebsiteBuildWizard({ api, path, onOpenPortal, onSendToClient, me
                         setBusy(true); setDomainMsg(null);
                         try {
                           const r = await api.buyDomain(d.domain, d.clientYearlyCents, registrantFrom(state.business));
-                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid.`); }
+                          if (r.checkoutUrl) { window.open(r.checkoutUrl, '_blank', 'noopener'); setDomainMsg(`Finish the payment for ${d.domain} in the new tab; we buy it the moment it is paid. Then press Buy it again here to use it.`); }
+                          else if (r.order.status === 'awaiting_payment') { setDomainMsg(`${d.domain} is waiting for your payment. When it is paid, press Buy it again.`); }
                           else { setBought(d.domain); setAddress({ ...address, kind: 'buy', domain: d.domain }); setDomainMsg(`${d.domain} is yours. We set it all up (address, email records, security certificate).`); }
                         } catch (e) { setDomainMsg((e as Error).message); } finally { setBusy(false); }
                       }}>{d.included ? 'Get it' : 'Buy it'}</button>}

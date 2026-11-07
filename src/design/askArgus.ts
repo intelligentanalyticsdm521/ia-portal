@@ -9,7 +9,7 @@
  * the Design Studio, on the same LUMEN calls:
  *
  *   Write words     POST /api/v1/my-brand/designs/assist/write {prompt, current_text}
- *                   (LUMEN: requireTier template_studio, metered as
+ *                   (LUMEN: requireTier my_brand_write_assist, metered as
  *                   my_brand.write_assist, 1 credit, through meterAndAudit)
  *   Make a picture  POST /api/v1/my-brand/image-studio/generate {prompt, count: 1}
  *                   (LUMEN: requireTier image_studio, metered as
@@ -21,9 +21,9 @@
  * writes with the same AI Writer call (lib/aiWriter draftCopy, SPARK, metered
  * there) and the same plan keys (spark_ai_writer and ai_features).
  *
- * THE PLAN GATE. The catalog keys the studio pages already read for these two
- * things: my_brand_templates (Canvas Studio, the writer's tier) and
- * my_brand_image_studio (Image Studio). Both are asked as a SPEND: a plan
+ * THE PLAN GATE. The catalog keys for these two things: my_brand_write_assist
+ * (the writer, Standard; it was Canvas Studio's my_brand_templates until
+ * Creative Studio went to Pro, 6 Nov 2026) and my_brand_image_studio (Image Studio). Both are asked as a SPEND: a plan
  * answer that has not come back yet holds the button, so nothing is called and
  * nothing is charged until the plan says yes (lib/entitlements featureAllows).
  *
@@ -46,7 +46,9 @@ export interface AskSource {
   keys: Record<AskAction, string[]>;
 }
 
-export const LUMEN_ASK_KEYS: Record<AskAction, string[]> = { write: ["my_brand_templates"], picture: ["my_brand_image_studio"] };
+// Words: my_brand_write_assist (Standard), split from Canvas Studio's key when Creative Studio went to Pro
+// (Brandon, 6 Nov 2026), so Website Studio's Ask ARGUS keeps writing on Standard (LUMEN gates the call on it too).
+export const LUMEN_ASK_KEYS: Record<AskAction, string[]> = { write: ["my_brand_write_assist"], picture: ["my_brand_image_studio"] };
 export const EMAIL_ASK_KEYS: Record<AskAction, string[]> = { write: [AI_WRITER_KEY, AI_FEATURES_KEY], picture: ["my_brand_image_studio"] };
 
 /** One picture from the Image Studio call, as the design's image value. */

@@ -43,7 +43,8 @@ import { mergeStrict } from "../../lib/mergeStrict";
 // ─── Types ────────────────────────────────────────────────────────────────
 
 type CustomerMode = "new" | "existing";
-type ArionSiteType = "new" | "existing" | "migrate";
+// The cart's Site type (AI website in minutes, approved mockup 6 Nov 2026, consulting tab). Move a site is phase 2.
+type ArionSiteType = "new_static" | "new_wordpress" | "existing" | "migrate";
 type BillingCycle = "monthly" | "annual";
 
 interface ConsultingProduct {
@@ -259,7 +260,7 @@ export function ConsultingOnboardClientPageV2() {
   const [consultingProducts, setConsultingProducts] = useState<ConsultingProduct[] | null>(null);
   const [consultingError, setConsultingError] = useState<string | null>(null);
   const [catLoading, setCatLoading] = useState(true);
-  const [arionSiteType, setArionSiteType] = useState<ArionSiteType>("new");
+  const [arionSiteType, setArionSiteType] = useState<ArionSiteType>("new_static");
   const [arionSiteUrl, setArionSiteUrl] = useState("");
 
   // Step 3 — Coupon
@@ -673,7 +674,7 @@ export function ConsultingOnboardClientPageV2() {
   const cartCount = cart.length + (consultingPick ? 1 : 0);
   const canProceedStep2 = cartCount > 0 && (
     !findCart("arion")
-    || arionSiteType === "new"
+    || arionSiteType === "new_static" || arionSiteType === "new_wordpress"
     || arionSiteUrl.trim().length > 5
   );
   const canProceedStep3 = true;
@@ -1478,12 +1479,16 @@ function Step2Cart({ cart, upsertCart, removeCart, cycle, setCycle, arionPlans, 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Site type</label>
                   <select value={arionSiteType} onChange={(e) => setArionSiteType(e.target.value as ArionSiteType)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white">
-                    <option value="new">New site (we build it)</option>
-                    <option value="existing">Existing WP on Hostinger (plugin install)</option>
-                    <option value="migrate">Migrate from elsewhere (founder-assisted)</option>
+                    <option value="new_static">New website (Fast, recommended)</option>
+                    <option value="new_wordpress">New website (WordPress)</option>
+                    <option value="existing">Their existing WordPress site</option>
+                    <option value="migrate" disabled>Move a site from elsewhere (coming next)</option>
                   </select>
                 </div>
-                {(arionSiteType === "existing" || arionSiteType === "migrate") && (
+                {(arionSiteType === "new_static" || arionSiteType === "new_wordpress") && (
+                  <p className="text-[11px] text-slate-500">After the cart, the onboarding builds the website: the same steps as a business buying ARION, filled in from the client's Business Profile and Brand kit.</p>
+                )}
+                {arionSiteType === "existing" && (
                   <Field label="WordPress site URL" required value={arionSiteUrl} onChange={setArionSiteUrl} placeholder="https://example.com" />
                 )}
               </>

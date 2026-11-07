@@ -58,6 +58,7 @@ import { MODES, widgetsForMode } from "../modes";
 import { BUILDER_FEATURE } from "../panel";
 import { WidgetPanel } from "./WidgetPanel";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
+import type { FeatureMap } from "../../lib/entitlements";
 import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type ModeId, type Section, type SlotValue, type StyleProps, type StyleSet, type WidgetNode } from "../schema";
 import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
@@ -132,6 +133,14 @@ export interface DesignBuilderProps {
   askSource?: AskSource;
   /** The name in the title bar ("Newsletter Studio"); the mode's label otherwise. */
   studioName?: string;
+  /** The top-left button's words ("Back to setup" when the AI website setup opens the logo editor); "Back" otherwise. */
+  backLabel?: string;
+  /**
+   * The plan answer Ask ARGUS is judged on, when the screen that opened the
+   * builder has its own (the AI website setup, before the owner has signed in:
+   * arion-api's answer for the business). Default: the signed-in business's.
+   */
+  askFeatures?: FeatureMap | null;
   /**
    * Open a design kept in this browser when no `initial` is given (default
    * true). Newsletter Studio passes false: its start screen offers the draft
@@ -552,7 +561,8 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const planAnswer = planEntry ? { allowed: planEntry.allowed, needs: planEntry.needs ?? null } : null;
   // Ask ARGUS: the calls (LUMEN's, or the screen's own) and each action's plan answer, asked as a spend.
   const askSource = useMemo(() => props.askSource ?? lumenAskSource(lumen.post), [props.askSource, lumen.post]);
-  const askGates = { write: askGate(gate.features, askSource.keys.write), picture: askGate(gate.features, askSource.keys.picture) };
+  const askFeatures = props.askFeatures !== undefined ? props.askFeatures : gate.features;
+  const askGates = { write: askGate(askFeatures, askSource.keys.write), picture: askGate(askFeatures, askSource.keys.picture) };
   const refreshed = useRef(false);
   useEffect(() => {
     if (!site || refreshed.current || !lumen.ready) return;
@@ -758,7 +768,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
 
   if (!site) {
     return (
-      <Shell onClose={props.onClose} title={props.studioName ?? MODES[mode].studio}>
+      <Shell onClose={props.onClose} backLabel={props.backLabel} title={props.studioName ?? MODES[mode].studio}>
         <div style={{ margin: "60px auto", maxWidth: 560, background: "#fff", borderRadius: 12, padding: 28, color: "#0F1F2A" }}>
           <h2 style={{ marginTop: 0 }} data-testid="ds-start-title">{isEmail ? (props.studioName === "Newsletter Studio" ? "Start an issue" : "Start an email") : isPage ? "Start a document" : isCanvas ? "Start a design" : "Start your website"}</h2>
           <p>{isEmail ? "Design custom, branded emails, beautifully and simply: a layout every inbox can show, in your brand, with the checks that keep it out of spam." : isCanvas ? "Flyers, posts and logos on a canvas, in your brand: drag things where you want them." : isPage ? "Proposals, quotes and reports from widgets, sized for the page, in your brand." : "Build pages from widgets. What you see here is exactly what publishes: clean pages that load fast, in your brand."}</p>
@@ -1139,7 +1149,7 @@ export function DesignBuilder(props: DesignBuilderProps) {
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
   return (
-    <Shell onClose={back} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
+    <Shell onClose={back} backLabel={props.backLabel} title={props.part ? partStudioTitle(props.part.kind, doc?.title ?? "") : studioTitle({ mode, studioName: props.studioName, name: doc?.title })} toolbar={
       <>
         {props.part && (
           <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>Preview under
@@ -2283,7 +2293,7 @@ export function studioTitle(o: { mode: ModeId; studioName?: string; name?: strin
   return `${studio} · ${n || "Untitled"}`;
 }
 
-function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
+function Shell({ title, toolbar, onClose, backLabel, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; children: React.ReactNode }) {
   // The Ask ARGUS bubble steps aside while a builder owns the screen.
   useEffect(() => openBuilder(), []);
   useEffect(() => {
@@ -2296,7 +2306,7 @@ function Shell({ title, toolbar, onClose, children }: { title: string; toolbar?:
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: 1200, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
       <div style={bar}>
-        <button type="button" style={ghost} onClick={onClose} aria-label="Back" data-tour="ds-back">← Back</button>
+        <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>
         <strong style={{ fontSize: 14, marginRight: 8 }}>{title}</strong>
         {toolbar}
       </div>

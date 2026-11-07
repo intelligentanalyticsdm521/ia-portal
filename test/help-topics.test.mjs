@@ -35,7 +35,7 @@ const SCOPE_TOPICS = [
   "spark-basics", "contacts-companies", "set-up-lead-gen", "first-lead-run", "email-campaign", "newsletter-studio", "pipeline-deals", "sales-addon", "property-maps",
   "oliver-basics", "quotes-proposals", "jobs-scheduling", "invoices-getting-paid", "booking-customer-portal",
   "stella-basics", "bank-inbox", "import-statement", "reports-close-month",
-  "arion-basics", "design-studio-web-page", "creative-studio-posts", "seo-basics",
+  "arion-basics", "ai-website-in-minutes", "design-studio-web-page", "creative-studio-posts", "seo-basics",
   "argus-basics", "ask-argus-projects", "ask-argus-do-it", "argus-permissions", "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];

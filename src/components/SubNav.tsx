@@ -418,9 +418,10 @@ const ARION_NAV: SubNavConfig = {
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
       landingRoute: "/app/services/my_brand_calendar",
       items: [
-        // Matrix 10 + 13: every Creative Studio surface starts at Standard;
-        // Pro and Business add depth INSIDE the pages, which LUMEN tierCheck
-        // gates per action. Judged against platform-api's derived My Brand tier.
+        // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all three pages start at
+        // ARION Pro (platform-api migration 120); Business adds depth INSIDE the
+        // pages, which LUMEN tierCheck gates per action. Judged against platform-api's
+        // derived My Brand tier. Website Studio and the analytics stay on Standard.
         { key: "my_brand_calendar", label: "Social Studio", route: "/app/services/my_brand_calendar" },
         { key: "my_brand_templates", label: "Canvas Studio", route: "/app/services/my_brand_templates" },
         { key: "my_brand_assets", label: "Media Studio", route: "/app/services/my_brand_assets" },

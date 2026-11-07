@@ -76,7 +76,9 @@ describe("the bar has Ask ARGUS in every studio", () => {
     assert.match(src, /runAsk\(askGates\.picture, \(\) => askSource\.picture\(/);
     assert.equal((src.match(/askSource\.(write|picture)\(/g) ?? []).length, 2, "no call outside runAsk");
     assert.match(src, /const busyDialog = [^;]*askOpen/);
-    assert.match(src, /askGate\(gate\.features, askSource\.keys\.write\)/);
+    // The signed-in business's answer, unless the screen brings its own (AI website setup, 6 Nov 2026).
+    assert.match(src, /const askFeatures = props\.askFeatures !== undefined \? props\.askFeatures : gate\.features;/);
+    assert.match(src, /askGate\(askFeatures, askSource\.keys\.write\)/);
     // Disabled until the plan says yes.
     assert.match(src, /g\.write\.state !== "allowed"/);
     assert.match(src, /g\.picture\.state !== "allowed"/);
@@ -144,7 +146,7 @@ describe("Make a picture", () => {
 describe("the plan gate: an undecided plan calls nothing", () => {
   const allowed = { allowed: true, reason: "", needs: null, product: "my_brand", min_tier: null, addon: null, kind: "feature" };
   test("no answer yet, or no row for the key, holds both actions", async () => {
-    for (const features of [null, {}, { my_brand_templates: { ...allowed, allowed: null } }]) {
+    for (const features of [null, {}, { my_brand_write_assist: { ...allowed, allowed: null } }]) {
       const g = askGate(features, LUMEN_ASK_KEYS.write);
       assert.equal(g.state, "undecided");
       let called = 0;
@@ -177,7 +179,8 @@ describe("the calls", () => {
     const sent = [];
     const post = async (p, body) => { sent.push([p, body]); return p.endsWith("/write") ? { options: ["A", " B ", ""] } : { assets: [{ assetId: "ABC", url: "https://x/y.png" }] }; };
     const src = lumenAskSource(post);
-    assert.deepEqual(src.keys, { write: ["my_brand_templates"], picture: ["my_brand_image_studio"] });
+    // Words are my_brand_write_assist (Standard), split from Canvas Studio's Pro key on 6 Nov 2026.
+    assert.deepEqual(src.keys, { write: ["my_brand_write_assist"], picture: ["my_brand_image_studio"] });
     assert.deepEqual(await src.write(" headline ", "Old words"), ["A", "B"]);
     const img = await src.picture("a dog in a hard hat");
     assert.deepEqual(sent, [
