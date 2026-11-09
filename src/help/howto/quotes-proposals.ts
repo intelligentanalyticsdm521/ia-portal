@@ -10,8 +10,8 @@ export const TOPIC: HelpTopic = {
   learn: "To learn how to make and send one:",
   path: ["Invoicing & Administration", "Billing", "Quotes & Proposals"],
   open: { label: "Open Quotes & Proposals", route: "/app/services/oliver_quotes" },
-  tour: ["oliver.oliver_quotes", "settings.oliver_templates"],
-  selfGuided: ["oliver.oliver_quotes"],
+  tour: ["oliver.oliver_quotes", "settings.oliver_templates", "argusdo.proposal"],
+  selfGuided: ["oliver.oliver_quotes", "argusdo.proposal"],
   asks: [
     "how do I make a quote",
     "how do I send a quote",
@@ -23,9 +23,12 @@ export const TOPIC: HelpTopic = {
     "turn a quote into an invoice",
     "where are my quotes",
     "proposal template",
+    "make a proposal by asking argus",
+    "ask argus for a proposal",
+    "standard text for a service",
   ],
   minutes: 5,
-  updated: "2026-11-06",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -44,6 +47,20 @@ export const TOPIC: HelpTopic = {
         "Add a Quote discount or Sales tax if you need them, and any terms under Notes (optional).",
         "Click Create & send to email it to the customer now, or Save as draft to send it later.",
         "To send a draft later, click it in the list and click Send to customer.",
+      ],
+    },
+    {
+      heading: "Make a proposal by asking ARGUS",
+      steps: [
+        "Press Ask ARGUS at the bottom right of any page (or open Agents & Automations → AI Projects and Chat → New chat: the same conversation).",
+        "Type who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking, and press Send.",
+        "Pick the customer from the list ARGUS shows, or Someone else. When nobody matches, ARGUS asks to add them: fill in Name, Phone or email and Service address, then press Add.",
+        "If a service is priced by a size, ARGUS asks only for that size, like Sidewalk (ft): type it and press Use these. A saved measurement is offered first (Use it). Or press Measure it on the map: Property Maps opens on the customer's address; save your shapes, come back and press I saved it.",
+        "Your default proposal template is picked, in your brand kit. Tap another to change it, then press Use this template.",
+        "Each service uses its standard text. For one with none yet, press Write it with AI (it writes only from your service list) or I'll write it. Leave Save as the standard text for that service ticked to reuse it next time, then press Use these words.",
+        "The draft card shows the proposal number and each line priced from your service list. Lines charged per visit and one-time lines are never added into one total. Tick Also add? to add the add-on you usually sell with it.",
+        "Press Review and send: ARGUS shows the allow card first (Allow once, Change something or No). Or press Open in the proposal builder to change anything by hand. The draft is in Quotes & Proposals either way, and nothing is sent until you say yes.",
+        "A whole proposal uses a very small part of your AI usage; Write it with AI uses a little more, once. Saved standard text costs nothing to reuse.",
       ],
     },
     {

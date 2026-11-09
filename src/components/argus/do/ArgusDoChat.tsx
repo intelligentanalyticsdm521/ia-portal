@@ -140,6 +140,9 @@ export function ArgusDoChat({ variant, businessId, api, free, onStepAside }: Arg
                 onAsk={(text) => { if (!busy) ask(text); }}
                 onChoose={choose}
                 onUndo={(actionId) => void store.undo(api, actionId)}
+                // A playbook card (the proposal job): its answer is the owner's next turn.
+                cards={state.cards}
+                onCard={(cardId, a, words) => { if (!busy) void store.answerCard(api, cardId, a, words); }}
               />
             );
           }

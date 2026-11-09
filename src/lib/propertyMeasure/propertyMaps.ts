@@ -145,6 +145,8 @@ export interface MapPreset {
   deal?: { dealId: number; title?: string | null; personName?: string | null } | null;
   contact?: { contactId: string; name: string } | null;
   proposal?: { proposalId: string; title: string } | null;
+  /** The address to open on (Ask ARGUS's "Measure it on the map" for a customer's service address). */
+  address?: string | null;
 }
 
 /** The plan Property Maps comes with (platform-api migration 115). */

@@ -8092,7 +8092,10 @@
     "how do I mark a quote accepted",
     "turn a quote into an invoice",
     "where are my quotes",
-    "proposal template"
+    "proposal template",
+    "make a proposal by asking argus",
+    "ask argus for a proposal",
+    "standard text for a service"
    ],
    "synonyms": [
     "Make a quote or a proposal and send it"
@@ -8705,7 +8708,9 @@
     "always allow argus",
     "undo what argus did",
     "argus campaign from a sentence",
-    "how do I stop argus from sending"
+    "how do I stop argus from sending",
+    "argus make a proposal",
+    "how much did we invoice this month"
    ],
    "synonyms": [
     "Ask ARGUS to do it"

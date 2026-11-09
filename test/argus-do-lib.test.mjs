@@ -180,7 +180,8 @@ describe("3. failures in plain words", () => {
 
 describe("4. the rules the screens keep", () => {
   test("Always on a kind that sends, charges or refunds needs its limit (LUMEN kinds.js); the rest go Always on their own", () => {
-    assert.deepEqual({ ...KIND_LIMITS }, { "send.campaign": "maxRecipients", "send.invoice": "maxAmountCents", "send.invoice_reminder": "maxPerDay", "send.inquiry_reply": "maxPerDay", "money.refund": "maxAmountCents" });
+    // send.proposal: Review and send on a proposal ARGUS drafted (ARGUS runs the business, 9 Nov 2026).
+    assert.deepEqual({ ...KIND_LIMITS }, { "send.campaign": "maxRecipients", "send.invoice": "maxAmountCents", "send.proposal": "maxAmountCents", "send.invoice_reminder": "maxPerDay", "send.inquiry_reply": "maxPerDay", "money.refund": "maxAmountCents" });
     for (const k of Object.keys(KIND_LIMITS)) {
       assert.ok(ruleProblem(k, "always", null), `${k} on Always with no limit`);
       assert.ok(ruleProblem(k, "always", 0), `${k} on Always with 0`);
@@ -221,8 +222,8 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["money.refund"], "never");
     assert.equal(DEFAULT_MODES.read, "always");
     assert.equal(DEFAULT_MODES.draft, "always");
-    for (const k of ["internal.bank_lines", "send.invoice", "send.invoice_reminder", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
-    assert.equal(KIND_ORDER.length, 10);
+    for (const k of ["internal.bank_lines", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "send.campaign", "helpers.turn_on", "website.publish"]) assert.equal(DEFAULT_MODES[k], "ask", k);
+    assert.equal(KIND_ORDER.length, 11);
   });
   test("the words: limits, who set it, the buttons, the answered line, Undo until", () => {
     assert.equal(limitWords({ kind: "send.campaign", limit: { maxRecipients: 200 } }), "Up to 200 people");

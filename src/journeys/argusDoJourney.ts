@@ -120,4 +120,79 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
       },
     ],
   },
+  // ARGUS runs the business (approved 9 Nov 2026): a proposal by asking. Words read 9 Nov 2026 from
+  // src/components/argus/do/ArgusDoCards.tsx and LUMEN services/argus/doer/playbooks/proposal.js.
+  {
+    id: "argusdo.proposal",
+    label: "Make a proposal by asking ARGUS",
+    sectionLabel: ARGUS_DO_SECTION,
+    route: NEW_CHAT,
+    keywords: ["make a proposal by asking argus", "argus make a proposal", "new proposal for a customer", "proposal by talking", "write a proposal with argus", "standard text for a service", "save as the standard text"],
+    explain: {
+      title: "Make a proposal by asking ARGUS",
+      body: "Press Ask ARGUS at the bottom right of any page and say who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking. ARGUS finds the customer (or adds them), asks only the sizes your services are priced by (or opens Property Maps), picks your default template in your brand kit, uses each service's standard text, and makes a draft in Quotes & Proposals. Nothing is sent until you say yes. A whole proposal uses a very small part of your AI usage.",
+      targetSelector: '[data-tour="ask-argus-bubble"]',
+      placement: "left",
+    },
+    onPage: [
+      {
+        title: "Who it is for",
+        body: "ARGUS looks for the customer in your customers by name, nickname or company. Pick the right one, or Someone else. When nobody matches, it asks to add them: Name, Phone or email and Service address, then Add.",
+        targetSelector: '[data-tour="argus-do-card-customer_pick"], [data-tour="argus-do-card-customer_form"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The pick list shows after you ask for a proposal. Press Next.",
+      },
+      {
+        title: "How big is it?",
+        body: "ARGUS asks only for the sizes your services are priced by, like Sidewalk (ft). A saved measurement is offered first. Or press Measure it on the map: Property Maps opens on the customer's address; save your shapes there, come back and press I saved it.",
+        targetSelector: '[data-tour="argus-do-card-sizes"], [data-tour="argus-do-card-measured"], [data-tour="argus-do-card-map"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "This card shows when a service is priced by a size. Press Next.",
+      },
+      {
+        title: "Template and words",
+        body: "Your default proposal template is picked; tap another and press Use this template. The theme is your brand kit. Each service uses its standard text. A service without one offers Write it with AI (written only from your service list) or I'll write it, with Save as the standard text ticked so the next proposal reuses it. Press Use these words.",
+        targetSelector: '[data-tour="argus-do-card-template"], [data-tour="argus-do-card-words"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "These cards show as ARGUS builds the proposal. Press Next.",
+      },
+      {
+        title: "Your draft",
+        body: "The draft card shows the proposal number, each line priced from your service list, and Also add? when you usually sell an add-on with it (tick it to add it). Lines charged per visit and one-time lines are never added into one total. Review and send shows the allow card first, like every send. Open in the proposal builder opens it in Quotes & Proposals to change anything by hand.",
+        targetSelector: '[data-tour="argus-do-card-draft"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The draft card shows once the words are chosen. Press Next.",
+      },
+    ],
+    // Self Guided: ask for one, read the first card, and stop there. Nothing is added, made or sent.
+    doIt: [
+      {
+        targetSelector: '[data-tour="argus-do-message"]',
+        advance: "input",
+        waitForMs: 8000,
+        title: "Ask for a proposal",
+        body: "Type who it is for and what, for example: New proposal for Billy Joe for snow removal, add sidewalk staking.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="argus-do-send"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Send it",
+        body: "Press Send. ARGUS looks for the customer and your services.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="argus-do-chat"]',
+        advance: "next",
+        waitForMs: 20000,
+        title: "Read the first card",
+        body: "ARGUS asks who it is for, or offers to add them. Each card you answer is the next step. This practice stops here and presses nothing, so no customer is added and no proposal is made. Press Next to finish.",
+        placement: "left",
+        whenMissing: NOT_ON,
+      },
+    ],
+  },
 ];

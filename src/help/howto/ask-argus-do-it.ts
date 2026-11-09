@@ -18,8 +18,8 @@ export const TOPIC: HelpTopic = {
   learn: "To learn how to ask ARGUS to do something:",
   path: ["Agents & Automations", "AI Projects and Chat", "New chat"],
   open: { label: "Open AI Projects and Chat", route: "/app/services/argus_chat?view=new" },
-  tour: ["argusdo.ask"],
-  selfGuided: ["argusdo.ask"],
+  tour: ["argusdo.ask", "argusdo.proposal"],
+  selfGuided: ["argusdo.ask", "argusdo.proposal"],
   asks: [
     "ask argus to do it for me",
     "can argus do it for me",
@@ -32,14 +32,16 @@ export const TOPIC: HelpTopic = {
     "undo what argus did",
     "argus campaign from a sentence",
     "how do I stop argus from sending",
+    "argus make a proposal",
+    "how much did we invoice this month",
   ],
   minutes: 5,
-  updated: "2026-11-06",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What it is",
       text: [
-        "ARGUS answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, answer a new inquiry, write and schedule an email campaign from a sentence, and sort the lines in your bank Inbox. It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
+        "ARGUS answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, make a proposal for a customer, answer a new inquiry, write and schedule an email campaign from a sentence, and sort the lines in your bank Inbox. It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
         "Nothing goes out, is charged or is turned on until you allow it, unless you told ARGUS it may always do that kind of work (within its limit) in What ARGUS may do.",
         "Asking a question is free. Doing work uses your AI and agent usage, and each request says roughly how much before you allow it. ARGUS doing work is being turned on business by business; until it is on for yours, Ask ARGUS answers where things are and how they work, as before.",
       ],
@@ -52,6 +54,15 @@ export const TOPIC: HelpTopic = {
         "The answer is in your own numbers, with a link that opens where it lives, like Open the forecast in Insights, and a From line that says where it came from. The link opens that page and the Ask ARGUS window stays open.",
         "How do I and where is questions are answered from Help, free, with Tour, Self Guided and Read it.",
         "Ask how to do better, like How can we increase sales?, and ARGUS answers with suggestion cards from your own numbers. Do it asks ARGUS to do that one. Show me first shows you before anything is done. Turn it on turns on a helper.",
+      ],
+    },
+    {
+      heading: "Steps: make a proposal by asking",
+      steps: [
+        "Type who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking, and press Send.",
+        "Answer each card as it comes: pick the customer (or add them), the size if a service is priced by one (or Measure it on the map), the template, then the words (Write it with AI or I'll write it, with Save as the standard text ticked).",
+        "The draft card shows the lines and Also add?. Review and send shows the allow card before anything goes out; Open in the proposal builder opens the draft. Every step is in the How To Make a quote or a proposal and send it.",
+        "Ask How much did we invoice this month? and ARGUS answers with what you invoiced, what is paid and what is still open, with a link to Invoices.",
       ],
     },
     {
