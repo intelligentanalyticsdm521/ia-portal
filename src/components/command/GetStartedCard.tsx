@@ -14,7 +14,6 @@ import { CheckCircle, Circle, ArrowRight, Sparkles, X, ChevronRight, ChevronLeft
 import { useAppState } from "../../app/AppState";
 import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useSparkApi } from "../../hooks/useSparkApi";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
 
@@ -38,7 +37,6 @@ export function GetStartedCard() {
   const { activeTenantId } = useAppState();
   const { enabledServices } = useEnabledServices();
   const spark = useSparkApi();
-  const oliver = useOliverApi();
   const { getToken } = useAccessToken();
 
   const hasArion = enabledServices.has("arion_dashboard") || enabledServices.has("arion_ia_insights_trends");
@@ -86,9 +84,13 @@ export function GetStartedCard() {
       if (hasSpark && spark.ready) {
         try {
           const inputsRes = await spark
-            .get<{ data: any }>("/api/v1/ia-insights/inputs?product=spark&days=30")
+            .get<any>("/api/v1/ia-insights/inputs?product=spark&days=365")
             .catch(() => null);
-          const d = inputsRes?.data || null;
+          // days=365 (9 Nov 2026): these are "your FIRST quote / campaign / crew member" steps; a 30-day
+          // window un-ticked them for a business whose last quote was 39 days ago. 365 is the route's longest.
+          // 9 Nov 2026: LUMEN answers with the bundle itself (no { data } wrapper), so reading
+          // `.data` left every SPARK step "not done" for ever. Take either shape.
+          const d = inputsRes?.data ?? inputsRes ?? null;
           next.push({ product: "SPARK", label: "Import or capture your first contacts", description: "Use the CSV import wizard or wire a form to start the contact base.", route: "/app/services/spark_contact_import", completed: (d?.contact_totals?.active ?? 0) > 0 });
           next.push({ product: "SPARK", label: "Capture your first leads", description: "Lead funnel powers conversion + revenue attribution reports.", route: "/app/services/spark_leads", completed: (d?.lead_funnel?.length ?? 0) > 0 });
           next.push({ product: "SPARK", label: "Send your first campaign", description: "Email + SMS engagement signals feed Campaign Performance.", route: "/app/services/spark_campaigns", completed: (d?.campaign_recent?.sent ?? 0) > 0 });
@@ -97,12 +99,15 @@ export function GetStartedCard() {
       }
 
       // ── OLIVER ──
-      if (hasOliver && oliver.ready) {
+      // 9 Nov 2026: OLIVER's inputs live in LUMEN (routes/iaInsightsInputs.js, product=oliver), the
+      // same place the OLIVER dashboard reads them. The card asked oliver-api, which has no such
+      // route (404 on every Command Center load), so "Create your first job" etc. never ticked.
+      if (hasOliver && spark.ready) {
         try {
-          const inputsRes = await oliver
-            .get<{ data: any }>("/api/v1/ia-insights/inputs?product=oliver&days=30")
+          const inputsRes = await spark
+            .get<any>("/api/v1/ia-insights/inputs?product=oliver&days=365")
             .catch(() => null);
-          const d = inputsRes?.data || null;
+          const d = inputsRes?.data ?? inputsRes ?? null;
           const jobCount = (d?.job_status || []).reduce((s: number, r: any) => s + (r.n || 0), 0);
           next.push({ product: "OLIVER", label: "Create your first job", description: "Drives Operations Health + Crew Capacity reports.", route: "/app/services/oliver_job_board", completed: jobCount > 0 });
           next.push({ product: "OLIVER", label: "Send your first invoice", description: "Revenue Performance + Cash Flow report inputs.", route: "/app/services/oliver_invoices", completed: (d?.revenue_recent?.invoices ?? 0) > 0 });
@@ -116,7 +121,7 @@ export function GetStartedCard() {
 
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTenantId, hasArion, hasSpark, hasOliver, spark.ready, oliver.ready]);
+  }, [activeTenantId, hasArion, hasSpark, hasOliver, spark.ready]);
 
   const remaining = useMemo(() => steps.filter((s) => !s.completed), [steps]);
   const top5 = remaining.slice(0, 5);
