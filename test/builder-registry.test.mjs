@@ -66,6 +66,10 @@ const NO_CONTROLS = new Set([
      control on a tile would be a setting for a thing never on the document.
      See src/builder/proposal/catalogueTiles.ts. */
   "product_cards", "product_line_items", "terms",
+  /* Property Maps (Brandon, 6 Nov 2026): the same kind of tile. It opens
+     Property Maps in a box and lands the map and priced lines where it was
+     dropped (src/builder/proposal/propertyMapsTile.ts). */
+  "property_maps",
   /* The four the WordPress plugin draws on the published site. Their settings
      live in the plugin, which is the one place that can honour them. */
   "ia_mega_menu", "ia_mobile_menu", "ia_oliver_invoice", "ia_social_links",
@@ -240,6 +244,9 @@ describe("§3.2's union is registered", () => {
     "product_cards", "product_line_items", "totals", "card", "catalog_card", "price_line",
     "custom_field", "data_table", "clauses", "signature", "page_break",
     "ia_posts", "reviews", "book_now",
+    /* Brandon, 6 Nov 2026: Property Maps is a widget in Document Studio's list,
+       locked without SPARK Pro (offer file _changes, 2026-11-06). */
+    "property_maps",
     /* B-168 F5 - the sliders family. Every one is in the offer file Brandon
        approved on 2026-09-19 (D-168): Slides, Media Carousel and Testimonial
        Carousel in the page builders' Pro column, IA Reviews in their IA one. */

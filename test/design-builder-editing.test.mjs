@@ -367,6 +367,6 @@ describe("the builder screen (source checks; the clicks are Brandon's walk)", ()
     for (const act of ["add-above", "grab", "dup", "del", "wgrab", "pick", "template", "structure"]) assert.ok(chrome.includes(`data-ds-act="${act}"`), act);
     assert.match(chrome, /One click on a widget selects the widget/);
     assert.match(chrome, /if \(api\.payload\(\) \|\| e\.buttons\) return;/, "no repaint while a drag may be starting from a handle");
-    assert.match(builder, /payloadRef\.current = \{ kind: "new", type: d\.type \};/, "panel tiles drag onto the page");
+    assert.match(builder, /payloadRef\.current = \{ kind: "new", type \};/, "panel tiles drag onto the page (the WidgetPanel hands the type up)");
   });
 });

@@ -35,7 +35,7 @@ export interface HelpEntry {
   product: string | null;
   area: string | null;
   section: string | null;
-  /** The click path, rail first: ["CRM & Marketing", "Sales", "Call list"]. null: no menu path. */
+  /** The click path, rail first: ["CRM & Marketing", "Outreach", "Call list"]. null: no menu path. */
   path: string[] | null;
   route: string | null;
   /** The short answer, in the owner's words. */
@@ -299,7 +299,7 @@ export interface HelpCard {
   id: string;
   name: string;
   answer: string;
-  /** "CRM & Marketing > Sales > Call list". */
+  /** "CRM & Marketing > Outreach > Call list". */
   path: string;
   route: string;
   /** The tour's first step; null when the page has none yet. */

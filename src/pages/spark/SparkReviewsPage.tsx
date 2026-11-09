@@ -208,7 +208,7 @@ export function SparkReviewsPage() {
                 return <span className="text-xs text-emerald-700">✓ Posted on Google</span>;
               }
               if (r.response_source_status === "failed") {
-                return <span className="text-xs text-rose-700" title={r.response_source_error || undefined}>Saved — not posted</span>;
+                return <span className="text-xs text-rose-700" title={r.response_source_error || undefined}>Saved, not posted</span>;
               }
               return <span className="text-xs text-slate-600">Saved here</span>;
             },

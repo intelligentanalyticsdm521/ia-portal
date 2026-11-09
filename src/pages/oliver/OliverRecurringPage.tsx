@@ -129,15 +129,25 @@ export function OliverRecurringPage() {
       // /settings/stripe/import is connect-aware: falls back to platform key when
       // the tenant has no connected account on file. This works for the IADM tenant
       // (which IS the platform owner) and any client tenant with Connect set up.
-      const result = await post<{ ok: boolean; products?: number; customers?: number; subscriptions?: number; invoices?: number; error?: string }>(
+      // Each count is { imported, updated?, relinked?, total } (oliver-api
+      // routes/settings.js /stripe/import). Printing the object gave
+      // "[object Object] subs" (2 Nov 2026); read the numbers instead.
+      type Count = number | { imported?: number; updated?: number; relinked?: number; total?: number } | undefined;
+      const result = await post<{ products?: Count; customers?: Count; subscriptions?: Count; invoices?: Count; error?: string }>(
         "/settings/stripe/import"
       );
       const parts: string[] = [];
-      if (result?.subscriptions) parts.push(`${result.subscriptions} subs`);
-      if (result?.customers) parts.push(`${result.customers} customers`);
-      if (result?.products) parts.push(`${result.products} products`);
-      if (result?.invoices) parts.push(`${result.invoices} invoices`);
-      setSyncMsg(parts.length ? `Synced from Stripe: ${parts.join(" · ")}` : "Sync complete — nothing new.");
+      const say = (c: Count, noun: string) => {
+        if (typeof c === "number") { if (c) parts.push(`${c} ${noun}`); return; }
+        const added = Number(c?.imported || 0);
+        const changed = Number(c?.updated || 0) + Number(c?.relinked || 0);
+        if (added || changed) parts.push(`${noun}: ${added} new${changed ? `, ${changed} updated` : ""}`);
+      };
+      say(result?.subscriptions, "subscriptions");
+      say(result?.customers, "customers");
+      say(result?.products, "products");
+      say(result?.invoices, "invoices");
+      setSyncMsg(parts.length ? `Synced from Stripe: ${parts.join(" · ")}` : "Sync complete. Nothing new.");
       await reload();
     } catch (err) {
       setSyncMsg(`Sync failed: ${(err as Error).message || "unknown error"}`);

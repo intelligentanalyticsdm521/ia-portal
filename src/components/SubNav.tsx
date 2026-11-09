@@ -5,7 +5,7 @@ import {
   MapPin, Star, ChevronDown, Settings,
   Users, Megaphone, Briefcase, Heart, Target, Sparkles,
   Wrench, UserCircle, CreditCard, LineChart, Zap, Palette, Lock,
-  Wallet, Tag, MessageSquare,
+  Wallet, Tag, MessageSquare, UserPlus,
 } from "lucide-react";
 import type { ProductKey } from "./IconRail";
 import {
@@ -18,6 +18,8 @@ import {
   type VisibilityRules,
 } from "./navVisibility";
 import { useAppState } from "../app/AppState";
+import { useEffectiveTenantId } from "../lib/tenantContext";
+import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { FORGE_SOFTWARE, screenRoute, softwareRoot, visibleScreens } from "../pages/forge/forgeSoftware";
 import { FEATURE_GATING_ENABLED } from "../config/featureFlags";
 import { productColor } from "../config/productTheme";
@@ -26,7 +28,7 @@ import { ProductEndedNotice } from "./ProductEndedNotice";
 import { isOffGatedProduct, offNoticeShownByPage } from "../lib/productAccess";
 // A page that holds several old pages is open when any of its tabs is (ARION navigation, 22 Oct 2026).
 import { pageEntitled } from "../arion/arionNavMap";
-import { ROLE_NAV, navRowActive } from "../lib/agentNav";
+import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
 
@@ -40,6 +42,11 @@ export interface SubNavItem extends VisibilityRules {
    * Projects and Chat: three views of ARGUS AI). Defaults to `key`.
    */
   id?: string;
+  /**
+   * Shown only to a business ARGUS can do work for (GET /argus/do/enabled, the
+   * pilot list; scope SCOPE_ARGUS_DOES_IT_2026-11-06). Everyone else's menu is unchanged.
+   */
+  argusDo?: true;
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   intelligence?: boolean; // (legacy) — no longer changes the label color; harmless if set.
@@ -402,15 +409,20 @@ const ARION_NAV: SubNavConfig = {
       // every post below it (Social Content merged in). Image Studio and Media
       // Library left the menu: Image Studio is a tool the image picker opens,
       // and both addresses still open.
+      // 1 Nov 2026 (Brandon; names decided 27 Oct): Creative Studio is Social Studio,
+      // Canvas Studio (the free-form canvas: flyers, posts) and Media Studio (logos,
+      // icons, the media library). Brand kit is a SETTING: it moved to Settings > ARION
+      // (same address, so every old link still opens it).
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      landingRoute: "/app/services/my_brand_voice",
+      landingRoute: "/app/services/my_brand_calendar",
       items: [
-        // Matrix 10 + 13: every Creative Studio surface starts at Standard;
-        // Pro and Business add depth INSIDE the pages, which LUMEN tierCheck
-        // gates per action. Judged against platform-api's derived My Brand tier.
-        { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
-        { key: "my_brand_templates", label: "Design Studio", route: "/app/services/my_brand_templates" },
+        // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all three pages start at
+        // ARION Pro (platform-api migration 120); Business adds depth INSIDE the
+        // pages, which LUMEN tierCheck gates per action. Judged against platform-api's
+        // derived My Brand tier. Website Studio and the analytics stay on Standard.
         { key: "my_brand_calendar", label: "Social Studio", route: "/app/services/my_brand_calendar" },
+        { key: "my_brand_templates", label: "Canvas Studio", route: "/app/services/my_brand_templates" },
+        { key: "my_brand_assets", label: "Media Studio", route: "/app/services/my_brand_assets" },
       ],
     },
     // REMOVED 2026-07-21 (Brandon, My Brand verification pass):
@@ -523,6 +535,17 @@ const SPARK_NAV: SubNavConfig = {
         // the move is documented.
         { key: "spark_newsletter", label: "Newsletter Studio", route: "/app/services/spark_newsletter" },
         { key: "spark_deliverability", label: "Deliverability", route: "/app/services/spark_deliverability", merged: true /* merged: status indicator on Settings -> Senders links to the full dashboard */ },
+        // Sales & Leads menu (approved 2 Nov 2026, SCOPE_SALES_LEADS_MENU_BUILD):
+        // Call list and Conversations moved up from Sales. Calling is outreach,
+        // and so is answering a text, a call or a chat.
+        // Process-flow phase 1 (2026-10-14): the calls a journey's "Create a
+        // call task" step puts on the list, hottest first, five outcome buttons.
+        { key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" },
+        // SPARK pack 2 (2026-09-09). Every text, call, voicemail and website
+        // chat was reachable only THROUGH a lead, and both "is this a lead"
+        // decisions refuse a greeting, so a live chat, or a text that had not
+        // got to the point yet, had no screen anywhere.
+        { key: "spark_conversations", label: "Conversations", route: "/app/services/spark_conversations" },
       ],
     },
     {
@@ -592,41 +615,51 @@ const SPARK_NAV: SubNavConfig = {
       ],
     },
     {
-      // Sales = active human work on leads/deals. Sales rules (scoring,
-      // routing) moved up to Workflow & Automations. Lead suppression +
-      // territories now live as tabs inside the Lead Inbox page below.
-      label: "Sales", icon: Briefcase, collapsible: true, sectionId: "spark_sales",
+      // Leads = the people trying to reach you and the businesses you find
+      // (Sales & Leads menu, approved 2 Nov 2026). Lead suppression and
+      // territories live as tabs inside the Lead Inbox page.
+      label: "Leads", icon: UserPlus, collapsible: true, sectionId: "spark_leads_menu",
       items: [
-        // Unified Lead Inbox page (2026-06-25) — single entry that points at
-        // /app/services/spark_lead_inbox; the page itself hosts three tabs
-        // (Lead Inbox, Suppressed Domains, Territories). Legacy routes
-        // /spark_leads, /spark_lead_suppression, /spark_lead_territories
-        // still resolve and pre-select the correct tab.
+        // Unified Lead Inbox page (2026-06-25): the page hosts the tabs (Lead
+        // Inbox, Suppressed Domains, Territories). Legacy routes /spark_leads,
+        // /spark_lead_suppression, /spark_lead_territories still resolve and
+        // pre-select the correct tab.
         // UNIVERSAL, 2026-09-08 (SPARK pack 1). Both rows carried
         // `addon: "leadgen"`, which hid the Lead Inbox from every SPARK business
-        // that had not bought the Leads package — including their OWN leads. A
+        // that had not bought the Leads package, including their OWN leads. A
         // web-chat conversation, a text, a missed call and a website form all
         // become rows in this inbox and none of them was purchased from us; the
         // add-on is about leads we FIND and sell, and the API already masks those
         // (services/leadgen/billing/mask + leadTierView) for a business that has
-        // not paid for them. So the gate was hiding a business's own mail.
-        //
-        // The same applies to Lead sources: how MANY sources a business may
-        // connect is a Leads-package question the API answers at runtime, and
-        // connecting the first one is how the inbox fills at all.
+        // not paid for them.
         { key: "spark_lead_inbox", label: "Lead Inbox", route: "/app/services/spark_lead_inbox" },
-        // Process-flow phase 1 (2026-10-14): the calls a journey's "Create a
-        // call task" step puts on the list, hottest first, five outcome buttons.
-        { key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" },
-        // SPARK pack 2 (2026-09-09). Every text, call, voicemail and website
-        // chat was reachable only THROUGH a lead, and both "is this a lead"
-        // decisions refuse a greeting — so a live chat, or a text that had not
-        // got to the point yet, had no screen anywhere. Beside the Lead Inbox
-        // because they are the same job: somebody is trying to reach you.
-        { key: "spark_conversations", label: "Conversations", route: "/app/services/spark_conversations" },
+        // Find leads (2 Nov 2026): New B2B Lead Search and Search Profiles in
+        // one page. Its catalog key is the search's (spark_leadgen_new, the
+        // SPARK Leads package), so a business with no package sees the row with
+        // a lock and the page's plan card. AppShell keeps this row when the
+        // search allow-list says no; the page says why (useLeadgenAccess).
+        { key: "spark_leadgen_new", id: "spark_find_leads", label: "Find leads", route: "/app/services/spark_leadgen_new" },
+        // How MANY sources a business may connect is a Leads-package question
+        // the API answers at runtime, and connecting the first one is how the
+        // inbox fills at all, so this row is open to every SPARK business.
         { key: "spark_lead_sources", label: "Lead sources", route: "/app/services/spark_lead_sources" },
+      ],
+    },
+    {
+      // Sales = deals with money attached (the SPARK Sales add-on, Essentials
+      // and up). A page the plan does not include stays here with its lock and
+      // opens on the plan card (PlanWall, SalesPlanAdds). The full forecast
+      // report is reached from Deals > Full report, not from this menu.
+      label: "Sales", icon: Briefcase, collapsible: true, sectionId: "spark_sales",
+      items: [
+        { key: "spark_deals", label: "Deals", route: "/app/services/spark_deals", activeRoutes: ["/app/services/spark_sales_forecast"] },
         { key: "spark_pipelines", label: "Pipelines", route: "/app/services/spark_pipelines"},
-        { key: "spark_deals", label: "Deals", route: "/app/services/spark_deals"},
+        // Every proposal and where it stands (2 Nov 2026). Its catalog key is
+        // proposal tracking's (Essentials); quotes stay in OLIVER.
+        { key: "spark_sales_quote_tracking", label: "Proposals", route: "/app/services/spark_sales_quote_tracking" },
+        // Property Maps (Brandon approved the mockup 3 Nov 2026): every saved map and
+        // Map a property. Its catalog key is the Measure buttons' (SPARK Pro since 6 Nov 2026, platform-api migration 115).
+        { key: "spark_sales_property_measure", label: "Property Maps", route: "/app/services/spark_sales_property_measure" },
       ],
     },
     {
@@ -944,6 +977,8 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "arion_plugin_provisioning", label: "Plugin Provisioning", route: "/app/services/arion_plugin_provisioning" },
         // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Static or WordPress, and Tracking & scripts.
         { key: "arion_publishing", label: "Publishing", route: "/app/services/arion_publishing" },
+        // 1 Nov 2026: Brand kit is a setting (logo, colors, fonts, voice), not a studio.
+        { key: "my_brand_voice", label: "Brand kit", route: "/app/services/my_brand_voice" },
       ],
     },
     {
@@ -1030,6 +1065,9 @@ const SETTINGS_NAV: SubNavConfig = {
         // live. Now the real settings page: Agents, Workflows, the usage plan.
         // NEVER add this key to ARGUS_NAV (SETTINGS_KEYS would hijack it).
         { key: "argus_settings", label: "ARGUS settings", route: "/app/services/argus_settings" },
+        // 6 Nov 2026 (SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tab 6): the rules for
+        // what ARGUS may do on its own, a view of the same page (its key gates it).
+        { key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "/app/services/argus_settings?view=permissions", argusDo: true },
       ],
     },
   ],
@@ -1208,7 +1246,7 @@ function getDefaultSection(path: string): string | null {
   // Coupons, Categories, Booking, etc.) are intentionally excluded —
   // they expand their main-nav group instead.
   if (path.includes("/oliver_settings") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
-  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing")) return "settings_arion";
+  if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing") || path.includes("/my_brand_voice")) return "settings_arion";
   // My Brand is a FEATURE section in the ARION main nav (IA re-cut 2026-07-21)
   // — the hub (arion_brand) and every my_brand_* child expand it.
   if (path.includes("/arion_brand") || path.includes("/my_brand_")) return "arion_my_brand";
@@ -1268,7 +1306,12 @@ function getDefaultSection(path: string): string | null {
   // expand the right group.
   if (path.includes("/spark_workflows_automations") || path.includes("/spark_tasks") || path.includes("/spark_automations") || path.includes("/spark_journey_") || path.includes("/spark_approvals") || path.includes("/spark_workflow_triggers") || path.includes("/spark_webhooks") || path.includes("/spark_inbound_webhooks") || path.includes("/spark_webhook_deliveries") || path.includes("/spark_audience_sync") || path.includes("/spark_rules") || path.includes("/spark_scoring_rules") || path.includes("/spark_routing_rules") || path.includes("/spark_autotag_rules") || path.includes("/spark_lead_suppression") || path.includes("/spark_lead_territories")) return "spark_workflow";
   if (path.includes("/spark_forms") || path.includes("/spark_form_") || path.includes("/spark_landing_pages") || path.includes("/spark_qr_codes")) return "spark_capture";
-  if (path.includes("/spark_leads") || path.includes("/spark_call_list") || path.includes("/spark_pipelines") || path.includes("/spark_deals")) return "spark_sales";
+  // Sales & Leads menu (2 Nov 2026): the Lead Inbox, Find leads and lead
+  // sources open Leads; Call list and Conversations open Outreach; deals,
+  // pipelines, proposals and the forecast report open Sales.
+  if (path.includes("/spark_call_list") || path.includes("/spark_conversations")) return "spark_outreach";
+  if (path.includes("/spark_leads") || path.includes("/spark_lead_inbox") || path.includes("/spark_lead_sources") || path.includes("/spark_leadgen_new") || path.includes("/spark_search_profiles") || path.includes("/spark/leadgen/")) return "spark_leads_menu";
+  if (path.includes("/spark_pipelines") || path.includes("/spark_deals") || path.includes("/spark_sales_")) return "spark_sales";
   if (path.includes("/spark_nps") || path.includes("/spark_reviews") || path.includes("/spark_review_") || path.includes("/spark_referrals")) return "spark_customer_success";
   // Insights is the last group again (IA Insights BI, 1 Nov 2026): its pages
   // and its merged ones (Contact Scoring, Activity Stream, Alerts) open it.
@@ -1351,6 +1394,9 @@ export function SubNav({ config }: SubNavProps) {
   const { ownedProducts } = useAppState();
   const productAccess = useProductAccess(location.pathname);
   const visCtx = featureContext(productAccess.payload);
+  // ARGUS does it: its rows show only when the server says yes (asked once per page load, in Settings only).
+  const businessId = useEffectiveTenantId();
+  const argusDoOn = useArgusDoEnabled(config === SETTINGS_NAV ? businessId : null) === true;
 
   // 2026-08-06 (Brandon) — SHOW, DON'T HIDE. Features the tenant's plan doesn't
   // include stay VISIBLE and are marked "Upgrade", so they can see what they're
@@ -1401,6 +1447,7 @@ export function SubNav({ config }: SubNavProps) {
       ...g,
       items: g.items
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
+        .filter((it) => !it.argusDo || argusDoOn)
         .map((it) =>
           FEATURE_GATING_ENABLED && ((it.key.startsWith("my_brand_") ? myBrandLocked : productLocked) || !pageEntitled(it.key, visCtx))
             ? { ...it, locked: true as const }
@@ -1625,7 +1672,8 @@ export function SubNav({ config }: SubNavProps) {
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
                             // A row whose address carries a query (?role=, ?view=) is open only on its own values.
-                            (item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive)
+                            // A plain row sharing its page with such a row (ARGUS settings, What ARGUS may do) steps back while that one is open.
+                            ((item.route.includes("?") ? navRowActive(item.route, location.pathname, location.search) : isActive) && !plainRowShadowed(item.route, group.items.map((o) => o.route), location.pathname, location.search))
                               || (item.activeRoutes || []).some((r) => location.pathname.startsWith(r))
                               ? "bg-white/10 font-medium text-white"
                               : "text-[#D5E8F0]/80 hover:bg-white/5 hover:text-white"

@@ -8,9 +8,9 @@
  * semantic HTML with the root attributes the compiler hands it.
  */
 import type { BrandKit } from "../../lib/brandKit";
-import type { DesignDoc, DesignSite, ModeId, SlotValue, WidgetNode } from "../schema";
+import type { DesignDoc, DesignSite, ImageValue, LinkValue, ModeId, SlotValue, WidgetNode } from "../schema";
 
-export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data";
+export type SlotType = "text" | "richtext" | "image" | "link" | "list" | "html" | "number" | "icon" | "bool" | "color" | "data" | "choice" | "datetime" | "network";
 
 export interface SlotSpec {
   type: SlotType;
@@ -21,15 +21,29 @@ export interface SlotSpec {
   placeholder?: string;
   /** Long text gets a text area. */
   multiline?: boolean;
+  /** "choice": the values a person picks from (never typed). */
+  choices?: { value: string; label: string }[];
 }
 
 export interface OptionSpec {
   label: string;
-  type: "select" | "number" | "bool" | "text";
+  type: "select" | "number" | "bool" | "text" | "color";
   choices?: { value: string; label: string }[];
   default: string | number | boolean;
   min?: number;
   max?: number;
+  /** The panel group it shows in ("Icon", "Layout"...); the widget's own name when absent. */
+  section?: string;
+  /** Tablet and phone may each have their own value, stored as `<key>@tablet` and `<key>@phone` (item 13). */
+  responsive?: boolean;
+  /** Only these modes' compilers honor it, so only their panels show it (a control must work where it is shown). */
+  modes?: ModeId[];
+  /**
+   * What a NEW widget starts with when it differs from `default` (the value an
+   * older design without the option is read as, so its bytes stay): a new
+   * Accordion opens one at a time; an older one keeps opening independently.
+   */
+  initial?: string | number | boolean;
 }
 
 export interface ScriptPart {
@@ -40,6 +54,22 @@ export interface ScriptPart {
 
 export type WidgetGroup = "Layout" | "Basic" | "General" | "Site" | "Media" | "Forms" | "Posts" | "Document" | "Design" | "Logo" | "Social" | "Shop";
 
+/**
+ * What a website's header says about the business, read from its own widgets
+ * (design/widgets/site.ts headerFactsOf): the first Phone / hours, the first
+ * Button and the Site logo. A Menu in a header folds them into the phone menu
+ * (approved mockup "Phone menu for AI-built websites", 6 Nov 2026).
+ */
+export interface HeaderFacts {
+  phone: string;
+  hours: string;
+  cta: { label: string; link: LinkValue } | null;
+  /** The header's Site logo picture when it has its own; else the Brand kit logo is used. */
+  logo: ImageValue | null;
+  /** Where the logo goes (the Site logo's link, else "/"). */
+  home: LinkValue;
+}
+
 export interface RenderCtx {
   doc: DesignDoc;
   site?: DesignSite;
@@ -49,6 +79,8 @@ export interface RenderCtx {
   root: (baseClass: string, extra?: string) => string;
   /** Declarations for THIS widget's own rule (.d-<id>). Call before root(). */
   rule: (declarations: string) => void;
+  /** The same, for tablets (<= 1024px) or phones (<= 767px) only: a Content-tab option with its own value per device (item 13). */
+  ruleAt?: (device: "tablet" | "phone", declarations: string) => void;
   /** Inside the first screen (header + first section): pictures load eagerly. */
   aboveFold: boolean;
   /** The first eager picture takes fetchpriority=high; later ones do not. */
@@ -67,7 +99,23 @@ export interface RenderCtx {
   renderChildren: (children: WidgetNode[] | undefined, share?: number) => string;
   /** Record a fact the weight/brand readouts show. */
   note: (kind: string, detail: string) => void;
+  /**
+   * Turn on one of the widget's `extraCss` / `extraJs` pieces (parity spec
+   * item 20): written once per page, and only on a page where a widget uses
+   * that option, so older designs keep their bytes and pages stay light.
+   */
+  use?: (key: string) => void;
+  /** Set only while drawing a website's header (or a header in Website Studio): what that header says. */
+  header?: HeaderFacts;
 }
+
+/**
+ * What the Style tab offers for a part (parity spec item 20): words (color,
+ * typography, alignment), a picture (size, border, corners, opacity, filters),
+ * an icon (color, size, turn) or a box (colors, typography, padding, border,
+ * corners, shadow).
+ */
+export type PartKind = "text" | "picture" | "icon" | "box";
 
 export interface WidgetDef {
   type: string;
@@ -83,6 +131,10 @@ export interface WidgetDef {
   css: string;
   /** Only interactive widgets ship one. */
   js?: ScriptPart;
+  /** CSS for one option's look, written once per page only when `ctx.use(key)` asked for it (after every type's CSS). */
+  extraCss?: Record<string, string>;
+  /** A script for one option (Carousel arrows), shipped only when `ctx.use(key)` asked for it. */
+  extraJs?: Record<string, ScriptPart>;
   render: (w: WidgetNode, ctx: RenderCtx) => string;
   /** Short help shown under the panel tile. */
   hint?: string;
@@ -91,7 +143,7 @@ export interface WidgetDef {
    * (Image box: picture, title, text, link). `selector` is CSS under the
    * widget's root; the email compiler reads the same keys.
    */
-  parts?: Record<string, { label: string; selector: string; kind?: "text" | "picture" | "box" }>;
+  parts?: Record<string, { label: string; selector: string; kind?: PartKind; modes?: ModeId[] }>;
 }
 
 /* ── Slot readers: tolerant, so a half-filled widget still draws ─────────── */
@@ -102,6 +154,12 @@ export function slot(w: WidgetNode, def: WidgetDef, key: string): SlotValue {
   const v = w.content?.[key];
   if (v !== undefined && v !== null && v !== "") return v;
   return def.slots[key]?.default ?? null;
+}
+
+/** A responsive option's own value on a tablet or a phone, or undefined (it follows the larger screen). */
+export function optAt(w: WidgetNode, key: string, device: "tablet" | "phone"): string | number | boolean | undefined {
+  const v = w.options?.[`${key}@${device}`];
+  return v === "" ? undefined : v;
 }
 
 export function opt(w: WidgetNode, def: WidgetDef, key: string): string | number | boolean {
@@ -119,7 +177,7 @@ export function blankWidget(def: WidgetDef, id: string): WidgetNode {
   const content: Record<string, SlotValue> = {};
   for (const [k, s] of Object.entries(def.slots)) if (s.default !== undefined) content[k] = s.default;
   const options: Record<string, string | number | boolean> = {};
-  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.default;
+  for (const [k, o] of Object.entries(def.options ?? {})) options[k] = o.initial ?? o.default;
   const w: WidgetNode = { id, type: def.type, content };
   if (Object.keys(options).length) w.options = options;
   return w;

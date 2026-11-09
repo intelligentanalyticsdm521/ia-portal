@@ -13,7 +13,7 @@
  * it is the mark, and the versions still lay it out.
  */
 import type { BrandKit } from "../lib/brandKit";
-import { compileCanvas, type CompiledCanvas } from "./canvas";
+import { compileCanvas, type CompiledCanvas, type TextMeasure } from "./canvas";
 import type { DesignDoc, Frame, WidgetNode } from "./schema";
 
 export type LogoVersion = "primary" | "horizontal" | "icon" | "light" | "dark";
@@ -59,7 +59,7 @@ export interface LogoSet {
   compiled: CompiledCanvas;
 }
 
-export function logoVersions(doc: DesignDoc, kit: BrandKit): LogoSet[] {
+export function logoVersions(doc: DesignDoc, kit: BrandKit, measure?: TextMeasure): LogoSet[] {
   const ws = all(doc);
   const words = ws.filter((w) => WORD_TYPES.has(w.type));
   let marks = ws.filter((w) => !WORD_TYPES.has(w.type));
@@ -76,7 +76,7 @@ export function logoVersions(doc: DesignDoc, kit: BrandKit): LogoSet[] {
   const out: LogoSet[] = [];
   const make = (version: LogoVersion, d: DesignDoc, transparent: boolean, bg?: string) => {
     const dd = bg ? { ...d, sections: d.sections.map((s) => ({ ...s, style: { base: { background: bg } } })) } : d;
-    out.push({ version, doc: dd, compiled: compileCanvas(dd, { kit, transparent, withBleed: false }) });
+    out.push({ version, doc: dd, compiled: compileCanvas(dd, { kit, transparent, withBleed: false, measure }) });
   };
   make("primary", doc, true);
   // Horizontal: mark on the left at 80% of the height, words beside it.

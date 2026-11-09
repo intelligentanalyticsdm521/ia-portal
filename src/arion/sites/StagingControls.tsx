@@ -7,10 +7,11 @@
  *   Switch to staging: when production changed after staging was copied from
  *   it, the pop-up says "Staging is out of sync with production. Production
  *   last updated ..., staging last updated ..." with Proceed / Sync and
- *   proceed. Switching brings staging's saved copy into the builder unless the
- *   staging draft has changes of its own.
- *   Push to production: staging's draft is saved, copied over production and
- *   production is published.
+ *   proceed. The builder opens the copy on the account for the environment
+ *   (2 Nov 2026: it saves there as the owner works).
+ *   Push to production: staging's copy on the account is copied over
+ *   production and production is published; refused while this browser holds
+ *   staging changes the account does not have.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +19,7 @@ import { useBrandKit } from '../../brand/BrandKitProvider';
 import { useFeatureGate } from '../../hooks/useFeatureGate';
 import { IadmModal } from '../../components/IadmModal';
 import { useSiteOps, type StagingStatus, type PublishResult } from './siteOpsApi';
-import { pullUnlessChanged, saveDraftToPlatform, useSiteEnv, writeDraft } from './siteEnv';
+import { accountDesign, useSiteEnv } from './siteEnv';
 import { useBuilderBusinessId } from './SitePublishBar';
 import { compileForPublish, originFor, postsStep, withLocalMedia } from './sitePublish';
 import { normalizeSite } from '../../design/schema';
@@ -71,12 +72,7 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
   };
 
   const goStaging = async (sync: boolean) => {
-    if (sync) {
-      const s = await ops.stagingSync(siteId);
-      if (s.design) await writeDraft(business, siteId, 'staging', s.design);
-    } else {
-      await pullUnlessChanged(ops, business, siteId, 'staging');
-    }
+    if (sync) await ops.stagingSync(siteId);
     setEnv('staging');
     setModal(null);
     stagingChanged();
@@ -86,16 +82,13 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
 
   const switchToStaging = () => run('switch', async () => {
     if (!status?.exists) { navigate(`/app/services/arion_website_staging?siteId=${encodeURIComponent(siteId)}`); return; }
-    // Production's own draft first, so "last updated" is true.
-    await saveDraftToPlatform(ops, business, siteId, 'production').catch(() => null);
+    // Production's dates are the account's (the builder saves there as the owner works).
     const fresh = await ops.staging(siteId);
     if (fresh.outOfSync) { await refresh(); setModal('switch'); return; }
     await goStaging(false);
   });
 
   const switchToProduction = () => run('switch', async () => {
-    await saveDraftToPlatform(ops, business, siteId, 'staging').catch(() => null);
-    await pullUnlessChanged(ops, business, siteId, 'production');
     setEnv('production');
     setMessage('You are building in production.');
     onChanged?.();
@@ -107,7 +100,6 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
     const addPosts = await postsStep(ops, siteId);
     const pushed = await ops.stagingPush(siteId);
     if (!pushed.design) throw new Error('Staging had nothing to push.');
-    await writeDraft(business, siteId, 'production', pushed.design);
     const files = compileForPublish(normalizeSite(pushed.design), { kit, extraPages: addPosts, origin: await originFor(ops, siteId, 'production') });
     const r = await ops.publish(siteId, 'production', await withLocalMedia(files), 'Pushed from staging');
     setModal(null);
@@ -117,7 +109,8 @@ export function StagingControls({ siteId, compact = false, onChanged }: { siteId
   });
 
   const push = () => run('push', async () => {
-    await saveDraftToPlatform(ops, business, siteId, 'staging');
+    // Staging's copy on the account is what goes; never one with changes this browser has not saved there.
+    await accountDesign(ops, business, siteId, 'staging');
     const fresh = await ops.staging(siteId);
     if (fresh.outOfSync) { await refresh(); setModal('push'); return; }
     setBusy(null);

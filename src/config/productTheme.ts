@@ -2,37 +2,70 @@
 //
 // These hexes already existed, copy-pasted across GlobalSearch.tsx,
 // GetStartedCard.tsx, ConsultingProjectModal.tsx, MilestoneList.tsx and the
-// SubNav tag definitions — which is how ARION ended up as #38BDF8 in some
-// places and #1A7DB5 in others. This module is the single source; new code
-// should import from here rather than adding a fourth copy.
+// SubNav tag definitions. This module is the single source; new code should
+// import from here rather than adding another copy.
 //
-// The primaries are IA Brand Standards v2.1 (April 2026), agreed with Brandon
-// on 1 Nov 2026 (knowledge-base/scopes-and-research/
-// MOCKUP_PLATFORM_PALETTES_2026-11-01.html). Until then the Portal used older
-// values (ARION #38BDF8, SPARK #EF6C33, STELLA #7C3AED, FORGE #0F766E, ARGUS
-// #84CC16); v2.1 moved SPARK to Coral Red because #EF6C33 is IA Action Orange.
-// Each platform's eight chart colors are config/chartPalette.ts.
+// 1 Nov 2026 (Brandon: "proper branded colors instead of just picking things you
+// want"): the values are the IA Brand Standards v2.1 palette. Before this, ARION,
+// SPARK, STELLA, FORGE and ARGUS carried colors that were not the brand's.
 
 export type ProductThemeKey =
   | "arion" | "oliver" | "spark" | "stella" | "forge" | "argus" | "consulting";
 
+/** IA Core Blue, its 80% tint (hover) and Core Blue Mid (light fills and borders). */
+export const IA_CORE_BLUE = "#0C4A60";
+export const IA_CORE_BLUE_80 = "#3D6E80";
+export const IA_CORE_BLUE_MID = "#A8CDD8";
+/** IA Action Orange: the hands-on action. */
+export const IA_ACTION_ORANGE = "#EF6C33";
+
 export const PRODUCT_COLORS: Record<ProductThemeKey, string> = {
-  arion: "#2D9CDB",   // ARION Sky Blue
-  oliver: "#FEC82C",  // OLIVER Signal Gold
-  spark: "#E64A28",   // SPARK Coral Red
-  stella: "#4C5BD4",  // STELLA Indigo
-  forge: "#27AE7A",   // FORGE Build Green
-  argus: "#97CC04",   // ARGUS Signal Lime
-  consulting: "#0C4A60",
+  arion: "#2D9CDB",
+  oliver: "#FEC82C",
+  spark: "#E64A28",
+  stella: "#4C5BD4",
+  forge: "#27AE7A",
+  argus: "#97CC04",
+  consulting: IA_CORE_BLUE,
 };
 
-/** IA Action Orange — the fallback for anything not owned by a single product. */
-export const IA_ACCENT = "#EF6C33";
+/** IA orange, the fallback for anything not owned by a single product. */
+export const IA_ACCENT = IA_ACTION_ORANGE;
 
 /** Brand color for a product key, or the IA accent when unknown. */
 export function productColor(key: string | undefined | null): string {
   const k = String(key || "").toLowerCase() as ProductThemeKey;
   return PRODUCT_COLORS[k] || IA_ACCENT;
+}
+
+/**
+ * A left-rail group's color (Help's dropdown and How To list): the product's own,
+ * and IA Core Blue for what no single product owns (Getting started, Consulting,
+ * Settings).
+ */
+export function railGroupColor(key: string | undefined | null): string {
+  const k = String(key || "").toLowerCase();
+  if (k === "consulting") return IA_CORE_BLUE;
+  return PRODUCT_COLORS[k as ProductThemeKey] || IA_CORE_BLUE;
+}
+
+/** How light a color is (WCAG relative luminance, 0 black to 1 white). */
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+}
+
+/** Text on a fill of this color: IA Core Blue on a light one (OLIVER yellow, ARGUS green), white otherwise. */
+export function textOnColor(hex: string): string {
+  return luminance(hex) > 0.4 ? IA_CORE_BLUE : "white";
+}
+
+/** This color as text on white: itself when it reads, IA Core Blue when it is too light (yellow is never text). */
+export function colorAsText(hex: string): string {
+  return luminance(hex) > 0.4 ? IA_CORE_BLUE : hex;
 }
 
 /**

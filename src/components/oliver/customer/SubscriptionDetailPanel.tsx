@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, StatusBadge } from "../ui";
+import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 
 interface SubItem {
   item_id: string;
@@ -419,7 +420,7 @@ export function SubscriptionDetailPanel({ subscriptionId, api, onChanged, topSlo
                   await reload();
                   onChanged?.();
                 } catch (e) {
-                  setErr((e as Error).message || "Update failed");
+                  setErr(apiErrorMessage(e));
                 } finally { setSavingItems(false); }
               }}>{savingItems ? "Saving…" : "Save changes"}</Button>
             </div>

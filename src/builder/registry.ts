@@ -1609,7 +1609,7 @@ export const PANEL_ORDER: string[] = [
      for a def to declare its own position so nobody opens this file at all. */
   "pro_gallery", "video_playlist", "audio", "lottie", "hotspot",
   // Intelligent Analytics — §11.13.3's own order, proposals first
-  "product_cards", "product_line_items", "totals", "card", "catalog_card", "price_line",
+  "product_cards", "product_line_items", "property_maps", "totals", "card", "catalog_card", "price_line",
   "custom_field", "data_table", "clauses", "signature", "page_break",
   /* The email's three, by the ids the mailbox already draws. They sit where
      §11.13.3 puts them in the email's own IA column. */

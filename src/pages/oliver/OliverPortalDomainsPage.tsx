@@ -55,7 +55,8 @@ interface BindResponse {
 const PORTAL_META: Record<PortalKind, { label: string; icon: typeof Users; defaultSuffix: string; available: boolean; featureKey: string; note?: string }> = {
   customer: { label: "Customer Portal", icon: Users, defaultSuffix: "customer.ia-dm.com", available: true, featureKey: "oliver_customer_portal_access" },
   crew:     { label: "Crew Portal",     icon: HardHat, defaultSuffix: "crew.ia-dm.com", available: true, featureKey: "oliver_crew_portal_access" },
-  booking:  { label: "Booking",         icon: CalendarIcon, defaultSuffix: "book.ia-dm.com", available: true, featureKey: "oliver_booking", note: "no custom domain" },
+  // 3 Nov 2026: the public booking address is the Pro-and-up link (oliver_booking_link), not the booking library.
+  booking:  { label: "Booking",         icon: CalendarIcon, defaultSuffix: "book.ia-dm.com", available: true, featureKey: "oliver_booking_link", note: "no custom domain" },
 };
 
 // F-58 — simple text-column preference for per-tenant custom portal

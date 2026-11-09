@@ -21,7 +21,15 @@
 // nav-dump tours of derivedTours.ts are gone: every tour is a journey's steps
 // (src/journeys), reached from Help, Ask ARGUS, Explain this page and the
 // welcome walk-through.
-import { findTourTarget, isFirstChoice, tourSections } from "../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../lib/tourTarget";
+
+/** How long a stop waits for its own target before lighting a fallback. */
+export const FALLBACK_GRACE_MS = 1500;
+/** A stop that opened another page waits longer: that page still has to load its data. */
+export const FALLBACK_GRACE_AFTER_ROUTE_MS = 4000;
+/** How long the highlight keeps re-checking where its target is after a stop opens. */
+export const TARGET_FOLLOW_MS = 6000;
+import { IA_CORE_BLUE, textOnColor } from "../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { atRoute } from "../lib/routeMatch";
@@ -87,6 +95,8 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   const location = useLocation();
   const sparkApi = useSparkApi();
   const [stepIdx, setStepIdx] = useState(() => clampStart(tour));
+  /** True until the first stop of this opening has been measured (a Jump or a section launch lands mid-tour). */
+  const firstShownRef = useRef(true);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [ready, setReady] = useState(false);
   /** The step's own target is on the page (not only a fallback). */
@@ -94,7 +104,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   /** Measured card height — see tooltipStyle; an assumed one was the bug. */
   const cardEl = useRef<HTMLDivElement | null>(null);
   const [cardH, setCardH] = useState(0);
-  const accent = tour.accent || "#1A3A4A";
+  const accent = tour.accent || IA_CORE_BLUE;
 
   const step = tour.steps[stepIdx];
 
@@ -139,6 +149,11 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     let reMeasureTimer = 0;
     const start = performance.now();
     const minWait = step.waitMs ?? (step.route ? 400 : 0);
+    // Did this stop bring the tour to a new page (or is it the first stop shown)?
+    const prevStep = stepIdx > 0 ? tour.steps[stepIdx - 1] : null;
+    const stepRouteChanged = !prevStep || (prevStep.route ?? null) !== (step.route ?? null);
+    const arrivedOnPage = stepRouteChanged || firstShownRef.current;
+    firstShownRef.current = false;
 
     function captureRect() {
       if (!step.targetSelector) return null;
@@ -179,6 +194,18 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
         raf = window.setTimeout(measure, 16);
         return;
       }
+      // Only a fallback answered (the stop's own box has not rendered yet):
+      // give the real target a moment before settling for the fallback.
+      // Brandon's Lead Gen tour 1 Nov 2026: Step 3 and Step 4 lit the Cold
+      // Emails card because the Lead Journey box loads a moment later.
+      // Only a stop that just ARRIVED on its page waits (its boxes may still be
+      // loading). A stop on the page the tour is already on lights its fallback
+      // at once: waiting there froze the tour for seconds on every Next and Back
+      // (Brandon's Lead Gen walk 2 Nov 2026, steps 8-9: stuck, Back not working).
+      if (!isFirstChoice(step.targetSelector, el) && arrivedOnPage && elapsed < (stepRouteChanged ? FALLBACK_GRACE_AFTER_ROUTE_MS : FALLBACK_GRACE_MS)) {
+        raf = window.setTimeout(measure, 50);
+        return;
+      }
       const initialRect = el.getBoundingClientRect();
       setTargetRect(initialRect);
       // Scroll target into view if it's not visible enough.
@@ -201,7 +228,12 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
       }
       setReady(true);
     }
-    measure();
+    // Tell the page which stop is next: a box that keeps it folded away (the Lead Journey's
+    // step rows) opens it, and the stop is measured once that has drawn (Brandon's Lead Gen
+    // walk 2 Nov 2026, steps 8-9: the stop lit the box but never opened the step).
+    const opened = step.placement !== "center" && announceTourTarget(step.targetSelector);
+    if (opened) raf = window.setTimeout(measure, TOUR_TARGET_OPEN_MS);
+    else measure();
 
     function onResize() {
       if (cancelled) return;
@@ -210,21 +242,50 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
     }
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
+    // The page keeps laying out after the stop is lit (a card above fills in
+    // with its data and pushes the target down), so follow the target as the
+    // page changes size, and keep checking for the first few seconds.
+    // Brandon's Lead Gen tour 1 Nov 2026: Step 4 lit a strip of the Cold
+    // Emails card where the Lead Journey box had been a moment earlier.
+    const layoutObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    layoutObserver?.observe(document.body);
+    // While following, a target that the page pushed off screen (a row above it
+    // opened) is brought back into view, a few times at most; a person's own
+    // scrolling is never fought (this runs on the timer, not on scroll).
+    let followScrolls = 0;
+    function followTick() {
+      if (cancelled || !step.targetSelector) return;
+      const el = findTourTarget(step.targetSelector);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setTargetRect(r);
+      const off = r.top < 0 || r.bottom > window.innerHeight - 20;
+      if (off && followScrolls < 3) { followScrolls += 1; el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }
+    const followTimer = window.setInterval(followTick, 250);
+    const followStop = window.setTimeout(() => clearInterval(followTimer), TARGET_FOLLOW_MS);
     return () => {
       cancelled = true;
       clearTimeout(raf);
       clearTimeout(reMeasureTimer);
+      clearInterval(followTimer);
+      clearTimeout(followStop);
+      layoutObserver?.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };
   }, [open, step, location.pathname, location.search, inferredRoute]);
 
+  // A closed or unmounted tour is on no stop.
+  useEffect(() => { if (!open) clearTourTarget(); return () => clearTourTarget(); }, [open]);
+
   // Reset to first step whenever the tour opens.
   useEffect(() => {
-    if (open) setStepIdx(clampStart(tour));
+    if (open) { firstShownRef.current = true; setStepIdx(clampStart(tour)); }
   }, [open, tour.id, tour.startAt]);
 
   const finish = (how: "finish" | "skip" = "finish") => {
+    clearTourTarget();
     if (persistOnFinish) {
       markTourCompleted(tour.id);
       // Walkthrough hook (Onboarding V3 Phase 3, Batch 14+) — close the
@@ -317,7 +378,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
               so the length of the tour is visible rather than implied. */}
           <div
             className="rounded-t-lg px-3 pt-2 pb-2"
-            style={{ background: accent, color: accent === "#FEC82C" ? "#1A3A4A" : "#fff" }}
+            style={{ background: accent, color: textOnColor(accent) }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -397,7 +458,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
               <button
                 onClick={next}
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white"
-                style={{ background: accent, color: accent === "#FEC82C" ? "#1A3A4A" : "#fff" }}
+                style={{ background: accent, color: textOnColor(accent) }}
               >
                 {stepIdx + 1 === tour.steps.length ? "Finish" : <>Next <ChevronRight className="h-3 w-3" /></>}
               </button>

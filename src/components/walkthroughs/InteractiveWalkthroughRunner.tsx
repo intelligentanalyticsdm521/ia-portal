@@ -18,7 +18,8 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { findTourTarget, isFirstChoice, tourSections } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, tourSections, TOUR_TARGET_OPEN_MS } from "../../lib/tourTarget";
+import { IA_CORE_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
@@ -97,7 +98,7 @@ interface RunnerProps {
   accent?: string;
 }
 
-export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#EF6C33" }: RunnerProps) {
+export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = IA_CORE_BLUE }: RunnerProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIdx, setStepIdx] = useState(() => flowStart(flow));
@@ -105,6 +106,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
   const [ready, setReady] = useState(false);
   /** For input steps: they've typed something, so Next is available. */
   const [typedOk, setTypedOk] = useState(false);
+  // An ended Self Guided is on no stop.
+  useEffect(() => () => clearTourTarget(), []);
   /** Target never appeared. We SHOW this rather than skipping past it. */
   const [notFound, setNotFound] = useState(false);
   /** Only a fallback is on the page, not the step's own target. */
@@ -259,7 +262,12 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
         const onKey = (e: KeyboardEvent) => {
           const f = field(e);
           if (cancelled || !f) return;
-          if ((e.key === "Enter" || e.key === "Tab") && isDone(f)) {
+          // Enter in a multi-line box belongs to the page (Ask ARGUS sends the
+          // chat on Enter), so only Tab or Next finish a textarea step.
+          // Brandon's Agents walk 1 Nov 2026: Enter sent the post request and
+          // skipped his own Send step.
+          const enterOk = e.key === "Enter" && f.tagName !== "TEXTAREA";
+          if ((enterOk || e.key === "Tab") && isDone(f)) {
             e.preventDefault(); // don't let Tab move focus as well as advance
             setTimeout(nextOrFinish, 120);
           }
@@ -277,7 +285,10 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
       // 'next' mode doesn't wire anything — user clicks Next button
     }
 
-    findAndWire();
+    // Tell the page which step is next: a box that keeps it folded away (the Lead Journey's
+    // step rows) opens it, and the step is looked for once that has drawn (2 Nov 2026).
+    if (announceTourTarget(step.targetSelector)) raf = window.setTimeout(findAndWire, TOUR_TARGET_OPEN_MS);
+    else findAndWire();
 
     function onResize() {
       if (cancelled) return;
@@ -422,7 +433,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
     if (notFound) return null; // nothing to click — see the note instead
     switch (step.advance ?? "click") {
       case "click": return "Click the highlighted element";
-      case "input": return "Type your answer, then press Enter";
+      case "input": return "Type your answer, then press Next";
       case "route": return "Follow the highlighted link";
       case "next": return null;
     }
@@ -457,7 +468,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
         >
           <div
             className="flex items-center justify-between rounded-t-lg px-3 py-2"
-            style={{ background: accent, color: "#fff" }}
+            style={{ background: accent, color: textOnColor(accent) }}
           >
             <div className="flex min-w-0 flex-col gap-1">
               <span className="text-[10px] font-bold uppercase tracking-wider">
@@ -493,7 +504,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
             {advanceCopy && (
               <div
                 className="text-[11px] font-semibold italic"
-                style={{ color: accent }}
+                style={{ color: colorAsText(accent) }}
               >
                 {advanceCopy} to continue
               </div>
@@ -536,8 +547,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = "#E
               <button
                 onClick={nextOrFinish}
                 disabled={!notFound && step.advance === "input" && !typedOk}
-                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
-                style={{ background: accent }}
+                className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+                style={{ background: accent, color: textOnColor(accent) }}
               >
                 {stepIdx + 1 === flow.steps.length ? "Finish" : "Next"}
               </button>

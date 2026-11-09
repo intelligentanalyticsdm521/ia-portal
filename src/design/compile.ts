@@ -21,10 +21,14 @@ import { NEUTRAL_BRAND_KIT, type BrandKit } from "../lib/brandKit";
 import { attrs, byteLength, esc, hash8, minCss, minJs } from "./html";
 import { pictureHtml } from "./images";
 import { MAX_BOX_DEPTH, type Column, type DesignDoc, type DesignSite, type Section, type StyleSet, type ThemeRef, type WidgetNode } from "./schema";
-import { animationCss, declarations, flexDeclarations, hideOnCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
+import { animationCss, declarations, flexDeclarations, hideOnCss, hoverCss, KEYFRAMES, MQ_PHONE, MQ_TABLET, rulesFor, tokenCss, cssColor } from "./tokens";
 import { WIDGETS } from "./widgets";
+import { webFontLink, webFontsUsed } from "./fonts";
+import { settingsOf, siteRootCss, siteTailCss } from "./siteSettings";
 import { fill } from "../builder/merge";
-import type { RenderCtx } from "./widgets/types";
+import type { HeaderFacts, RenderCtx } from "./widgets/types";
+import { headerFactsOf } from "./widgets/site";
+import { regionsFor, type PartSettings } from "./siteParts";
 
 export interface CompileOptions {
   kit?: BrandKit;
@@ -40,6 +44,17 @@ export interface CompileOptions {
   data?: Record<string, unknown>;
   /** Handed to the mode's own widgets (see RenderCtx.extras). */
   extras?: Record<string, unknown>;
+  /**
+   * Website Studio on a page (6 Nov 2026): the page's header and footer are
+   * drawn as published but cannot be picked (they are shared; Edit header
+   * opens them), and greyed.
+   */
+  lockRegions?: boolean;
+  /**
+   * Website Studio on a header or footer: the rest of a page drawn around it,
+   * greyed and not pickable (a header sits above `after`; a footer below `before`).
+   */
+  around?: { before?: Section[]; after?: Section[] };
 }
 
 export interface CompileNote {
@@ -82,14 +97,22 @@ export function documentCss(doc: DesignDoc): string {
   const u = size.unit;
   const m = size.margin ?? (u === "in" ? 0.75 : u === "mm" ? 19 : 72);
   const toPx = (v: number) => (u === "in" ? v * 96 : u === "mm" ? (v * 96) / 25.4 : v);
+  // Page furniture (parity spec item 18): the printed page's own margin boxes, so they repeat on every page.
+  const cssStr = (s: string) => `"${s.replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ").slice(0, 200)}"`;
+  const pr = doc.print ?? {};
+  const boxes = [
+    pr.header ? `@top-center{content:${cssStr(pr.header)};font-size:9pt;color:#555}` : "",
+    pr.footer ? `@bottom-left{content:${cssStr(pr.footer)};font-size:9pt;color:#555}` : "",
+    pr.pageNumbers ? `@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:9pt;color:#555}` : "",
+  ].join("");
   return minCss(`
-@page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}}
+@page{size:${size.width}${u} ${size.height}${u};margin:${m}${u}${boxes}}
 body{font-size:13.5px}
 .ds-s{padding:18px 0}
 main{max-width:${Math.round(toPx(size.width - 2 * m))}px;margin:0 auto}
 .ds-in{max-width:none;gap:1.25rem}
 .ds-pbb{break-before:page}
-main .ds-h{color:var(--ds-action)}
+:where(main) .ds-h{color:var(--ds-action)}
 .ds-eyebrow{grid-column:1/-1;margin:0;font-size:.72rem;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:var(--ds-action)}
 .ds-internal{outline:2px dashed #f59e0b;outline-offset:-2px}
 @media screen{html{background:#e5e7eb}body{max-width:${Math.round(toPx(size.width))}px;margin:24px auto;padding:${Math.round(toPx(m))}px;box-shadow:0 4px 24px rgba(0,0,0,.12)}}
@@ -134,14 +157,16 @@ interface Collected {
   raw: string;
 }
 
-function annotateAttr(on: boolean | undefined, id: string): string {
-  return on ? ` data-ds-id="${esc(id)}"` : "";
+/** The preview's annotation; Structure's eye adds data-ds-hidden (the editor hides it; the page never has it). */
+function annotateAttr(on: boolean | undefined, id: string, hidden?: boolean): string {
+  return on ? ` data-ds-id="${esc(id)}"${hidden ? " data-ds-hidden" : ""}` : "";
 }
 
 function hasLook(s: StyleSet | undefined): boolean {
   if (!s) return false;
   return !!(s.base && Object.keys(s.base).length) || !!(s.tablet && Object.keys(s.tablet).length)
     || !!(s.phone && Object.keys(s.phone).length) || !!s.animation
+    || !!(s.hover && Object.keys(s.hover).length) || !!s.hoverAnimation
     || !!(s.hideOn && (s.hideOn.desktop || s.hideOn.tablet || s.hideOn.phone))
     || !!(s.parts && Object.values(s.parts).some((p) => p && Object.keys(p).length));
 }
@@ -183,13 +208,21 @@ export class PageCompiler {
   private collected: Collected[] = [];
   private typesUsed = new Set<string>();
   private foldTypes = new Set<string>();
+  /** "type:key" of each option CSS/script a widget asked for, above the fold and below it (item 20). */
+  private extraFold = new Set<string>();
+  private extraRest = new Set<string>();
   private unknown = new Set<string>();
   private lcpTaken = false;
   /** Section id → "01": numbered sections the customer sees, in order. */
   private numbers: Record<string, string> = {};
   private images = 0;
+  /** What the header says (phone, hours, button, logo), handed to widgets only while the header is drawn. */
+  private headerFacts: HeaderFacts | undefined;
+  private inHeader = false;
 
   constructor(private doc: DesignDoc, private o: CompileOptions) {
+    // Our own copy: the header and footer are drawn with annotations off in the Studio (lockRegions).
+    this.o = { ...o };
     this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
     let n = 0;
     for (const s of doc.sections) if (s.numbered && s.audience !== "internal") this.numbers[s.id] = String(++n).padStart(2, "0");
@@ -202,14 +235,15 @@ export class PageCompiler {
   private collect(selector: string, style: StyleSet | undefined, fold: boolean, extra?: Partial<Collected>) {
     const r = rulesFor(selector, style);
     const anim = style?.animation;
+    const hov = hoverCss(selector, style);
     const c: Collected = {
       fold,
-      base: r.base + (extra?.base ?? ""),
+      base: r.base + (extra?.base ?? "") + hov.base,
       tablet: r.tablet + (extra?.tablet ?? ""),
       phone: r.phone + (extra?.phone ?? ""),
       anim: anim ? animationCss(selector, anim) : "",
       keyframe: anim && KEYFRAMES[anim.name] ? anim.name : "",
-      raw: hideOnCss(selector, style?.hideOn),
+      raw: hideOnCss(selector, style?.hideOn) + hov.raw,
     };
     if (c.base || c.tablet || c.phone || c.anim || c.raw) this.collected.push(c);
   }
@@ -224,6 +258,7 @@ export class PageCompiler {
     this.typesUsed.add(def.type);
     if (fold) this.foldTypes.add(def.type);
     let ownRule = "";
+    const ownAt = { tablet: "", phone: "" };
     let rootCalled = false;
     const sel = `.d-${w.id}`;
     const ctx: RenderCtx = {
@@ -244,32 +279,43 @@ export class PageCompiler {
       data: this.o.data,
       extras: this.o.extras,
       note: this.note,
+      use: (key) => { if (def.extraCss?.[key] || def.extraJs?.[key]) (fold ? this.extraFold : this.extraRest).add(`${def.type}:${key}`); },
+      ...(this.inHeader && this.headerFacts ? { header: this.headerFacts } : {}),
       renderChildren: (children, share = 1) => (depth >= MAX_BOX_DEPTH ? "" : (children ?? []).map((c) => this.widget(c, fold, colShare * share, depth + 1)).join("")),
       rule: (d: string) => {
         if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
         ownRule += (ownRule ? ";" : "") + d;
       },
+      ruleAt: (device, d) => {
+        if (rootCalled) throw new Error(`widget ${w.type} set a rule after its root`);
+        ownAt[device] += (ownAt[device] ? ";" : "") + d;
+      },
       root: (base: string, extra?: string) => {
         rootCalled = true;
-        const needId = hasLook(w.style) || !!ownRule;
+        const needId = hasLook(w.style) || !!ownRule || !!ownAt.tablet || !!ownAt.phone;
         const cls = [base, needId ? `d-${w.id}` : "", cleanClasses(w.style?.className)].filter(Boolean).join(" ");
-        return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id)}`;
+        return `${attrs([["class", cls], ["id", cleanCssId(w.style?.cssId)]])}${extra ?? ""}${annotateAttr(this.o.annotate, w.id, w.editorHidden)}`;
       },
     };
     const html = def.render(w, ctx);
     if (!rootCalled && this.o.annotate) {
       // A widget whose markup has no root of ours (Menu anchor): still selectable.
-      return `<span${annotateAttr(true, w.id)} data-ds-rootless></span>${html}`;
+      return `<span${annotateAttr(true, w.id, w.editorHidden)} data-ds-rootless></span>${html}`;
     }
     // Style per part (Image box: picture, title, text, link), each its own rule under the widget.
     let partRules = "";
     for (const [key, props] of Object.entries(w.style?.parts ?? {})) {
       const part = def.parts?.[key];
       const d = part ? declarations(props) : [];
-      if (part && d.length) partRules += part.selector.split(",").map((x) => `${sel} ${x.trim()}`).join(",") + `{${d.join(";")}}`;
+      // "&" joins the widget's own selector ("&:hover>.ds-ic": the icon while the pointer is over the box).
+      if (part && d.length) partRules += part.selector.split(",").map((x) => { const t = x.trim(); return t.startsWith("&") ? `${sel}${t.slice(1)}` : t.startsWith(">") ? `${sel}${t}` : `${sel} ${t}`; }).join(",") + `{${d.join(";")}}`;
     }
     const baseExtra = (ownRule ? `${sel}{${ownRule}}` : "") + partRules;
-    this.collect(sel, w.style, fold, baseExtra ? { base: baseExtra } : undefined);
+    const extra: Partial<Collected> = {};
+    if (baseExtra) extra.base = baseExtra;
+    if (ownAt.tablet) extra.tablet = `${sel}{${ownAt.tablet}}`;
+    if (ownAt.phone) extra.phone = `${sel}{${ownAt.phone}}`;
+    this.collect(sel, w.style, fold, Object.keys(extra).length ? extra : undefined);
     return html;
   }
 
@@ -292,7 +338,32 @@ export class PageCompiler {
     const cls = ["ds-col", rowish ? "ds-row" : "", needId ? `d-${c.id}` : "", cleanClasses(c.style?.className)].filter(Boolean).join(" ");
     const inner = c.widgets.map((w) => this.widget(w, fold, share)).join("");
     void s;
-    return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id)}>${inner}</div>`;
+    return `<div${attrs([["class", cls], ["id", cleanCssId(c.style?.cssId)]])}${annotateAttr(this.o.annotate, c.id, c.editorHidden)}>${inner}</div>`;
+  }
+
+  private bandCss = "";
+  private stuckJs = false;
+
+  /**
+   * A header's or footer's settings (Website Studio, header settings): stick
+   * to the top, its background once stuck, hide on phones or desktops. No
+   * settings: the sections as they always were, byte for byte.
+   */
+  private band(html: string, st: PartSettings | undefined): string {
+    if (!html || !st || !(st.sticky || st.hideOnPhone || st.hideOnDesktop)) return html;
+    const cls = ["ds-band"];
+    let css = "";
+    let attr = "";
+    if (st.sticky) {
+      cls.push("ds-stick");
+      css += ".ds-stick{position:sticky;top:0;z-index:40}";
+      const bg = cssColor(st.stuckBackground);
+      if (bg) { css += `.ds-stick.ds-stuck{background:${bg};box-shadow:0 2px 10px rgba(0,0,0,.08)}`; attr = " data-ds-stuck"; this.stuckJs = true; }
+    }
+    if (st.hideOnPhone) { cls.push("ds-hide-p"); css += `${MQ_PHONE}{.ds-hide-p{display:none!important}}`; }
+    if (st.hideOnDesktop) { cls.push("ds-hide-d"); css += `@media (min-width:1025px){.ds-hide-d{display:none!important}}`; }
+    this.bandCss += css;
+    return `<div class="${cls.join(" ")}"${attr}>${html}</div>`;
   }
 
   section(s: Section, fold: boolean, region: "header" | "main" | "footer"): string {
@@ -345,7 +416,7 @@ export class PageCompiler {
     const totalSpan = s.columns.reduce((a, c) => a + (typeof c.span === "number" && c.span > 0 ? c.span : 1), 0);
     const stacked = !!s.flex && s.flex.direction === "column";
     const cols = s.columns.map((c) => this.column(c, s, fold, stacked ? 1 : s.perRow ? share : ((typeof c.span === "number" && c.span > 0 ? c.span : 1) / totalSpan))).join("");
-    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
+    return `<${tag}${attrs([["class", cls], ["id", s.anchor ? s.anchor.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : cleanCssId(s.style?.cssId) || undefined]])}${annotateAttr(this.o.annotate, s.id, s.editorHidden)}>${bg}<div class="ds-in">${eyebrow}${cols}</div></${tag}>`;
   }
 
   private overlay(s: Section): string {
@@ -358,20 +429,39 @@ export class PageCompiler {
       doc: this.doc, site: this.o.site, kit: this.kit, mode: this.doc.mode, aboveFold: fold,
       claimLcp: () => { if (this.lcpTaken) return false; this.lcpTaken = true; return true; },
       colShare: 1, contentWidth: 1920, formAction: "", pagePath: this.o.pagePath ?? "/", note: this.note,
-      rule: () => {}, root: () => "", renderChildren: () => "",
+      rule: () => {}, root: () => "", renderChildren: () => "", use: () => {},
     };
   }
 
   compile(): CompiledPage {
     const site = this.o.site;
     const fold = Math.max(0, this.o.foldSections ?? 1);
-    const header = (site?.header ?? []).map((s) => this.section(s, true, "header")).join("");
-    const main = this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join("");
-    const footer = (site?.footer ?? []).map((s) => this.section(s, false, "footer")).join("");
+    // The header and footer THIS page gets (design/siteParts.ts: its own choice, else the more specific rule wins).
+    // A site from before the headers-and-footers list reads as its one header and footer, byte for byte.
+    const regions = site ? regionsFor(site, this.doc) : { header: null, footer: null };
+    const headerSecs = regions.header?.sections ?? [];
+    const footerSecs = regions.footer?.sections ?? [];
+    const ann = this.o.annotate;
+    const locked = (fn: () => string, on: boolean) => { if (!on) return fn(); this.o.annotate = false; try { return fn(); } finally { this.o.annotate = ann; } };
+    const greyed = (html: string, on: boolean, what: string) => (on && html ? `<div class="ds-locked" data-ds-locked="${what}">${html}</div>` : html);
+    const lock = !!this.o.lockRegions;
+    const before = this.o.around?.before?.length ? greyed(locked(() => this.o.around!.before!.map((s) => this.section(s, true, "main")).join(""), true), true, "page") : "";
+    // Widgets in the header learn what it says (the phone menu); so do they in Website Studio on a header (its working copy's one page).
+    const headerDoc = (this.doc.ext as { part?: { kind?: string } } | undefined)?.part?.kind === "header";
+    const inHeader = (on: boolean, fn: () => string) => { this.inHeader = on; try { return fn(); } finally { this.inHeader = false; } };
+    this.headerFacts = headerDoc ? headerFactsOf(this.doc.sections) : headerSecs.length ? headerFactsOf(headerSecs) : undefined;
+    const header = greyed(this.band(locked(() => inHeader(true, () => headerSecs.map((s) => this.section(s, true, "header")).join("")), lock), regions.header?.settings), lock, "header");
+    const main = inHeader(headerDoc, () => this.doc.sections.map((s, i) => this.section(s, i < fold, "main")).join(""));
+    const after = this.o.around?.after?.length ? greyed(locked(() => this.o.around!.after!.map((s) => this.section(s, false, "main")).join(""), true), true, "page") : "";
+    const footer = greyed(this.band(locked(() => footerSecs.map((s) => this.section(s, false, "footer")).join(""), lock), regions.footer?.settings), lock, "footer");
+    const bandCss = this.bandCss + (lock || this.o.around ? ".ds-locked{opacity:.55;filter:grayscale(.6);pointer-events:none;user-select:none}" : "");
 
     // ── CSS ──────────────────────────────────────────────────────────────
     const theme: ThemeRef = this.doc.theme ?? site?.theme;
-    const tokens = tokenCss(theme, this.kit) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "");
+    // Site settings (item 24) follow the theme's variables; the page's own content width below still wins.
+    const tokens = tokenCss(theme, this.kit) + bandCss + siteRootCss(settingsOf(site)) + (this.doc.mode === "document" ? documentCss(this.doc) : "") + (this.doc.contentWidth && this.doc.contentWidth !== 1200 ? `:root{--ds-content:${this.doc.contentWidth}px}` : "")
+      // Page settings > Style > Page background (absent: the theme's, and the bytes are as before).
+      + (cssColor(this.doc.background) ? `body{background:${cssColor(this.doc.background)}}` : "");
     const order = Object.keys(WIDGETS);
     const typeCss = (set: Set<string>) => order.filter((t) => set.has(t)).map((t) => WIDGETS[t].css).filter(Boolean).join("");
     const restTypes = new Set([...this.typesUsed].filter((t) => !this.foldTypes.has(t)));
@@ -385,13 +475,23 @@ export class PageCompiler {
       const raw = items.map((c) => c.raw).join("");
       return kf + base + (tab ? `${MQ_TABLET}{${tab}}` : "") + (ph ? `${MQ_PHONE}{${ph}}` : "") + anim + raw;
     };
-    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + part(true));
-    const restCss = minCss(typeCss(restTypes) + part(false));
+    // Option CSS (item 20) follows every type's CSS, in type then key order; one used above the fold is not repeated below it.
+    const extraCss = (set: Set<string>, skip?: Set<string>) => [...set].filter((k) => !skip?.has(k)).sort((a, b) => {
+      const [ta, ka] = a.split(":"), [tb, kb] = b.split(":");
+      return order.indexOf(ta) - order.indexOf(tb) || (ka < kb ? -1 : ka > kb ? 1 : 0);
+    }).map((k) => { const [t, key] = k.split(":"); return WIDGETS[t].extraCss?.[key] ?? ""; }).join("");
+    // Site settings' buttons, form fields and column gap: after the type CSS they restyle, before each widget's own rule.
+    const settings = settingsOf(site);
+    const criticalCss = minCss(BASE_CSS + tokens + typeCss(this.foldTypes) + extraCss(this.extraFold) + siteTailCss(settings, this.foldTypes, true) + part(true));
+    const restCss = minCss(typeCss(restTypes) + extraCss(this.extraRest, this.extraFold) + siteTailCss(settings, restTypes, false) + part(false));
     const cssFile = restCss ? `assets/p-${hash8(restCss)}.css` : null;
 
     // ── JS ───────────────────────────────────────────────────────────────
     const scripts = new Map<string, string>();
     for (const t of order) if (this.typesUsed.has(t) && WIDGETS[t].js) scripts.set(WIDGETS[t].js!.id, WIDGETS[t].js!.code);
+    for (const k of [...this.extraFold, ...this.extraRest]) { const [t, key] = k.split(":"); const sp = WIDGETS[t].extraJs?.[key]; if (sp) scripts.set(sp.id, sp.code); }
+    // A sticky header with a background of its own once the page scrolls under it.
+    if (this.stuckJs) scripts.set("stuck", 'var st=document.querySelector(".ds-stick[data-ds-stuck]");if(st){var sf=function(){st.classList.toggle("ds-stuck",window.scrollY>4)};window.addEventListener("scroll",sf,{passive:true});sf();}');
     const js = scripts.size ? minJs(`(function(){${[...scripts.keys()].sort().map((k) => scripts.get(k)).join("\n")}})();`) : "";
     const jsFile = js ? `assets/p-${hash8(js)}.js` : null;
 
@@ -401,7 +501,8 @@ export class PageCompiler {
     const up = depth ? "../".repeat(depth) : "";
     const meta = this.doc.meta ?? {};
     const lang = meta.lang ?? site?.lang ?? "en";
-    const title = site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title;
+    // The page's own search title (New page, This page > Page) when it has one.
+    const title = meta.title?.trim() || (site && this.doc.title !== site.name ? `${this.doc.title} | ${site.name}` : this.doc.title);
     const origin = site?.origin?.replace(/\/+$/, "");
     const canonical = meta.canonical ?? (origin ? origin + path : "");
     const head = [
@@ -411,14 +512,16 @@ export class PageCompiler {
       meta.description ? `<meta name="description" content="${esc(meta.description)}">` : "",
       canonical ? `<link rel="canonical" href="${esc(canonical)}">` : "",
       meta.noindex ? `<meta name="robots" content="noindex">` : "",
-      `<meta property="og:title" content="${esc(this.doc.title)}">`,
+      `<meta property="og:title" content="${esc(meta.title?.trim() || this.doc.title)}">`,
       meta.description ? `<meta property="og:description" content="${esc(meta.description)}">` : "",
       meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
       `<meta name="theme-color" content="${esc(this.kit.colours.primary)}">`,
+      // Only the web fonts this page's Typography chose (parity spec item 11); none chosen, nothing added.
+      webFontLink(webFontsUsed([...familiesOf([...headerSecs, ...this.doc.sections, ...footerSecs]), ...[settingsOf(site)?.typography?.heading, settingsOf(site)?.typography?.body].filter((f): f is string => !!f)])),
       `<style>${criticalCss}</style>`,
     ].filter(Boolean).join("");
     const tail = (cssFile ? `<link rel="stylesheet" href="${up}${cssFile}">` : "") + (jsFile ? `<script src="${up}${jsFile}" defer></script>` : "");
-    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${main}</main>${footer}${tail}</body></html>`;
+    const html = `<!doctype html><html lang="${esc(lang)}"><head>${head}</head><body><a class="ds-skip" href="#main">Skip to content</a>${header}<main id="main">${before}${main}${after}</main>${footer}${tail}</body></html>`;
 
     this.images = (html.match(/<img\b/g) || []).length;
     const weight: PageWeight = {
@@ -438,6 +541,18 @@ export class PageCompiler {
       weight,
     };
   }
+}
+
+/** Every font family a style in these sections names (all devices, hover and parts). */
+export function familiesOf(sections: Section[]): string[] {
+  const out: string[] = [];
+  const add = (s: StyleSet | undefined) => {
+    if (!s) return;
+    for (const p of [s.base, s.tablet, s.phone, s.hover, ...Object.values(s.parts ?? {})]) if (p?.fontFamily) out.push(p.fontFamily);
+  };
+  const walk = (list: WidgetNode[]) => list.forEach((w) => { add(w.style); if (w.children) walk(w.children); });
+  for (const s of sections) { add(s.style); for (const c of s.columns) { add(c.style); walk(c.widgets); } }
+  return out;
 }
 
 export function compilePage(doc: DesignDoc, o: CompileOptions = {}): CompiledPage {
@@ -461,7 +576,7 @@ export function mergeDoc(doc: DesignDoc, data: Record<string, unknown>): DesignD
     return v;
   };
   const mergeW = (w: WidgetNode): WidgetNode => ({ ...w, content: walk(w.content) as WidgetNode["content"], ...(w.children ? { children: w.children.map(mergeW) } : {}) });
-  return { ...doc, sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(mergeW) })) })) };
+  return { ...doc, ...(doc.print ? { print: walk(doc.print) as DesignDoc["print"] } : {}), sections: doc.sections.map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, widgets: c.widgets.map(mergeW) })) })) };
 }
 
 /**
@@ -478,7 +593,7 @@ export function previewHtml(p: CompiledPage): string {
 
 /** What the published page is, with the preview's annotations taken out. */
 export function stripAnnotations(html: string): string {
-  return html.replace(/<span data-ds-id="[^"]*" data-ds-rootless><\/span>/g, "").replace(/ data-ds-id="[^"]*"/g, "");
+  return html.replace(/<span data-ds-id="[^"]*"( data-ds-hidden)? data-ds-rootless><\/span>/g, "").replace(/ data-ds-id="[^"]*"( data-ds-hidden)?/g, "");
 }
 
 /* ── A whole site ────────────────────────────────────────────────────────── */

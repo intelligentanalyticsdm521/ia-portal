@@ -538,7 +538,8 @@ export const SPARK_PAGES: PageContentMap = {
       "Pushes segments out to ad platforms so you're advertising to the right people. Useful once your segments are trustworthy; before that it just spends money faster.",
   },
 
-  // ── Sales ───────────────────────────────────────────────────────────────
+  // ── Leads (Lead Inbox, Find leads, Lead sources) and Sales (Deals,
+  // Pipelines, Proposals): the Sales & Leads menu, approved 2 Nov 2026 ───────
   spark_lead_inbox: {
     title: "Lead Inbox — every new lead, before it becomes a contact",
     body:
@@ -653,6 +654,21 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
   },
+  // Leads > Find leads (the lead search's catalog key; the row's id is spark_find_leads).
+  spark_leadgen_new: {
+    title: "Find leads: search for new businesses to contact",
+    body:
+      "New B2B Lead Search and your Search profiles, in one page. Pick the kinds of business, the cities and how far out, see what the search will do before it runs, and save a search to run again. The leads land in your Lead Inbox. It comes with a SPARK Leads package; without one, this page says what a package adds and what it costs.",
+    onPage: [
+      {
+        title: "New search and Search profiles",
+        body:
+          "New search is the lead search itself, with the live preview on the right. Search profiles keeps the searches you set up to run again. A search uses the leads you have and is never charged.",
+        targetSelector: "[data-find-leads-tab], [data-leads-plan-card], [data-find-leads-refused], .spark-page",
+        placement: "bottom",
+      },
+    ],
+  },
   spark_lead_sources: {
     body:
       "The places that already collect inquiries for you — a Google Ads lead form today, more platforms as they open up. Connect one and its leads arrive in your Lead Inbox within seconds, scored, instead of sitting in an email you meant to read.",
@@ -676,9 +692,79 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Each card moves across the board",
         body:
-          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won. The top shows Open deals, Open value, Expected, Won and Lost.",
+          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won.",
         targetSelector: "[data-deal-card], [data-new-deal]",
         placement: "right",
+      },
+      {
+        title: "The forecast on top",
+        body:
+          "Open value, Expected this month, Expected next 90 days (each open deal's value times its win chance) and Win rate, with won and expected value by close month. Full report opens the whole forecast, which you can look at by dates, pipeline, rep, stage and lead source.",
+        targetSelector: "[data-forecast], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Each card follows its proposal",
+        body:
+          "Sent, Opened, Viewed again (with how many views and when) or Gone quiet: no view or reply in 5 days, or the days you set in Sales settings.",
+        targetSelector: "[data-quote-chip], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Quiet deals tell their owner",
+        body:
+          "\"Quiet N days\" means nothing has happened on the deal in that long: no note, email, move on the board or proposal view. Its owner is told once, and again only after something happens and it goes quiet again.",
+        targetSelector: "[data-quiet-chip], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Booking link moves the deal",
+        body:
+          "Send your sales booking page from the card (it is picked to start with). Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
+        targetSelector: "[data-booking-link], [data-sales-board]",
+        placement: "left",
+      },
+      {
+        title: "Sales settings",
+        body:
+          "Sales settings sets when a sent proposal, and a deal, count as gone quiet (5 and 7 days to start), and Your sales booking page: its title, length, weekly hours, intro, on or off, and the link to copy. With SPARK Business it also holds Authority settings: a manager's approval before a proposal goes out, and round robin, which gives new deals without an owner to the next rep who is not away.",
+        targetSelector: "[data-open-sales-settings], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Call and Follow up",
+        body:
+          "SPARK Pro. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes. It shows in Journeys, where you can pause it.",
+        targetSelector: "[data-deal-call], [data-deal-follow-up], [data-sales-board]",
+        placement: "left",
+      },
+      {
+        title: "Measure: Property Maps",
+        body:
+          "SPARK Pro. Measure opens Property Maps > Map a property, already set to this deal and its person: type the address, keep or draw the parking lot, sidewalks, lawn or roof, price each shape and press Save. The map is listed on CRM & Marketing > Sales > Property Maps, and a proposal made from the card can add its lines with Use these. Without SPARK Pro the button says Measure: comes with SPARK Pro.",
+        targetSelector: "[data-measure-deal], [data-sales-board]",
+        placement: "left",
+      },
+      {
+        title: "Why deals are lost and won",
+        body:
+          "SPARK Business. Marking a deal Lost asks why, and a reason is required; Won asks why too, if you want to say. The forecast's Full report counts the reasons, the days deals spend in each step, and the deals that have stalled.",
+        targetSelector: "[data-forecast-full-report], [data-forecast], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "Renewals and upsells",
+        body:
+          "SPARK Business with OLIVER. Renewal deals are made the days you choose (30 to start) before a yearly plan renews or ends, and a suggested upsell when a customer's history points to a service they don't have yet, with the reason on the card.",
+        targetSelector: "[data-growth-panel], [data-sales-board]",
+        placement: "top",
+      },
+      {
+        title: "AI deal assistant and History",
+        body:
+          "SPARK Business. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both read the deal's history, notes, emails and proposal, and use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
+        targetSelector: "[data-deal-summarize], [data-deal-history-open], [data-sales-board]",
+        placement: "left",
       },
     ],
     doIt: [
@@ -703,6 +789,169 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The rest, then Make the deal",
         body: "Give it a Deal name, a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
         placement: "top",
+      },
+      {
+        targetSelector: "[data-open-sales-settings]",
+        advance: "click",
+        title: "Sales settings",
+        body: "Click Sales settings. Nothing changes until you press Save.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-sales-settings], [data-authority-settings], [data-open-sales-settings]",
+        advance: "next",
+        waitForMs: 2000,
+        title: "When a deal goes quiet",
+        body: "The two numbers are the days before a sent proposal, and a deal, count as gone quiet; the deal's owner is told once. With SPARK Business, approval and round robin are below. For practice, change nothing and press Next.",
+        placement: "bottom",
+      },
+    ],
+  },
+  // Sales > Proposals (its catalog key is proposal tracking's).
+  spark_sales_quote_tracking: {
+    title: "Proposals: every proposal and where it stands",
+    body:
+      "One list of every proposal you made and which one needs you: Draft, Needs approval, Sent, Opened, Viewed again, Gone quiet, Accepted or Declined, with the deal it belongs to. Click a row to open it. Quotes stay in Invoicing & Administration.",
+    onPage: [
+      {
+        title: "The tabs",
+        body:
+          "All, Gone quiet, Accepted and Drafts. With SPARK Business, Needs my approval lists the proposals waiting for a manager. Each tab says how many it holds.",
+        targetSelector: "[data-proposal-tabs], [data-proposals-list]",
+        placement: "bottom",
+      },
+      {
+        title: "New proposal",
+        body:
+          "New proposal opens the same start as a deal card's Make a proposal: pick a template or Start from an empty page, then the customer. Nothing is sent until you press Send to customer.",
+        targetSelector: "[data-new-proposal]",
+        placement: "bottom",
+      },
+    ],
+  },
+  // Sales > Property Maps (Brandon approved the mockup 3 Nov 2026; catalog key
+  // spark_sales_property_measure, SPARK Pro since 6 Nov 2026; any Pro plan before). Words checked against
+  // src/pages/spark/SparkPropertyMapsPage.tsx, src/components/propertyMeasure/
+  // PropertyMapEditor.tsx and MeasureWorkspace.tsx, 3 Nov 2026.
+  spark_sales_property_measure: {
+    title: "Property Maps: measure a property from above",
+    body:
+      "SPARK Pro. Every property you measured, what it is for and the proposal it is in. Map a property opens the tool: type the address, keep or draw the parking lot, drives, sidewalks, lawn, roof or fence line, and price each shape. With OLIVER each shape prices from your Products & Services; without OLIVER you get the specs: each shape's size and the labeled picture.",
+    onPage: [
+      {
+        title: "The counts",
+        body:
+          "Saved property maps, how many are in a quote or proposal, and Paid property lookups this month out of your allowance. The line under them is this month's maps: how many you ran and the satellite and street map pictures they loaded. Finding the address, the outlines and the county's facts are free.",
+        targetSelector: "[data-property-maps-counts], [data-new-property-map]",
+        placement: "bottom",
+      },
+      {
+        title: "Find and Not in a quote yet",
+        body:
+          "Find looks through the address, the customer, the deal and the proposal. Tick Not in a quote yet to see the maps that are not in a proposal: each one has Start a quote, which opens a new proposal with its lines.",
+        targetSelector: "[data-property-maps-filters], [data-property-maps-list]",
+        placement: "bottom",
+      },
+      {
+        title: "Your saved maps",
+        body:
+          "One row per map: the Property, the Customer or deal, What was measured, where it is Used in and when it was Measured. Open brings the map back to change it or add it to a proposal. No maps yet? Map a property makes your first one.",
+        targetSelector: "[data-property-map-row], [data-property-maps-list]",
+        placement: "top",
+      },
+      {
+        title: "Map a property",
+        body:
+          "Map a property opens the tool on its own page. A deal card's Measure opens the same page already set to that deal and its person, and the Property Maps widget in the proposal builder's Elements list opens it in a box and drops the map and its lines where you placed it.",
+        targetSelector: "[data-new-property-map]",
+        placement: "bottom",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: "[data-new-property-map]",
+        advance: "click",
+        waitForMs: 3000,
+        title: "Map a property",
+        body: "Click Map a property. Nothing is saved until you press Save.",
+        placement: "bottom",
+        whenMissing: "No button: your plan does not include Property Maps yet (SPARK Pro). The page says what it comes with.",
+      },
+      {
+        targetSelector: "[data-measure-start], [data-measure-address]",
+        advance: "next",
+        waitForMs: 4000,
+        title: "Where to start",
+        body: "Until a property is found the map says Start here, and Draw an area and Draw a line wait. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: "[data-measure-address]",
+        advance: "input",
+        title: "Step 1. The property's address",
+        body: "Type the address with its city and state, for example 3800 Merle Hay Rd, Des Moines, IA. Then press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-measure-find]",
+        advance: "click",
+        title: "Find the property",
+        body: "Click Find the property. Looking it up is free and does not count against your property lookups.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-measure-place]",
+        advance: "click",
+        waitForMs: 6000,
+        title: "Pick it",
+        body: "Click the right address in the list. The map loads it from above with the shapes already known.",
+        placement: "bottom",
+        whenMissing: "No list yet? Check the address and press Find the property again.",
+      },
+      {
+        targetSelector: "[data-attach-to]",
+        advance: "next",
+        title: "Attach to",
+        body: "Pick a Contact or customer, a Deal and a Proposal if this map is for them. All optional: the map is saved either way and shows on each one you pick. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: "[data-county-facts], [data-shape-list]",
+        advance: "next",
+        waitForMs: 10000,
+        title: "Step 3. The county's facts",
+        body: "The county's own records, where the county publishes them free: Parcel, Lot size, Property class, Assessed value and more. A county that is not covered yet says so. Press Next.",
+        placement: "left",
+        whenMissing: "The facts show once the property has loaded.",
+      },
+      {
+        targetSelector: "[data-shape-list]",
+        advance: "next",
+        title: "Keep, draw and price the shapes",
+        body: "Tick the shapes in the quote and name them. With OLIVER, pick a product from your Products & Services and the price fills in; without OLIVER a rate is optional and you get the specs. Draw an area or Draw a line, above the map, adds your own. Press Next.",
+        placement: "left",
+        whenMissing: "The shapes show once the property has loaded.",
+      },
+      {
+        targetSelector: "[data-map-picture]",
+        advance: "next",
+        title: "The picture that goes with the quote",
+        body: "The satellite picture with each shape's size labeled. Keep the box ticked to put it in the proposal. Press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: "[data-map-save]",
+        advance: "next",
+        title: "Save, or put it in a proposal",
+        body: "Save keeps the map here and on what you attached it to; press it if you want it kept. Add to a proposal… puts the lines and the picture in a proposal you pick, and Start a proposal with these lines starts a new one. Nothing is sent until you press Send to customer in the proposal. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-back-to-property-maps]",
+        advance: "click",
+        title: "Back to Property Maps",
+        body: "Click Property Maps (top left) to go back to your list of maps.",
+        placement: "bottom",
       },
     ],
   },
@@ -989,7 +1238,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Set up your Lead Journey",
         body:
-          "Under the card is Set up your Lead Journey. It starts once your sending domain and mailboxes are ready. Set up my Lead Journey makes your two cold emails (Email 1, then 2A or 2B) and the journey for you, switched off. Then four steps: 1 Review your emails (Publish, Edit or Save & decide later on each), 2 Your Lead Journey in plain words (Publish turns it on), 3 Your Call list, 4 Your first leads run (Run it now or Not now). Walk me through Lead Gen setup, at the top right of that section, walks you through all of it, from your cold email sender to your first lead run.",
+          "Under the card is Set up your Lead Journey. When the page opens we make your three journey emails (Email 1, then 2A or 2B), as drafts, and the journey for you, switched off; if you see Set up my Lead Journey, press it. You can review them before your sending domain is ready. Four steps: 1 Review your emails (Publish, Edit or Save & decide later on each), 2 Your Lead Journey in plain words (Publish turns it on), 3 Your Call list, 4 Your first leads run (Run it now or Not now). Walk me through Lead Gen setup, at the top right of that section, walks you through all of it, from your cold email sender to your first lead run.",
         targetSelector: '[data-tour="lead-journey-walkthrough"], [data-tour="sending-domain-card"]',
         placement: "top",
       },
@@ -1037,7 +1286,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 4000,
         title: "Then: Set up your Lead Journey",
-        body: "Right under the card. Until your sending domain is ready it says the walkthrough starts then. Once it is ready, press Set up my Lead Journey: we make your two emails and the journey, switched off, and the four steps open here. Read each email, then Publish, Edit or Save & decide later; Publish on step 2 is what turns the journey on. For the whole setup step by step, press Walk me through Lead Gen setup at the top right of that section.",
+        body: "Right under the card. We make your three emails, as drafts, and the journey, switched off, when the page opens (if you see Set up my Lead Journey, press it), and the four steps show here, even before your sending domain is ready. Read each email, then Publish, Edit or Save & decide later; Publish on step 2 is what turns the journey on, once your sending domain is ready. For the whole setup step by step, press Walk me through Lead Gen setup at the top right of that section.",
         placement: "top",
       },
     ],

@@ -288,7 +288,7 @@ export function YourBusinessPage() {
       setLoaded(res.profile);
       setDraft(toDraft(res.profile, catalogueOf(res)));
       setVersions(null); // the drawer re-reads next time it opens
-      setToast(res.changed ? `Saved — version ${res.version}` : 'Nothing had changed');
+      setToast(res.changed ? `Saved, version ${res.version}` : 'Nothing had changed');
       // The server drops a key it does not know (a fail-open PUT): say so, or an answer
       // looks saved while the agents never see it (15 Oct 2026: servicesNotMentioned).
       if (res.unknownFields?.length) {

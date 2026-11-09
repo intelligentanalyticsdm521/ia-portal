@@ -832,7 +832,7 @@ export interface BusinessProfileFields {
   /**
    * The kind of business (Brief rework 12 Oct §1.2), in the server's keys:
    * trades_field_service | professional_services | clinic_practice |
-   * retail_food_hospitality | nonprofit | software_product. Also kept as capacity.kind, so it
+   * retail_food_hospitality | store_shop | nonprofit | software_product | other. Also kept as capacity.kind, so it
    * holds even on a server that does not have the field yet. NULL = not picked.
    */
   businessKind?: string | null;

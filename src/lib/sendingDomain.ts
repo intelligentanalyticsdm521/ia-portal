@@ -69,12 +69,15 @@ export function freeEmailLine(fe: { mailboxes?: number; free_until?: string | nu
 
 /** Where the domain is, in words. */
 export function statusLabel(status: string | null | undefined): string {
+  // Brandon 2 Nov 2026: simple, never about buying or payment: "success, we're
+  // setting up your new domain and mailboxes, this could take up to 48 hours".
+  const SETTING_UP = "Success! We're setting up your new domain and mailboxes. This can take up to 48 hours.";
   switch (status) {
     case "active": return "Ready to send";
-    case "payment_pending": return "Waiting for the payment to go through";
-    case "purchased": return "Bought. Setting up its email records";
-    case "dns_set": return "Email records set. Making the mailboxes";
-    case "needs_mail_order": return "Bought. Its free email needs one step on our side; we'll finish it";
+    case "payment_pending":
+    case "purchased":
+    case "dns_set":
+    case "needs_mail_order": return SETTING_UP;
     case "failed": return "Something went wrong; we've been told";
     case "retired": return "No longer used";
     default: return "";

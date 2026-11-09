@@ -11,7 +11,8 @@ import { esc, safeHref } from "../html";
 import { asImage, pictureHtml } from "../images";
 import { svgIcon } from "../icons";
 import { linkAttrs, linkOf } from "./basic";
-import { list, opt, slot, str, type WidgetDef } from "./types";
+import { list, opt, slot, str, type HeaderFacts, type RenderCtx, type WidgetDef } from "./types";
+import type { Section, WidgetNode } from "../schema";
 
 export const SITE_LOGO: WidgetDef = {
   type: "site-logo", label: "Site logo", group: "Site", modes: ["website", "document", "designhub", "social", "email"], elementor: ["theme-site-logo", "site-logo"],
@@ -44,6 +45,126 @@ export const SITE_TITLE: WidgetDef = {
   },
 };
 
+/**
+ * The menu stays a row inside `media` (Breakpoint: phones only, or never):
+ * undoes the folded look the type CSS gives screens up to 1024px.
+ */
+function navUnfold(media: string, cls: string): string {
+  const n = `.ds-nav:where(.${cls}).ds-js`;
+  return `@media ${media}{${n} .ds-nav-tg{display:none}${n}>ul{display:flex;position:static;flex-direction:row;background:none;color:inherit;border:0;border-radius:0;padding:0;min-width:0;box-shadow:none}`
+    + `${n} li ul{position:absolute;display:none;padding:.5em 0;background:var(--ds-surface);border:1px solid var(--ds-border);box-shadow:0 10px 30px rgba(0,0,0,.12)}${n} li:hover>ul,${n} li:focus-within>ul{display:block}}`;
+}
+
+/* -- The phone menu (approved mockup "Phone menu for AI-built websites", 6 Nov 2026) --
+ *
+ * Phones only (up to 767px). A Menu in a website's header with "On a phone"
+ * set to the full-screen menu turns the header into ONE 56px row that stays
+ * at the top: the logo (or the business name in the brand color, never an
+ * underlined link) on the left; Call (when the header has a phone number) and
+ * Menu, 40px buttons, on the right. The rest of the header (the top bar, the
+ * logo, the button) is hidden on a phone; its phone, button and hours move
+ * into the open menu. Open: a full-screen menu with the same row and a Close
+ * button, the links as big rows (a link's own list folded under it), then the
+ * button, "Call <phone>" and the hours at the bottom.
+ *
+ * Computers and tablets keep the header as it was: every new piece is hidden
+ * outside the phone media query, and the CSS and script ship only on a page
+ * whose header uses it (extraCss / extraJs "screen").
+ */
+
+/** The phone, hours, button and logo a header holds, read from its own widgets (first of each). Pure. */
+export function headerFactsOf(sections: Section[]): HeaderFacts {
+  const f: HeaderFacts = { phone: "", hours: "", cta: null, logo: null, home: { href: "/" } };
+  let ph = false;
+  let logo = false;
+  const see = (w: WidgetNode) => {
+    if (w.type === "phone-hours" && !ph) {
+      ph = true;
+      f.phone = str(w.content?.phone).trim();
+      f.hours = str(w.content?.hours).trim();
+    } else if (w.type === "button" && !f.cta) {
+      const label = str(w.content?.label).trim();
+      const link = linkOf(w.content?.link);
+      if (label && link) f.cta = { label, link };
+    } else if (w.type === "site-logo" && !logo) {
+      logo = true;
+      f.logo = asImage(w.content?.image);
+      f.home = linkOf(w.content?.link) ?? { href: "/" };
+    }
+    for (const c of w.children ?? []) see(c);
+  };
+  for (const s of sections ?? []) for (const c of s.columns ?? []) for (const w of c.widgets ?? []) see(w);
+  return f;
+}
+
+/** The AI build's own Menu in its Main header (arion-api lib/websiteBuilder/studioAdapter.js ids "hdr-menu-<n>"). */
+const AI_HEADER_MENU = /^hdr-menu-\d+$/;
+
+/**
+ * The phone menu a Menu draws: "screen" (the full-screen one) or "dropdown"
+ * (as before). Only in a header. A Menu with the option set keeps what was
+ * set; the AI build's header from before the option existed gets "screen"
+ * (Brandon, 6 Nov 2026: every AI-built site gets it).
+ */
+export function phoneMenuOf(w: WidgetNode, ctx: Pick<RenderCtx, "header">): "screen" | "dropdown" {
+  if (!ctx.header) return "dropdown";
+  const v = w.options?.phoneMenu;
+  if (v === undefined || v === "") return AI_HEADER_MENU.test(w.id) ? "screen" : "dropdown";
+  return v === "screen" ? "screen" : "dropdown";
+}
+
+const PM = ".ds-nav.ds-pm";
+const PM_OPEN = `${PM}.ds-open`;
+/** The phone menu's CSS: outside the phone query it only hides its own new pieces. */
+// Hidden with the weight of two classes, over the Menu's own ".ds-nav a{display:inline-block}".
+export const PHONE_MENU_CSS = ".ds-nav .ds-pm-brand,.ds-nav .ds-pm-call,.ds-nav .ds-pm-foot,.ds-nav .ds-pm-x{display:none}"
+  + "@media (max-width:767px){"
+  // The header on a phone: only the menu's row. Its other sections, and the other columns of its row, are hidden (a Cart stays).
+  + ":has(>.ds-s .ds-pm)>header.ds-s:not(:has(.ds-pm)),main:has(>.ds-s .ds-pm)>.ds-s:not(:has(.ds-pm)){display:none}"
+  + ".ds-s:has(.ds-pm){position:sticky;top:0;z-index:40;padding:0 12px;background:var(--ds-surface);color:var(--ds-text);border-bottom:1px solid var(--ds-border)}"
+  + ".ds-s:has(.ds-pm)>.ds-in{display:flex;flex-direction:row;align-items:center;gap:8px}"
+  + ".ds-s:has(.ds-pm)>.ds-in>.ds-col:not(:has(.ds-pm,.ds-cart-btn)){display:none}"
+  + ".ds-s:has(.ds-pm)>.ds-in>.ds-col:has(.ds-pm){flex:1 1 auto;min-width:0}"
+  + ".ds-col:has(.ds-pm)>:not(.ds-pm):not(:has(.ds-pm)){display:none}"
+  // Closed: logo or name, Call, Menu.
+  // The Menu's own box weighs one class (:where), so its Style tab still wins (the item 7 rule).
+  + `.ds-nav:where(.ds-pm){display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:55px}${PM}>ul{flex-basis:100%}`
+  + `${PM} .ds-pm-brand{display:flex;align-items:center;flex:1 1 0;min-width:0;margin-right:auto;padding:0;color:var(--ds-action);font-family:var(--ds-font-heading);font-weight:800;font-size:1.05rem;line-height:1.2;text-decoration:none}`
+  + ".ds-pm-brand>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-pm-brand img{display:block;width:auto;height:36px;max-width:100%}"
+  + `${PM} .ds-pm-call,${PM}.ds-js .ds-nav-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0;border:1px solid var(--ds-border);border-radius:10px;background:var(--ds-surface);color:var(--ds-text)}`
+  + `${PM} .ds-nav-tg>.ds-ic{width:22px;height:22px}`
+  // Open: the whole screen.
+  + `.ds-nav:where(.ds-pm.ds-open){position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:56px minmax(0,1fr) auto;align-items:center;gap:0;padding:0;background:var(--ds-surface);color:var(--ds-text)}`
+  + `${PM_OPEN} .ds-pm-call,${PM_OPEN} .ds-nav-tg>.ds-ic,${PM_OPEN} .ds-sub-i{display:none}`
+  + `${PM_OPEN} .ds-pm-brand{grid-area:1/1;margin:0 0 0 12px}${PM_OPEN} .ds-nav-tg{grid-area:1/2;margin-right:12px}${PM_OPEN} .ds-pm-x{display:inline-flex}`
+  + `${PM_OPEN}>ul{grid-area:2/1/3/3;align-self:stretch;display:block;position:static;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:8px 0;min-width:0;border:0;border-top:1px solid var(--ds-border);border-radius:0;box-shadow:none;background:none;color:inherit}`
+  + `${PM_OPEN}>ul>li>a{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;font-size:16px;font-weight:600;border-bottom:1px solid var(--ds-border)}`
+  + `${PM_OPEN}>ul>li:has(>ul)>a::after{content:"";position:static;flex:none;width:8px;height:8px;margin:-4px 4px 0 12px;border:solid currentColor;border-width:0 2px 2px 0;background:none;transform:rotate(45deg)}`
+  + `${PM_OPEN} li ul{display:grid;position:static;margin:0;padding:0 0 6px 30px;min-width:0;border:0;border-radius:0;box-shadow:none;background:none}`
+  + `${PM_OPEN} li ul a{display:block;padding:9px 0;font-size:14px;font-weight:400}`
+  + `${PM_OPEN} .ds-pm-foot{grid-area:3/1/4/3;display:grid;gap:10px;padding:14px 16px;border-top:1px solid var(--ds-border);background:var(--ds-bg)}`
+  + `${PM} .ds-pm-cta{display:block;padding:13px;border-radius:10px;background:var(--ds-action);color:var(--ds-on-action);font-weight:700;text-align:center}`
+  + `${PM} .ds-pm-tel{display:block;padding:11px;border:1px solid var(--ds-border);border-radius:10px;color:var(--ds-text);font-weight:600;text-align:center}`
+  + `${PM} .ds-pm-hrs{margin:0;font-size:12px;color:var(--ds-muted);text-align:center}`
+  + "html.ds-pm-on{overflow:hidden}}";
+
+/**
+ * The phone menu's script, after the Menu's own (which opens and closes it,
+ * and shuts it on Escape with the focus back on the Menu button): the page
+ * behind does not scroll while it is open, a tap on a link closes it, and the
+ * focus leaving it closes it (nothing is trapped).
+ */
+export const PHONE_MENU_JS = `document.querySelectorAll(".ds-nav.ds-pm").forEach(function(n){
+var b=n.querySelector(".ds-nav-tg"),r=document.documentElement,mq=window.matchMedia("(max-width:767px)");if(!b)return;
+var sync=function(){r.classList.toggle("ds-pm-on",n.classList.contains("ds-open")&&mq.matches);};
+var shut=function(){if(!n.classList.contains("ds-open"))return;n.classList.remove("ds-open");b.setAttribute("aria-expanded","false");sync();};
+b.addEventListener("click",sync);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")sync();});
+n.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a"):null;if(a&&mq.matches)shut();});
+n.addEventListener("focusout",function(e){if(mq.matches&&e.relatedTarget&&!n.contains(e.relatedTarget))shut();});
+if(mq.addEventListener)mq.addEventListener("change",sync);
+});`;
+
 export const NAV_MENU: WidgetDef = {
   type: "nav-menu", label: "Menu", group: "Site", modes: ["website"], elementor: ["nav-menu", "mega-menu", "ia_mega_menu", "ia_mobile_menu"],
   hint: "On a phone it folds into a button.",
@@ -58,7 +179,35 @@ export const NAV_MENU: WidgetDef = {
     },
     label: { type: "text", label: "Name for screen readers", default: "Main" },
   },
-  options: { align: { label: "Line up", type: "select", default: "end", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] } },
+  // Elementor's Nav Menu: Pointer, Submenu indicator, Breakpoint, then Style for the main menu, the dropdown and the toggle button.
+  options: {
+    align: { label: "Line up", type: "select", default: "end", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
+    pointer: { label: "Pointer (pointer over a link, and this page's link)", type: "select", default: "text", choices: [{ value: "text", label: "Color only" }, { value: "underline", label: "Underline" }, { value: "overline", label: "Overline" }, { value: "double", label: "Double line" }, { value: "framed", label: "Framed" }, { value: "background", label: "Background" }] },
+    indicator: { label: "Mark links that open a list", type: "select", default: "none", choices: [{ value: "none", label: "No mark" }, { value: "chevron", label: "Arrow" }, { value: "plus", label: "Plus" }] },
+    breakpoint: { label: "Fold into a button on", type: "select", default: "tablet", choices: [{ value: "tablet", label: "Tablets and phones" }, { value: "phone", label: "Phones only" }, { value: "never", label: "Never" }] },
+    // The approved phone menu (6 Nov 2026). Only in a header; computers and tablets do not change.
+    phoneMenu: { label: "On a phone (in a header)", type: "select", default: "dropdown", choices: [{ value: "dropdown", label: "The list drops down" }, { value: "screen", label: "One row with Call and Menu; the menu fills the screen" }] },
+  },
+  parts: {
+    links: { label: "Links", selector: ">ul>li>a", kind: "text" },
+    linksHover: { label: "Links (pointer over one)", selector: ">ul>li>a:hover", kind: "text" },
+    linkCurrent: { label: "This page's link", selector: "a[aria-current]", kind: "text" },
+    pointer: { label: "Pointer line or frame", selector: ">ul>li>a::after", kind: "box" },
+    dropdown: { label: "Dropdown", selector: "li ul", kind: "box" },
+    dropLinks: { label: "Dropdown links", selector: "li ul a", kind: "text" },
+    toggle: { label: "Phone menu button", selector: ".ds-nav-tg", kind: "box" },
+  },
+  extraCss: {
+    line: ".ds-nav:where(.ds-pt-line)>ul>li>a{position:relative}.ds-nav:where(.ds-pt-line)>ul>li>a::after{content:'';position:absolute;left:0;right:0;height:2px;background:var(--ds-action);transform:scaleX(0);transition:transform .2s}.ds-nav:where(.ds-pt-line)>ul>li>a:is(:hover,[aria-current])::after{transform:none}"
+      + ".ds-nav:where(.ds-pt-underline)>ul>li>a::after{bottom:0}.ds-nav:where(.ds-pt-overline)>ul>li>a::after{top:0}.ds-nav:where(.ds-pt-double)>ul>li>a::after{top:0;bottom:0;height:auto;background:none;border:solid var(--ds-action);border-width:2px 0}@media (prefers-reduced-motion:reduce){.ds-nav:where(.ds-pt-line)>ul>li>a::after{transition:none}}",
+    framed: ".ds-nav:where(.ds-pt-framed)>ul>li>a{padding:.35em .7em;border:2px solid transparent;border-radius:var(--ds-radius)}.ds-nav:where(.ds-pt-framed)>ul>li>a:is(:hover,[aria-current]){border-color:var(--ds-action)}",
+    background: ".ds-nav:where(.ds-pt-bg)>ul>li>a{padding:.4em .8em;border-radius:var(--ds-radius)}.ds-nav:where(.ds-pt-bg)>ul>li>a:is(:hover,[aria-current]){background:var(--ds-action);color:var(--ds-on-action)}",
+    indicator: ".ds-nav .ds-sub-i{margin-left:.35em;font-size:.8em;opacity:.8}",
+    phone: navUnfold("(min-width:768px) and (max-width:1024px)", "ds-bp-phone"),
+    never: navUnfold("(max-width:1024px)", "ds-bp-never"),
+    screen: PHONE_MENU_CSS,
+  },
+  extraJs: { screen: { id: "menu-screen", code: PHONE_MENU_JS } },
   css: ".ds-nav{position:relative}.ds-nav>ul{display:flex;flex-wrap:wrap;gap:.25em 1.4em;list-style:none;margin:0;padding:0;justify-content:var(--ds-nav-j,flex-end)}"
     + ".ds-nav a{color:inherit;text-decoration:none;font-weight:500;padding:.4em 0;display:inline-block}.ds-nav a:hover,.ds-nav a[aria-current]{color:var(--ds-action)}"
     + ".ds-nav li{position:relative}.ds-nav li ul{list-style:none;margin:0;padding:.5em 0;position:absolute;top:100%;left:-1em;min-width:14em;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius);box-shadow:0 10px 30px rgba(0,0,0,.12);display:none;z-index:20}"
@@ -77,16 +226,45 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
   render(w, ctx) {
     const align = String(opt(w, NAV_MENU, "align"));
     if (align !== "end") ctx.rule(`--ds-nav-j:${align === "start" ? "flex-start" : "center"}`);
+    const pointer = String(opt(w, NAV_MENU, "pointer"));
+    const mark = String(opt(w, NAV_MENU, "indicator"));
+    const screen = phoneMenuOf(w, ctx) === "screen";
+    // The full-screen phone menu folds on a phone: "Never" reads as "Phones only" with it.
+    const bp0 = String(opt(w, NAV_MENU, "breakpoint"));
+    const bp = screen && bp0 === "never" ? "phone" : bp0;
+    const cls = ["ds-nav"];
+    if (pointer === "underline" || pointer === "overline" || pointer === "double") { ctx.use?.("line"); cls.push("ds-pt-line", `ds-pt-${pointer}`); }
+    if (pointer === "framed") { ctx.use?.("framed"); cls.push("ds-pt-framed"); }
+    if (pointer === "background") { ctx.use?.("background"); cls.push("ds-pt-bg"); }
+    if (bp === "phone" || bp === "never") { ctx.use?.(bp); cls.push(`ds-bp-${bp}`); }
+    const markChar = mark === "chevron" ? "&#9662;" : mark === "plus" ? "+" : "";
+    if (markChar) ctx.use?.("indicator");
     const here = ctx.pagePath;
     const item = (r: Record<string, unknown>): string => {
       const link = linkOf(r.link) ?? { href: "#" };
       const current = safeHref(link.href) === here ? ' aria-current="page"' : "";
       const kids = list((r.children ?? null) as never).map((c) => item(c as Record<string, unknown>)).join("");
-      return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+      return `<li><a${linkAttrs(link)}${current}>${esc(str(r.label))}${kids && markChar ? `<span class="ds-sub-i" aria-hidden="true">${markChar}</span>` : ""}</a>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
     };
     const items = list(slot(w, NAV_MENU, "items")).map((r) => item(r as Record<string, unknown>)).join("");
     const menuId = `${w.id}-m`;
-    return `<nav${ctx.root("ds-nav")} aria-label="${esc(str(slot(w, NAV_MENU, "label")))}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+    const label = esc(str(slot(w, NAV_MENU, "label")));
+    if (!screen || !ctx.header) {
+      return `<nav${ctx.root(cls.join(" "))} aria-label="${label}"><button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}</button><ul id="${menuId}">${items}</ul></nav>`;
+    }
+    ctx.use?.("screen");
+    cls.push("ds-pm");
+    const f = ctx.header;
+    const name = ctx.site?.name ?? ctx.doc.title;
+    const kit = ctx.kit.logo_url ? { src: ctx.kit.logo_url, alt: name, height: 36 } : null;
+    const logo = f.logo ?? kit;
+    const brand = `<a class="ds-pm-brand"${linkAttrs(f.home)}>${logo ? pictureHtml({ ...logo, alt: logo.alt || name }, ctx, { noLcp: true }) : `<span>${esc(name)}</span>`}</a>`;
+    const tel = f.phone.replace(/[^0-9+]/g, "");
+    const call = tel ? `<a class="ds-pm-call" href="tel:${esc(tel)}" aria-label="Call ${esc(f.phone)}">${svgIcon("phone", 20)}</a>` : "";
+    const foot = (f.cta ? `<a class="ds-pm-cta"${linkAttrs(f.cta.link)}>${esc(f.cta.label)}</a>` : "")
+      + (tel ? `<a class="ds-pm-tel" href="tel:${esc(tel)}">Call ${esc(f.phone)}</a>` : "")
+      + (f.hours ? `<p class="ds-pm-hrs">${esc(f.hours)}</p>` : "");
+    return `<nav${ctx.root(cls.join(" "))} aria-label="${label}">${brand}${call}<button class="ds-nav-tg" type="button" aria-expanded="false" aria-controls="${menuId}" aria-label="Menu">${svgIcon("menu", 26)}<span class="ds-pm-x">${svgIcon("x", 22)}</span></button><ul id="${menuId}">${items}</ul>${foot ? `<div class="ds-pm-foot">${foot}</div>` : ""}</nav>`;
   },
 };
 
@@ -98,8 +276,16 @@ export const FORM: WidgetDef = {
       type: "list", label: "Fields",
       item: {
         label: { type: "text", label: "Label" }, name: { type: "text", label: "Field name" },
-        kind: { type: "text", label: "Kind (text, email, tel, textarea, select)" }, required: { type: "bool", label: "Required" },
-        choices: { type: "text", label: "Choices (for a select, comma-separated)" },
+        // Picked, never typed (parity spec item 17), with radio, checkboxes and a consent box.
+        kind: { type: "choice", label: "Kind", choices: [
+          { value: "text", label: "Short text" }, { value: "email", label: "Email" }, { value: "tel", label: "Phone" }, { value: "textarea", label: "Long text" },
+          { value: "select", label: "Drop-down list" }, { value: "radio", label: "Pick one (round buttons)" }, { value: "checkbox", label: "Pick any (check boxes)" },
+          { value: "acceptance", label: "I agree (one check box)" }, { value: "number", label: "Number" }, { value: "date", label: "Date" },
+        ] },
+        required: { type: "bool", label: "Required" },
+        choices: { type: "text", label: "Choices (for a list, round buttons or check boxes, separated by commas)" },
+        placeholder: { type: "text", label: "Placeholder (shown in the empty box)" },
+        width: { type: "choice", label: "Width", choices: [{ value: "full", label: "Full row" }, { value: "half", label: "Half (two in a row)" }] },
       },
       default: [
         { label: "Name", name: "name", kind: "text", required: true },
@@ -114,7 +300,32 @@ export const FORM: WidgetDef = {
     purpose: { type: "text", label: "What it is for (contact, quote, newsletter)", default: "contact" },
     redirect: { type: "link", label: "After sending, go to (optional)" },
   },
-  css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}",
+  // Elementor's Form: Labels shown or not, the gap between rows, the button's width and place.
+  options: {
+    labels: { label: "Show the labels (off: the words sit inside the box)", type: "bool", default: true },
+    rowGap: { label: "Space between rows (px, 0 = as the theme)", type: "number", default: 0, min: 0, max: 80 },
+    buttonWidth: { label: "Button", type: "select", default: "auto", choices: [{ value: "auto", label: "As wide as its words" }, { value: "full", label: "Full width" }] },
+    buttonAlign: { label: "Button sits", type: "select", default: "start", choices: [{ value: "start", label: "Left" }, { value: "center", label: "Center" }, { value: "end", label: "Right" }] },
+  },
+  // Elementor's Form Style tab: Form, Label, Field, Button (normal and hover), Messages.
+  parts: {
+    labels: { label: "Labels", selector: "label>span:first-child,legend", kind: "text" },
+    fields: { label: "Fields", selector: "input:not([type=checkbox]):not([type=radio]),textarea,select", kind: "box" },
+    fieldsFocus: { label: "Fields (while typing)", selector: "input:focus,textarea:focus,select:focus", kind: "box" },
+    choices: { label: "Choices (round buttons, check boxes)", selector: ".ds-opt", kind: "text" },
+    button: { label: "Button", selector: "button", kind: "box" },
+    buttonHover: { label: "Button (pointer over it)", selector: "button:hover", kind: "box" },
+    message: { label: "Thank-you and error words", selector: ".ds-msg", kind: "text" },
+    consent: { label: "Consent line", selector: ".ds-small", kind: "text" },
+  },
+  extraCss: {
+    nolabels: ".ds-form:where(.ds-nolab) label>span:first-child,.ds-form:where(.ds-nolab) legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
+    full: ".ds-form:where(.ds-bfull) button{justify-self:stretch;justify-content:center}",
+    center: ".ds-form:where(.ds-bc) button{justify-self:center}",
+    end: ".ds-form:where(.ds-be) button{justify-self:end}",
+  },
+  css: ".ds-form{display:grid;gap:1em}.ds-form label{display:grid;gap:.35em;font-weight:500;font-size:.95rem}.ds-form input,.ds-form textarea,.ds-form select{font:inherit;padding:.75em .9em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);width:100%;box-sizing:border-box}.ds-form input:focus,.ds-form textarea:focus,.ds-form select:focus{outline:2px solid var(--ds-action);outline-offset:1px}.ds-form textarea{min-height:8em;resize:vertical}.ds-form .ds-req{color:#c0392b}.ds-form .ds-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.ds-form .ds-msg{font-weight:600}.ds-form .ds-small{font-size:.8rem;color:var(--ds-muted)}.ds-form button{justify-self:start;cursor:pointer;font:inherit}"
+    + ".ds-form:has(.ds-half){grid-template-columns:repeat(2,minmax(0,1fr))}.ds-form:has(.ds-half)>:not(.ds-half){grid-column:1/-1}.ds-form .ds-fs{border:0;margin:0;padding:0;display:grid;gap:.35em}.ds-form .ds-fs legend{font-weight:500;font-size:.95rem;padding:0;margin-bottom:.35em}.ds-form .ds-opt{display:flex;align-items:center;gap:.5em;font-weight:400}.ds-form .ds-opt input{width:auto}@media (max-width:767px){.ds-form:has(.ds-half){grid-template-columns:1fr}}",
   js: {
     id: "form",
     code: `document.querySelectorAll("form.ds-form").forEach(function(f){
@@ -132,9 +343,10 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
   },
   render(w, ctx) {
     const fields = list(slot(w, FORM, "fields"));
+    const noLabels = opt(w, FORM, "labels") === false;
     const used = new Set<string>();
     const rows = fields.map((f, i) => {
-      const kind = ["text", "email", "tel", "textarea", "select", "number", "date"].includes(str(f.kind)) ? str(f.kind) : "text";
+      const kind = ["text", "email", "tel", "textarea", "select", "number", "date", "radio", "checkbox", "acceptance"].includes(str(f.kind)) ? str(f.kind) : "text";
       let name = (str(f.name) || `field_${i + 1}`).toLowerCase().replace(/[^a-z0-9_]+/g, "_");
       while (used.has(name)) name += "_";
       used.add(name);
@@ -142,20 +354,36 @@ if(m){m.textContent=f.getAttribute("data-thanks")||"Thanks!";m.hidden=false;}f.r
       const id = `${w.id}-${name}`;
       const label = `<span>${esc(str(f.label) || name)}${req ? ' <span class="ds-req" aria-hidden="true">*</span>' : ""}</span>`;
       const auto = name === "email" ? "email" : name === "phone" || kind === "tel" ? "tel" : name === "name" ? "name" : "";
-      const common = ` id="${id}" name="${name}"${req ? " required" : ""}${auto ? ` autocomplete="${auto}"` : ""}`;
+      const ph = str(f.placeholder) || (noLabels && kind !== "select" ? str(f.label) : "");
+      const common = ` id="${id}" name="${name}"${req ? " required" : ""}${auto ? ` autocomplete="${auto}"` : ""}${ph && kind !== "select" ? ` placeholder="${esc(ph)}"` : ""}`;
+      const half = f.width === "half" ? ' class="ds-half"' : "";
+      const choices = str(f.choices).split(",").map((c) => c.trim()).filter(Boolean);
+      // Round buttons and check boxes are a group with a legend, so a screen reader names the question.
+      if (kind === "radio" || kind === "checkbox") {
+        const opts = (choices.length ? choices : ["Yes", "No"]).map((c, j) => `<label class="ds-opt"><input type="${kind}" name="${name}${kind === "checkbox" ? "[]" : ""}" value="${esc(c)}"${req && kind === "radio" && j === 0 ? " required" : ""}> ${esc(c)}</label>`).join("");
+        return `<fieldset class="ds-fs${f.width === "half" ? " ds-half" : ""}"><legend>${esc(str(f.label) || name)}${req ? ' <span class="ds-req" aria-hidden="true">*</span>' : ""}</legend>${opts}</fieldset>`;
+      }
+      if (kind === "acceptance") return `<label class="ds-opt${f.width === "half" ? " ds-half" : ""}" for="${id}"><input type="checkbox" id="${id}" name="${name}" value="yes"${req ? " required" : ""}> ${esc(str(f.label) || "I agree")}</label>`;
       let control = "";
       if (kind === "textarea") control = `<textarea${common}></textarea>`;
       else if (kind === "select") {
-        const choices = str(f.choices).split(",").map((c) => c.trim()).filter(Boolean);
-        control = `<select${common}><option value="">Choose…</option>${choices.map((c) => `<option>${esc(c)}</option>`).join("")}</select>`;
+        control = `<select${common}><option value="">${esc(ph || "Choose…")}</option>${choices.map((c) => `<option>${esc(c)}</option>`).join("")}</select>`;
       } else control = `<input type="${kind}"${common}>`;
-      return `<label for="${id}">${label}${control}</label>`;
+      return `<label for="${id}"${half}>${label}${control}</label>`;
     }).join("");
     const action = ctx.formAction || "/__forms";
     const redirect = linkOf(w.content.redirect);
     const consent = str(w.content.consent);
     const hidden = `<input type="hidden" name="_form" value="${esc(w.id)}"><input type="hidden" name="_page" value="${esc(ctx.pagePath)}"><input type="hidden" name="_purpose" value="${esc(str(slot(w, FORM, "purpose")))}"><input type="hidden" name="_t" value=""><div class="ds-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>`;
-    return `<form${ctx.root("ds-form")} method="post" action="${esc(action)}" data-thanks="${esc(str(slot(w, FORM, "thanks")))}"${redirect ? ` data-redirect="${esc(safeHref(redirect.href))}"` : ""}>${rows}${hidden}<button class="ds-btn" type="submit">${esc(str(slot(w, FORM, "submit")))}</button>${consent ? `<p class="ds-small">${esc(consent)}</p>` : ""}<p class="ds-msg" role="status" hidden></p></form>`;
+    const cls = ["ds-form"];
+    // No labels on screen: the label still names the box for a screen reader; a box with no placeholder shows the label words there.
+    if (noLabels) { ctx.use?.("nolabels"); cls.push("ds-nolab"); }
+    const ba = String(opt(w, FORM, "buttonAlign"));
+    if (opt(w, FORM, "buttonWidth") === "full") { ctx.use?.("full"); cls.push("ds-bfull"); }
+    else if (ba === "center" || ba === "end") { ctx.use?.(ba); cls.push(ba === "center" ? "ds-bc" : "ds-be"); }
+    const gap = Math.max(0, Math.min(80, Number(opt(w, FORM, "rowGap")) || 0));
+    if (gap) ctx.rule(`gap:${gap}px`);
+    return `<form${ctx.root(cls.join(" "))} method="post" action="${esc(action)}" data-thanks="${esc(str(slot(w, FORM, "thanks")))}"${redirect ? ` data-redirect="${esc(safeHref(redirect.href))}"` : ""}>${rows}${hidden}<button class="ds-btn" type="submit">${esc(str(slot(w, FORM, "submit")))}</button>${consent ? `<p class="ds-small">${esc(consent)}</p>` : ""}<p class="ds-msg" role="status" hidden></p></form>`;
   },
 };
 
@@ -209,4 +437,54 @@ export const BREADCRUMBS: WidgetDef = {
   },
 };
 
-export const SITE_WIDGETS: WidgetDef[] = [SITE_LOGO, SITE_TITLE, NAV_MENU, FORM, POSTS, BREADCRUMBS];
+/**
+ * Phone / hours (header widgets, 6 Nov 2026 mockup screen 9): the phone
+ * number as a tap-to-call link and the opening hours, side by side, for a
+ * header's top bar. No script.
+ */
+export const PHONE_HOURS: WidgetDef = {
+  type: "phone-hours", label: "Phone / hours", group: "Site", modes: ["website"], elementor: [],
+  hint: "Your phone number (tap to call) and your opening hours, for the top of a header.",
+  slots: {
+    phone: { type: "text", label: "Phone number", default: "" },
+    hours: { type: "text", label: "Opening hours", default: "Mon to Fri, 8am to 5pm" },
+    email: { type: "text", label: "Email (optional)", default: "" },
+  },
+  css: ".ds-ph{display:flex;flex-wrap:wrap;gap:.4em 1.4em;align-items:center;font-size:.9em}.ds-ph>*{display:inline-flex;align-items:center;gap:.4em;color:inherit;text-decoration:none}.ds-ph svg{flex:none}",
+  render(w, ctx) {
+    const phone = str(w.content.phone).trim();
+    const hours = str(w.content.hours).trim();
+    const email = str(w.content.email).trim();
+    const bits: string[] = [];
+    if (phone) bits.push(`<a href="tel:${esc(phone.replace(/[^0-9+]/g, ""))}">${svgIcon("phone", 16)}${esc(phone)}</a>`);
+    if (email) bits.push(`<a href="mailto:${esc(email)}">${svgIcon("mail", 16)}${esc(email)}</a>`);
+    if (hours) bits.push(`<span>${svgIcon("clock", 16)}${esc(hours)}</span>`);
+    if (!bits.length && ctx.mode === "website") bits.push(`<span>${svgIcon("phone", 16)}Add your phone number</span>`);
+    return `<div${ctx.root("ds-ph")}>${bits.join("")}</div>`;
+  },
+};
+
+/**
+ * Search (header widgets, 6 Nov 2026 mockup screen 9): a search box that
+ * looks through THIS website. A published site is plain files with no search
+ * of its own, so the box asks DuckDuckGo for results from the website's own
+ * address only (the `sites` parameter); without an address yet it searches
+ * the web. No script.
+ */
+export const SITE_SEARCH: WidgetDef = {
+  type: "site-search", label: "Search", group: "Site", modes: ["website"], elementor: ["search-form", "search"],
+  hint: "A search box that finds pages on your website.",
+  slots: {
+    placeholder: { type: "text", label: "Words in the empty box", default: "Search this website" },
+    button: { type: "text", label: "Button words", default: "Search" },
+  },
+  css: ".ds-search{display:flex;gap:.4em;align-items:center}.ds-search input{font:inherit;padding:.45em .7em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);min-width:0;width:100%;max-width:16em;background:var(--ds-surface);color:var(--ds-text)}.ds-search button{font:inherit;padding:.45em .8em;border:0;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);cursor:pointer}",
+  render(w, ctx) {
+    const host = String(ctx.site?.origin ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const ph = str(w.content.placeholder) || "Search this website";
+    const label = str(w.content.button) || "Search";
+    return `<form${ctx.root("ds-search")} role="search" action="https://duckduckgo.com/" method="get">${host ? `<input type="hidden" name="sites" value="${esc(host)}">` : ""}<input type="search" name="q" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button type="submit">${esc(label)}</button></form>`;
+  },
+};
+
+export const SITE_WIDGETS: WidgetDef[] = [SITE_LOGO, SITE_TITLE, NAV_MENU, FORM, POSTS, BREADCRUMBS, PHONE_HOURS, SITE_SEARCH];

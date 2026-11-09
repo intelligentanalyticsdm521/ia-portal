@@ -67,6 +67,27 @@ export interface TemplateLibraryProps {
   notice?: ReactNode;
   /** Buttons before Cancel in the footer. */
   footerExtra?: ReactNode;
+  /**
+   * THE studio template picker (Canvas Studio, Media Studio, Website Studio's
+   * page templates; approved mockup MOCKUP_STUDIO_NEW_AND_TEMPLATES_2026-11-02
+   * with Brandon's change "the pop up for the create a proposal that's the
+   * design we want for the Start from a Template"). Every one of these is
+   * optional, so the proposal, email and landing libraries draw as before.
+   *
+   * `categories`: a fixed chip row ("Category") in place of the purposes taken
+   * from the entries; an entry answers its purpose and its own `categories`.
+   */
+  categories?: string[];
+  /** Tabs above the chips ("IA templates" | "Your templates"); the first is open. Entries carry `source`. */
+  sources?: { id: string; label: string }[];
+  /** Buttons shown over a card on hover or focus (Rename, Delete on your own templates). Beside the card, never inside it. */
+  cardActions?: (entry: TemplateEntry) => ReactNode;
+  /** The search box's hint. */
+  searchPlaceholder?: string;
+  /** What an empty tab says (no search, no chip), e.g. how to make your own templates. */
+  emptyText?: (source: string | null) => ReactNode;
+  /** Raise it above a full-screen builder (IadmModal `z`). */
+  z?: number;
 }
 
 export function TemplateLibrary(p: TemplateLibraryProps) {
@@ -74,12 +95,13 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
   const [type, setType] = useState(ALL);
   const [purpose, setPurpose] = useState(ALL);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [source, setSource] = useState<string | null>(p.sources?.[0]?.id ?? null);
 
   const types = useMemo(() => businessTypeChips(p.entries), [p.entries]);
-  const purposes = useMemo(() => purposeChips(p.entries), [p.entries]);
+  const purposes = useMemo(() => (p.categories ? [ALL, ...p.categories] : purposeChips(p.entries)), [p.entries, p.categories]);
   const shown = useMemo(
-    () => filterAndSort(p.entries, { query, businessType: type, purpose }),
-    [p.entries, query, type, purpose]);
+    () => filterAndSort(p.entries, { query, businessType: type, purpose, source: source ?? undefined }),
+    [p.entries, query, type, purpose, source]);
 
   // A card the search or a chip has just hidden cannot stay selected — the
   // footer would otherwise offer to load something nobody can see.
@@ -110,6 +132,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
       title={p.title}
       subtitle={p.subtitle}
       size="report"
+      z={p.z}
       footer={
         <>
           {/* D-153's "or even just a button on the bottom". Left of everything
@@ -120,6 +143,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
             <button
               type="button"
               style={{ ...ghost, marginRight: "auto" }}
+              data-tour="template-library-blank"
               title={`Open the builder with nothing on the page — ${blankLabel.toLowerCase()}`}
               onClick={() => p.onPick(blankId)}
             >{blankLabel}</button>
@@ -150,7 +174,7 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search — try “maintenance”, “seasonal” or “quote”"
+              placeholder={p.searchPlaceholder ?? "Search — try “maintenance”, “seasonal” or “quote”"}
               aria-label="Search the template library"
               title="Search by name, by what the template is for, or by trade"
             />
@@ -158,8 +182,20 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
           <span className="tl-count">{shown.length} template{shown.length === 1 ? "" : "s"}</span>
         </div>
 
+        {p.sources && p.sources.length > 1 && (
+          <div className="tl-src" role="tablist" aria-label="Whose templates">
+            {p.sources.map((s) => (
+              <button key={s.id} type="button" role="tab" aria-selected={source === s.id}
+                className={`tl-src-b${source === s.id ? " tl-src-on" : ""}`}
+                data-testid={`tl-source-${s.id}`}
+                title={`Show ${s.label.toLowerCase()}`}
+                onClick={() => setSource(s.id)}>{s.label}</button>
+            ))}
+          </div>
+        )}
+
         <ChipRow label="Business type" chips={types} value={type} onChange={setType} />
-        <ChipRow label="What it is for" chips={purposes} value={purpose} onChange={setPurpose} />
+        <ChipRow label={p.categories ? "Category" : "What it is for"} chips={purposes} value={purpose} onChange={setPurpose} />
 
         <p className="tl-how">
           Click a template to look at it, then press <b>{loadLabel || "Load"}</b> at the bottom to open it.
@@ -171,6 +207,8 @@ export function TemplateLibrary(p: TemplateLibraryProps) {
           onGesture={gesture}
           onArrow={arrow}
           query={query}
+          actions={p.cardActions}
+          empty={!query.trim() && purpose === ALL && p.emptyText ? p.emptyText(source) : null}
         />
       </div>
     </IadmModal>
@@ -202,12 +240,15 @@ function ChipRow({ label, chips, value, onChange }: {
    The grid, and the one observer that feeds it
    ══════════════════════════════════════════════════════════════════════════ */
 
-function Grid({ entries, selected, onGesture, onArrow, query }: {
+function Grid({ entries, selected, onGesture, onArrow, query, actions, empty }: {
   entries: TemplateEntry[];
   selected: string | null;
   onGesture: (kind: Parameters<typeof cardGesture>[0], id: string) => void;
   onArrow: (delta: number) => void;
   query: string;
+  actions?: (entry: TemplateEntry) => ReactNode;
+  /** Said under the cards when a tab has nothing of its own yet. */
+  empty?: ReactNode;
 }) {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState<Set<string>>(() => new Set());
@@ -285,7 +326,8 @@ function Grid({ entries, selected, onGesture, onArrow, query }: {
       aria-label="Templates"
       onKeyDown={onKeyDown}
     >
-      {entries.map((e, i) => (
+      {entries.map((e, i) => {
+        const card = (
         <Card
           key={e.id}
           entry={e}
@@ -298,7 +340,12 @@ function Grid({ entries, selected, onGesture, onArrow, query }: {
           show={mounted.has(e.id)}
           cache={cache}
         />
-      ))}
+        );
+        const extra = actions && !e.blank ? actions(e) : null;
+        // The card stays one <button>; its actions sit BESIDE it in the same cell (a button in a button is not allowed).
+        return extra ? <div key={e.id} className="tl-cell">{card}<span className="tl-act">{extra}</span></div> : card;
+      })}
+      {empty && entries.every((e) => e.blank) && <div className="tl-empty">{empty}</div>}
     </div>
   );
 }
@@ -333,17 +380,6 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
     el.focus();
   }, [selected]);
 
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const measure = () => setWidth(el.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const built = useMemo(() => {
     if (!show) return null;
     try {
@@ -356,6 +392,25 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
       return null;
     }
   }, [show, entry, cache]);
+
+  /*
+   * The picture box's width, measured when the card mounts AND again when its
+   * picture arrives, and once more after the box is laid out (6 Nov 2026,
+   * found clicking Start your page: a picture drawn into a box measured before
+   * it was laid out stayed unsized, so the card showed white until a click
+   * changed its border and the box was measured again).
+   */
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame(measure) : 0;
+    if (typeof ResizeObserver === "undefined") return () => { if (raf) cancelAnimationFrame(raf); };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => { ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, [built]);
 
   const scale = built && width ? width / built.width : 1;
   const one = firstSentence(entry.useCase);
@@ -441,7 +496,7 @@ const CSS = `
 .tl-chip { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 4px 10px; cursor: pointer; border: 1px solid #CBD5E1; background: #fff; color: #334155; }
 .tl-chip:hover { border-color: #94A3B8; }
 .tl-chip-on { background: #0B1C24; border-color: #0B1C24; color: #fff; }
-.tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; overflow-y: auto; padding: 2px; align-content: start; }
+.tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; overflow-y: auto; padding: 2px; align-content: start; grid-auto-rows: max-content; }
 .tl-how { margin: 0; font-size: 11px; color: #5A7A8A; }
 .tl-how b { color: #0B1C24; }
 .tl-card { position: relative; display: flex; flex-direction: column; text-align: left; background: #fff; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; }
@@ -452,7 +507,7 @@ const CSS = `
    would reflow the whole grid the moment anything is chosen. */
 .tl-card-on { border-color: #0C4A60; border-width: 3px; margin: -2px; box-shadow: 0 8px 24px rgba(12,74,96,0.18); }
 .tl-card-on .tl-badge { background: #0C4A60; color: #fff; }
-.tl-thumb { position: relative; display: block; width: 100%; overflow: hidden; background: #F2F6F9; border-bottom: 1px solid #E2E8F0; }
+.tl-thumb { position: relative; display: block; width: 100%; flex-shrink: 0; overflow: hidden; background: #F2F6F9; border-bottom: 1px solid #E2E8F0; }
 .tl-frame { border: 0; display: block; transform-origin: top left; pointer-events: none; background: #fff; }
 .tl-thumb-wait { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, #F2F6F9, #F2F6F9 10px, #EAF1F5 10px, #EAF1F5 20px); }
 .tl-detail { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 12px; background: linear-gradient(to top, rgba(11,28,36,.96), rgba(11,28,36,.86) 60%, rgba(11,28,36,.55)); color: #fff; opacity: 0; transition: opacity .12s ease-in-out; }
@@ -464,6 +519,15 @@ const CSS = `
 .tl-badge { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #0C4A60; background: #E8F1F5; border-radius: 999px; padding: 2px 8px; }
 .tl-title { display: block; font-size: 13px; font-weight: 700; color: #0B1C24; margin-top: 6px; }
 .tl-one { display: block; font-size: 11px; color: #5A7A8A; line-height: 1.35; margin-top: 3px; }
+.tl-src { display: inline-flex; gap: 2px; background: #F1F5F9; border-radius: 8px; padding: 3px; align-self: flex-start; }
+.tl-src-b { border: 0; background: transparent; border-radius: 6px; padding: 5px 12px; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+.tl-src-on { background: #fff; color: #0B1C24; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.tl-cell { position: relative; display: flex; flex-direction: column; }
+.tl-cell > .tl-card { flex: 1; }
+.tl-act { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: opacity .12s ease-in-out; z-index: 1; }
+.tl-cell:hover .tl-act, .tl-cell:focus-within .tl-act { opacity: 1; }
+.tl-act button { border: 1px solid #CBD5E1; background: #fff; color: #0B1C24; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.tl-act button:hover { border-color: #0C4A60; }
 .tl-empty { grid-column: 1 / -1; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 28px; text-align: center; font-size: 12px; color: #5A7A8A; }
 `;
 

@@ -23,6 +23,12 @@ import { TOPIC as setUpLeadGen } from "./howto/set-up-lead-gen";
 import { TOPIC as emailCampaign } from "./howto/email-campaign";
 import { TOPIC as newsletterStudio } from "./howto/newsletter-studio";
 import { TOPIC as pipelineDeals } from "./howto/pipeline-deals";
+// 2 Nov 2026: Sales, plan by plan (its Tour and Self Guided are the Sales in SPARK
+// Pro and Business section of the CRM & Marketing walkthrough; the add-on was retired 3 Nov 2026).
+import { TOPIC as salesAddon } from "./howto/sales-addon";
+// 3 Nov 2026: Property Maps, its own page in Sales (Brandon approved the mockup); its Tour and
+// Self Guided are the Property Maps stop of the CRM & Marketing walkthrough.
+import { TOPIC as propertyMaps } from "./howto/property-maps";
 import { TOPIC as oliverBasics } from "./howto/oliver-basics";
 import { TOPIC as quotesProposals } from "./howto/quotes-proposals";
 import { TOPIC as jobsScheduling } from "./howto/jobs-scheduling";
@@ -34,11 +40,17 @@ import { TOPIC as importStatement } from "./howto/import-statement";
 import { TOPIC as reportsCloseMonth } from "./howto/reports-close-month";
 import { TOPIC as arionBasics } from "./howto/arion-basics";
 import { TOPIC as designStudioWebPage } from "./howto/design-studio-web-page";
+// 6 Nov 2026: the website interview and Update my whole site with AI (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06);
+// 7 Nov 2026: "Build your website in minutes with AI" folded into it (MERGED_TOPICS).
+import { TOPIC as aiWebsiteBuild } from "./howto/ai-website-build";
 import { TOPIC as creativeStudioPosts } from "./howto/creative-studio-posts";
 import { TOPIC as seoBasics } from "./howto/seo-basics";
 import { TOPIC as argusBasics } from "./howto/argus-basics";
 import { TOPIC as askArgusProjects } from "./howto/ask-argus-projects";
 import { TOPIC as agentsPlaybookNeedsYou } from "./howto/agents-playbook-needs-you";
+// 6 Nov 2026: ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06): asking ARGUS to do the work, and its rules.
+import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
+import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 
@@ -47,11 +59,11 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   findYourWayAround, businessProfileBrandKit, teamRolesAgency,
-  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals,
+  sparkBasics, contactsCompanies, setUpLeadGen, firstLeadRun, emailCampaign, newsletterStudio, pipelineDeals, salesAddon, propertyMaps,
   oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal,
   stellaBasics, bankInbox, importStatement, reportsCloseMonth,
-  arionBasics, designStudioWebPage, creativeStudioPosts, seoBasics,
-  argusBasics, askArgusProjects, agentsPlaybookNeedsYou,
+  arionBasics, aiWebsiteBuild, designStudioWebPage, creativeStudioPosts, seoBasics,
+  argusBasics, askArgusProjects, askArgusDoIt, argusPermissions, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
@@ -81,6 +93,8 @@ export const MERGED_TOPICS: Readonly<Record<string, { topic: string; step: strin
   "cold-email-setup": { topic: "set-up-lead-gen", step: "leadgen.cold_sender" },
   "lead-journey": { topic: "set-up-lead-gen", step: "leadgen.lead_journey" },
   "call-list": { topic: "set-up-lead-gen", step: "leadgen.call_list" },
+  // 7 Nov 2026: one How To for the AI website (the Thursday release joined two).
+  "ai-website-in-minutes": { topic: "ai-website-build", step: "arion.newsite_build" },
 });
 
 export function topicById(id: string | null | undefined): HelpTopic | null {

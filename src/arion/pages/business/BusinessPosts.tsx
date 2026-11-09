@@ -123,7 +123,7 @@ export function BusinessPosts() {
             <div style={{ color: '#5A7A8A' }}>CTA link</div>
             <input className="field-input" placeholder="https://..." value={ctaUrl} onChange={e => setCtaUrl(e.target.value)} />
             <div style={{ color: '#5A7A8A' }}>Photo URL</div>
-            <input className="field-input" placeholder="Paste a picture address from Design Studio (optional)" value={imageUrl} onChange={e => setImageUrl(e.target.value)} />
+            <input className="field-input" placeholder="Paste a picture address from Canvas Studio (optional)" value={imageUrl} onChange={e => setImageUrl(e.target.value)} />
           </div>
           {imageUrl.trim() && (
             <div style={{ marginTop: 8 }}>
@@ -211,7 +211,7 @@ function PhotosSection({ siteId, arionApi }: { siteId: string; arionApi: any }) 
   return (
     <Card title="Photos">
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <input className="field-input" style={{ flex: 1, minWidth: 240 }} placeholder="Paste a public picture address (a Design Studio export)" value={url} onChange={e => setUrl(e.target.value)} />
+        <input className="field-input" style={{ flex: 1, minWidth: 240 }} placeholder="Paste a public picture address (a Canvas Studio export)" value={url} onChange={e => setUrl(e.target.value)} />
         <button className="abtn abtn-sky" disabled={busy || !url.trim()} onClick={add}>{busy ? 'Adding…' : 'Add photo'}</button>
       </div>
       {err && <div style={{ fontSize: 12, color: '#D85A30', marginBottom: 8 }}>{err}</div>}

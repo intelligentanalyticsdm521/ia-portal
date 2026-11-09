@@ -49,6 +49,12 @@ export interface HelpTopic {
   learn?: string;
   /** The live menu path, rail first: ["CRM & Marketing", "Outreach", "Campaigns"]. */
   path: string[];
+  /**
+   * The Help section it sits under when that is a walkthrough's own section, not the
+   * menu section its path names: "Sales in SPARK Pro and Business" (help/helpTree.ts placeHowTo).
+   * Read it then opens that section's How To.
+   */
+  section?: string;
   /** The page Open goes to. */
   open: { label: string; route: string };
   /** Tour: journey step ids, in order. */

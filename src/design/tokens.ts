@@ -36,6 +36,9 @@ export const COLOR_TOKENS: Readonly<Record<string, string>> = {
   "@cat-4": "var(--ds-cat-4)", "@cat-5": "var(--ds-cat-5)", "@cat-6": "var(--ds-cat-6)",
   "@white": "#fff",
   "@transparent": "transparent",
+  // Site settings > Colors (item 24): the website's own named colors; one removed falls back to the text color.
+  "@g1": "var(--ds-g1,currentColor)", "@g2": "var(--ds-g2,currentColor)", "@g3": "var(--ds-g3,currentColor)", "@g4": "var(--ds-g4,currentColor)",
+  "@g5": "var(--ds-g5,currentColor)", "@g6": "var(--ds-g6,currentColor)", "@g7": "var(--ds-g7,currentColor)", "@g8": "var(--ds-g8,currentColor)",
 };
 
 const LITERAL_COLOR = /^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|transparent|currentColor|white|black)$/;
@@ -139,9 +142,11 @@ export function tokenCss(theme: ThemeRef, kit: BrandKit): string {
 function sides(prop: string, s: Sides | undefined): string[] {
   if (!s) return [];
   const out: string[] = [];
+  const unit = s.unit && ["px", "%", "em", "rem", "vw"].includes(s.unit) ? s.unit : "px";
   for (const k of ["top", "right", "bottom", "left"] as const) {
     const v = s[k];
-    if (typeof v === "number" && Number.isFinite(v)) out.push(`${prop}-${k}:${v}px`);
+    if (typeof v === "number" && Number.isFinite(v)) out.push(`${prop}-${k}:${v}${unit}`);
+    else if (v === "auto" && prop === "margin") out.push(`margin-${k}:auto`);
   }
   return out;
 }
@@ -175,19 +180,82 @@ export function declarations(p: StyleProps | undefined): string[] {
     d.push(`border:${p.border.width}px ${p.border.style ?? "solid"} ${bc}`);
   }
   if (p.shadow && SHADOW[p.shadow]) d.push(`box-shadow:${SHADOW[p.shadow]}`);
-  if (num(p.maxWidth)) d.push(`max-width:${p.maxWidth}px`, "margin-left:auto", "margin-right:auto");
+  // A max width set before 1 Nov 2026 centers the box (its bytes stay); one set with a unit or with Align self
+  // does not, so a narrow box can sit left, center or right (parity spec item 5, C4). That one is written below.
+  if (num(p.maxWidth) && !p.maxWidthUnit && !p.alignSelf && !p.widthMode) d.push(`max-width:${p.maxWidth}px`, "margin-left:auto", "margin-right:auto");
   if (num(p.minHeight)) d.push(`min-height:${p.minHeight}px`);
   if (num(p.gap)) d.push(`gap:${p.gap}px`);
   if (p.hidden) d.push("display:none");
   // Added 28 Oct 2026 (Style and Advanced tabs); appended so older designs keep their bytes.
   if (p.fontStyle === "italic" || p.fontStyle === "normal") d.push(`font-style:${p.fontStyle}`);
   if (p.textDecoration === "none" || p.textDecoration === "underline" || p.textDecoration === "line-through") d.push(`text-decoration:${p.textDecoration}`);
-  if (num(p.width)) d.push(`width:${p.width}px`, "max-width:100%");
+  if (num(p.width) && !p.widthMode) d.push(`width:${p.width}px`, "max-width:100%");
   if (p.position === "relative" || p.position === "absolute") {
     d.push(`position:${p.position}`);
     if (p.position === "absolute") d.push(...(["top", "right", "bottom", "left"] as const).filter((k) => num(p.offset?.[k])).map((k) => `${k}:${p.offset![k]}px`));
   }
+  // Sticky (item 27, S7): stays at the top of the screen while the page scrolls, above what passes under it.
+  if (p.position === "sticky") d.push("position:sticky", `top:${num(p.offset?.top) ? p.offset!.top : 0}px`);
   if (num(p.zIndex)) d.push(`z-index:${Math.round(p.zIndex)}`);
+  else if (p.position === "sticky") d.push("z-index:50");
+  d.push(...layoutDeclarations(p), ...lookDeclarations(p));
+  return d;
+}
+
+const UNIT_OK = new Set(["px", "%", "vw", "em", "rem", "vh"]);
+const unitOf = (u: string | undefined, fallback = "px") => (u && UNIT_OK.has(u) ? u : fallback);
+const ALIGN_SELF: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch", baseline: "baseline" };
+
+/** Advanced > Layout (1 Nov 2026, parity spec item 5): Width, Align self, Max width with a unit. */
+export function layoutDeclarations(p: StyleProps): string[] {
+  const d: string[] = [];
+  if (p.widthMode === "full") d.push("width:100%", "max-width:100%");
+  else if (p.widthMode === "inline") d.push("width:fit-content");
+  else if (p.widthMode === "custom" && num(p.width)) d.push(`width:${p.width}${unitOf(p.widthUnit)}`, "max-width:100%");
+  if (p.alignSelf && ALIGN_SELF[p.alignSelf]) {
+    // align-self places the box across a column (stacked) or a Container; justify-self does the same in a grid.
+    d.push(`align-self:${ALIGN_SELF[p.alignSelf]}`, `justify-self:${p.alignSelf === "start" ? "start" : p.alignSelf === "end" ? "end" : p.alignSelf === "center" ? "center" : "stretch"}`);
+    if (p.alignSelf === "stretch" && !p.widthMode) d.push("width:auto");
+  }
+  if (num(p.maxWidth) && (p.maxWidthUnit || p.alignSelf || p.widthMode)) d.push(`max-width:${p.maxWidth}${unitOf(p.maxWidthUnit)}`);
+  return d;
+}
+
+/** Style additions (items 9, 11, 15): size unit, word spacing, text shadow, opacity, filters, gradient, custom shadow, transform. */
+export function lookDeclarations(p: StyleProps): string[] {
+  const d: string[] = [];
+  if (num(p.fontSize) && p.fontSizeUnit && p.fontSizeUnit !== "px" && UNIT_OK.has(p.fontSizeUnit)) d.push(`font-size:${p.fontSize}${p.fontSizeUnit}`);
+  if (num(p.wordSpacing)) d.push(`word-spacing:${p.wordSpacing}px`);
+  if (p.textShadow && num(p.textShadow.blur)) d.push(`text-shadow:${p.textShadow.x || 0}px ${p.textShadow.y || 0}px ${p.textShadow.blur}px ${cssColor(p.textShadow.color) || "rgba(0,0,0,.3)"}`);
+  if (num(p.opacity)) d.push(`opacity:${Math.max(0, Math.min(1, p.opacity))}`);
+  const f = p.filter;
+  if (f) {
+    const parts: string[] = [];
+    if (num(f.blur) && f.blur) parts.push(`blur(${f.blur}px)`);
+    if (num(f.brightness) && f.brightness !== 100) parts.push(`brightness(${f.brightness}%)`);
+    if (num(f.contrast) && f.contrast !== 100) parts.push(`contrast(${f.contrast}%)`);
+    if (num(f.saturate) && f.saturate !== 100) parts.push(`saturate(${f.saturate}%)`);
+    if (num(f.hue) && f.hue) parts.push(`hue-rotate(${f.hue}deg)`);
+    if (num(f.grayscale) && f.grayscale) parts.push(`grayscale(${f.grayscale}%)`);
+    if (parts.length) d.push(`filter:${parts.join(" ")}`);
+  }
+  if (p.gradient) {
+    const a = cssColor(p.gradient.from), b = cssColor(p.gradient.to);
+    if (a && b) d.push(`background-image:linear-gradient(${num(p.gradient.angle) ? p.gradient.angle : 180}deg,${a},${b})`);
+  }
+  if (p.boxShadow && num(p.boxShadow.blur)) {
+    const s = p.boxShadow;
+    d.push(`box-shadow:${s.inset ? "inset " : ""}${s.x || 0}px ${s.y || 0}px ${s.blur}px ${s.spread || 0}px ${cssColor(s.color) || "rgba(0,0,0,.2)"}`);
+  }
+  const t = p.transform;
+  if (t) {
+    const parts: string[] = [];
+    if (num(t.x) || num(t.y)) parts.push(`translate(${t.x || 0}px,${t.y || 0}px)`);
+    if (num(t.rotate) && t.rotate) parts.push(`rotate(${t.rotate}deg)`);
+    if (num(t.scale) && t.scale !== 1) parts.push(`scale(${t.scale})`);
+    if (parts.length) d.push(`transform:${parts.join(" ")}`);
+  }
+  if (num(p.height) && p.height > 0) d.push(`height:${p.height}px`);
   return d;
 }
 
@@ -240,6 +308,36 @@ export function rulesFor(selector: string, style: StyleSet | undefined): RuleSet
   return out;
 }
 
+/* ── Hover (parity spec item 9) ──────────────────────────────────────────── */
+
+const HOVER_MOVE: Record<string, string> = {
+  grow: "transform:scale(1.08)", shrink: "transform:scale(.92)", push: "transform:scale(.95)", skew: "transform:skew(-8deg)",
+  rotate: "transform:rotate(4deg)", float: "transform:translateY(-6px)",
+};
+const HOVER_KEYFRAMES: Record<string, string> = {
+  pulse: "@keyframes ds-h-pulse{50%{transform:scale(1.06)}}",
+  bob: "@keyframes ds-h-bob{50%{transform:translateY(-6px)}}",
+  hang: "@keyframes ds-h-hang{50%{transform:translateY(6px)}}",
+};
+
+/**
+ * The Hover tab as CSS: the hover look inside @media (hover:hover), so a
+ * phone never keeps a stuck hover; the animation only without reduced
+ * motion; the transition on the element itself. "" when nothing is set.
+ */
+export function hoverCss(selector: string, style: StyleSet | undefined): { base: string; raw: string } {
+  if (!style) return { base: "", raw: "" };
+  const look = declarations(style.hover);
+  const anim = style.hoverAnimation;
+  if (!look.length && !anim && !num(style.transition)) return { base: "", raw: "" };
+  const ms = num(style.transition) ? Math.max(0, Math.min(3000, Math.round(style.transition))) : 300;
+  const base = `${selector}{transition:all ${ms}ms ease}`;
+  let raw = look.length ? `@media (hover:hover){${selector}:hover{${look.join(";")}}}` : "";
+  if (anim && HOVER_MOVE[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${selector}:hover{${HOVER_MOVE[anim]}}}`;
+  else if (anim && HOVER_KEYFRAMES[anim]) raw += `@media (hover:hover) and (prefers-reduced-motion:no-preference){${HOVER_KEYFRAMES[anim]}${selector}:hover{animation:ds-h-${anim} 1s ease-in-out infinite}}`;
+  return { base, raw };
+}
+
 /* ── Effects ─────────────────────────────────────────────────────────────── */
 
 export const KEYFRAMES: Readonly<Record<string, string>> = {
@@ -248,6 +346,12 @@ export const KEYFRAMES: Readonly<Record<string, string>> = {
   zoom: "@keyframes ds-zoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}",
   "slide-left": "@keyframes ds-slide-left{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:none}}",
   "slide-right": "@keyframes ds-slide-right{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}",
+  // Added 1 Nov 2026 (parity spec item 27).
+  fall: "@keyframes ds-fall{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}",
+  "zoom-out": "@keyframes ds-zoom-out{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}",
+  bounce: "@keyframes ds-bounce{0%{opacity:0;transform:translateY(32px)}60%{opacity:1;transform:translateY(-8px)}80%{transform:translateY(3px)}to{opacity:1;transform:none}}",
+  flip: "@keyframes ds-flip{from{opacity:0;transform:perspective(600px) rotateX(70deg)}to{opacity:1;transform:none}}",
+  turn: "@keyframes ds-turn{from{opacity:0;transform:rotate(-8deg) scale(.96)}to{opacity:1;transform:none}}",
 };
 
 /**
@@ -260,7 +364,9 @@ export function animationCss(selector: string, a: StyleSet["animation"]): string
   const dur = num(a.duration) ? Math.max(100, Math.min(3000, a.duration)) : 600;
   const delay = num(a.delay) ? Math.max(0, Math.min(3000, a.delay)) : 0;
   if (a.trigger === "scroll") {
-    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover 30%}}}`;
+    // Speed on scroll: how far into the screen it has fully arrived (Fast 15%, Normal 30%, Slow 50%).
+    const range = num(a.duration) && a.duration >= 1000 ? 50 : num(a.duration) && a.duration <= 300 ? 15 : 30;
+    return `@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){${selector}{animation:ds-${a.name} linear both;animation-timeline:view();animation-range:entry 0% cover ${range}%}}}`;
   }
   return `@media (prefers-reduced-motion:no-preference){${selector}{animation:ds-${a.name} ${dur}ms ease-out ${delay}ms both}}`;
 }

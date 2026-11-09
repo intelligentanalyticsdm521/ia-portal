@@ -12,7 +12,8 @@ interface SearchProfile {
   created_at: string;
 }
 
-export function SparkSearchProfilesPage() {
+/** `embedded`: drawn as the Search profiles tab of Leads > Find leads (2 Nov 2026). */
+export function SparkSearchProfilesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { get, post, ready } = useSparkApi();
   const [profiles, setProfiles] = useState<SearchProfile[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -57,7 +58,7 @@ export function SparkSearchProfilesPage() {
   }
 
   return (
-    <SparkPageShell title="Search Profiles" subtitle="Saved lead search configurations" error={error} loading={loading}>
+    <SparkPageShell title="Search Profiles" subtitle="Saved lead search configurations" error={error} loading={loading} embedded={embedded}>
       <div className="p-6 space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-500">{profiles.length} profile{profiles.length !== 1 ? "s" : ""}</p>

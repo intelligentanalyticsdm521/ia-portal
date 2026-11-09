@@ -53,3 +53,44 @@ export function logoSample(business: string): DesignSite {
     { id: "name", type: "text-mark", content: { text: name, tagline: "" }, options: { weight: "800", spacing: 2, case: "none" }, style: { base: { align: "center" } }, frame: { x: 40, y: 470, w: 720, h: 140 } },
   ], "@bg"));
 }
+
+/** The first letters of up to two words ("Briarwood Lawn Care" is "BL"). */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (words.slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+}
+
+/**
+ * Logo starting points (parity spec item 23, M2): a monogram, a wordmark, an
+ * emblem, a badge and a mark beside the name. Each is built from the business
+ * name in the brand's colors, then changed like any design.
+ */
+export function logoStartingPoints(business: string): { id: string; name: string; site: DesignSite }[] {
+  const name = business || "Your Business";
+  const ini = initialsOf(name);
+  const size = { name: "primary", width: 800, height: 800, unit: "px" as const };
+  const make = (id: string, title: string, widgets: WidgetNode[]) => ({ id, name: title, site: site(`design-logo-${id}`, name, canvasDoc("logo", "logo", `${name} logo`, size, widgets, "@bg")) });
+  return [
+    make("monogram", "Monogram", [
+      { id: "mark-bg", type: "shape", content: {}, options: { kind: "ellipse", fill: "@action" }, frame: { x: 200, y: 200, w: 400, h: 400 } },
+      { id: "mark-letters", type: "heading", content: { text: ini }, options: { level: "h1" }, style: { base: { fontSize: 180, color: "@on-action", align: "center" } }, frame: { x: 200, y: 290, w: 400, h: 220 } },
+    ]),
+    make("wordmark", "Wordmark", [
+      { id: "name", type: "text-mark", content: { text: name, tagline: "" }, options: { weight: "800", spacing: 1, case: "none" }, style: { base: { align: "center", color: "@action" } }, frame: { x: 40, y: 320, w: 720, h: 160 } },
+    ]),
+    make("emblem", "Emblem", [
+      { id: "ring", type: "shape", content: {}, options: { kind: "ellipse", fill: "@bg", stroke: "@action", strokeWidth: 14 }, frame: { x: 170, y: 60, w: 460, h: 460 } },
+      { id: "mark-icon", type: "icon", content: { icon: "leaf" }, style: { base: { color: "@action" } }, frame: { x: 300, y: 190, w: 200, h: 200 } },
+      { id: "name", type: "text-mark", content: { text: name, tagline: "Since 2026" }, options: { weight: "800", spacing: 4, case: "upper" }, style: { base: { align: "center" } }, frame: { x: 40, y: 560, w: 720, h: 170 } },
+    ]),
+    make("badge", "Badge", [
+      { id: "badge", type: "shape", content: {}, options: { kind: "rect", fill: "@action", radius: 40 }, frame: { x: 60, y: 260, w: 680, h: 280 } },
+      { id: "name", type: "text-mark", content: { text: name, tagline: "" }, options: { weight: "800", spacing: 2, case: "upper" }, style: { base: { align: "center", color: "@on-action" } }, frame: { x: 100, y: 330, w: 600, h: 140 } },
+    ]),
+    make("beside", "Mark beside the name", [
+      { id: "mark-bg", type: "shape", content: {}, options: { kind: "rect", fill: "@action", radius: 48 }, frame: { x: 40, y: 300, w: 200, h: 200 } },
+      { id: "mark-icon", type: "icon", content: { icon: "leaf" }, style: { base: { color: "@on-action" } }, frame: { x: 80, y: 340, w: 120, h: 120 } },
+      { id: "name", type: "text-mark", content: { text: name, tagline: "Your line here" }, options: { weight: "800", spacing: 1, case: "none" }, style: { base: { align: "left" } }, frame: { x: 270, y: 320, w: 500, h: 170 } },
+    ]),
+  ];
+}

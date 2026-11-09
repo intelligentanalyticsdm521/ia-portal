@@ -40,9 +40,21 @@ function shopOf(w: WidgetNode, ctx: RenderCtx): ShopRef | null {
   return { key, api, products: extra?.products ?? c.products ?? null, orgName: extra?.orgName ?? c.orgName ?? null };
 }
 
+/**
+ * No shop connected yet. The owner is told in Website Studio's checks (the
+ * note: "not connected to a shop yet; open Website, then Shop"); a visitor
+ * never sees an instruction meant for the owner (dev click 6 Nov 2026: the
+ * header cart printed "Open Website, then Shop, to set it up" on every page).
+ * The cart shows nothing; a shop, product or donate block says it is opening
+ * soon and how to order or give meanwhile.
+ */
 function missing(ctx: RenderCtx, cls: string, what: string): string {
-  ctx.note("shop", `${what}: not connected to a shop yet`);
-  return `<div${ctx.root(`${cls} ds-shop-missing`)}><p>The shop is not connected yet. Open Website, then Shop, to set it up.</p></div>`;
+  ctx.note("shop", `${what}: not connected to a shop yet. Open Website, then Shop, to set it up.`);
+  if (cls === "ds-cart-btn") return "";
+  const words = cls === "ds-donate"
+    ? "Online giving opens soon. Get in touch to give today."
+    : "Our shop is opening soon. Get in touch to order.";
+  return `<div${ctx.root(`${cls} ds-shop-missing`)}><p>${words} <a href="/contact/">Contact us</a></p></div>`;
 }
 
 function money(cents: number, currency = "USD"): string {
@@ -75,7 +87,7 @@ const SHOP_CSS = ".ds-shop{display:grid;gap:1.25em}.ds-shop-grid{display:grid;gr
   + ".ds-shop-pic img{width:100%;height:100%;object-fit:cover;display:block}.ds-shop-price{font-weight:700;margin:0}"
   + ".ds-shop select,.ds-shop input[type=number],.ds-product select,.ds-product input[type=number],.ds-donate input[type=number]{font:inherit;padding:.55em .7em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);background:var(--ds-bg);color:var(--ds-text);max-width:100%}"
   + ".ds-shop-btn{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action,#fff);padding:.7em 1.1em;min-height:44px}"
-  + ".ds-shop-btn[disabled]{opacity:.55;cursor:not-allowed}.ds-shop-btn.ds-ghost{background:transparent;color:inherit;border:1px solid var(--ds-border)}"
+  + ".ds-shop-btn:where([disabled]){opacity:.55;cursor:not-allowed}.ds-shop-btn:where(.ds-ghost){background:transparent;color:inherit;border:1px solid var(--ds-border)}"
   + ".ds-shop-msg{font-weight:600;margin:0}.ds-shop-missing{border:1px dashed var(--ds-border);border-radius:var(--ds-radius);padding:1em;color:var(--ds-muted)}"
   + ".ds-product{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2em;align-items:start}@media (max-width:768px){.ds-product{grid-template-columns:1fr}}"
   + ".ds-product-pic img{width:100%;height:auto;border-radius:var(--ds-radius);display:block}.ds-product-info{display:grid;gap:.9em}.ds-product-info h1,.ds-product-info h2{margin:0}"

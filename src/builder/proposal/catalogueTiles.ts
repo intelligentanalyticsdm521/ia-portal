@@ -33,6 +33,7 @@ import { selectionProps } from "../widgets/binding";
 import { snapshotFrom } from "../widgets/productCard";
 import { priceLinePropsFromCatalogue } from "../widgets/priceLine";
 import { buildPick, type CatalogOffering, type CatalogPrice } from "../../components/oliver/ProposalCatalogPicker";
+import { PROPERTY_MAPS_TILE_DEF } from "./propertyMapsTile";
 
 /** The two tile kinds. Neither is ever stored on a document. */
 export const CATALOGUE_TILE_KINDS = ["product_cards", "product_line_items"] as const;
@@ -128,7 +129,8 @@ export function nodesForPicks(
 export const PRODUCT_CARDS_DEF: WidgetDef = {
   kind: "product_cards",
   label: "Product Cards",
-  description: "Pick what you sell and drop it on the page as cards, at your catalog prices.",  icon: "LayoutGrid",
+  description: "Pick what you sell and drop it on the page as cards, at your catalog prices.",
+  icon: "LayoutGrid",
   picture: pictureFrom(box(3, 6, 12, 22) + box(18, 6, 12, 22) + bar(5, 26, 8) + bar(20, 26, 8)),
   category: "Intelligent Analytics",
   /* PROPOSAL ONLY. The tile drops `catalog_card` / `price_line`, and the
@@ -143,7 +145,8 @@ export const PRODUCT_CARDS_DEF: WidgetDef = {
 export const PRODUCT_LINE_ITEMS_DEF: WidgetDef = {
   kind: "product_line_items",
   label: "Product Line Items",
-  description: "Pick what you sell and drop it on the page as priced lines that add up.",  icon: "ListOrdered",
+  description: "Pick what you sell and drop it on the page as priced lines that add up.",
+  icon: "ListOrdered",
   picture: pictureFrom(bar(3, 8, 20) + bar(24, 8, 6) + bar(3, 16, 24) + bar(24, 16, 6) + bar(3, 24, 16) + bar(24, 24, 6)),
   category: "Intelligent Analytics",
   adapters: ["proposal"],
@@ -204,8 +207,10 @@ export function nodesForClauses(list: ReadonlyArray<ClauseLike>): Node[] {
 
 
 /** Every tile the proposal pane offers that opens a picker instead of
- *  inserting itself. One list, so `onInsertWidget` has one thing to ask. */
-export const CATALOGUE_TILE_DEFS: WidgetDef[] = [PRODUCT_CARDS_DEF, PRODUCT_LINE_ITEMS_DEF];
+ *  inserting itself. One list, so `onInsertWidget` has one thing to ask.
+ *  Property Maps (Brandon, 6 Nov 2026) opens Property Maps in a box and lands
+ *  the map and its priced lines where it was dropped (propertyMapsTile.ts). */
+export const CATALOGUE_TILE_DEFS: WidgetDef[] = [PRODUCT_CARDS_DEF, PRODUCT_LINE_ITEMS_DEF, PROPERTY_MAPS_TILE_DEF];
 
 /** Is this kind a tile — i.e. does pressing it open a picker? */
 export function isPickerTile(kind: unknown): boolean {

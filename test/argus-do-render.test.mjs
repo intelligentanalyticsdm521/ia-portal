@@ -1,0 +1,628 @@
+// test/argus-do-render.test.mjs - ARGUS does it, RENDERED and clicked (scope
+// SCOPE_ARGUS_DOES_IT_2026-11-06, approved mockup tabs 1 to 7).
+//
+// esbuild bundles the real AskArgusPanel (the Ask ARGUS bubble's window), the
+// real ArgusDoChat inside ARGUS AI's section, the real Settings > ARGUS > What
+// ARGUS may do table and Home's daily summary card. React draws them into
+// jsdom. The server is faked: the SPARK/LUMEN client (hooks/useSparkApi) is a
+// recorder that answers each /argus/do* path as the contract says, and the few
+// hooks that would sign in (the plan answer, the chats store, the business)
+// are stubbed. The test types, presses Enter and Send, presses every button on
+// every card, then reads what the screen says and what was sent.
+//
+//   A  the gate: enabled false (or unreadable) keeps today's free panel, word for
+//      word, and sends nothing to /argus/do but the one question; enabled true swaps it
+//   B  every Part drawn as the mockup: text (bold), link, sources, suggestion cards,
+//      the permission card, steps, done with Open it and Undo, refused
+//   C  the buttons send the right calls: Do it / Show me first / Turn it on (the ask),
+//      Allow once, Always, No, Change something (opens the box, sends the change), Undo;
+//      a link opens the page and the panel stays
+//   D  busy, plain-words errors, keyboard (Enter sends, Escape closes the change box),
+//      screen reader (a live log, labeled cards); a free how-do-I never reaches ARGUS
+//   E  one shared conversation: the page and the bubble draw the same turns; the
+//      conversation is read back from the server
+//   F  Settings: the rules, defaults marked, refunds Never with the note, Always not
+//      offered where nothing can be undone, the campaign's most people, Save sends PUT
+//   G  Home: the daily summary, Allow opens the permission card, its answer is sent
+//
+// Mutation-checked: scripts/dev/argus-do-mutation-check.mjs.
+import { test, describe, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { JSDOM } from "jsdom";
+import { ALL_PARTS } from "./helpers/argusDoParts.mjs";
+
+const ROOT = new URL("../", import.meta.url);
+const esbuild = createRequire(new URL("package.json", ROOT))("esbuild");
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/app/overview" });
+for (const k of ["window", "document", "navigator", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "Node", "Event", "MouseEvent", "KeyboardEvent", "localStorage", "getComputedStyle"]) {
+  if (globalThis[k] === undefined) globalThis[k] = k === "window" ? dom.window : dom.window[k];
+}
+dom.window.scrollTo = () => {};
+dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const NodeMessageChannel = globalThis.MessageChannel;
+globalThis.MessageChannel = class {
+  constructor() {
+    const port1 = { onmessage: null, close() {} };
+    this.port1 = port1;
+    this.port2 = { postMessage: (data) => setImmediate(() => port1.onmessage?.({ data })), close() {} };
+  }
+};
+
+// The hooks that would sign in or read the plan, stubbed; everything else is the real code.
+const STUBS = {
+  "hooks/useSparkApi": "export function useSparkApi() { return globalThis.__SPARK; }",
+  "hooks/useFlows": "const api = { ready: false }; export function useFlowsApi() { return api; }",
+  "hooks/useCredits": "const api = { ready: false }; export function useCredits() { return api; }",
+  "hooks/useTeam": "const api = { ready: false }; export function useArgusChatsApi() { return api; } export function useArgusDocumentsApi() { return api; }",
+  "hooks/useProductAccess": "export function useProductAccess() { return { payload: null, isLockedOnRail: () => null }; }",
+  "lib/tenantContext": "export function useEffectiveTenantId() { return globalThis.__BIZ === undefined ? 'biz-1' : globalThis.__BIZ; }",
+  "app/AppState": "export function useAppState() { return { active: null, activeTenantId: 'biz-1', ownedProducts: new Set() }; }",
+};
+
+let ui;
+before(async () => {
+  const built = await esbuild.build({
+    stdin: {
+      contents: `
+        import { createElement, act } from "react";
+        import { createRoot } from "react-dom/client";
+        import { MemoryRouter, useLocation } from "react-router-dom";
+        import { AskArgusPanel } from "./src/components/argus/AskArgusPanel.tsx";
+        import { ArgusDoChat } from "./src/components/argus/do/ArgusDoChat.tsx";
+        import { ArgusPermissionsView } from "./src/pages/argus/ArgusPermissionsPage.tsx";
+        import { ArgusDailySummary } from "./src/components/argus/do/ArgusDailySummary.tsx";
+        import { useArgusDoApi, forgetArgusDoEnabled } from "./src/hooks/useArgusDo.ts";
+        import { forgetDoStores } from "./src/lib/argusDoStore.ts";
+        import { matchIntent } from "./src/components/argus/argusIntents.ts";
+        import { searchJourneySteps } from "./src/journeys/index.ts";
+        import { HELP_INDEX } from "./src/hooks/useFreeAnswers.ts";
+        export { act, forgetArgusDoEnabled, forgetDoStores };
+        function Where() { const l = useLocation(); return createElement("output", { "data-where": l.pathname + l.search }); }
+        const free = { localDeps: { matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features: null, flowNames: [] } }, sources: () => ({ lumenGet: () => Promise.reject(new Error("no")), flows: null, needsYou: async () => 0, usage: null, features: null, products: null, usagePlan: null }) };
+        function PageChat() { const api = useArgusDoApi(); return createElement(ArgusDoChat, { variant: "page", businessId: "biz-1", api, free }); }
+        function Rules({ enabled }) { const api = useArgusDoApi(); return createElement(ArgusPermissionsView, { api, enabled }); }
+        function Summary() { const api = useArgusDoApi(); return createElement(ArgusDailySummary, { api, now: new Date(2026, 10, 12, 7) }); }
+        const VIEWS = {
+          panel: (p) => createElement(AskArgusPanel, { open: true, onClose: p.onClose || (() => {}) }),
+          both: () => createElement("div", null, createElement(AskArgusPanel, { open: true, onClose: () => {} }), createElement("section", { "data-page-side": true }, createElement(PageChat))),
+          page: () => createElement(PageChat),
+          rules: (p) => createElement(Rules, { enabled: p.enabled === undefined ? true : p.enabled }),
+          summary: () => createElement(Summary),
+        };
+        export function mount(view, props = {}) {
+          const host = document.createElement("div");
+          document.body.appendChild(host);
+          const root = createRoot(host);
+          act(() => { root.render(createElement(MemoryRouter, { initialEntries: [props.at || "/app/overview"] }, createElement(Where), VIEWS[view](props))); });
+          return { host, unmount: () => { act(() => root.unmount()); host.remove(); } };
+        }
+      `,
+      resolveDir: fileURLToPath(ROOT), loader: "tsx", sourcefile: "entry.tsx",
+    },
+    bundle: true, format: "esm", platform: "browser", jsx: "automatic", write: false, logLevel: process.env.DEBUG_BUILD ? "error" : "silent",
+    define: { "process.env.NODE_ENV": '"development"', "import.meta.env": "{}" },
+    plugins: [{
+      name: "stub-signed-in-hooks",
+      setup(b) {
+        // A stub keeps the real module's other exports and replaces only the signed-in hook.
+        b.onResolve({ filter: /^\./ }, (args) => {
+          if (args.namespace === "stub") return undefined;
+          const abs = path.resolve(args.resolveDir, args.path).replace(/\\/g, "/").replace(/\.(tsx?|js)$/, "");
+          for (const k of Object.keys(STUBS)) {
+            if (!abs.endsWith(`/src/${k}`)) continue;
+            const real = [".ts", ".tsx"].map((x) => abs + x).find((f) => fs.existsSync(f));
+            return { path: real, namespace: "stub", pluginData: k };
+          }
+          return undefined;
+        });
+        b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};\n${STUBS[a.pluginData]}`, loader: "js", resolveDir: path.dirname(a.path) }));
+      },
+    }],
+  });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "argus-do-render-"));
+  const file = path.join(dir, "bundle.mjs");
+  fs.writeFileSync(file, built.outputFiles[0].text);
+  try { ui = await import(pathToFileURL(file).href); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+after(() => { dom.window.close(); globalThis.MessageChannel = NodeMessageChannel; });
+
+// ── the server, faked ───────────────────────────────────────────────────────
+let calls;
+let routes;
+function server(r) {
+  calls = [];
+  routes = r;
+  const reply = (method, p, body) => {
+    calls.push({ method, path: p, body });
+    const a = routes[`${method} ${p}`];
+    if (a === undefined) return Promise.reject(new Error(`SPARK API 404: no fake for ${method} ${p}`));
+    if (a instanceof Error) return Promise.reject(a);
+    return Promise.resolve(typeof a === "function" ? a(body) : a);
+  };
+  globalThis.__SPARK = { ready: true, get: (p) => reply("GET", p), post: (p, b) => reply("POST", p, b), put: (p, b) => reply("PUT", p, b) };
+}
+const ON = { "GET /api/v1/argus/do/enabled": { data: { enabled: true } } };
+const OFF = { "GET /api/v1/argus/do/enabled": { data: { enabled: false } } };
+const turn = (parts, conversationId = "conv-1") => ({ data: { conversationId, turn: { parts }, usage: { percentOfMonth: 14, costUsd: 0.01 } } });
+/** What was asked of ARGUS (the enabled question and reading the conversation back are not). */
+const doCalls = () => calls.filter((c) => c.path.startsWith("/api/v1/argus/do") && c.path !== "/api/v1/argus/do/enabled" && !(c.method === "GET" && c.path.startsWith("/api/v1/argus/do/conversations/")));
+
+// ── an owner's hands ────────────────────────────────────────────────────────
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const ticks = async (n = 10) => { for (let i = 0; i < n; i += 1) await tick(); };
+async function settle() { await ui.act(async () => { await ticks(); }); }
+async function click(el) { assert.ok(el, "the button is on the screen"); await ui.act(async () => { el.dispatchEvent(new window.MouseEvent("click", { bubbles: true })); await ticks(); }); }
+async function type(el, value) {
+  const proto = el.tagName === "TEXTAREA" ? window.HTMLTextAreaElement.prototype : el.tagName === "SELECT" ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+  await ui.act(async () => { Object.getOwnPropertyDescriptor(proto, "value").set.call(el, value); el.dispatchEvent(new window.Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); await ticks(2); });
+}
+async function key(el, k) { await ui.act(async () => { el.dispatchEvent(new window.KeyboardEvent("keydown", { key: k, bubbles: true })); await ticks(); }); }
+function text(el) {
+  if (!el) return "";
+  const walk = el.ownerDocument.createTreeWalker(el, 4);
+  const parts = [];
+  while (walk.nextNode()) parts.push(walk.currentNode.nodeValue);
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+const button = (el, words) => [...el.querySelectorAll("button, a")].find((b) => text(b) === words);
+const where = (host) => host.querySelector("[data-where]").getAttribute("data-where");
+async function ask(host, words) {
+  await type(host.querySelector("[data-do-input]"), words);
+  await click(host.querySelector("[data-do-send]"));
+}
+
+let m;
+beforeEach(() => {
+  ui.forgetArgusDoEnabled();
+  ui.forgetDoStores();
+  window.localStorage.clear();
+  globalThis.__BIZ = undefined;
+  m?.unmount();
+  m = null;
+});
+
+describe("A. the gate keeps today's panel unless the server says yes", () => {
+  test("A1 enabled false: the free Ask ARGUS panel, exactly as before, and nothing sent to /argus/do", async () => {
+    server(OFF);
+    m = ui.mount("panel");
+    await settle();
+    const panel = m.host.querySelector("[data-ask-argus-panel]");
+    assert.ok(panel, "the panel");
+    assert.equal(panel.hasAttribute("data-ask-argus-does-it"), false);
+    assert.match(text(panel), /What can I help you find\?/);
+    assert.match(text(panel), /It's free: no AI usage\./);
+    assert.equal(m.host.querySelector("[data-argus-do]"), null);
+    assert.equal(panel.querySelector('textarea[aria-label="Message Ask ARGUS"]').placeholder, "Ask where something is, or how it works");
+    assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), ["GET /api/v1/argus/do/enabled"]);
+  });
+  test("A2 the question can't be answered (no route yet, an outage): today's panel too", async () => {
+    server({ "GET /api/v1/argus/do/enabled": new Error("SPARK API 500: x") });
+    m = ui.mount("panel");
+    await settle();
+    assert.equal(m.host.querySelector("[data-ask-argus-does-it]"), null);
+    assert.match(text(m.host), /What can I help you find\?/);
+  });
+  test("A3 no business picked: today's panel, and the question is never asked", async () => {
+    globalThis.__BIZ = null;
+    server(ON);
+    m = ui.mount("panel");
+    await settle();
+    assert.equal(m.host.querySelector("[data-ask-argus-does-it]"), null);
+    assert.deepEqual(calls, []);
+  });
+  test("A4 enabled true: Ask ARGUS / Ask anything, or ask me to do it, with the box and Send", async () => {
+    server(ON);
+    m = ui.mount("panel");
+    await settle();
+    const panel = m.host.querySelector("[data-ask-argus-does-it]");
+    assert.ok(panel, "the do panel");
+    assert.equal(panel.getAttribute("role"), "dialog");
+    assert.match(text(panel.querySelector("[data-do-panel-head]")), /^Ask ARGUS Ask anything, or ask me to do it/);
+    assert.equal(panel.querySelector("[data-do-input]").placeholder, 'Ask anything, or "do it for me"...');
+    assert.ok(button(panel, "What are my projected sales next quarter?"), "the scope's examples to start");
+  });
+});
+
+describe("B. every Part drawn as the mockup", () => {
+  test("B1 one turn with all eight Parts", async () => {
+    server({ ...ON, "POST /api/v1/argus/do": turn(ALL_PARTS) });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "How can we increase sales?");
+    const h = m.host;
+    // text: plain text, exactly as sent (LUMEN sends no markdown)
+    assert.equal(text(h.querySelector('[data-do-part="text"]')), "About $48,200 for January to March, 12% more than last year.");
+    // link
+    const link = h.querySelector('[data-do-part="link"] a');
+    assert.equal(link.getAttribute("href"), "/app/services/spark_sales_forecast");
+    assert.match(text(link), /^Open the forecast in Insights/);
+    // sources
+    assert.equal(text(h.querySelector('[data-do-part="sources"]')), "From: Insights > Sales forecast, your booked jobs and 9 open quotes.");
+    // suggestions
+    const s1 = h.querySelector('[data-do-suggestion="s1"]');
+    assert.match(text(s1), /^Win back 142 customers Quiet for 90\+ days\. Do it Show me first$/);
+    assert.match(text(h.querySelector('[data-do-suggestion="s2"]')), /Turn it on$/);
+    // permission card
+    const card = h.querySelector('[data-do-permission="req-1"]');
+    assert.equal(card.getAttribute("role"), "group");
+    assert.equal(text(card.querySelector("h4")), "ARGUS wants to send an email campaign");
+    assert.equal(card.getAttribute("aria-labelledby"), card.querySelector("h4").id, "the card is named by its title");
+    assert.match(text(card), /To 142 customers quiet 90\+ days/);
+    assert.equal(card.querySelector("[data-do-previews] a").getAttribute("href"), "/app/services/spark_campaigns?id=c1");
+    assert.equal(text(card.querySelector("[data-do-usage]")), "Uses about 1% of this month's AI usage. You can undo it until it sends.");
+    assert.deepEqual([...card.querySelectorAll("[data-do-choice]")].map(text), ["Allow once", "Always allow campaigns under 200 people", "Change something", "No"]);
+    // steps
+    assert.deepEqual([...h.querySelectorAll("[data-do-step]")].map((li) => li.getAttribute("data-do-step")), ["done", "working", "failed"]);
+    assert.ok(h.querySelector('[data-do-step="done"] [aria-label="Done"]'), "each state is read out");
+    // done
+    const done = h.querySelector("[data-do-done]");
+    assert.match(text(done), /^Done\. "Spring is coming" goes to 142 customers Tuesday at 9:00 am\. Open it Undo \(until it sends\)$/);
+    // refused
+    assert.match(text(h.querySelector('[data-do-part="refused"]')), /Refunds are Never for your business/);
+    // the owner's own words on the right
+    assert.match(text(h.querySelector("[data-do-you]")), /How can we increase sales\?/);
+  });
+  test("B1b a failed action reads Not done, never Done (dev click 6 Nov 2026)", async () => {
+    server({ ...ON, "POST /api/v1/argus/do": turn([{ type: "done", summary: "The email could not go out just now, so nothing was sent. The draft is still waiting.", links: [], undo: null, ok: false }]) });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "Send it");
+    const done = m.host.querySelector("[data-do-done]");
+    assert.equal(done.getAttribute("data-do-done"), "failed");
+    assert.match(text(done), /^Not done\. The email could not go out just now/);
+    assert.doesNotMatch(text(done), /^Done\./);
+  });
+  test("B2 a helper's card reads Turn it on / Change something / Not now (mockup tab 4); no Always unless the server names it", async () => {
+    const req = { id: "req-h", kind: "helpers.turn_on", tool: "helpers.turn_on", title: "Turn on Quote follow-up?", bullets: ["Emails a customer 3, 7 and 14 days after a quote"], previews: [], usageText: "About 2 cents of AI usage per email.", undoText: "", alwaysLabel: null, limit: null };
+    server({ ...ON, "POST /api/v1/argus/do": turn([{ type: "permission", request: req }]) });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "Turn on Quote follow-up");
+    assert.deepEqual([...m.host.querySelectorAll('[data-do-permission="req-h"] [data-do-choice]')].map(text), ["Turn it on", "Change something", "Not now"]);
+  });
+});
+
+describe("C. the buttons send the right calls", () => {
+  async function withCard(extra = {}) {
+    server({ ...ON, "POST /api/v1/argus/do": turn(ALL_PARTS), "POST /api/v1/argus/do/permissions/req-1": turn([ALL_PARTS[5], ALL_PARTS[6]]), ...extra });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "How can we increase sales?");
+    return m.host.querySelector('[data-do-permission="req-1"]');
+  }
+  test("C1 Allow once: POST permissions/req-1 { choice: allow_once }, the card says so, what ARGUS did is drawn", async () => {
+    const card = await withCard();
+    await click(card.querySelector('[data-do-choice="allow_once"]'));
+    const sent = doCalls().filter((c) => c.path.includes("/permissions/"));
+    assert.deepEqual(sent, [{ method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "allow_once" } }]);
+    assert.equal(text(m.host.querySelector('[data-do-permission="req-1"] [data-do-answered]')), "You allowed it once.");
+    assert.equal(m.host.querySelector('[data-do-permission="req-1"] [data-do-choice]'), null, "the buttons are gone once answered");
+    assert.equal(m.host.querySelectorAll("[data-do-done]").length, 2, "the new done card");
+  });
+  test("C2 Always: { choice: always }", async () => {
+    const card = await withCard();
+    await click(card.querySelector('[data-do-choice="always"]'));
+    assert.deepEqual(doCalls().at(-1).body, { choice: "always" });
+    assert.equal(text(m.host.querySelector("[data-do-answered]")), "You said: Always allow campaigns under 200 people.");
+  });
+  test("C3 No: { choice: no }, and it says nothing was done", async () => {
+    const card = await withCard({ "POST /api/v1/argus/do/permissions/req-1": turn([{ type: "text", text: "OK, I won't send it." }]) });
+    await click(card.querySelector('[data-do-choice="no"]'));
+    assert.deepEqual(doCalls().at(-1).body, { choice: "no" });
+    assert.equal(text(m.host.querySelector("[data-do-answered]")), "You said no. Nothing was done.");
+  });
+  test("C4 Change something opens the box; its Send sends the change, never an allow; Escape closes it", async () => {
+    const card = await withCard({ "POST /api/v1/argus/do/permissions/req-1": turn([{ type: "permission", request: { ...ALL_PARTS[4].request, id: "req-2", bullets: ["Wednesday, Nov 11 at 9:00 am"] } }]) });
+    const change = card.querySelector('[data-do-choice="change"]');
+    assert.equal(change.getAttribute("aria-expanded"), "false");
+    await click(change);
+    assert.equal(change.getAttribute("aria-expanded"), "true");
+    const box = card.querySelector("[data-do-change-box] textarea");
+    assert.equal(document.activeElement, box, "the box takes the focus");
+    await key(box, "Escape");
+    assert.equal(card.querySelector("[data-do-change-box]"), null, "Escape closes it");
+    await click(change);
+    await type(card.querySelector("[data-do-change-box] textarea"), "Send it Wednesday instead");
+    await click(card.querySelector("[data-do-change-send]"));
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-1", body: { choice: "no", change: "Send it Wednesday instead" } });
+    assert.equal(text(m.host.querySelector('[data-do-permission="req-1"] [data-do-answered]')), "You asked for a change: Send it Wednesday instead");
+    assert.ok(m.host.querySelector('[data-do-permission="req-2"]'), "the revised plan asks again");
+  });
+  test("C5 with a card waiting, the box says 'Or tell me what to change...' and Enter sends the change", async () => {
+    const card = await withCard();
+    const input = m.host.querySelector("[data-do-input]");
+    assert.equal(input.placeholder, "Or tell me what to change...");
+    assert.equal(input.getAttribute("aria-label"), "Tell ARGUS what to change");
+    await type(input, "Only the ones in Plano");
+    await key(input, "Enter");
+    assert.deepEqual(doCalls().at(-1).body, { choice: "no", change: "Only the ones in Plano" });
+    void card;
+  });
+  test("C6 Do it, Show me first and Turn it on send the suggestion's ask to /argus/do", async () => {
+    await withCard();
+    const before = doCalls().length;
+    await click(m.host.querySelector('[data-do-suggestion="s1"] [data-do-suggest="do"]'));
+    await click(m.host.querySelector('[data-do-suggestion="s1"] [data-do-suggest="show"]'));
+    await click(m.host.querySelector('[data-do-suggestion="s2"] [data-do-suggest="turn_on"]'));
+    const asks = doCalls().slice(before);
+    assert.deepEqual(asks.map((c) => c.path), ["/api/v1/argus/do", "/api/v1/argus/do", "/api/v1/argus/do"]);
+    assert.equal(asks[0].body.message, "Email the 142 quiet customers a win-back offer");
+    assert.match(asks[1].body.message, /^Show me first.*Email the 142 quiet customers a win-back offer$/);
+    assert.equal(asks[2].body.message, "Turn on Quote follow-up");
+    for (const c of asks) assert.equal(c.body.conversationId, "conv-1", "the same conversation");
+  });
+  test("C7 Undo: POST actions/act-1/undo, then the server's words; Open it and a link open the page, and the panel stays", async () => {
+    await withCard({ "POST /api/v1/argus/do/actions/act-1/undo": { data: { ok: true, summary: "Unscheduled. Nothing was sent." } } });
+    await click(m.host.querySelector('[data-do-undo="act-1"]'));
+    assert.deepEqual(doCalls().at(-1), { method: "POST", path: "/api/v1/argus/do/actions/act-1/undo", body: undefined });
+    assert.equal(text(m.host.querySelector("[data-do-undone]")), "Unscheduled. Nothing was sent.");
+    assert.equal(m.host.querySelector('[data-do-undo="act-1"]'), null);
+    await click(m.host.querySelector('[data-do-part="link"] a'));
+    assert.equal(where(m.host), "/app/services/spark_sales_forecast");
+    assert.ok(m.host.querySelector("[data-ask-argus-does-it]"), "the panel is still open");
+    assert.ok(m.host.querySelector('[data-do-permission="req-1"]'), "with the conversation");
+    await click(m.host.querySelector("[data-do-open]"));
+    assert.equal(where(m.host), "/app/services/spark_campaigns?id=c1");
+  });
+});
+
+describe("D. busy, errors, keyboard, screen reader, free help", () => {
+  test("D1 busy: Send waits and 'ARGUS is working on it...' is read out until the answer comes", async () => {
+    let release;
+    server({ ...ON, "POST /api/v1/argus/do": () => new Promise((r) => { release = () => r(turn([ALL_PARTS[0]])); }) });
+    m = ui.mount("panel");
+    await settle();
+    const input = m.host.querySelector("[data-do-input]");
+    await type(input, "What are my projected sales next quarter?");
+    await key(input, "Enter");
+    assert.equal(text(m.host.querySelector("[data-do-busy]")), "ARGUS is working on it...");
+    assert.equal(m.host.querySelector("[data-do-busy]").getAttribute("role"), "status");
+    await type(input, "another");
+    assert.equal(m.host.querySelector("[data-do-send]").disabled, true);
+    await ui.act(async () => { release(); await ticks(); });
+    assert.equal(m.host.querySelector("[data-do-busy]"), null);
+    assert.equal(doCalls().length, 1);
+  });
+  test("D2 the conversation is a live log, labeled", async () => {
+    server(ON);
+    m = ui.mount("panel");
+    await settle();
+    const log = m.host.querySelector('[role="log"]');
+    assert.equal(log.getAttribute("aria-live"), "polite");
+    assert.equal(log.getAttribute("aria-label"), "Conversation with ARGUS");
+    for (const b of m.host.querySelectorAll("[data-ask-argus-does-it] button")) assert.equal(b.getAttribute("type") === "button" || b.getAttribute("type") === "submit", true);
+  });
+  test("D3 a failure is one plain sentence, never the raw answer; out of usage is said as such", async () => {
+    server({ ...ON, "POST /api/v1/argus/do": new Error("SPARK API 500: <html>TypeError at line 4</html>") });
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "Chase my late invoices");
+    const note = m.host.querySelector("[data-do-note]");
+    assert.equal(note.getAttribute("role"), "alert");
+    assert.equal(text(note), "ARGUS couldn't answer just now. Try again in a minute.");
+    assert.doesNotMatch(text(m.host), /TypeError|500|html/);
+    routes["POST /api/v1/argus/do"] = new Error("SPARK API 402: {}");
+    await ask(m.host, "Chase my late invoices");
+    assert.match(text(m.host.querySelectorAll("[data-do-note]")[1]), /usage is used up/);
+  });
+  test("D4 a how-do-I question is answered free from the help index and never reaches ARGUS", async () => {
+    server(ON);
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "how do I send an email campaign");
+    assert.ok(m.host.querySelector("[data-do-help]"), "the free answer");
+    assert.match(text(m.host.querySelector("[data-do-help]")), /No AI usage was used\./);
+    assert.deepEqual(doCalls(), []);
+  });
+  test("D5 I'm stuck opens the ticket form, free", async () => {
+    server(ON);
+    m = ui.mount("panel");
+    await settle();
+    await ask(m.host, "I'm stuck");
+    assert.match(text(m.host), /Tell us what's wrong/);
+    assert.deepEqual(doCalls(), []);
+  });
+});
+
+describe("E. one shared conversation", () => {
+  test("E1 the bubble and ARGUS AI draw the same turns, and an answer on one is answered on the other", async () => {
+    server({ ...ON, "POST /api/v1/argus/do": turn([ALL_PARTS[4]]), "POST /api/v1/argus/do/permissions/req-1": turn([ALL_PARTS[6]]) });
+    m = ui.mount("both");
+    await settle();
+    const [bubble, page] = [m.host.querySelector("[data-ask-argus-does-it]"), m.host.querySelector("[data-page-side]")];
+    await ask(bubble, "Email the quiet customers");
+    assert.ok(page.querySelector('[data-do-permission="req-1"]'), "the page shows the card the bubble got");
+    await click(page.querySelector('[data-do-choice="allow_once"]'));
+    assert.equal(text(bubble.querySelector("[data-do-answered]")), "You allowed it once.");
+    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), "conv-1");
+  });
+  test("E2 opening again reads the conversation back from the server; New chat starts another", async () => {
+    window.localStorage.setItem("iadm.argusDo.conversation.biz-1", "conv-7");
+    server({ ...ON, "GET /api/v1/argus/do/conversations/conv-7": { data: { conversationId: "conv-7", turns: [{ id: "t1", from: "you", text: "What are my projected sales next quarter?", parts: null, at: "2026-11-06T15:00:00Z" }, { id: "t2", from: "argus", text: null, parts: [ALL_PARTS[0], ALL_PARTS[1]], at: "2026-11-06T15:00:05Z" }] } } });
+    m = ui.mount("page");
+    await settle();
+    assert.match(text(m.host.querySelector("[data-do-you]")), /projected sales/);
+    assert.ok(m.host.querySelector('[data-do-part="link"]'));
+    m.unmount();
+    m = ui.mount("panel");
+    await settle();
+    await click(m.host.querySelector("[data-ask-argus-new]"));
+    assert.equal(m.host.querySelector("[data-do-you]"), null);
+    assert.ok(m.host.querySelector("[data-do-empty]"));
+    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), null);
+  });
+  test("E3 a new device (nothing kept in this browser) reads the person's latest conversation and keeps its id", async () => {
+    server({ ...ON, "GET /api/v1/argus/do/conversations/latest": { data: { conversationId: "conv-3", turns: [{ id: "t1", from: "you", text: "Chase my late invoices", parts: null, at: null }] } }, "POST /api/v1/argus/do": turn([ALL_PARTS[0]], "conv-3") });
+    m = ui.mount("panel");
+    await settle();
+    assert.ok(calls.some((c) => c.method === "GET" && c.path === "/api/v1/argus/do/conversations/latest"));
+    assert.match(text(m.host.querySelector("[data-do-you]")), /Chase my late invoices/);
+    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), "conv-3");
+    await ask(m.host, "and the ones from last month");
+    assert.equal(doCalls().at(-1).body.conversationId, "conv-3", "it carries on that conversation");
+  });
+});
+
+const RULES = { data: { rules: [
+  { kind: "read", label: "Look at your business's data and answer", mode: "always", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "draft", label: "Draft anything (emails, posts, pages, invoices)", mode: "always", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "send.campaign", label: "Send campaigns", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "send.invoice", label: "Send invoices", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "send.inquiry_reply", label: "Answer inquiries", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "money.refund", label: "Refunds", mode: "never", limit: null, setBy: null, setAt: null, default: true },
+  { kind: "helpers.turn_on", label: "Turn helpers on or off (follow-ups, reminders)", mode: "ask", limit: null, setBy: null, setAt: null, default: true },
+] } };
+const row = (h, kind) => h.querySelector(`[data-rule="${kind}"]`);
+
+describe("F. Settings > ARGUS > What ARGUS may do", () => {
+  test("F1 the rules, defaults marked, refunds Never with 'Only you can change this.'", async () => {
+    server({ "GET /api/v1/argus/do/permissions": RULES });
+    m = ui.mount("rules");
+    await settle();
+    assert.deepEqual([...m.host.querySelectorAll("thead th")].map(text), ["Kind of work", "ARGUS may", "Limit", "Save"]);
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "send.campaign", "send.invoice", "send.inquiry_reply", "money.refund", "helpers.turn_on"]);
+    for (const r of m.host.querySelectorAll("[data-rule]")) assert.equal(text(r.querySelector("[data-rule-set]")), "Default");
+    const refund = row(m.host, "money.refund");
+    assert.equal(text(refund.querySelector("[data-rule-mode]")), "Never");
+    assert.equal(text(refund.querySelector("[data-refund-note]")), "Only you can change this.");
+    assert.equal(text(row(m.host, "read").querySelector("[data-rule-limit]")), "Free");
+    assert.equal(row(m.host, "read").querySelector("[data-rule-select]").disabled, true, "answering is always on and can't change");
+    assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
+    // Each kind that sends, charges or refunds has its limit's box (LUMEN's kinds.js).
+    const box = (kind) => { const r = row(m.host, kind); const i = r.querySelector("[data-rule-max]"); return i ? `${text(i.parentElement).replace(/ The most.*$/, "")}|${i.getAttribute("aria-label")}` : null; };
+    assert.equal(box("send.campaign"), "Up to people|Most people per campaign: Send campaigns");
+    assert.match(box("send.invoice"), /^Up to \$ each\|Most money each time: /);
+    assert.match(box("send.inquiry_reply"), /^Up to a day\|Most each day: /);
+    assert.match(box("money.refund"), /^Up to \$ each\|Most money each time: /);
+    assert.equal(box("draft"), null);
+    assert.ok(row(m.host, "send.campaign").querySelector("select").id && m.host.querySelector(`label[for="${row(m.host, "send.campaign").querySelector("select").id}"]`), "each select has its label");
+    // Each dropdown and limit box is named by its kind of work (dev click 6 Nov 2026: read out as "Ask first").
+    for (const r of m.host.querySelectorAll("tr")) { const sel = r.querySelector("[data-rule-select]"); if (sel) assert.match(sel.getAttribute("aria-label") || "", /^What ARGUS may do: \S/); }
+  });
+  test("F2 campaigns on Always need the most people; Save sends PUT { mode, limit } and says Saved.", async () => {
+    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.campaign": (b) => ({ data: { rule: { kind: "send.campaign", label: "Send campaigns", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });
+    m = ui.mount("rules");
+    await settle();
+    const r = row(m.host, "send.campaign");
+    await type(r.querySelector("[data-rule-select]"), "always");
+    assert.match(text(r.querySelector("[data-rule-problem]")), /most people/);
+    assert.equal(r.querySelector("[data-rule-save]").disabled, true);
+    await type(r.querySelector("[data-rule-max]"), "200");
+    assert.equal(r.querySelector("[data-rule-problem]"), null);
+    await click(r.querySelector("[data-rule-save]"));
+    assert.deepEqual(calls.at(-1), { method: "PUT", path: "/api/v1/argus/do/permissions/send.campaign", body: { mode: "always", limit: { maxRecipients: 200 } } });
+    const after = row(m.host, "send.campaign");
+    assert.equal(text(after.querySelector("[data-rule-mode]")), "Always");
+    assert.match(text(after.querySelector("[data-rule-set]")), /^Set Nov \d+ by owner@example\.com$/);
+    assert.equal(text(after.querySelector('[data-rule-said="ok"]')), "Saved.");
+  });
+  test("F2b an invoice on Always needs the most money: typed in dollars, sent in cents { maxAmountCents }", async () => {
+    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/send.invoice": (b) => ({ data: { rule: { kind: "send.invoice", label: "Send invoices", mode: b.mode, limit: b.limit, setBy: "owner@example.com", setAt: "2026-11-06T15:00:00Z", default: false } } }) });
+    m = ui.mount("rules");
+    await settle();
+    const r = row(m.host, "send.invoice");
+    await type(r.querySelector("[data-rule-select]"), "always");
+    assert.match(text(r.querySelector("[data-rule-problem]")), /most money/);
+    assert.equal(r.querySelector("[data-rule-save]").disabled, true);
+    await type(r.querySelector("[data-rule-max]"), "1,000");
+    await click(r.querySelector("[data-rule-save]"));
+    assert.deepEqual(calls.at(-1), { method: "PUT", path: "/api/v1/argus/do/permissions/send.invoice", body: { mode: "always", limit: { maxAmountCents: 100000 } } });
+    assert.equal(row(m.host, "send.invoice").querySelector("[data-rule-max]").value, "1000");
+  });
+  test("F2c the server's refusal (not an admin, limit_required) is said in its own words", async () => {
+    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/helpers.turn_on": new Error('SPARK API 403: {"error":{"code":"admin_only","message":"Only an admin can change what ARGUS may do.","status":403}}') });
+    m = ui.mount("rules");
+    await settle();
+    const r = row(m.host, "helpers.turn_on");
+    await type(r.querySelector("[data-rule-select]"), "always");
+    await click(r.querySelector("[data-rule-save]"));
+    assert.deepEqual(calls.at(-1).body, { mode: "always" }, "a kind with Undo and no limit goes Always on its own");
+    assert.equal(text(row(m.host, "helpers.turn_on").querySelector('[data-rule-said="bad"]')), "Only an admin can change what ARGUS may do.");
+  });
+  test("F3 another kind: PUT { mode } with no limit; a refused save says why and the rule stays", async () => {
+    server({ "GET /api/v1/argus/do/permissions": RULES, "PUT /api/v1/argus/do/permissions/money.refund": new Error('SPARK API 403: {"error":{"message":"Only the owner can change refunds."}}') });
+    m = ui.mount("rules");
+    await settle();
+    const r = row(m.host, "money.refund");
+    await type(r.querySelector("[data-rule-select]"), "ask");
+    await click(r.querySelector("[data-rule-save]"));
+    assert.deepEqual(calls.at(-1).body, { mode: "ask" });
+    assert.equal(text(row(m.host, "money.refund").querySelector('[data-rule-said="bad"]')), "Only the owner can change refunds.");
+    assert.equal(text(row(m.host, "money.refund").querySelector("[data-rule-mode]")), "Never", "the saved rule is unchanged");
+  });
+  test("F4 not on for the business: it says so and reads nothing", async () => {
+    server({});
+    m = ui.mount("rules", { enabled: false });
+    await settle();
+    assert.ok(m.host.querySelector("[data-permissions-off]"));
+    assert.deepEqual(calls, []);
+  });
+});
+
+describe("G. Home: ARGUS, this morning", () => {
+  const SUMMARY = { data: { done: ["Sent \"Spring is coming\" to 142 customers (4 replies, 2 booked)."], waiting: [{ ...ALL_PARTS[4].request, id: "req-9", title: "Invoice for Lee, $480", kind: "send.invoice", alwaysLabel: null }], worthALook: ["Fertilizer costs are up 18% this month."], usagePercent: 14 } };
+  test("G1 done yesterday, waiting for your OK with Allow, worth a look, the usage", async () => {
+    server({ "GET /api/v1/argus/do/summary?date=2026-11-11": SUMMARY });
+    m = ui.mount("summary");
+    await settle();
+    assert.deepEqual(calls.map((c) => c.path), ["/api/v1/argus/do/summary?date=2026-11-11"], "yesterday's summary");
+    const card = m.host.querySelector("[data-argus-summary]");
+    assert.match(text(card), /^ARGUS, this morning Thursday, Nov 12/);
+    assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday Sent "Spring is coming"/);
+    assert.match(text(card.querySelector("[data-summary-waiting]")), /^Waiting for your OK \(1\) Invoice for Lee, \$480 Allow$/);
+    assert.equal(text(card.querySelector("[data-summary-worth]")), "Worth a look Fertilizer costs are up 18% this month.");
+    assert.equal(text(card.querySelector("[data-summary-usage]")), "This month: 14% of your AI usage.");
+  });
+  test("G2 Allow opens the permission card; Allow once sends it and draws what ARGUS did", async () => {
+    server({ "GET /api/v1/argus/do/summary?date=2026-11-11": SUMMARY, "POST /api/v1/argus/do/permissions/req-9": turn([{ type: "done", summary: "Sent the invoice to Lee.", links: [{ label: "Open it", href: "/app/services/oliver_invoices" }], undo: null }]) });
+    m = ui.mount("summary");
+    await settle();
+    const allow = m.host.querySelector("[data-summary-allow]");
+    assert.equal(allow.getAttribute("aria-expanded"), "false");
+    await click(allow);
+    const card = m.host.querySelector('[data-do-permission="req-9"]');
+    assert.ok(card, "the permission card opens");
+    assert.deepEqual([...card.querySelectorAll("[data-do-choice]")].map(text), ["Allow once", "Change something", "No"]);
+    await click(card.querySelector('[data-do-choice="allow_once"]'));
+    assert.deepEqual(calls.at(-1), { method: "POST", path: "/api/v1/argus/do/permissions/req-9", body: { choice: "allow_once" } });
+    assert.match(text(m.host.querySelector("[data-do-done]")), /Sent the invoice to Lee\./);
+    assert.equal(m.host.querySelector("[data-summary-allow]"), null);
+  });
+  test("G3 nothing yet: it says so", async () => {
+    server({ "GET /api/v1/argus/do/summary?date=2026-11-11": { data: { done: [], waiting: [], worthALook: [], usagePercent: null } } });
+    m = ui.mount("summary");
+    await settle();
+    assert.match(text(m.host.querySelector("[data-summary-empty]")), /^Nothing yet\./);
+  });
+});
+
+describe("H. where the screens are wired", () => {
+  const read = (rel) => fs.readFileSync(new URL(rel, ROOT), "utf8").replace(/\r\n/g, "\n");
+  test("H1 Home draws the card only when it is on; ARGUS AI's New chat is the shared conversation only when it is on", () => {
+    assert.match(read("src/pages/OverviewPage.tsx"), /const argusDoOn = useArgusDoEnabled\(useEffectiveTenantId\(\)\) === true;[\s\S]*\{argusDoOn && <ArgusDailySummary api=\{argusDoApi\} \/>\}/);
+    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*\) : doOn && !chat \? \(\s*<DoSection businessId=\{businessId\} api=\{doApi\} free=\{free\} \/>/);
+  });
+  test("H2 the menu row shows only when it is on, as a view of ARGUS settings", () => {
+    const nav = read("src/components/SubNav.tsx");
+    assert.match(nav, /\{ key: "argus_settings", id: "argus_permissions", label: "What ARGUS may do", route: "\/app\/services\/argus_settings\?view=permissions", argusDo: true \}/);
+    assert.match(nav, /\.filter\(\(it\) => !it\.argusDo \|\| argusDoOn\)/);
+    assert.match(read("src/pages/argus/ArgusSettingsPage.tsx"), /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <ArgusPermissionsPage \/>; \}/);
+  });
+  test("H3 no em dash and never 'tenant' in the words on these screens", () => {
+    for (const f of ["src/lib/argusDo.ts", "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/do/ArgusDoPanel.tsx", "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/argus/ArgusPermissionsPage.tsx"]) {
+      const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^import [\s\S]*?;$/gm, "");
+      const strings = [...code.matchAll(/"([^"\n]*)"|`([^`]*)`|>([^<>{}]*[A-Za-z][^<>{}]*)</g)].map((x) => x[1] ?? x[2] ?? x[3]);
+      for (const s of strings) {
+        assert.doesNotMatch(s, /—/, `${f}: ${s}`);
+        assert.doesNotMatch(s, /\btenant/i, `${f}: ${s}`);
+      }
+    }
+  });
+});

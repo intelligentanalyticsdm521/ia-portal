@@ -78,8 +78,10 @@ import { SparkLeadGenJobPage } from './pages/spark/SparkLeadGenJobPage';
 import SparkLeadGenTermsPage from './pages/spark/SparkLeadGenTermsPage';
 import SparkCustomerFlowPage from './pages/spark/SparkCustomerFlowPage';
 import SparkSyncIssuesPage from './pages/spark/SparkSyncIssuesPage';
-// 31 Oct 2026: Settings > Tutorials became Help (every topic: Tour, Self Guided, How To).
+// 1 Nov 2026: Help is the How To read-through; Settings > Tutorials holds the switches
+// again; the header's Help dropdown launches every Tour and Self Guided.
 import HelpPage from './pages/help/HelpPage';
+import SettingsTutorialsPage from './pages/settings/SettingsTutorialsPage';
 import HowToPage from './pages/help/HowToPage';
 import DocumentationPage from './pages/help/DocumentationPage';
 
@@ -284,20 +286,19 @@ export function App() {
             <Route path="settings/plan-pricing" element={<PlanPricingSettingsPage />} />
             <Route path="settings/team-members" element={<TeamMembersSettingsPage />} />
             <Route path="settings/integrations" element={<IntegrationsSettingsPage />} />
-            {/* Help (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31): every topic with a Tour,
-                Self Guided and How To, and the tutorial switches. It replaced Settings >
-                Tutorials, which had replaced Tours and Walkthroughs (D-154): every old
-                address lands on it so bookmarks keep working. */}
+            {/* Help (1 Nov 2026): the How To guides, every walkthrough and section written
+                out. /app/help/docs lands on the list; an old How To address (/app/help/<id>)
+                opens its section's guide. */}
             <Route path="help" element={<HelpPage />} />
-            {/* 1 Nov 2026: Documentation, its own page; each walkthrough and section has a guide. */}
             <Route path="help/docs" element={<DocumentationPage />} />
             <Route path="help/docs/:group" element={<DocumentationPage />} />
             <Route path="help/docs/:group/:section" element={<DocumentationPage />} />
-            {/* An old How To address opens its section's Documentation. */}
             <Route path="help/:topicId" element={<HowToPage />} />
-            <Route path="settings/tutorials" element={<Navigate to="/app/help" replace />} />
-            <Route path="settings/tours" element={<Navigate to="/app/help" replace />} />
-            <Route path="settings/walkthroughs" element={<Navigate to="/app/help" replace />} />
+            {/* Settings > Tutorials (D-154): the switches, back on 1 Nov 2026. Tours and
+                Walkthroughs were two pages for one job; both old addresses land here. */}
+            <Route path="settings/tutorials" element={<SettingsTutorialsPage />} />
+            <Route path="settings/tours" element={<Navigate to="/app/settings/tutorials" replace />} />
+            <Route path="settings/walkthroughs" element={<Navigate to="/app/settings/tutorials" replace />} />
             <Route path="settings/data-privacy" element={<DataPrivacySettingsPage />} />
             <Route path="settings/usage-plan" element={<UsagePlanPage />} />
             {/* Settings → Usage plan replaced the ARGUS AI Data Plan screen (15 Oct): its old address lands there. */}

@@ -15,7 +15,7 @@ export interface SparkStat {
  * One row of compact stats, separated by vertical dividers. ~64px tall.
  * Use at the top of list pages instead of a 4-card grid (which eats 200px).
  */
-export function SparkStatStrip({ stats }: { stats: SparkStat[] }) {
+export function SparkStatStrip({ stats, dataTour }: { stats: SparkStat[]; /** A tour stop's hook (data-tour) on the strip. */ dataTour?: string }) {
   if (!stats.length) return null;
   const colors: Record<string, string> = {
     default: "text-slate-900",
@@ -26,7 +26,7 @@ export function SparkStatStrip({ stats }: { stats: SparkStat[] }) {
     purple: "text-purple-600",
   };
   return (
-    <div className="spark-stat-strip">
+    <div className="spark-stat-strip" data-tour={dataTour}>
       {stats.map((s, i) => {
         const Icon = s.icon;
         const accent = colors[s.accent || "default"];

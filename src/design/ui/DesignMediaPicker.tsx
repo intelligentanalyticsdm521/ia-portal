@@ -165,7 +165,7 @@ export function DesignMediaPicker({ current, logoUrl, onDesign, site, onPick, on
     }
   };
 
-  const confirm = async () => {
+  const useThisPicture = async () => {
     if (!chosen) return;
     const size = chosen.width && chosen.height ? { width: chosen.width, height: chosen.height } : await sizeOf(chosen.src);
     onPick({ src: chosen.src, ...(chosen.assetId ? { assetId: chosen.assetId } : {}), alt: alt.trim(), ...size, origin: chosen.from === "Made with AI" ? "ai" : chosen.from === "Uploaded" ? "upload" : "library" });
@@ -227,7 +227,7 @@ export function DesignMediaPicker({ current, logoUrl, onDesign, site, onPick, on
           <label style={{ ...label, flex: 1 }}>Describe the picture for people who cannot see it
             <input style={field} value={alt} onFocus={(e) => e.target.select()} onChange={(e) => setAlt(e.target.value)} placeholder="e.g. Our crew edging a front lawn" />
           </label>
-          <button type="button" disabled={!chosen} style={{ ...smallBtn, background: chosen ? "#0F1F2A" : "#94A3B8", color: "#fff", padding: "9px 16px", fontWeight: 700 }} onClick={() => void confirm()}>Use this picture</button>
+          <button type="button" disabled={!chosen} style={{ ...smallBtn, background: chosen ? "#0F1F2A" : "#94A3B8", color: "#fff", padding: "9px 16px", fontWeight: 700 }} onClick={() => void useThisPicture()}>Use this picture</button>
         </div>
       </div>
     </div>,

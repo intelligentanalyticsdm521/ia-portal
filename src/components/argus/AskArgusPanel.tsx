@@ -17,6 +17,12 @@
 //              createChatSaver); the bubble's chats carry via: "bubble" and
 //              Research does not list them.
 //
+//   Doing it  when GET /argus/do/enabled says yes for this business (scope
+//              SCOPE_ARGUS_DOES_IT_2026-11-06, the pilot), the window holds
+//              ArgusDoPanel instead: ask anything, or ask ARGUS to do it, with the
+//              owner's allow (components/argus/do/). Asked and not yet answered,
+//              or no: everything below, exactly as it was.
+//
 // Loaded only when the bubble is first opened (ArgusChatbot lazy-loads it), so
 // the help index is not in every page's first download.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,6 +43,8 @@ import { topicForTourId } from "../../help/topics";
 import { TicketForm } from "./TicketForm";
 import { HelpAnswerParts } from "./HelpAnswerParts";
 import { TONE, productColor } from "../../config/productTheme";
+import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { ArgusDoPanel } from "./do/ArgusDoPanel";
 
 function browserStorage(): StorageLike | null {
   try {
@@ -64,6 +72,9 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  // ARGUS does it: only a yes from the server swaps the window's insides; null (asking) and no keep today's.
+  const doApi = useArgusDoApi();
+  const doOn = useArgusDoEnabled(businessId) === true;
 
   // This person's chats for this business, from the server first (the same document as ARGUS AI's).
   useEffect(() => {
@@ -153,6 +164,24 @@ export function AskArgusPanel({ open, onClose }: { open: boolean; onClose: () =>
   };
 
   const accent = productColor("argus");
+
+  if (doOn) {
+    return (
+      <div
+        data-app-chrome
+        data-ask-argus-panel
+        data-ask-argus-does-it
+        data-tour="ask-argus-panel"
+        role="dialog"
+        aria-label={BUBBLE_TITLE}
+        hidden={!open}
+        className="fixed bottom-5 right-5 z-[9000] flex flex-col overflow-hidden rounded-xl border-2 bg-white shadow-2xl"
+        style={{ width: 380, height: 600, maxHeight: "calc(100vh - 40px)", maxWidth: "calc(100vw - 32px)", borderColor: accent, display: open ? undefined : "none" }}
+      >
+        <ArgusDoPanel businessId={businessId} api={doApi} free={free} onClose={onClose} />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -11,10 +11,10 @@
 // Ask ARGUS, the Set up Lead Gen How To and the old Help ids still find them.
 //
 //   1 Create your cold email sender      Settings (the gear) > SPARK > Senders, the Cold Emails card
-//   2 Approve your cold emails           Set up your Lead Journey, step 1 Review your emails
+//   2 Approve your cold emails           Set up your Lead Journey (made for them), step 1 Review your emails
 //   3 Approve your Lead Journey          step 2 Your Lead Journey; then Journeys & Automations > Journeys
-//   4 Your Call list                     step 3; then Sales > Call list
-//   5 Your first lead run and how to use it   step 4; then Sales > Lead Inbox
+//   4 Your Call list                     step 3; then Outreach > Call list
+//   5 Your first lead run and how to use it   step 4; then Leads > Lead Inbox
 //
 // Words checked against src/components/spark/SendingDomainCard.tsx,
 // src/components/spark/LeadJourneyWalkthrough.tsx, src/lib/coldLeadJourney.ts
@@ -52,8 +52,10 @@ const [S1, S2, S3, S4, S5] = LEADGEN_SECTIONS;
 
 const SECTION = '[data-tour="lead-journey-walkthrough"]';
 const CARD = '[data-tour="sending-domain-card"]';
-const NOT_READY = "This opens once your sending domain is ready and you have pressed Set up my Lead Journey.";
-const ROW_CLOSED = "Open that step on the page (click its row) to see this part.";
+// 2 Nov 2026 (Brandon's Lead Gen walk, steps 8-9): the emails and the journey are made for the
+// business when the box opens, before the domain is ready, and each stop below opens its step's
+// row itself (LeadJourneyWalkthrough listens for "ia:tour-target"), so no stop asks for a click on a row.
+const NOT_READY = "We make your emails and your Lead Journey when this page opens. If you see Set up my Lead Journey instead, press it. Your Lead Journey turns on once your sending domain is ready.";
 
 /** The five sections' steps, in order (sparkJourney.ts places them). */
 export const LEADGEN_STEPS: JourneyStep[] = [
@@ -80,7 +82,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       },
       {
         title: "OK, set up buys the domain",
-        body: "OK, set up (with the domain's name) buys that domain for your business and makes its mailboxes. Real money moves when you press it, so press it only when you mean to. The rest of this walkthrough opens after it is set up.",
+        body: "OK, set up (with the domain's name) buys that domain for your business and makes its mailboxes. Real money moves when you press it, so press it only when you mean to. Your emails and your Lead Journey are already made below for you to review; they send only once the domain is ready.",
         targetSelector: `[data-tour="sending-domain-ok"], ${CARD}`,
         placement: "top",
         whenMissing: "OK, set up shows while the domain is not set up yet.",
@@ -122,7 +124,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         targetSelector: `[data-tour="sending-domain-ok"], ${CARD}`,
         advance: "next",
         title: "Pressing OK is your step",
-        body: "OK, set up buys the domain and makes the mailboxes, so this walkthrough never presses it for you. Press it yourself when you are ready to send cold emails. The rest of this walkthrough opens after the domain is set up; press Next to read on.",
+        body: "OK, set up buys the domain and makes the mailboxes, so this walkthrough never presses it for you. Press it yourself when you are ready to send cold emails. Next we review the emails and the Lead Journey we made for you; press Next to read on.",
         placement: "top",
         whenMissing: "Your domain is already set up, so there is nothing to buy here.",
       },
@@ -153,44 +155,43 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: SENDERS,
     keywords: ["approve my cold emails", "review my lead emails", "set up my lead journey", "email 1 email 2a email 2b"],
     explain: {
-      title: "Set up your Lead Journey",
-      body: "Right under the Cold Emails card. Once your sending domain is ready, Set up my Lead Journey makes your cold emails and your Lead Journey for you, switched off, so you can read them first. Then four steps open here: 1 Review your emails, 2 Your Lead Journey, 3 Your Call list, 4 Your first leads run.",
-      targetSelector: `[data-tour="leadjourney-setup"], ${SECTION}, ${CARD}`,
+      title: "Set up your Lead Journey: made for you",
+      body: "Right under the Cold Emails card. We already made your three journey emails, as drafts, and your Lead Journey, switched off, so you can read them first and approve them. Nothing is sent. The four steps are here: 1 Review your emails, 2 Your Lead Journey, 3 Your Call list, 4 Your first leads run.",
+      targetSelector: `${SECTION}, ${CARD}`,
       placement: "top",
-      whenMissing: "This opens once your sending domain is ready.",
     },
     onPage: [
       {
         title: "Step 1: Review your emails",
-        body: "We made three emails for you. Each lead gets two: Email 1, then a week later Email 2A (to people who opened or clicked Email 1) or Email 2B (to people who did not, with a new subject). Read each one.",
-        targetSelector: `[data-tour="leadjourney-step-emails"], ${SECTION}, ${CARD}`,
+        body: "We made these three emails for you, as drafts. Each lead gets two: Email 1, then a week later Email 2A (to people who opened or clicked Email 1) or Email 2B (to people who did not, with a new subject). Read each one: its name, its subject and when it goes.",
+        targetSelector: `[data-tour="leadjourney-emails"], [data-tour="leadjourney-step-emails"], ${SECTION}, ${CARD}`,
         placement: "bottom",
         whenMissing: NOT_READY,
       },
       {
         title: "Publish, Edit or Save & decide later",
-        body: "On each email, Publish makes it Ready to send. Edit opens it in the email editor so you can change the words. Save & decide later keeps it a draft, and a draft is never sent. Approve each email you are happy with.",
+        body: "To approve an email, press Publish on it: it is Ready to send, and your Lead Journey sends only Ready emails. Edit opens it in the email editor so you can read all of it and change the words. Save & decide later keeps it a draft, and a draft is never sent. You can approve them before your sending domain is ready.",
         targetSelector: `[data-tour="leadjourney-emails"], [data-tour="leadjourney-step-emails"], ${SECTION}, ${CARD}`,
         placement: "bottom",
-        whenMissing: `${NOT_READY} ${ROW_CLOSED}`,
+        whenMissing: NOT_READY,
       },
     ],
     doIt: [
       {
-        targetSelector: `[data-tour="leadjourney-setup"], [data-tour="leadjourney-step-emails"], ${SECTION}, ${CARD}`,
+        targetSelector: `[data-tour="leadjourney-step-emails"], [data-tour="leadjourney-setup"], ${SECTION}, ${CARD}`,
         advance: "next",
         waitForMs: 4000,
-        title: "Set up my Lead Journey",
-        body: "If you see Set up my Lead Journey, press it: we make your three emails and your journey, switched off. Nothing is sent. Press Next when the four steps show.",
+        title: "Made for you",
+        body: "We made your three emails, as drafts, and your Lead Journey, switched off, when this page opened. Nothing is sent. (If you see Set up my Lead Journey instead, press it.) Press Next to review the emails.",
         placement: "top",
-        whenMissing: "This opens once your sending domain is ready.",
+        whenMissing: NOT_READY,
       },
       {
         targetSelector: `[data-tour="leadjourney-emails"], [data-tour="leadjourney-step-emails"], ${SECTION}, ${CARD}`,
         advance: "next",
         waitForMs: 3000,
         title: "Approve your emails",
-        body: "Step 1 lists Email 1, Email 2A and Email 2B. Read each one, then press Publish if it is right (it is Ready to send), Edit to change it, or Save & decide later to keep it a draft. If step 1 is closed, click its row to open it. Press Next when you have decided.",
+        body: "Step 1 lists Email 1, Email 2A and Email 2B. Read each one, then approve it with Publish if it is right (it is Ready to send), Edit to read all of it or change it, or Save & decide later to keep it a draft. Press Next when you have decided.",
         placement: "bottom",
         whenMissing: NOT_READY,
       },
@@ -205,8 +206,8 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: SENDERS,
     keywords: ["lead journey", "approve my lead journey", "turn on my lead journey", "reply watch"],
     explain: {
-      title: "Step 2: Your Lead Journey, in plain words",
-      body: "Each lead gets two emails over four weeks. Email 1 goes on day 0, on a send day (Tuesday to Thursday at 9:00 AM unless you change it). On day 7, the same weekday and time, Email 2A goes to people who opened or clicked and Email 2B to the rest. The Call list checks on days 2, 9, 14, 21 and 28. On day 28, anyone who never opened or clicked is flagged for review in your Lead Inbox.",
+      title: "Step 2: Your Lead Journey, made for you",
+      body: "We made your Lead Journey for you, switched off, for you to read and approve. Each lead gets two emails over four weeks. Email 1 goes on day 0, on a send day (Tuesday to Thursday at 9:00 AM unless you change it). On day 7, the same weekday and time, Email 2A goes to people who opened or clicked and Email 2B to the rest. The Call list checks on days 2, 9, 14, 21 and 28. On day 28, anyone who never opened or clicked is flagged for review in your Lead Inbox.",
       targetSelector: `[data-tour="leadjourney-step-journey"], ${SECTION}, ${CARD}`,
       placement: "bottom",
       whenMissing: NOT_READY,
@@ -217,21 +218,21 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         body: "Step 2 reads your journey back day by day, from the journey itself. Someone leaves it the moment they reply, unsubscribe, bounce, book, or become a customer.",
         targetSelector: `[data-walk="journey-words"], [data-tour="leadjourney-step-journey"], ${SECTION}, ${CARD}`,
         placement: "bottom",
-        whenMissing: `${NOT_READY} ${ROW_CLOSED}`,
+        whenMissing: NOT_READY,
       },
       {
         title: "Reply watch: Turn on",
         body: "A reply stops the emails only once reply watch is on for your cold mailboxes. Turn on switches it on.",
         targetSelector: `[data-walk="reply-watch"], [data-tour="leadjourney-step-journey"], ${SECTION}, ${CARD}`,
         placement: "bottom",
-        whenMissing: `${NOT_READY} ${ROW_CLOSED} Reply watch shows here while it is off.`,
+        whenMissing: "Reply watch shows here while it is off. Yours is on, or it is set up with your sending domain.",
       },
       {
         title: "Publish, Edit or Save & decide later",
-        body: "Publish turns your Lead Journey on; if something is missing it lists what to fix. Edit opens it in the journey builder. Save & decide later leaves it off. Nothing goes to your leads until you press Publish.",
+        body: "To approve it, press Publish: it turns your Lead Journey on; if something is missing it lists what to fix. Publish turns on once your sending domain is ready. Edit opens it in the journey builder. Save & decide later leaves it off. Nothing goes to your leads until you press Publish.",
         targetSelector: `[data-tour="leadjourney-journey-actions"], [data-tour="leadjourney-step-journey"], ${SECTION}, ${CARD}`,
         placement: "top",
-        whenMissing: `${NOT_READY} ${ROW_CLOSED}`,
+        whenMissing: NOT_READY,
       },
     ],
     doIt: [
@@ -240,7 +241,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Read your Lead Journey",
-        body: "If step 2, Your Lead Journey, is closed, click its row to open it. Read it day by day: two emails over four weeks, then the Call list checks. Press Next.",
+        body: "This is the Lead Journey we made for you, read back day by day: two emails over four weeks, then the Call list checks. Press Next.",
         placement: "bottom",
         whenMissing: NOT_READY,
       },
@@ -250,13 +251,13 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         title: "Reply watch",
         body: "If you see Turn on, pressing it lets a reply stop the emails. Your choice; press Next when you have decided.",
         placement: "bottom",
-        whenMissing: "Reply watch is already on, or opens with step 2.",
+        whenMissing: "Reply watch is already on, or it is set up with your sending domain.",
       },
       {
         targetSelector: `[data-tour="leadjourney-journey-actions"], [data-tour="leadjourney-step-journey"], ${SECTION}, ${CARD}`,
         advance: "next",
         title: "Approve it: Publish",
-        body: "When you are happy, press Publish: it turns your Lead Journey on. Edit opens the journey builder; Save & decide later leaves it off. Press Next when you have decided.",
+        body: "When you are happy, approve it with Publish: it turns your Lead Journey on. Until your sending domain is ready, Publish waits and says so; Save & decide later leaves it off for now. Edit opens the journey builder. Press Next when you have decided.",
         placement: "top",
         whenMissing: NOT_READY,
       },
@@ -306,7 +307,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Step 3: Your Call list",
-        body: "Click the row to open it if it is closed and read who lands there. Open your Call list goes there; Got it marks it read. Press Next and we open the Call list together.",
+        body: "Read who lands on your Call list. Open your Call list goes there; Got it marks it read. Press Next and we open the Call list together.",
         placement: "bottom",
         whenMissing: NOT_READY,
       },
@@ -319,7 +320,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: CALL_LIST,
     keywords: ["call list buttons", "call outcome"],
     explain: {
-      title: "CRM & Marketing > Sales > Call list",
+      title: "CRM & Marketing > Outreach > Call list",
       body: "The people to call, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and the buttons for how the call went. Click a row to open the person and add a note while you talk.",
       targetSelector: '[data-call-list], [data-tour="call-list-empty"], [data-call-filters]',
       placement: "top",
@@ -354,7 +355,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     keywords: ["first lead run", "run my lead journey now", "run it now"],
     explain: {
       title: "Step 4: Your first leads run",
-      body: "A run takes your new leads that were never emailed, as many as your cold mailboxes can send today, and starts each one on the journey: Email 1 goes to them in this run, and the next send day picks up the next leads by itself. Run it now starts it; Not now waits for the next send day. Run it now opens once your Lead Journey is published.",
+      body: "A run takes your new leads that were never emailed, as many as your cold mailboxes can send today, and starts each one on the journey: Email 1 goes to them in this run, and the next send day picks up the next leads by itself. Run it now starts it; Not now waits for the next send day. Run it now opens once your sending domain is ready and your Lead Journey is published.",
       targetSelector: `[data-tour="leadjourney-run"], [data-tour="leadjourney-step-first_run"], ${SECTION}, ${CARD}`,
       placement: "top",
       whenMissing: NOT_READY,
@@ -365,7 +366,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Run it now?",
-        body: "Open step 4 if it is closed. Run it now sends Email 1 to today's leads; Not now waits for the next send day. It is your choice; press Next when you have decided.",
+        body: "Run it now sends Email 1 to today's leads; Not now waits for the next send day. Run it now turns on once your sending domain is ready and your Lead Journey is on. It is your choice; press Next when you have decided.",
         placement: "top",
         whenMissing: NOT_READY,
       },
@@ -378,7 +379,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     route: LEAD_INBOX,
     keywords: ["how do I use my lead run", "lead inbox after a run", "flagged for review"],
     explain: {
-      title: "CRM & Marketing > Sales > Lead Inbox",
+      title: "CRM & Marketing > Leads > Lead Inbox",
       body: "Every lead a run finds lands here, with your other new leads. Each row is scored hot, warm or cold; point at the score for the reason.",
       targetSelector: '[data-tour="lead-score"], [data-tour="lead-tab-inbox"]',
       placement: "bottom",
@@ -412,7 +413,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       },
       {
         title: "Come back any time",
-        body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help > SPARK > Set up Lead Gen. Jump to a section, at the top of each box, takes you straight to any part.",
+        body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help (the ? at the top) > CRM & Marketing > Create your cold email sender. Jump to a section, at the top of each box, takes you straight to any part.",
         placement: "center",
       },
     ],

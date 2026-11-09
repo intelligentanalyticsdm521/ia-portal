@@ -18,7 +18,7 @@
  * buttons — a different editor behind them. "Replace means delete."
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Sparkles, UserRound, Building2, MapPin, Plus, X, Ruler } from "lucide-react";
+import { ChevronDown, Sparkles, UserRound, Building2, MapPin, Plus, X } from "lucide-react";
 import { IadmModal } from "../../components/IadmModal";
 import { useBrandKit } from "../../brand/BrandKitProvider";
 import { useLumenApi } from "../../hooks/useLumenApi";
@@ -35,7 +35,7 @@ import {
 } from "../model";
 /* WHERE A PICK LANDS (G-2). The engine's one placement rule, so the catalogue
    picker and a tile pressed in the left panel put things in the same place. */
-import { insertNodes } from "../insertPosition";
+import { insertNodes, insertNodesAt, type InsertSpot } from "../insertPosition";
 import {
   bindPlansToLocation, blankTokens, blanksRefusal, documentLogo, mergeValues, parseMoney,
   plainLabel, setMergeValue, tokenHelp, widgetForToken,
@@ -66,6 +66,7 @@ import {
   isCatalogueTile, isPickerTile, nodesForClauses, nodesForPicks,
   type CatalogueTileKind,
 } from "./catalogueTiles";
+import { isPropertyMapsTile, propertyMapsLockedKinds, propertyMapsTileLock } from "./propertyMapsTile";
 import { PROPOSAL_ANCHORS, requestItemAnchor } from "./refusalAnchors";
 import { DOCUMENT_CSS, makeContext, renderDocument, type LocationLite, type RenderContext } from "../render";
 import { documentTotals, money } from "../totals";
@@ -97,8 +98,13 @@ import {
 import { documentMoneySettings, totalsSettings } from "../totals";
 /* Measure the property and smart pricing (SPARK Sales Authority, 22 Oct 2026). */
 import { MeasurePropertyDialog, type MeasureResult } from "../../components/propertyMeasure/MeasurePropertyDialog";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { PROPERTY_MAPS_KEY } from "../../lib/propertyMeasure/propertyMaps";
 import { measuredLanding, measuredNodes } from "../../components/propertyMeasure/measuredNodes";
 import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../components/propertyMeasure/SmartPricing";
+// SPARK Sales Authority: manager approval before a proposal goes out.
+import { ProposalApprovalChip } from "../../components/spark/salesAuthority/ProposalApprovalChip";
+import { sendAnswerWords } from "../../lib/salesAuthority";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -135,6 +141,16 @@ export interface ProposalBuilderProps {
    * (deal_id), so signing it marks the deal Won and the person a Customer.
    */
   deal?: { dealId: number; contactId: string; name: string; email?: string | null; title?: string | null } | null;
+  /** SPARK Sales: the new proposal's id, once it is first saved, so the deal card keeps it (LUMEN POST /deals/:id/proposal). */
+  onCreated?: (proposalId: string) => void;
+  /**
+   * Property Maps (3 Nov 2026): a map's lines and picture arriving from
+   * CRM & Marketing > Sales > Property Maps (Add to a proposal…, Start a
+   * proposal with these lines). They land once, the moment the document is
+   * open (after the start step for a new one), where a click on the builder's
+   * Property Maps widget puts them (after the last priced line).
+   */
+  arriving?: MeasureResult | null;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -217,7 +233,7 @@ const saveRow: React.CSSProperties = {
   color: "#0B1C24", cursor: "pointer",
 };
 
-export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onClose, onSaved }: ProposalBuilderProps) {
+export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalBuilderProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the
@@ -264,6 +280,9 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
   /* ── The document ────────────────────────────────────────────────────── */
   const [doc, setDoc] = useState<BuilderDocument>(() => emptyDocument());
   const [resetKey, setResetKey] = useState(0);
+  /** Something landed from outside the shell (Measure, a catalogue pick) and is not saved. */
+  const [addedOutside, setAddedOutside] = useState(false);
+  useEffect(() => { setAddedOutside(false); }, [resetKey]);
   // A revision never starts from a template — it starts from the document the
   // customer already read.
   const [picking, setPicking] = useState(!proposalId && !revision);   // the "start from" step
@@ -305,6 +324,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * answers, and every later save is a PATCH of the same row.
    */
   const [liveId, setLiveId] = useState<string | null>(proposalId ?? null);
+  // SPARK Sales Authority: re-read the approval chip after a send or a decision.
+  const [approvalTick, setApprovalTick] = useState(0);
 
   /* ── The consulting project, when the proposal belongs to one ────────── */
   /** The prop for a new proposal; the row's own `project_id` once it opens. */
@@ -673,6 +694,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    */
   const placePicked = useCallback((nodes: Widget[], label: string, at?: Selection | null) => {
     if (!nodes.length) return;
+    setAddedOutside(true);
     const last = nodes[nodes.length - 1];
     const landed = insertNodes(doc, at ?? selection, nodes);
     if (landed.spot) {
@@ -690,6 +712,18 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
       kind: "widget", sectionId: section.id, columnIndex: 0, widgetIndex: nodes.length - 1, id: last.id,
     });
   }, [doc, selection]);
+
+  /* Property Maps (3 Nov 2026): a map's lines arrive ONCE, as soon as the
+     document is open (resetKey moves on every load and every start), and land
+     where a click on the Property Maps widget puts them. */
+  const arrivedRef = useRef(false);
+  useEffect(() => {
+    if (!arriving || arrivedRef.current || picking || resetKey === 0) return;
+    arrivedRef.current = true;
+    placePicked(measuredNodes(arriving), "Measured property", measuredLanding(doc));
+    setSaved(`Added ${arriving.lines.length} measured line${arriving.lines.length === 1 ? "" : "s"}${arriving.exhibit ? " and the measured map" : ""} for ${arriving.address}. Save to keep them.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arriving, picking, resetKey]);
 
   /**
    * SECTION 10 IS ABOUT THE LOCATION THE DOCUMENT IS ABOUT (D-164).
@@ -844,8 +878,25 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
    * it — so there is nothing here that can drift from what gets sent.
    */
   const [previewing, setPreviewing] = useState(false);
-  /** "Measure the property" is up (SPARK Sales Authority). */
+  /** Property Maps is up (first "Measure the property", SPARK Sales Authority). */
   const [measuring, setMeasuring] = useState(false);
+  /**
+   * WHERE THE PROPERTY MAPS WIDGET WAS DROPPED (Brandon, 6 Nov 2026: "so they
+   * can drop it exactly where they want it in the builder"). The tile opens
+   * the box first; the map and its lines land here when the author adds them.
+   * Null for a click, which lands where the caret is.
+   */
+  const [measureAt, setMeasureAt] = useState<{ at: InsertSpot; doc?: BuilderDocument } | null>(null);
+  /**
+   * Property Maps is SPARK Pro and up (platform-api migration 115). Its tile in
+   * the Elements list is locked, with the sentence naming SPARK Pro, unless the
+   * plan answer says allowed: true: an answer that is not in yet stays locked.
+   */
+  const featureGate = useFeatureGate();
+  const mapsEntry = featureGate.entry(PROPERTY_MAPS_KEY);
+  const mapsLockedKinds = useMemo(() => propertyMapsLockedKinds(mapsEntry),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mapsEntry?.allowed, mapsEntry?.needs]);
   /** What the business's own past proposals say beside each line and the total (smart pricing). */
   const smart = useSmartPricing(api, doc, liveId);
   /** Where "Measure" starts: the first location the document covers, written as an address. */
@@ -1114,6 +1165,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           deal ? { ...body, deal_id: deal.dealId } : body);
         id = (res as any).proposal_id; number = (res as any).proposal_number;
         setLiveId(id);
+        if (id) onCreated?.(id);
       }
       let msg = number ? `Saved ${number}.` : "Saved.";
       if (send && id) {
@@ -1124,6 +1176,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           `/proposals/${id}/send`,
           recipients && recipients.length ? { recipients } : undefined,
         );
+        // SPARK Sales Authority: a business that requires a manager's approval
+        // answers a rep's Send with a hold, and nothing went to the customer.
+        const held = sendAnswerWords(sent as any);
+        if (held) { setApprovalTick((n) => n + 1); setPickingRecipients(false); onSaved(`${msg} ${held}`); return; }
         const to = (sent as any).emailed_to;
         const named = sentMessage((sent as any).sent_to);
         msg += named
@@ -1135,6 +1191,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
       if (close || send) { setPickingRecipients(false); onSaved(msg); return; }
       // Stay put, and SAY so. A tick that appears and nothing else moving is
       // what "it saved" looks like in every editor a business owner has used.
+      setAddedOutside(false);
       setSaved(`${msg} You are still in the builder.`);
     } catch (e) {
       if (recipients !== undefined) throw new Error(`Could not send: ${apiErrorMessage(e)}`);
@@ -1203,6 +1260,8 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         tax_rate: docMoney.taxRate,
         discount_amount: docMoney.discount,
       });
+      const held = sendAnswerWords(sent as any);
+      if (held) { setApprovalTick((n) => n + 1); onSaved(held); return; }
       const url = (sent as any)?.data?.public_url || (sent as any)?.public_url;
       onSaved(`Revision v${revMeta?.document_version ?? 2} sent — they must sign it again.${url ? ` Their link is ${url}` : ""}`);
     } catch (e) {
@@ -1269,6 +1328,9 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         open
         onClose={onClose}
         adapter="proposal"
+        /* Property Maps: greyed with the padlock and the SPARK Pro sentence
+           unless the plan answer says allowed: true (propertyMapsTile.ts). */
+        lockedKinds={mapsLockedKinds}
         /* D-30's rule, in the one adapter that never took it up (R-1.4).
            Without this the engine's own noun is "page", so the Add-section
            pop-up offered "A ready-made page part" on a document somebody
@@ -1288,6 +1350,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           lockedReason: "This part has to stay on the document. You can change the wording inside it, but it cannot be removed.",
         }}
         resetKey={resetKey}
+        unsavedOutside={addedOutside}
         /* THE EYE IN THE BAR (D-172, round 2). `BuilderFrame` has drawn one
            all along for any adapter that hands in a preview; the proposal
            builder never did, so the reference's own Preview Changes button
@@ -1346,7 +1409,17 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
         onTokenClick={(token) => setEditingToken(token)}
         /* 11.13.2 item 4 — the two product tiles open the ONE picker instead
            of inserting a widget. `false` is the engine's own "I handled it". */
-        onInsertWidget={(def) => {
+        onInsertWidget={(def, _count, place) => {
+          /* PROPERTY MAPS (Brandon, 6 Nov 2026). The pane greys a locked tile
+             and refuses its click and drag; this is the other end of the same
+             guard, for Find and anything else that inserts by kind. */
+          if (isPropertyMapsTile(def.kind)) {
+            const lock = propertyMapsTileLock(featureGate.entry(PROPERTY_MAPS_KEY));
+            if (lock) { refuse(PROPOSAL_ANCHORS.save, lock.sentence); return false; }
+            setMeasureAt(place ?? null);
+            setMeasuring(true);
+            return false;
+          }
           if (!isPickerTile(def.kind)) return true;
           setPickingCatalogue(def.kind as CatalogueTileKind);
           return false;
@@ -1489,6 +1562,9 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
               onPickContact={(id) => { setContactId(id); setPickedContact(contacts.find((c) => c.contact_id === id) || null); }}
               locations={locations} picked={pickedLocationIds} onPickLocations={setPickedLocationIds}
             />
+            {/* SPARK Sales Authority: where this proposal stands with a manager's approval. */}
+            <ProposalApprovalChip api={api} proposalId={revision ? revision.proposalId : liveId} revisionId={revision ? revision.revisionId : null}
+              refreshKey={approvalTick} onDecided={(m) => setSaved(m)} />
             {revision ? (
             <>
               <button type="button" onClick={() => setAskOpen(true)} style={goldBtn}
@@ -1540,11 +1616,10 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
                   the customer a link to this document", a sentence on the
                   widest button in the bar. The blanks warning stays: that one
                   says why the button will not do what it says. */}
-              {/* Measure the property (SPARK Sales Authority): the measured shapes become priced lines here. */}
-              <button type="button" data-measure-property onClick={() => setMeasuring(true)} disabled={busy}
-                title="Measure the property" style={measureBtn}>
-                <Ruler size={13} /> Measure
-              </button>
+              {/* THE PROPERTY MAPS BUTTON LIVED HERE and is DELETED (Brandon,
+                  6 Nov 2026). Property Maps is a widget in the Elements list
+                  now (propertyMapsTile.ts): dropped where the author wants it,
+                  locked there unless the plan has SPARK Pro. */}
               <button type="button" data-builder-anchor="send" onClick={() => save(true)} disabled={busy} style={orangeBtn}
                 title={blanks.length ? `${blanks.length} detail(s) are still blank` : "Send"}>
                 {busy ? "Working…" : "Send to customer"}
@@ -1644,7 +1719,7 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           quantity, and the measured map as an Image widget above them. */}
       {measuring && (
         <MeasurePropertyDialog
-          onClose={() => setMeasuring(false)}
+          onClose={() => { setMeasuring(false); setMeasureAt(null); }}
           deal={deal ? { dealId: deal.dealId, contactId: deal.contactId, title: deal.title } : null}
           proposalId={liveId}
           startAddress={measureStartAddress}
@@ -1652,9 +1727,18 @@ export function ProposalBuilder({ api, proposalId = null, revision = null, proje
           onSaved={(msg) => setSaved(msg)}
           onAdd={(r: MeasureResult) => {
             const nodes = measuredNodes(r);
-            // Where the author is; with nothing picked, after the last priced line.
-            placePicked(nodes, "Measured property", selection ? null : measuredLanding(doc));
+            /* Where the widget was DROPPED; for a click, where the author is,
+               and with nothing picked, after the last priced line. */
+            const dropped = measureAt ? insertNodesAt(measureAt.doc ?? doc, measureAt.at, nodes) : null;
+            if (dropped?.spot) {
+              setAddedOutside(true);
+              setDoc(dropped.doc);
+              setPickLanded(dropped.selection);
+            } else {
+              placePicked(nodes, "Measured property", selection ? null : measuredLanding(doc));
+            }
             setMeasuring(false);
+            setMeasureAt(null);
             setSaved(`Added ${r.lines.length} measured line${r.lines.length === 1 ? "" : "s"}${r.exhibit ? " and the measured map" : ""} for ${r.address}.`);
           }}
         />
@@ -2847,7 +2931,6 @@ const LBL: React.CSSProperties = { fontSize: 10, fontWeight: 600, letterSpacing:
 const INPUT: React.CSSProperties = { border: "1px solid #CBD5E1", borderRadius: 4, padding: "6px 8px", fontSize: 12, background: "#fff", color: "#0B1C24", width: "100%" };
 const miniBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, border: "1px solid #CBD5E1", background: "#fff", borderRadius: 4, padding: "5px 9px", fontSize: 11, fontWeight: 600, color: "#334155", cursor: "pointer" };
 const goldBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#FEC82C", border: "1px solid #FEC82C", color: "#1A3A4A", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
-const measureBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.35)", color: "#fff", borderRadius: 4, padding: "7px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const orangeBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "#EF6C33", border: "1px solid #EF6C33", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostBtn: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "1px solid rgba(255,255,255,0.25)", color: "#fff", borderRadius: 4, padding: "7px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
 const ghostDark: React.CSSProperties = { ...miniBtn, padding: "7px 12px", fontSize: 12 };

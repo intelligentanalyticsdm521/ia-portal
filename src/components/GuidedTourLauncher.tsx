@@ -1,18 +1,20 @@
-// GuidedTourLauncher — the header's Help button (the ?) and the one place the
-// tour runners live.
+// GuidedTourLauncher - the header's Help button (the ?), the dropdown it opens, and
+// the one place the tour runners live.
 //
-// 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31): the ? opens the
-// Help page, where every topic has a Tour, a Self Guided walk and a How To. The
-// dropdown that listed each product's journey here went with it: Help lists
-// the same journeys (each product's "Tour every page") beside the topics, so
-// there is one home for help, not two lists.
+// Brandon, 1 Nov 2026: "IT IS NOT IT'S OWN PAGE. IT'S THE CLICK HELP AND IT OPENS:
+// DIGITAL PRESENCE / INVOICING & ADMIN / ETC LIKE IT DID BEFORE." So the ? opens a
+// dropdown again (the header's "Learn" menu before 31 Oct 2026), no page change:
+// the left rail's groups, each opening to its full walkthrough and its sections,
+// each with Tour | Self Guided | Read it (components/HelpMenuPanel.tsx, the Help
+// page's list of the same day moved in). The How To guides to read are the Help
+// page (/app/help); the switches are Settings > Tutorials.
 //
-// What stays here is the runner host: anything that starts help (the Help page,
-// a How To, Ask ARGUS, Explain this page, the welcome walk-through) goes through
-// walkthroughLaunchBus, and this component, mounted in the header on every page,
-// runs the tour or the Self Guided walk over the page.
+// The runners: anything that starts help (this dropdown, Search, a How To, Ask
+// ARGUS, Explain this page, alerts, the Senders "Walk me through Lead Gen setup"
+// button, the welcome walk-through) goes through walkthroughLaunchBus, and this
+// component, mounted in the header on every page, runs the tour or the Self Guided
+// walk over the page.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { HelpCircle } from "lucide-react";
 import { GuidedTour, hasCompletedTour, resetTour, type TourDef } from "./GuidedTour";
 import {
@@ -21,12 +23,100 @@ import {
   resetInteractive,
   type InteractiveFlow,
 } from "./walkthroughs/InteractiveWalkthroughRunner";
-import { onWalkthroughLaunch, type LaunchRequest } from "./walkthroughs/walkthroughLaunchBus";
+import { launchJourneyStep, onWalkthroughLaunch, type LaunchRequest } from "./walkthroughs/walkthroughLaunchBus";
 import { ALL_JOURNEYS, journeyToInteractive, journeyToTour, type Journey } from "../journeys";
 import { topicAccent, topicSelfGuided, topicTour } from "../journeys/helpTopics";
 import { topicById, topicStartStep } from "../help/topics";
 import { stepsShown } from "./navVisibility";
 import { useEnabledServices } from "../hooks/useEnabledServices";
+import { useHelpTree } from "../help/useHelpTree";
+import { tourKey, useMarkTour, useTourState } from "../help/tourState";
+import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
+import { HelpMenuPanel, type HelpLaunchMode } from "./HelpMenuPanel";
+import { WebsiteTourAutoStart } from "../arion/build/WebsiteTourAutoStart";
+import { enabledFeatureKeys } from "../lib/entitlements";
+
+/** The dropdown: the button, the panel, and its last-taken dates (read when it first opens). */
+function HelpMenu() {
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const ref = useRef<HTMLDivElement>(null);
+  const tree = useHelpTree();
+  const mark = useMarkTour();
+
+  useEffect(() => {
+    if (!open) return;
+    function onDoc(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  /** Start a group's walkthrough (or one of its sections) and stamp the group's date. */
+  function start(g: HelpTreeGroup, walk: HelpWalk, mode: HelpLaunchMode) {
+    const stepId = mode === "doIt" ? walk.selfStepId : walk.tourStepId;
+    if (!stepId) return;
+    setOpen(false);
+    void mark(tourKey(g.key, mode === "doIt" ? "walkthrough" : "guided"));
+    launchJourneyStep(stepId, mode);
+  }
+
+  const toggle = (key: string) => setExpanded((cur) => {
+    const next = new Set(cur);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        data-tour="header-help"
+        className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+        aria-label="Help"
+        aria-haspopup="true"
+        aria-expanded={open}
+        title="Help: every walkthrough, as a Tour or Self Guided"
+      >
+        <HelpCircle className="h-3.5 w-3.5" />
+        <span className="hidden lg:inline">Help</span>
+      </button>
+      {open && <HelpMenuDates tree={tree} expanded={expanded} onToggle={toggle} onStart={start} onRead={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** The panel with its dates, read each time it opens, so a page load reads nothing it does not show. */
+function HelpMenuDates({ tree, expanded, onToggle, onStart, onRead }: {
+  tree: HelpTreeGroup[];
+  expanded: Set<string>;
+  onToggle: (key: string) => void;
+  onStart: (g: HelpTreeGroup, walk: HelpWalk, mode: HelpLaunchMode) => void;
+  onRead: () => void;
+}) {
+  const { cell, loading } = useTourState();
+  return (
+    <HelpMenuPanel
+      tree={tree}
+      open={expanded}
+      onToggle={onToggle}
+      onStart={onStart}
+      onRead={onRead}
+      dates={cell}
+      loadingDates={loading}
+      done={(g, kind) => (kind === "tour" ? hasCompletedTour(g.journey.tourId) : isInteractiveCompleted(g.journey.interactiveId))}
+    />
+  );
+}
 
 export function GuidedTourLauncher() {
   const [active, setActive] = useState<TourDef | null>(null);
@@ -103,18 +193,12 @@ export function GuidedTourLauncher() {
     return onWalkthroughLaunch(handle);
   }, []);
 
+  // H, the Website Tour, on the first visit after an AI website build (6 Nov 2026).
+  const arionOwned = [...enabledFeatureKeys(features)].some((k) => k.startsWith("arion_"));
   return (
     <>
-      <Link
-        to="/app/help"
-        data-tour="header-help"
-        className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-        aria-label="Help"
-        title="Help: every walkthrough with a Tour and Self Guided, and Documentation to read"
-      >
-        <HelpCircle className="h-3.5 w-3.5" />
-        <span className="hidden lg:inline">Help</span>
-      </Link>
+      <HelpMenu />
+      <WebsiteTourAutoStart arionOwned={arionOwned} />
 
       {active && (
         <GuidedTour

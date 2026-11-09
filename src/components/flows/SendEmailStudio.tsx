@@ -29,6 +29,8 @@ export function SendEmailStudio({ config, nodeId, onConfig }: {
   const gate = useFeatureGate();
   const locked = gate.ready && gate.locked("spark_email_studio");
   const [open, setOpen] = useState(false);
+  // "Use Email Basic instead" asks here, beside the button (no browser pop-up, 2 Nov 2026).
+  const [askBasic, setAskBasic] = useState(false);
   const design = readStudioDesign(config.studio_doc);
   const html = typeof config.body_html === "string" ? config.body_html : "";
 
@@ -48,15 +50,25 @@ export function SendEmailStudio({ config, nodeId, onConfig }: {
         <>
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-slate-700">Designed in Email Studio</span>
-            <button type="button" className="text-slate-500 underline hover:text-rose-600"
-              onClick={() => {
-                if (!window.confirm("Write this email in Email Basic instead? The design is not kept.")) return;
-                const next = { ...config };
-                delete next.studio_doc; delete next.body_text;
-                next.body_html = "";
-                onConfig(next);
-              }}>Use Email Basic instead</button>
+            <button type="button" className="text-slate-500 underline hover:text-rose-600" data-flow-basic-ask
+              onClick={() => setAskBasic(true)}>Use Email Basic instead</button>
           </div>
+          {askBasic && (
+            <div className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-slate-700" data-flow-basic-confirm>
+              Write this email in Email Basic instead? The design is not kept.
+              <div className="mt-1.5 flex gap-2">
+                <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm"
+                  onClick={() => {
+                    setAskBasic(false);
+                    const next = { ...config };
+                    delete next.studio_doc; delete next.body_text;
+                    next.body_html = "";
+                    onConfig(next);
+                  }}>Yes, use Email Basic</button>
+                <button type="button" className="spark-btn spark-btn-sm" onClick={() => setAskBasic(false)}>Keep the design</button>
+              </div>
+            </div>
+          )}
           {html && <iframe title="The email this step sends" srcDoc={inboxPreview(html, "apple").html} sandbox="" className="h-48 w-full rounded border border-slate-200 bg-white" />}
           <button type="button" className="spark-btn spark-btn-secondary spark-btn-sm" onClick={() => setOpen(true)}><Palette className="h-3.5 w-3.5" /> Edit in Email Studio</button>
         </>

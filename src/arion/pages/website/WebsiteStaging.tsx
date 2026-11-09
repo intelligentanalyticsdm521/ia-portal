@@ -23,7 +23,7 @@ import { useArionContext } from '../../useArionContext';
 import { useSiteOps, type PublishEnv, type ReleaseRow } from '../../sites/siteOpsApi';
 import { StagingControls, stagingChanged, useStaging } from '../../sites/StagingControls';
 import { SitePublishBar, useBuilderBusinessId } from '../../sites/SitePublishBar';
-import { saveDraftToPlatform, useSiteEnv, writeDraft } from '../../sites/siteEnv';
+import { accountDesign, useSiteEnv } from '../../sites/siteEnv';
 
 function when(iso: string | null | undefined): string {
   if (!iso) return '--';
@@ -119,19 +119,17 @@ export function WebsiteStaging() {
   };
 
   const create = () => run('create', async () => {
-    await saveDraftToPlatform(ops, business, activeSiteId, 'production');
+    // Staging starts as a copy of production on the account (never with changes this browser has not saved there).
+    await accountDesign(ops, business, activeSiteId, 'production');
     await ops.stagingCreate(activeSiteId);
-    const row = await ops.getDesign(activeSiteId, 'staging');
-    if (row?.design) await writeDraft(business, activeSiteId, 'staging', row.design);
     stagingChanged();
     setNote('Staging is ready: a copy of your website. Switch to staging to work on it.');
   });
 
   const sync = () => run('sync', async () => {
     setConfirmSync(false);
-    await saveDraftToPlatform(ops, business, activeSiteId, 'production').catch(() => null);
-    const s = await ops.stagingSync(activeSiteId);
-    if (s.design) await writeDraft(business, activeSiteId, 'staging', s.design);
+    await accountDesign(ops, business, activeSiteId, 'production');
+    await ops.stagingSync(activeSiteId);
     stagingChanged();
     setNote('Staging now matches production.');
   });

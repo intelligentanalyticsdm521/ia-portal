@@ -179,7 +179,8 @@ describe("D-20 · a refusal appears at the control that was pressed — all of t
  * failure mode a sweep test exists to prevent, so the fixture below now asserts
  * the BARE call is caught, not just the qualified one.
  */
-const ZERO_TREES = ["builder", path.join("arion", "pages", "website")];
+// 2 Nov 2026: src/design (the Design Builder, its studios and doors) joins the zero list.
+const ZERO_TREES = ["builder", path.join("arion", "pages", "website"), "design"];
 const RATCHET_TREE = "pages/spark";
 const RATCHET = JSON.parse(
   readFileSync(path.join(process.cwd(), "test", "fixtures", "native-dialog-ratchet.json"), "utf8"),
@@ -235,7 +236,7 @@ describe("§11.11 · the builder surfaces ask in the app's own dialog", () => {
       "(?<![.\\w$])(?:window\\s*\\.\\s*)?(confirm|prompt|alert)\\s*\\(");
   });
 
-  test("ZERO native dialogs under src/builder and src/arion/pages/website", () => {
+  test("ZERO native dialogs under src/builder, src/arion/pages/website and src/design", () => {
     const offenders = [];
     for (const rel of ZERO_TREES) {
       const { sites } = scanTree(SRC_ROOT, rel);
@@ -257,6 +258,20 @@ describe("§11.11 · the builder surfaces ask in the app's own dialog", () => {
     assert.ok(seen.some((f) => f.endsWith("SparkLeadInboxPage.tsx")));
     assert.ok(seen.some((f) => f.endsWith("WebsiteUpdates.tsx")));
     assert.ok(seen.some((f) => f.endsWith("WebsiteSupport.tsx")));
+    assert.ok(seen.some((f) => f.endsWith("DesignBuilder.tsx")), "src/design is walked");
+  });
+
+  test("the Email Studio doors outside src/design ask beside their button, not in a grey box", () => {
+    // SendEmailStudio (a journey's Send email step) and the campaign composer's
+    // Use Email Basic instead / Start over as plain text (2 Nov 2026).
+    assert.deepEqual(nativeDialogHits(SRC("components/flows/SendEmailStudio.tsx")), []);
+    const composer = SRC("components/spark/SparkCampaignComposerModal.tsx");
+    for (const s of nativeDialogSites(composer)) {
+      const line = composer.split(String.fromCharCode(10))[s.line - 1];
+      assert.doesNotMatch(line, /Email Basic|plain typed body/, `a builder door is back in a grey box: line ${s.line}`);
+    }
+    assert.match(composer, /data-testid="campaign-basic-confirm"/);
+    assert.match(composer, /data-testid="campaign-plain-confirm"/);
   });
 
   test("the website support form refuses BESIDE its button, not in a grey box", () => {

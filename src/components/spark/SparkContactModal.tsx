@@ -45,6 +45,9 @@ import {
   type ContactCompanyCard, type CompanyAnswers,
   marketingIsOn, marketingAfterRoleChange, companyEditPayload, companyPageHref, companyAddressLine,
 } from "../../lib/contactCompany";
+// SPARK Sales Growth (23 Oct 2026): Call and Follow up on the contact (Follow up replaced Sequence, 2 Nov 2026).
+import { DealOutreachDrawer } from "./salesGrowth/DealOutreachDrawer";
+import { GROWTH_WORDS } from "../../lib/salesGrowth";
 
 export interface ContactLite {
   id: number;
@@ -155,6 +158,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   };
 
   const [tab, setTab] = useState<Tab>("overview");
+  const [outreachTab, setOutreachTab] = useState<"call" | "followup" | null>(null);
   const [contact, setContact] = useState<ContactFull | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[] | null>(null);
   /**
@@ -571,6 +575,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
   ) : null;
 
   return (
+    <>
     <IadmModal
       open={open}
       onClose={onClose}
@@ -583,7 +588,21 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
           {contact?.account_name ? ` · ${contact.account_name}` : ""}
         </>
       }
-      headerActions={tierBadge}
+      headerActions={
+        <span className="flex items-center gap-1.5">
+          {contact && (
+            <>
+              <button onClick={() => setOutreachTab("call")} className="inline-flex items-center gap-1 rounded border border-white/40 px-2 py-1 text-xs font-medium hover:bg-white/10" data-contact-call>
+                <Phone className="h-3 w-3" /> {GROWTH_WORDS.callButton}
+              </button>
+              <button onClick={() => setOutreachTab("followup")} className="inline-flex items-center gap-1 rounded border border-white/40 px-2 py-1 text-xs font-medium hover:bg-white/10" data-contact-follow-up>
+                <Mail className="h-3 w-3" /> {GROWTH_WORDS.followUpButton}
+              </button>
+            </>
+          )}
+          {tierBadge}
+        </span>
+      }
       size="info"
     >
       <div className="flex h-full flex-col">
@@ -1323,6 +1342,15 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
         )}
       </div>
     </IadmModal>
+    {outreachTab && contact && contactId && (
+      <DealOutreachDrawer
+        api={{ get, post: (p, b) => post(p, b) }}
+        target={{ kind: "contact", id: contactId, name: fullName }}
+        initialTab={outreachTab}
+        onClose={() => setOutreachTab(null)}
+      />
+    )}
+    </>
   );
 }
 

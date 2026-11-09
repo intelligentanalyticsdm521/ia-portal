@@ -330,9 +330,12 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Intake connectors (G-2, 2026-09-04): the platforms a business already has
   // collecting enquiries for it. Sits beside the Lead Inbox those leads land in.
   { key: 'spark_lead_sources', displayName: 'Lead sources', section: 'LUMEN', route: '/app/services/spark_lead_sources', description: 'Connect Google Ads lead forms (and, as they open up, Local Services Ads, Facebook and Instagram) so their leads land in the Lead Inbox automatically.' },
-  { key: 'spark_search_profiles', displayName: 'Search Profiles', section: 'LUMEN', route: '/app/services/spark_search_profiles', description: 'Saved lead search configurations.' },
-  // SPARK Lead Gen V1 (F-150/F-163) — Option 3 live-preview lead search flow
-  { key: 'spark_leadgen_new', displayName: 'New B2B Lead Search', section: 'LUMEN', route: '/app/spark/leadgen/b2b_new', description: 'Build a B2B lead search with a live preview panel — see expanded keywords, resolved cities, estimated cost, and runtime before you pay.' },
+  // Search Profiles is the Find leads page's second tab since 2 Nov 2026; its address opens that tab.
+  { key: 'spark_search_profiles', displayName: 'Search Profiles', section: 'LUMEN', route: '/app/services/spark_leadgen_new?tab=profiles', description: 'Saved lead search configurations, on the Find leads page.' },
+  // SPARK Lead Gen V1 (F-150/F-163) — Option 3 live-preview lead search flow.
+  // Since 2 Nov 2026 the menu's Find leads page (Leads > Find leads) holds it
+  // and Search Profiles; /app/spark/leadgen/b2b_new still opens the search alone.
+  { key: 'spark_leadgen_new', displayName: 'Find leads', section: 'LUMEN', route: '/app/services/spark_leadgen_new', description: 'Search for businesses by kind and city with a live preview (keywords, cities, the leads it will use and how long it takes) before it runs, and keep your search profiles.' },
   // Saved lead searches (2026-10-01) are the Lead Inbox's Saved Searches tab — no page of their own.
   { key: 'spark_intelligence', displayName: 'Contact Scoring', section: 'LUMEN', route: '/app/services/spark_intelligence', description: 'X/Y/Z contact intelligence with OLIVER cross-platform signals.' },
   // Tenant-level tuning surface for the 6-dimension contact score weights.
@@ -343,8 +346,14 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'spark_usage', displayName: 'Plan & Pricing', section: 'LUMEN', route: '/app/services/spark_usage', description: 'SPARK volume + feature tier + Lead Gen picker with live total. Current usage shown at top for reference.' },
   { key: 'spark_usage_report', displayName: 'Usage', section: 'LUMEN', route: '/app/services/spark_usage_report', description: 'Email, SMS, contact, and lead usage vs your plan limits.' },
   // SPARK Pro tier
-  { key: 'spark_pipelines', displayName: 'Sales Pipeline', section: 'LUMEN', route: '/app/services/spark_pipelines', description: 'The deal board on your real Lead Inbox people and contacts (SPARK Sales).' },
-  { key: 'spark_deals', displayName: 'Deals', section: 'LUMEN', route: '/app/services/spark_deals', description: 'Deals with value, close date, win chance and owner, and the revenue forecast (SPARK Sales).' },
+  { key: 'spark_pipelines', displayName: 'Sales Pipeline', section: 'LUMEN', route: '/app/services/spark_pipelines', description: 'The deal board on your real Lead Inbox people and contacts (SPARK Pro).' },
+  { key: 'spark_deals', displayName: 'Deals', section: 'LUMEN', route: '/app/services/spark_deals', description: 'Deals with value, close date, win chance and owner, and the revenue forecast (SPARK Pro).' },
+  // Sales & Leads menu (2 Nov 2026). Proposals: every proposal and where it
+  // stands, on proposal tracking's catalog key. The forecast report opens from
+  // Deals > Full report (no menu row), on the forecast's key.
+  { key: 'spark_sales_quote_tracking', displayName: 'Proposals', section: 'LUMEN', route: '/app/services/spark_sales_quote_tracking', description: 'Every proposal you made and where each one stands: sent, opened, gone quiet, accepted (SPARK Pro).' },
+  { key: 'spark_sales_property_measure', displayName: 'Property Maps', section: 'LUMEN', route: '/app/services/spark_sales_property_measure', description: 'Measure a property from above: parking lots, drives, sidewalks, lawns, roofs and fence lines. Price each shape and drop it into a proposal; every map stays for next season (SPARK Pro).' },
+  { key: 'spark_sales_forecast', displayName: 'Sales forecast', section: 'LUMEN', route: '/app/services/spark_sales_forecast', description: 'The full forecast behind Deals: by close month, by lead source, by rep and why deals are won and lost, for the dates, pipeline, rep, stage and lead source you pick (SPARK Pro; by rep and the reasons with SPARK Business).' },
   { key: 'spark_nps', displayName: 'NPS', section: 'LUMEN', route: '/app/services/spark_nps', description: 'Net Promoter Score tracking, promoters/detractors, review routing (Pro).' },
   { key: 'spark_qr_codes', displayName: 'QR Codes', section: 'LUMEN', route: '/app/services/spark_qr_codes', description: 'Dynamic QR generator with UTM + scan analytics (Pro).' },
   { key: 'spark_referrals', displayName: 'Referrals', section: 'LUMEN', route: '/app/services/spark_referrals', description: 'Customer referral programs, tracking, rewards, leaderboard (Pro).' },
@@ -527,8 +536,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // Renames 2026-07-22 (Brandon's re-cut, MY_BRAND_RECUT doc): Template
   // Studio → Design Studio, Asset Library → Media Library, Calendar+Composer
   // → Social Studio. Keys stay stable — routes and deep links are unchanged.
-  { key: 'my_brand_templates', displayName: 'Design Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
-  { key: 'my_brand_assets', displayName: 'Media Library', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Central library for logos, photos, generated images, and finished designs.' },
+  { key: 'my_brand_templates', displayName: 'Canvas Studio', section: 'MY_BRAND', route: '/app/services/my_brand_templates', description: 'Design social posts, flyers, ads and email banners from templates already in your brand.' },
+  { key: 'my_brand_assets', displayName: 'Media Studio', section: 'MY_BRAND', route: '/app/services/my_brand_assets', description: 'Make your logo and icons, and keep every logo, photo, generated image and finished design in one library.' },
   { key: 'my_brand_social_channels', displayName: 'Social Channels', section: 'MY_BRAND', route: '/app/services/my_brand_social_channels', description: 'Connect Facebook, Instagram, LinkedIn, X, TikTok, YouTube and Google Business. Each platform has to approve our app for your business before we can connect it, and those reviews are with them.' },
   { key: 'my_brand_compose', displayName: 'Composer', section: 'MY_BRAND', route: '/app/services/my_brand_compose', description: 'Compose once and publish to every connected channel. Waiting on the same platform approvals as Social Channels — until they land, finished posts download for you to put up yourself.' },
   { key: 'my_brand_calendar', displayName: 'Social Studio', section: 'MY_BRAND', route: '/app/services/my_brand_calendar', description: 'The calendar of every scheduled post, and below it every post across your connected channels with how it did. Google Business posts live here too.' },

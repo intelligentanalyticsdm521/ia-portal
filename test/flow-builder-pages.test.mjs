@@ -41,13 +41,15 @@ const profilePage = read("src/pages/settings/YourBusinessPage.tsx");
 const guide = read("src/journeys/content/sparkPages.ts");
 const tick = (s) => stripComments(s);
 
-test("SPARK -> Sales -> Call list sits right after Lead Inbox (P1)", () => {
-  const code = tick(nav);
-  const inbox = code.indexOf('{ key: "spark_lead_inbox"');
+test("SPARK -> Outreach -> Call list, just before Conversations (moved from Sales by the Sales & Leads menu, 2 Nov 2026)", () => {
+  // The raw file: stripComments reads "/dispatch/*" in an OLIVER comment as a block
+  // comment's start and eats everything up to the Outreach group's "*/".
+  const code = nav;
+  const news = code.indexOf('{ key: "spark_campaigns"');
   const calls = code.indexOf('{ key: "spark_call_list", label: "Call list", route: "/app/services/spark_call_list" }');
   const conv = code.indexOf('{ key: "spark_conversations"');
-  assert.ok(inbox > 0 && calls > inbox && calls < conv, `Lead Inbox ${inbox}, Call list ${calls}, Conversations ${conv}`);
-  assert.match(code, /path\.includes\("\/spark_call_list"\)[^\n]*return "spark_sales"/, "opening the page expands Sales");
+  assert.ok(news > 0 && calls > news && calls < conv, `Campaigns ${news}, Call list ${calls}, Conversations ${conv}`);
+  assert.match(code, /path\.includes\("\/spark_call_list"\)[^\n]*return "spark_outreach"/, "opening the page expands Outreach");
 });
 
 test("the Call list is a catalog page with a router case and a page guide", () => {

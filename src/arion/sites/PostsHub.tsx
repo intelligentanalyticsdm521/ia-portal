@@ -25,6 +25,19 @@ import { PostBodyEditor } from './PostBodyEditor';
 import { SitePublishBar } from './SitePublishBar';
 import { useSiteEnv } from './siteEnv';
 import { factsFromPost, scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
+import { useSearchParams } from 'react-router-dom';
+import { DesignBuilderDoor } from '../../design/ui/DesignBuilderDoor';
+import { StudioTemplatePicker } from '../../design/ui/StudioTemplatePicker';
+import { webStudioTemplates } from '../../design/studioTemplates';
+import { pagePathOf } from '../../design/compile';
+import { copySection } from '../../design/editOps';
+import { siteMenuItems, siteParts, type PartKind } from '../../design/siteParts';
+import { counter, SEARCH_DESCRIPTION_MAX, SEARCH_TITLE_MAX } from '../../design/newPage';
+import { useBrandKit } from '../../brand/BrandKitProvider';
+import type { DesignSite, PartChoice } from '../../design/schema';
+import { builderSiteKey } from './siteEnv';
+import { closeStudio, openStudio, studioTarget } from './studioRoute';
+import { useAccountWebTemplates, useSiteDesign, startingSite } from './StudioStarts';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
 const small: React.CSSProperties = { fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #CBD5E1)', background: 'var(--surface, #fff)', cursor: 'pointer', minHeight: 36, color: 'var(--text-primary, #0B1C24)' };
@@ -84,6 +97,15 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [landingFilter, setLandingFilter] = useState('');
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState<SitePost | 'new' | null>(null);
+  /* + New post: set up the post, then Start your post, then Website Studio on
+     its body (Brandon, 6 Nov 2026: "posts use the same flow"). Edit on a row
+     opens the post's body in Website Studio; Details keeps the words editor,
+     the date and Publish. */
+  const [setup, setSetup] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const target = studioTarget(params);
+  const studioOn = target?.kind === 'post' || target?.kind === 'header' || target?.kind === 'footer';
+  const editBody = (postId: string) => setParams(openStudio(params, { kind: 'post', id: postId }), { replace: false });
   const [landingModal, setLandingModal] = useState<PostLanding | 'new' | null>(null);
   const [termsOpen, setTermsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -108,6 +130,18 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
 
+  const studio = (
+    <DesignBuilderDoor target={studioOn ? target : null} media={null} siteKey={builderSiteKey(siteId, siteEnv)} siteId={siteId} env={siteEnv}
+      onClose={() => { setParams(closeStudio(params), { replace: false }); void load(); }}
+      onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
+  );
+  if (setup && data) {
+    return (
+      <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain}
+        onCancel={() => setSetup(false)}
+        onMade={(postId) => { setSetup(false); void load(); editBody(postId); }} />
+    );
+  }
   if (editing) {
     return (
       <PostEditor
@@ -139,13 +173,14 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
 
   return (
     <div className="wpp" data-testid="posts-hub">
+      {studio}
       <SitePublishBar siteId={siteId} env={siteEnv} />
       {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
       {note && <Note tone="good" onClose={() => setNote(null)}>{note}</Note>}
 
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>
-        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} data-tour="posts-new" title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setEditing('new')}>New post</button>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} disabled={!landings.length} data-tour="posts-new" title={landings.length ? undefined : 'Make a landing page first: it is where posts live on your website.'} onClick={() => setSetup(true)}>+ New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
         {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
       </div>
@@ -225,7 +260,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                         ? <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, false)}>Restore</button>
                         : (
                           <>
-                            <button type="button" style={small} onClick={() => setEditing(p)}>Edit</button>{' '}
+                            <button type="button" style={small} data-testid="post-edit" data-tour="posts-row-edit" title="Open the post's body in Website Studio" onClick={() => editBody(String(p.postId))}>Edit</button>{' '}
+                            <button type="button" style={small} data-testid="post-details" title="Title, address, date, picture, categories, tags and search words" onClick={() => setEditing(p)}>Details</button>{' '}
                             {url && <><a style={{ ...small, textDecoration: 'none' }} href={url} target="_blank" rel="noreferrer">View</a>{' '}</>}
                             <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, true)}>Trash</button>
                           </>
@@ -417,7 +453,7 @@ function ImportModal({ siteId, landings, domain, onClose }: { siteId: string; la
 
 /* ── The editor ─────────────────────────────────────────────────────────── */
 
-function NamesInput({ id, names, setNames, known, placeholder }: { id: string; names: string[]; setNames: (n: string[]) => void; known: string[]; placeholder: string }) {
+export function NamesInput({ id, names, setNames, known, placeholder }: { id: string; names: string[]; setNames: (n: string[]) => void; known: string[]; placeholder: string }) {
   const [typed, setTyped] = useState('');
   const add = (raw: string) => {
     const n = raw.trim();
@@ -502,7 +538,9 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
             <input aria-label="Address of this post" value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} style={{ ...field, flex: '1 1 160px', width: 'auto', minHeight: 30, padding: '2px 8px', fontSize: 12 }} />
             <span>/</span>
           </div>
-          <PostBodyEditor key={full.postId ?? 'new'} value={f.bodyHtml} mediaBase={mediaBase} onChange={(html) => set('bodyHtml', html)} />
+          {full.design?.sections?.length
+            ? <p data-testid="post-body-in-studio" style={{ ...hint, border: '1px dashed var(--border, #CBD5E1)', borderRadius: 8, padding: 12, margin: 0 }}>This post's body is built in Website Studio. Edit (on the list of posts) opens it there.</p>
+            : <PostBodyEditor key={full.postId ?? 'new'} value={f.bodyHtml} mediaBase={mediaBase} onChange={(html) => set('bodyHtml', html)} />}
           <Card title="Search engines" action={<SeoBadge seo={seo} />}>
             <div style={{ display: 'grid', gap: 10 }}>
               <details data-testid="seo-checks" open={seo.score < 80}>
@@ -561,6 +599,118 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
           </Card>
         </div>
       </div>
+      {picking && (
+        <DesignMediaPicker current={f.image ? { src: f.image.src, alt: f.image.alt } : null} logoUrl={null} onDesign={[]} site={null}
+          onClose={() => setPicking(false)}
+          onPick={(img) => { set('image', { src: img.src, alt: img.alt || '', ...(img.width ? { width: img.width } : {}), ...(img.height ? { height: img.height } : {}), ...(img.assetId ? { assetId: img.assetId } : {}) }); setPicking(false); }} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
+ * Posts + New post -> setup (title, address, category, tags, excerpt, share
+ * picture, search title/description, header/footer override) -> post
+ * templates -> Studio"). Next: Start your post (post templates only). The post
+ * is made as a draft with its body from the template, then Website Studio
+ * opens on it; Details on the list holds the date and Publish.
+ */
+export function PostSetup({ siteId, env, state, domain, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; onCancel: () => void; onMade: (postId: string) => void }) {
+  const ops = useSiteOps();
+  const { kit } = useBrandKit();
+  const { site } = useSiteDesign(siteId, env);
+  const rows = useAccountWebTemplates();
+  const [f, setF] = useState({ landingId: state.landings[0]?.landingId ?? '', title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
+  const [step, setStep] = useState<'setup' | 'template'>('setup');
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const address = f.slugTouched ? f.slug : slugOf(f.title);
+  const landing = state.landings.find((l) => l.landingId === f.landingId);
+  const known = (kind: 'category' | 'tag') => state.terms.filter((t) => t.kind === kind).map((t) => t.name);
+  const t = counter(f.seoTitle || f.title, SEARCH_TITLE_MAX);
+  const d = counter(f.seoDescription, SEARCH_DESCRIPTION_MAX);
+  const parts = site ? siteParts(site) : [];
+  const templates = useMemo(() => (step === 'template' ? webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, rows) : []), [step, site, rows]);
+
+  const make = async (from: DesignSite | null) => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const saved = await ops.createPost(siteId, {
+        landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: '', image: f.image, status: 'draft',
+        seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, categories: f.categories, tags: f.tags,
+      });
+      const base: DesignSite = site ?? startingSite('');
+      const taken = new Set<string>();
+      const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
+      await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
+      onMade(String(saved.postId));
+    } catch (e) {
+      setError(`The post was not made: ${(e as Error).message || 'try again'}.`);
+      setBusy(false);
+    }
+  };
+
+  if (step === 'template') {
+    return (
+      <StudioTemplatePicker kind="post" templates={templates} kit={kit} notice={error ?? (busy ? 'Making your post…' : null)}
+        onClose={() => setStep('setup')} onUse={(tpl) => { void make(tpl.site()); }} onBlank={() => { void make(null); }} />
+    );
+  }
+  return (
+    <div data-testid="post-setup">
+      <button type="button" onClick={onCancel} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
+      <Card title="New post" subtitle="The housekeeping first. Typing the title fills the address; change anything.">
+        {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
+        <div style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
+          {state.landings.length > 1 && (
+            <label style={label}>Landing page <span style={hint}>Where the post lives on your website.</span>
+              <select data-testid="post-setup-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
+                {state.landings.map((l) => <option key={l.landingId} value={l.landingId}>{l.name} (/{l.slug}/)</option>)}
+              </select>
+            </label>
+          )}
+          <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
+          <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
+            <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
+          </label>
+          <label style={label}>Category<NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
+          <label style={label}>Tags<NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
+          <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
+            <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
+          </label>
+          <div style={label}>Share picture
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              {f.image?.src && <img src={f.image.src} alt="" style={{ width: 72, height: 40, objectFit: 'cover', borderRadius: 4 }} />}
+              <button type="button" style={small} data-testid="post-setup-image" onClick={() => setPicking(true)}>{f.image?.src ? 'Change picture' : 'Pick from Media Library'}</button>
+              {f.image?.src && <button type="button" style={small} onClick={() => set('image', null)}>Remove</button>}
+            </div>
+            <span style={hint}>The post's picture, and what shows when it is shared on Facebook or in a text.</span>
+          </div>
+          <label style={label}><span>Search title <span data-testid="post-setup-title-count" style={{ ...hint, color: t.over ? '#B26A00' : undefined }}>{t.text}</span></span>
+            <input data-testid="post-setup-seo-title" style={field} value={f.seoTitle} placeholder={f.title || 'Empty: the title'} onChange={(e) => set('seoTitle', e.target.value)} />
+          </label>
+          <label style={label}><span>Search description <span data-testid="post-setup-description-count" style={{ ...hint, color: d.over ? '#B26A00' : undefined }}>{d.text}</span></span>
+            <textarea data-testid="post-setup-seo-description" style={{ ...field, minHeight: 60 }} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
+          </label>
+          {(['header', 'footer'] as PartKind[]).map((kind) => (
+            <label key={kind} style={label}>{kind === 'header' ? 'Header' : 'Footer'}
+              <select data-testid={`post-setup-${kind}`} style={field} value={f.parts[kind] ?? ''} onChange={(e) => { const v = e.target.value; setF((x) => { const pc = { ...x.parts }; if (v) pc[kind] = v; else delete pc[kind]; return { ...x, parts: pc }; }); }}>
+                <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
+                {parts.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name} (this post only)</option>)}
+                <option value="none">No {kind}</option>
+              </select>
+            </label>
+          ))}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+            <button type="button" style={small} onClick={onCancel}>Cancel</button>
+            <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>
+          </div>
+        </div>
+      </Card>
       {picking && (
         <DesignMediaPicker current={f.image ? { src: f.image.src, alt: f.image.alt } : null} logoUrl={null} onDesign={[]} site={null}
           onClose={() => setPicking(false)}

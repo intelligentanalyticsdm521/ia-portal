@@ -107,9 +107,11 @@ describe("1. the rail is the scope's ARION navigation", () => {
     assert.deepEqual(labels("Business Profile"), ["Overview", "Locations", "Reviews", "Listings", "Performance", "Services"]);
   });
   // 22 Oct 2026 (Brandon): Design Hub is Design Studio and Social Hub is Social Studio; the group keeps its name.
-  test("Creative Studio: Brand kit, Design Studio, Social Studio", () => {
-    assert.deepEqual(labels("Creative Studio"), ["Brand kit", "Design Studio", "Social Studio"]);
-    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_voice");
+  // 1 Nov 2026 (Brandon; names decided 27 Oct): Social Studio, Canvas Studio, Media Studio. Brand kit is a setting.
+  test("Creative Studio: Social Studio, Canvas Studio, Media Studio; Brand kit is under Settings > ARION", () => {
+    assert.deepEqual(labels("Creative Studio"), ["Social Studio", "Canvas Studio", "Media Studio"]);
+    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_calendar");
+    assert.ok(!ROWS.some((r) => r.key === "my_brand_voice"), "Brand kit left Creative Studio");
   });
   test("removed sections and rows stay removed", () => {
     for (const gone of ["Security & Performance", "Search", "Search Engine Analytics", "My Brand"]) {
@@ -119,7 +121,7 @@ describe("1. the rail is the scope's ARION navigation", () => {
     for (const k of ["arion_website_content", "arion_website_content_seo_overview", "arion_website_settings",
       "arion_seo_keywords", "arion_seo_competitors", "arion_seo_ai_prompts", "arion_seo_market_monitor", "arion_seo_reports",
       "arion_search_indexing", "arion_search_bing_copilot", "arion_business_posts", "arion_business_bing_overview",
-      "arion_business_apple_overview", "my_brand_image_studio", "my_brand_assets", "my_brand_social_content",
+      "arion_business_apple_overview", "my_brand_image_studio", "my_brand_social_content",
       "arion_website_security_vulnerabilities", "arion_website_updates"]) {
       assert.equal(keys.has(k), false, `${k} is a rail row again`);
     }

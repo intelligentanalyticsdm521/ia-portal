@@ -73,11 +73,11 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
-        targetSelector: '[data-tour="design-builder-open"]',
+        targetSelector: '[data-tour="pages-new"]',
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "Open the Design Builder builds and changes your pages. Nothing reaches your website until you press Publish now. Help's Documentation has this section written out step by step (Read it instead). You can stop here.",
+        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -86,66 +86,175 @@ export const ARION_PAGES: PageContentMap = {
   // ── Website ─────────────────────────────────────────────────────────────
   arion_website_overview: {
     body:
-      "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open.",
-  },
-  arion_website_pages: {
-    body:
-      "Every page on your website, and the one place to change what they say. Open the Design Builder builds pages in your brand: Add a section on the left, the page in the middle, its settings on the right. Publish now sends your website live; only the files that changed are sent. On a WordPress website the list below works like WordPress's Pages screen: Add New Page, click a page to edit it, Save draft, then Publish (you are asked first), and Undo last change puts the version before back.",
+      "The health of the site itself — is it up, is it fast, is the certificate valid, is the plugin talking to us. When someone says \"my website is broken\", this is the first page to open. Update my whole site with AI, at the top, makes a new version of every page.",
+    // Update my whole site with AI and the website interview (scope SCOPE_AI_WEBSITE_INTERVIEW_2026-11-06,
+    // approved 6 Nov 2026). Words read from src/arion/build/WebsiteAiUpdate.tsx, WebsiteBuildWizard.tsx
+    // and ArgusInterviewPanel.tsx.
     onPage: [
       {
-        title: "The Design Builder",
-        body: "Builds your pages in your brand: pick a page at the top (or + New page…), Add a section on the left, click anything on the page to change it, Undo and Redo, Theme for the look of every page. Save keeps your work in this browser.",
-        targetSelector: '[data-tour="design-builder-open"]',
+        title: "Update my whole site with AI",
+        body: "Opens the same steps a new website is built with, filled in from your Business Profile: check your business details, answer a few questions from ARGUS on the side, pick your pages (the Shop comes with ARION Pro), then Check and build reads back the website it will build. Build the new version replaces your website's pages; the version you have now is kept, and Versions in Website Studio puts it back.",
+        targetSelector: '[data-tour="website-ai-update"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for "Build or update your website with AI" (Help). Opens the steps and ARGUS,
+    // then goes Back to Overview: it never presses Build the new version.
+    doIt: [
+      {
+        targetSelector: '[data-tour="website-ai-update"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Update my whole site with AI",
+        body: "Press Update my whole site with AI. The steps open here, filled in from your Business Profile. Nothing changes on your website until you press Build the new version at the end, and this practice stops before that.",
         placement: "bottom",
       },
       {
+        targetSelector: '[data-testid="build-step-business"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Check your business details",
+        body: "Your business name, what you do, your services (one per line), where you work, phone, email and the rest come from your Business Profile. Fix anything that is wrong; what you change is saved back to it. Press Next on this tip when you have looked.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-testid="build-next"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Next opens ARGUS",
+        body: "Press Next at the bottom of the form. ARGUS opens on the side (the whole screen on a phone) and asks only what changes your website and is not already answered.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-testid="build-argus"]',
+        advance: "next",
+        waitForMs: 20000,
+        title: "One question at a time",
+        body: "Pick a quick answer or type your own and press Send. The top line says Question 1 of about 6, and Skip the rest and build with what you have stops the questions. When ARGUS is done it shows Here's what I learned: Change something, or Looks right to go on. If ARGUS cannot be reached it says so, and Continue without questions goes on. Press Next on this tip.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-testid="website-ai-update-back"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Back to Overview",
+        body: "The rest is Brand, Look, Pages (with the Shop and Your shop products on ARION Pro) and Check and build, where Here's the website I'll build reads back every page and what it says about you. This practice builds nothing: close ARGUS if it is open, then press Back to Overview. Your answers so far are kept in this browser.",
+        placement: "bottom",
+      },
+    ],
+  },
+  arion_website_pages: {
+    body:
+      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row's Edit opens that page in Website Studio; the Header / footer column says which ones each page gets (they are made in Brand & Layout). Publish now sends your website live; only the files that changed are sent.",
+    onPage: [
+      {
+        title: "+ New page",
+        body: "Sets up a new page first: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu, with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates), or Start from an empty page. Website Studio then opens on the new page.",
+        targetSelector: '[data-tour="pages-new"]',
+        placement: "bottom",
+      },
+      {
+        title: "Edit a page",
+        body: "Edit opens that page in Website Studio, and only that page. Its header and footer show greyed at the top and bottom because they are shared: Edit header and Edit footer open them in their own Studio. Ask ARGUS, in its top bar, writes words or makes a picture for the page. Back returns to this list.",
+        targetSelector: '[data-tour="pages-row-edit"]',
+        placement: "left",
+      },
+      {
         title: "Publish",
-        body: "Sends your website, the pages built in the Design Builder and your posts, to your live website. Nothing goes live until you press Publish now, and it says which version went out.",
+        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer. Nothing goes live until you press Publish now, and it says which version went out.",
         targetSelector: '[data-tour="site-publish-bar"]',
         placement: "bottom",
       },
     ],
-    // Self Guided for "Build a web page" (Help, 31 Oct 2026). Adds a section and
-    // takes it back out; never presses Publish now.
+    // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).
+    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish now.
     doIt: [
       {
-        targetSelector: '[data-tour="design-builder-open"]',
-        advance: "click",
+        targetSelector: '[data-tour="pages-new"]',
+        advance: "next",
         waitForMs: 8000,
-        title: "Open the Design Builder",
-        body: "Press Open the Design Builder. Your pages open in the builder, already in your brand colors and fonts.",
+        title: "Where a new page starts",
+        body: "+ New page sets up the page first (name, address, search words, share picture, parent page, its header and footer), then Next: choose a template, then Website Studio opens on it. This practice does not make a page: press Next.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="ds-shell"]',
+        targetSelector: '[data-tour="pages-row-edit"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Open a page in Website Studio",
+        body: "Press Edit on any page. Website Studio opens on exactly that page, from your account, in your brand colors and fonts. If it asks Move it to your account, press Move it to your account.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="ds-region-header"]',
         advance: "next",
         waitForMs: 6000,
-        title: "The first time: Start a website",
-        body: "If you see Start a website, press Start from the sample home page (or Start blank). If your pages are already there, carry on. Then press Next.",
-        placement: "auto",
+        title: "Its header, shared",
+        body: "The page's header shows greyed at the top (and its footer at the bottom) because every page that uses it shares it. Edit header opens it in its own Studio; this practice does not press it. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-widget-search"]',
+        advance: "input",
+        waitForMs: 6000,
+        title: "Search widgets",
+        body: "Type heading here. The list on the left shows only the widgets with that name; a widget with a plan badge is not on your plan, and clicking it says which plan has it.",
+        placement: "right",
       },
       {
         targetSelector: '[data-tour="ds-widgets"]',
         advance: "click",
         waitForMs: 6000,
-        title: "Add a section",
-        body: "Under Add a section, press 1 column. An empty section appears on the page; the parts below it (a heading, text, a picture, a button) go into a section the same way.",
+        title: "Add a widget",
+        body: "The left side is the list of widgets. Type heading in Search widgets, then click Heading: it goes onto the page. New sections are added on the page itself, with + Add section under the last section.",
         placement: "right",
+      },
+      {
+        targetSelector: '[data-tour="ds-panel-delete"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Its settings, and Delete",
+        body: "The new heading is selected: its settings are on the right in Content, Style and Advanced. This trash deletes it (so do the trash on its bar on the page, right-click Delete, and the Delete key). This practice does not press it: press Next.",
+        placement: "left",
       },
       {
         targetSelector: '[data-tour="ds-undo"]',
         advance: "click",
         waitForMs: 4000,
         title: "Take it back out",
-        body: "Press Undo. The section goes away. Undo and Redo work for every change you make here.",
+        body: "Press Undo. The heading goes away. Undo and Redo (or Ctrl+Z) work for every change you make here; the trash on a selected widget, or the Delete key, deletes it.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Saved to your account",
+        body: "Every change saves to your account by itself a moment later: this box says Saving…, then Saved to your account (your page is back as it was, and that is saved too). Saved in this browser only means your account did not answer; it goes up on the next save that works. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-ask-argus"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Ask ARGUS",
+        body: "Ask ARGUS, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-versions"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Versions",
+        body: "Versions lists your last saves, newest first, and Restore puts your website back to one of them (the one you had stays in the list). This practice does not open it: press Next.",
         placement: "bottom",
       },
       {
         targetSelector: '[data-tour="ds-back"]',
         advance: "click",
         waitForMs: 4000,
-        title: "Close the builder",
-        body: "Press Back. Nothing went to your website: your website only changes when you press Publish now.",
+        title: "Back to your pages",
+        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish now.",
         placement: "bottom",
       },
       {
@@ -338,9 +447,9 @@ export const ARION_PAGES: PageContentMap = {
 
   // ── Creative Studio ─────────────────────────────────────────────────
   my_brand_voice: {
-    title: "Brand kit — your brand, in one place",
+    title: "Brand kit (Settings): your brand, in one place",
     body:
-      "Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
+      "Brand kit is a setting, under Settings → ARION → Brand kit. Your logo, colors, text styles and voice. Every builder, every page and every email reads them from here, so change your brand once and everything follows. Two tabs: Logo, colors & text (the same settings as Brand Identity in the account menu), and Voice & brand checks, which checks your words against how you said you sound.",
     onPage: [
       {
         title: "Logo, colors & text",
@@ -385,20 +494,156 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_templates: {
-    title: "Design Studio — designs already in your brand",
+    title: "Canvas Studio: designs already in your brand",
     body:
-      "Social posts, flyers, infographics, logos and icons, already in your brand colors and fonts. New design opens the studio on templates in your brand; All, Starter templates, Your templates and Your designs filter the cards, and a card carries on where you left it. Build a layout once and every future post starts most of the way done.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change.",
     onPage: [
       {
-        title: "New design",
-        body: "Opens the studio with templates already in your colors, fonts and logo. Change the words, then download it or send it straight to a post.",
+        title: "+ New Canvas",
+        body: "Blank Canvas: pick a size (you can change it any time inside the canvas, under This design > Size) and a name, then Create canvas. Or Start from a Template. It opens in your colors, fonts and logo and saves to your account as you go. Inside, Ask ARGUS in the top bar writes words or makes a picture for the design.",
         targetSelector: '[data-tour="design-studio-new"]',
         placement: "bottom",
       },
       {
-        title: "The Design Builder (new, preview)",
-        body: "Design a flyer (with print bleed), Design a social post, or Make or edit your logo, on a canvas in your brand. A design downloads as PNG, JPG, PDF or SVG.",
+        title: "Templates",
+        body: "Our templates and yours, each drawn as it really looks. Search, or pick a category (Posts, Stories, Flyers, Holidays, Promotions, Print); hover a card for what it is for. Click one, then press Load and its name: it opens as a new design. Your templates (saved with Save as template inside the canvas) have Rename and Delete.",
+        targetSelector: '[data-tour="canvas-templates"]',
+        placement: "bottom",
+      },
+      {
+        title: "What the new editor does not do yet",
+        body: "Open it for the list (more than one page, charts, curved text and effects, picture masks, gradients, flips, Smart Resize). An old design that uses one of these says so before it opens.",
+        targetSelector: '[data-tour="canvas-not-yet"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Canvas Studio (2 Nov 2026, + New Canvas): opens a blank
+    // square post and looks at where it is kept; changes nothing, so nothing
+    // is saved.
+    doIt: [
+      {
+        targetSelector: '[data-tour="design-studio-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start a design",
+        body: "Press + New Canvas.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="new-canvas-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Canvas is chosen: the sizes below it, then a Name (Untitled canvas). Start from a Template opens the templates with a picture of each. This time, stay on Blank Canvas and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Create it",
+        body: "Square post is picked. Press Create canvas. A blank square opens in your brand.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Not saved yet means nothing has changed. Change anything and it says Saving… and then Saved to your account: open it again from Your designs, on any computer. Saved in this browser only means your account did not answer; it goes to your account on the next save that works.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-ask-argus"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Ask ARGUS",
+        body: "Ask ARGUS, in the top bar, writes words or makes a picture for you: say what you want, then Write words (pick one of the options; it replaces the words in the selected heading or text, or adds a new Heading) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-to-library"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Into your Media Library",
+        body: "Save to Media Library keeps a PNG, JPG, PDF or SVG of the design in Media Studio, where every picture picker finds it. Press Back at the top left to leave this practice canvas; it was not changed, so nothing was saved.",
+        placement: "bottom",
+      },
+    ],
+  },
+  my_brand_assets: {
+    title: "Media Studio: your logo, icons and pictures",
+    body:
+      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
+    onPage: [
+      {
+        title: "+ New Media",
+        body: "Blank Media: pick Logo (800 x 800), Wide logo (1200 x 400), Icon (512 x 512), Banner (1500 x 500) or Custom, name it, then Create. Or Start from a Template. It opens in your brand and saves to your account as you go. Inside, Ask ARGUS in the top bar writes words (as a Text mark) or makes a picture.",
+        targetSelector: '[data-tour="media-new"]',
+        placement: "bottom",
+      },
+      {
+        title: "Templates",
+        body: "Logo starters made from your business name, an icon and a banner, each drawn as it really looks, and Your templates. Click one, then press Load and its name: it opens as a new design and the template never changes.",
+        targetSelector: '[data-tour="media-templates"]',
+        placement: "bottom",
+      },
+      {
+        title: "Make or edit your logo",
+        body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+    ],
+    // Self Guided for Media Studio (2 Nov 2026, + New Media): opens a blank
+    // icon and looks at where it is kept; changes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="media-new"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Start something new",
+        body: "Press + New Media.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="new-media-template"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Blank or a template",
+        body: "Blank Media is chosen, with the sizes below it. Start from a Template opens logo starters made from your business name. This time, stay on Blank Media and press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-testid="new-design-create"]',
+        advance: "click",
+        waitForMs: 8000,
+        title: "Create it",
+        body: "Logo (800 x 800) is picked. Press Create. A blank logo canvas opens in your brand.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="ds-account-state"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it is kept",
+        body: "Not saved yet means nothing has changed; change anything and it is Saved to your account. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-ask-argus"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Ask ARGUS",
+        body: "Ask ARGUS, in the top bar, writes words or makes a picture: say what you want, then Write words (pick one; it replaces the words in the selected Text mark, or adds a new one) or Make a picture (it goes into the selected Image, or a new Image, and is kept in your library). It uses your AI and agent usage, and it waits until your plan is checked. This practice does not open it: press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="ds-back"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Back to Media Studio",
+        body: "Press Back at the top left to leave; nothing was changed, so nothing was saved.",
         placement: "bottom",
       },
     ],
@@ -406,12 +651,18 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_calendar: {
     title: "Social Studio — the calendar, then every post",
     body:
-      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it.",
+      "What's scheduled and what's already gone out, across your connected channels. + New post opens the composer: where it goes, the words, a picture, then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Creative Studio (Media, Social and Canvas Studio) comes with ARION Pro and up; on Lite and Standard the page says so, with the plan change.",
     onPage: [
       {
         title: "New post",
         body: "Write once and post to every channel you connected. Publish now, or Schedule for later with a day and time.",
         targetSelector: '[data-tour="social-new-post"]',
+        placement: "bottom",
+      },
+      {
+        title: "Design a post",
+        body: "Opens a canvas at the post's size, in your brand. Ask ARGUS, in its top bar, writes the words or makes the picture; Use in a new post opens the composer with the picture attached.",
+        targetSelector: '[data-testid="social-design-door"]',
         placement: "bottom",
       },
     ],
@@ -449,6 +700,14 @@ export const ARION_PAGES: PageContentMap = {
         title: "Cancel this practice post",
         body: "Press Cancel. Nothing is posted. When you write a real one, press Publish or Schedule instead.",
         placement: "top",
+      },
+      {
+        targetSelector: '[data-testid="social-design-door"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Design the picture",
+        body: "Design a post opens a canvas at the post's size. Ask ARGUS, in its top bar, writes the words (Write words) or makes the picture (Make a picture), using your AI and agent usage. This practice does not open it: press Next.",
+        placement: "bottom",
       },
     ],
   },
@@ -568,13 +827,19 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts — your blog",
     body:
-      "Every post on your website, newest first. On a website built in the Design Builder, posts live on a landing page (a blog, a newsletter or a portfolio): New post opens the editor with the title, the words, a picture, the search engine fields and Publish (Save draft, or a later date). On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a landing page (a blog, a newsletter or a portfolio) and go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish.",
     onPage: [
       {
         title: "Start a post here",
-        body: "New post (Add New Post on a WordPress website) starts a blog post. Nothing is on your website until you press Publish.",
+        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. Nothing is on your website until you press Publish.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
+      },
+      {
+        title: "Edit and Details",
+        body: "Edit opens the post's body in Website Studio, under its title, date and picture, with its header and footer greyed. Details is the title, address, picture, categories, tags, search words, the date and Publish.",
+        targetSelector: '[data-tour="posts-row-edit"]',
+        placement: "left",
       },
     ],
     // Self Guided for "Blog and social posts" (Help, 31 Oct 2026): looks and searches; creates nothing.
@@ -584,7 +849,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where a blog post starts",
-        body: "New post opens the editor: Add a title, write the post, add a picture, fill Search engines, then Save draft or Publish. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
         placement: "bottom",
       },
       {
@@ -605,11 +870,60 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_design: {
     title: "Brand & Layout — your site's look, on every page",
     body:
-      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Header & footer is what sits on every page, with your Book now button and the chat bubble.",
+      "Your site's name and tagline on top, then three tabs. Colors and Text set the look once and every page follows. Headers & footers lists every header and footer your website has, each with where it shows, and + New makes another; the chat bubble switch is under the list.",
+    onPage: [
+      {
+        title: "Headers & footers",
+        body: "Lists every header and footer: its name, Header or Footer, Shows on, Last changed, Edit (opens it in Website Studio) and Where it shows. When two fit a page, the more specific one wins: a chosen page beats All pages, which beats Entire site; a Not on rule takes it off.",
+        targetSelector: '[data-tour="tab-header-footer"]',
+        placement: "bottom",
+      },
+      {
+        title: "+ New",
+        body: "What are you making? Create header or Create footer, then Next. Name it (only you see the name) and say where it shows: Show on or Not on, with Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts; the line under the rules names the pages it would land on. Next: choose a template shows only header (or footer) templates, then Website Studio opens on it.",
+        targetSelector: '[data-tour="parts-new"]',
+        placement: "left",
+      },
+    ],
+    // Self Guided for Headers & footers (6 Nov 2026): looks; makes nothing.
+    doIt: [
+      {
+        targetSelector: '[data-tour="tab-header-footer"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Headers & footers",
+        body: "Press Headers & footers. The list shows every header and footer and where each one shows.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="parts-where"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Where it shows",
+        body: "Where it shows opens its rules: Show on or Not on, and the places (Entire site, All pages, All posts, Blog list, Chosen pages, Chosen posts). The line under them names the pages it lands on right now. This practice does not change them: press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-edit"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Edit it in Website Studio",
+        body: "Edit opens that header or footer in Website Studio with a page under it to preview (Preview under picks another). The header widgets are Site logo, Menu, Button, Phone / hours, Search and Social icons; with nothing selected, Header settings has Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops. Press Next.",
+        placement: "left",
+      },
+      {
+        targetSelector: '[data-tour="parts-new"]',
+        advance: "next",
+        waitForMs: 6000,
+        title: "Make another",
+        body: "+ New starts a new header or footer: Create header or Create footer, its name and where it shows, then a template. This practice stops here and makes nothing.",
+        placement: "left",
+      },
+    ],
   },
   arion_website_shop: {
     title: "Shop — sell and take donations on your website",
     body:
-      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and the Design Builder's Shop widgets put it all on your site.",
+      "Products are your OLIVER catalog, each with its choices (size, color) and stock. Orders lists every sale and gift; each is a paid OLIVER invoice you can mark shipped or refund. Storefront design sets shipping, tax, donations and discount codes, and Website Studio's Shop widgets put it all on your site.",
   },
 };

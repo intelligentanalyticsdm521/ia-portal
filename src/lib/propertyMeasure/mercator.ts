@@ -10,7 +10,7 @@ import type { LngLat } from "./geometry";
 export const TILE = 256;
 
 export interface TileSource {
-  provider: "mapbox" | "osm";
+  provider: "esri" | "mapbox" | "osm";
   token?: string | null;
   attribution: string;
 }
@@ -35,10 +35,18 @@ export function unproject([x, y]: [number, number], zoom: number): LngLat {
   return [lon, lat];
 }
 
-/** The tile picture's address. Mapbox satellite when a public token is set, else OpenStreetMap. */
+/**
+ * The tile picture's address. Esri World Imagery when an ArcGIS Location
+ * Platform key is set (Google is out: its terms forbid tracing outlines from
+ * its satellite map, 2 Nov 2026), else Mapbox satellite with a public token,
+ * else OpenStreetMap. Esri's tile path is zoom/row/column (y before x).
+ */
 export function tileUrl(src: TileSource, z: number, x: number, y: number): string {
   const n = 2 ** z;
   const xx = ((x % n) + n) % n;
+  if (src.provider === "esri" && src.token) {
+    return `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${xx}?token=${encodeURIComponent(src.token)}`;
+  }
   if (src.provider === "mapbox" && src.token) {
     return `https://api.mapbox.com/v4/mapbox.satellite/${z}/${xx}/${y}@2x.jpg90?access_token=${encodeURIComponent(src.token)}`;
   }

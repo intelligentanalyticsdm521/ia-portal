@@ -1,0 +1,3006 @@
+{
+ "schema": "ia-design-site",
+ "version": 1,
+ "id": "fixture",
+ "name": "Cedar Ridge",
+ "lang": "en",
+ "theme": {
+  "skin": "signal",
+  "scheme": "light",
+  "preset": "bold",
+  "useBrandColors": true
+ },
+ "header": [],
+ "footer": [],
+ "pages": [
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "home",
+   "title": "Home",
+   "meta": {
+    "slug": "",
+    "title": "Cedar Ridge | Industrial cleaning, overnight",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "home-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 112,
+        "bottom": 112
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "home-s-4-c1",
+       "widgets": [
+        {
+         "id": "home-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         },
+         "style": {
+          "base": {
+           "fontSize": 52
+          }
+         }
+        },
+        {
+         "id": "home-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 20
+          }
+         }
+        },
+        {
+         "id": "home-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-10",
+     "label": "Services",
+     "anchor": "services",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 16
+       }
+      }
+     },
+     "invert": true,
+     "columns": [
+      {
+       "id": "home-s-10-c1",
+       "widgets": [
+        {
+         "id": "home-h-5",
+         "type": "heading",
+         "content": {
+          "text": "What we do best"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "home-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Specialized services for service businesses across the Midwest.</p>"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-11",
+     "label": "Service cards",
+     "perRow": 3,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 16,
+        "bottom": 80
+       }
+      }
+     },
+     "invert": true,
+     "columns": [
+      {
+       "id": "home-s-11-c1",
+       "widgets": [
+        {
+         "id": "home-ib-7",
+         "type": "icon-box",
+         "content": {
+          "icon": "gear",
+          "title": "Deep Plant Cleaning",
+          "body": "<p>Scheduled overnight crews scrub and sanitize production floors so first-shift starts clean.</p>",
+          "link": {
+           "href": "/services/deep-plant-cleaning/"
+          }
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      },
+      {
+       "id": "home-s-11-c2",
+       "widgets": [
+        {
+         "id": "home-ib-8",
+         "type": "icon-box",
+         "content": {
+          "icon": "truck",
+          "title": "Warehouse Floor Care",
+          "body": "<p>Stripping, sealing, and burnishing for high-traffic distribution centers.</p>",
+          "link": {
+           "href": "/services/warehouse-floor-care/"
+          }
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      },
+      {
+       "id": "home-s-11-c3",
+       "widgets": [
+        {
+         "id": "home-ib-9",
+         "type": "icon-box",
+         "content": {
+          "icon": "chart",
+          "title": "Office Janitorial",
+          "body": "<p>Tier-appropriate cleaning schedules for the office side of mixed-use facilities.</p>",
+          "link": {
+           "href": "/services/office-janitorial/"
+          }
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-14",
+     "label": "What customers say",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 8
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "home-s-14-c1",
+       "widgets": [
+        {
+         "id": "home-h-12",
+         "type": "heading",
+         "content": {
+          "text": "What plant managers say"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "home-t-13",
+         "type": "text",
+         "content": {
+          "body": "<p>Real feedback from food and pharma facilities we clean overnight.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-18",
+     "label": "Reviews",
+     "perRow": 3,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 8,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "home-s-18-c1",
+       "widgets": [
+        {
+         "id": "home-q-15",
+         "type": "testimonial",
+         "content": {
+          "quote": "Cedar Ridge has scrubbed our floors clean for two years running without a single missed shift. First-shift starts on a sanitized line every time.",
+          "name": "Marcus T.",
+          "role": "Plant Manager, Eastern Iowa Foods",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "home-s-18-c2",
+       "widgets": [
+        {
+         "id": "home-q-16",
+         "type": "testimonial",
+         "content": {
+          "quote": "Their CIP rinse program caught a buildup our internal team missed. Saved us a full quality hold.",
+          "name": "Janelle R.",
+          "role": "QA Director, mid-market pharma facility",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "home-s-18-c3",
+       "widgets": [
+        {
+         "id": "home-q-17",
+         "type": "testimonial",
+         "content": {
+          "quote": "Reliable, quiet, and clean — exactly what overnight janitorial should be.",
+          "name": "David K.",
+          "role": "Operations Lead, Cedar Rapids distribution center",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-22",
+     "label": "Call to action",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@g4",
+        "to": "@g5",
+        "angle": 90
+       },
+       "color": "@white",
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       },
+       "align": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "home-s-22-c1",
+       "widgets": [
+        {
+         "id": "home-h-19",
+         "type": "heading",
+         "content": {
+          "text": "Ready for a spotless first shift?"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "home-t-20",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us your facility size and we'll send a quote within one business day.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "home-bg-21",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Get a free quote",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "primary"
+           },
+           {
+            "label": "Call (319) 555-0142",
+            "link": {
+             "href": "tel:+13195550142"
+            },
+            "variant": "outline"
+           }
+          ]
+         },
+         "options": {
+          "align": "center"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home-s-26",
+     "label": "Our work",
+     "anchor": "gallery",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "home-s-26-c1",
+       "widgets": [
+        {
+         "id": "home-h-23",
+         "type": "heading",
+         "content": {
+          "text": "Recent facility work"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "home-t-24",
+         "type": "text",
+         "content": {
+          "body": "<p>A sample of overnight crews across Iowa.</p>"
+         }
+        },
+        {
+         "id": "home-gal-25",
+         "type": "gallery",
+         "content": {
+          "images": [
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPlBvbGlzaGVkIHdhcmVob3VzZSBmbG9vciB1bmRlciBkYXlsaWdodCBhZnRlciBvdmVybmlnaHQgc3RyaXAgYW5kIHNlYWw8L3RleHQ+PC9zdmc+",
+             "alt": "Polished warehouse floor under daylight after overnight strip and seal",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "Cedar Rapids distribution center"
+           },
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPlNwb3RsZXNzIGZvb2QtZ3JhZGUgcHJvZHVjdGlvbiBsaW5lIHJlYWR5IGZvciBmaXJzdCBzaGlmdDwvdGV4dD48L3N2Zz4=",
+             "alt": "Spotless food-grade production line ready for first shift",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "Quad Cities dairy plant"
+           },
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPk9mZmljZSBicmVha3Jvb20gZnJlc2hseSBjbGVhbmVkIGFuZCByZXNldCBmb3IgbW9ybmluZzwvdGV4dD48L3N2Zz4=",
+             "alt": "Office breakroom freshly cleaned and reset for morning",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "Mixed-use facility office wing"
+           },
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPlVuaWZvcm1lZCBvdmVybmlnaHQgY3JldyBzdGFnaW5nIGVxdWlwbWVudCBiZWZvcmUgYSBkZWVwIGNsZWFuPC90ZXh0Pjwvc3ZnPg==",
+             "alt": "Uniformed overnight crew staging equipment before a deep clean",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "Crew prep, 11pm shift"
+           },
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPkVtcHR5IHdhcmVob3VzZSBhaXNsZSBhZnRlciBvdmVybmlnaHQgc3RyaXBwaW5nIGFuZCBidXJuaXNoaW5nPC90ZXh0Pjwvc3ZnPg==",
+             "alt": "Empty warehouse aisle after overnight stripping and burnishing",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "Before/after, west aisle"
+           },
+           {
+            "image": {
+             "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPkNJUCByaW5zZSBzdGF0aW9uIGNsZWFuZWQgYW5kIGNlcnRpZmllZCBmb3IgbmV4dCBwcm9kdWN0aW9uIHJ1bjwvdGV4dD48L3N2Zz4=",
+             "alt": "CIP rinse station cleaned and certified for next production run",
+             "width": 1200,
+             "height": 800,
+             "origin": "ai"
+            },
+            "caption": "CIP rinse, food-grade line"
+           }
+          ]
+         },
+         "options": {
+          "columns": 3
+         },
+         "ext": {
+          "standIn": true,
+          "standIns": 6
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-home"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "services",
+   "title": "Services",
+   "meta": {
+    "slug": "services",
+    "title": "Services | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "services-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "services-s-4-c1",
+       "widgets": [
+        {
+         "id": "services-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "services-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "services-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "services-s-10",
+     "label": "Services",
+     "anchor": "services",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 16
+       }
+      }
+     },
+     "invert": true,
+     "columns": [
+      {
+       "id": "services-s-10-c1",
+       "widgets": [
+        {
+         "id": "services-h-5",
+         "type": "heading",
+         "content": {
+          "text": "What we do best"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "services-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Specialized services for service businesses across the Midwest.</p>"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "services-s-11",
+     "label": "Service cards",
+     "perRow": 2,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 16,
+        "bottom": 80
+       }
+      }
+     },
+     "invert": true,
+     "columns": [
+      {
+       "id": "services-s-11-c1",
+       "widgets": [
+        {
+         "id": "services-ib-7",
+         "type": "icon-box",
+         "content": {
+          "icon": "gear",
+          "title": "Deep Plant Cleaning",
+          "body": "<p>Scheduled overnight crews scrub and sanitize production floors so first-shift starts clean.</p>",
+          "link": {
+           "href": "/services/deep-plant-cleaning/"
+          }
+         },
+         "options": {
+          "layout": "left"
+         }
+        }
+       ]
+      },
+      {
+       "id": "services-s-11-c2",
+       "widgets": [
+        {
+         "id": "services-ib-8",
+         "type": "icon-box",
+         "content": {
+          "icon": "truck",
+          "title": "Warehouse Floor Care",
+          "body": "<p>Stripping, sealing, and burnishing for high-traffic distribution centers.</p>",
+          "link": {
+           "href": "/services/warehouse-floor-care/"
+          }
+         },
+         "options": {
+          "layout": "left"
+         }
+        }
+       ]
+      },
+      {
+       "id": "services-s-11-c3",
+       "widgets": [
+        {
+         "id": "services-ib-9",
+         "type": "icon-box",
+         "content": {
+          "icon": "chart",
+          "title": "Office Janitorial",
+          "body": "<p>Tier-appropriate cleaning schedules for the office side of mixed-use facilities.</p>",
+          "link": {
+           "href": "/services/office-janitorial/"
+          }
+         },
+         "options": {
+          "layout": "left"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "services-s-15",
+     "label": "Questions",
+     "anchor": "faq",
+     "width": "narrow",
+     "invert": true,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "services-s-15-c1",
+       "widgets": [
+        {
+         "id": "services-h-12",
+         "type": "heading",
+         "content": {
+          "text": "Common questions"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "services-t-13",
+         "type": "text",
+         "content": {
+          "body": "<p>Quick answers from facility managers we work with most.</p>"
+         }
+        },
+        {
+         "id": "services-acc-14",
+         "type": "accordion",
+         "content": {
+          "items": [
+           {
+            "title": "How quickly can you start on a new facility?",
+            "body": "<p>Most contracts begin within two weeks. Larger plants requiring chemical and safety walkthroughs can take three to four.</p>"
+           },
+           {
+            "title": "Do you handle food-grade or pharma compliance?",
+            "body": "<p>Yes. Every supervisor is FSMA- and GMP-trained, and we provide quarterly compliance documentation as part of every contract.</p>"
+           },
+           {
+            "title": "What does a typical quote look like?",
+            "body": "<p>Free, on-site, within one business day of your request. We don't quote sight-unseen — too easy to miss something that matters.</p>"
+           },
+           {
+            "title": "What's your service area?",
+            "body": "<p>We work across Eastern Iowa: Cedar Rapids, Iowa City, the Quad Cities, and anything in between. Larger contracts further out are case-by-case.</p>"
+           },
+           {
+            "title": "Do you bring your own equipment and chemicals?",
+            "body": "<p>Yes. Our crews bring everything — and the chemicals are food-safe by default unless your facility specifies otherwise.</p>"
+           },
+           {
+            "title": "Are your crews insured and bonded?",
+            "body": "<p>Yes. $2M general liability and full workers' comp on every crew member. Certificates are sent before the first shift.</p>"
+           },
+           {
+            "title": "What happens if a shift is missed?",
+            "body": "<p>It doesn't happen. We carry a backup crew. If it ever did, the next shift would be on us.</p>"
+           }
+          ]
+         },
+         "options": {
+          "oneOpen": true,
+          "openFirst": true,
+          "faq": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "services-s-19",
+     "label": "Call to action",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@g4",
+        "to": "@g5",
+        "angle": 90
+       },
+       "color": "@white",
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       },
+       "align": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "services-s-19-c1",
+       "widgets": [
+        {
+         "id": "services-h-16",
+         "type": "heading",
+         "content": {
+          "text": "Ready for a spotless first shift?"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "services-t-17",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us your facility size and we'll send a quote within one business day.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "services-bg-18",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Get a free quote",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "primary"
+           },
+           {
+            "label": "Call (319) 555-0142",
+            "link": {
+             "href": "tel:+13195550142"
+            },
+            "variant": "outline"
+           }
+          ]
+         },
+         "options": {
+          "align": "center"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "service-deep-plant-cleaning",
+   "title": "Deep Plant Cleaning",
+   "meta": {
+    "slug": "services/deep-plant-cleaning",
+    "title": "Deep Plant Cleaning | Cedar Ridge",
+    "parent": "services",
+    "description": "Scheduled overnight crews scrub and sanitize production floors so first-shift starts clean."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "service_deep_plant_clean-s-4",
+     "label": "Top of the page",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_deep_plant_clean-s-4-c1",
+       "widgets": [
+        {
+         "id": "service_deep_plant_clean-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Deep Plant Cleaning"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "service_deep_plant_clean-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Scheduled overnight crews scrub and sanitize production floors so first-shift starts clean.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "service_deep_plant_clean-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "service_deep_plant_clean-s-8",
+     "label": "The service",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_deep_plant_clean-s-8-c1",
+       "widgets": [
+        {
+         "id": "service_deep_plant_clean-h-5",
+         "type": "heading",
+         "content": {
+          "text": "About our deep plant cleaning"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "service_deep_plant_clean-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Scheduled overnight crews scrub and sanitize production floors so first-shift starts clean.</p><p>Tell your customers what is included, how long it takes and what it costs to start. Replace these words with your own.</p>"
+         }
+        }
+       ]
+      },
+      {
+       "id": "service_deep_plant_clean-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_deep_plant_clean-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPkRlZXAgUGxhbnQgQ2xlYW5pbmcgYnkgQ2VkYXIgUmlkZ2U8L3RleHQ+PC9zdmc+",
+           "alt": "Deep Plant Cleaning by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "service-warehouse-floor-care",
+   "title": "Warehouse Floor Care",
+   "meta": {
+    "slug": "services/warehouse-floor-care",
+    "title": "Warehouse Floor Care | Cedar Ridge",
+    "parent": "services",
+    "description": "Stripping, sealing, and burnishing for high-traffic distribution centers."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "service_warehouse_floor_-s-4",
+     "label": "Top of the page",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_warehouse_floor_-s-4-c1",
+       "widgets": [
+        {
+         "id": "service_warehouse_floor_-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Warehouse Floor Care"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "service_warehouse_floor_-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Stripping, sealing, and burnishing for high-traffic distribution centers.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "service_warehouse_floor_-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "service_warehouse_floor_-s-8",
+     "label": "The service",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_warehouse_floor_-s-8-c1",
+       "widgets": [
+        {
+         "id": "service_warehouse_floor_-h-5",
+         "type": "heading",
+         "content": {
+          "text": "About our warehouse floor care"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "service_warehouse_floor_-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Stripping, sealing, and burnishing for high-traffic distribution centers.</p><p>Tell your customers what is included, how long it takes and what it costs to start. Replace these words with your own.</p>"
+         }
+        }
+       ]
+      },
+      {
+       "id": "service_warehouse_floor_-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_warehouse_floor_-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPldhcmVob3VzZSBGbG9vciBDYXJlIGJ5IENlZGFyIFJpZGdlPC90ZXh0Pjwvc3ZnPg==",
+           "alt": "Warehouse Floor Care by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "service-office-janitorial",
+   "title": "Office Janitorial",
+   "meta": {
+    "slug": "services/office-janitorial",
+    "title": "Office Janitorial | Cedar Ridge",
+    "parent": "services",
+    "description": "Tier-appropriate cleaning schedules for the office side of mixed-use facilities."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "service_office_janitoria-s-4",
+     "label": "Top of the page",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_office_janitoria-s-4-c1",
+       "widgets": [
+        {
+         "id": "service_office_janitoria-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Office Janitorial"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "service_office_janitoria-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Tier-appropriate cleaning schedules for the office side of mixed-use facilities.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "service_office_janitoria-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "service_office_janitoria-s-8",
+     "label": "The service",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_office_janitoria-s-8-c1",
+       "widgets": [
+        {
+         "id": "service_office_janitoria-h-5",
+         "type": "heading",
+         "content": {
+          "text": "About our office janitorial"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "service_office_janitoria-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Tier-appropriate cleaning schedules for the office side of mixed-use facilities.</p><p>Tell your customers what is included, how long it takes and what it costs to start. Replace these words with your own.</p>"
+         }
+        }
+       ]
+      },
+      {
+       "id": "service_office_janitoria-s-8-c2",
+       "widgets": [
+        {
+         "id": "service_office_janitoria-img-7",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPk9mZmljZSBKYW5pdG9yaWFsIGJ5IENlZGFyIFJpZGdlPC90ZXh0Pjwvc3ZnPg==",
+           "alt": "Office Janitorial by Cedar Ridge",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-services"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "about",
+   "title": "About",
+   "meta": {
+    "slug": "about",
+    "title": "About | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "about-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-4-c1",
+       "widgets": [
+        {
+         "id": "about-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "about-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "about-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-9",
+     "label": "Our story",
+     "anchor": "about",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-9-c1",
+       "widgets": [
+        {
+         "id": "about-h-5",
+         "type": "heading",
+         "content": {
+          "text": "Why we started Cedar Ridge"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "about-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Industrial cleaning shouldn't mean missed shifts and surprise invoices.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18,
+           "color": "@muted"
+          }
+         }
+        },
+        {
+         "id": "about-t-7",
+         "type": "text",
+         "content": {
+          "body": "<p>We launched Cedar Ridge in 2018 after a decade running overnight crews at the largest food plant in Iowa. We'd seen too many vendors over-promise on paper and under-deliver at 2 a.m. We knew we could do better.</p><p>Today, we clean for food-grade and pharma manufacturers across Eastern Iowa — most of them on multi-year contracts. We win the work the same way every time: we show up, we do what we said, and first shift starts on a clean line.</p><p>We're family-owned, locally crewed, and proud of both. Every supervisor on our roster came up through our own ranks.</p>"
+         }
+        }
+       ]
+      },
+      {
+       "id": "about-s-9-c2",
+       "widgets": [
+        {
+         "id": "about-img-8",
+         "type": "image",
+         "content": {
+          "image": {
+           "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDUzMkQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNTlFMEIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2cpIi8+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBvcGFjaXR5PSIuODUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUzMCAyOTApIj48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjEwMCIgcng9IjEyIi8+PGNpcmNsZSBjeD0iNDUiIGN5PSIzNSIgcj0iMTQiLz48cGF0aCBkPSJNMTAgOTAgNTAgNTUgODAgODAgMTA1IDYwIDEzMCA5MCIvPjwvZz48dGV4dCB4PSI1MCUiIHk9IjQ0MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmIj5TdGFuZC1pbiBwaWN0dXJlPC90ZXh0Pjx0ZXh0IHg9IjUwJSIgeT0iNDg2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiPkNlZGFyIFJpZGdlIG5pZ2h0LXNoaWZ0IHN1cGVydmlzb3IgaW5zcGVjdGluZyBhIHNhbml0aXplZCBwcm9kdWN0aW9uIGZsb29yPC90ZXh0Pjwvc3ZnPg==",
+           "alt": "Cedar Ridge night-shift supervisor inspecting a sanitized production floor",
+           "width": 1200,
+           "height": 800,
+           "origin": "ai"
+          }
+         },
+         "ext": {
+          "standIn": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-26",
+     "label": "Team and area",
+     "perRow": 1,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-26-c1",
+       "widgets": [
+        {
+         "id": "about-ib-25",
+         "type": "icon-box",
+         "content": {
+          "icon": "pin",
+          "title": "Where we work",
+          "body": "<p>Cedar Rapids, Iowa City</p>"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-13",
+     "label": "What we stand for",
+     "perRow": 3,
+     "perRowPhone": 1,
+     "invert": true,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-13-c1",
+       "widgets": [
+        {
+         "id": "about-ib-10",
+         "type": "icon-box",
+         "content": {
+          "icon": "check",
+          "title": "Show up",
+          "body": "<p>Every shift, every contract. Reliability is the table stakes — we treat it like the whole game.</p>"
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      },
+      {
+       "id": "about-s-13-c2",
+       "widgets": [
+        {
+         "id": "about-ib-11",
+         "type": "icon-box",
+         "content": {
+          "icon": "check",
+          "title": "Sanitize, don't theatre",
+          "body": "<p>We measure outcomes, not effort. If a step doesn't make the plant cleaner, we drop it.</p>"
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      },
+      {
+       "id": "about-s-13-c3",
+       "widgets": [
+        {
+         "id": "about-ib-12",
+         "type": "icon-box",
+         "content": {
+          "icon": "check",
+          "title": "Train our own",
+          "body": "<p>Our supervisors are promoted from the line, never imported. It's how we keep standards stable.</p>"
+         },
+         "options": {
+          "layout": "top"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-16",
+     "label": "What customers say",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 8
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-16-c1",
+       "widgets": [
+        {
+         "id": "about-h-14",
+         "type": "heading",
+         "content": {
+          "text": "What plant managers say"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "about-t-15",
+         "type": "text",
+         "content": {
+          "body": "<p>Real feedback from food and pharma facilities we clean overnight.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-20",
+     "label": "Reviews",
+     "perRow": 3,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 8,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-20-c1",
+       "widgets": [
+        {
+         "id": "about-q-17",
+         "type": "testimonial",
+         "content": {
+          "quote": "Cedar Ridge has scrubbed our floors clean for two years running without a single missed shift. First-shift starts on a sanitized line every time.",
+          "name": "Marcus T.",
+          "role": "Plant Manager, Eastern Iowa Foods",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "about-s-20-c2",
+       "widgets": [
+        {
+         "id": "about-q-18",
+         "type": "testimonial",
+         "content": {
+          "quote": "Their CIP rinse program caught a buildup our internal team missed. Saved us a full quality hold.",
+          "name": "Janelle R.",
+          "role": "QA Director, mid-market pharma facility",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "about-s-20-c3",
+       "widgets": [
+        {
+         "id": "about-q-19",
+         "type": "testimonial",
+         "content": {
+          "quote": "Reliable, quiet, and clean — exactly what overnight janitorial should be.",
+          "name": "David K.",
+          "role": "Operations Lead, Cedar Rapids distribution center",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "about-s-24",
+     "label": "Call to action",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@g4",
+        "to": "@g5",
+        "angle": 90
+       },
+       "color": "@white",
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       },
+       "align": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "about-s-24-c1",
+       "widgets": [
+        {
+         "id": "about-h-21",
+         "type": "heading",
+         "content": {
+          "text": "Ready for a spotless first shift?"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "about-t-22",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us your facility size and we'll send a quote within one business day.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "about-bg-23",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Get a free quote",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "primary"
+           },
+           {
+            "label": "Call (319) 555-0142",
+            "link": {
+             "href": "tel:+13195550142"
+            },
+            "variant": "outline"
+           }
+          ]
+         },
+         "options": {
+          "align": "center"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-about"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "reviews",
+   "title": "Reviews",
+   "meta": {
+    "slug": "reviews",
+    "title": "Reviews | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "reviews-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "reviews-s-4-c1",
+       "widgets": [
+        {
+         "id": "reviews-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "reviews-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "reviews-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reviews-s-7",
+     "label": "What customers say",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 8
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "reviews-s-7-c1",
+       "widgets": [
+        {
+         "id": "reviews-h-5",
+         "type": "heading",
+         "content": {
+          "text": "What plant managers say"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "reviews-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Real feedback from food and pharma facilities we clean overnight.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reviews-s-11",
+     "label": "Reviews",
+     "perRow": 3,
+     "perRowPhone": 1,
+     "style": {
+      "base": {
+       "padding": {
+        "top": 8,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "reviews-s-11-c1",
+       "widgets": [
+        {
+         "id": "reviews-q-8",
+         "type": "testimonial",
+         "content": {
+          "quote": "Cedar Ridge has scrubbed our floors clean for two years running without a single missed shift. First-shift starts on a sanitized line every time.",
+          "name": "Marcus T.",
+          "role": "Plant Manager, Eastern Iowa Foods",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "reviews-s-11-c2",
+       "widgets": [
+        {
+         "id": "reviews-q-9",
+         "type": "testimonial",
+         "content": {
+          "quote": "Their CIP rinse program caught a buildup our internal team missed. Saved us a full quality hold.",
+          "name": "Janelle R.",
+          "role": "QA Director, mid-market pharma facility",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      },
+      {
+       "id": "reviews-s-11-c3",
+       "widgets": [
+        {
+         "id": "reviews-q-10",
+         "type": "testimonial",
+         "content": {
+          "quote": "Reliable, quiet, and clean — exactly what overnight janitorial should be.",
+          "name": "David K.",
+          "role": "Operations Lead, Cedar Rapids distribution center",
+          "stars": 5
+         },
+         "ext": {
+          "standIn": true,
+          "standInWhat": "review"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reviews-s-15",
+     "label": "Call to action",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@g4",
+        "to": "@g5",
+        "angle": 90
+       },
+       "color": "@white",
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       },
+       "align": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "reviews-s-15-c1",
+       "widgets": [
+        {
+         "id": "reviews-h-12",
+         "type": "heading",
+         "content": {
+          "text": "Ready for a spotless first shift?"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "reviews-t-13",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us your facility size and we'll send a quote within one business day.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "reviews-bg-14",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Get a free quote",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "primary"
+           },
+           {
+            "label": "Call (319) 555-0142",
+            "link": {
+             "href": "tel:+13195550142"
+            },
+            "variant": "outline"
+           }
+          ]
+         },
+         "options": {
+          "align": "center"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-home"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "service-area",
+   "title": "Service area",
+   "meta": {
+    "slug": "service-area",
+    "title": "Service area | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "service_area-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "service_area-s-4-c1",
+       "widgets": [
+        {
+         "id": "service_area-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "service_area-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "service_area-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "service_area-s-12",
+     "label": "Service area",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "service_area-s-12-c1",
+       "widgets": [
+        {
+         "id": "service_area-h-9",
+         "type": "heading",
+         "content": {
+          "text": "Where we work"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "service_area-t-10",
+         "type": "text",
+         "content": {
+          "body": "<p>We work in Cedar Rapids, Iowa City.</p>"
+         }
+        },
+        {
+         "id": "service_area-il-11",
+         "type": "icon-list",
+         "content": {
+          "items": [
+           {
+            "text": "Cedar Rapids",
+            "icon": "pin"
+           },
+           {
+            "text": "Iowa City",
+            "icon": "pin"
+           }
+          ]
+         },
+         "options": {
+          "inline": true
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "service_area-s-8",
+     "label": "Call to action",
+     "width": "narrow",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@g4",
+        "to": "@g5",
+        "angle": 90
+       },
+       "color": "@white",
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       },
+       "align": "center"
+      }
+     },
+     "columns": [
+      {
+       "id": "service_area-s-8-c1",
+       "widgets": [
+        {
+         "id": "service_area-h-5",
+         "type": "heading",
+         "content": {
+          "text": "Ready for a spotless first shift?"
+         },
+         "options": {
+          "level": "h2"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "service_area-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us your facility size and we'll send a quote within one business day.</p>"
+         },
+         "style": {
+          "base": {
+           "align": "center"
+          }
+         }
+        },
+        {
+         "id": "service_area-bg-7",
+         "type": "buttons",
+         "content": {
+          "items": [
+           {
+            "label": "Get a free quote",
+            "link": {
+             "href": "/contact/"
+            },
+            "variant": "primary"
+           },
+           {
+            "label": "Call (319) 555-0142",
+            "link": {
+             "href": "tel:+13195550142"
+            },
+            "variant": "outline"
+           }
+          ]
+         },
+         "options": {
+          "align": "center"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-about"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "blog",
+   "title": "Blog",
+   "meta": {
+    "slug": "blog",
+    "title": "Blog | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "blog-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "blog-s-4-c1",
+       "widgets": [
+        {
+         "id": "blog-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "blog-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "blog-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "blog-s-6",
+     "label": "Latest posts",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "blog-s-6-c1",
+       "widgets": [
+        {
+         "id": "blog-posts-5",
+         "type": "posts",
+         "content": {
+          "posts": [],
+          "source": "latest"
+         },
+         "options": {
+          "count": 6,
+          "columns": 3
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-blog"
+   }
+  },
+  {
+   "schema": "ia-design",
+   "version": 1,
+   "mode": "website",
+   "id": "contact",
+   "title": "Contact",
+   "meta": {
+    "slug": "contact",
+    "title": "Contact | Cedar Ridge",
+    "description": "Round-the-clock service for warehouses, plants, and distribution centers — without the downtime."
+   },
+   "theme": {
+    "skin": "signal",
+    "scheme": "light",
+    "preset": "bold",
+    "useBrandColors": true
+   },
+   "sections": [
+    {
+     "id": "contact-s-4",
+     "label": "Top of the page",
+     "width": "contained",
+     "style": {
+      "base": {
+       "gradient": {
+        "from": "@primary",
+        "to": "@g4",
+        "angle": 135
+       },
+       "color": "@white",
+       "padding": {
+        "top": 64,
+        "bottom": 64
+       },
+       "align": "left"
+      }
+     },
+     "columns": [
+      {
+       "id": "contact-s-4-c1",
+       "widgets": [
+        {
+         "id": "contact-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Spotless Industrial Cleaning, Trusted Across Iowa"
+         },
+         "options": {
+          "level": "h1"
+         }
+        },
+        {
+         "id": "contact-t-2",
+         "type": "text",
+         "content": {
+          "body": "<p>Round-the-clock service for warehouses, plants, and distribution centers — without the downtime.</p>"
+         },
+         "style": {
+          "base": {
+           "fontSize": 18
+          }
+         }
+        },
+        {
+         "id": "contact-b-3",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "contact-s-9",
+     "label": "Contact",
+     "anchor": "contact",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 80,
+        "bottom": 80
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "contact-s-9-c1",
+       "widgets": [
+        {
+         "id": "contact-h-5",
+         "type": "heading",
+         "content": {
+          "text": "Get a quote within one business day"
+         },
+         "options": {
+          "level": "h2"
+         }
+        },
+        {
+         "id": "contact-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Tell us a little about the facility and we'll be in touch.</p>"
+         }
+        },
+        {
+         "id": "contact-il-7",
+         "type": "icon-list",
+         "content": {
+          "items": [
+           {
+            "text": "(319) 555-0142",
+            "icon": "phone",
+            "link": {
+             "href": "tel:3195550142"
+            }
+           },
+           {
+            "text": "hello@cedarridge.example",
+            "icon": "mail",
+            "link": {
+             "href": "mailto:hello@cedarridge.example"
+            }
+           },
+           {
+            "text": "115 16th Ave SW, Cedar Rapids, IA",
+            "icon": "pin"
+           },
+           {
+            "text": "Mon to Fri, 8am to 5pm",
+            "icon": "clock"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "contact-s-9-c2",
+       "widgets": [
+        {
+         "id": "contact-form-8",
+         "type": "form",
+         "content": {
+          "fields": [
+           {
+            "label": "Name",
+            "name": "name",
+            "kind": "text",
+            "required": true
+           },
+           {
+            "label": "Email",
+            "name": "email",
+            "kind": "email",
+            "required": true
+           },
+           {
+            "label": "Company",
+            "name": "company",
+            "kind": "text",
+            "required": false
+           },
+           {
+            "label": "Phone",
+            "name": "phone",
+            "kind": "tel",
+            "required": false
+           },
+           {
+            "label": "Facility Type",
+            "name": "facility_type",
+            "kind": "text",
+            "required": false
+           },
+           {
+            "label": "Square Footage",
+            "name": "square_footage",
+            "kind": "text",
+            "required": false
+           },
+           {
+            "label": "Notes",
+            "name": "notes",
+            "kind": "textarea",
+            "required": false
+           }
+          ],
+          "submit": "Request a quote",
+          "thanks": "Thanks! We will be in touch shortly.",
+          "purpose": "contact"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "contact-s-11",
+     "label": "Map",
+     "columns": [
+      {
+       "id": "contact-s-11-c1",
+       "widgets": [
+        {
+         "id": "contact-m-10",
+         "type": "map",
+         "content": {
+          "address": "115 16th Ave SW, Cedar Rapids, IA",
+          "title": "Map to Cedar Ridge"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "ext": {
+    "builtBy": "ai-website-builder",
+    "template": "page-contact"
+   }
+  }
+ ],
+ "settings": {
+  "colors": [
+   {
+    "token": "@g1",
+    "name": "Main color",
+    "value": "#14532D"
+   },
+   {
+    "token": "@g2",
+    "name": "Second color",
+    "value": "#F59E0B"
+   },
+   {
+    "token": "@g3",
+    "name": "Accent",
+    "value": "#65A30D"
+   },
+   {
+    "token": "@g4",
+    "name": "Accent 2",
+    "value": "#1E7B6A"
+   },
+   {
+    "token": "@g5",
+    "name": "Accent 3",
+    "value": "#B83F1E"
+   }
+  ]
+ },
+ "parts": [
+  {
+   "id": "main-header",
+   "kind": "header",
+   "name": "Main header",
+   "rules": [
+    {
+     "show": true,
+     "place": "site"
+    }
+   ],
+   "sections": [
+    {
+     "id": "hdr-s-2",
+     "tag": "header",
+     "invert": true,
+     "label": "Top bar",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 6,
+        "bottom": 6
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "hdr-s-2-c1",
+       "widgets": [
+        {
+         "id": "hdr-ph-1",
+         "type": "phone-hours",
+         "content": {
+          "phone": "(319) 555-0142",
+          "hours": "Mon to Fri, 8am to 5pm",
+          "email": "hello@cedarridge.example"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hdr-s-6",
+     "tag": "header",
+     "label": "Logo, menu and button",
+     "flex": {
+      "direction": "row",
+      "align": "center",
+      "justify": "between",
+      "gap": 24
+     },
+     "style": {
+      "base": {
+       "alignItems": "center",
+       "padding": {
+        "top": 14,
+        "bottom": 14
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "hdr-s-6-c1",
+       "widgets": [
+        {
+         "id": "hdr-logo-3",
+         "type": "site-logo",
+         "content": {
+          "link": {
+           "href": "/"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "id": "hdr-s-6-c2",
+       "widgets": [
+        {
+         "id": "hdr-menu-4",
+         "type": "nav-menu",
+         "content": {
+          "items": [
+           {
+            "label": "Home",
+            "link": {
+             "href": "/"
+            }
+           },
+           {
+            "label": "Services",
+            "link": {
+             "href": "/services/"
+            },
+            "children": [
+             {
+              "label": "Deep Plant Cleaning",
+              "link": {
+               "href": "/services/deep-plant-cleaning/"
+              }
+             },
+             {
+              "label": "Warehouse Floor Care",
+              "link": {
+               "href": "/services/warehouse-floor-care/"
+              }
+             },
+             {
+              "label": "Office Janitorial",
+              "link": {
+               "href": "/services/office-janitorial/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "About",
+            "link": {
+             "href": "/about/"
+            }
+           },
+           {
+            "label": "Reviews",
+            "link": {
+             "href": "/reviews/"
+            }
+           },
+           {
+            "label": "Service area",
+            "link": {
+             "href": "/service-area/"
+            }
+           },
+           {
+            "label": "Blog",
+            "link": {
+             "href": "/blog/"
+            }
+           },
+           {
+            "label": "Contact",
+            "link": {
+             "href": "/contact/"
+            }
+           }
+          ],
+          "label": "Main"
+         },
+         "options": {
+          "align": "end"
+         }
+        }
+       ]
+      },
+      {
+       "id": "hdr-s-6-c3",
+       "widgets": [
+        {
+         "id": "hdr-b-5",
+         "type": "button",
+         "content": {
+          "label": "Get a free quote",
+          "link": {
+           "href": "/contact/"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "sticky": true
+   }
+  },
+  {
+   "id": "main-footer",
+   "kind": "footer",
+   "name": "Main footer",
+   "rules": [
+    {
+     "show": true,
+     "place": "site"
+    }
+   ],
+   "sections": [
+    {
+     "id": "ftr-s-9",
+     "tag": "footer",
+     "invert": true,
+     "label": "Footer",
+     "columns": [
+      {
+       "id": "ftr-s-9-c1",
+       "widgets": [
+        {
+         "id": "ftr-logo-5",
+         "type": "site-logo",
+         "content": {
+          "link": {
+           "href": "/"
+          }
+         }
+        },
+        {
+         "id": "ftr-t-6",
+         "type": "text",
+         "content": {
+          "body": "<p>Industrial cleaning, overnight</p>"
+         }
+        }
+       ]
+      },
+      {
+       "id": "ftr-s-9-c2",
+       "widgets": [
+        {
+         "id": "ftr-h-7",
+         "type": "heading",
+         "content": {
+          "text": "Pages"
+         },
+         "options": {
+          "level": "h4"
+         }
+        },
+        {
+         "id": "ftr-menu-8",
+         "type": "nav-menu",
+         "content": {
+          "items": [
+           {
+            "label": "Home",
+            "link": {
+             "href": "/"
+            }
+           },
+           {
+            "label": "Services",
+            "link": {
+             "href": "/services/"
+            },
+            "children": [
+             {
+              "label": "Deep Plant Cleaning",
+              "link": {
+               "href": "/services/deep-plant-cleaning/"
+              }
+             },
+             {
+              "label": "Warehouse Floor Care",
+              "link": {
+               "href": "/services/warehouse-floor-care/"
+              }
+             },
+             {
+              "label": "Office Janitorial",
+              "link": {
+               "href": "/services/office-janitorial/"
+              }
+             }
+            ]
+           },
+           {
+            "label": "About",
+            "link": {
+             "href": "/about/"
+            }
+           },
+           {
+            "label": "Reviews",
+            "link": {
+             "href": "/reviews/"
+            }
+           },
+           {
+            "label": "Service area",
+            "link": {
+             "href": "/service-area/"
+            }
+           },
+           {
+            "label": "Blog",
+            "link": {
+             "href": "/blog/"
+            }
+           },
+           {
+            "label": "Contact",
+            "link": {
+             "href": "/contact/"
+            }
+           }
+          ],
+          "label": "Footer"
+         },
+         "options": {
+          "align": "start",
+          "breakpoint": "never"
+         }
+        }
+       ]
+      },
+      {
+       "id": "ftr-s-9-c3",
+       "widgets": [
+        {
+         "id": "ftr-h-1",
+         "type": "heading",
+         "content": {
+          "text": "Get in touch"
+         },
+         "options": {
+          "level": "h4"
+         }
+        },
+        {
+         "id": "ftr-ph-2",
+         "type": "phone-hours",
+         "content": {
+          "phone": "(319) 555-0142",
+          "hours": "Mon to Fri, 8am to 5pm",
+          "email": "hello@cedarridge.example"
+         }
+        },
+        {
+         "id": "ftr-t-3",
+         "type": "text",
+         "content": {
+          "body": "<p>115 16th Ave SW, Cedar Rapids, IA</p>"
+         }
+        },
+        {
+         "id": "ftr-so-4",
+         "type": "social-icons",
+         "content": {
+          "links": [
+           {
+            "network": "facebook",
+            "link": {
+             "href": "https://facebook.com/cedarridge"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ftr-s-11",
+     "tag": "footer",
+     "invert": true,
+     "label": "Small print",
+     "style": {
+      "base": {
+       "padding": {
+        "top": 8,
+        "bottom": 16
+       }
+      }
+     },
+     "columns": [
+      {
+       "id": "ftr-s-11-c1",
+       "widgets": [
+        {
+         "id": "ftr-t-10",
+         "type": "text",
+         "content": {
+          "body": "<p><small>&copy; Cedar Ridge. All rights reserved.</small></p>"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

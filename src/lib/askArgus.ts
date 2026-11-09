@@ -87,6 +87,8 @@ export const ARGUS_AI_INTRO =
   "Your AI assistant. Uses your AI usage.";
 /** The one line in the page's header that points at the bubble. */
 export const ARGUS_AI_BUBBLE_LINE = "For quick how-do-I questions, use Ask ARGUS (the chat bubble), which is free.";
+/** The same line where ARGUS does work too (ARGUS does it, 6 Nov 2026): the bubble now does work, not only questions. */
+export const ARGUS_AI_BUBBLE_LINE_DO = "Ask ARGUS (the chat bubble) answers questions for free, and does work for you when you allow it.";
 
 // -- the shapes -------------------------------------------------------------------
 

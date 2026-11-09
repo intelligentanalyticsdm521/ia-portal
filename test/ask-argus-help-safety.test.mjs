@@ -48,7 +48,7 @@ test("the guard catches what it should (mutation: each rule fires on a planted s
     "a person's name": "Brandon set this up.",
     "an AI model or data vendor's name": "Claude writes the draft.",
     "a defect or internal note": "This is a known defect.",
-    "lifecycle wording (say lifecycle status, never stage)": "Set the stage.",
+    "lifecycle wording (say lifecycle status, never stage)": "Set the lifecycle stage.",
     "British spelling": "Pick your colours.",
   };
   for (const u of UNSAFE.filter((x) => x.why in planted)) assert.ok(unsafeHits(planted[u.why]).some((h) => h.why === u.why), u.why);

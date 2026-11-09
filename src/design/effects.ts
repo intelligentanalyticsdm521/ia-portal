@@ -14,6 +14,7 @@
  *   · raw HTML is unknown: we cannot see inside it;
  *   · a picture without width and height can shift the layout.
  */
+import { regionsFor } from "./siteParts";
 import type { CompiledPage } from "./compile";
 import type { DesignDoc, DesignSite, Section, StyleSet } from "./schema";
 
@@ -81,9 +82,11 @@ export function effectCosts(doc: DesignDoc, page: CompiledPage, site?: DesignSit
       });
     });
   };
-  visit(site?.header ?? [], () => true);
+  // The header and footer this page gets (design/siteParts.ts).
+  const reg = site ? regionsFor(site, doc) : null;
+  visit(reg?.header?.sections ?? [], () => true);
   visit(doc.sections, (i) => i < foldSections);
-  visit(site?.footer ?? [], () => false);
+  visit(reg?.footer?.sections ?? [], () => false);
   for (const n of page.notes) {
     if (n.kind === "raw-html") out.push({ id: n.detail.split(":")[0], what: "Raw HTML", bytes: Number(/(\d+) characters/.exec(n.detail)?.[1] ?? 0), lcpMs: 0, shift: true, advice: "Your own code: we cannot see what it loads. Check it with the speed test." });
     if (n.kind === "image-no-size") out.push({ id: n.detail, what: "A picture without its size", bytes: 0, lcpMs: 0, shift: true, advice: "Pick it again from the media library so its width and height are known." });

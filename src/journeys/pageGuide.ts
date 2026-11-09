@@ -35,6 +35,8 @@ export interface PageContent {
     targetSelector?: string;
     placement?: TourStep["placement"];
     waitMs?: number;
+    /** Said plainly while the target is not on the page (JourneyStep.onPage whenMissing). */
+    whenMissing?: string;
   }>;
   /** Hands-on sub-steps for the interactive walkthrough. */
   doIt?: InteractiveStep[];

@@ -67,14 +67,14 @@ export const TOPIC: HelpTopic = {
         "Under Your sending mailboxes (change any of them), check the names before the @. Click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. Use this one shows its monthly price and adds that charge to your plan, so press it only when you mean to.",
         "When you are ready, click OK, set up (it shows the domain's name). That buys the domain and makes its mailboxes: real money moves, so it is your step, never the walkthrough's.",
-        "Wait while it is set up. The status reads, in turn, Bought. Setting up its email records, then Email records set. Making the mailboxes, then Ready to send.",
+        "Wait while it is set up; there is nothing to do on your side. The status reads: Success! We're setting up your new domain and mailboxes. This can take up to 48 hours. Then it reads Ready to send.",
         "Each new mailbox warms up: 20 cold emails on its first day, then 5 more each day, up to 50 a day. Sends left today across your mailboxes is what you can still send today.",
       ],
     },
     {
       heading: "2. Approve your cold emails",
       steps: [
-        "Under the card, in Set up your Lead Journey, click Set up my Lead Journey. It opens once your sending domain is ready. We make your emails and your journey, switched off; nothing is sent.",
+        "Under the card is Set up your Lead Journey. When the page opens we make your three journey emails, as drafts, and your Lead Journey, switched off, for you; nothing is sent. You can review them before your sending domain is ready. (If you see Set up my Lead Journey, press it.)",
         "Step 1, Review your emails, lists Email 1, Email 2A and Email 2B. Each lead gets two: Email 1, then a week later Email 2A (to people who opened or clicked) or Email 2B (to the rest, with a new subject).",
         "Read each one, then press Publish (it is Ready to send), Edit (opens it in the email editor) or Save & decide later (it stays a draft, and a draft is never sent).",
       ],
@@ -86,9 +86,9 @@ export const TOPIC: HelpTopic = {
         "Someone leaves the journey the moment they reply, unsubscribe, bounce, book, or become a customer.",
       ],
       steps: [
-        "Open step 2, Your Lead Journey. It reads your journey back day by day.",
+        "Open step 2, Your Lead Journey (the one we made for you). It reads your journey back day by day.",
         "If it says a reply stops the emails only once reply watch is on, press Turn on.",
-        "Press Publish to turn it on (if something is missing it lists what to fix), Edit to open it in the journey builder, or Save & decide later to leave it off.",
+        "Press Publish to approve it and turn it on (if something is missing it lists what to fix), Edit to open it in the journey builder, or Save & decide later to leave it off. Publish turns on once your sending domain is ready.",
         "Afterward it lives on CRM & Marketing → Journeys & Automations → Journeys, Active or Paused. Open it to change its days, time or emails, or to add your own third email; changes to one that is on stay a draft until you press Apply changes.",
       ],
     },
@@ -98,7 +98,7 @@ export const TOPIC: HelpTopic = {
         "Your Lead Journey puts the people worth a phone call on your Call list, hottest first: on day 2, anyone who opened or clicked Email 1 and has not booked; on days 9, 14, 21 and 28, anyone who opened or clicked either email and is not on the list already. You can add anyone yourself with Add to call list in the Lead Inbox.",
       ],
       steps: [
-        "Open step 3, Your Call list, and press Open your Call list (or Got it). It is CRM & Marketing → Sales → Call list.",
+        "Open step 3, Your Call list, and press Open your Call list (or Got it). It is CRM & Marketing → Outreach → Call list.",
         "Read Why now and the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk.",
         "After the call, press how it went: Called (the call is done), Left a message (it stays on your list), Call later (try again in two days), Not interested (the call is done) or Booked (their lifecycle status moves forward and the call is done). Booked and Not interested also take them out of the journey.",
         "To narrow the list, pick a Workflow, Source or saved search, Score, Lifecycle status, Due, Priority or Tag; Sort by changes the order.",
@@ -109,7 +109,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open step 4, Your first leads run. A run takes your new leads that were never emailed, as many as your cold mailboxes can send today, and starts each one on the journey: Email 1 goes to them in this run.",
         "Press Run it now, or Not now to wait for the next send day. Run it now opens once your Lead Journey is published.",
-        "Open CRM & Marketing → Sales → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason.",
+        "Open CRM & Marketing → Leads → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason.",
         "A row's menu (the dots) has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows for the same buttons in a bar.",
         "Flagged for review shows only the leads your journey flagged on day 28. You decide what to do with each one.",
         "New B2B Lead Run starts a new search; the Saved Searches tab keeps the ones you saved, ready to run again.",

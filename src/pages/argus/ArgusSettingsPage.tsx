@@ -5,12 +5,19 @@
  * here while ARGUS was live. A small page in the Settings style: one card per
  * place you set ARGUS up, each with one plain sentence. The words live in
  * lib/argusSettings.ts (pure, so the test reads exactly what the page says).
+ *
+ * 6 Nov 2026: ?view=permissions is Settings → ARGUS → What ARGUS may do
+ * (ArgusPermissionsPage, scope SCOPE_ARGUS_DOES_IT_2026-11-06), the same page's key.
  */
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { ARGUS_SETTINGS_INTRO, ARGUS_SETTINGS_LINKS, ARGUS_SETTINGS_TITLE } from "../../lib/argusSettings";
+import { PERMISSIONS_VIEW } from "../../lib/argusDo";
+import { ArgusPermissionsPage } from "./ArgusPermissionsPage";
 
 export function ArgusSettingsPage() {
+  const [params] = useSearchParams();
+  if (params.get("view") === PERMISSIONS_VIEW) { return <ArgusPermissionsPage />; }
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div>

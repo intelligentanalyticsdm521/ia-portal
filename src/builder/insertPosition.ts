@@ -182,8 +182,23 @@ export function insertNodes(
   visibleSectionId?: string | null,
 ): { doc: BuilderDocument; spot: InsertSpot | null; selection: Selection } {
   if (!nodes.length) return { doc, spot: null, selection: null };
-  const spot = insertSpotFor(doc, selection, visibleSectionId);
-  if (!spot) return { doc, spot: null, selection: null };
+  return insertNodesAt(doc, insertSpotFor(doc, selection, visibleSectionId), nodes);
+}
+
+/**
+ * THE SAME INSERT, AT A SPOT ALREADY CHOSEN: where a tile was DROPPED.
+ *
+ * Property Maps (Brandon, 6 Nov 2026: "so they can drop it exactly where they
+ * want it in the builder") opens a box before anything lands, so the drop's
+ * spot is kept and the map and its lines go in there, not where the caret
+ * happens to be. One body with `insertNodes`, so the caret rule is the same.
+ */
+export function insertNodesAt(
+  doc: BuilderDocument,
+  spot: InsertSpot | null,
+  nodes: readonly Node[],
+): { doc: BuilderDocument; spot: InsertSpot | null; selection: Selection } {
+  if (!nodes.length || !spot) return { doc, spot: null, selection: null };
   let next = doc;
   nodes.forEach((node, i) => { next = insertNode(next, spot.hostId, spot.index + i, node); });
   // REFUSED, NOT SILENTLY DROPPED: `insertNode` returns the same document when

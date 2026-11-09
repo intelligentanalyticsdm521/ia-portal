@@ -20,6 +20,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
+import { safeReturn } from '../../arion/build/logoRules';
 import { OliverAddonsPanel } from '../oliver/OliverAddonsPanel';
 import {
   OrganizationTab,
@@ -72,11 +73,24 @@ export function BusinessProfileSettingsPage() {
 export function PlanPricingSettingsPage() {
   // 23 Oct 2026: OLIVER's add-ons are bought here too (they had a menu row of their own).
   const { ownedProducts } = useAppState();
+  // Opened from setup step B's upgrade link (AI website setup, 6 Nov 2026): the way back to setup.
+  const back = safeReturn(new URLSearchParams(window.location.search).get('return'));
+  const backToSetup = () => {
+    // The setup tab opened this one: close it and the owner is back where they were (setup asks the plan again).
+    if (window.opener && !window.opener.closed) { try { window.opener.focus(); window.close(); return; } catch { /* fall through */ } }
+    if (back) window.location.assign(back);
+  };
   return (
     <SettingsLayout
       title="Plan & Pricing"
       description="Manage your subscriptions, see invoice history, and upgrade or downgrade plans."
     >
+      {back && (
+        <div data-testid="plan-back-to-setup" className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+          <span className="flex-1">Change your plan here, then go back to setting up your website. Setup checks your plan again when you return.</span>
+          <button type="button" onClick={backToSetup} className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Back to setup</button>
+        </div>
+      )}
       <SubscriptionBillingTab />
       {ownedProducts.has('oliver') && (
         <div className="mt-6 border-t pt-5">
@@ -189,7 +203,7 @@ const SETTINGS_TILES: Array<{
   {
     group: 'Help',
     items: [
-      { to: '/app/help', label: 'Help', description: 'Every topic with a Tour, Self Guided and How To; turn the built-in help on or off, or run setup again' },
+      { to: '/app/settings/tutorials', label: 'Tutorials', description: 'Turn the built-in help on or off, see when you last took each tour, or run setup again' },
     ],
   },
 ];

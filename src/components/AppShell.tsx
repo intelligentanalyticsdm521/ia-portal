@@ -51,6 +51,9 @@ const CONSULTING_FOUNDER_ONLY = new Set<string>([
   "consulting_tickets",
 ]);
 
+/** The Find leads menu row (SubNav SPARK > Leads); see applyConsultingNavFilter. */
+const FIND_LEADS_ROW = "spark_find_leads";
+
 /**
  * Two different questions, and they used to share one answer.
  *
@@ -59,6 +62,9 @@ const CONSULTING_FOUNDER_ONLY = new Set<string>([
  *   that to a server allow-list (LEADGEN_TENANT_ALLOWLIST), because "the founder
  *   is the only one who may" is what stopped a real client verifying a real
  *   paid search. Unresolved hides the entries; see useLeadgenAccess.
+ *   Find leads (Sales & Leads menu, 2 Nov 2026) is the exception: it stays, with
+ *   the catalog's lock when there is no SPARK Leads package, and its page says
+ *   why a search cannot run (the plan card, or the allow-list's own sentence).
  */
 function applyConsultingNavFilter(
   config: SubNavConfig,
@@ -69,7 +75,7 @@ function applyConsultingNavFilter(
   const filteredGroups = config.groups
     .map((g) => ({ ...g, items: g.items.filter((i) =>
       (isFounder || !CONSULTING_FOUNDER_ONLY.has(i.key))
-      && (leadgenAllowed || !LEADGEN_LOCKED_KEYS.includes(i.key))) }))
+      && (leadgenAllowed || !LEADGEN_LOCKED_KEYS.includes(i.key) || i.id === FIND_LEADS_ROW)) }))
     .filter((g) => g.items.length > 0);
   return { ...config, groups: filteredGroups };
 }

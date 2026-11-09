@@ -5,33 +5,64 @@
 // twice), with value, close date, win chance and owner. A card moves through
 // the open stages, closes Won or Lost, and makes a proposal with OLIVER's one
 // proposal builder (no OLIVER needed: signing it makes the person a Customer
-// and the deal Won). The forecast strip is the open total (Essentials) and, from
-// Growth, one line per rep. A business without SPARK Sales sees the page's
-// lock with what to buy (SparkPageShell reads LUMEN's refusal).
+// and the deal Won). The forecast sits on top (Sales & Leads menu, 2 Nov 2026):
+// Open value, Expected this month, Expected next 90 days, Win rate and won and
+// expected value by close month, with Full report opening the version you can
+// slice (by rep, by lead source, why deals are won and lost; those panels sat
+// here before). A business without SPARK Sales sees the page's lock with what
+// its plan adds (PlanWall, SalesPlanAdds).
 //
 // Words and sums: src/lib/salesBoard.ts (pure; test/sales-board.test.mjs).
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { RowActions } from "../../components/mobile/Sheet";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useOliverApi } from "../../hooks/useOliverApi";
+// SPARK Sales Growth (23 Oct 2026): Call and Follow up on the card (Follow up runs a Sales
+// template in Journeys, 2 Nov 2026; it replaced Sequence), Renewal and Upsell deals from OLIVER.
+import { DealOutreachDrawer, type OutreachTarget } from "../../components/spark/salesGrowth/DealOutreachDrawer";
+import { AccountGrowthPanel } from "../../components/spark/salesGrowth/AccountGrowthPanel";
+import { GROWTH_WORDS, growthBadge } from "../../lib/salesGrowth";
+import { Phone, Mail } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
-import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { ProposalBuilder } from "../../builder/proposal/ProposalBuilder";
-import { MeasurePropertyDialog } from "../../components/propertyMeasure/MeasurePropertyDialog";
-import { Plus, Trophy, XCircle, DollarSign, Briefcase, ArrowRight, FileText, TrendingUp, Ruler } from "lucide-react";
+import { useFeatureGate } from "../../hooks/useFeatureGate";
+import { PROPERTY_MAPS_KEY, PROPERTY_MAPS_ROUTE, lockedButtonWords, propertyMapsAnswer, type MapPreset } from "../../lib/propertyMeasure/propertyMaps";
+import { Plus, ArrowRight, FileText, Ruler, CalendarClock, Settings2 } from "lucide-react";
+// SPARK Sales Essentials on the card (23 Oct 2026): proposal tracking, "Quiet N
+// days", booking links and their settings (src/lib/salesSignals.ts).
+import { DealSignalChips } from "../../components/spark/sales/DealSignalChips";
+import { BookingLinkDrawer } from "../../components/spark/sales/BookingLinkDrawer";
+import { SalesSettingsCard } from "../../components/spark/sales/SalesSettingsCard";
+// Sales & Leads menu (2 Nov 2026): the forecast on top, and the sales booking page in Sales settings.
+import { DealsForecastCard } from "../../components/spark/sales/DealsForecastCard";
+import { SalesBookingPageCard } from "../../components/spark/sales/SalesBookingPageCard";
+// SPARK Sales Authority (23 Oct 2026): loss and win reasons (shown in the full
+// forecast report since 2 Nov 2026), manager approval, the AI deal assistant and
+// round robin (src/lib/salesAuthority.ts).
+import { CloseReasonDialog } from "../../components/spark/salesAuthority/CloseReasonDialog";
+import { DealAssistantDialog } from "../../components/spark/salesAuthority/DealAssistantDialog";
+import { AuthoritySettingsCard } from "../../components/spark/salesAuthority/AuthoritySettingsCard";
+import { ApprovalsWaiting } from "../../components/spark/salesAuthority/ApprovalsWaiting";
+import { Sparkles } from "lucide-react";
+import { DealHistoryDialog } from "../../components/spark/salesAuthority/DealHistoryDialog";
 import {
-  SALES_WORDS, closeWords, dealsIn, forecastWords, money, openStages, personWords, proposalButtonLabel, winChanceOf,
-  type Forecast, type SalesDeal, type SalesStage,
+  AUTHORITY_KEYS, AUTHORITY_WORDS, asksReason, isOn, type AuthorityAnswer, type WaitingApproval,
+} from "../../lib/salesAuthority";
+import { SIGNAL_WORDS, quoteChip, quietChip, signalIds, wantsSalesSettings, type SignalsAnswer } from "../../lib/salesSignals";
+import {
+  SALES_WORDS, closeWords, dealsIn, money, openStages, personWords, proposalButtonLabel, winChanceOf,
+  type SalesDeal, type SalesStage,
 } from "../../lib/salesBoard";
 
 interface Pipeline { id: number; name: string; is_default: boolean }
 interface Person { kind: "lead" | "contact"; id: number; name: string; email?: string | null }
 interface LeadRow { id: number; first_name?: string | null; last_name?: string | null; business_name?: string | null; email?: string | null; contact_id?: number | null }
 interface ContactRow { id: number; first_name?: string | null; last_name?: string | null; company?: string | null; email?: string | null }
-interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string }
+interface ProposalPerson { deal_id: number; oliver_contact_id: string | null; name: string; email: string | null; moved_to_contacts: boolean; title: string; proposal_id?: string | null }
 
 const nameOf = (r: { first_name?: string | null; last_name?: string | null; business_name?: string | null; company?: string | null; email?: string | null }) =>
   [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || r.business_name || r.company || r.email || "Unnamed";
@@ -55,12 +86,13 @@ export function SparkDealsPage() {
   const oliver = useOliverApi();
   const { search } = useLocation();
   const askedLead = useMemo(() => Number(new URLSearchParams(search).get("lead_id")) || null, [search]);
+  // The quiet-deal alert links here with ?deal=<id>: that card is ringed.
+  const askedDeal = useMemo(() => Number(new URLSearchParams(search).get("deal")) || null, [search]);
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [pipelineId, setPipelineId] = useState<number | null>(null);
   const [stages, setStages] = useState<SalesStage[]>([]);
   const [deals, setDeals] = useState<SalesDeal[]>([]);
-  const [forecast, setForecast] = useState<Forecast | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,11 +104,58 @@ export function SparkDealsPage() {
   const [person, setPerson] = useState<Person | null>(null);
   const [form, setForm] = useState({ title: "", value: 0, stage_id: 0, expected_close_date: "", win_chance: "", owner_user_id: "" });
   const [formError, setFormError] = useState<string | null>(null);
+  // Growth: the Call / Follow up drawer for one card.
+  const [outreachFor, setOutreachFor] = useState<(OutreachTarget & { tab: "call" | "followup" }) | null>(null);
 
   // A proposal from a card
   const [proposalFor, setProposalFor] = useState<ProposalPerson | null>(null);
-  // Measure the property from a card (SPARK Sales Authority): saved on the deal for its proposal and next season's.
-  const [measureFor, setMeasureFor] = useState<SalesDeal | null>(null);
+  // Measure on a card opens Property Maps > Map a property, already set to this deal and its
+  // person (Brandon approved the Property Maps mockup, 3 Nov 2026): the map is saved on the deal
+  // for its proposal and next season's, and listed on Property Maps. It follows the same answer as
+  // the document builder's Property Maps widget (propertyMapsAnswer; Brandon, 6 Nov 2026): open only
+  // when the plan answer says allowed: true (SPARK Pro and up). A decided no says SPARK Pro on the
+  // button; an answer not in yet keeps the button's name and says so when pressed.
+  const navigate = useNavigate();
+  const featureGate = useFeatureGate();
+  const maps = propertyMapsAnswer(featureGate.entry(PROPERTY_MAPS_KEY));
+  const mapsLocked = maps.decided && !maps.open;
+  const measureWords = mapsLocked ? lockedButtonWords("Measure", maps.needs) : "Measure";
+  const measureDeal = (d: SalesDeal) => {
+    if (!maps.open) { setNotice(maps.decided ? lockedButtonWords("Property Maps", maps.needs) + "." : maps.sentence); return; }
+    const preset: MapPreset = { deal: { dealId: d.id, title: d.title, personName: d.person_name || null } };
+    navigate(`${PROPERTY_MAPS_ROUTE}?map=new`, { state: { preset } });
+  };
+  // Essentials: tracking + quiet days per deal, a booking link from a card, the settings, and the list view.
+  const [signals, setSignals] = useState<SignalsAnswer | null>(null);
+  const [bookingFor, setBookingFor] = useState<SalesDeal | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  // A Tour or Self Guided stop inside Sales settings opens it (the SPARK Sales add-on
+  // walkthrough, journeys/salesAddonJourney.ts, 2 Nov 2026), the way the Lead Journey
+  // box opens its rows, so the stop lights the real card. Opening it saves nothing.
+  const settingsOpenRef = useRef(false);
+  settingsOpenRef.current = showSettings;
+  useEffect(() => {
+    if (wantsSalesSettings(currentTourTarget())) setShowSettings(true);
+    function onTarget(e: Event) {
+      if (!wantsSalesSettings((e as CustomEvent<TourTargetDetail>).detail?.selector)) return;
+      if (settingsOpenRef.current) return;
+      setShowSettings(true);
+      e.preventDefault(); // tells the tour something opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
+  // Authority: which of its four features are on, the close-reason box, the AI
+  // assistant, and the proposals waiting for this person's approval.
+  const [authority, setAuthority] = useState<AuthorityAnswer | null>(null);
+  const [closeFor, setCloseFor] = useState<{ deal: SalesDeal; status: "won" | "lost"; error?: string | null } | null>(null);
+  const [assistantFor, setAssistantFor] = useState<{ deal: SalesDeal; kind: "summary" | "email" } | null>(null);
+  const [approvals, setApprovals] = useState<WaitingApproval[]>([]);
+  const [approverHere, setApproverHere] = useState(false);
+  const [boardTick, setBoardTick] = useState(0);
+  const [historyFor, setHistoryFor] = useState<SalesDeal | null>(null);
+  const askedProposal = useMemo(() => new URLSearchParams(search).get("proposal") || null, [search]);
+  const [view, setView] = useState<"board" | "list">("board");
 
   const loadPipelines = useCallback(async () => {
     if (!ready) return;
@@ -99,14 +178,44 @@ export function SparkDealsPage() {
       ]);
       setStages(s.data || []);
       setDeals(d.data || []);
+      const ids = signalIds(d.data || []);
+      get<SignalsAnswer>(`/api/v1/deals/signals?ids=${ids}`).then(setSignals).catch(() => setSignals(null));
       const first = openStages(s.data || [])[0];
       if (first) setForm((f) => (f.stage_id ? f : { ...f, stage_id: first.id }));
-      get<{ data: Forecast }>(`/api/v1/deals/forecast?pipeline_id=${pipelineId}`).then((f) => setForecast(f.data)).catch(() => setForecast(null));
     } catch (err) { setError(err); } finally { setLoading(false); }
   }, [get, ready, pipelineId]);
 
   useEffect(() => { void loadPipelines(); }, [loadPipelines]);
   useEffect(() => { void loadBoard(); }, [loadBoard]);
+
+  // Authority: the four features' states (fail closed: only "on" works), then
+  // the approvals waiting when this business requires approval.
+  useEffect(() => {
+    if (!ready) return;
+    get<{ data: AuthorityAnswer }>("/api/v1/deals/authority").then((r) => setAuthority(r.data)).catch(() => setAuthority(null));
+  }, [get, ready]);
+  const loadApprovals = useCallback(async () => {
+    if (!isOn(authority, AUTHORITY_KEYS.approval)) { setApprovals([]); return; }
+    try {
+      const r = await oliver.get<{ you_approve: boolean; waiting: WaitingApproval[] }>("/proposals/approvals");
+      setApprovals(r?.waiting || []);
+      setApproverHere(!!r?.you_approve);
+    } catch { setApprovals([]); }
+  }, [authority, oliver]);
+  useEffect(() => { void loadApprovals(); }, [loadApprovals, boardTick]);
+
+  /** Open a deal's proposal in the builder (the approval email's link, the waiting list's Open). */
+  const openProposal = useCallback(async (dealId: number, proposalId: string) => {
+    try {
+      const r = await post<{ data: ProposalPerson }>(`/api/v1/deals/${dealId}/proposal-person`, {});
+      if (!r.data?.oliver_contact_id) { setNotice("This person has no record a proposal can go to yet."); return; }
+      setProposalFor({ ...r.data, proposal_id: proposalId });
+    } catch (err) { setNotice(errorWords(err)); }
+  }, [post]);
+  useEffect(() => {
+    if (!ready || !askedProposal || !askedDeal) return;
+    void openProposal(askedDeal, askedProposal);
+  }, [ready, askedProposal, askedDeal, openProposal]);
 
   // The people a deal can be about: the Lead Inbox and the contacts (searched).
   const loadPeople = useCallback(async (q: string) => {
@@ -150,12 +259,19 @@ export function SparkDealsPage() {
     catch (err) { setNotice(errorWords(err)); }
   }
 
-  async function closeDeal(d: SalesDeal, status: "won" | "lost") {
+  async function closeDeal(d: SalesDeal, status: "won" | "lost", reasons?: Record<string, string | null>) {
+    // Authority: Won and Lost ask why first (a loss reason is required).
+    if (!reasons && asksReason(authority)) { setCloseFor({ deal: d, status }); return; }
     const target = stages.find((s) => (status === "won" ? s.is_won : s.is_lost));
     try {
-      await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id });
+      await put(`/api/v1/deals/${d.id}`, { status, stage_id: target?.id || d.stage_id, ...(reasons || {}) });
+      setCloseFor(null);
+      setBoardTick((n) => n + 1);
       await loadBoard();
-    } catch (err) { setNotice(errorWords(err)); }
+    } catch (err) {
+      if (reasons) setCloseFor({ deal: d, status, error: errorWords(err) });
+      else setNotice(errorWords(err));
+    }
   }
 
   async function createDeal() {
@@ -189,36 +305,20 @@ export function SparkDealsPage() {
   }
 
   const columns = openStages(stages);
-  const totals = useMemo(() => {
-    const open = deals.filter((d) => d.status === "open");
-    const won = deals.filter((d) => d.status === "won");
-    const lost = deals.filter((d) => d.status === "lost");
-    return {
-      openCount: open.length,
-      openValue: open.reduce((s, d) => s + Number(d.value || 0), 0),
-      wonCount: won.length,
-      wonValue: won.reduce((s, d) => s + Number(d.value || 0), 0),
-      lostCount: lost.length,
-    };
-  }, [deals]);
 
   return (
     <SparkPageShell
       title={SALES_WORDS.boardTitle}
       subtitle={SALES_WORDS.boardSubtitle}
       actions={
-        <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!columns.length} data-new-deal>
-          <Plus className="h-3.5 w-3.5" /> {SALES_WORDS.newDeal}
-        </button>
-      }
-      stats={
-        <SparkStatStrip stats={[
-          { label: "Open deals", value: totals.openCount, icon: Briefcase },
-          { label: "Open value", value: money(totals.openValue), icon: DollarSign, accent: "emerald" },
-          { label: "Expected", value: forecast ? money(forecast.total.weighted) : "—", icon: TrendingUp, accent: "emerald" },
-          { label: "Won", value: totals.wonCount, icon: Trophy, accent: "emerald", delta: totals.wonValue > 0 ? money(totals.wonValue) : undefined, deltaPositive: true },
-          { label: "Lost", value: totals.lostCount, icon: XCircle, accent: "rose" },
-        ]} />
+        <div className="flex items-center gap-1.5">
+          <button onClick={() => setShowSettings((v) => !v)} className="spark-btn spark-btn-secondary" data-open-sales-settings>
+            <Settings2 className="h-3.5 w-3.5" /> {SIGNAL_WORDS.settingsTitle}
+          </button>
+          <button onClick={() => setDrawerOpen(true)} className="spark-btn spark-btn-accent" disabled={!columns.length} data-new-deal>
+            <Plus className="h-3.5 w-3.5" /> {SALES_WORDS.newDeal}
+          </button>
+        </div>
       }
       filters={
         <div className="flex flex-wrap items-center gap-1.5">
@@ -227,6 +327,9 @@ export function SparkDealsPage() {
               {p.name}
             </button>
           ))}
+          <span className="mx-1 h-4 w-px bg-slate-200" />
+          <button onClick={() => setView("board")} className={`spark-pill ${view === "board" ? "spark-pill-active" : ""}`} data-view-board>{SIGNAL_WORDS.boardView}</button>
+          <button onClick={() => setView("list")} className={`spark-pill ${view === "list" ? "spark-pill-active" : ""}`} data-view-list>{SIGNAL_WORDS.listView}</button>
         </div>
       }
       loading={loading}
@@ -234,26 +337,30 @@ export function SparkDealsPage() {
     >
       {notice && <div className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200" role="status" data-sales-notice>{notice}</div>}
 
-      {forecast && (
-        <div className="spark-mini-card mb-3" data-forecast>
-          <div className="spark-mini-card-header">
-            <span className="spark-mini-card-title">Forecast</span>
-            <span className="text-xs text-slate-600">{forecastWords(forecast)}</span>
-          </div>
-          {forecast.by_rep ? (
-            <ul className="space-y-0.5" data-forecast-by-rep>
-              {forecast.by_rep.map((r) => (
-                <li key={r.owner || "none"} className="flex justify-between text-xs text-slate-600">
-                  <span>{r.owner || "No owner"}</span>
-                  <span>{r.deals} · {money(r.value)} open · {money(r.weighted)} expected</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            forecast.by_rep_note && <p className="text-xs text-slate-500">{forecast.by_rep_note}</p>
-          )}
-        </div>
+      {showSettings && signals?.settings && (
+        <SalesSettingsCard api={{ put }} settings={signals.settings} errorWords={errorWords}
+          onSaved={(st) => {
+            // Only the words on the cards change: ask for the signals again, keep the board (and this card) where it is.
+            setSignals((cur) => (cur ? { ...cur, settings: st } : cur));
+            get<SignalsAnswer>(`/api/v1/deals/signals?ids=${signalIds(deals)}`).then(setSignals).catch(() => {});
+          }} />
       )}
+
+      {showSettings && <SalesBookingPageCard api={{ get, put }} errorWords={errorWords} />}
+
+      {showSettings && (
+        <AuthoritySettingsCard spark={{ get, put }} oliver={{ get: oliver.get, put: oliver.put }} authority={authority}
+          pipelines={pipelines} errorWords={errorWords} onSaved={() => setBoardTick((n) => n + 1)} />
+      )}
+
+      {approverHere && <ApprovalsWaiting rows={approvals} money={money} onOpen={(row) => {
+        if (row.deal_id) void openProposal(Number(row.deal_id), row.proposal_id);
+        else setNotice("This proposal is not on a deal. Open it from Quotes & Proposals.");
+      }} />}
+
+      {pipelines.length > 0 && <DealsForecastCard get={get} pipelineId={pipelineId} refreshKey={boardTick} />}
+
+      {pipelines.length > 0 && <AccountGrowthPanel api={{ get, post, put }} onMade={(msg) => { setNotice(msg); void loadBoard(); }} />}
 
       {!pipelines.length && !loading ? (
         <div className="spark-mini-card py-8 text-center">
@@ -264,6 +371,34 @@ export function SparkDealsPage() {
         <div className="spark-mini-card py-8 text-center">
           <div className="text-sm text-slate-500">This pipeline has no stages yet.</div>
           <a href="/app/services/spark_pipelines" className="text-sm text-emerald-600 mt-2 inline-block">Add its stages →</a>
+        </div>
+      ) : view === "list" ? (
+        <div className="spark-mini-card overflow-x-auto" data-deals-list>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-slate-500">
+                <th className="py-1 pr-3">Deal</th><th className="py-1 pr-3">Person</th><th className="py-1 pr-3">Stage</th>
+                <th className="py-1 pr-3">Value</th><th className="py-1 pr-3">Proposal</th><th className="py-1 pr-3">Activity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((d) => {
+                const sig = signals?.data?.[String(d.id)];
+                const q = quoteChip(sig?.quote);
+                const quiet = quietChip(sig?.quiet);
+                return (
+                  <tr key={d.id} className="border-t border-slate-100" data-deal-row={d.id}>
+                    <td className="py-1.5 pr-3 font-medium text-slate-900">{d.title}</td>
+                    <td className="py-1.5 pr-3 text-slate-600">{personWords(d)}</td>
+                    <td className="py-1.5 pr-3 text-slate-600">{d.status === "open" ? (stages.find((s) => s.id === d.stage_id)?.name || "") : d.status === "won" ? "Won" : "Lost"}</td>
+                    <td className="py-1.5 pr-3 text-emerald-700">{money(d.value)}</td>
+                    <td className="py-1.5 pr-3 text-slate-600" data-list-quote={d.id}>{q ? `${q.label}: ${q.detail}` : d.proposal_id ? "" : "No proposal"}</td>
+                    <td className="py-1.5 pr-3 text-amber-800" data-list-quiet={d.id}>{quiet || ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         // On a phone the board IS a stage list (mobile app scope, Phase 2):
@@ -282,15 +417,23 @@ export function SparkDealsPage() {
                 <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                   {open.length === 0 && <div className="text-center text-xs text-slate-400 py-6">No deals</div>}
                   {open.map((d) => (
-                    <div key={d.id} className="bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition" data-deal-card={d.id}>
+                    <div key={d.id} className={`bg-slate-50 border border-slate-200 rounded-md p-2.5 hover:shadow-sm hover:border-slate-300 transition ${askedDeal === d.id ? "ring-2 ring-amber-300" : ""}`} data-deal-card={d.id}>
                       <div className="text-sm font-medium text-slate-900 truncate">{d.title}</div>
                       <div className="text-xs text-slate-600 truncate" data-deal-person>{personWords(d)}</div>
+                      {growthBadge((d as SalesDeal & { growth_kind?: string | null }).growth_kind) && (
+                        <div className="mt-0.5 text-[11px] text-emerald-800" data-deal-growth={(d as SalesDeal & { growth_kind?: string | null }).growth_kind || ""}
+                          title={(d as SalesDeal & { growth_reason?: string | null }).growth_reason || ""}>
+                          <span className="rounded bg-emerald-100 px-1 font-semibold">{growthBadge((d as SalesDeal & { growth_kind?: string | null }).growth_kind)}</span>{" "}
+                          {(d as SalesDeal & { growth_reason?: string | null }).growth_reason}
+                        </div>
+                      )}
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
                         <span className="font-semibold text-emerald-700">{money(d.value)}</span>
                         <span className="text-slate-500">{closeWords(d.expected_close_date)}</span>
                         <span className="text-slate-500" data-deal-win>{winChanceOf(d, stages)}% win chance</span>
                       </div>
                       {d.owner_user_id && <div className="text-[11px] text-slate-500 truncate">Owner: {d.owner_user_id}</div>}
+                      <DealSignalChips signal={signals?.data?.[String(d.id)]} dealId={d.id} />
                       {isPhone ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2" data-deal-phone-actions={d.id}>
                           <select
@@ -306,8 +449,16 @@ export function SparkDealsPage() {
                           <RowActions
                             title={d.title}
                             actions={[
+                              { label: GROWTH_WORDS.callButton, onSelect: () => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "call" }) },
+                              { label: GROWTH_WORDS.followUpButton, onSelect: () => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "followup" }) },
                               { label: proposalButtonLabel(d), onSelect: () => void makeProposal(d) },
-                              { label: "Measure the property", onSelect: () => setMeasureFor(d) },
+                              ...(isOn(authority, AUTHORITY_KEYS.ai) ? [
+                                { label: AUTHORITY_WORDS.summarize, onSelect: () => setAssistantFor({ deal: d, kind: "summary" }) },
+                                { label: AUTHORITY_WORDS.draftEmail, onSelect: () => setAssistantFor({ deal: d, kind: "email" }) },
+                              ] : []),
+                              ...(signals?.features?.booking_links?.allowed ? [{ label: SIGNAL_WORDS.bookingButton, onSelect: () => setBookingFor(d) }] : []),
+                              { label: "History", onSelect: () => setHistoryFor(d) },
+                              { label: measureWords, onSelect: () => measureDeal(d) },
                             ]}
                           />
                         </div>
@@ -319,15 +470,38 @@ export function SparkDealsPage() {
                             <ArrowRight className="h-2.5 w-2.5" /> {s.name}
                           </button>
                         ))}
-                        <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded">Won</button>
-                        <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded">Lost</button>
+                        <button onClick={() => closeDeal(d, "won")} className="text-[10px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-1.5 py-0.5 rounded" data-deal-won={d.id}>Won</button>
+                        <button onClick={() => closeDeal(d, "lost")} className="text-[10px] bg-rose-50 text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded" data-deal-lost={d.id}>Lost</button>
+                        <button onClick={() => setHistoryFor(d)} className="text-[10px] bg-white border border-slate-200 hover:bg-slate-100 px-1.5 py-0.5 rounded" data-deal-history-open={d.id}>History</button>
+                        {isOn(authority, AUTHORITY_KEYS.ai) && (
+                          <>
+                            <button onClick={() => setAssistantFor({ deal: d, kind: "summary" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-violet-50 px-1.5 py-0.5 rounded" data-deal-summarize={d.id}>
+                              <Sparkles className="h-2.5 w-2.5" /> {AUTHORITY_WORDS.summarize}
+                            </button>
+                            <button onClick={() => setAssistantFor({ deal: d, kind: "email" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-violet-50 px-1.5 py-0.5 rounded" data-deal-draft-email={d.id}>
+                              <Sparkles className="h-2.5 w-2.5" /> {AUTHORITY_WORDS.draftEmail}
+                            </button>
+                          </>
+                        )}
                         <button onClick={() => void makeProposal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-make-proposal>
                           <FileText className="h-2.5 w-2.5" /> {proposalButtonLabel(d)}
                         </button>
-                        <button onClick={() => setMeasureFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
-                          title="Measure the property: parking lot, sidewalks, lawn and roof from above">
-                          <Ruler className="h-2.5 w-2.5" /> Measure
+                        <button onClick={() => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "call" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-deal-call={d.id}>
+                          <Phone className="h-2.5 w-2.5" /> {GROWTH_WORDS.callButton}
                         </button>
+                        <button onClick={() => setOutreachFor({ kind: "deal", id: d.id, name: personWords(d), title: d.title, tab: "followup" })} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-emerald-50 px-1.5 py-0.5 rounded" data-deal-follow-up={d.id}>
+                          <Mail className="h-2.5 w-2.5" /> {GROWTH_WORDS.followUpButton}
+                        </button>
+                        <button onClick={() => measureDeal(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-amber-50 px-1.5 py-0.5 rounded" data-measure-deal={d.id}
+                          data-measure-locked={mapsLocked ? "1" : undefined}
+                          title={mapsLocked ? measureWords : "Property Maps: measure the parking lot, sidewalks, lawn and roof from above"}>
+                          <Ruler className="h-2.5 w-2.5" /> {measureWords}
+                        </button>
+                        {signals?.features?.booking_links?.allowed && (
+                          <button onClick={() => setBookingFor(d)} className="text-[10px] flex items-center gap-0.5 bg-white border border-slate-200 hover:bg-blue-50 px-1.5 py-0.5 rounded" data-booking-link={d.id}>
+                            <CalendarClock className="h-2.5 w-2.5" /> {SIGNAL_WORDS.bookingButton}
+                          </button>
+                        )}
                       </div>
                       )}
                     </div>
@@ -377,15 +551,15 @@ export function SparkDealsPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Deal</label>
-          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Roof replacement" />
+          <input className="spark-field-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Roof replacement" data-tour="deal-title" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Value (USD)</label>
-          <input type="number" className="spark-field-input" value={form.value || ""} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" />
+          <input type="number" className="spark-field-input" value={form.value || ""} onChange={(e) => setForm({ ...form, value: Number(e.target.value) })} placeholder="15000" data-tour="deal-value" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Close date</label>
-          <input type="date" className="spark-field-input" value={form.expected_close_date} onChange={(e) => setForm({ ...form, expected_close_date: e.target.value })} />
+          <input type="date" className="spark-field-input" value={form.expected_close_date} onChange={(e) => setForm({ ...form, expected_close_date: e.target.value })} data-tour="deal-close" />
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Win chance (%), empty = the stage's</label>
@@ -397,27 +571,58 @@ export function SparkDealsPage() {
         </div>
         <div className="spark-field">
           <label className="spark-field-label">Starting stage</label>
-          <select className="spark-field-select" value={form.stage_id || ""} onChange={(e) => setForm({ ...form, stage_id: Number(e.target.value) })}>
+          <select className="spark-field-select" value={form.stage_id || ""} onChange={(e) => setForm({ ...form, stage_id: Number(e.target.value) })} data-tour="deal-stage">
             {columns.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
         {formError && <p className="text-xs text-rose-700" role="alert" data-deal-error>{formError}</p>}
       </SparkDrawer>
 
-      {measureFor && (
-        <MeasurePropertyDialog
-          onClose={() => setMeasureFor(null)}
-          deal={{ dealId: measureFor.id, title: measureFor.title }}
-          onSaved={(msg) => setNotice(msg)}
+      {bookingFor && (
+        <BookingLinkDrawer
+          api={{ get, post }}
+          deal={bookingFor}
+          stages={columns}
+          errorWords={errorWords}
+          onClose={() => setBookingFor(null)}
+          onDone={(msg) => { setBookingFor(null); setNotice(msg); void loadBoard(); }}
         />
+      )}
+
+      {outreachFor && (
+        <DealOutreachDrawer
+          api={{ get, post }}
+          target={outreachFor}
+          initialTab={outreachFor.tab}
+          onClose={() => { setOutreachFor(null); void loadBoard(); }}
+        />
+      )}
+
+      {closeFor && authority && (
+        <CloseReasonDialog status={closeFor.status} title={closeFor.deal.title}
+          reasons={closeFor.status === "lost" ? authority.loss_reasons : authority.win_reasons}
+          error={closeFor.error || null}
+          onCancel={() => setCloseFor(null)}
+          onConfirm={(body) => void closeDeal(closeFor.deal, closeFor.status, body)} />
+      )}
+
+      {historyFor && (
+        <DealHistoryDialog api={{ get }} deal={historyFor} onClose={() => setHistoryFor(null)}
+          stageName={(id) => stages.find((x) => String(x.id) === String(id))?.name || "a stage"} />
+      )}
+
+      {assistantFor && (
+        <DealAssistantDialog api={{ post }} deal={assistantFor.deal} kind={assistantFor.kind} errorWords={errorWords} onClose={() => setAssistantFor(null)} />
       )}
 
       {proposalFor && (
         <ProposalBuilder
           api={{ get: oliver.get, post: oliver.post, patch: oliver.patch }}
+          proposalId={proposalFor.proposal_id || null}
           deal={{ dealId: proposalFor.deal_id, contactId: String(proposalFor.oliver_contact_id), name: proposalFor.name, email: proposalFor.email, title: proposalFor.title }}
-          onClose={() => { setProposalFor(null); void loadBoard(); }}
-          onSaved={(msg) => { setProposalFor(null); setNotice(msg); void loadBoard(); }}
+          onCreated={(pid) => { void post(`/api/v1/deals/${proposalFor.deal_id}/proposal`, { proposal_id: pid }).catch(() => {}); }}
+          onClose={() => { setProposalFor(null); setBoardTick((n) => n + 1); void loadBoard(); }}
+          onSaved={(msg) => { setProposalFor(null); setNotice(msg); setBoardTick((n) => n + 1); void loadBoard(); }}
         />
       )}
     </SparkPageShell>

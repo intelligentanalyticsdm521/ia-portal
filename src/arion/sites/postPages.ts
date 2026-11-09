@@ -21,7 +21,8 @@
  * text and image widgets (the builder's rich text keeps words and links only).
  * Nothing in src/design is changed.
  */
-import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type Section, type SlotRecord, type WidgetNode } from '../../design/schema';
+import { normalizeSite, type DesignDoc, type DesignSite, type ImageValue, type PartChoice, type Section, type SlotRecord, type WidgetNode } from '../../design/schema';
+import { mapChrome } from '../../design/siteParts';
 import { hash8 } from '../../design/html';
 import type { PostsForPublish, PublishedPost, PostLanding } from './siteOpsApi';
 
@@ -109,8 +110,11 @@ function card(post: PublishedPost, landing: PostLanding | undefined): SlotRecord
 
 const newest = (a: PublishedPost, b: PublishedPost) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
 
-function page(site: DesignSite, slug: string, title: string, sections: Section[], meta: DesignDoc['meta'] = {}): DesignDoc {
-  return { schema: 'ia-design', version: 1, mode: 'website', id: `pp-${hash8(slug)}`, title, theme: site.theme, meta: { ...meta, slug }, sections };
+/** What a generated page is, for the header and footer rules (design/siteParts.ts): a post, or a blog list. */
+type Target = { type: 'post'; id: string } | { type: 'blog' };
+
+function page(site: DesignSite, slug: string, title: string, sections: Section[], meta: DesignDoc['meta'] = {}, target: Target = { type: 'blog' }, parts?: PartChoice): DesignDoc {
+  return { schema: 'ia-design', version: 1, mode: 'website', id: `pp-${hash8(slug)}`, title, theme: site.theme, meta: { ...meta, slug }, sections, ext: { target }, ...(parts && (parts.header || parts.footer) ? { parts } : {}) };
 }
 
 /** A list of posts over as many pages as it takes (12 a page), with Newer / Older buttons. */
@@ -188,17 +192,21 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
       if (metaBits.length) top.push(text(next(), `<p><small>${metaBits.join(' · ')}</small></p>`));
       top.push(heading(next(), p.title));
       if (p.image?.src) top.push(imageW(next(), { src: p.image.src, alt: p.image.alt || '', ...(p.image.width ? { width: p.image.width } : {}), ...(p.image.height ? { height: p.image.height } : {}) }));
-      const body = splitBody(p.bodyHtml || '', next);
+      // A body built in Website Studio is its own sections (6 Nov 2026); otherwise the words editor's body, split at its pictures.
+      const studio = Array.isArray(p.design?.sections) && p.design!.sections.length ? p.design!.sections : null;
+      const body = studio ? [] : splitBody(p.bodyHtml || '', next);
       if (p.tags.length) body.push(text(next(), `<p>Tags: ${p.tags.map((t) => `<a href="/tag/${escAttr(t.slug)}/">${escText(t.name)}</a>`).join(', ')}</p>`));
       body.push(button(next(), `More from ${l.name}`, `/${l.slug}/`));
-      const sections = [section(next(), top, 'narrow'), section(next(), body, 'narrow')];
+      const sections = studio
+        ? [section(next(), top, 'narrow'), ...studio, section(next(), body, 'narrow')]
+        : [section(next(), top, 'narrow'), section(next(), body, 'narrow')];
       const more = mine.filter((x) => x !== p).slice(0, MORE);
       if (more.length) sections.push(section(next(), [heading(next(), `More from ${l.name}`, 'h2'), postsW(next(), more.map((x) => card(x, l)), MORE)]));
       add(page(site, slug, p.seoTitle || p.title, sections, {
         description: p.seoDescription || p.excerpt || undefined,
         ...(p.image?.src ? { image: p.image.src } : {}),
         ...(p.noindex ? { noindex: true } : {}),
-      }));
+      }, { type: 'post', id: String(p.postId) }, p.design?.parts));
     }
   }
   for (const t of terms) {
@@ -208,10 +216,9 @@ export function withPostPages(siteIn: DesignSite, content: PostsForPublish | nul
     for (const d of listPages(site, base, t.kind === 'category' ? t.name : `Tagged: ${t.name}`, t.description, list, landingOf, { description: t.description || undefined })) add(d);
   }
 
+  // Posts widgets in every header and footer are filled too (the old one, and each in Brand & Layout).
   return normalizeSite({
-    ...site,
-    header: fillSections(site.header, pick, landingOf),
-    footer: fillSections(site.footer, pick, landingOf),
+    ...mapChrome(site, (list) => fillSections(list, pick, landingOf)),
     pages,
   });
 }

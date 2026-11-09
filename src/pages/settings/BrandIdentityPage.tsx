@@ -539,7 +539,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
             justSaved={savedFlash === "logo"}
           />
           {savedFlash === "logo" && (
-            <span className="text-xs text-emerald-700">Saved — applied across all products.</span>
+            <span className="text-xs text-emerald-700">Saved. It applies across all products.</span>
           )}
           {sectionError?.section === "logo" && (
             <span className="text-xs text-red-700">{sectionError.message}</span>
@@ -597,7 +597,7 @@ export function BrandIdentityPage({ embedded = false }: { embedded?: boolean } =
             justSaved={savedFlash === "colors"}
           />
           {savedFlash === "colors" && (
-            <span className="text-xs text-emerald-700">Saved — applied across all products.</span>
+            <span className="text-xs text-emerald-700">Saved. It applies across all products.</span>
           )}
           {sectionError?.section === "colors" && (
             <span className="text-xs text-red-700">{sectionError.message}</span>

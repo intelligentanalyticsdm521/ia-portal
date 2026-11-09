@@ -81,7 +81,7 @@ describe("2. the routing: the proof questions, and how-do-I never reaches Resear
     assert.equal(r.kind, "answer");
     const c = r.message.pages[0];
     assert.equal(c.id, "spark_lead_inbox#add-to-call-list");
-    assert.match(c.path, /^CRM & Marketing > Sales > Lead Inbox > .*Add to call list$/);
+    assert.match(c.path, /^CRM & Marketing > Leads > Lead Inbox > .*Add to call list$/);
     assert.equal(c.route, "/app/services/spark_lead_inbox");
     assert.equal(c.stepId, "spark.spark_lead_inbox");
     assert.equal(r.message.note, "From the platform's help. No AI usage was used.");
@@ -208,7 +208,7 @@ describe("3. the data answers, from the business's own data", () => {
     const a = await answerData("call_list", "where is my call list", src, INDEX);
     assert.match(a.text, /^Your Call list has 2 calls \(1 due today, 1 overdue\)\. Hottest first:\n- Dana Fox \(Fox Plumbing\): hot/);
     assert.equal(a.pages[0].route, "/app/services/spark_call_list");
-    assert.equal(a.pages[0].path, "CRM & Marketing > Sales > Call list");
+    assert.equal(a.pages[0].path, "CRM & Marketing > Outreach > Call list");
     assert.equal(a.pages[0].stepId, "spark.spark_call_list");
   });
   test("how many leads do I have left: the inbox count and the month's leads left", async () => {

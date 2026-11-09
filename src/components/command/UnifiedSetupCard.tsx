@@ -21,7 +21,7 @@ import { launchHelpQueue } from "../walkthroughs/walkthroughLaunchBus";
 import { BASICS_FOR_PRODUCT, FIRST_LOGIN_TOPIC } from "../../help/topics";
 // D-154 — the welcome walk-through is a PERSON's switch. This queue is the one
 // thing on the platform that starts a tour on its own, so this is what
-// Help > "Welcome walk-through" (was Settings > Tutorials) turns off.
+// Settings > Tutorials > "Welcome walk-through" turns off.
 import { usePreference } from "../../prefs/preferencesContext";
 
 interface OnboardingProgress {
@@ -159,7 +159,7 @@ export function UnifiedSetupCard() {
           // The welcome walk-through: find your way around first, then the
           // basics Tour of every product they bought (the same prefill.cart that
           // drove the modal's sections), one after another. Skip tour on any
-          // of them ends the rest; each is on the Help page to run again.
+          // of them ends the rest; each is in the header's Help dropdown to run again.
           // D-154: they asked not to be walked through anything. Setup still
           // finishes; nothing starts by itself.
           if (!welcomeWalkthroughOn) return;

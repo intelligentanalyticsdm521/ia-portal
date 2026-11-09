@@ -31,15 +31,18 @@ import { timeZoneOptions } from './chatWorkflows';
 /* ── the kind of business (§1.2) ─────────────────────────────────────────── */
 
 /** The server's keys (platform-api lib/businessProfile.js BUSINESS_KINDS and migration 062's check); the Portal never shortens them. */
-export type BusinessKind = 'trades_field_service' | 'professional_services' | 'clinic_practice' | 'retail_food_hospitality' | 'nonprofit' | 'software_product';
+export type BusinessKind = 'trades_field_service' | 'professional_services' | 'clinic_practice' | 'retail_food_hospitality' | 'store_shop' | 'nonprofit' | 'software_product' | 'other';
 
 export const BUSINESS_KINDS: ReadonlyArray<{ key: BusinessKind; label: string; hint: string }> = Object.freeze([
   { key: 'trades_field_service', label: 'Trades and field service', hint: 'Jobs, crews, visits' },
   { key: 'professional_services', label: 'Professional services', hint: 'Consulting, legal, accounting, agencies: projects and clients' },
   { key: 'clinic_practice', label: 'Clinic or practice', hint: 'Appointments and patients' },
   { key: 'retail_food_hospitality', label: 'Retail, food or hospitality', hint: 'Orders and customers' },
+  // Brandon, 6 Nov 2026: "there isn't enough options. We should have store or shop or other" (platform migration 121).
+  { key: 'store_shop', label: 'Store or shop', hint: 'Products, orders and customers' },
   { key: 'nonprofit', label: 'Non-profit', hint: 'Programs, participants and donors' },
   { key: 'software_product', label: 'Software or product company', hint: 'Customers and plans' },
+  { key: 'other', label: 'Other', hint: 'Anything the list does not name' },
 ]);
 
 export function isBusinessKind(v: unknown): v is BusinessKind {
@@ -62,7 +65,9 @@ const KIND_WORDS: Readonly<Record<BusinessKind, KindWords>> = Object.freeze({
   clinic_practice: { job: 'appointment', jobs: 'appointments', customer: 'patient', customers: 'patients', busy: 'clinic' },
   retail_food_hospitality: { job: 'order', jobs: 'orders', customer: 'customer', customers: 'customers', busy: null },
   nonprofit: { job: 'program', jobs: 'programs', customer: 'participant', customers: 'participants', busy: null },
+  store_shop: { job: 'order', jobs: 'orders', customer: 'customer', customers: 'customers', busy: null },
   software_product: { job: 'account', jobs: 'accounts', customer: 'customer', customers: 'customers', busy: null },
+  other: { job: 'job', jobs: 'jobs', customer: 'customer', customers: 'customers', busy: null },
 });
 
 export function kindWords(kind: string | null | undefined): KindWords {

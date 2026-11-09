@@ -162,3 +162,13 @@ export function navRowActive(route: string, pathname: string, search: string): b
   }
   return true;
 }
+
+/**
+ * A row with no query that shares its page with a row that has one (Settings → ARGUS:
+ * ARGUS settings and What ARGUS may do, ?view=permissions) steps back while that row is
+ * open, so only one row of the menu is lit (6 Nov 2026).
+ */
+export function plainRowShadowed(route: string, siblings: readonly string[], pathname: string, search: string): boolean {
+  if (route.includes("?")) return false;
+  return siblings.some((o) => o !== route && o.includes("?") && o.split("?")[0] === route && navRowActive(o, pathname, search));
+}

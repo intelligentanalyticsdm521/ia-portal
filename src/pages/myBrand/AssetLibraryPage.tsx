@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Upload, Trash2, Download, Send, ArrowRight, Image as ImageIcon,
-  Loader2, AlertCircle, CheckSquare, Square, Wand2,
+  Loader2, AlertCircle, CheckSquare, Square, Wand2, FileText,
 } from "lucide-react";
 import { useMsal } from "@azure/msal-react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
@@ -29,6 +29,8 @@ import { acquireApiToken } from "../../lib/msalToken";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { getCurrentTenantOverride, useClientTenantIdOverride } from "../../lib/tenantContext";
 import { useActiveAccount } from "../../auth/useAccessToken";
+import { DesignHubDoor } from "../../design/ui/DesignHubDoor";
+import { MediaStudioNew } from "../../design/ui/MediaStudioNew";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types — kept lenient so a backend that ships partial fields still renders.
@@ -375,18 +377,24 @@ export function AssetLibraryPage() {
 
   return (
     <SparkPageShell
-      title="Asset Library"
-      subtitle="Every brand asset in one place — images, templates, logos, palettes, fonts."
-      help="Filter by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB — drag-drop inside the upload window)."
+      title="Media Studio"
+      subtitle="Your logo and icons, and every picture in one place: images, templates, logos, palettes, fonts."
+      help="+ New Media makes a logo, icon or banner: Blank Media at the size you pick, or Start from a Template (logo starters made from your business name). Templates shows them all with a picture of each. Filter the library by kind, search by name or tag, then open any asset to send it to social, download, or delete it. Click Upload to add your own JPG, PNG, WEBP, or SVG images (max 10MB, drag-drop inside the upload window)."
       actions={
-        <button
-          type="button"
-          onClick={() => setUploadOpen(true)}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#EF6C33] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#d75a25]"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          Upload
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Approved mockup screen 5: Templates, Upload, + New Media. */}
+          <MediaStudioNew onClosed={() => { void load(); }}>
+            <button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              title="Add your own JPG, PNG, WEBP or SVG pictures"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Upload
+            </button>
+          </MediaStudioNew>
+        </div>
       }
       filters={
         <FilterBar
@@ -402,6 +410,12 @@ export function AssetLibraryPage() {
       loading={loading}
       error={error}
     >
+      {/* Media Studio (names decided 27 Oct 2026): logos and icons are made here. */}
+      <DesignHubDoor kinds={["logo"]} />
+      {/* Brand kit is a setting (Brandon, 1 Nov 2026), not part of this page: a small link to it. */}
+      <p className="-mt-2 mb-3 text-xs text-slate-500" data-testid="media-brand-kit-link">
+        <a href="/app/services/my_brand_voice" onClick={(e) => { e.preventDefault(); navigate("/app/services/my_brand_voice"); }} className="font-semibold text-[#0C4A60] underline-offset-2 hover:underline">Your colors, fonts and logo live in Brand kit</a>
+      </p>
       {bulkSelected.size > 0 && (
         <BulkSelectToolbar
           count={bulkSelected.size}
@@ -733,6 +747,15 @@ function AssetThumb({ asset }: { asset: BrandAsset }) {
       </div>
     );
   }
+  // A PDF saved from Canvas Studio (Save to Media Library) is a document, not a picture.
+  if (asset.mime_type === "application/pdf") {
+    return (
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-1 bg-slate-100 text-slate-500">
+        <FileText className="h-10 w-10" />
+        <span className="text-xs font-semibold">PDF</span>
+      </div>
+    );
+  }
   const url = asset.thumbnail_url || asset.preview_url;
   if (url) {
     return (
@@ -961,6 +984,14 @@ function DetailPreview({ asset }: { asset: BrandAsset }) {
         <div style={{ fontFamily: asset.font_pair.body, fontSize: 14, color: "#475569", textAlign: "center", maxWidth: 420 }}>
           {asset.font_pair.body} — The quick brown fox jumps over the lazy dog. 0123456789.
         </div>
+      </div>
+    );
+  }
+  if (asset.mime_type === "application/pdf") {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-500">
+        <FileText className="h-12 w-12" />
+        <span className="text-sm">A PDF of a design. Download opens it.</span>
       </div>
     );
   }

@@ -1532,7 +1532,7 @@ function LeadInboxTab() {
                           </button>
                           <button
                             onClick={() => navigateToDeal(`/app/services/spark_deals?lead_id=${l.id}`)}
-                            title="Starts a deal for this person on your Sales pipeline (SPARK Sales). They stay in your Lead Inbox."
+                            title="Starts a deal for this person on your Sales pipeline. They stay in your Lead Inbox."
                             className="w-full px-3 py-1.5 text-xs text-left hover:bg-slate-50"
                             data-row-deal
                           >

@@ -77,7 +77,8 @@ test("Add to the proposal: one priced line per kept shape with the measured quan
 test("gating: both doors read their own catalog keys; below Authority the plan card, never an error", () => {
   const dialog = src("src/components/propertyMeasure/MeasurePropertyDialog.tsx");
   assert.match(dialog, /useSalesFeature\(PROPERTY_MEASURE_KEY\)/);
-  assert.match(dialog, /if \(gate\.locked\) \{[\s\S]{0,400}<FeatureLocked name="Measure the property" requiredPlan=\{gate\.needs\}/);
+  // Named Property Maps by Brandon, 3 Nov 2026.
+  assert.match(dialog, /if \(gate\.locked\) \{[\s\S]{0,400}<FeatureLocked name="Property Maps" requiredPlan=\{gate\.needs\}/);
   const hook = src("src/components/propertyMeasure/useSalesFeature.ts");
   assert.match(hook, /PROPERTY_MEASURE_KEY = "spark_sales_property_measure"/);
   assert.match(hook, /SMART_PRICING_KEY = "spark_sales_smart_pricing"/);
@@ -90,18 +91,22 @@ test("gating: both doors read their own catalog keys; below Authority the plan c
   assert.match(smart, /if \(smart\.locked \|\| !a\) return null;/, "under the minimum history nothing is shown beside a line");
 });
 
-test("the doors: the builder's bar and the deal card both open Measure; the builder shows smart pricing by the line and the total", () => {
+test("the doors: the builder's Property Maps widget opens Property Maps, the deal card opens Map a property; the builder shows smart pricing by the line and the total", () => {
   const b = src("src/builder/proposal/ProposalBuilder.tsx");
-  assert.match(b, /data-measure-property onClick=\{\(\) => setMeasuring\(true\)\}/);
+  // 6 Nov 2026 (Brandon): the top-bar button is gone; the Property Maps widget in the Elements
+  // list opens the box and lands the result where it was dropped (test/property-maps-widget.test.mjs).
+  assert.doesNotMatch(b, /<button[^>]*data-measure-property/);
+  assert.match(b, /setMeasureAt\(place \?\? null\);\s*setMeasuring\(true\);/);
   assert.match(b, /placePicked\(nodes, "Measured property", selection \? null : measuredLanding\(doc\)\)/);
   assert.match(b, /<SmartPricePanel smart=\{smart\} doc=\{doc\} noTotal=\{!!perEventBasis\} \/>/, "no total comparison on a document priced per event");
   assert.match(b, /<SmartPriceHint smart=\{smart\} widgetId=\{w\.id\} \/>/);
   const d = src("src/pages/spark/SparkDealsPage.tsx");
   assert.match(d, /data-measure-deal=\{d\.id\}/);
-  assert.match(d, /<MeasurePropertyDialog[\s\S]{0,200}deal=\{\{ dealId: measureFor\.id, title: measureFor\.title \}\}/);
-  const dialog = src("src/components/propertyMeasure/MeasurePropertyDialog.tsx");
-  assert.match(dialog, /\/property-measure\?deal_id=\$\{deal\.dealId\}/, "a deal's saved measurements are offered");
-  assert.match(dialog, /Use these/, "next season's quote re-uses them in one click");
+  // 3 Nov 2026: Measure opens Property Maps > Map a property, set to the deal (test/property-maps.test.mjs).
+  assert.match(d, /navigate\(`\$\{PROPERTY_MAPS_ROUTE\}\?map=new`, \{ state: \{ preset \} \}\)/);
+  const work = src("src/components/propertyMeasure/MeasureWorkspace.tsx");
+  assert.match(work, /\/property-measure\?deal_id=\$\{o\.deal\.dealId\}/, "a deal's saved measurements are offered");
+  assert.match(work, /Use these/, "next season's quote re-uses them in one click");
 });
 
 test("found clicking it (22 Oct 2026): a sub-cent rate prints its own digits, and the lines land after the last priced line", () => {
@@ -130,7 +135,8 @@ test("D-MEASURE-CONDO-UNITS (31 Oct 2026): at a condominium the panel says the f
   assert.equal(unitsLine({ unit_count: 1 }), null);
   assert.equal(unitsLine({}), null, "a measurement saved before the count carries none");
   assert.equal(unitsLine(null), null);
-  const dialog = src("src/components/propertyMeasure/MeasurePropertyDialog.tsx");
+  // The panel lives in the one body both frames draw (MeasureWorkspace, 3 Nov 2026).
+  const dialog = src("src/components/propertyMeasure/MeasureWorkspace.tsx");
   const card = dialog.slice(dialog.indexOf("function FactsCard"), dialog.indexOf("function ShapeRow"));
   assert.match(card, /const units = unitsLine\(facts\);/);
   const line = card.indexOf("data-county-units");

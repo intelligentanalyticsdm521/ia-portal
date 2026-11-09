@@ -255,8 +255,10 @@ export const UNRENDERED_KINDS = [
   "inner-section",
   /* 11.13.2 (D-165) — the three TILES. Pressing one opens a picker and drops
      an atomic widget; neither `product_cards`, `product_line_items` nor
-     `terms` is ever on a page or in a stored document, so nothing draws one. */
-  "product_cards", "product_line_items",
+     `terms` is ever on a page or in a stored document, so nothing draws one.
+     Property Maps (Brandon, 6 Nov 2026) is the same: the tile opens Property
+     Maps in a box and what lands is an Image and priced lines. */
+  "product_cards", "product_line_items", "property_maps",
 ] as const;
 
 /* ══════════════════════════════════════════════════════════════════════════

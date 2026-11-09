@@ -33,6 +33,7 @@ import { colorResolver } from "../canvas";
 import { otherScheme, paletteFor, PRESET_SHAPE } from "../themes";
 import { inkOn } from "../tokens";
 import { asImage } from "../images";
+import { emailFontFor } from "../fonts";
 import { linkOf, youTubeId } from "../widgets/basic";
 import { WIDGETS } from "../widgets";
 import { MODES } from "../modes";
@@ -229,6 +230,8 @@ export class EmailCompiler {
   private ink: Ink;
   private headFont: string;
   private bodyFont: string;
+  /** Structure's eye: ids hidden in the editor only. */
+  private editorHidden = new Set<string>();
 
   constructor(private doc: DesignDoc, private o: EmailCompileOptions = {}) {
     this.kit = o.kit ?? NEUTRAL_BRAND_KIT;
@@ -236,10 +239,12 @@ export class EmailCompiler {
     const web = !!doc.email?.webFonts;
     this.headFont = emailFontStack(this.kit, "heading", web);
     this.bodyFont = emailFontStack(this.kit, "body", web);
+    const walk = (list: WidgetNode[]) => list.forEach((w) => { if (w.editorHidden) this.editorHidden.add(w.id); if (w.children) walk(w.children); });
+    for (const s of doc.sections) { if (s.editorHidden) this.editorHidden.add(s.id); for (const c of s.columns) { if (c.editorHidden) this.editorHidden.add(c.id); walk(c.widgets); } }
   }
 
   private a(id: string): string {
-    return this.o.annotate ? ` data-ds-id="${esc(id)}"` : "";
+    return this.o.annotate ? ` data-ds-id="${esc(id)}"${this.editorHidden.has(id) ? " data-ds-hidden" : ""}` : "";
   }
 
   private note(kind: string, id: string, detail: string) {
@@ -300,7 +305,7 @@ export class EmailCompiler {
       st.align ? `text-align:${st.align}` : "",
       num(st.fontSize) ? `font-size:${st.fontSize}px` : "",
       num(st.fontWeight) ? `font-weight:${st.fontWeight}` : "",
-      st.fontFamily === "heading" ? `font-family:${esc(ctx.headFont)}` : st.fontFamily === "body" ? `font-family:${esc(ctx.bodyFont)}` : "",
+      st.fontFamily === "heading" ? `font-family:${esc(ctx.headFont)}` : st.fontFamily === "body" ? `font-family:${esc(ctx.bodyFont)}` : st.fontFamily && emailFontFor(st.fontFamily, !!this.doc.email?.webFonts) ? `font-family:${esc(emailFontFor(st.fontFamily, !!this.doc.email?.webFonts))}` : "",
       num(st.padding?.top) ? `padding-top:${st.padding!.top}px` : "",
       num(st.padding?.bottom) ? `padding-bottom:${st.padding!.bottom}px` : "",
       // Added 28 Oct 2026 (Style and Advanced tabs), after the original eight so older emails keep their bytes.
@@ -526,7 +531,7 @@ export class EmailCompiler {
         return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${stars ? `<p style="margin:0 0 6px;color:#c98a0b;font-size:18px;letter-spacing:2px${pp("stars")}">${"&#9733;".repeat(stars)}</p>` : ""}<p style="margin:0 0 8px;font-size:18px;line-height:1.5;font-style:italic${pp("quote")}">&ldquo;${esc(quote)}&rdquo;</p><p style="margin:0 0 16px;color:${ctx.ink.muted}${pp("details")}"><b style="color:${ctx.sectionText}${pp("name")}">${esc(name)}</b>${role ? `, ${esc(role)}` : ""}</p></div>`;
       }
       case "counter": {
-        const value = str(c.value ?? def.slots.value?.default);
+        const value = str(c.prefix) + str(c.value ?? def.slots.value?.default) + str(c.suffix);
         const label = str(c.label ?? def.slots.label?.default);
         this.say(`${value} ${label}`.trim());
         this.say("");

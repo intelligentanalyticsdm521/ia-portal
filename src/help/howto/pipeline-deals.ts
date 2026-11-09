@@ -12,7 +12,7 @@ export const TOPIC: HelpTopic = {
   title: "Track sales with your pipeline and deals",
   short: "Sales pipeline and deals",
   answer:
-    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column, with your open value, expected value, and what you won and lost.",
+    "A deal is one sale you are working on, with its value, close date and chance of winning; your sales pipeline is the board those deals move across. It lives in {path}. That page shows every open deal as a card in its column, with the forecast on top: open value, expected this month and in the next 90 days, and your win rate.",
   learn: "To learn how to add and move deals:",
   path: ["CRM & Marketing", "Sales", "Deals"],
   open: { label: "Open Deals", route: "/app/services/spark_deals" },
@@ -27,8 +27,8 @@ export const TOPIC: HelpTopic = {
     "how do I make a deal from a lead",
     "how do I set up my pipeline",
   ],
-  minutes: 4,
-  updated: "2026-10-31",
+  minutes: 7,
+  updated: "2026-11-06",
   sections: [
     {
       heading: "What it is",
@@ -40,7 +40,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Add a deal",
       steps: [
-        "Open CRM & Marketing → Sales → Deals. The page is called Sales pipeline.",
+        "Open CRM & Marketing → Sales → Deals. The page is called Deals.",
         "Click New deal.",
         "Under Who is this deal for?, search by name or email and click the person. They come from your Lead Inbox or your contacts, so nothing is typed twice.",
         "Type the Deal name, the Value (USD) and the Close date.",
@@ -65,10 +65,50 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "With SPARK Pro: follow each proposal",
+      text: [
+        "Each card shows its proposal: Sent, Opened, Viewed again (how many times and when) or Gone quiet. \"Quiet N days\" means nothing has happened on the deal in that long, and its owner is told once.",
+      ],
+      steps: [
+        "Open CRM & Marketing → Sales → Deals.",
+        "Click Sales settings (top right) to set the days before a sent proposal, and a deal, count as gone quiet (5 and 7 to start), and click Save.",
+        "On a card, click Booking link. Your sales booking page is picked to start with (set it up in CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page); pick the pipeline steps the deal moves to when it is sent and when they book, then Send it or Copy the link.",
+        "Every proposal is also listed on CRM & Marketing → Sales → Proposals, with where each one stands.",
+        "The forecast on top of Deals has Full report, which opens the whole forecast by close month, lead source, rep and why deals are won and lost.",
+      ],
+    },
+    {
+      heading: "Call and Follow up (SPARK Pro)",
+      steps: [
+        "On a card, click Call. Your phone or computer dials the number; then choose how it went (Connected, Voicemail, No answer or Call back), add the next step and notes, and save. The call goes on the deal's history.",
+        "On a card, click Follow up, pick one of the Sales templates and click Start the follow-up. It emails as the deal's owner and stops by itself when they reply, book, sign the proposal, or the deal is won or lost. It shows in Journeys, where you can pause it.",
+        "With SPARK Business, the Renewals and upsells card makes Renewal deals before a yearly OLIVER plan renews and suggests upsells; Find them now runs it at once.",
+      ],
+    },
+    {
+      heading: "Measure the property (Property Maps, SPARK Pro)",
+      steps: [
+        "On a card, click Measure. CRM & Marketing → Sales → Property Maps opens on Map a property, already set to this deal and its person.",
+        "Type the property's address and click Find the property, then pick it.",
+        "Tick the parking lot, sidewalks, lawn or roof you will price, or click Draw an area or Draw a line for your own.",
+        "Price each shape, then click Save. A proposal made from this card can add those lines with Use these. Read Measure a property and price it with Property Maps for the rest.",
+      ],
+    },
+    {
+      heading: "Why a deal was lost (SPARK Business)",
+      steps: [
+        "Click Lost on a card. Choose why from the list, or Other with a few words; a reason is required. Then click Mark lost.",
+        "Click Won on a card to say why you won it, if you want to, and click Mark won.",
+        "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost counts the reasons, the usual days in each pipeline step and the deals that have stalled.",
+        "In Sales settings, Authority settings holds Proposal approval (a manager approves before a proposal goes out) and Round robin (new deals without an owner go to reps in turn).",
+      ],
+    },
+    {
       heading: "Good to know",
       text: [
         "From the Lead Inbox, a row's menu has Make a deal, which opens this page with that lead picked.",
         "The top of the board shows Open deals, Open value, Expected (the forecast from each deal's value and win chance), Won and Lost.",
+        "Everything Sales adds, plan by plan, and where each part is: read Sell with Sales in SPARK Pro and Business, or take its Tour or Self Guided walk (Help, under CRM & Marketing).",
       ],
     },
   ],

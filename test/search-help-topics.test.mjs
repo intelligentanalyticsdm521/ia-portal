@@ -3,7 +3,7 @@
 // Search are "literally the same thing", and "The search I should be able to search
 // and find the god damn walkthrough as well". So Search lists, under the pages, the
 // Help tree's matches (help/helpTree.ts searchHelpTree): the walkthroughs and their
-// sections, each with Tour | Self Guided | Read it instead. help-tree.test.mjs holds
+// sections, each with Tour | Self Guided | Read it. help-tree.test.mjs holds
 // the tree itself; this file holds what Search shows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -41,12 +41,13 @@ test("mutation: a section renamed away from its words is no longer found by them
   assert.notEqual(searchHelpTree("website", renamed).sections[0]?.section.label, "Website");
 });
 
-test("each listed walkthrough and section offers Tour, Self Guided and Read it instead", () => {
+test("each listed walkthrough and section offers Tour, Self Guided and Read it", () => {
   const src = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
   assert.match(src, /run\(g\.tourStepId, "explain"\)/);
   assert.match(src, /run\(g\.selfStepId, "doIt"\)/);
   assert.match(src, /run\(s\.tourStepId, "explain"\)/);
   assert.match(src, /run\(s\.selfStepId, "doIt"\)/);
-  assert.match(src, /Read it instead/);
+  assert.match(src, />Read it</);
+  assert.doesNotMatch(src, /Read it instead/);
   assert.match(src, /searchHelpTree\(query, helpTree\)/);
 });

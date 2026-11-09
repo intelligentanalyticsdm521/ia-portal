@@ -10,6 +10,7 @@
 // (D-TOUR-FIND-MENU-NOT-SHOWN, 31 Oct 2026); nothing it opens changes data.
 // The Self Guided half clicks each one with you; nothing it opens changes data.
 import type { Journey, JourneyStep } from "./types";
+import { IA_CORE_BLUE } from "../config/productTheme";
 
 const STEPS: JourneyStep[] = [
   {
@@ -64,7 +65,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["account menu", "my account", "business settings"],
     explain: {
       title: "The account menu: your name at the top right",
-      body: "Your name at the top right opens the account menu: Your account & sign-in and Help, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
+      body: "Your name at the top right opens the account menu: Your account & sign-in and Tutorials, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
       targetSelector: '[data-tour="account-menu"]',
       placement: "bottom",
     },
@@ -81,7 +82,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 2000,
         title: "Everything about you and your business",
-        body: "Your account & sign-in and Help at the top, then Business settings, then All settings at the bottom. Press Next; the menu closes when you click away.",
+        body: "Your account & sign-in and Tutorials at the top, then Business settings, then All settings at the bottom. Press Next; the menu closes when you click away.",
         placement: "left",
       },
     ],
@@ -122,7 +123,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["help page", "the help button"],
     explain: {
       title: "Help: every walkthrough, by the menu",
-      body: "Help (the ? at the top) lists the left rail's groups, from Digital Presence to Consulting. Open one for its full walkthrough as a Tour (boxes that say what each thing is) or Self Guided (the same walk, pausing while you do it yourself), or jump to one of its sections. Read it instead opens the same steps as a page to read. The account menu has Help too.",
+      body: "Help (the ? at the top) opens a list of the left rail's groups, from Digital Presence to Settings. Open one for its full walkthrough or one of its sections, as a Tour (boxes that say what each thing is) or Self Guided (the same walk, pausing while you do it yourself). Read it opens the same steps written out. Your switches for the built-in help are in the account menu, Tutorials.",
       targetSelector: '[data-tour="header-help"]',
       placement: "bottom",
     },
@@ -139,7 +140,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Every walkthrough, by the menu",
-        body: "Open a group, then pick Tour, Self Guided or Read it instead. Press Next.",
+        body: "Open a group, then pick Tour, Self Guided or Read it, for the whole walkthrough or one section. Press Next.",
         placement: "top",
       },
     ],
@@ -189,11 +190,11 @@ const STEPS: JourneyStep[] = [
 export const START_JOURNEY: Journey = {
   product: "platform",
   productLabel: "Getting started",
-  accent: "#1A3A4A",
+  accent: IA_CORE_BLUE,
   tourId: "journey_start_tour_v1",
   interactiveId: "journey_start_interactive_v1",
-  tourTitle: "Find your way around",
-  interactiveTitle: "Find your way around — do it with me",
+  tourTitle: "Getting started: Tour",
+  interactiveTitle: "Getting started: Self Guided",
   oneLiner: "The rail, the menus, the account menu, the gear, Help and Ask ARGUS",
   steps: STEPS,
 };

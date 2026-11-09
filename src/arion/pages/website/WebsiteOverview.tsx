@@ -9,6 +9,7 @@ import { isWordPressSite } from '../../arionNavMap';
 import { useSiteOps, type HostingHealth } from '../../sites/siteOpsApi';
 import { NoWebsitePanel } from '../../components/AddWebsiteLink';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
+import { WebsiteAiUpdate, WebsiteAiUpdateCard, useAiUpdateOpen } from '../../build/WebsiteAiUpdate';
 import {
   Card, HealthRow, Loading, EmptyPanel, SidebarCard, ConsultingUpsell,
   HealthScoreRing, DetailsModal,
@@ -32,16 +33,21 @@ import {
  */
 export function WebsiteOverview() {
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
+  // Update my whole site with AI (6 Nov 2026): one button here; the wizard opens in place, signed in.
+  const [aiOpen, setAiOpen] = useAiUpdateOpen();
+  if (activeSiteId && aiOpen) return <WebsiteAiUpdate key={activeSiteId} siteId={activeSiteId} onClose={() => setAiOpen(false)} />;
+  const aiCard = activeSiteId && selectedSite ? <WebsiteAiUpdateCard onOpen={() => setAiOpen(true)} /> : null;
   if (activeSiteId && selectedSite && !isWordPressSite(selectedSite as any)) {
     return (
       <div>
+        {aiCard}
         <StaticSiteOverview siteId={activeSiteId} />
         <SpamStoppedLine siteId={activeSiteId} />
         <WebsiteInquiries siteId={activeSiteId} arionApi={arionApi} />
       </div>
     );
   }
-  return <WordPressSiteOverview />;
+  return <>{aiCard}<WordPressSiteOverview /></>;
 }
 
 function WordPressSiteOverview() {

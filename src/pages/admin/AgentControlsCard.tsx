@@ -149,7 +149,7 @@ export function AgentControlsCard({ onChanged }: { onChanged?: () => void }) {
     const typed = window.prompt(
       enable
         ? `This lets every AI feature on the platform spend again.\n\nType exactly:\n${phrase}`
-        : `This stops EVERY AI call on the whole platform, for every business, immediately — agents, the Responder, Design Studio, all of it.\n\nType exactly:\n${phrase}`,
+        : `This stops EVERY AI call on the whole platform, for every business, immediately — agents, the Responder, Canvas Studio, all of it.\n\nType exactly:\n${phrase}`,
     );
     if (typed == null) return;
     void run("spend", async () => {

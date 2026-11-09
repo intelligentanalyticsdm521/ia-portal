@@ -37,6 +37,12 @@
 // createChatSaver): loaded first, every change saved about a second later,
 // this browser's copy kept only for when the server can't be reached.
 //
+// ARGUS does it (6 Nov 2026, scope SCOPE_ARGUS_DOES_IT_2026-11-06): when GET
+// /argus/do/enabled says yes for this business, New chat (no old chat open)
+// is the conversation the Ask ARGUS bubble shares (components/argus/do/ArgusDoChat.tsx):
+// ask anything, or ask ARGUS to do it, with the owner's allow. Chats and
+// Projects keep every earlier chat as it was. Otherwise the page is exactly as before.
+//
 // Phase C round 2: every question carries the chat's last turns; a work
 // answer shows the role's draft with the product's door as its one button and
 // the link to where the product keeps it (components/argus/AskArgusDraft.tsx);
@@ -77,8 +83,11 @@ import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
 import { launchHelpTopic } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../help/topics";
 import { TONE, productColor } from "../../config/productTheme";
+import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
+import { DO_SUBTITLE } from "../../lib/argusDo";
 import {
-  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_BUBBLE_LINE_DO, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
   actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
   deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
@@ -358,6 +367,25 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
   );
 }
 
+/** New chat when ARGUS can do work: the one conversation the bubble shares, and New chat to start another. */
+function DoSection({ businessId, api, free }: { businessId: string | null; api: ReturnType<typeof useArgusDoApi>; free: ReturnType<typeof useFreeAnswers> }) {
+  const { store, state } = useArgusDoConversation(businessId, api);
+  return (
+    <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200" aria-label="ARGUS" data-argus-do-page>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-slate-900">ARGUS</h2>
+          <p className="text-[11px] text-slate-600">{DO_SUBTITLE}. The same conversation as the Ask ARGUS bubble.</p>
+        </div>
+        <button type="button" onClick={() => store.reset()} disabled={state.busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-tour="argus-do-new">
+          <Plus className="h-3 w-3" />Start over
+        </button>
+      </div>
+      <ArgusDoChat variant="page" businessId={businessId} api={api} free={free} />
+    </section>
+  );
+}
+
 export function AskArgusPage() {
   const location = useLocation();
   const [params] = useSearchParams();
@@ -403,6 +431,9 @@ export function AskArgusPage() {
   const [openProjects, setOpenProjects] = useState<Record<string, boolean>>({});
   const scroller = useRef<HTMLDivElement>(null);
   const handledEntry = useRef<string | null>(null);
+  // ARGUS does it: only a yes from the server shows the shared conversation; null (asking) and no keep today's chat.
+  const doApi = useArgusDoApi();
+  const doOn = useArgusDoEnabled(businessId) === true;
 
   // This business's chats, from the server first (another business: its own).
   // Its first visit imports this browser's chats once; a server that can't be
@@ -644,7 +675,7 @@ export function AskArgusPage() {
       <header className="mb-3 border-l-4 pl-3" style={{ borderColor: accent }}>
         <h1 className="text-xl font-bold text-slate-900">{AI_PROJECTS_AND_CHAT}</h1>
         <p className="mt-0.5 text-sm text-slate-600">{ARGUS_AI_INTRO}</p>
-        <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{ARGUS_AI_BUBBLE_LINE}</p>
+        <p className="mt-0.5 text-sm text-slate-600" data-research-bubble-line>{doOn ? ARGUS_AI_BUBBLE_LINE_DO : ARGUS_AI_BUBBLE_LINE}</p>
       </header>
 
       <Meter />
@@ -724,6 +755,8 @@ export function AskArgusPage() {
               setState((s) => deleteProject(s, p.id));
             }}
           />
+        ) : doOn && !chat ? (
+          <DoSection businessId={businessId} api={doApi} free={free} />
         ) : (
         <section className="flex min-h-[520px] flex-col rounded-xl bg-white ring-1 ring-slate-200" aria-label="Chat">
           {chat && (
@@ -807,7 +840,7 @@ export function AskArgusPage() {
               aria-label="Message ARGUS"
               data-tour="argus-message"
             />
-            <button type="submit" disabled={busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+            <button type="submit" data-tour="argus-send" disabled={busy || !input.trim()} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
               <Send className="h-3.5 w-3.5" />Send
             </button>
           </form>

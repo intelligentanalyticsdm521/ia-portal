@@ -19,12 +19,12 @@ import type { FeatureMap } from "../lib/entitlements";
 // 1 Nov 2026 (Brandon: Help and Search are "literally the same thing"; "The search I should be
 // able to search and find the god damn walkthrough as well"): under the pages, the same tree
 // Help lists (help/helpTree.ts): the walkthroughs and their sections, each with Tour,
-// Self Guided and Read it instead (its Documentation page).
+// Self Guided and Read it (its How To page).
 import { searchHelpTree } from "../help/helpTree";
 import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
-import { PRODUCT_COLORS as THEME, IA_ACCENT } from "../config/productTheme";
+import { IA_CORE_BLUE, IA_CORE_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
 
 interface SearchableRoute {
   key: string;
@@ -178,10 +178,12 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     return () => document.removeEventListener("keydown", onKey);
   }, [open, results, selectedIdx, navigate, onClose]);
 
+  // Brand colors only (IA Brand Standards v2.1, config/productTheme.ts): each product's
+  // own; LUMEN is SPARK's engine; shared pages and Consulting are IA Core Blue.
   const productAccent: Record<string, string> = {
-    OLIVER: THEME.oliver, SPARK: THEME.spark, ARION: THEME.arion,
-    LUMEN: IA_ACCENT, STELLA: THEME.stella, FORGE: THEME.forge,
-    ARGUS: THEME.argus, Shared: "#64748B", CONSULTING: "#1A3A4A",
+    OLIVER: PRODUCT_COLORS.oliver, SPARK: PRODUCT_COLORS.spark, ARION: PRODUCT_COLORS.arion,
+    LUMEN: PRODUCT_COLORS.spark, STELLA: PRODUCT_COLORS.stella, FORGE: PRODUCT_COLORS.forge,
+    ARGUS: PRODUCT_COLORS.argus, Shared: IA_CORE_BLUE, CONSULTING: IA_CORE_BLUE,
   };
 
   return (
@@ -203,7 +205,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a page or a walkthrough (Contacts, cold email, agents…)"
             autoFocus
-            className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-[#84CC16] focus:ring-1 focus:ring-[#84CC16]"
+            className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm focus:border-iadm-darkBlue focus:ring-1 focus:ring-iadm-darkBlue"
           />
         </div>
         <div className="mt-2 -mx-1 max-h-[36vh] overflow-y-auto">
@@ -224,7 +226,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             >
               <span
                 className="inline-block h-2 w-2 rounded-full flex-shrink-0"
-                style={{ background: productAccent[r.product] || "#94A3B8" }}
+                style={{ background: productAccent[r.product] || IA_CORE_BLUE_MID }}
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-900 truncate">{r.label}</div>
@@ -245,7 +247,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
                     <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it instead</button>
+                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
                   </div>
                 </div>
               ))}
@@ -258,7 +260,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button type="button" className={walkBtn} onClick={() => run(s.tourStepId, "explain")}>Tour</button>
                     <button type="button" className={walkBtn} disabled={!s.selfStepId} onClick={() => run(s.selfStepId, "doIt")}>Self Guided</button>
-                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it instead</button>
+                    <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key, s.label)); }}>Read it</button>
                   </div>
                 </div>
               ))}

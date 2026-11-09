@@ -2,13 +2,23 @@
 // -> Senders, right under the sending domain card.
 //
 // Scope SCOPE_DEFAULT_COLD_LEAD_JOURNEY_2026-10-28, Brandon's decision D9:
-// once the cold sending domain and mailboxes are ready, ONE card walks the
-// business through (1) its three journey emails, two a lead (Publish | Edit | Save & decide
+// ONE card walks the business through (1) its three journey emails, two a lead (Publish | Edit | Save & decide
 // later), (2) its Lead Journey in plain words, read from the flow's own saved
 // definition (Publish turns it on | Edit opens the flow builder | Save &
 // decide later leaves it off), (3) the Call list, and (4) the first leads run
 // ("Run it now?"). A business without SPARK Leads sees nothing (every
 // /lead-journey route answers 409 for it).
+//
+// 2 Nov 2026 (Brandon's Lead Gen walk, steps 8-9; his 1 Nov design: "walking
+// through the email campaigns we automatically set up for them"): the emails
+// and the journey are MADE FOR THEM. When the box loads and nothing is set up,
+// it calls POST /lead-journey/setup once by itself (one attempt per opening of
+// the page, never again after a failure; the button stays for that case). The
+// four steps show before the sending domain is ready: emails can be approved
+// (a journey only sends Ready emails, and nothing sends without the domain);
+// the journey's Publish and Run it now wait for the domain. A tour or Self
+// Guided stop that points inside a step opens that step's row ("ia:tour-target",
+// lib/coldLeadJourney.ts tourStepFor).
 //
 // Which step is done comes from the data (each email's lifecycle, the flow's
 // status) and, where the data cannot say ("decide later", "read", "Not now"),
@@ -20,7 +30,7 @@
 //            POST /api/v1/lead-journey/campaigns/:key/publish | /draft
 //            POST /api/v1/sending-domain/reply-watch { confirm: true }
 //   platform GET  /me/flows/:id, POST /me/flows/:id/activate, POST /me/flows/:id/run-now
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Play, Route as RouteIcon, ChevronDown, ChevronUp } from "lucide-react";
 // 1 Nov 2026: Walk me through Lead Gen setup starts the CRM & Marketing walkthrough on
@@ -34,10 +44,11 @@ import { PlatformApiError } from "../../lib/platformApi";
 import { errorsFromBody, type FlowDefinition } from "../../lib/flowDefinition";
 import { CALL_OUTCOMES } from "../../lib/callList";
 import { refusalMessage } from "../../lib/sendingDomain";
+import { TOUR_TARGET_EVENT, currentTourTarget, findTourTarget, type TourTargetDetail } from "../../lib/tourTarget";
 import {
   CALL_LIST_WHEN, EMAIL_LABEL, EMAIL_ORDER, EMAIL_STATE_WORDS, canRunNow, dayTitle, emailState, emailWhen, firstOpenStep,
   isNoLeadsPackage, journeyState, journeyWords, memoryKey, normalizeLeadJourney, readMemory, refusalSentences, rememberEmail,
-  runAnswerWords, walkSteps, withCampaign,
+  runAnswerWords, tourStepFor, walkSteps, withCampaign,
   type JourneyEmailKey, type LeadJourneyState, type WalkMemory, type WalkStepKey,
 } from "../../lib/coldLeadJourney";
 
@@ -47,6 +58,10 @@ const SparkCampaignComposerModal = lazy(() => import("./SparkCampaignComposerMod
 
 const CALL_LIST_ROUTE = "/app/services/spark_call_list";
 const FALLBACK = "That didn't work just now. Try again in a minute.";
+/** Said once the box made the emails and the journey by itself. */
+export const MADE_FOR_YOU = "We made your three journey emails as drafts and your Lead Journey, switched off. Review them below.";
+/** Why the journey's Publish and Run it now are not pressable yet. */
+export const DOMAIN_FIRST = "Turns on once your sending domain is ready.";
 
 function loadMemory(flowId: string | null | undefined): WalkMemory {
   try { return readMemory(window.localStorage.getItem(memoryKey(flowId))); } catch { return readMemory(null); }
@@ -73,6 +88,9 @@ export function LeadJourneyWalkthrough() {
   const [editCampaignId, setEditCampaignId] = useState<number | null>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [runWords, setRunWords] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
+  const [madeForYou, setMadeForYou] = useState(false);
+  /** The one automatic setup attempt for this opening of the page (never a second, even after a failure). */
+  const autoSetupTried = useRef(false);
 
   const flowId = state?.flow?.flow_id ?? null;
 
@@ -110,8 +128,9 @@ export function LeadJourneyWalkthrough() {
   const allDone = steps.length > 0 && steps.every((s) => s.done);
   const words = useMemo(() => (def && state ? journeyWords(def, state.campaigns) : null), [def, state]);
   const sendTime = def?.start?.config?.time;
+  const domainReady = !!state?.cold_sender.ready;
 
-  async function setUp() {
+  async function setUp(auto = false) {
     setBusy("setup");
     setNotice(null);
     try {
@@ -119,13 +138,55 @@ export function LeadJourneyWalkthrough() {
       const next = normalizeLeadJourney(r);
       setState(next);
       setOpenStep(undefined);
-      if (next.message) setNotice({ tone: "ok", text: next.message });
+      if (auto && next.set_up) setMadeForYou(true);
+      else if (next.message) setNotice({ tone: next.set_up ? "ok" : "warn", text: next.message });
     } catch (e) {
       setNotice({ tone: "warn", text: refusalMessage(e, FALLBACK) });
     } finally {
       setBusy(null);
     }
   }
+
+  // "We automatically set up for them": the first time the box loads with nothing set up, make it, once.
+  const needsSetup = !!state && !state.set_up;
+  useEffect(() => {
+    if (!needsSetup || autoSetupTried.current) return;
+    autoSetupTried.current = true;
+    void setUp(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsSetup]);
+
+  // A stop that opened this page was said before the box loaded: once the steps
+  // are here, open the row the running tour is on.
+  const stepsReady = !!state && state.set_up;
+  useEffect(() => {
+    if (!stepsReady) return;
+    const sel = currentTourTarget();
+    const key = tourStepFor(sel ?? "");
+    if (!key || !sel) return;
+    setOpenStep(key);
+    // The tour measured before this box loaded: once the row has drawn, bring
+    // the stop's target into view and have the tour measure again (window resize).
+    const t = window.setTimeout(() => {
+      findTourTarget(sel)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => window.dispatchEvent(new Event("resize")), 450);
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [stepsReady]);
+
+  // A tour or Self Guided stop inside a step opens that step's row, so the stop lights the real content.
+  const shownRef = useRef<WalkStepKey | null>(null);
+  shownRef.current = shownStep;
+  useEffect(() => {
+    function onTarget(e: Event) {
+      const key = tourStepFor((e as CustomEvent<TourTargetDetail>).detail?.selector ?? "");
+      if (!key || shownRef.current === key) return;
+      setOpenStep(key);
+      e.preventDefault(); // tells the tour a row opened: measure after it draws
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
 
   async function decideEmail(key: JourneyEmailKey, how: "publish" | "draft") {
     setBusy(`${how}:${key}`);
@@ -230,19 +291,28 @@ export function LeadJourneyWalkthrough() {
 
         {state && !state.cold_sender.ready && (
           <p className="text-slate-600" data-walk="waiting">
-            This walkthrough starts once your sending domain and mailboxes are ready.
+            Your sending domain is not ready yet. You can review your emails and your Lead Journey now; nothing is
+            sent, and your Lead Journey turns on once your sending domain is ready.
           </p>
         )}
 
-        {state && state.cold_sender.ready && !state.set_up && (
+        {madeForYou && <Notice tone="ok"><span data-walk="made-for-you">{MADE_FOR_YOU}</span></Notice>}
+
+        {state && !state.set_up && busy === "setup" && (
+          <div className="flex items-center gap-2 text-slate-500" data-walk="setting-up">
+            <Loader2 className="h-4 w-4 animate-spin" /> Making your three journey emails and your Lead Journey...
+          </div>
+        )}
+
+        {state && !state.set_up && busy !== "setup" && (
           <div className="space-y-2">
             <p className="text-slate-600">
-              Your sending domain and mailboxes are ready. Next: your Lead Journey, the emails that go to your new
-              leads and the steps that follow up: two emails over four weeks, then checks for your Call list. We make
-              the emails (Email 1, then 2A or 2B) and the journey for you, switched off, so you can read them first.
+              Your Lead Journey is the emails that go to your new leads and the steps that follow up: two emails over
+              four weeks, then checks for your Call list. We make the emails (Email 1, then 2A or 2B) and the journey
+              for you, switched off, so you can read them first.
             </p>
-            <button type="button" onClick={setUp} disabled={busy === "setup"} className={BTN_PRIMARY} data-walk="setup" data-tour="leadjourney-setup">
-              {busy === "setup" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            <button type="button" onClick={() => void setUp()} className={BTN_PRIMARY} data-walk="setup" data-tour="leadjourney-setup">
+              <Check className="h-4 w-4" />
               Set up my Lead Journey
             </button>
           </div>
@@ -255,7 +325,7 @@ export function LeadJourneyWalkthrough() {
           </Notice>
         )}
 
-        {state && state.cold_sender.ready && state.set_up && (
+        {state && state.set_up && (
           <ol className="rounded border border-slate-200 divide-y divide-slate-100">
             {steps.map((s) => {
               const open = shownStep === s.key;
@@ -356,11 +426,13 @@ export function LeadJourneyWalkthrough() {
                             </div>
                           ) : (
                             <div className="flex flex-wrap gap-2 pt-1" data-tour="leadjourney-journey-actions">
-                              <button type="button" className={BTN_PRIMARY} disabled={!!busy || !flowId} onClick={publishJourney} title="Turns your Lead Journey on">
+                              <button type="button" className={BTN_PRIMARY} disabled={!!busy || !flowId || !domainReady} onClick={publishJourney}
+                                title={domainReady ? "Turns your Lead Journey on" : DOMAIN_FIRST}>
                                 {busy === "activate" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Publish
                               </button>
                               <button type="button" className={BTN} disabled={!!busy || !flowId} onClick={() => setBuilderOpen(true)}>Edit</button>
                               <button type="button" className={BTN} disabled={!!busy} onClick={journeyLater} title="Leaves it switched off">Save &amp; decide later</button>
+                              {!domainReady && <p className="w-full text-xs text-slate-600" data-walk="domain-first">{DOMAIN_FIRST}</p>}
                             </div>
                           )}
                         </>
@@ -397,12 +469,15 @@ export function LeadJourneyWalkthrough() {
                           </p>
                           <p className="font-medium text-slate-900">Run it now?</p>
                           <div className="flex flex-wrap gap-2" data-tour="leadjourney-run">
-                            <button type="button" className={BTN_PRIMARY} disabled={!!busy || !canRunNow(state.flow)} onClick={runNow}>
+                            <button type="button" className={BTN_PRIMARY} disabled={!!busy || !domainReady || !canRunNow(state.flow)} onClick={runNow}
+                              title={domainReady ? undefined : DOMAIN_FIRST}>
                               {busy === "run" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Run it now
                             </button>
                             <button type="button" className={BTN} disabled={!!busy} onClick={() => { remember({ ...mem, first_run: "not_now" }); setOpenStep(undefined); }}>Not now</button>
                           </div>
-                          {!canRunNow(state.flow) && <p className="text-xs text-slate-600" data-walk="publish-first">Publish your Lead Journey first (step 2).</p>}
+                          {!domainReady
+                            ? <p className="text-xs text-slate-600" data-walk="domain-first">Run it now: {DOMAIN_FIRST}</p>
+                            : !canRunNow(state.flow) && <p className="text-xs text-slate-600" data-walk="publish-first">Publish your Lead Journey first (step 2).</p>}
                           {runWords && <Notice tone={runWords.tone}>{runWords.text}</Notice>}
                         </>
                       )}
