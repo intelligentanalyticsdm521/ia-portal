@@ -24,6 +24,32 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-invite"]', advance: "next", waitForMs: 4000, title: "Send invite is your step", body: "Send invite emails them an invitation, so press it only for a real person. To stop here, press Close: nothing is sent.", placement: "left" },
 ];
 
+// Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
+// Notifications tab of Your account & sign-in, the Tour and Self Guided of the How To
+// "What reaches your phone" (help/howto/what-reaches-your-phone.ts). The address opens the
+// tab directly (?tab=notifications). The practice changes nothing: turning a switch or
+// sending a test is the person's own choice, so every practice step is Next.
+export const NOTIFICATIONS_STEP: JourneyStep = {
+  ...step(
+    "settings_notifications",
+    "Notifications",
+    "/app/account?tab=notifications",
+    "Notifications: what reaches your phone",
+    "Your phone tells you the three things that need you: posts ready for your OK, expenses that need a category, and your weekly report on Monday at 6:00 am. Here you set up this phone, send a test, and choose what reaches you.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="notify-this-phone"]', advance: "next", waitForMs: 6000, title: "This phone", body: "The switch turns notifications on for the phone (or computer) you are holding. Your browser asks for permission the first time. On an iPhone, add the Portal to your Home Screen first and open it from that icon.", placement: "bottom" },
+      { targetSelector: '[data-tour="notify-test"]', advance: "next", waitForMs: 4000, title: "Send a test notification", body: "Once the switch is on, press Send a test notification. A notification called Test notification should appear on this phone in a few seconds. It goes only to your own devices.", placement: "bottom" },
+      { targetSelector: '[data-tour="notify-topics"]', advance: "next", waitForMs: 4000, title: "Choose what reaches you", body: "Five switches, each saved the moment you press it. Posts, expenses and the weekly report start on; New Google reviews and Anything else start off. Nobody else in your business is affected.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "This phone", body: "The switch turns notifications on for this phone. Your browser asks for permission the first time.", targetSelector: '[data-tour="notify-this-phone"]', placement: "bottom" },
+    { title: "Send a test notification", body: "Proves the phone is set up: a notification called Test notification arrives on your own devices only.", targetSelector: '[data-tour="notify-test"]', placement: "bottom" },
+    { title: "What reaches you", body: "Posts ready for my OK opens Agents & Automations, Agents, on the post's Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
+  ],
+};
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
   step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. The left rail opens each product; the account menu at the top right holds your settings."),
   step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
@@ -40,7 +66,8 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
-  step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, and how to change your password."),
+  step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
+  NOTIFICATIONS_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
   step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects — the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),

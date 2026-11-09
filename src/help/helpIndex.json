@@ -6,7 +6,7 @@
   "controls": 61,
   "features": 128,
   "pages_with_tour": 230,
-  "topics": 33
+  "topics": 34
  },
  "excluded": {
   "router_keys": {
@@ -7305,7 +7305,7 @@
     "Your account & sign-in"
    ],
    "route": "/app/account",
-   "answer": "Your name, the address you sign in with, and how to change your password.",
+   "answer": "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password.",
    "asks": [
     "change my password",
     "change my email address",
@@ -7722,6 +7722,42 @@
    "inMenu": false,
    "parent": "settings_team_members",
    "topic": "team-roles-agency"
+  },
+  {
+   "id": "topic:what-reaches-your-phone",
+   "kind": "topic",
+   "name": "What reaches your phone",
+   "product": null,
+   "area": "Account menu (top right)",
+   "section": null,
+   "path": [
+    "Account menu (top right)",
+    "Your account & sign-in"
+   ],
+   "route": "/app/account?tab=notifications",
+   "answer": "Your phone tells you the three things that need you: posts ready for your OK, expenses that need a category, and your weekly report on Monday at 6:00 am. You choose what reaches you in Account menu (top right) → Your account & sign-in, on the Notifications tab. That tab turns notifications on for this phone, sends a test, and has one switch for each kind of notification.",
+   "asks": [
+    "what reaches my phone",
+    "phone notifications",
+    "turn on notifications",
+    "send a test notification",
+    "install the app on my phone",
+    "add to home screen",
+    "stop notifications",
+    "turn off notifications for expenses",
+    "weekly report notification",
+    "notify me when a post is ready",
+    "push notifications"
+   ],
+   "synonyms": [
+    "What reaches your phone"
+   ],
+   "feature": null,
+   "related": [],
+   "tourStep": null,
+   "inMenu": false,
+   "parent": null,
+   "topic": "what-reaches-your-phone"
   },
   {
    "id": "topic:spark-basics",

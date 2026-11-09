@@ -41,9 +41,17 @@
  * and reads its own state back from that table, so a reload, a second laptop,
  * or a revoked browser permission all show the truth instead of a remembered
  * click.
+ *
+ * 2026-11-09 - Runs itself (MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09, third
+ * phone). The tab keeps the this-device switch and adds the mockup's "Send a
+ * test notification" (platform-api POST /me/push/test, this person's devices
+ * only) and five switches, one per topic (src/lib/pushTopics.ts; platform-api
+ * GET/PUT /me/push/topics), each saved the moment it is pressed. ARION and
+ * OLIVER send by topic through POST /internal/push/topic.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMsal } from '@azure/msal-react';
+import { useSearchParams } from 'react-router-dom';
 import { useActiveAccount } from '../../auth/useAccessToken';
 import { useAppState } from '../../app/AppState';
 import { useAccessToken } from '../../auth/useAccessToken';
@@ -54,8 +62,22 @@ import {
   listPushSubscriptions,
   savePushSubscription,
   deletePushSubscription,
+  getPushTopics,
+  setPushTopic,
+  sendTestPush,
   type PushSubscriptionRow,
 } from '../../lib/platformApi';
+import {
+  PUSH_TOPIC_ROWS,
+  defaultTopics,
+  deviceWord,
+  mergeTopics,
+  savedMessage,
+  testResultMessage,
+  type PushTopic,
+  type PushTopics,
+} from '../../lib/pushTopics';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import {
   checkSupport,
   currentSubscription,
@@ -69,6 +91,12 @@ import { InstallPrompt } from '../../components/InstallPrompt';
 
 const TABS = ['Profile', 'Notifications', 'Sign-in'] as const;
 type Tab = typeof TABS[number];
+
+/** ?tab=notifications -> 'Notifications'; anything else -> null (the Profile tab). */
+function tabFromParam(v: string | null): Tab | null {
+  const want = String(v || '').toLowerCase();
+  return TABS.find((t) => t.toLowerCase() === want) ?? null;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Toast                                                              */
@@ -305,6 +333,15 @@ function NotificationsTab() {
   const [rows, setRows] = useState<PushSubscriptionRow[]>([]);
   const [thisEndpoint, setThisEndpoint] = useState<string | null>(null);
   const [permission, setPermission] = useState(permissionState());
+  // Runs itself (9 Nov 2026): what reaches my phone. Read from platform-api,
+  // never remembered here; each switch saves the moment it is pressed.
+  const [topics, setTopics] = useState<PushTopics>(defaultTopics());
+  const [topicsAvailable, setTopicsAvailable] = useState(true);
+  const [savingTopic, setSavingTopic] = useState<PushTopic | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testNote, setTestNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const { isPhone } = useBreakpoint();
+  const thing = deviceWord(isPhone);
 
   const call = useCallback(async () => {
     if (!account || !tenantId) return null;
@@ -328,14 +365,17 @@ function NotificationsTab() {
     try {
       const p = await call();
       if (!p) return;
-      const [key, list, sub] = await Promise.all([
+      const [key, list, sub, chosen] = await Promise.all([
         getPushPublicKey(p),
         listPushSubscriptions(p),
         support.supported ? currentSubscription() : Promise.resolve(null),
+        getPushTopics(p),
       ]);
       setPublicKey(key.publicKey);
       setConfigured(key.configured);
       setRows(list.subscriptions || []);
+      setTopics(mergeTopics(chosen.topics));
+      setTopicsAvailable(chosen.available !== false);
       setThisEndpoint(sub?.endpoint ?? null);
       setPermission(permissionState());
     } catch (e) {
@@ -373,19 +413,19 @@ function NotificationsTab() {
         await browserUnsubscribe();
         throw apiErr;
       }
-      setToast('Alerts are on for this device');
+      setToast(`Notifications are on for this ${thing}`);
       await load();
     } catch (e) {
       setPermission(permissionState());
       if (e instanceof PushError && e.kind === 'permission-denied') {
-        setErrMsg('Your browser blocked notifications for this site, so alerts stay off.');
+        setErrMsg('Your browser blocked notifications for this site, so they stay off.');
       } else {
-        setErrMsg((e as Error).message || 'Could not turn on alerts.');
+        setErrMsg((e as Error).message || 'Could not turn on notifications.');
       }
     } finally {
       setBusy(false);
     }
-  }, [call, publicKey, load]);
+  }, [call, publicKey, load, thing]);
 
   const turnOff = useCallback(async () => {
     setBusy(true);
@@ -396,14 +436,14 @@ function NotificationsTab() {
       // Capture the endpoint before unsubscribing — it is unreachable after.
       const endpoint = (await browserUnsubscribe()) || thisDeviceRow?.endpoint || null;
       if (endpoint) await deletePushSubscription({ ...p, endpoint });
-      setToast('Alerts are off for this device');
+      setToast(`Notifications are off for this ${thing}`);
       await load();
     } catch (e) {
-      setErrMsg((e as Error).message || 'Could not turn off alerts.');
+      setErrMsg((e as Error).message || 'Could not turn off notifications.');
     } finally {
       setBusy(false);
     }
-  }, [call, load, thisDeviceRow]);
+  }, [call, load, thisDeviceRow, thing]);
 
   const removeDevice = useCallback(async (endpoint: string) => {
     setBusy(true);
@@ -421,8 +461,54 @@ function NotificationsTab() {
     }
   }, [call, load]);
 
+  /**
+   * One switch, saved at once. The switch moves when pressed and moves BACK if
+   * the save fails, with the reason shown: a switch that stays where it was
+   * pressed after a failed save is the remembered-click lie this tab replaced.
+   */
+  const toggleTopic = useCallback(async (key: PushTopic) => {
+    const next = !topics[key];
+    setSavingTopic(key);
+    setErrMsg(null);
+    setTopics((t) => ({ ...t, [key]: next }));
+    try {
+      const p = await call();
+      if (!p) return;
+      const out = await setPushTopic({ ...p, topic: key, on: next });
+      setTopics((t) => ({ ...t, [key]: out.on }));
+      setToast(savedMessage(key, out.on));
+    } catch (e) {
+      setTopics((t) => ({ ...t, [key]: !next }));
+      setErrMsg('Not saved: ' + ((e as Error).message || 'please try again.'));
+    } finally {
+      setSavingTopic(null);
+    }
+  }, [call, topics]);
+
+  const sendTest = useCallback(async () => {
+    setTesting(true);
+    setErrMsg(null);
+    setTestNote(null);
+    try {
+      const p = await call();
+      if (!p) return;
+      const summary = await sendTestPush(p);
+      setTestNote(testResultMessage(summary));
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setTestNote({
+        ok: false,
+        text: status === 503
+          ? 'Notifications are not switched on for this environment yet. Nothing is wrong with your account.'
+          : (e as Error).message || 'Could not send a test notification.',
+      });
+    } finally {
+      setTesting(false);
+    }
+  }, [call]);
+
   if (!tenantId) {
-    return <div className="py-8 text-center text-sm text-gray-500">Select a business to manage alerts.</div>;
+    return <div className="py-8 text-center text-sm text-gray-500">Select a business to manage notifications.</div>;
   }
   if (loading) {
     return <div className="py-8 text-center text-sm text-gray-500">Loading your notification settings…</div>;
@@ -435,8 +521,8 @@ function NotificationsTab() {
     support.supported
       ? null
       : support.reason === 'insecure'
-        ? 'Alerts need a secure (https) connection.'
-        : 'This browser cannot receive alerts.';
+        ? 'Notifications need a secure (https) connection.'
+        : 'This browser cannot receive notifications.';
 
   return (
     <div className="space-y-6">
@@ -445,43 +531,64 @@ function NotificationsTab() {
       )}
 
       <div>
-        <h3 className="text-sm font-semibold text-gray-900">Alerts</h3>
+        <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
         <p className="mt-1 text-sm text-gray-600">
-          We can pop a notification on this device when something happens in your business — a new
-          inquiry, or a lead search finishing. Nothing else is sent here.
+          Your phone tells you when something needs you: posts ready for your OK, expenses that need a
+          category, and your weekly report. Choose below what reaches you.
         </p>
       </div>
 
-      <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
-        <div>
-          <div className="text-sm font-medium text-gray-900">Get alerts on this device</div>
-          <div className="mt-1 text-xs text-gray-500">
-            {enabled
-              ? 'On. Turning this off only affects this device.'
-              : 'Off. Your browser will ask for permission the first time you turn this on.'}
+      {/* "This phone" (the mockup's first card): the existing this-device
+          switch, then Send a test notification, which proves the phone is set up. */}
+      <div data-tour="notify-this-phone" className="space-y-3 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="text-sm font-medium text-gray-900">{isPhone ? 'This phone' : 'This device'}</div>
+            <div className="mt-1 text-xs text-gray-500">
+              {enabled
+                ? `Notifications are on for this ${thing}. Turning them off only affects this ${thing}.`
+                : `Notifications are off for this ${thing}. Your browser will ask for permission the first time you turn them on.`}
+            </div>
           </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label={`Notifications on this ${thing}`}
+            disabled={!canToggle}
+            onClick={() => (enabled ? void turnOff() : void turnOn())}
+            /* PHONE PASS 2026-09-06: the switch stays 24px tall because that is
+               what a switch looks like; the ::after gives it a 40px TAP target
+               (-8px above, -8px below) so a thumb on a 375px screen hits it.
+               Nothing visual changes — the pseudo-element has no background. */
+            className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-top-2 after:-bottom-2 after:left-0 after:right-0 after:content-[''] ${
+              enabled ? 'bg-black' : 'bg-gray-300'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                enabled ? 'translate-x-5' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
         </div>
         <button
           type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Get alerts on this device"
-          disabled={!canToggle}
-          onClick={() => (enabled ? void turnOff() : void turnOn())}
-          /* PHONE PASS 2026-09-06: the switch stays 24px tall because that is
-             what a switch looks like; the ::after gives it a 40px TAP target
-             (-8px above, -8px below) so a thumb on a 375px screen hits it.
-             Nothing visual changes — the pseudo-element has no background. */
-          className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 after:absolute after:-top-2 after:-bottom-2 after:left-0 after:right-0 after:content-[''] ${
-            enabled ? 'bg-black' : 'bg-gray-300'
-          }`}
+          data-tour="notify-test"
+          onClick={() => void sendTest()}
+          disabled={!configured || testing || busy}
+          className="w-full rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto max-md:min-h-[44px]"
         >
-          <span
-            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              enabled ? 'translate-x-5' : 'translate-x-0.5'
-            }`}
-          />
+          {testing ? 'Sending…' : 'Send a test notification'}
         </button>
+        {testNote && (
+          <p
+            role="status"
+            className={`text-xs ${testNote.ok ? 'text-green-700' : 'text-red-700'}`}
+          >
+            {testNote.text}
+          </p>
+        )}
       </div>
 
       {/* Ops scope P5. This was an iPhone-only paragraph of advice with no
@@ -498,16 +605,55 @@ function NotificationsTab() {
       <InstallPrompt
         reason={
           iosNeedsHomeScreen
-            ? 'On iPhone and iPad, Apple only sends alerts to apps on the Home Screen. Add the Portal, open it from that icon, and turn the switch on there.'
-            : 'Open the Portal like an app, and get alerts without keeping a tab open.'
+            ? 'On iPhone and iPad, Apple only sends notifications to apps on the Home Screen. Add the Portal, open it from that icon, and turn the switch on there.'
+            : 'Open the Portal like an app, and get notifications without keeping a tab open.'
         }
       />
+
+      {/* What reaches me (the mockup's second card): five switches, one per
+          topic, each saved the moment it is pressed. One column at every width. */}
+      <div data-tour="notify-topics" className="rounded-lg border px-4">
+        <ul className="divide-y">
+          {PUSH_TOPIC_ROWS.map((row) => {
+            const on = topics[row.key];
+            const saving = savingTopic === row.key;
+            return (
+              <li key={row.key} className="flex items-center justify-between gap-4 py-3">
+                <span className="text-sm text-gray-900">{row.label}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={row.label}
+                  disabled={!topicsAvailable || savingTopic !== null}
+                  onClick={() => void toggleTopic(row.key)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed after:absolute after:-top-2 after:-bottom-2 after:left-0 after:right-0 after:content-[''] ${
+                    on ? 'bg-black' : 'bg-gray-300'
+                  } ${saving ? 'opacity-60' : !topicsAvailable ? 'opacity-40' : ''}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      on ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {!topicsAvailable && (
+        <p className="text-xs text-gray-500">
+          These choices cannot be saved on this environment yet. Nothing is wrong with your account.
+        </p>
+      )}
+
 
       {blocked && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-medium">This browser is blocking notifications for the Portal.</p>
           <p className="mt-1">
-            We cannot turn them back on from here — the block lives in your browser. Click the padlock (or
+            We cannot turn them back on from here: the block lives in your browser. Click the padlock (or
             the icon beside the web address), set Notifications to <span className="font-medium">Allow</span>,
             then reload this page.
           </p>
@@ -520,7 +666,7 @@ function NotificationsTab() {
 
       {support.supported && !configured && (
         <div className="rounded-lg border bg-gray-50 p-4 text-sm text-gray-600">
-          Alerts are not switched on for this environment yet. Nothing is wrong with your account.
+          Notifications are not switched on for this environment yet. Nothing is wrong with your account.
         </div>
       )}
 
@@ -528,7 +674,7 @@ function NotificationsTab() {
         <div>
           <h4 className="text-sm font-semibold text-gray-900">Your other devices</h4>
           <p className="mt-1 text-xs text-gray-500">
-            Each device is separate. Removing one here stops alerts on it.
+            Each device is separate. Removing one here stops notifications on it.
           </p>
           <ul className="mt-2 divide-y rounded-lg border">
             {otherDevices.map((d) => (
@@ -555,8 +701,8 @@ function NotificationsTab() {
       )}
 
       <p className="text-xs text-gray-500">
-        Alerts are per device and per browser, so signing in somewhere else does not carry them across.
-        Emails are separate and are not affected by this switch.
+        Notifications are per device and per browser, so signing in somewhere else does not carry them across.
+        Emails are separate and are not affected by these switches.
       </p>
 
       {toast && <Toast message={toast} onDone={() => setToast('')} />}
@@ -628,13 +774,24 @@ function SignInTab() {
 /* ------------------------------------------------------------------ */
 
 export function PersonalSettings() {
-  const [activeTab, setActiveTab] = useState<Tab>('Profile');
+  // ?tab=notifications opens a tab directly: the Notifications How To's Tour
+  // and Self Guided land there, and a phone notification can link to it.
+  const [params, setParams] = useSearchParams();
+  const fromUrl = tabFromParam(params.get('tab'));
+  const [activeTab, setActiveTab] = useState<Tab>(fromUrl ?? 'Profile');
+  useEffect(() => {
+    if (fromUrl) setActiveTab(fromUrl);
+  }, [fromUrl]);
+  const openTab = useCallback((tab: Tab) => {
+    setActiveTab(tab);
+    setParams(tab === 'Profile' ? {} : { tab: tab.toLowerCase() }, { replace: true });
+  }, [setParams]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <section className="rounded-lg border bg-white p-5">
         <h1 className="text-2xl font-semibold">Personal Settings</h1>
-        <p className="mt-1 text-sm text-gray-500">Your name, your alerts, and how you sign in. Business-wide settings live under Settings.</p>
+        <p className="mt-1 text-sm text-gray-500">Your name, your notifications, and how you sign in. Business-wide settings live under Settings.</p>
       </section>
 
       <div className="flex gap-1 overflow-x-auto rounded-lg border bg-white p-1">
@@ -642,7 +799,8 @@ export function PersonalSettings() {
           <button
             key={tab}
             type="button"
-            onClick={() => setActiveTab(tab)}
+            data-tour={`account-tab-${tab.toLowerCase()}`}
+            onClick={() => openTab(tab)}
             className={`whitespace-nowrap rounded-md px-4 py-2 max-md:min-h-[40px] text-sm font-medium transition-colors ${
               activeTab === tab ? 'bg-black text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
             }`}

@@ -809,6 +809,32 @@ export function deletePushSubscription(params: PushCallParams & { endpoint: stri
   });
 }
 
+/**
+ * Runs itself (9 Nov 2026): what reaches my phone, per topic (src/lib/pushTopics.ts).
+ * `available: false` means the platform cannot store a choice yet; the switches
+ * show the defaults and say a save would not stick.
+ */
+export function getPushTopics(params: PushCallParams) {
+  return pushRequest<{ topics: Record<string, boolean>; available: boolean }>(params, '/me/push/topics');
+}
+
+export function setPushTopic(params: PushCallParams & { topic: string; on: boolean }) {
+  return pushRequest<{ topic: string; on: boolean }>(
+    params,
+    `/me/push/topics/${encodeURIComponent(params.topic)}`,
+    { method: 'PUT', body: { on: params.on } },
+  );
+}
+
+/** "Send a test notification": to the signed-in person's own devices only. */
+export function sendTestPush(params: PushCallParams) {
+  return pushRequest<{ ok: boolean; sent: number; removed: number; failed: number; total: number }>(
+    params,
+    '/me/push/test',
+    { method: 'POST', body: {} },
+  );
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    Foundation B — "Your business"
    ══════════════════════════════════════════════════════════════════════════
