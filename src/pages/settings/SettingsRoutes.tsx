@@ -196,7 +196,7 @@ const SETTINGS_TILES: Array<{
   {
     group: 'Platform',
     items: [
-      { to: '/app/account', label: 'Your account & sign-in', description: 'Your name, the address you sign in with, and how to change your password' },
+      { to: '/app/account', label: 'Account Settings', description: 'Your name, the address you sign in with, and how to change your password' },
       { to: '/app/settings/data-privacy', label: 'Data & Privacy', description: 'Request a copy of your data + retention policy' },
     ],
   },

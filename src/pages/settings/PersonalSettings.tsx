@@ -791,7 +791,7 @@ export function PersonalSettings() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <section className="rounded-lg border bg-white p-5">
-        <h1 className="text-2xl font-semibold">Personal Settings</h1>
+        <h1 className="text-2xl font-semibold">Account Settings</h1>
         <p className="mt-1 text-sm text-gray-500">Your name, your notifications, and how you sign in. Business-wide settings live under Settings.</p>
       </section>
 

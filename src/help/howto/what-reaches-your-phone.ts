@@ -4,7 +4,7 @@ import type { HelpTopic } from "./types";
 // SCOPE_ARGUS_RUNS_THE_BUSINESS_2026-11-09 "Runs itself"). Words read 9 Nov 2026 from
 // src/pages/settings/PersonalSettings.tsx (the Notifications tab: This phone, Send a test
 // notification, the five switches), src/lib/pushTopics.ts (the switch labels, word for word),
-// src/components/AccountMenu.tsx (My account: Your account & sign-in, the page headed Personal
+// src/components/AccountMenu.tsx (My account: Account Settings, the page headed Personal
 // Settings) and src/components/SubNav.tsx (where each notification opens):
 //   posts           Agents & Automations → Agents → ARION - Blog / ARION - Social, Needs you;
 //                   posts from both wait: Agents & Automations → Workflows → Workflows, Needs you
@@ -22,7 +22,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Your phone tells you the three things that need you: posts ready for your OK, expenses that need a category, and your weekly report on Monday at 6:00 am. You choose what reaches you in {path}, on the Notifications tab. That tab turns notifications on for this phone, sends a test, and has one switch for each kind of notification.",
   learn: "To learn how to set up your phone and choose what reaches you:",
-  path: ["Account menu (top right)", "Your account & sign-in"],
+  path: ["Account menu (top right)", "Account Settings"],
   open: { label: "Open Notifications", route: "/app/account?tab=notifications" },
   tour: [
     "settings.settings_notifications",
@@ -68,7 +68,7 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Turn notifications on and send a test",
       steps: [
-        "In the app on your phone, open Account menu (top right) → Your account & sign-in, then press the Notifications tab.",
+        "In the app on your phone, open Account menu (top right) → Account Settings, then press the Notifications tab.",
         "Under This phone, turn the switch on. Your phone asks whether to allow notifications: press Allow. The line under This phone then says Notifications are on for this phone.",
         "Press Send a test notification. In a few seconds a notification called Test notification appears, with the words Notifications are working on this device. It goes only to your own devices, never to anyone else in your business.",
         "If nothing arrives, the line under the button says why: no device is set up yet (turn the switch on first), or the test could not reach your device (turn the switch off and on again, then send another).",

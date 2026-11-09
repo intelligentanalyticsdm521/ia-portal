@@ -7296,13 +7296,13 @@
   {
    "id": "settings_account",
    "kind": "setting",
-   "name": "Your account & sign-in",
+   "name": "Account Settings",
    "product": null,
    "area": "Account menu (top right)",
    "section": null,
    "path": [
     "Account menu (top right)",
-    "Your account & sign-in"
+    "Account Settings"
    ],
    "route": "/app/account",
    "answer": "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password.",
@@ -7732,10 +7732,10 @@
    "section": null,
    "path": [
     "Account menu (top right)",
-    "Your account & sign-in"
+    "Account Settings"
    ],
    "route": "/app/account?tab=notifications",
-   "answer": "Your phone tells you the three things that need you: posts ready for your OK, expenses that need a category, and your weekly report on Monday at 6:00 am. You choose what reaches you in Account menu (top right) → Your account & sign-in, on the Notifications tab. That tab turns notifications on for this phone, sends a test, and has one switch for each kind of notification.",
+   "answer": "Your phone tells you the three things that need you: posts ready for your OK, expenses that need a category, and your weekly report on Monday at 6:00 am. You choose what reaches you in Account menu (top right) → Account Settings, on the Notifications tab. That tab turns notifications on for this phone, sends a test, and has one switch for each kind of notification.",
    "asks": [
     "what reaches my phone",
     "phone notifications",
@@ -18573,11 +18573,11 @@
    "section": null,
    "path": [
     "Account menu (top right)",
-    "Your account & sign-in",
+    "Account Settings",
     "SSO / SAML"
    ],
    "route": "/app/account",
-   "answer": "SSO / SAML, on Your account & sign-in.",
+   "answer": "SSO / SAML, on Account Settings.",
    "asks": [
     "can I use sso / saml",
     "where is sso / saml",

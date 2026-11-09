@@ -3,7 +3,7 @@
  *
  * The words are the approved mockup's (knowledge-base/walks/
  * MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09.html, the third phone): five
- * switches under Account menu > Personal settings > Notifications. Each one is
+ * switches under Account menu > Account Settings > Notifications. Each one is
  * a TOPIC that platform-api stores per person per business
  * (core.push_topic_preference, lib/pushTopics.js) and that ARION and OLIVER
  * send to through POST /internal/push/topic.

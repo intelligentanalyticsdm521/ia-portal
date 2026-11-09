@@ -65,7 +65,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["account menu", "my account", "business settings"],
     explain: {
       title: "The account menu: your name at the top right",
-      body: "Your name at the top right opens the account menu: Your account & sign-in and Tutorials, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
+      body: "Your name at the top right opens the account menu: Account Settings and Tutorials, then Business settings (Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain), Data & Privacy, and All settings at the bottom.",
       targetSelector: '[data-tour="account-menu"]',
       placement: "bottom",
     },
@@ -82,7 +82,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 2000,
         title: "Everything about you and your business",
-        body: "Your account & sign-in and Tutorials at the top, then Business settings, then All settings at the bottom. Press Next; the menu closes when you click away.",
+        body: "Account Settings and Tutorials at the top, then Business settings, then All settings at the bottom. Press Next; the menu closes when you click away.",
         placement: "left",
       },
     ],

@@ -25,7 +25,7 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
 ];
 
 // Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
-// Notifications tab of Your account & sign-in, the Tour and Self Guided of the How To
+// Notifications tab of Account Settings, the Tour and Self Guided of the How To
 // "What reaches your phone" (help/howto/what-reaches-your-phone.ts). The address opens the
 // tab directly (?tab=notifications). The practice changes nothing: turning a switch or
 // sending a test is the person's own choice, so every practice step is Next.
@@ -66,7 +66,7 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
-  step("settings_account", "Your account & sign-in", "/app/account", "Your account & sign-in", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
+  step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
   NOTIFICATIONS_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access — who sees which product", "Which products each person on your team can open."),
   step("sites_new", "Add a website", "/app/sites/new", "Add a website", "Adds another website to your account and shows its setup as it goes.", "Digital Presence"),
