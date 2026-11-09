@@ -25,7 +25,6 @@ export const TOPIC: HelpTopic = {
   selfGuided: ["argusdo.ask", "argusdo.proposal"],
   asks: [
     "ask argus to do it for me",
-    "can argus do it for me",
     "ask argus to do something",
     "have argus send my invoices",
     "argus chase late invoices",

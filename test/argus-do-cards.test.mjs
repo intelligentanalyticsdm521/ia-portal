@@ -126,7 +126,9 @@ before(async () => {
         export { act, forgetArgusDoEnabled, forgetDoStores };
         function Where() { const l = useLocation(); return createElement("output", { "data-where": l.pathname + l.search, "data-state": JSON.stringify(l.state || null) }); }
         const free = { localDeps: { matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features: null, flowNames: [] } }, sources: () => ({ lumenGet: () => Promise.reject(new Error("no")), flows: null, needsYou: async () => 0, usage: null, features: null, products: null, usagePlan: null }) };
-        function PageChat() { const api = useArgusDoApi(); return createElement(ArgusDoChat, { variant: "panel", businessId: "biz-1", api, free }); }
+        // Every Ask ARGUS is its own chat (the chats merge, 9 Nov 2026): the chat carries its doer conversation id.
+        export const chat = { id: "chat-1", conversationId: null, onConversation: (id) => { chat.conversationId = id; } };
+        function PageChat() { const api = useArgusDoApi(); return createElement(ArgusDoChat, { variant: "panel", businessId: "biz-1", chat, api, free }); }
         export function mount() {
           const host = document.createElement("div");
           document.body.appendChild(host);
@@ -201,7 +203,7 @@ const lastCard = (host) => [...host.querySelectorAll("[data-do-card]")].pop();
 const sentTo = (c) => calls.filter((x) => x.path === cardPath(c));
 
 let m;
-beforeEach(() => { ui.forgetArgusDoEnabled(); ui.forgetDoStores(); window.localStorage.clear(); m?.unmount(); m = null; });
+beforeEach(() => { ui.forgetArgusDoEnabled(); ui.forgetDoStores(); window.localStorage.clear(); ui.chat.conversationId = null; m?.unmount(); m = null; });
 
 async function askBilly(routes) {
   server({ ...BASE, "POST /api/v1/argus/do": cardTurn(CARDS.pick), ...routes });
@@ -237,7 +239,8 @@ describe("the cards, rendered and clicked", () => {
     assert.equal(sentTo(CARDS.pick).length, 1, "answered once");
 
     m.unmount(); m = null; ui.forgetDoStores(); window.localStorage.clear();
-    server({ ...BASE, "GET /api/v1/argus/do/conversations/latest": { data: { conversationId: "conv-1", turns: [{ from: "you", text: "New proposal..." }, { from: "argus", parts: [{ type: "card", card: CARDS.pick }] }, { from: "you", text: "Billy Joe Harmon" }], decisions: {}, cards: { [CARDS.pick.id]: "Billy Joe Harmon" } } } });
+    ui.chat.conversationId = "conv-1"; // the chat keeps its own conversation (no "latest" since the chats merge)
+    server({ ...BASE, "GET /api/v1/argus/do/conversations/conv-1": { data: { conversationId: "conv-1", turns: [{ from: "you", text: "New proposal..." }, { from: "argus", parts: [{ type: "card", card: CARDS.pick }] }, { from: "you", text: "Billy Joe Harmon" }], decisions: {}, cards: { [CARDS.pick.id]: "Billy Joe Harmon" } } } });
     m = ui.mount();
     await settle();
     const again = m.host.querySelector("[data-do-card='customer_pick']");

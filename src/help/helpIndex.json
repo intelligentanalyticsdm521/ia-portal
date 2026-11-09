@@ -8704,7 +8704,6 @@
    "answer": "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or Agents & Automations → AI Projects and Chat → New chat. Each new question starts a new chat, listed in AI Projects and Chat, and the chat you are in is the same in both places. Asking is free; doing work uses your AI usage (very little when ARGUS does it without an outside AI), and ARGUS says roughly how much before you allow it.",
    "asks": [
     "ask argus to do it for me",
-    "can argus do it for me",
     "ask argus to do something",
     "have argus send my invoices",
     "argus chase late invoices",
