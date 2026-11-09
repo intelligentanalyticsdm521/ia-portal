@@ -33,6 +33,22 @@ function verb(improvementPct: number, higherIsBetter: boolean): string {
   return valueRose ? "rose" : "fell";
 }
 
+/**
+ * How the move is worded. The percentage is measured against a short trailing
+ * average, so on a tiny or zero base it explodes: dev showed "Recurring Revenue
+ * rose 688250% this month" and "Revenue Collected fell 100%" (9 Nov 2026). A
+ * percentage an owner can use is kept; anything past 3x is said in plain words.
+ */
+export function changeWords(dp: Pick<DataPointScore, "movementPct" | "higherIsBetter" | "current">): string {
+  const pct = dp.movementPct!;
+  const v = verb(pct, dp.higherIsBetter);
+  const size = Math.abs(pct);
+  if (v === "fell" && dp.current === 0) return "fell to zero";
+  if (v === "rose" && size >= 1000) return "rose sharply from a very low level";
+  if (v === "rose" && size >= 300) return `rose to about ${Math.round(1 + size / 100)} times its recent level`;
+  return `${v} ${fmtPct(pct)}`;
+}
+
 /** Recommendation text keyed by data-point key; falls back to a generic line. */
 const RECS: Record<string, string> = {
   gsc_clicks: "Focus on the queries losing clicks — refresh those page titles and meta descriptions first.",
@@ -109,7 +125,7 @@ export function deriveInsights(dash: DashboardScore, opts: { maxPriorities?: num
       id: `drop:${c.sec.key}:${c.dp.key}`,
       severity: c.impact,
       priority: true,
-      insight: `${c.dp.label} ${verb(c.dp.movementPct!, c.dp.higherIsBetter)} ${fmtPct(c.dp.movementPct!)} this month (${c.sec.label}). This is one of the biggest drags on your ${dash.label} score.`,
+      insight: `${c.dp.label} ${changeWords(c.dp)} this month (${c.sec.label}). This is one of the biggest drags on your ${dash.label} score.`,
       recommendation: recFor(c.dp),
     });
   }
@@ -121,7 +137,7 @@ export function deriveInsights(dash: DashboardScore, opts: { maxPriorities?: num
       id: `gain:${c.sec.key}:${c.dp.key}`,
       severity: c.impact,
       priority: false,
-      insight: `${c.dp.label} ${verb(c.dp.movementPct!, c.dp.higherIsBetter)} ${fmtPct(c.dp.movementPct!)} this month — the work in ${c.sec.label} is showing.`,
+      insight: `${c.dp.label} ${changeWords(c.dp)} this month. The work in ${c.sec.label} is showing.`,
       // "lifted" only makes sense when up is the good direction; for an
       // inverted metric the win is that it came DOWN.
       recommendation: c.dp.higherIsBetter

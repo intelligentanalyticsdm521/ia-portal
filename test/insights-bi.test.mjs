@@ -32,7 +32,7 @@ import { createRequire } from "node:module";
 
 import { CHART_PALETTES, chartPalette, DELTA_COLORS, INSIGHT_COLORS, IA_CORE_BLUE_80, BAND_DOT_COLORS } from "../src/config/chartPalette.ts";
 import { PRODUCT_COLORS, IA_ACCENT } from "../src/config/productTheme.ts";
-import { deriveInsights } from "../src/analytics/insightGen.ts";
+import { deriveInsights, changeWords } from "../src/analytics/insightGen.ts";
 import { arionData, sparkData, oliverData } from "../src/analytics/insightsData.ts";
 import { reportEntries, orphanReports, allAreas, insightsRedirect, INSIGHTS_KEYS } from "../src/analytics/insightsNav.ts";
 import {
@@ -458,6 +458,30 @@ describe("9. the pages draw the walked links", () => {
       const words = html.replace(/<[^>]+>/g, " | ");
       assert.doesNotMatch(words, /\btenant/i);
       assert.doesNotMatch(words, /[A-Za-z,.]\s*—\s*[A-Za-z]/, "an em dash in a sentence");
+    }
+  });
+});
+
+
+describe("a move on a tiny base is said in plain words, never as a giant percentage (dev 9 Nov 2026: 'Recurring Revenue rose 688250%')", () => {
+  test("ordinary moves keep their percentage", () => {
+    assert.equal(changeWords({ movementPct: 22, higherIsBetter: true, current: 50 }), "rose 22%");
+    assert.equal(changeWords({ movementPct: -33, higherIsBetter: true, current: 4 }), "fell 33%");
+    assert.equal(changeWords({ movementPct: 5.5, higherIsBetter: true, current: 4 }), "rose 5.5%");
+  });
+  test("three times or more: 'about N times its recent level'; past 10x: 'sharply from a very low level'", () => {
+    assert.equal(changeWords({ movementPct: 300, higherIsBetter: true, current: 8 }), "rose to about 4 times its recent level");
+    assert.equal(changeWords({ movementPct: 688250, higherIsBetter: true, current: 6883 }), "rose sharply from a very low level");
+  });
+  test("a fall to zero says so", () => {
+    assert.equal(changeWords({ movementPct: -100, higherIsBetter: true, current: 0 }), "fell to zero");
+  });
+  test("the sentences use it and carry no em dash", () => {
+    const lines = read("src/analytics/insightGen.ts").split("\n").filter((l) => /insight: `/.test(l));
+    assert.ok(lines.length >= 2);
+    for (const l of lines) {
+      assert.match(l, /changeWords\(c\.dp\)/);
+      assert.equal(l.includes("—"), false, "no em dash on screen");
     }
   });
 });
