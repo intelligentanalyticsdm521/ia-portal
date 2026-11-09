@@ -518,8 +518,9 @@ function FilterBar(props: {
 }) {
   const { kind, onKindChange, search, onSearchChange, sort, onSortChange, countsLabel } = props;
   return (
-    <div className="flex flex-wrap items-center gap-3 py-2">
-      <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
+    // Phone (375px): the six kind tabs wrap and the search takes the row, so nothing runs off the screen.
+    <div className="flex flex-wrap items-center gap-3 py-2" data-media-filter-row>
+      <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1" data-media-kind-tabs>
         {KIND_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -534,7 +535,7 @@ function FilterBar(props: {
         ))}
       </div>
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         <select
           value={sort}
           onChange={(e) => onSortChange(e.target.value as SortKey)}
@@ -549,7 +550,7 @@ function FilterBar(props: {
           placeholder="Search assets"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="text-xs border border-slate-300 rounded-md px-2 py-1 w-44"
+          className="text-xs border border-slate-300 rounded-md px-2 py-1 w-full sm:w-44"
         />
         <div className="text-xs text-slate-500">{countsLabel}</div>
       </div>
