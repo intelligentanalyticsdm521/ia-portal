@@ -1,8 +1,14 @@
-// ArgusDoChat - the conversation when ARGUS can do work (scope
+// ArgusDoChat - one chat's conversation when ARGUS can do work (scope
 // SCOPE_ARGUS_DOES_IT_2026-11-06; mockup tabs 1 to 5). The Ask ARGUS bubble
-// (AskArgusPanel, through ArgusDoPanel) and the ARGUS AI page (AskArgusPage)
-// both draw it, from the business's one shared conversation
-// (lib/argusDoStore.ts), only when GET /argus/do/enabled said yes.
+// (AskArgusPanel, through ArgusDoPanel) and AI Projects and Chat (AskArgusPage)
+// both draw it for the chat that is open, from that chat's own conversation
+// (lib/argusDoStore.ts; 9 Nov 2026: every Ask ARGUS is a new chat), only when
+// GET /argus/do/enabled said yes.
+//
+//   The chat     `chat.id` is the chat's id (an empty new chat's is the session's
+//                draft id); onAsked makes the chat in the list with its first
+//                question (and moves it to the top after); onConversation keeps
+//                the conversation id the server gives its first question.
 //
 //   Free first   a how-do-I, where-is, this page or I'm stuck question is answered
 //                from the help index, as the bubble always has, with no AI usage
@@ -34,18 +40,27 @@ export interface FreeHelp {
   sources: () => DataSources;
 }
 
+export interface DoChatRef {
+  id: string;
+  conversationId: string | null;
+  onConversation?: (id: string) => void;
+}
+
 export interface ArgusDoChatProps {
   variant: "panel" | "page";
   businessId: string | null;
+  chat: DoChatRef;
+  /** A question was asked (typed, a start button, a change): the chat is made with it, or moved to the top. */
+  onAsked?: (text: string) => void;
   api: ArgusDoApi & { ready?: boolean };
   free: FreeHelp;
   /** The bubble steps aside before a tour starts, so the spotlight can reach the page. */
   onStepAside?: () => void;
 }
 
-export function ArgusDoChat({ variant, businessId, api, free, onStepAside }: ArgusDoChatProps) {
+export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onStepAside }: ArgusDoChatProps) {
   const { pathname } = useLocation();
-  const { store, state } = useArgusDoConversation(businessId, api);
+  const { store, state } = useArgusDoConversation(businessId, chat, api);
   const [input, setInput] = useState("");
   const [freeBusy, setFreeBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -65,6 +80,7 @@ export function ArgusDoChat({ variant, businessId, api, free, onStepAside }: Arg
     const text = (raw ?? input).trim();
     if (!text || busy) return;
     setInput("");
+    onAsked?.(text);
     // A permission card is waiting: what is typed is what to change (sent as the change, never as an allow).
     if (pending && raw === undefined) { choose(pending, "no", text); return; }
     const r = doRoute(text, pathname, free.localDeps);
@@ -137,7 +153,7 @@ export function ArgusDoChat({ variant, businessId, api, free, onStepAside }: Arg
                 undone={state.undone}
                 busy={busy}
                 // A suggestion's Do it sends its ask straight to ARGUS (the server wrote it).
-                onAsk={(text) => { if (!busy) ask(text); }}
+                onAsk={(text) => { if (!busy) { onAsked?.(text); ask(text); } }}
                 onChoose={choose}
                 onUndo={(actionId) => void store.undo(api, actionId)}
               />

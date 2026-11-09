@@ -426,9 +426,13 @@ test("MUTATION guard: the saver hands the page the smaller copy and says it made
 
 test("MUTATION guard: the page shows the room-made line once, with the words the brief gives", () => {
   assert.equal(PRUNED_WORDS, "Older chats were removed to make room; pin a chat to a project to keep it.");
-  assert.match(page, /if \(rep\.pruned\) sayPruned\(\);/);
-  assert.match(page, /if \(r\.pruned\) sayPruned\(\);/);
-  assert.match(page, /if \(prunedShown\.current\) return;\n\s*prunedShown\.current = true;\n\s*setPrunedLine\(PRUNED_WORDS\);/);
+  // 9 Nov 2026: the load and the saver are one session shared with the Ask ARGUS bubble
+  // (lib/askArgusSession.ts); the page shows the line once until it is closed.
+  const sess = read("src/lib/askArgusSession.ts");
+  assert.match(sess, /\.\.\.\(rep\.pruned \? \{ pruned: true \} : \{\}\)/);
+  assert.match(sess, /pruned: snap\.pruned \|\| r\.pruned,/);
+  assert.match(page, /const prunedLine = snap\.pruned && !prunedClosed \? PRUNED_WORDS : null;/);
+  assert.match(page, /onClick=\{\(\) => setPrunedClosed\(true\)\}/);
   assert.match(page, /\{prunedLine && \(/);
 });
 

@@ -31,17 +31,29 @@
 //
 // Its free step is shared with Ask ARGUS, the chat bubble (hooks/useFreeAnswers.ts,
 // components/argus/HelpAnswerParts.tsx): a how-do-I or where-is question asked
-// here is answered from the same help index, free. The bubble's own chats are
-// kept in the same document and not listed here (lib/askArgus.ts isBubbleChat). Chats and projects live on the server, per business
-// (platform-api /me/argus/chats; lib/askArgus.ts firstLoad and
-// createChatSaver): loaded first, every change saved about a second later,
-// this browser's copy kept only for when the server can't be reached.
+// here is answered from the same help index, free.
+//
+// Every Ask ARGUS is a new chat (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS
+// section 2, mockup "Every Ask ARGUS is a new chat"): a chat started in the
+// bubble is listed here with every other chat, its line saying "Started in Ask
+// ARGUS" (the others "AI Projects and Chat") and when, and the open chat wears
+// the lime "Started in Ask ARGUS" chip. The page and the bubble show the same
+// chat: both draw one session over the business's chats
+// (lib/askArgusSession.ts, hooks/useAskArgusChats.ts), which reads the
+// server's copy first (platform-api /me/argus/chats; lib/askArgus.ts firstLoad
+// and createChatSaver) and saves every change about a second later, this
+// browser's copy kept only for when the server can't be reached.
 //
 // ARGUS does it (6 Nov 2026, scope SCOPE_ARGUS_DOES_IT_2026-11-06): when GET
-// /argus/do/enabled says yes for this business, New chat (no old chat open)
-// is the conversation the Ask ARGUS bubble shares (components/argus/do/ArgusDoChat.tsx):
-// ask anything, or ask ARGUS to do it, with the owner's allow. Chats and
-// Projects keep every earlier chat as it was. Otherwise the page is exactly as before.
+// /argus/do/enabled says yes for this business, a new chat (and every chat made
+// since) is an ARGUS does it chat (components/argus/do/ArgusDoChat.tsx): ask
+// anything, or ask ARGUS to do it, with the owner's allow, each chat its own
+// conversation on the server (Chat.do_conversation_id). A chat whose messages
+// are kept in the document opens as it was. Otherwise the page is exactly as before.
+//
+// Phone (mockup "Phone, tablet and computer"): the chat list first; a tap opens
+// the chat full width with Back to chats at the top left. A tablet and a
+// computer keep the list beside the chat.
 //
 // Phase C round 2: every question carries the chat's last turns; a work
 // answer shows the role's draft with the product's door as its one button and
@@ -52,7 +64,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, Archive, ArchiveRestore, ChevronDown, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
+  AlertTriangle, Archive, ArchiveRestore, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Folder, FolderPlus, MessageSquare, Pencil, Pin,
   Plus, Send, ThumbsDown, ThumbsUp, Trash2, X,
 } from "lucide-react";
 import { AI_PROJECTS_AND_CHAT, chatViewFrom, chatViewRoute } from "../../lib/agentNav";
@@ -61,7 +73,7 @@ import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { RoleKnowledgeModal } from "../../components/argus/knowledge/RoleKnowledgeModal";
 import { knowledgeRoleName } from "../../lib/agentKnowledge";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { useArgusChatsApi, useArgusDocumentsApi, type ArgusDocumentsApi } from "../../hooks/useTeam";
+import { useArgusDocumentsApi, type ArgusDocumentsApi } from "../../hooks/useTeam";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { featuresOf } from "../../lib/entitlements";
 import { AGENT_FEATURE_KEY } from "../../lib/team";
@@ -82,17 +94,20 @@ import { HelpAnswerParts } from "../../components/argus/HelpAnswerParts";
 // 31 Oct 2026: a chat's tour is a Help topic's Tour, run by the header's runner (walkthroughLaunchBus).
 import { launchHelpTopic } from "../../components/walkthroughs/walkthroughLaunchBus";
 import { topicForTourId } from "../../help/topics";
-import { TONE, productColor } from "../../config/productTheme";
-import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { ARGUS_INK, ARGUS_SOFT, TONE, productColor } from "../../config/productTheme";
+import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "../../components/argus/do/ArgusDoChat";
 import { DO_SUBTITLE } from "../../lib/argusDo";
+import { useAskArgusChats } from "../../hooks/useAskArgusChats";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { importSharedConversation } from "../../lib/argusDoChats";
 import {
-  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_BUBBLE_LINE_DO, ARGUS_AI_INTRO, EMPTY_STATE, isBubbleChat, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH,
+  ARGUS_AI_BUBBLE_LINE, ARGUS_AI_BUBBLE_LINE_DO, ARGUS_AI_INTRO, BACK_TO_CHATS, EMPTY_STATE, MORE_STORAGE_TICKET, NO_ANSWER_WORDS, PRUNED_WORDS, RESEARCH_PATH, STARTED_IN_ASK_ARGUS,
   PLAYBOOK_NOT_NOW_WORDS, PLAYBOOK_OPEN_LABEL, isPlaybookAction, playbookUpdatedWords,
-  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatCache, chatsIn, contextFromState, contextLine, contextQuestion, createChatSaver, createProject,
-  deleteChat, deleteProject, firstLoad, moveChat, newChat, newId, normalizeAnswer, notSavedWords, pinThing, ratingPath, renameChat, researchBody,
-  researchFailure, routeLocally, unpinThing, updateMessage, updateProject,
-  type AskArgusState, type Chat, type ChatMessage, type Draft, type ChatSaver, type PinnedThing, type Project, type StorageLike,
+  actionCall, actionDoneWords, activeProjects, answerProjectOffer, archiveProject, archivedProjects, argusIsOff, offersProject, quickStartsFor, addMessage, chatListLine, chatsIn, contextFromState, contextLine, contextQuestion, createProject,
+  deleteChat, deleteProject, isDoChat, moveChat, newChat, newId, normalizeAnswer, pinThing, ratingPath, renameChat, researchBody,
+  researchFailure, routeLocally, setDoConversation, startedInAskArgus, touchChat, unpinThing, updateMessage, updateProject,
+  type AskArgusState, type Chat, type ChatMessage, type Draft, type PinnedThing, type Project, type StorageLike,
 } from "../../lib/askArgus";
 import { USAGE_PLAN_ROUTE, USAGE_PLAN_TITLE, daysThisMonth, shareWords, usageByAgent, usageFullWords, usedWords, type CreditBalance, type UsageByAction } from "../../lib/usagePlan";
 
@@ -367,21 +382,37 @@ function ProjectsView({ state, onNew, onOpen, onEdit, onArchive, onDelete }: {
   );
 }
 
-/** New chat when ARGUS can do work: the one conversation the bubble shares, and New chat to start another. */
-function DoSection({ businessId, api, free }: { businessId: string | null; api: ReturnType<typeof useArgusDoApi>; free: ReturnType<typeof useFreeAnswers> }) {
-  const { store, state } = useArgusDoConversation(businessId, api);
+/** The mockup's lime: the open row in the list and the "Started in Ask ARGUS" chip (config/productTheme.ts). */
+const LIME_SOFT = ARGUS_SOFT;
+const LIME_INK = ARGUS_INK;
+
+/** "Started in Ask ARGUS" on an open chat that began in the bubble. */
+function StartedChip() {
   return (
-    <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200" aria-label="ARGUS" data-argus-do-page>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-slate-900">ARGUS</h2>
-          <p className="text-[11px] text-slate-600">{DO_SUBTITLE}. The same conversation as the Ask ARGUS bubble.</p>
-        </div>
-        <button type="button" onClick={() => store.reset()} disabled={state.busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-tour="argus-do-new">
-          <Plus className="h-3 w-3" />Start over
-        </button>
-      </div>
-      <ArgusDoChat variant="page" businessId={businessId} api={api} free={free} />
+    <span className="inline-flex self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: LIME_SOFT, color: LIME_INK }} data-chat-started-chip>
+      {STARTED_IN_ASK_ARGUS}
+    </span>
+  );
+}
+
+/**
+ * An ARGUS does it chat (or the empty new chat while ARGUS does it is on): its
+ * own conversation, the same one the bubble draws when the chat is open there.
+ */
+function DoSection({ businessId, api, free, chatId, conversationId, head, onAsked, onConversation }: {
+  businessId: string | null;
+  api: ReturnType<typeof useArgusDoApi>;
+  free: ReturnType<typeof useFreeAnswers>;
+  chatId: string;
+  conversationId: string | null;
+  head: React.ReactNode;
+  onAsked: (text: string) => void;
+  onConversation: (id: string) => void;
+}) {
+  return (
+    <section className="flex min-h-[520px] flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200" aria-label="Chat" data-argus-do-page>
+      {head}
+      <ArgusDoChat variant="page" businessId={businessId} chat={{ id: chatId, conversationId, onConversation }} onAsked={onAsked} api={api} free={free} />
     </section>
   );
 }
@@ -402,21 +433,21 @@ export function AskArgusPage() {
   const free = useFreeAnswers(payload);
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
-  const chatStore = useArgusChatsApi(businessId);
   const docsApi = useArgusDocumentsApi(businessId);
-  const [state, setState] = useState<AskArgusState>(EMPTY_STATE);
-  const [loaded, setLoaded] = useState(false);
-  // The server could not be read: the one-line notice above the chat.
-  const [loadNotice, setLoadNotice] = useState<string | null>(null);
-  // A save that has not reached the server: the not-saved line (lib/askArgus.ts notSavedWords).
-  const [notSaved, setNotSaved] = useState<string | null>(null);
-  // Older chats were dropped to make room under the document's cap: the one line, shown once.
-  const [prunedLine, setPrunedLine] = useState<string | null>(null);
-  const prunedShown = useRef(false);
-  const saver = useRef<ChatSaver | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const viewRef = useRef(view);
-  viewRef.current = view;
+  // The business's chats and the chat open, shared with the Ask ARGUS bubble (lib/askArgusSession.ts):
+  // loaded from the server first, every change saved about a second later. The notices are the session's:
+  // loadNotice (the server could not be read), notSaved (a save has not reached it), pruned (older chats
+  // were dropped to make room under the document's cap: the one line, shown once).
+  const { session, snap } = useAskArgusChats(businessId);
+  const { state, loaded, loadNotice, notSaved } = snap;
+  const setState = session.update;
+  const activeId = snap.currentId;
+  const [prunedClosed, setPrunedClosed] = useState(false);
+  const prunedLine = snap.pruned && !prunedClosed ? PRUNED_WORDS : null;
+  // A phone shows the list or the open chat, never both (list first).
+  const { isPhone } = useBreakpoint();
+  const [phonePane, setPhonePane] = useState<"list" | "chat">("list");
+  const setActiveId = useCallback((id: string | null) => { session.setCurrent(id); if (id) setPhonePane("chat"); }, [session]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -435,75 +466,48 @@ export function AskArgusPage() {
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId) === true;
 
-  // This business's chats, from the server first (another business: its own).
-  // Its first visit imports this browser's chats once; a server that can't be
-  // read shows this browser's copy with a notice.
+  // The old shared ARGUS does it conversation becomes one chat in the list, once (lib/argusDoChats.ts).
   useEffect(() => {
-    if (!businessId || !chatStore.ready) {
-      // No business picked yet: an empty chat that nothing can save.
-      setLoaded(true);
-      return;
-    }
-    let gone = false;
-    setLoaded(false);
-    const cache = chatCache(storage, businessId);
-    const sayPruned = () => {
-      if (prunedShown.current) return;
-      prunedShown.current = true;
-      setPrunedLine(PRUNED_WORDS);
-    };
-    void firstLoad(chatStore, cache).then((r) => {
-      if (gone) return;
-      saver.current = createChatSaver({
-        api: chatStore, cache, version: r.version, initial: r.saveNow ? null : r.state,
-        onReport: (rep) => {
-          if (gone) return;
-          if (rep.merged) setState(rep.merged);
-          if (rep.pruned) sayPruned();
-          setNotSaved(rep.ok ? null : notSavedWords(rep.localKept, rep.sentence));
-        },
-      });
-      setState(r.state);
-      // New chat opens empty; otherwise the newest chat.
-      setActiveId(viewRef.current === "new" ? null : r.state.chats.find((c) => !isBubbleChat(c))?.id || null);
-      setLoadNotice(r.notice);
-      setNotSaved(r.notSaved ? notSavedWords(true, r.notSaved.sentence) : null);
-      if (r.pruned) sayPruned();
-      setLoaded(true);
-      if (r.saveNow) saver.current.change(r.state);
-    });
-    return () => {
-      gone = true;
-      void saver.current?.flushNow();
-      saver.current = null;
-    };
-  }, [businessId, storage, chatStore]);
-
-  // Every change (a new chat, a message, a rename, a move, a pin, a project) is
-  // saved to the server about a second after the last one.
-  useEffect(() => {
-    if (loaded) saver.current?.change(state);
-  }, [state, loaded]);
+    if (!doOn || doApi.ready === false) return;
+    void importSharedConversation({ businessId, api: doApi, session, storage });
+  }, [doOn, doApi, businessId, session, storage]);
 
   // New chat (the menu row, each time it is opened): an empty chat; it is made when the first question is sent.
+  // Chats (an old ARGUS AI link too): the chat you were last in, else the newest.
   const newArrival = useRef<string | null>(null);
   useEffect(() => {
-    if (!loaded || view !== "new" || newArrival.current === location.key) return;
+    if (!loaded || newArrival.current === location.key) return;
     newArrival.current = location.key;
-    setActiveId(null);
-    setTicketOpen(false);
-  }, [loaded, view, location.key]);
+    if (view === "new") {
+      session.newDraft();
+      setPhonePane("chat");
+      setTicketOpen(false);
+      return;
+    }
+    if (view !== "projects" && !session.get().currentId) {
+      const newest = [...session.get().state.chats].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))[0];
+      if (newest) session.setCurrent(newest.id);
+    }
+  }, [loaded, view, location.key, session]);
 
-  const chat: Chat | null = state.chats.find((c) => c.id === activeId && !isBubbleChat(c)) || null;
+  const chat: Chat | null = state.chats.find((c) => c.id === activeId) || null;
   const project: Project | null = chat?.project_id ? state.projects.find((p) => p.id === chat.project_id) || null : null;
 
+  // A new chat takes the session's draft id (the empty chat on screen, here and in the bubble).
   const startChat = useCallback((opts: { context?: Chat["context"]; projectId?: string | null } = {}) => {
-    const id = newId("chat");
-    setState((s) => newChat(s, { id, now: nowIso(), context: opts.context || null, projectId: opts.projectId ?? null }));
-    setActiveId(id);
+    const id = session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), context: opts.context || null, projectId: opts.projectId ?? null, ...(doOn && !opts.context ? { doer: true } : {}) }));
+    setPhonePane("chat");
     setTicketOpen(false);
     return id;
-  }, []);
+  }, [session, doOn]);
+
+  // ARGUS does it: the open chat (or the empty new one, by the draft id) and its own conversation.
+  const doChatId = chat?.id || snap.draftId;
+  const onConversation = useCallback((cid: string) => session.update((s) => setDoConversation(s, doChatId, cid)), [session, doChatId]);
+  const onDoAsked = (text: string) => {
+    if (chat) { session.update((s) => touchChat(s, chat.id, nowIso(), text)); return; }
+    session.claimDraft((s, nid) => newChat(s, { id: nid, now: nowIso(), doer: true, title: text }));
+  };
 
   // A page opened the chat with a thing in it ("Ask about this post"): a new
   // chat about it, the first question typed in the box (sent only when the
@@ -647,25 +651,71 @@ export function AskArgusPage() {
   const removeChat = () => {
     if (!chat || !window.confirm(`Delete "${chat.title}"? It is gone for good, on every device.`)) return;
     setState((s) => deleteChat(s, chat.id));
-    setActiveId(state.chats.find((c) => c.id !== chat.id && !isBubbleChat(c))?.id || null);
+    session.setCurrent(chatsIn(state, null).concat(state.chats).find((c) => c.id !== chat.id)?.id || null);
   };
 
   const pendingInChat = !!chat?.messages.some((m) => m.action?.state === "asking");
   const accent = productColor("argus");
 
+  // A row: the title, and where it started and when ("Started in Ask ARGUS · just now"); the open one in lime.
   const chatButton = (c: Chat) => (
     <li key={c.id}>
       <button
         type="button"
         onClick={() => { setActiveId(c.id); setTicketOpen(false); if (view !== "chats") navigate(chatViewRoute("chats")); }}
         aria-current={c.id === activeId ? "true" : undefined}
-        className={`w-full truncate rounded px-2 py-1 text-left text-xs ${c.id === activeId ? "bg-slate-900 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"}`}
+        className={`block min-h-[44px] w-full rounded px-2 py-1.5 text-left md:min-h-0 ${c.id === activeId ? "" : "hover:bg-slate-100"}`}
+        style={c.id === activeId ? { background: LIME_SOFT } : undefined}
         data-chat-row={c.id}
+        data-chat-started={startedInAskArgus(c) ? "ask-argus" : "page"}
       >
-        {c.title}
+        <span className="block truncate text-xs font-semibold text-slate-900">{c.title}</span>
+        <span className="block truncate text-[10px] text-slate-500" data-chat-line>{chatListLine(c)}</span>
       </button>
     </li>
   );
+
+  // The open chat's head: the chip when it began in the bubble, its title, what it is about, Project, Rename, Delete.
+  const chatHead = (c: Chat | null) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2" data-chat-head>
+      <div className="flex min-w-0 flex-col gap-1">
+        {c && startedInAskArgus(c) && <StartedChip />}
+        <h2 className="truncate text-sm font-bold text-slate-900">{c ? c.title : "New chat"}</h2>
+        {!c && doOn && <p className="text-[11px] text-slate-600">{DO_SUBTITLE}</p>}
+        {c?.context && (
+          <p className="text-[11px] text-slate-600" data-chat-context={c.context.kind}>
+            {contextLine(c.context)}
+            {c.context.route && <> · <Link to={c.context.route} className="underline">Open it</Link></>}
+            {project && (
+              <> · <button type="button" onClick={() => pin({ kind: c.context!.kind, id: c.context!.id, title: c.context!.title, route: c.context!.route || null })} className="underline">Pin to {project.name}</button></>
+            )}
+          </p>
+        )}
+      </div>
+      {c && (
+        <div className="flex items-center gap-2 text-xs">
+          <label className="flex items-center gap-1 text-slate-700">
+            <span>Project</span>
+            <select value={c.project_id || ""} onChange={(e) => setState((s) => moveChat(s, c.id, e.target.value || null))} className="rounded border border-slate-300 px-1.5 py-0.5 text-xs" aria-label="Project">
+              <option value="">None</option>
+              {state.projects.filter((p) => !p.archived_at || p.id === c.project_id).map((p) => <option key={p.id} value={p.id}>{p.name}{p.archived_at ? " (archived)" : ""}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={rename} aria-label="Rename this chat" title="Rename" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Pencil className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={removeChat} aria-label="Delete this chat" title="Delete" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Trash2 className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+    </div>
+  );
+
+  // Phone: Back to chats, top left, above the open chat.
+  const backToChats = isPhone ? (
+    <button type="button" onClick={() => setPhonePane("list")} className="mb-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-slate-700" data-back-to-chats>
+      <ChevronLeft className="h-4 w-4" aria-hidden />{BACK_TO_CHATS}
+    </button>
+  ) : null;
+  const showList = !isPhone || (phonePane === "list" && view !== "projects");
+  const showMain = !isPhone || phonePane === "chat" || view === "projects";
 
   const loose = chatsIn(state, null);
 
@@ -684,13 +734,14 @@ export function AskArgusPage() {
       {prunedLine && (
         <p className="mb-2 flex items-start justify-between gap-2 rounded bg-white px-3 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200" role="status" data-chats-pruned>
           <span>{prunedLine}</span>
-          <button type="button" onClick={() => setPrunedLine(null)} aria-label="Close" className="text-slate-500"><X className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={() => setPrunedClosed(true)} aria-label="Close" className="text-slate-500"><X className="h-3.5 w-3.5" /></button>
         </p>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid gap-3 md:grid-cols-[240px_minmax(0,1fr)]" data-chats-layout={isPhone ? `phone-${view === "projects" ? "projects" : phonePane}` : "side-by-side"}>
+        {showList && (
         <aside className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200" aria-label="Your chats">
-          <button type="button" onClick={() => { if (view === "new") setActiveId(null); else navigate(chatViewRoute("new")); }} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat data-tour="argus-new-chat">
+          <button type="button" onClick={() => { if (view === "new") { session.newDraft(); setPhonePane("chat"); setTicketOpen(false); } else navigate(chatViewRoute("new")); }} className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white" data-new-chat data-tour="argus-new-chat">
             <Plus className="h-3.5 w-3.5" />New chat
           </button>
 
@@ -736,7 +787,10 @@ export function AskArgusPage() {
             <ul className="mt-1 space-y-0.5">{loose.map(chatButton)}</ul>
           </div>
         </aside>
+        )}
 
+        {showMain && <div className="min-w-0">
+        {view !== "projects" && backToChats}
         {view === "projects" ? (
           <ProjectsView
             state={state}
@@ -746,6 +800,7 @@ export function AskArgusPage() {
               // Its newest chat, or a new one in it.
               const first = chatsIn(state, p.id)[0];
               if (first) setActiveId(first.id); else startChat({ projectId: p.id });
+              setPhonePane("chat");
               setOpenProjects((o) => ({ ...o, [p.id]: true }));
               navigate(chatViewRoute("chats"));
             }}
@@ -755,37 +810,15 @@ export function AskArgusPage() {
               setState((s) => deleteProject(s, p.id));
             }}
           />
-        ) : doOn && !chat ? (
-          <DoSection businessId={businessId} api={doApi} free={free} />
+        ) : doOn && (!chat || isDoChat(chat)) ? (
+          <DoSection
+            businessId={businessId} api={doApi} free={free}
+            chatId={doChatId} conversationId={chat?.do_conversation_id ?? null}
+            head={chatHead(chat)} onAsked={onDoAsked} onConversation={onConversation}
+          />
         ) : (
         <section className="flex min-h-[520px] flex-col rounded-xl bg-white ring-1 ring-slate-200" aria-label="Chat">
-          {chat && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2">
-              <div className="min-w-0">
-                <h2 className="truncate text-sm font-bold text-slate-900">{chat.title}</h2>
-                {chat.context && (
-                  <p className="text-[11px] text-slate-600" data-chat-context={chat.context.kind}>
-                    {contextLine(chat.context)}
-                    {chat.context.route && <> · <Link to={chat.context.route} className="underline">Open it</Link></>}
-                    {project && (
-                      <> · <button type="button" onClick={() => pin({ kind: chat.context!.kind, id: chat.context!.id, title: chat.context!.title, route: chat.context!.route || null })} className="underline">Pin to {project.name}</button></>
-                    )}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <label className="flex items-center gap-1 text-slate-700">
-                  <span>Project</span>
-                  <select value={chat.project_id || ""} onChange={(e) => setState((s) => moveChat(s, chat.id, e.target.value || null))} className="rounded border border-slate-300 px-1.5 py-0.5 text-xs" aria-label="Project">
-                    <option value="">None</option>
-                    {state.projects.filter((p) => !p.archived_at || p.id === chat.project_id).map((p) => <option key={p.id} value={p.id}>{p.name}{p.archived_at ? " (archived)" : ""}</option>)}
-                  </select>
-                </label>
-                <button type="button" onClick={rename} aria-label="Rename this chat" title="Rename" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Pencil className="h-3.5 w-3.5" /></button>
-                <button type="button" onClick={removeChat} aria-label="Delete this chat" title="Delete" className="rounded p-1 text-slate-500 hover:bg-slate-100"><Trash2 className="h-3.5 w-3.5" /></button>
-              </div>
-            </div>
-          )}
+          {chat && chatHead(chat)}
           {project?.instructions && (
             <p className="border-b border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] text-slate-600">{project.name}&rsquo;s instructions go with every question: {project.instructions}</p>
           )}
@@ -856,6 +889,7 @@ export function AskArgusPage() {
           )}
         </section>
         )}
+        </div>}
       </div>
 
       {editing && (
@@ -863,7 +897,7 @@ export function AskArgusPage() {
           project={editing === "new" ? null : editing}
           docsApi={docsApi}
           // The server takes documents only for a project it has: what is waiting is saved first.
-          ensureSaved={async () => { await saver.current?.flushNow(); }}
+          ensureSaved={async () => { await session.flushNow(); }}
           onRequestStorage={() => { setEditing(null); openTicket(MORE_STORAGE_TICKET); }}
           onClose={() => setEditing(null)}
           onSave={(name, instructions) => {

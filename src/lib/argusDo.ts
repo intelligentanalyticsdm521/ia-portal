@@ -88,8 +88,8 @@ export interface DoSummary {
   usagePercent: number | null;
 }
 
-/** One turn of the shared conversation as the server keeps it: who said it, and what. */
-export type ConversationTurn = { from: "you"; text: string } | { from: "argus"; parts: Part[] };
+/** One turn of a chat's conversation as the server keeps it: who said it, what, and when (when the server says). */
+export type ConversationTurn = ({ from: "you"; text: string } | { from: "argus"; parts: Part[] }) & { at?: string };
 
 /** What a card in the conversation became (GET /argus/do/conversations/:id "decisions"), by request/action id. */
 export interface ConversationDecision { answer: PermissionChoice | "change" | "expired"; change: string | null; undone: string | null }
@@ -293,15 +293,18 @@ export function readConversation(body: unknown): DoConversation {
   for (const row of rows) {
     if (!isRec(row)) continue;
     const who = str(row.role) || str(row.from);
+    // When it was said (the list line of the old shared conversation's chat, lib/argusDoChats.ts).
+    const at = strOrNull(row.at);
+    const when = at ? { at } : {};
     if (YOU.has(who.toLowerCase())) {
       const text = str(row.message) || str(row.text) || readTurn(row).parts.map((p) => (p.type === "text" ? p.text : "")).join("\n").trim();
-      if (text) turns.push({ from: "you", text });
+      if (text) turns.push({ from: "you", text, ...when });
       continue;
     }
     const asked = str(row.message);
-    if (asked) turns.push({ from: "you", text: asked });
+    if (asked) turns.push({ from: "you", text: asked, ...when });
     const parts = readTurn(isRec(row.turn) ? row.turn : row).parts;
-    if (parts.length) turns.push({ from: "argus", parts });
+    if (parts.length) turns.push({ from: "argus", parts, ...when });
   }
   // What each card became (dev click 6 Nov 2026: the page offered Allow once on an allowed card and Undo on an undone one).
   const decisions: Record<string, ConversationDecision> = {};
@@ -642,30 +645,32 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   return { kind: "free", route };
 }
 
-// -- the shared conversation's id --------------------------------------------------------------------
-
-/** The conversation the bubble and ARGUS AI share, per business, in this browser (the server keeps its turns). */
-export const conversationKey = (businessId: string) => `iadm.argusDo.conversation.${businessId}`;
+// -- each chat's own conversation (9 Nov 2026) ---------------------------------------------------------
+//
+// Every chat has its own doer conversation; its id is kept on the chat in the
+// chats document (lib/askArgus.ts Chat.do_conversation_id), never in this
+// browser. Until 9 Nov 2026 the bubble and ARGUS AI shared ONE conversation
+// whose id this browser kept under LEGACY_CONVERSATION_KEY: it is read once,
+// to make that conversation one chat in the list (lib/argusDoChats.ts), then removed.
 
 /** This browser's storage (a removeItem is used when it has one). */
 export type DoStorage = StorageLike & { removeItem?: (k: string) => void };
 
-export function readConversationId(storage: DoStorage | null, businessId: string | null): string | null {
+/** Where this browser kept the old shared conversation's id (read once by the import, then removed). */
+export const legacyConversationKey = (businessId: string) => `iadm.argusDo.conversation.${businessId}`;
+
+/** The old shared conversation's id this browser kept, taken out of it (null when there was none). */
+export function takeLegacyConversationId(storage: DoStorage | null, businessId: string | null): string | null {
   if (!storage || !businessId) return null;
   try {
-    return storage.getItem(conversationKey(businessId)) || null;
+    const id = storage.getItem(legacyConversationKey(businessId)) || null;
+    if (storage.removeItem) storage.removeItem(legacyConversationKey(businessId));
+    else storage.setItem(legacyConversationKey(businessId), "");
+    return id;
   } catch {
     return null;
   }
 }
 
-export function writeConversationId(storage: DoStorage | null, businessId: string | null, id: string | null): void {
-  if (!storage || !businessId) return;
-  try {
-    if (id) storage.setItem(conversationKey(businessId), id);
-    else if (storage.removeItem) storage.removeItem(conversationKey(businessId));
-    else storage.setItem(conversationKey(businessId), "");
-  } catch {
-    /* a private window may refuse it: the conversation still works for this visit */
-  }
-}
+/** A chat whose conversation the server will not open here (another person's, or gone). */
+export const DO_GONE_WORDS = "This chat's conversation with ARGUS can't be opened here. Press + New chat to start another.";

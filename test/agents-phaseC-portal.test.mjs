@@ -302,12 +302,16 @@ test("leaving the page saves what is waiting at once", async () => {
 
 test("Ask ARGUS loads from the server first, saves every change through the saver, and shows its lines", () => {
   const page = stripComments(read("src/pages/argus/AskArgusPage.tsx"));
-  assert.match(page, /const chatStore = useArgusChatsApi\(businessId\);/);
-  assert.match(page, /void firstLoad\(chatStore, cache\)\.then\(\(r\) => \{/);
-  assert.match(page, /saver\.current = createChatSaver\(\{/);
-  assert.match(page, /if \(loaded\) saver\.current\?\.change\(state\);/);
-  assert.match(page, /if \(rep\.merged\) setState\(rep\.merged\);/);
-  assert.match(page, /setNotSaved\(rep\.ok \? null : notSavedWords\(rep\.localKept, rep\.sentence\)\);/);
+  // 9 Nov 2026: the load and the saver are one session shared with the Ask ARGUS bubble (lib/askArgusSession.ts).
+  assert.match(page, /const \{ session, snap \} = useAskArgusChats\(businessId\);/);
+  assert.match(page, /const \{ state, loaded, loadNotice, notSaved \} = snap;/);
+  const sess = stripComments(read("src/lib/askArgusSession.ts"));
+  assert.match(sess, /void firstLoad\(api, opts\.cache\)\.then\(\(r\) => \{/);
+  assert.match(sess, /saver = createChatSaver\(\{/);
+  assert.match(sess, /saver\?\.change\(next\);/);
+  assert.match(sess, /\.\.\.\(rep\.merged \? \{ state: rep\.merged \} : \{\}\)/);
+  assert.match(sess, /notSaved: rep\.ok \? null : notSavedWords\(rep\.localKept, rep\.sentence\)/);
+  assert.match(read("src/hooks/useAskArgusChats.ts"), /const chatStore = useArgusChatsApi\(businessId\);/);
   assert.match(page, /\{loadNotice && <p [^>]*data-chats-load-notice>\{loadNotice\}<\/p>\}/);
   assert.match(page, /\{notSaved && <p [^>]*data-chats-not-saved>\{notSaved\}<\/p>\}/);
   assert.match(page, /if \(!loaded \|\| !ctx \|\| handledEntry\.current === location\.key\) return;/, "an entry point waits for the chats to load");

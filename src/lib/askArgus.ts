@@ -206,8 +206,20 @@ export interface Chat {
   updated_at: string;
   /** "Save this chat as a project?" was answered here (yes or not now): it is never offered again for this chat. */
   project_offer?: "yes" | "no";
-  /** "bubble": an Ask ARGUS chat (the chat bubble). Kept in the same document; ARGUS AI does not list it. */
+  /**
+   * "bubble": the chat was started in Ask ARGUS (the chat bubble). It is listed
+   * in AI Projects and Chat like every other chat, with the line "Started in
+   * Ask ARGUS" (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS section 2).
+   */
   via?: "bubble";
+  /**
+   * ARGUS does it (the doer, LUMEN argus.do_conversation): the chat's own
+   * conversation on the server. Present (null until the first question reaches
+   * the server) on a chat made while ARGUS does it is on; its turns live on the
+   * server and the chat here keeps only its title, its times and this id.
+   * Absent on a chat whose messages are kept in this document.
+   */
+  do_conversation_id?: string | null;
 }
 
 export interface PinnedThing { kind: ContextKind | "link"; id: string; title: string; route: string | null }
@@ -305,18 +317,51 @@ export function chatTitleFrom(ctx: ChatContext | null, firstQuestion?: string | 
   if (ctx) return ctx.kind === "inquiry" ? `Reply to ${ctx.title}` : ctx.title;
   const q = (firstQuestion || "").trim().replace(/\s+/g, " ");
   if (!q) return "New chat";
-  return q.length > 48 ? `${q.slice(0, 47)}…` : q;
+  // Short, and cut at a word boundary (9 Nov 2026: a chat started in the bubble is named from its ask).
+  if (q.length <= TITLE_MAX) return q;
+  return `${cutAtWord(q, TITLE_MAX - 1)}…`;
 }
+
+/** The longest title made from a question. */
+export const TITLE_MAX = 48;
 
 // -- the store (pure reducers) -------------------------------------------------------------
 
-export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null; via?: "bubble" }): AskArgusState {
+/**
+ * A new chat at the top of the list. `via: "bubble"` marks one started in Ask
+ * ARGUS; `doer` makes it an ARGUS does it chat (its conversation id is set when
+ * the server answers the first question); `title` names it from its first
+ * question at once (a doer chat keeps no messages here, so nothing else would).
+ */
+export function newChat(state: AskArgusState, opts: { id: string; now: string; context?: ChatContext | null; projectId?: string | null; via?: "bubble"; doer?: boolean; title?: string | null }): AskArgusState {
   const chat: Chat = {
-    id: opts.id, title: chatTitleFrom(opts.context || null), project_id: opts.projectId ?? null,
+    id: opts.id, title: opts.title ? chatTitleFrom(null, opts.title) : chatTitleFrom(opts.context || null), project_id: opts.projectId ?? null,
     context: opts.context || null, messages: [], created_at: opts.now, updated_at: opts.now,
     ...(opts.via ? { via: opts.via } : {}),
+    ...(opts.doer ? { do_conversation_id: null } : {}),
   };
   return { ...state, chats: [chat, ...state.chats] };
+}
+
+/** An ARGUS does it chat (its turns are the doer conversation's), not one whose messages are kept here. */
+export function isDoChat(c: Pick<Chat, "do_conversation_id"> | null | undefined): boolean {
+  return !!c && c.do_conversation_id !== undefined;
+}
+
+/** The doer conversation the server started for a chat (the first answer's conversationId); the chat counts as changed. */
+export function setDoConversation(state: AskArgusState, chatId: string, conversationId: string, now: string = isoNow()): AskArgusState {
+  const c = state.chats.find((x) => x.id === chatId);
+  if (!c || !conversationId || c.do_conversation_id === conversationId) return state;
+  return { ...state, chats: state.chats.map((x) => (x.id === chatId ? { ...x, do_conversation_id: conversationId, updated_at: now } : x)) };
+}
+
+/** A doer chat was used (a question asked): it moves to the top of the list, and a chat still called New chat is named from the question. */
+export function touchChat(state: AskArgusState, chatId: string, now: string = isoNow(), asked: string | null = null): AskArgusState {
+  if (!state.chats.some((x) => x.id === chatId)) return state;
+  return {
+    ...state,
+    chats: state.chats.map((x) => (x.id !== chatId ? x : { ...x, updated_at: now, ...(x.title === "New chat" && asked ? { title: chatTitleFrom(null, asked) } : {}) })),
+  };
 }
 
 const isoNow = () => new Date().toISOString();
@@ -431,19 +476,44 @@ export function unpinThing(state: AskArgusState, projectId: string, kind: Pinned
   };
 }
 
-/** An Ask ARGUS chat (the chat bubble), not a Research chat. */
-export function isBubbleChat(c: Pick<Chat, "via"> | null | undefined): boolean {
+/** A chat started in Ask ARGUS (the chat bubble). It is listed with every other chat. */
+export function startedInAskArgus(c: Pick<Chat, "via"> | null | undefined): boolean {
   return !!c && c.via === "bubble";
 }
 
-/** The chats on ARGUS AI's left: in a project, or loose (projectId null); newest first. The bubble's chats are not listed there. */
+/** The chats on AI Projects and Chat's left: in a project, or loose (projectId null); newest first. Every chat is listed, wherever it started. */
 export function chatsIn(state: AskArgusState, projectId: string | null): Chat[] {
-  return state.chats.filter((c) => !isBubbleChat(c) && (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+  return state.chats.filter((c) => (c.project_id ?? null) === projectId).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
 }
 
-/** The bubble's chats, newest first. */
-export function bubbleChats(state: AskArgusState): Chat[] {
-  return state.chats.filter(isBubbleChat).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+// -- the chat list's words (mockup "Every Ask ARGUS is a new chat") ----------------------------------
+
+/** The chip on an open chat, and the start of its list line, when it began in the bubble. */
+export const STARTED_IN_ASK_ARGUS = "Started in Ask ARGUS";
+/** The list line's start for a chat begun on the page itself. */
+export const STARTED_ON_PAGE = "AI Projects and Chat";
+/** The phone's way back from an open chat to the list (top left). */
+export const BACK_TO_CHATS = "Back to chats";
+/** The one chat the old shared ARGUS does it conversation becomes, so nothing is lost. */
+export const SHARED_HISTORY_TITLE = "Ask ARGUS history";
+
+/** "just now", "today", "yesterday", else "Nov 6" (with the year when it is not this year). PURE: `now` is handed in. */
+export function chatWhenWords(iso: string | null | undefined, now: Date = new Date()): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  if (now.getTime() - d.getTime() < 2 * 60 * 1000) return "just now";
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return d.toLocaleDateString("en-US", d.getFullYear() === now.getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** A chat's line under its title in the list: where it started, and when it was last used. */
+export function chatListLine(c: Pick<Chat, "via" | "updated_at">, now: Date = new Date()): string {
+  const when = chatWhenWords(c.updated_at, now);
+  const where = startedInAskArgus(c) ? STARTED_IN_ASK_ARGUS : STARTED_ON_PAGE;
+  return when ? `${where} · ${when}` : where;
 }
 
 // -- "Save this chat as a project?" (scope 2.7: offered, never made on its own) ---------------
@@ -546,7 +616,9 @@ export function mergeStates(mine: AskArgusState, theirs: AskArgusState): AskArgu
     const mineNewer = stamp(c) > stamp(other);
     const newer = mineNewer ? c : other;
     const older = mineNewer ? other : c;
-    chats.set(c.id, { ...newer, messages: unionMessages(newer.messages, older.messages) });
+    // A doer chat's conversation id is never lost to a copy that had not heard it yet.
+    const doId = newer.do_conversation_id || older.do_conversation_id;
+    chats.set(c.id, { ...newer, messages: unionMessages(newer.messages, older.messages), ...(doId ? { do_conversation_id: doId } : {}) });
   }
   const projects = new Map<string, Project>();
   for (const p of theirs.projects) if (!gone.has(p.id)) projects.set(p.id, p);

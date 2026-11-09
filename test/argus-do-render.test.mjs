@@ -19,8 +19,9 @@
 //      a link opens the page and the panel stays
 //   D  busy, plain-words errors, keyboard (Enter sends, Escape closes the change box),
 //      screen reader (a live log, labeled cards); a free how-do-I never reaches ARGUS
-//   E  one shared conversation: the page and the bubble draw the same turns; the
-//      conversation is read back from the server
+//   E  (moved, 9 Nov 2026: every Ask ARGUS is a new chat, each with its own
+//      conversation) test/argus-runs-it-chats.test.mjs draws the bubble and AI
+//      Projects and Chat together and checks the per-chat conversations
 //   F  Settings: the rules, defaults marked, refunds Never with the note, Always not
 //      offered where nothing can be undone, the campaign's most people, Save sends PUT
 //   G  Home: the daily summary, Allow opens the permission card, its answer is sent
@@ -75,24 +76,22 @@ before(async () => {
         import { createRoot } from "react-dom/client";
         import { MemoryRouter, useLocation } from "react-router-dom";
         import { AskArgusPanel } from "./src/components/argus/AskArgusPanel.tsx";
-        import { ArgusDoChat } from "./src/components/argus/do/ArgusDoChat.tsx";
         import { ArgusPermissionsView } from "./src/pages/argus/ArgusPermissionsPage.tsx";
         import { ArgusDailySummary } from "./src/components/argus/do/ArgusDailySummary.tsx";
         import { useArgusDoApi, forgetArgusDoEnabled } from "./src/hooks/useArgusDo.ts";
         import { forgetDoStores } from "./src/lib/argusDoStore.ts";
+        import { forgetChatSessions } from "./src/lib/askArgusSession.ts";
+        import { forgetImports } from "./src/lib/argusDoChats.ts";
         import { matchIntent } from "./src/components/argus/argusIntents.ts";
         import { searchJourneySteps } from "./src/journeys/index.ts";
         import { HELP_INDEX } from "./src/hooks/useFreeAnswers.ts";
-        export { act, forgetArgusDoEnabled, forgetDoStores };
+        export { act, forgetArgusDoEnabled, forgetDoStores, forgetChatSessions, forgetImports };
         function Where() { const l = useLocation(); return createElement("output", { "data-where": l.pathname + l.search }); }
         const free = { localDeps: { matchIntent, searchSteps: searchJourneySteps, help: { index: HELP_INDEX, features: null, flowNames: [] } }, sources: () => ({ lumenGet: () => Promise.reject(new Error("no")), flows: null, needsYou: async () => 0, usage: null, features: null, products: null, usagePlan: null }) };
-        function PageChat() { const api = useArgusDoApi(); return createElement(ArgusDoChat, { variant: "page", businessId: "biz-1", api, free }); }
         function Rules({ enabled }) { const api = useArgusDoApi(); return createElement(ArgusPermissionsView, { api, enabled }); }
         function Summary() { const api = useArgusDoApi(); return createElement(ArgusDailySummary, { api, now: new Date(2026, 10, 12, 7) }); }
         const VIEWS = {
           panel: (p) => createElement(AskArgusPanel, { open: true, onClose: p.onClose || (() => {}) }),
-          both: () => createElement("div", null, createElement(AskArgusPanel, { open: true, onClose: () => {} }), createElement("section", { "data-page-side": true }, createElement(PageChat))),
-          page: () => createElement(PageChat),
           rules: (p) => createElement(Rules, { enabled: p.enabled === undefined ? true : p.enabled }),
           summary: () => createElement(Summary),
         };
@@ -182,6 +181,8 @@ let m;
 beforeEach(() => {
   ui.forgetArgusDoEnabled();
   ui.forgetDoStores();
+  ui.forgetChatSessions();
+  ui.forgetImports();
   window.localStorage.clear();
   globalThis.__BIZ = undefined;
   m?.unmount();
@@ -431,45 +432,6 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
   });
 });
 
-describe("E. one shared conversation", () => {
-  test("E1 the bubble and ARGUS AI draw the same turns, and an answer on one is answered on the other", async () => {
-    server({ ...ON, "POST /api/v1/argus/do": turn([ALL_PARTS[4]]), "POST /api/v1/argus/do/permissions/req-1": turn([ALL_PARTS[6]]) });
-    m = ui.mount("both");
-    await settle();
-    const [bubble, page] = [m.host.querySelector("[data-ask-argus-does-it]"), m.host.querySelector("[data-page-side]")];
-    await ask(bubble, "Email the quiet customers");
-    assert.ok(page.querySelector('[data-do-permission="req-1"]'), "the page shows the card the bubble got");
-    await click(page.querySelector('[data-do-choice="allow_once"]'));
-    assert.equal(text(bubble.querySelector("[data-do-answered]")), "You allowed it once.");
-    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), "conv-1");
-  });
-  test("E2 opening again reads the conversation back from the server; New chat starts another", async () => {
-    window.localStorage.setItem("iadm.argusDo.conversation.biz-1", "conv-7");
-    server({ ...ON, "GET /api/v1/argus/do/conversations/conv-7": { data: { conversationId: "conv-7", turns: [{ id: "t1", from: "you", text: "What are my projected sales next quarter?", parts: null, at: "2026-11-06T15:00:00Z" }, { id: "t2", from: "argus", text: null, parts: [ALL_PARTS[0], ALL_PARTS[1]], at: "2026-11-06T15:00:05Z" }] } } });
-    m = ui.mount("page");
-    await settle();
-    assert.match(text(m.host.querySelector("[data-do-you]")), /projected sales/);
-    assert.ok(m.host.querySelector('[data-do-part="link"]'));
-    m.unmount();
-    m = ui.mount("panel");
-    await settle();
-    await click(m.host.querySelector("[data-ask-argus-new]"));
-    assert.equal(m.host.querySelector("[data-do-you]"), null);
-    assert.ok(m.host.querySelector("[data-do-empty]"));
-    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), null);
-  });
-  test("E3 a new device (nothing kept in this browser) reads the person's latest conversation and keeps its id", async () => {
-    server({ ...ON, "GET /api/v1/argus/do/conversations/latest": { data: { conversationId: "conv-3", turns: [{ id: "t1", from: "you", text: "Chase my late invoices", parts: null, at: null }] } }, "POST /api/v1/argus/do": turn([ALL_PARTS[0]], "conv-3") });
-    m = ui.mount("panel");
-    await settle();
-    assert.ok(calls.some((c) => c.method === "GET" && c.path === "/api/v1/argus/do/conversations/latest"));
-    assert.match(text(m.host.querySelector("[data-do-you]")), /Chase my late invoices/);
-    assert.equal(window.localStorage.getItem("iadm.argusDo.conversation.biz-1"), "conv-3");
-    await ask(m.host, "and the ones from last month");
-    assert.equal(doCalls().at(-1).body.conversationId, "conv-3", "it carries on that conversation");
-  });
-});
-
 const RULES = { data: { rules: [
   { kind: "read", label: "Look at your business's data and answer", mode: "always", limit: null, setBy: null, setAt: null, default: true },
   { kind: "draft", label: "Draft anything (emails, posts, pages, invoices)", mode: "always", limit: null, setBy: null, setAt: null, default: true },
@@ -605,9 +567,9 @@ describe("G. Home: ARGUS, this morning", () => {
 
 describe("H. where the screens are wired", () => {
   const read = (rel) => fs.readFileSync(new URL(rel, ROOT), "utf8").replace(/\r\n/g, "\n");
-  test("H1 Home draws the card only when it is on; ARGUS AI's New chat is the shared conversation only when it is on", () => {
+  test("H1 Home draws the card only when it is on; AI Projects and Chat draws an ARGUS does it chat (new, or one with its own conversation) only when it is on", () => {
     assert.match(read("src/pages/OverviewPage.tsx"), /const argusDoOn = useArgusDoEnabled\(useEffectiveTenantId\(\)\) === true;[\s\S]*\{argusDoOn && <ArgusDailySummary api=\{argusDoApi\} \/>\}/);
-    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*\) : doOn && !chat \? \(\s*<DoSection businessId=\{businessId\} api=\{doApi\} free=\{free\} \/>/);
+    assert.match(read("src/pages/argus/AskArgusPage.tsx"), /const doOn = useArgusDoEnabled\(businessId\) === true;[\s\S]*\) : doOn && \(!chat \|\| isDoChat\(chat\)\) \? \(\s*<DoSection/);
   });
   test("H2 the menu row shows only when it is on, as a view of ARGUS settings", () => {
     const nav = read("src/components/SubNav.tsx");

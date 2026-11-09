@@ -128,7 +128,7 @@ test("MUTATION guard: Remove asks inline, never in a browser dialog; near or ful
 test("MUTATION guard: the page gives the editor the documents, saves first, and opens the ticket filled in for more storage", () => {
   assert.match(page, /const docsApi = useArgusDocumentsApi\(businessId\);/);
   assert.match(page, /<ProjectDocuments projectId=\{project\?\.id \|\| null\} api=\{docsApi\}/);
-  assert.match(page, /ensureSaved=\{async \(\) => \{ await saver\.current\?\.flushNow\(\); \}\}/);
+  assert.match(page, /ensureSaved=\{async \(\) => \{ await session\.flushNow\(\); \}\}/);
   assert.match(page, /onRequestStorage=\{\(\) => \{ setEditing\(null\); openTicket\(MORE_STORAGE_TICKET\); \}\}/);
   assert.match(page, /prefill=\{ticketPrefill\}/);
   assert.equal(MORE_STORAGE_TICKET.description, "Please add more document storage for our ARGUS AI projects.");

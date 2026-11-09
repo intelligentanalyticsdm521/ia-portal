@@ -14,10 +14,11 @@
 // the one door to the AI; builder/builderOpen.ts publishes the fact and this
 // is a real subscription), and data-app-chrome keeps it off a printed
 // statement (walk row S2).
-import { Suspense, lazy, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from "react";
 import { MessageSquare } from "lucide-react";
 import { builderIsOpen, builderIsOpenOnServer, subscribeBuilderOpen } from "../../builder/builderOpen";
 import { productColor } from "../../config/productTheme";
+import { onAskArgusOpen } from "../../lib/askArgusOpen";
 
 const AskArgusPanel = lazy(() => import("./AskArgusPanel"));
 
@@ -25,6 +26,13 @@ export function ArgusChatbot() {
   const builderOpen = useSyncExternalStore(subscribeBuilderOpen, builderIsOpen, builderIsOpenOnServer);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
+  // Opened from a screen (a phone stop's "Or ask ARGUS to change it", lib/askArgusOpen.ts), on a new chat.
+  const [newChatAsk, setNewChatAsk] = useState(0);
+  useEffect(() => onAskArgusOpen((o) => {
+    setOpened(true);
+    setOpen(true);
+    if (o.newChat) setNewChatAsk((n) => n + 1);
+  }), []);
 
   if (builderOpen) return null;
   return (
@@ -47,7 +55,7 @@ export function ArgusChatbot() {
       )}
       {opened && (
         <Suspense fallback={null}>
-          <AskArgusPanel open={open} onClose={() => setOpen(false)} />
+          <AskArgusPanel open={open} onClose={() => setOpen(false)} newChatAsk={newChatAsk} />
         </Suspense>
       )}
     </>

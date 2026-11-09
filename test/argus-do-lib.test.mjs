@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import {
   DO_PATHS, createArgusDoApi, readAnswer, readPart, readRules, readSummary, readConversation, readEnabled, isPortalPath,
   doFailure, DO_FAILED_WORDS, DO_OFF_WORDS, ruleProblem, ruleFixed, limitFor, limitWords, limitFromTyped, limitToTyped, KIND_LIMITS, setWords, permissionButtons,
-  answeredWords, showMeFirstAsk, undoLabel, yesterdayIso, doRoute, FREE_HELP, conversationKey, KIND_ORDER, DEFAULT_MODES,
+  answeredWords, showMeFirstAsk, undoLabel, yesterdayIso, doRoute, FREE_HELP, legacyConversationKey, takeLegacyConversationId, DO_GONE_WORDS, KIND_ORDER, DEFAULT_MODES,
   PERMISSIONS_ROUTE,
 } from "../src/lib/argusDo.ts";
 import { createDoStore, doStoreFor, forgetDoStores } from "../src/lib/argusDoStore.ts";
@@ -267,64 +267,63 @@ describe("5. free help first, everything else to ARGUS", () => {
   });
 });
 
-describe("6. the shared conversation", () => {
+describe("6. each chat's own conversation (9 Nov 2026: every Ask ARGUS is a new chat)", () => {
   const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
   beforeEach(() => forgetDoStores());
 
-  test("one store per business: the bubble and ARGUS AI get the same one", () => {
-    const s = mem();
-    assert.equal(doStoreFor("biz-1", s), doStoreFor("biz-1", s));
-    assert.notEqual(doStoreFor("biz-1", s), doStoreFor("biz-2", s));
+  test("one store per chat: the bubble and AI Projects and Chat get the same one for a chat, another chat gets its own", () => {
+    assert.equal(doStoreFor("biz-1", "chat_a", null), doStoreFor("biz-1", "chat_a", "conv-1"), "the id arriving later is the same chat's store");
+    assert.notEqual(doStoreFor("biz-1", "chat_a", null), doStoreFor("biz-1", "chat_b", null));
+    assert.notEqual(doStoreFor("biz-1", "chat_a", null), doStoreFor("biz-2", "chat_a", null));
   });
-  test("ask keeps the conversation's id in this browser and sends it next time; New chat forgets it", async () => {
-    const storage = mem();
+  test("a new chat's first question starts its conversation: the id goes to the chat (onConversation) and is sent next time; nothing is kept in this browser", async () => {
     const t = fakeTransport({ "POST /api/v1/argus/do": { data: { conversationId: "conv-9", turn: { parts: [ALL_PARTS[0]] } } } });
     const api = createArgusDoApi(t);
-    const store = createDoStore("biz-1", storage);
+    const kept = [];
+    const store = createDoStore(null, { onConversation: (id) => kept.push(id) });
+    await store.load(api);
+    assert.equal(t.calls.length, 0, "a new chat has nothing on the server to read (never 'latest')");
     await store.ask(api, "What are my projected sales next quarter?", { path: "/app/overview" });
-    assert.equal(storage.getItem(conversationKey("biz-1")), "conv-9");
+    assert.equal(t.calls[0].body.conversationId, undefined, "the first question starts one");
+    assert.deepEqual(kept, ["conv-9"]);
     assert.deepEqual(store.get().entries.map((e) => e.from), ["you", "argus"]);
     await store.ask(api, "and after that?");
     assert.equal(t.calls[1].body.conversationId, "conv-9");
-    store.reset();
-    assert.equal(storage.getItem(conversationKey("biz-1")), null);
-    assert.deepEqual(store.get().entries, []);
+    assert.deepEqual(kept, ["conv-9"], "told once");
+    assert.equal(typeof store.reset, "undefined", "no start over: + New chat is a new chat");
+    const late = createDoStore(null);
+    late.setOnConversation((id) => kept.push(`late:${id}`));
+    await late.ask(api, "hi");
+    assert.equal(kept.at(-1), "late:conv-9");
   });
-  test("the conversation is read back from the server once; one it no longer has starts fresh", async () => {
-    const storage = mem();
-    storage.setItem(conversationKey("biz-1"), "conv-1");
-    const t = fakeTransport({ "GET /api/v1/argus/do/conversations/conv-1": { data: { turns: [{ role: "user", message: "hi" }, { parts: [ALL_PARTS[0]] }] } } });
+  test("a chat's conversation is read back once; one the server will not open here says so and is never re-pointed", async () => {
+    const t = fakeTransport({ "GET /api/v1/argus/do/conversations/conv-1": { data: { turns: [{ role: "user", message: "hi", at: "2026-11-06T15:00:00Z" }, { parts: [ALL_PARTS[0]] }] } } });
     const api = createArgusDoApi(t);
-    const store = createDoStore("biz-1", storage);
+    const store = createDoStore("conv-1");
     await Promise.all([store.load(api), store.load(api)]);
     assert.equal(t.calls.length, 1, "read once");
     assert.deepEqual(store.get().entries.map((e) => e.from), ["you", "argus"]);
-    // Nothing kept in this browser: the person's latest conversation, its id kept.
-    const fresh = mem();
-    const tl = fakeTransport({ "GET /api/v1/argus/do/conversations/latest": { data: { conversationId: "conv-L", turns: [{ id: "a", from: "you", text: "hi", parts: null, at: null }] } } });
-    const s3 = createDoStore("biz-3", fresh);
-    await s3.load(createArgusDoApi(tl));
-    assert.deepEqual(tl.calls.map((x) => x.path), ["/api/v1/argus/do/conversations/latest"]);
-    assert.equal(s3.get().conversationId, "conv-L");
-    assert.equal(fresh.getItem(conversationKey("biz-3")), "conv-L");
-    const gone = createDoStore("biz-2", storage);
-    storage.setItem(conversationKey("biz-2"), "conv-x");
-    const g2 = createDoStore("biz-2", storage);
+    const g2 = createDoStore("conv-x");
     await g2.load(createArgusDoApi(fakeTransport({ "GET /api/v1/argus/do/conversations/conv-x": new Error("SPARK API 404: {}") })));
-    assert.equal(g2.get().conversationId, null);
-    assert.equal(storage.getItem(conversationKey("biz-2")), null);
-    void gone;
+    assert.equal(g2.get().conversationId, "conv-x", "the chat keeps its own conversation");
+    assert.equal(g2.get().entries.at(-1).words, DO_GONE_WORDS);
+  });
+  test("the old shared conversation's id is taken out of this browser once (the import reads it)", () => {
+    const storage = mem();
+    storage.setItem(legacyConversationKey("biz-1"), "conv-old");
+    assert.equal(takeLegacyConversationId(storage, "biz-1"), "conv-old");
+    assert.equal(storage.getItem(legacyConversationKey("biz-1")), null);
+    assert.equal(takeLegacyConversationId(storage, "biz-1"), null);
+    assert.equal(takeLegacyConversationId(null, "biz-1"), null);
   });
   test("a conversation read back shows what its cards became: allowed, undone, changed, expired (dev click 6 Nov 2026)", async () => {
-    const storage = mem();
-    storage.setItem(conversationKey("biz-7"), "conv-7");
     const t = fakeTransport({ "GET /api/v1/argus/do/conversations/conv-7": { data: { conversationId: "conv-7", turns: [{ from: "you", text: "hi" }, { from: "argus", parts: [ALL_PARTS[4]] }], decisions: {
       "REQ-1": { answer: "allow_once", change: null, undone: "\"Spring\" is back to a draft. Nothing was sent." },
       "req-2": { answer: "change", change: "make it Friday", undone: null },
       "req-3": { answer: "expired", change: null, undone: null },
       "req-4": { answer: "maybe", change: null, undone: null },
     } } } });
-    const store = createDoStore("biz-7", storage);
+    const store = createDoStore("conv-7");
     await store.load(createArgusDoApi(t));
     const st = store.get();
     assert.deepEqual(st.answered["req-1"], { choice: "allow_once", change: null, sending: false });
@@ -341,7 +340,7 @@ describe("6. the shared conversation", () => {
       "POST /api/v1/argus/do/permissions/req-1": { data: { conversationId: "c1", turn: { parts: [ALL_PARTS[5], ALL_PARTS[6]] } } },
     });
     const api = createArgusDoApi(t);
-    const store = createDoStore("biz-1", mem());
+    const store = createDoStore(null);
     await store.ask(api, "Do it");
     assert.equal(store.pendingRequestId(), "req-1");
     await store.answer(api, "req-1", "allow_once");
@@ -350,7 +349,7 @@ describe("6. the shared conversation", () => {
     await store.answer(api, "req-1", "always");
     assert.equal(t.calls.filter((c) => c.path.includes("permissions")).length, 1, "an answered card is not answered twice");
 
-    const bad = createDoStore("biz-2", mem());
+    const bad = createDoStore(null);
     const t2 = fakeTransport({ "POST /api/v1/argus/do": { data: { turn: { parts: [ALL_PARTS[4]] } } }, "POST /api/v1/argus/do/permissions/req-1": new Error("SPARK API 500: x") });
     const api2 = createArgusDoApi(t2);
     await bad.ask(api2, "Do it");
@@ -361,7 +360,7 @@ describe("6. the shared conversation", () => {
     assert.equal(bad.pendingRequestId(), "req-1", "the card still waits for an answer");
   });
   test("Undo says what the server undid; a refused Undo says why and keeps the button", async () => {
-    const store = createDoStore("biz-1", mem());
+    const store = createDoStore(null);
     await store.undo(createArgusDoApi(fakeTransport({ "POST /api/v1/argus/do/actions/act-1/undo": { data: { ok: true, summary: "Unscheduled. Nothing was sent." } } })), "act-1");
     assert.deepEqual(store.get().undone["act-1"], { sending: false, words: "Unscheduled. Nothing was sent." });
     await store.undo(createArgusDoApi(fakeTransport({ "POST /api/v1/argus/do/actions/act-2/undo": { data: { ok: false, summary: "It already went out." } } })), "act-2");
@@ -372,7 +371,7 @@ describe("6. the shared conversation", () => {
     let release;
     const t = fakeTransport({ "POST /api/v1/argus/do": () => new Promise((r) => { release = () => r({ data: { turn: { parts: [ALL_PARTS[0]] } } }); }) });
     const api = createArgusDoApi(t);
-    const store = createDoStore("biz-1", mem());
+    const store = createDoStore(null);
     const first = store.ask(api, "one");
     assert.equal(store.get().busy, true);
     await store.ask(api, "two");

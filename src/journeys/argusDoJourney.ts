@@ -7,8 +7,9 @@
 // permission buttons), src/components/argus/do/ArgusDoParts.tsx,
 // ArgusDoChat.tsx, ArgusDoPanel.tsx and ArgusDailySummary.tsx.
 //
-//   Tour         AI Projects and Chat > New chat is the conversation the Ask ARGUS
-//                bubble shares: the box, a question with its link, the suggestion
+//   Tour         AI Projects and Chat > New chat, a new chat with its own conversation
+//                (9 Nov 2026: every Ask ARGUS is a new chat, and the bubble and the
+//                page show the same chat): the box, a question with its link, the suggestion
 //                cards, the permission card and each of its buttons, the done card
 //                and Undo, What ARGUS may do, and Home's ARGUS, this morning
 //   Self Guided  asks one question (free: a question about the business, never
@@ -33,7 +34,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
     keywords: ["ask argus to do it", "have argus do it", "argus do it for me", "allow argus", "argus permission", "turn something on with argus", "undo what argus did"],
     explain: {
       title: "Ask ARGUS to do it",
-      body: "Ask ARGUS anything about your business, or ask it to do the work: chase late invoices, send an invoice, answer an inquiry, write and schedule a campaign, or sort your bank lines. It does it once you allow it. New chat here and the Ask ARGUS button at the bottom right of every page are the same conversation. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
+      body: "Ask ARGUS anything about your business, or ask it to do the work: chase late invoices, send an invoice, answer an inquiry, write and schedule a campaign, or sort your bank lines. It does it once you allow it. Each question asked with no chat open starts a new chat, here or in the Ask ARGUS button at the bottom right of every page, and the chat you are in is the same in both. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
       targetSelector: `a[href='${NEW_CHAT}']`,
       placement: "right",
     },
@@ -67,15 +68,14 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         whenMissing: "The Done card shows after ARGUS does something. Press Next.",
       },
       {
-        title: "Start over",
-        body: "Start over (New chat in the Ask ARGUS window) begins a new conversation. Your earlier chats are still under Chats on the left.",
-        targetSelector: '[data-tour="argus-do-new"]',
-        placement: "bottom",
-        whenMissing: NOT_ON,
+        title: "A new chat for each ask",
+        body: "New chat at the top left starts another chat (+ New chat in the Ask ARGUS window does the same). Each chat has its own conversation with ARGUS and is listed under Chats with where it started and when, like Started in Ask ARGUS · just now.",
+        targetSelector: '[data-tour="argus-new-chat"]',
+        placement: "right",
       },
       {
-        title: "The same conversation on every page",
-        body: "Press Ask ARGUS at the bottom right of any page to carry on: it says Ask anything, or ask me to do it, and a link it gives opens that page with the chat still open. What ARGUS may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows ARGUS, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
+        title: "The same chat on every page",
+        body: "Press Ask ARGUS at the bottom right of any page to carry on: it opens the chat you were last in, says Ask anything, or ask me to do it, and a link it gives opens that page with the chat still open. A chat started on your phone is in the list on your computer. What ARGUS may do, under Settings (the gear) → ARGUS, is the list of what it may do without asking. Each morning Home shows ARGUS, this morning: what it did yesterday, what is waiting for your OK with Allow, and this month's AI usage.",
         targetSelector: '[data-tour="ask-argus-bubble"]',
         placement: "left",
       },

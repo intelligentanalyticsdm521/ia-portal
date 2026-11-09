@@ -29,6 +29,13 @@ export const PRODUCT_COLORS: Record<ProductThemeKey, string> = {
   consulting: IA_CORE_BLUE,
 };
 
+/**
+ * ARGUS green's light fill and its ink (the approved mockup's lime-soft and lime-ink, 9 Nov 2026):
+ * the open chat's row in AI Projects and Chat and the "Started in Ask ARGUS" chip.
+ */
+export const ARGUS_SOFT = "#EEF7D6";
+export const ARGUS_INK = "#3E5600";
+
 /** IA orange, the fallback for anything not owned by a single product. */
 export const IA_ACCENT = IA_ACTION_ORANGE;
 

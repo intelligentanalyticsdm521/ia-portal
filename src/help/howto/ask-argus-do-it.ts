@@ -8,13 +8,16 @@ import type { HelpTopic } from "./types";
 // Allow once / Always allow this kind / Change something / No; asking is free, doing work
 // uses AI usage and says roughly how much first). Its Tour and Self Guided are the Ask ARGUS
 // to do it section of the Agents & Automations walkthrough (journeys/argusDoJourney.ts).
+// 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS section 2): every Ask ARGUS is a new chat, each with its
+// own conversation, listed in AI Projects and Chat with "Started in Ask ARGUS"; the bubble and the page
+// show the same chat; Start over and "the same conversation" are gone (lib/askArgus.ts, AskArgusPanel.tsx).
 export const TOPIC: HelpTopic = {
   id: "ask-argus-do-it",
   group: "argus",
   title: "Ask ARGUS to do it",
   short: "Ask ARGUS to do it",
   answer:
-    "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or {path}: both are the same conversation. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
+    "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or {path}. Each new question starts a new chat, listed in AI Projects and Chat, and the chat you are in is the same in both places. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
   learn: "To learn how to ask ARGUS to do something:",
   path: ["Agents & Automations", "AI Projects and Chat", "New chat"],
   open: { label: "Open AI Projects and Chat", route: "/app/services/argus_chat?view=new" },
@@ -32,9 +35,11 @@ export const TOPIC: HelpTopic = {
     "undo what argus did",
     "argus campaign from a sentence",
     "how do I stop argus from sending",
+    "where did my ask argus chat go",
+    "start a new chat with argus",
   ],
   minutes: 5,
-  updated: "2026-11-06",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What it is",
@@ -47,7 +52,8 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: ask a question",
       steps: [
-        "Press Ask ARGUS at the bottom right of any page. The window says Ask ARGUS, Ask anything, or ask me to do it. Or open Agents & Automations → AI Projects and Chat → New chat: it is the same conversation.",
+        "Press Ask ARGUS at the bottom right of any page. The window says Ask ARGUS, Ask anything, or ask me to do it. Or open Agents & Automations → AI Projects and Chat → New chat.",
+        "A question asked with no chat open starts a new chat, named from your question. It is listed in Agents & Automations → AI Projects and Chat → Chats with the line Started in Ask ARGUS and when, like Started in Ask ARGUS · just now. Each chat has its own conversation with ARGUS.",
         "Type a question about your business, like What are my projected sales next quarter?, and press Send (or Enter). ARGUS is working on it shows while it reads your data.",
         "The answer is in your own numbers, with a link that opens where it lives, like Open the forecast in Insights, and a From line that says where it came from. The link opens that page and the Ask ARGUS window stays open.",
         "How do I and where is questions are answered from Help, free, with Tour, Self Guided and Read it.",
@@ -73,8 +79,9 @@ export const TOPIC: HelpTopic = {
         "Undo takes it back while it still can. The button says until when, like Undo (until it sends).",
         "If something could not be done, the card says Not done and why, in plain words, and nothing went out.",
         "Times are in your business's own time zone (Account menu (top right) → Business settings → Your business → What time zone is your business in?): say next Tuesday at 2pm and the card says Sends Tuesday, Nov 10 at 2:00 pm.",
-        "Open the same conversation later, here or in the Ask ARGUS window, and each card shows what happened to it: You allowed it once, You said no, or what Undo put back.",
-        "To start a new conversation, press New chat in the Ask ARGUS window, or Start over on AI Projects and Chat. Your earlier chats are still under Chats.",
+        "Open the chat later, in AI Projects and Chat or in the Ask ARGUS window, and each card shows what happened to it: You allowed it once, You said no, or what Undo put back. The Ask ARGUS window opens the chat you were last in, and a chat opened on AI Projects and Chat is the one the window shows. A chat started on your phone is in the list on your computer.",
+        "To start another chat, press + New chat in the Ask ARGUS window, or New chat at the top left of AI Projects and Chat. Your earlier chats are still under Chats.",
+        "Your conversation with ARGUS from before 9 Nov 2026 is one chat in the list, named Ask ARGUS history.",
       ],
     },
     {

@@ -134,11 +134,11 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_chat_chats: {
     title: "Chats — every chat you've had",
     body:
-      "Your chats, newest first. The ones outside a project are on the left under Chats; the ones in a project are under the project's name. Click one to carry on where you left off.",
+      "Your chats, newest first, including every chat started in the Ask ARGUS window. The ones outside a project are on the left under Chats; the ones in a project are under the project's name. Click one to carry on where you left off. On a phone the list comes first; a chat opens across the screen with Back to chats at the top left.",
     onPage: [
       {
         title: "Your chats",
-        body: "Click a chat to open it. At the top of an open chat, the pencil renames it and the trash can deletes it.",
+        body: "Click a chat to open it. Each row says where it started and when, like Started in Ask ARGUS · just now. The Ask ARGUS window shows the chat you open here. At the top of an open chat, the pencil renames it and the trash can deletes it.",
         targetSelector: '[data-tour="argus-chats"]',
         placement: "right",
       },
