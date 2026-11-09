@@ -4,7 +4,7 @@ import type { HelpTopic } from "./types";
 // SCOPE_ARGUS_RUNS_THE_BUSINESS_2026-11-09 "Runs itself"). Words read 9 Nov 2026 from
 // src/pages/settings/PersonalSettings.tsx (the Notifications tab: This phone, Send a test
 // notification, the five switches), src/lib/pushTopics.ts (the switch labels, word for word),
-// src/components/AccountMenu.tsx (My account: Account Settings, the page headed Personal
+// src/components/AccountMenu.tsx (My account: Account Settings, the page headed Account
 // Settings) and src/components/SubNav.tsx (where each notification opens):
 //   posts           Agents & Automations → Agents → ARION - Blog / ARION - Social, Needs you;
 //                   posts from both wait: Agents & Automations → Workflows → Workflows, Needs you

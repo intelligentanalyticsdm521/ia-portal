@@ -38,12 +38,12 @@ export const TOPIC: HelpTopic = {
   ],
   asks: [
     "how do I find my way around",
-    "find my way around",
     "where do I start",
+    "finish setup",
+    "continue setup",
     "I just logged in what do I do",
     "first login",
     "take a tour of the platform",
-    "take a tour",
     "what is the left rail",
     "where is the account menu",
     "where is help",
@@ -88,6 +88,8 @@ export const TOPIC: HelpTopic = {
       text: [
         "Most pages also have Explain this page at the top: it tours just that screen.",
         "A tour never changes anything. Self Guided waits for you to click and type; it stops before anything is sent or paid.",
+        "Home shows a Finish setup card until your business is set up: press Finish setup (Continue setup once you have saved a step) and go through your business profile, your own details, how your sales work and each product's setup. What you entered anywhere in the Portal is already filled in, every step saves as you go, and the product steps are optional. Press Save & Finish on the last step and the card goes away. Nothing is emailed. On the website step, picking I need a new site built starts building your site, so leave it unpicked to do it later.",
+        "Home also has Get started: the next few things to do in each product you have (your first contacts, quote, invoice, crew and so on). Each one ticks itself once it is done.",
       ],
     },
   ],

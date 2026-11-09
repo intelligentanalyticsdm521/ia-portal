@@ -181,7 +181,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["where do i start", "first steps"],
     explain: {
       title: "Where to start",
-      body: "Open Help and take your product's basics first: its Tour shows the pages in the order a consultant would teach them. Most pages also have Explain this page at the top, which tours just that screen.",
+      body: "If Home shows Finish setup, start there: it walks you through your business profile, your own details and each product's setup, saves as you go, and goes away when you press Save & Finish. Nothing is emailed. Then open Help and take your product's basics: its Tour shows the pages in the order a consultant would teach them. Most pages also have Explain this page at the top, which tours just that screen.",
       placement: "center",
     },
   },

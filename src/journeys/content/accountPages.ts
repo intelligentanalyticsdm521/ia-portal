@@ -51,7 +51,7 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
 };
 
 export const ACCOUNT_STEPS: JourneyStep[] = [
-  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. The left rail opens each product; the account menu at the top right holds your settings."),
+  step("portal_overview", "Home", "/app/overview", "Home — where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings."),
   step("settings_hub", "All settings", "/app/settings", "All settings — one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, sender domain, phone and texting. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business — what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder — your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
