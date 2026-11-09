@@ -10,7 +10,7 @@
 // The panel is loaded the first time the bubble is opened, and stays mounted
 // (hidden when closed) so a chat survives moving between pages.
 //
-// It steps aside while a builder owns the screen (D-172: the builder's bar has
+// It steps aside while a builder or a modal owns the screen (D-172: the builder's bar has
 // the one door to the AI; builder/builderOpen.ts publishes the fact and this
 // is a real subscription), and data-app-chrome keeps it off a printed
 // statement (walk row S2).
@@ -19,11 +19,15 @@ import { MessageSquare } from "lucide-react";
 import { builderIsOpen, builderIsOpenOnServer, subscribeBuilderOpen } from "../../builder/builderOpen";
 import { productColor } from "../../config/productTheme";
 import { onAskArgusOpen } from "../../lib/askArgusOpen";
+import { modalIsOpen, modalIsOpenOnServer, subscribeModalOpen } from "../../lib/modalOpen";
 
 const AskArgusPanel = lazy(() => import("./AskArgusPanel"));
 
 export function ArgusChatbot() {
   const builderOpen = useSyncExternalStore(subscribeBuilderOpen, builderIsOpen, builderIsOpenOnServer);
+  // 9 Nov 2026: the bubble covered a modal's footer (Finish setup's Save & Continue). It
+  // steps aside while a modal is open; a chat already open stays (lib/modalOpen.ts).
+  const modalOpen = useSyncExternalStore(subscribeModalOpen, modalIsOpen, modalIsOpenOnServer);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState(false);
   // Opened from a screen (a phone stop's "Or ask ARGUS to change it", lib/askArgusOpen.ts), on a new chat.
@@ -37,7 +41,7 @@ export function ArgusChatbot() {
   if (builderOpen) return null;
   return (
     <>
-      {!open && (
+      {!open && !modalOpen && (
         <button
           type="button"
           onClick={() => { setOpened(true); setOpen(true); }}

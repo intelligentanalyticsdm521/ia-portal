@@ -23,6 +23,8 @@ import {
   type IadmModalSize,
 } from "./iadmModalSizes";
 import { PRODUCT_COLORS as THEME } from "../config/productTheme";
+// 9 Nov 2026: an open modal tells the Ask ARGUS bubble to step aside (it covered the footer buttons).
+import { openModal } from "../lib/modalOpen";
 
 export type IadmModalProduct = "spark" | "oliver" | "arion" | "argus" | "stella" | "forge";
 
@@ -151,6 +153,7 @@ export function IadmModal({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  useEffect(() => (open ? openModal() : undefined), [open]);
 
   if (!open) return null;
 
