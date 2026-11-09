@@ -56,6 +56,7 @@ export function PropertyMapEditor({ preset, startMeasureId, startProposal, onBac
     deal: preset.deal ? { dealId: preset.deal.dealId, title: preset.deal.title || null } : null,
     contactId: preset.contact?.contactId ?? null,
     proposalId: preset.proposal?.proposalId ?? null,
+    startAddress: preset.address ?? null,
     startMeasureId: startMeasureId || null,
     mode,
   });

@@ -21,7 +21,7 @@
 import type { ChatMessage } from "./askArgus";
 import {
   DO_GONE_WORDS, doFailure,
-  type ArgusDoApi, type DoFailure, type Part, type PermissionChoice,
+  type ArgusDoApi, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
 } from "./argusDo";
 
 export type DoEntry =
@@ -47,10 +47,12 @@ export interface DoState {
   answered: Record<string, Answered>;
   /** Each Undo pressed, by action id: sending, or what the server said it undid. */
   undone: Record<string, { sending: boolean; words: string | null }>;
+  /** Each playbook card answered (the proposal job's cards), by card id: the owner's words. */
+  cards: Record<string, { words: string; sending: boolean }>;
 }
 
 export const EMPTY_DO_STATE: DoState = Object.freeze({
-  conversationId: null, entries: [], busy: false, loading: false, loaded: false, answered: {}, undone: {},
+  conversationId: null, entries: [], busy: false, loading: false, loaded: false, answered: {}, undone: {}, cards: {},
 }) as DoState;
 
 let seq = 0;
@@ -66,6 +68,8 @@ export interface DoStore {
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
   answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null) => Promise<void>;
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
+  /** A playbook card's answer (a pick, a form, Use these words, Review and send): its words show as the owner's. */
+  answerCard: (api: ArgusDoApi, cardId: string, answer: CardAnswer, words: string) => Promise<void>;
   /** A free answer and the words that asked it (no server call). */
   addLocal: (entries: NewDoEntry[]) => void;
   /** The chat that holds this conversation keeps its id (called when the server starts it). */
@@ -113,7 +117,10 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
               : { choice: d.answer, change: null, sending: false };
             if (d.undone) undone[id] = { sending: false, words: d.undone };
           }
-          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone } }));
+          const cards: DoState["cards"] = {};
+          for (const [id, w] of Object.entries(c.cards || {})) cards[id] = { words: w, sending: false };
+          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards } }));
+          if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {
           // Not opened here (another person's chat, or gone): said once; the chat is never re-pointed
@@ -180,6 +187,25 @@ export function createDoStore(conversationId: string | null, opts: { onConversat
         set((s) => { const undone = { ...s.undone }; delete undone[actionId]; return { undone }; });
         const f = doFailure(err);
         push({ from: "note", words: f.words, tone: f.tone });
+      }
+    },
+    answerCard: async (api, cardId, answer, words) => {
+      const id = cardId.toLowerCase();
+      if (state.busy || state.cards[id]) return;
+      push({ from: "you", text: words });
+      set((s) => ({ busy: true, cards: { ...s.cards, [id]: { words, sending: true } } }));
+      try {
+        const a = await api.answerCard(cardId, answer);
+        keepId(a.conversationId);
+        set((s) => ({ cards: { ...s.cards, [id]: { words, sending: false } } }));
+        if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
+      } catch (err) {
+        // Not answered after all: the card's buttons come back, with what went wrong.
+        set((s) => { const cards = { ...s.cards }; delete cards[id]; return { cards }; });
+        const f = doFailure(err);
+        push({ from: "note", words: f.words, tone: f.tone });
+      } finally {
+        set({ busy: false });
       }
     },
     addLocal: (entries) => push(...entries),
