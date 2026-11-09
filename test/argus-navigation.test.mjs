@@ -204,7 +204,7 @@ describe("5. Projects: create, archive, restore, delete", () => {
     assert.match(page, /onArchive=\{\(p, archived\) => setState\(\(s\) => archiveProject\(s, p\.id, archived\)\)\}/);
     assert.match(page, /data-projects-archived/);
     assert.match(page, /\{activeProjects\(state\)\.map\(\(p\) => \{/, "the chat list shows projects in use");
-    assert.match(page, /state\.projects\.filter\(\(p\) => !p\.archived_at \|\| p\.id === chat\.project_id\)/);
-    assert.match(page, /if \(!loaded \|\| view !== "new" \|\| newArrival\.current === location\.key\) return;/, "New chat opens empty each time");
+    assert.match(page, /state\.projects\.filter\(\(p\) => !p\.archived_at \|\| p\.id === c\.project_id\)/);
+    assert.match(page, /if \(!loaded \|\| newArrival\.current === location\.key\) return;\s*newArrival\.current = location\.key;\s*if \(view === "new"\) \{\s*session\.newDraft\(\);/, "New chat opens empty each time");
   });
 });

@@ -264,7 +264,8 @@ test("projects are made by the person; a chat moves only into one that exists; d
 test("a chat is named by what it is about, else its first question", () => {
   let s = newChat(EMPTY_STATE, { id: "c1", now: "n" });
   s = addMessage(s, "c1", { id: "m", at: "t", from: "you", text: "What should I post this week for the spring rush and the new crew?" });
-  assert.equal(s.chats[0].title, "What should I post this week for the spring rus…");
+  // 9 Nov 2026: short and cut at a word boundary (never half a word).
+  assert.equal(s.chats[0].title, "What should I post this week for the spring…");
   assert.equal(chatTitleFrom({ kind: "inquiry", id: "1", title: "Dana Ruiz" }), "Reply to Dana Ruiz");
 });
 
@@ -421,7 +422,7 @@ test("the bubble IS Ask ARGUS: it opens its panel in place (never a navigate), l
   const code = stripComments(launcher);
   assert.match(code, /onClick=\{\(\) => \{ setOpened\(true\); setOpen\(true\); \}\}/);
   assert.match(code, /const AskArgusPanel = lazy\(\(\) => import\("\.\/AskArgusPanel"\)\);/);
-  assert.match(code, /<AskArgusPanel open=\{open\} onClose=\{\(\) => setOpen\(false\)\} \/>/);
+  assert.match(code, /<AskArgusPanel open=\{open\} onClose=\{\(\) => setOpen\(false\)\} newChatAsk=\{newChatAsk\} \/>/);
   assert.match(code, /if \(builderOpen\) return null;/);
   for (const gone of ["navigate(", "useNavigate", "ARGUS_AI_ROUTE", "ASK_ARGUS_ROUTE", "mailto:"]) {
     assert.equal(code.includes(gone), false, `${gone} is not in the bubble: it opens in place`);
@@ -429,8 +430,10 @@ test("the bubble IS Ask ARGUS: it opens its panel in place (never a navigate), l
   const p = stripComments(panel);
   assert.match(p, /data-app-chrome/, "a printed statement never carries the panel");
   assert.match(p, /const route = routeBubble\(text, pathname, free\.localDeps\);\s*assertFree\(route\);/);
-  assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble" \}\)/, "its chats are kept as bubble chats");
-  assert.match(p, /void firstLoad\(chatStore, cache\)\.then/, "per person, on the server, like Research's chats");
+  assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble" \}\)/, "its chats are marked as started in Ask ARGUS");
+  // 9 Nov 2026: one session with AI Projects and Chat (lib/askArgusSession.ts), loaded from the server first.
+  assert.match(p, /const \{ session, snap \} = useAskArgusChats\(businessId\);/, "on the server, the same copy as AI Projects and Chat's");
+  assert.match(stripComments(read("src/lib/askArgusSession.ts")), /void firstLoad\(api, opts\.cache\)\.then/);
   assert.equal(stripComments(read("src/components/argus/TicketForm.tsx")).includes("mailto:"), false, "no hardcoded address to fall back to");
 });
 

@@ -14,6 +14,8 @@ import { ForgeExportButton } from './ForgeExportButton';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { useForgeApi, describeError } from './useForge';
 import { moneyExact, shortDate } from './forgeConfig';
+import { PhoneStop } from '../../components/mobile/PhoneStop';
+import { useIsPhone } from '../../hooks/useBreakpoint';
 
 /**
  * How to render a column, decided by ORDERED rules rather than one regex.
@@ -103,6 +105,8 @@ export function ForgeReportsPage() {
   const [result, setResult] = useState<ReportResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  // 9 Nov 2026: a report's full table is for a tablet or computer; a phone shows the stop in its place (lib/phoneStop.ts).
+  const isPhone = useIsPhone();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -249,6 +253,8 @@ export function ForgeReportsPage() {
               <div className="py-8 text-center text-sm text-slate-500">Running…</div>
             ) : !result || result.data.length === 0 ? (
               <EmptyState>No rows for this report yet.</EmptyState>
+            ) : isPhone ? (
+              <PhoneStop variant="inline" title={activeReport?.title || 'Report'} noun="report" />
             ) : (
               <div className="-mx-5 overflow-x-auto px-5">
                 <table className="min-w-full text-sm">

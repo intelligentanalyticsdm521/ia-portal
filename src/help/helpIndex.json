@@ -7625,7 +7625,10 @@
     "what is the left rail",
     "where is the account menu",
     "where is help",
-    "how do I get around the portal"
+    "how do I get around the portal",
+    "can I use this on my phone",
+    "what works on a phone",
+    "why can't I edit on my phone"
    ],
    "synonyms": [
     "Your first login: find your way around"
@@ -8168,7 +8171,10 @@
     "how do I mark a quote accepted",
     "turn a quote into an invoice",
     "where are my quotes",
-    "proposal template"
+    "proposal template",
+    "make a proposal by asking argus",
+    "ask argus for a proposal",
+    "standard text for a service"
    ],
    "synonyms": [
     "Make a quote or a proposal and send it"
@@ -8782,7 +8788,9 @@
     "is ask argus free",
     "start a new chat",
     "archive a project",
-    "where is ai projects and chat"
+    "where is ai projects and chat",
+    "what does started in ask argus mean",
+    "argus chats on my phone"
    ],
    "synonyms": [
     "Ask ARGUS, AI Projects and Chat, and Projects"
@@ -8814,10 +8822,9 @@
     "New chat"
    ],
    "route": "/app/services/argus_chat?view=new",
-   "answer": "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or Agents & Automations → AI Projects and Chat → New chat: both are the same conversation. Asking is free; doing work uses your AI usage, and ARGUS says roughly how much before you allow it.",
+   "answer": "Ask ARGUS anything about your business, or ask it to do the work, like chasing late invoices or writing and scheduling a campaign. It does it once you allow it. Use the Ask ARGUS button at the bottom right of any page, or Agents & Automations → AI Projects and Chat → New chat. Each new question starts a new chat, listed in AI Projects and Chat, and the chat you are in is the same in both places. Asking is free; doing work uses your AI usage (very little when ARGUS does it without an outside AI), and ARGUS says roughly how much before you allow it.",
    "asks": [
     "ask argus to do it for me",
-    "can argus do it for me",
     "ask argus to do something",
     "have argus send my invoices",
     "argus chase late invoices",
@@ -8826,7 +8833,11 @@
     "always allow argus",
     "undo what argus did",
     "argus campaign from a sentence",
-    "how do I stop argus from sending"
+    "how do I stop argus from sending",
+    "where did my ask argus chat go",
+    "start a new chat with argus",
+    "argus make a proposal",
+    "how much did we invoice this month"
    ],
    "synonyms": [
     "Ask ARGUS to do it"

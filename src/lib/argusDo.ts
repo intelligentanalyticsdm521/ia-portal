@@ -50,6 +50,52 @@ export interface PermissionRequest {
 
 export type StepState = "done" | "working" | "failed";
 
+/**
+ * A playbook's card (ARGUS runs the business, approved 9 Nov 2026: the proposal
+ * job, LUMEN services/argus/doer/playbooks/proposal.js). Its answer goes to
+ * POST /argus/do/cards/:id and comes back as a doer turn. One shape, read
+ * leniently; the kind says which fields it carries.
+ *   customer_pick  lead, options, picked, someoneElse
+ *   customer_form  lead, fields (Name, Phone or email, Service address), add, notNow, problem
+ *   sizes          lead, fields (only the sizes the services are priced by), use, map, problem
+ *   measured       lead, quote, use, type, map
+ *   map            lead, measure, type, saved, map (Property Maps on the address), note
+ *   template       lead, options, picked, theme, use
+ *   words          items (standard text / none / written, with the save tick), writeAi, writeOwn, use, problem
+ *   draft          lead, lines, suggestion (Also add?), totals, review, open, usage
+ */
+export const CARD_KINDS = Object.freeze(["customer_pick", "customer_form", "sizes", "measured", "map", "template", "words", "draft"] as const);
+export type CardKind = (typeof CARD_KINDS)[number];
+export interface CardOption { id: string; title: string; detail: string }
+export interface CardField { key: string; label: string; value: string }
+export interface CardWordsItem { offeringId: string; name: string; status: "standard" | "none" | "written"; quote: string | null; from: "standard" | "ai" | "owner" | null; save: boolean; saveLabel: string }
+export interface CardMoneyRow { label: string; amount: string }
+export interface CardMap { route: string; contactId: string | null; contactName: string | null; address: string | null }
+export interface PlaybookCard {
+  id: string;
+  job: string;
+  kind: CardKind;
+  lead: string;
+  options: CardOption[];
+  picked: string | null;
+  fields: CardField[];
+  items: CardWordsItem[];
+  lines: CardMoneyRow[];
+  totals: CardMoneyRow[];
+  suggestion: CardMoneyRow | null;
+  quote: string | null;
+  theme: string | null;
+  note: string | null;
+  problem: string | null;
+  usage: string | null;
+  open: DoLink | null;
+  map: CardMap | null;
+  /** The buttons' words, as the server wrote them (someoneElse, add, notNow, use, map, type, measure, saved, writeAi, writeOwn, review). */
+  words: Record<string, string>;
+}
+/** What an answer to a card sends (the playbook reads it by the card's kind). */
+export type CardAnswer = Record<string, unknown>;
+
 export type Part =
   | { type: "text"; text: string }
   | { type: "link"; label: string; href: string }
@@ -58,7 +104,8 @@ export type Part =
   | { type: "permission"; request: PermissionRequest }
   | { type: "steps"; items: Array<{ label: string; state: StepState }> }
   | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean }
-  | { type: "refused"; text: string };
+  | { type: "refused"; text: string }
+  | { type: "card"; card: PlaybookCard };
 
 export interface Turn { parts: Part[] }
 
@@ -88,12 +135,12 @@ export interface DoSummary {
   usagePercent: number | null;
 }
 
-/** One turn of the shared conversation as the server keeps it: who said it, and what. */
-export type ConversationTurn = { from: "you"; text: string } | { from: "argus"; parts: Part[] };
+/** One turn of a chat's conversation as the server keeps it: who said it, what, and when (when the server says). */
+export type ConversationTurn = ({ from: "you"; text: string } | { from: "argus"; parts: Part[] }) & { at?: string };
 
 /** What a card in the conversation became (GET /argus/do/conversations/:id "decisions"), by request/action id. */
 export interface ConversationDecision { answer: PermissionChoice | "change" | "expired"; change: string | null; undone: string | null }
-export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision> }
+export interface DoConversation { conversationId: string | null; turns: ConversationTurn[]; decisions: Record<string, ConversationDecision>; cards: Record<string, string> }
 
 // -- the addresses -----------------------------------------------------------------------------------
 
@@ -108,6 +155,7 @@ export const DO_PATHS = Object.freeze({
   rule: (kind: string) => `${DO_BASE}/permissions/${enc(kind)}`,
   summary: (date: string) => `${DO_BASE}/summary?date=${enc(date)}`,
   conversation: (id: string) => `${DO_BASE}/conversations/${enc(id)}`,
+  card: (cardId: string) => `${DO_BASE}/cards/${enc(cardId)}`,
 });
 
 // -- reading the answers -----------------------------------------------------------------------------
@@ -156,6 +204,44 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
 }
 
 const STEP_STATES: readonly StepState[] = ["done", "working", "failed"];
+const BUTTON_WORDS = ["someoneElse", "add", "notNow", "use", "map", "type", "measure", "saved", "writeAi", "writeOwn", "review"] as const;
+
+function readMoneyRow(v: unknown): CardMoneyRow | null {
+  if (!isRec(v)) return null;
+  const label = str(v.label);
+  return label ? { label, amount: str(v.amount) } : null;
+}
+
+/** A playbook card, or null when it is not one the Portal draws. Never an id on screen: ids only ride on the answers. */
+export function readCard(v: unknown): PlaybookCard | null {
+  if (!isRec(v)) return null;
+  const id = str(v.id);
+  const kind = str(v.kind) as CardKind;
+  if (!id || !CARD_KINDS.includes(kind)) return null;
+  const words: Record<string, string> = {};
+  for (const k of BUTTON_WORDS) { const w = typeof v[k] === "string" ? str(v[k]) : ""; if (w) words[k] = w; }
+  const m = isRec(v.map) ? v.map : null;
+  const route = m ? str(m.route) : "";
+  return {
+    id, job: str(v.job), kind, lead: str(v.lead),
+    options: arr(v.options).map((o) => (isRec(o) && str(o.id) && str(o.title) ? { id: str(o.id), title: str(o.title), detail: str(o.detail) } : null)).filter((o): o is CardOption => !!o),
+    picked: strOrNull(v.picked),
+    fields: arr(v.fields).map((f) => (isRec(f) && str(f.key) && str(f.label) ? { key: str(f.key), label: str(f.label), value: typeof f.value === "string" ? f.value : "" } : null)).filter((f): f is CardField => !!f),
+    items: arr(v.items).map((x): CardWordsItem | null => {
+      if (!isRec(x) || !str(x.offeringId) || !str(x.name)) return null;
+      const status = x.status === "standard" || x.status === "written" ? x.status : "none";
+      const from = x.from === "standard" || x.from === "ai" || x.from === "owner" ? x.from : null;
+      return { offeringId: str(x.offeringId), name: str(x.name), status, quote: strOrNull(x.quote), from, save: x.save === true, saveLabel: str(x.saveLabel) || `Save as the standard text for ${str(x.name)}` };
+    }).filter((x): x is CardWordsItem => !!x),
+    lines: arr(v.lines).map(readMoneyRow).filter((x): x is CardMoneyRow => !!x),
+    totals: arr(v.totals).map(readMoneyRow).filter((x): x is CardMoneyRow => !!x),
+    suggestion: readMoneyRow(v.suggestion),
+    quote: strOrNull(v.quote), theme: strOrNull(v.theme), note: strOrNull(v.note), problem: strOrNull(v.problem), usage: strOrNull(v.usage),
+    open: readLink(v.open),
+    map: m && isPortalPath(route) ? { route, contactId: strOrNull(m.contactId), contactName: strOrNull(m.contactName), address: strOrNull(m.address) } : null,
+    words,
+  };
+}
 
 /** One Part, or null when it is not one the Portal draws (it is left out, never shown raw). */
 export function readPart(v: unknown): Part | null {
@@ -176,6 +262,7 @@ export function readPart(v: unknown): Part | null {
       return items.length ? { type: "suggestions", items } : null;
     }
     case "permission": { const request = readPermissionRequest(v.request); return request ? { type: "permission", request } : null; }
+    case "card": { const card = readCard(v.card); return card ? { type: "card", card } : null; }
     case "steps": {
       const items = arr(v.items).map((x) => {
         if (!isRec(x)) return null;
@@ -293,15 +380,18 @@ export function readConversation(body: unknown): DoConversation {
   for (const row of rows) {
     if (!isRec(row)) continue;
     const who = str(row.role) || str(row.from);
+    // When it was said (the list line of the old shared conversation's chat, lib/argusDoChats.ts).
+    const at = strOrNull(row.at);
+    const when = at ? { at } : {};
     if (YOU.has(who.toLowerCase())) {
       const text = str(row.message) || str(row.text) || readTurn(row).parts.map((p) => (p.type === "text" ? p.text : "")).join("\n").trim();
-      if (text) turns.push({ from: "you", text });
+      if (text) turns.push({ from: "you", text, ...when });
       continue;
     }
     const asked = str(row.message);
-    if (asked) turns.push({ from: "you", text: asked });
+    if (asked) turns.push({ from: "you", text: asked, ...when });
     const parts = readTurn(isRec(row.turn) ? row.turn : row).parts;
-    if (parts.length) turns.push({ from: "argus", parts });
+    if (parts.length) turns.push({ from: "argus", parts, ...when });
   }
   // What each card became (dev click 6 Nov 2026: the page offered Allow once on an allowed card and Undo on an undone one).
   const decisions: Record<string, ConversationDecision> = {};
@@ -313,7 +403,10 @@ export function readConversation(body: unknown): DoConversation {
       decisions[id.toLowerCase()] = { answer: answer as ConversationDecision["answer"], change: strOrNull(v.change), undone: strOrNull(v.undone) };
     }
   }
-  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions };
+  // What each playbook card was answered with (ARGUS runs the business, 9 Nov 2026).
+  const cards: Record<string, string> = {};
+  if (isRec(r.cards)) for (const [id, w] of Object.entries(r.cards)) if (typeof w === "string" && w.trim()) cards[id.toLowerCase()] = w.trim();
+  return { conversationId: strOrNull(r.conversationId) || strOrNull(r.id), turns, decisions, cards };
 }
 
 // -- the client --------------------------------------------------------------------------------------
@@ -336,6 +429,8 @@ export interface ArgusDoApi {
   setRule: (kind: string, mode: PermissionMode, limit?: Record<string, unknown> | null) => Promise<PermissionRule | null>;
   summary: (date: string) => Promise<DoSummary>;
   conversation: (id: string) => Promise<DoConversation>;
+  /** A playbook card's answer (POST /argus/do/cards/:cardId). */
+  answerCard: (cardId: string, answer: CardAnswer) => Promise<DoAnswer>;
 }
 
 export function createArgusDoApi(t: DoTransport): ArgusDoApi {
@@ -359,6 +454,7 @@ export function createArgusDoApi(t: DoTransport): ArgusDoApi {
     },
     summary: async (date) => readSummary(await t.get<unknown>(DO_PATHS.summary(date))),
     conversation: async (id) => readConversation(await t.get<unknown>(DO_PATHS.conversation(id))),
+    answerCard: async (cardId, answer) => readAnswer(await t.post<unknown>(DO_PATHS.card(cardId), { answer })),
   };
 }
 
@@ -477,7 +573,7 @@ export const MODE_LABELS: Readonly<Record<PermissionMode, string>> = Object.free
 
 /** The kinds of the pilot, in the table's order (scope "Kinds and defaults"). */
 export const KIND_ORDER: readonly string[] = Object.freeze([
-  "read", "draft", "internal.bank_lines", "send.campaign", "send.invoice", "send.invoice_reminder", "send.inquiry_reply", "website.publish", "money.refund", "helpers.turn_on",
+  "read", "draft", "internal.bank_lines", "send.campaign", "send.invoice", "send.proposal", "send.invoice_reminder", "send.inquiry_reply", "website.publish", "money.refund", "helpers.turn_on",
 ]);
 
 export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.freeze({
@@ -485,6 +581,7 @@ export const DEFAULT_MODES: Readonly<Record<string, PermissionMode>> = Object.fr
   draft: "always",
   "internal.bank_lines": "ask",
   "send.invoice": "ask",
+  "send.proposal": "ask",
   "send.invoice_reminder": "ask",
   "send.inquiry_reply": "ask",
   "send.campaign": "ask",
@@ -500,6 +597,7 @@ export const KIND_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "internal.bank_lines": "Sort bank lines",
   "send.campaign": "Send campaigns",
   "send.invoice": "Send invoices",
+  "send.proposal": "Send proposals",
   "send.invoice_reminder": "Send invoice reminders",
   "send.inquiry_reply": "Answer inquiries",
   "website.publish": "Change or publish the website",
@@ -520,6 +618,7 @@ export const KIND_NOTES: Readonly<Record<string, string>> = Object.freeze({
  * and Always on any of these kinds needs it (400 limit_required otherwise).
  *   send.campaign          { maxRecipients }   the most people one campaign goes to
  *   send.invoice           { maxAmountCents }  the most one invoice may be
+ *   send.proposal          { maxAmountCents }  the most one proposal may be
  *   send.invoice_reminder  { maxPerDay }       the most reminders in a day
  *   send.inquiry_reply     { maxPerDay }       the most replies in a day
  *   money.refund           { maxAmountCents }  the most one refund may be
@@ -528,6 +627,7 @@ export type LimitField = "maxRecipients" | "maxAmountCents" | "maxPerDay";
 export const KIND_LIMITS: Readonly<Record<string, LimitField>> = Object.freeze({
   "send.campaign": "maxRecipients",
   "send.invoice": "maxAmountCents",
+  "send.proposal": "maxAmountCents",
   "send.invoice_reminder": "maxPerDay",
   "send.inquiry_reply": "maxPerDay",
   "money.refund": "maxAmountCents",
@@ -642,30 +742,32 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   return { kind: "free", route };
 }
 
-// -- the shared conversation's id --------------------------------------------------------------------
-
-/** The conversation the bubble and ARGUS AI share, per business, in this browser (the server keeps its turns). */
-export const conversationKey = (businessId: string) => `iadm.argusDo.conversation.${businessId}`;
+// -- each chat's own conversation (9 Nov 2026) ---------------------------------------------------------
+//
+// Every chat has its own doer conversation; its id is kept on the chat in the
+// chats document (lib/askArgus.ts Chat.do_conversation_id), never in this
+// browser. Until 9 Nov 2026 the bubble and ARGUS AI shared ONE conversation
+// whose id this browser kept under LEGACY_CONVERSATION_KEY: it is read once,
+// to make that conversation one chat in the list (lib/argusDoChats.ts), then removed.
 
 /** This browser's storage (a removeItem is used when it has one). */
 export type DoStorage = StorageLike & { removeItem?: (k: string) => void };
 
-export function readConversationId(storage: DoStorage | null, businessId: string | null): string | null {
+/** Where this browser kept the old shared conversation's id (read once by the import, then removed). */
+export const legacyConversationKey = (businessId: string) => `iadm.argusDo.conversation.${businessId}`;
+
+/** The old shared conversation's id this browser kept, taken out of it (null when there was none). */
+export function takeLegacyConversationId(storage: DoStorage | null, businessId: string | null): string | null {
   if (!storage || !businessId) return null;
   try {
-    return storage.getItem(conversationKey(businessId)) || null;
+    const id = storage.getItem(legacyConversationKey(businessId)) || null;
+    if (storage.removeItem) storage.removeItem(legacyConversationKey(businessId));
+    else storage.setItem(legacyConversationKey(businessId), "");
+    return id;
   } catch {
     return null;
   }
 }
 
-export function writeConversationId(storage: DoStorage | null, businessId: string | null, id: string | null): void {
-  if (!storage || !businessId) return;
-  try {
-    if (id) storage.setItem(conversationKey(businessId), id);
-    else if (storage.removeItem) storage.removeItem(conversationKey(businessId));
-    else storage.setItem(conversationKey(businessId), "");
-  } catch {
-    /* a private window may refuse it: the conversation still works for this visit */
-  }
-}
+/** A chat whose conversation the server will not open here (another person's, or gone). */
+export const DO_GONE_WORDS = "This chat's conversation with ARGUS can't be opened here. Press + New chat to start another.";

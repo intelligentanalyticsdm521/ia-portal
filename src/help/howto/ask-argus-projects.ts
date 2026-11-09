@@ -6,6 +6,10 @@ import type { HelpTopic } from "./types";
 // project window), src/components/argus/ProjectDocuments.tsx and src/lib/askArgus.ts (the
 // Documents words and limits), src/components/argus/ArgusChatbot.tsx and
 // src/components/argus/AskArgusPanel.tsx with src/lib/askArgusBubble.ts (the Ask ARGUS bubble).
+// 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS sections 2 and 5): every Ask ARGUS is a new chat, listed in
+// Chats with "Started in Ask ARGUS" (lib/askArgus.ts chatListLine, STARTED_IN_ASK_ARGUS); the bubble and
+// the page show the same chat (lib/askArgusSession.ts); on a phone the list comes first and a chat opens
+// full width with Back to chats (AskArgusPage.tsx).
 export const TOPIC: HelpTopic = {
   id: "ask-argus-projects",
   group: "argus",
@@ -31,9 +35,11 @@ export const TOPIC: HelpTopic = {
     "start a new chat",
     "archive a project",
     "where is ai projects and chat",
+    "what does started in ask argus mean",
+    "argus chats on my phone",
   ],
   minutes: 5,
-  updated: "2026-10-31",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "Ask ARGUS and ARGUS AI (AI Projects and Chat)",
@@ -46,10 +52,28 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: ask a question",
       steps: [
         "For a quick question, press Ask ARGUS at the bottom right, type it in Ask where something is, or how it works, and press Send. Open goes to the page it names; Show me starts that page's tour.",
+        "A question asked in Ask ARGUS with no chat open starts a new chat, named from your question. It is listed in Agents & Automations → AI Projects and Chat → Chats with the line Started in Ask ARGUS, like Started in Ask ARGUS · just now. Chats started on the page say AI Projects and Chat instead.",
         "For anything about your own business or for work, open Agents & Automations → AI Projects and Chat → New chat (or press New chat at the top left of the page).",
         "Type in Ask ARGUS AI anything about your business, and press Send.",
         "If it wrote a draft, read it. Ask for a change in your own words and it revises the same draft. Say yes to post or send it, or no.",
-        "Your chats are kept on the left under Chats (Agents & Automations → AI Projects and Chat → Chats opens the newest). At the top of an open chat, the pencil renames it; the trash can deletes it.",
+        "Your chats are kept on the left under Chats (Agents & Automations → AI Projects and Chat → Chats opens the chat you were last in, else the newest). Each row shows the chat's name, where it started and when. A chat started in Ask ARGUS has the green Started in Ask ARGUS tag at its top. At the top of an open chat, the pencil renames it; the trash can deletes it.",
+      ],
+    },
+    {
+      heading: "Every Ask ARGUS is a new chat",
+      steps: [
+        "The Ask ARGUS window always opens the chat you were last in, here or there. Open a chat on AI Projects and Chat and the Ask ARGUS window shows the same chat; ask in the window and the answer is in that chat on the page too.",
+        "Press + New chat in the Ask ARGUS window (or New chat at the top left of the page) to start another chat. The next question names it.",
+        "Your chats are kept on your account, so a chat started on your phone is in the list on your computer: open it there and carry on.",
+      ],
+    },
+    {
+      heading: "On a phone",
+      steps: [
+        "Open Agents & Automations → AI Projects and Chat → Chats. The phone shows your chat list first.",
+        "Tap a chat. It opens across the whole screen.",
+        "Press Back to chats at the top left to go back to the list.",
+        "On a tablet or a computer the list stays on the left beside the open chat.",
       ],
     },
     {

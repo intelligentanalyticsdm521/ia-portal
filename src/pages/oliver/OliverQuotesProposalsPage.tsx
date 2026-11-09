@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FileText, Pencil, ScrollText, Trash2 } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
@@ -110,6 +111,17 @@ export function OliverQuotesProposalsPage() {
   const [flash, setFlash] = useState<string | null>(null);
   /** D-04 — the builder, opened straight off the row. */
   const [editProposalId, setEditProposalId] = useState<string | null>(null);
+  // ?edit=<proposal id>: Ask ARGUS's "Open in the proposal builder" (ARGUS runs the business, 9 Nov 2026).
+  // Read once and cleared, so Back does not open the builder again.
+  const [linkParams, setLinkParams] = useSearchParams();
+  useEffect(() => {
+    const id = linkParams.get("edit");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    setEditProposalId(id);
+    const next = new URLSearchParams(linkParams);
+    next.delete("edit");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams]);
   /** D-14 — nothing is destroyed without being named first. */
   const [confirmDelete, setConfirmDelete] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);

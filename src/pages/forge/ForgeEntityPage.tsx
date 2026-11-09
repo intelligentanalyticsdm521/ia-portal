@@ -23,6 +23,8 @@ import { ForgeBulkAddModal } from './ForgeBulkAddModal';
 import { csvBlankIfDash, csvFilename, downloadCsv, toCsvText } from './forgeCsv';
 import { ForgeRecordModal } from './ForgeRecordModal';
 import { describeError, useDebounced, useForgeApi, useForgeLookups } from './useForge';
+import { PhoneStop } from '../../components/mobile/PhoneStop';
+import { useIsPhone } from '../../hooks/useBreakpoint';
 
 const PAGE_SIZE = 25;
 
@@ -40,6 +42,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
     detailBase ? `${detailBase}/${id}` : cfg.detailRoute?.(id);
   const { ready, withParams } = useForgeApi();
   const { lookups } = useForgeLookups();
+  // 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): the record grid is for a tablet or computer;
+  // a phone shows the stop in its place (lib/phoneStop.ts). The tiles above it stay.
+  const isPhone = useIsPhone();
 
   const [result, setResult] = useState<ListResult | null>(null);
   const [page, setPage] = useState(1);
@@ -365,7 +370,9 @@ export function ForgeEntityPage({ entity, detailBase }: { entity: EntityKey; det
           </div>
         ) : undefined}
       >
-        {loading && !result ? (
+        {isPhone ? (
+          <PhoneStop variant="inline" title={cfg.title} noun="table" />
+        ) : loading && !result ? (
           <EmptyState>Loading…</EmptyState>
         ) : !result?.data.length ? (
           <EmptyState>No {cfg.title.toLowerCase()} match this view.</EmptyState>

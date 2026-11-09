@@ -1,12 +1,15 @@
-// argusDoStore.ts - the ONE conversation the Ask ARGUS bubble and the ARGUS AI
-// page share when ARGUS can do work (scope SCOPE_ARGUS_DOES_IT_2026-11-06,
-// Portal: "One shared conversation (conversationId kept in the business's
-// session store + server)").
+// argusDoStore.ts - one chat's ARGUS does it conversation (scope
+// SCOPE_ARGUS_DOES_IT_2026-11-06; per chat since 9 Nov 2026,
+// SCOPE_ARGUS_RUNS_THE_BUSINESS section 2: every Ask ARGUS is a new chat).
 //
-// One store per business, in memory for this page load: the bubble and the
-// page draw the same entries, so a permission answered on one is answered on
-// the other. The conversation's id is kept in this browser (lib/argusDo.ts
-// conversationKey) and its turns on the server, read back on the first open.
+// One store per chat, in memory for this page load: the bubble and AI Projects
+// and Chat draw the same chat from the same store, so a permission answered on
+// one is answered on the other. The conversation's id is kept on the chat in
+// the chats document (lib/askArgus.ts Chat.do_conversation_id): the store
+// starts with it, reads its turns back on the first open, and when the server
+// starts the conversation (the chat's first question) hands the new id to
+// onConversation so the chat keeps it. A new chat is a new store: there is no
+// "start over" of a conversation any more.
 //
 // Entries:
 //   you    what the owner typed or pressed (Do it sends its words)
@@ -17,8 +20,8 @@
 // PURE: no React (hooks/useArgusDo.ts subscribes to it), so the tests drive it directly.
 import type { ChatMessage } from "./askArgus";
 import {
-  doFailure, readConversationId, writeConversationId,
-  type ArgusDoApi, type DoFailure, type DoStorage, type Part, type PermissionChoice,
+  DO_GONE_WORDS, doFailure,
+  type ArgusDoApi, type CardAnswer, type DoFailure, type Part, type PermissionChoice,
 } from "./argusDo";
 
 export type DoEntry =
@@ -44,10 +47,12 @@ export interface DoState {
   answered: Record<string, Answered>;
   /** Each Undo pressed, by action id: sending, or what the server said it undid. */
   undone: Record<string, { sending: boolean; words: string | null }>;
+  /** Each playbook card answered (the proposal job's cards), by card id: the owner's words. */
+  cards: Record<string, { words: string; sending: boolean }>;
 }
 
 export const EMPTY_DO_STATE: DoState = Object.freeze({
-  conversationId: null, entries: [], busy: false, loading: false, loaded: false, answered: {}, undone: {},
+  conversationId: null, entries: [], busy: false, loading: false, loaded: false, answered: {}, undone: {}, cards: {},
 }) as DoState;
 
 let seq = 0;
@@ -56,23 +61,26 @@ const nextId = (p: string) => `${p}-${Date.now().toString(36)}-${(seq += 1)}`;
 export interface DoStore {
   get: () => DoState;
   subscribe: (fn: () => void) => () => void;
-  /** Reads the conversation back from the server once (the bubble or the page opening first). */
+  /** Reads the chat's conversation back from the server once (the bubble or the page opening first); a chat with none yet has nothing to read. */
   load: (api: ArgusDoApi) => Promise<void>;
   /** Sends a message to /argus/do (a typed question, or a suggestion's ask). */
   ask: (api: ArgusDoApi, text: string, page?: { path: string; title?: string } | null) => Promise<void>;
   /** The owner's answer on a permission card: Allow once, Always, No, or a change (sent as No with the change). */
   answer: (api: ArgusDoApi, requestId: string, choice: PermissionChoice, change?: string | null) => Promise<void>;
   undo: (api: ArgusDoApi, actionId: string) => Promise<void>;
+  /** A playbook card's answer (a pick, a form, Use these words, Review and send): its words show as the owner's. */
+  answerCard: (api: ArgusDoApi, cardId: string, answer: CardAnswer, words: string) => Promise<void>;
   /** A free answer and the words that asked it (no server call). */
   addLocal: (entries: NewDoEntry[]) => void;
-  /** New conversation: the next message starts one on the server. */
-  reset: () => void;
+  /** The chat that holds this conversation keeps its id (called when the server starts it). */
+  setOnConversation: (fn: ((id: string) => void) | null) => void;
   /** The permission card still waiting for the owner, newest first, if any. */
   pendingRequestId: () => string | null;
 }
 
-export function createDoStore(businessId: string | null, storage: DoStorage | null): DoStore {
-  let state: DoState = { ...EMPTY_DO_STATE, conversationId: readConversationId(storage, businessId) };
+export function createDoStore(conversationId: string | null, opts: { onConversation?: (id: string) => void } = {}): DoStore {
+  let state: DoState = { ...EMPTY_DO_STATE, conversationId: conversationId || null };
+  let onConversation = opts.onConversation || null;
   const subs = new Set<() => void>();
   const set = (patch: Partial<DoState> | ((s: DoState) => Partial<DoState>)) => {
     state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
@@ -83,7 +91,7 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
   const keepId = (id: string | null) => {
     if (!id || id === state.conversationId) return;
     set({ conversationId: id });
-    writeConversationId(storage, businessId, id);
+    onConversation?.(id);
   };
   let loading: Promise<void> | null = null;
 
@@ -92,11 +100,11 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
     load: (api) => {
       if (state.loaded || loading) return loading || Promise.resolve();
-      // No id kept in this browser (a new device, a cleared browser): the person's latest
-      // conversation (GET /argus/do/conversations/latest); New chat starts another.
       const id = state.conversationId;
+      // A new chat: nothing on the server yet; its first question starts the conversation.
+      if (!id) { set({ loaded: true }); return Promise.resolve(); }
       set({ loading: true });
-      loading = api.conversation(id || "latest").then(
+      loading = api.conversation(id).then(
         (c) => {
           // Anything said while it loaded stays after what the server had.
           const earlier = c.turns.map((t) => ({ ...t, id: nextId(t.from) }) as DoEntry);
@@ -109,13 +117,16 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
               : { choice: d.answer, change: null, sending: false };
             if (d.undone) undone[id] = { sending: false, words: d.undone };
           }
-          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone } }));
+          const cards: DoState["cards"] = {};
+          for (const [id, w] of Object.entries(c.cards || {})) cards[id] = { words: w, sending: false };
+          set((s) => ({ entries: [...earlier, ...s.entries], loading: false, loaded: true, answered: { ...answered, ...s.answered }, undone: { ...undone, ...s.undone }, cards: { ...cards, ...s.cards } }));
           if (!state.conversationId && c.conversationId) keepId(c.conversationId);
         },
         () => {
-          // A conversation the server no longer has (or can't read now): start a fresh one.
-          if (id) writeConversationId(storage, businessId, null);
-          set({ conversationId: null, loading: false, loaded: true });
+          // Not opened here (another person's chat, or gone): said once; the chat is never re-pointed
+          // at a new conversation, so + New chat starts another.
+          set({ loading: false, loaded: true });
+          push({ from: "note", words: DO_GONE_WORDS, tone: "warn" });
         },
       ).finally(() => { loading = null; });
       return loading;
@@ -178,12 +189,27 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
         push({ from: "note", words: f.words, tone: f.tone });
       }
     },
-    addLocal: (entries) => push(...entries),
-    reset: () => {
-      writeConversationId(storage, businessId, null);
-      state = { ...EMPTY_DO_STATE, loaded: true };
-      subs.forEach((f) => f());
+    answerCard: async (api, cardId, answer, words) => {
+      const id = cardId.toLowerCase();
+      if (state.busy || state.cards[id]) return;
+      push({ from: "you", text: words });
+      set((s) => ({ busy: true, cards: { ...s.cards, [id]: { words, sending: true } } }));
+      try {
+        const a = await api.answerCard(cardId, answer);
+        keepId(a.conversationId);
+        set((s) => ({ cards: { ...s.cards, [id]: { words, sending: false } } }));
+        if (a.turn.parts.length) push({ from: "argus", parts: a.turn.parts });
+      } catch (err) {
+        // Not answered after all: the card's buttons come back, with what went wrong.
+        set((s) => { const cards = { ...s.cards }; delete cards[id]; return { cards }; });
+        const f = doFailure(err);
+        push({ from: "note", words: f.words, tone: f.tone });
+      } finally {
+        set({ busy: false });
+      }
     },
+    addLocal: (entries) => push(...entries),
+    setOnConversation: (fn) => { onConversation = fn; },
     pendingRequestId: () => {
       for (let i = state.entries.length - 1; i >= 0; i -= 1) {
         const e = state.entries[i];
@@ -201,18 +227,22 @@ export function createDoStore(businessId: string | null, storage: DoStorage | nu
 
 const STORES = new Map<string, DoStore>();
 
-/** The business's store, made on first use and shared by everything on the page. */
-export function doStoreFor(businessId: string | null, storage: DoStorage | null): DoStore {
-  const key = businessId || "";
+/**
+ * The chat's store, made on first use and shared by everything on the page
+ * (keyed by business and chat id; a new chat's id is the session's draft id,
+ * so the store is the same before and after the chat is made).
+ */
+export function doStoreFor(businessId: string | null, chatId: string, conversationId: string | null): DoStore {
+  const key = `${businessId || ""}:${chatId}`;
   let s = STORES.get(key);
   if (!s) {
-    s = createDoStore(businessId, storage);
+    s = createDoStore(conversationId);
     STORES.set(key, s);
   }
   return s;
 }
 
-/** Tests only: forget every business's store. */
+/** Tests only: forget every chat's store. */
 export function forgetDoStores(): void {
   STORES.clear();
 }

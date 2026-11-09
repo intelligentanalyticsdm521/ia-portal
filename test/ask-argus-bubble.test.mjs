@@ -22,7 +22,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { routeBubble, freeOnly, assertFree, pageEntryFor, asksAboutThisPage, thisPageMessage, bubbleStarts, BUBBLE_KINDS, NOT_HERE_WORDS, ABOUT_WORDS } from "../src/lib/askArgusBubble.ts";
-import { routeLocally, RESEARCH_PATH, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, isBubbleChat, chatsIn, bubbleChats, newChat, EMPTY_STATE } from "../src/lib/askArgus.ts";
+import { routeLocally, RESEARCH_PATH, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, startedInAskArgus, chatsIn, newChat, chatListLine, EMPTY_STATE } from "../src/lib/askArgus.ts";
+import * as askArgusLib from "../src/lib/askArgus.ts";
 import { HELP_NOTE, FREE_NOTE } from "../src/lib/askArgusData.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -213,14 +214,22 @@ describe("4. the sources", () => {
     assert.match(page, /const sources = free\.sources\(\);/);
     assert.ok(page.indexOf('if (route.kind === "answer") { say(chatId, route.message); return; }') < page.indexOf("spark.post<unknown>(RESEARCH_PATH"));
   });
-  test("the bubble's chats live in the same document and ARGUS AI does not list them", () => {
+  test("the bubble's chats live in the same document and AI Projects and Chat LISTS them, with 'Started in Ask ARGUS' (9 Nov 2026)", () => {
     let s = newChat(EMPTY_STATE, { id: "r1", now: "2026-10-21T10:00:00Z" });
     s = newChat(s, { id: "b1", now: "2026-10-21T10:01:00Z", via: "bubble" });
-    assert.deepEqual(chatsIn(s, null).map((c) => c.id), ["r1"]);
-    assert.deepEqual(bubbleChats(s).map((c) => c.id), ["b1"]);
-    assert.equal(isBubbleChat(s.chats.find((c) => c.id === "b1")), true);
+    assert.deepEqual(chatsIn(s, null).map((c) => c.id), ["b1", "r1"], "every chat is listed, newest first");
+    assert.equal(startedInAskArgus(s.chats.find((c) => c.id === "b1")), true);
+    assert.equal(startedInAskArgus(s.chats.find((c) => c.id === "r1")), false);
+    const now = new Date("2026-10-21T10:01:30Z");
+    assert.equal(chatListLine(s.chats.find((c) => c.id === "b1"), now), "Started in Ask ARGUS · just now");
+    assert.equal(chatListLine(s.chats.find((c) => c.id === "r1"), now), "AI Projects and Chat · just now");
+    // Replace means delete: the hiding rule and the bubble-only list are gone.
+    assert.equal("bubbleChats" in askArgusLib, false);
+    assert.equal("isBubbleChat" in askArgusLib, false);
     const page = read("src/pages/argus/AskArgusPage.tsx");
-    assert.match(page, /state\.chats\.find\(\(c\) => c\.id === activeId && !isBubbleChat\(c\)\)/);
+    assert.match(page, /const chat: Chat \| null = state\.chats\.find\(\(c\) => c\.id === activeId\) \|\| null;/);
+    assert.doesNotMatch(page, /isBubbleChat|bubbleChats/);
+    assert.doesNotMatch(read("src/components/argus/AskArgusPanel.tsx"), /isBubbleChat|bubbleChats/);
   });
   test("it steps aside while a builder owns the screen, and a printed statement never carries it", () => {
     const l = code("src/components/argus/ArgusChatbot.tsx");

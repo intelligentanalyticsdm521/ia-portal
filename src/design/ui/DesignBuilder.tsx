@@ -64,6 +64,8 @@ import { SKIN_IDS, SKIN_LABELS } from "../themes";
 import { BP_PHONE, BP_TABLET } from "../tokens";
 import { WIDGETS } from "../widgets";
 import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
+import { PhoneGate } from "../../components/mobile/PhoneStop";
+import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
 import { DocumentFields, field, label, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
@@ -296,7 +298,33 @@ function naturalSize(src: string): Promise<{ width?: number; height?: number }> 
   });
 }
 
+/** The phone stop's noun for a Design Studio mode (lib/phoneStop.ts). */
+export function designStopNoun(mode: ModeId, studioName?: string | null): StopNoun {
+  if (mode === "website") return "page";
+  if (mode === "document") return "document";
+  if (mode === "email") return /newsletter/i.test(studioName || "") ? "newsletter" : "email";
+  return "design";
+}
+
+/**
+ * THE PHONE STOP (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS section 5, approved:
+ * "the phone Design Builder layout is withdrawn on phones (tablets keep it)").
+ * On a phone (767 px wide or less) the editor is not drawn: "Open this on a
+ * tablet or computer" with Email me the link and Or ask ARGUS to change it, and
+ * Back closes it. A tablet keeps the narrow layout (below 900 px, below).
+ */
 export function DesignBuilder(props: DesignBuilderProps) {
+  const mode = props.mode ?? "website";
+  const site = props.initial ?? null;
+  const pageTitle = site?.pages?.[props.initialPage ?? 0]?.title || null;
+  return (
+    <PhoneGate stop={{ title: props.studioName || MODES[mode].studio, subtitle: pageTitle || site?.name || null, noun: designStopNoun(mode, props.studioName), onBack: props.onClose }}>
+      <DesignBuilderEditor {...props} />
+    </PhoneGate>
+  );
+}
+
+function DesignBuilderEditor(props: DesignBuilderProps) {
   const mode = props.mode ?? "website";
   // A design kept on the account that also has a copy in this browser: the
   // account did not answer when it was last saved, so the browser copy is the
@@ -342,9 +370,9 @@ export function DesignBuilder(props: DesignBuilderProps) {
   useEffect(() => { setMulti((m) => (!m.length || (selected && m.includes(selected)) ? m : [])); }, [selected]);
   const multiRef = useRef<string[]>([]);
   multiRef.current = multi;
-  // NARROW (phone and small tablet; mobile app scope Phase 2, the audit:
-  // "the shared Design Builder needs a phone layout like the proposal
-  // builder's"). The same number the proposal builder switches at
+  // NARROW (a small tablet; mobile app scope Phase 2 gave it to phones too, and
+  // 9 Nov 2026 withdrew it there: a phone gets the stop above, never this
+  // editor). The same number the proposal builder switches at
   // (builder/responsive.ts CHROME_DRAWER_MAX, 900px): the canvas takes the
   // whole width, the widget pane and the settings pane become full-screen
   // drawers opened from a bottom bar, tapping a widget adds it and opens its

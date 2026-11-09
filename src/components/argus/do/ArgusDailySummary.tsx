@@ -36,7 +36,7 @@ export function ArgusDailySummary({ api, now }: { api: ArgusDoApi & { ready?: bo
   const [failed, setFailed] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   // Answers given on this card: their own little conversation (lib/argusDoStore.ts), never the chat's.
-  const store = useMemo(() => createDoStore(null, null), []);
+  const store = useMemo(() => createDoStore(null), []);
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const date = useMemo(() => yesterdayIso(now || new Date()), [now]);
 

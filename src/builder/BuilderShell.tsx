@@ -86,6 +86,9 @@ import { builderTipsAfterClose, shouldShowFirstRun } from "./firstRunModel";
 // behind it any more.
 import { usePreference } from "../prefs/preferencesContext";
 import type { BuilderAction } from "./shortcuts";
+import { PhoneStop } from "../components/mobile/PhoneStop";
+import { useIsPhone } from "../hooks/useBreakpoint";
+import type { StopNoun } from "../lib/phoneStop";
 
 /** What a menu, a lock or a hide is being applied to (M-8 / M-21). */
 export type MenuTarget =
@@ -327,7 +330,31 @@ export interface BuilderShellProps extends InspectorSlots {
   onFindAction?: (id: string) => void;
 }
 
+/** The phone stop's name and noun for a shell adapter (lib/phoneStop.ts). */
+const SHELL_STOP: Record<BuilderAdapter, { title: string; noun: StopNoun }> = {
+  proposal: { title: "Proposal", noun: "proposal" },
+  website: { title: "Website Studio", noun: "page" },
+  email: { title: "Email Studio", noun: "email" },
+  landing: { title: "Landing page", noun: "page" },
+  brand: { title: "Template Studio", noun: "design" },
+};
+
+/**
+ * THE PHONE STOP (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): on a
+ * phone the editor is not drawn (and never says it owns the screen, so the Ask
+ * ARGUS bubble stays for "Or ask ARGUS to change it"); a tablet and a computer
+ * keep everything, the drawers below 900 px included.
+ */
 export function BuilderShell(p: BuilderShellProps) {
+  const isPhone = useIsPhone();
+  if (p.open && isPhone) {
+    const s = SHELL_STOP[p.adapter] || { title: "Editor", noun: "page" as StopNoun };
+    return <PhoneStop title={typeof p.title === "string" && p.title ? p.title : s.title} noun={s.noun} onBack={p.onClose} />;
+  }
+  return <BuilderShellEditor {...p} />;
+}
+
+function BuilderShellEditor(p: BuilderShellProps) {
   /**
    * THE HISTORY, held in a ref as well as in state — and this is D-40's fix.
    *

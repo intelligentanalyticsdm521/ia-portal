@@ -12,6 +12,8 @@
 //   steps        done, working, failed
 //   done         Done. + the summary, Open it, Undo (until ...)
 //   refused      a Never rule, no AI usage left, the cap: said plainly
+//   card         a playbook's card (the proposal job, ARGUS runs the business 9 Nov 2026):
+//                drawn by ArgusDoCards.tsx; its answer goes through onCard
 //
 // No button here sends anything itself: each calls its handler (components/argus/do/ArgusDoChat.tsx
 // hands the shared store's calls in), so a test can press every one.
@@ -21,9 +23,10 @@ import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } fro
 import { TONE, productColor, textOnColor } from "../../../config/productTheme";
 import {
   answeredWords, permissionButtons, showMeFirstAsk, undoLabel,
-  type DoLink, type Part, type PermissionChoice, type PermissionRequest,
+  type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest,
 } from "../../../lib/argusDo";
-import type { Answered } from "../../../lib/argusDoStore";
+import type { Answered, DoState } from "../../../lib/argusDoStore";
+import { PlaybookCardView } from "./ArgusDoCards";
 
 const BTN = "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[12px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-50";
 const PLAIN = `${BTN} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -194,14 +197,17 @@ export interface ArgusDoPartsProps {
   onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
   onUndo: (actionId: string) => void;
   onOpen?: (href: string) => void;
+  /** The playbook cards answered (by card id) and the answer handler; without onCard a card is shown, not answerable. */
+  cards?: DoState["cards"];
+  onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
 }
 
 /** One ARGUS turn, part by part. */
-export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen }: ArgusDoPartsProps) {
+export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, onUndo, onOpen, cards = {}, onCard }: ArgusDoPartsProps) {
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused";
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card";
     const last = groups[groups.length - 1];
     if (!card && last && !last.card) last.parts.push({ p, i });
     else groups.push({ card, parts: [{ p, i }] });
@@ -209,7 +215,7 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   return (
     <div className="space-y-2" data-do-turn>
       {groups.map((g, gi) => g.card ? (
-        <div key={gi}>{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} />)}</div>
+        <div key={gi}>{g.parts.map(({ p, i }) => <CardPart key={i} p={p} answered={answered} undone={undone} busy={busy} onChoose={onChoose} onUndo={onUndo} onOpen={onOpen} cards={cards} onCard={onCard} />)}</div>
       ) : (
         <div key={gi} className="max-w-[92%] rounded-xl px-3 py-2 text-[13px] leading-snug text-slate-800" style={{ background: `${productColor("argus")}1F` }} data-chat-answer>
           <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">ARGUS</div>
@@ -260,7 +266,7 @@ function BubblePart({ p, busy, onAsk, onOpen }: { p: Part; busy: boolean; onAsk:
   }
 }
 
-function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen }: {
+function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, onCard }: {
   p: Part;
   answered: Record<string, Answered>;
   undone: Record<string, { sending: boolean; words: string | null }>;
@@ -268,8 +274,20 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen }: {
   onChoose: (requestId: string, choice: PermissionChoice, change?: string) => void;
   onUndo: (actionId: string) => void;
   onOpen?: (href: string) => void;
+  cards: DoState["cards"];
+  onCard?: (cardId: string, answer: CardAnswer, words: string) => void;
 }) {
   switch (p.type) {
+    case "card":
+      return (
+        <PlaybookCardView
+          card={p.card}
+          answered={cards[p.card.id.toLowerCase()] || (onCard ? null : { words: "", sending: false })}
+          busy={busy}
+          onAnswer={(id, a, words) => onCard?.(id, a, words)}
+          onOpen={onOpen}
+        />
+      );
     case "permission":
       return <PermissionCard request={p.request} answered={answered[p.request.id] || null} busy={busy} onChoose={onChoose} onOpen={onOpen} />;
     case "steps":

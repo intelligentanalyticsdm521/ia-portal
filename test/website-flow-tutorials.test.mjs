@@ -88,6 +88,7 @@ describe("the words", () => {
     assert.match(h, /Stick to the top when scrolling, Background when stuck, Hide on phones and Hide on desktops/);
     assert.match(h, /Steps: New page/);
     assert.match(h, /Parent page puts the page under another one/);
-    assert.equal(WEB.updated, "2026-11-06");
+    // 9 Nov 2026: the How To says what a phone shows (Open this on a tablet or computer).
+    assert.equal(WEB.updated, "2026-11-09");
   });
 });

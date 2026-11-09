@@ -102,6 +102,8 @@ import type { InboundConnection } from "../../lib/webhookConnections";
 import { inkOn, stepColor, stepIcon } from "./flowLook";
 import { TONE } from "../../config/productTheme";
 import { openBuilder } from "../../builder/builderOpen";
+import { PhoneStop } from "../mobile/PhoneStop";
+import { useIsPhone } from "../../hooks/useBreakpoint";
 
 type Banner = { kind: "error" | "info"; text: string } | null;
 /** What the right-hand pane shows. Nothing selected = the journey's own settings. */
@@ -198,7 +200,21 @@ function dateWords(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function FlowBuilderModal({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "workflow", chat, notice = null }: {
+type FlowBuilderModalProps = Parameters<typeof FlowBuilderCanvas>[0];
+
+/**
+ * THE PHONE STOP (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): the
+ * canvas is for a tablet or computer. On a phone the workflow list stays (on
+ * and off, History) and opening one shows "Open this on a tablet or computer"
+ * (lib/phoneStop.ts) instead of the canvas.
+ */
+export function FlowBuilderModal(props: FlowBuilderModalProps) {
+  const isPhone = useIsPhone();
+  if (props.open && isPhone) return <PhoneStop title="Workflow Builder" subtitle={props.eyebrow || null} noun="workflow" onBack={props.onClose} />;
+  return <FlowBuilderCanvas {...props} />;
+}
+
+function FlowBuilderCanvas({ open, flowId, onClose, onChanged, eyebrow = "Workflow", product = "spark", noun = "workflow", chat, notice = null }: {
   open: boolean;
   flowId: string | null;
   /** A website chat workflow to open instead of a flow (read and saved through LUMEN's as-flow route). */

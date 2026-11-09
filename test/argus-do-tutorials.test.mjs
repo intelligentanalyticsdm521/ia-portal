@@ -25,7 +25,7 @@ const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const SCREENS = [
   "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/do/ArgusDoPanel.tsx",
   "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/argus/ArgusPermissionsPage.tsx", "src/pages/argus/AskArgusPage.tsx",
-  "src/components/argus/ArgusChatbot.tsx",
+  "src/components/argus/ArgusChatbot.tsx", "src/components/argus/do/ArgusDoCards.tsx",
 ].map(read).join("\n");
 const steps = (journeyProduct, id) => ALL_JOURNEYS.find((j) => j.product === journeyProduct).steps.find((s) => s.id === id);
 
@@ -34,6 +34,10 @@ function hooks(selector) {
   return selector.split(",").map((s) => s.trim()).flatMap((one) => [...one.matchAll(/\[([a-z-]+)(?:="([^"]+)")?\]/g)].map((m) => ({ attr: m[1], value: m[2] ?? null })));
 }
 function drawn({ attr, value }) {
+  // The proposal job's cards draw data-tour="argus-do-card-<kind>" from the card's kind (ArgusDoCards.tsx).
+  if (attr === "data-tour" && value && value.startsWith("argus-do-card-")) {
+    return SCREENS.includes("data-tour={`argus-do-card-${card.kind}`}") && read("src/lib/argusDo.ts").includes(`"${value.slice("argus-do-card-".length)}"`);
+  }
   if (attr === "data-rule" && value) return /data-rule=\{rule\.kind\}/.test(SCREENS);
   if (value) return SCREENS.includes(`${attr}="${value}"`);
   return SCREENS.includes(attr);
@@ -42,8 +46,14 @@ function drawn({ attr, value }) {
 describe("1. the topics and their three ways in", () => {
   test("Ask ARGUS to do it: the section of the Agents & Automations walkthrough, Tour and Self Guided", () => {
     const t = topicById("ask-argus-do-it");
-    assert.deepEqual(t.tour, ["argusdo.ask"]);
-    assert.deepEqual(t.selfGuided, ["argusdo.ask"]);
+    // ARGUS runs the business (9 Nov 2026): Make a proposal by asking ARGUS is its second stop.
+    assert.deepEqual(t.tour, ["argusdo.ask", "argusdo.proposal"]);
+    assert.deepEqual(t.selfGuided, ["argusdo.ask", "argusdo.proposal"]);
+    const p = steps("argus", "argusdo.proposal");
+    assert.ok(p, "the proposal step is in the ARGUS journey");
+    assert.equal(p.sectionLabel, ARGUS_DO_SECTION);
+    assert.ok(p.onPage.length >= 4 && p.doIt.length >= 3);
+    assert.deepEqual(topicById("quotes-proposals").tour.includes("argusdo.proposal"), true, "the Proposals How To tours it too");
     const s = steps("argus", "argusdo.ask");
     assert.ok(s, "the step is in the ARGUS journey");
     assert.equal(s.sectionLabel, ARGUS_DO_SECTION);
@@ -88,7 +98,10 @@ describe("3. the practice never allows, saves or sends", () => {
   test("no Self Guided step waits for a click on Allow, Always, No, Do it, Turn it on, Undo or Save", () => {
     const all = [...ARGUS_DO_STEPS, steps("settings", "settings.argus_permissions")].flatMap((s) => s.doIt || []);
     const clicks = all.filter((d) => d.advance === "click").map((d) => d.targetSelector);
-    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]'], "only Send, after typing a question");
+    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]'], "only Send, after typing (a question; the proposal ask)");
+    // The proposal practice stops at the first card: nothing is added, made or sent.
+    assert.match(ARGUS_DO_STEPS[1].doIt.at(-1).body, /presses nothing, so no customer is added and no proposal is made/);
+    for (const d of ARGUS_DO_STEPS[1].doIt) assert.doesNotMatch(d.targetSelector, /data-card-|argus-do-card-/);
     for (const d of all) assert.doesNotMatch(d.targetSelector, /data-do-choice|data-do-suggest|data-do-undo|data-rule-save|data-summary-allow/);
     assert.match(ARGUS_DO_STEPS[0].doIt.at(-1).body, /presses none of them/);
     assert.match(steps("settings", "settings.argus_permissions").doIt.at(-1).body, /saves nothing/);
@@ -99,11 +112,14 @@ describe("4. the How To says the screens' words", () => {
   const words = (id) => topicById(id).sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
   test("Ask ARGUS to do it", () => {
     const w = words("ask-argus-do-it");
-    for (const say of [DO_SUBTITLE, ...permissionButtons({ kind: "send.campaign", alwaysLabel: "x" }).filter((b) => b.key !== "always").map((b) => b.label), "Send the change", "Show me first", "Do it", "Turn it on", "Open it", "Undo (until it sends)", "New chat", "Start over", "ARGUS, this morning", "Or tell me what to change", "Nothing was done"]) {
+    // 9 Nov 2026: every Ask ARGUS is a new chat; Start over is gone (replace means delete).
+    for (const say of [DO_SUBTITLE, ...permissionButtons({ kind: "send.campaign", alwaysLabel: "x" }).filter((b) => b.key !== "always").map((b) => b.label), "Send the change", "Show me first", "Do it", "Turn it on", "Open it", "Undo (until it sends)", "New chat", "Started in Ask ARGUS", "ARGUS, this morning", "Or tell me what to change", "Nothing was done"]) {
       assert.ok(w.includes(say), `the How To says "${say}"`);
     }
+    assert.ok(!w.includes("Start over") && !w.includes("same conversation"), "the old one-conversation words are gone");
     assert.ok(DO_CHANGE_PLACEHOLDER.startsWith("Or tell me what to change"));
-    for (const say of ["Start over", "New chat", "Send the change", "Show me first", "Turn it on", "ARGUS, this morning"]) assert.ok(SCREENS.includes(say) || read("src/lib/argusDo.ts").includes(say), `the screens say "${say}"`);
+    for (const say of ["New chat", "Send the change", "Show me first", "Turn it on", "ARGUS, this morning"]) assert.ok(SCREENS.includes(say) || read("src/lib/argusDo.ts").includes(say), `the screens say "${say}"`);
+    assert.ok(read("src/lib/askArgus.ts").includes('STARTED_IN_ASK_ARGUS = "Started in Ask ARGUS"'), "the screens say Started in Ask ARGUS");
   });
   test("What ARGUS may do", () => {
     const w = words("argus-permissions");
