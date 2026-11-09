@@ -60,7 +60,7 @@ export const TOPIC: HelpTopic = {
         "Each service uses its standard text. For one with none yet, press Write it with AI (it writes only from your service list) or I'll write it. Leave Save as the standard text for that service ticked to reuse it next time, then press Use these words.",
         "The draft card shows the proposal number and each line priced from your service list. Lines charged per visit and one-time lines are never added into one total. Tick Also add? to add the add-on you usually sell with it.",
         "Press Review and send: ARGUS shows the allow card first (Allow once, Change something or No). Or press Open in the proposal builder to change anything by hand. The draft is in Quotes & Proposals either way, and nothing is sent until you say yes.",
-        "A whole proposal uses a very small part of your AI usage; Write it with AI uses a little more, once. Saved standard text costs nothing to reuse.",
+        "A whole proposal uses a very small part of your AI usage, or none; the draft card says which. Write it with AI uses a little more, once. Saved standard text costs nothing to reuse.",
       ],
     },
     {

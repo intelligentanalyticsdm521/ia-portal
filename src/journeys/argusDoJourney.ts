@@ -130,7 +130,7 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
     keywords: ["make a proposal by asking argus", "argus make a proposal", "new proposal for a customer", "proposal by talking", "write a proposal with argus", "standard text for a service", "save as the standard text"],
     explain: {
       title: "Make a proposal by asking ARGUS",
-      body: "Press Ask ARGUS at the bottom right of any page and say who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking. ARGUS finds the customer (or adds them), asks only the sizes your services are priced by (or opens Property Maps), picks your default template in your brand kit, uses each service's standard text, and makes a draft in Quotes & Proposals. Nothing is sent until you say yes. A whole proposal uses a very small part of your AI usage.",
+      body: "Press Ask ARGUS at the bottom right of any page and say who it is for and what, like New proposal for Billy Joe for snow removal, add sidewalk staking. ARGUS finds the customer (or adds them), asks only the sizes your services are priced by (or opens Property Maps), picks your default template in your brand kit, uses each service's standard text, and makes a draft in Quotes & Proposals. Nothing is sent until you say yes. A whole proposal uses a very small part of your AI usage, or none.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
