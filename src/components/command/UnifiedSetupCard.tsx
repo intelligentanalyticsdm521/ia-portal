@@ -13,6 +13,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { useAppState } from "../../app/AppState";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { useIsFounder } from "../../hooks/useIsFounder";
+import { setupCalls } from "./setupCalls";
 import { OnboardingWizardModal } from "../consulting/OnboardingWizardModal";
 // 31 Oct 2026 (scope SCOPE_HELP_TOURS_HOWTO_ARGUS_2026-10-31, fix 1): the welcome
 // walk-through plays the current journeys (Help topics' Tours), not the retired
@@ -37,7 +39,8 @@ type ProductKey = "arion" | "spark" | "oliver" | "consulting";
 
 export function UnifiedSetupCard() {
   const { activeTenantId } = useAppState();
-  const { getFounder, ready } = useOliverApi();
+  const { get, post, getFounder, postFounder, ready } = useOliverApi();
+  const isFounder = useIsFounder();
   const { value: welcomeWalkthroughOn } = usePreference("tutorials.welcomeWalkthrough");
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [reachable, setReachable] = useState<boolean | null>(null);
@@ -90,16 +93,15 @@ export function UnifiedSetupCard() {
       // already gone — so progress was ALWAYS null and the cart prop sent
       // down to ClientTenantModal was always empty. Now we receive the
       // already-unwrapped OnboardingProgress object directly.
-      const r = await getFounder<OnboardingProgress | null>(
-        `/admin/onboard-client/onboarding-progress?tenant_id=${encodeURIComponent(activeTenantId)}`
-      );
+      // 9 Nov 2026: an owner reads their own setup (/setup/*); the founder keeps his routes.
+      const r = await setupCalls({ get, post, getFounder, postFounder }, isFounder, activeTenantId).load<OnboardingProgress | null>();
       setProgress(r || null);
       setReachable(true);
     } catch {
       setProgress(null);
       setReachable(false);
     }
-  }, [getFounder, ready, activeTenantId]);
+  }, [get, post, getFounder, postFounder, isFounder, ready, activeTenantId]);
 
   useEffect(() => { reload(); }, [reload]);
 

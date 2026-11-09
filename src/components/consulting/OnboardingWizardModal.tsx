@@ -32,6 +32,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IadmModal, CORE_BLUE, PRODUCT_ACCENT } from "../IadmModal";
 import { ClientTenantProvider, type ClientTenantValue } from "../../lib/clientTenantContext";
 import { useOliverApi } from "../../hooks/useOliverApi";
+import { useIsFounder } from "../../hooks/useIsFounder";
+import { setupCalls } from "../command/setupCalls";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { connectGoogle as arionConnectGoogle, createSeoProject as arionCreateSeoProject, markAppleClaimed as arionMarkAppleClaimed, getTrackedKeywords as arionGetTrackedKeywords, addTrackedKeywords as arionAddTrackedKeywords, removeTrackedKeywords as arionRemoveTrackedKeywords, researchKeyword as arionResearchKeyword, type SeoTrackedKeyword, type SeoKeywordResearchResponse, type SeoKeywordResearchRow } from "../../lib/arionApi";
 import { InfoTip } from "../InfoTip";
@@ -351,7 +353,10 @@ interface Section {
   phase?: 1 | 2;
 }
 
-function buildSections(cart: ProductKey[]): Section[] {
+// ownSetup (9 Nov 2026): an owner finishing their OWN setup has no "SPARK · Welcome email"
+// step; that step is the founder writing the email his new client receives, and own setup
+// sends none (oliver-api routes/ownerSetup.js).
+export function buildSections(cart: ProductKey[], ownSetup = false): Section[] {
   const out: Section[] = [
     { id: "profile", title: "Business profile", required: true },
     { id: "owner",   title: "Owner account",    required: true },
@@ -367,7 +372,7 @@ function buildSections(cart: ProductKey[]): Section[] {
   }
   if (cart.includes("spark")) {
     out.push({ id: "spark", title: "SPARK setup", product: "spark" });
-    out.push({ id: "spark_welcome_email", title: "SPARK · Welcome email", product: "spark", required: true });
+    if (!ownSetup) out.push({ id: "spark_welcome_email", title: "SPARK · Welcome email", product: "spark", required: true });
   }
   if (cart.includes("oliver")) {
     out.push({ id: "oliver_payments",        title: "OLIVER · Payments",        product: "oliver" });
@@ -691,6 +696,10 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
   // Stripe Connect, PATCH /settings (business profile), etc.
   // getFounder/postFounder are FOUNDER-scoped — used for /admin/onboard-client/*.
   const { get, post, patch, getFounder, postFounder } = useOliverApi();
+  // 9 Nov 2026: load / save / finish go through the founder routes for the founder and
+  // through /setup/* (own business only) for every other owner. See setupCalls.ts.
+  const isFounder = useIsFounder();
+  const setup = setupCalls({ get, post, getFounder, postFounder }, isFounder, tenantId);
   // SPARK (LUMEN) API — used by flushSectionToCanonical at the SPARK step to
   // POST senders/signatures + register the sender domain + write the
   // spark-onboarding settings bundle. The hook is tenant-scoped via the
@@ -704,7 +713,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
   // before prefill landed. Start empty and render a "Loading products…"
   // placeholder in the section body until prefill fills this in.
   const [effectiveCart, setEffectiveCart] = useState<ProductKey[]>(cart && cart.length ? cart : []);
-  const sections = useMemo(() => buildSections(effectiveCart), [effectiveCart]);
+  const sections = useMemo(() => buildSections(effectiveCart, !isFounder), [effectiveCart, isFounder]);
   const [stepIdx, setStepIdx] = useState(0);
   const [state, setState] = useState<OnboardingState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
@@ -742,7 +751,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
     // response as { data?: {...} } and then tried to read `.data` off it,
     // which discarded the entire prefill payload silently for every tenant.
     // Now type the response as the inner shape and read fields directly.
-    getFounder<{ state?: Partial<OnboardingState>; prefill?: Partial<OnboardingState> & { cart?: ProductKey[] }; step?: number }>(`/admin/onboard-client/onboarding-progress?tenant_id=${encodeURIComponent(tenantId)}`)
+    setup.load<{ state?: Partial<OnboardingState>; prefill?: Partial<OnboardingState> & { cart?: ProductKey[] }; step?: number }>()
       .then((data) => {
         if (cancelled) return;
         // Merge order: defaults → prefill (from existing tables) → saved state (wins).
@@ -807,7 +816,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tenantId, getFounder]);
+  }, [tenantId, getFounder, get, isFounder]);
 
   async function persist(mode: "continue" | "close" | "finish") {
     // Block Save & Continue past the integrations section while the runner
@@ -842,8 +851,8 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
         console.warn("[onboarding] canonical write failed for", current.id, e);
       }
 
-      await postFounder("/admin/onboard-client/save-onboarding", {
-        tenant_id: tenantId, step: stepIdx, section: current.id, state, mode,
+      await setup.save({
+        step: stepIdx, section: current.id, state, mode,
       });
 
       if (canonicalError && mode !== "close") {
@@ -873,9 +882,8 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
         // the founder would see a clean close. It now returns a `failures`
         // list; keep the modal open and show it rather than closing on a green
         // tick over a half-built account.
-        const finishRes = await postFounder<{ ok?: boolean; failures?: Array<{ step: string; error: string }> }>(
-          "/admin/onboard-client/finish-onboarding",
-          { tenant_id: tenantId, defer_welcome: !!deferWelcome },
+        const finishRes = await setup.finish<{ ok?: boolean; failures?: Array<{ step: string; error: string }> }>(
+          { defer_welcome: !!deferWelcome },
         );
         const finishFailures = finishRes?.failures || [];
         if (finishFailures.length) {
@@ -924,7 +932,10 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
       open
       onClose={onClose}
       product={(current.product === "arion" || current.product === "spark") ? current.product : "oliver"}
-      eyebrow={`Client Onboarding · ${tenantName || tenantId}`}
+      // 9 Nov 2026: an owner finishing their own setup saw "Client Onboarding" and their
+      // business's raw id. The founder onboarding a client keeps "Client Onboarding";
+      // an owner sees "Finish setup". Never the id.
+      eyebrow={`${isFounder ? "Client Onboarding" : "Finish setup"} · ${tenantName || state.profile?.business_name || "your business"}`}
       title={current.title}
       subtitle={`Step ${stepIdx + 1} of ${sections.length}${current.required ? " · required" : " · optional — skip anytime"}`}
       size="report"
@@ -953,7 +964,7 @@ function UnifiedOnboarding({ tenantId, tenantName, cart, cartTier, onClose, onFi
                 className="px-4 py-2 rounded-lg text-white font-semibold text-sm disabled:opacity-50"
                 style={{ background: "#0F766E" }}
                 title={loading ? "Loading existing data — please wait" : undefined}>
-                {loading ? "Loading…" : saving ? "Finishing…" : "Save & Finish (send welcome) →"}
+                {loading ? "Loading…" : saving ? "Finishing…" : isFounder ? "Save & Finish (send welcome) →" : "Save & Finish →"}
               </button>
             ) : (
               <button onClick={() => persist("continue")} disabled={saving || loading || runnerBlocksAdvance}
@@ -1032,9 +1043,10 @@ function SectionBody({ section, state, setState, api, accent, tenantId, arionRun
   arionRunner: ArionRunnerController;
   cartTier?: { spark?: string; oliver?: string; arion?: string };
 }) {
+  const ownSetup = !useIsFounder(); // 9 Nov 2026: an owner's own setup words the owner step for them
   switch (section.id) {
     case "profile":                return <ProfileSection profile={state.profile} setProfile={(p) => setState((s) => ({ ...s, profile: p }))} api={api} />;
-    case "owner":                  return <OwnerSection owner={state.owner} setOwner={(o) => setState((s) => ({ ...s, owner: o }))} />;
+    case "owner":                  return <OwnerSection owner={state.owner} setOwner={(o) => setState((s) => ({ ...s, owner: o }))} ownSetup={ownSetup} />;
     case "lifecycle":              return <LifecycleSection v={state.lifecycle} setV={(v) => setState((s) => ({ ...s, lifecycle: v }))} />;
     case "arion":                  return <ArionSection v={state.arion} setV={(v) => setState((s) => ({ ...s, arion: v }))} tenantId={tenantId} profile={state.profile} arionRunner={arionRunner} integ={state.arion_integrations} setInteg={(integ) => setState((s) => ({ ...s, arion_integrations: integ }))} brandIntake={state.brand_intake} setBrandIntake={(b) => setState((s) => ({ ...s, brand_intake: b }))} />;
     // arion_integrations renders the live runner progress (or the migrate
@@ -1043,13 +1055,13 @@ function SectionBody({ section, state, setState, api, accent, tenantId, arionRun
     case "arion_integrations":     return <ArionIntegrationsSection v={state.arion_integrations} setV={(v) => setState((s) => ({ ...s, arion_integrations: v }))} tenantId={tenantId} arion={state.arion} arionRunner={arionRunner} />;
     case "spark":                  return <SparkSection v={state.spark} setV={(v) => setState((s) => ({ ...s, spark: v }))} profile={state.profile} owner={state.owner} sparkTier={cartTier?.spark} />;
     case "spark_welcome_email":    return <SparkWelcomeEmailSection v={state.spark_welcome_email} setV={(v) => setState((s) => ({ ...s, spark_welcome_email: v }))} profile={state.profile} owner={state.owner} spark={state.spark} />;
-    case "oliver_payments":        return <OliverPaymentsSection v={state.oliver} setV={(v) => setState((s) => ({ ...s, oliver: v }))} accent={accent} api={api} />;
+    case "oliver_payments":        return <OliverPaymentsSection v={state.oliver} setV={(v) => setState((s) => ({ ...s, oliver: v }))} accent={accent} api={api} ownSetup={ownSetup} />;
     case "oliver_templates":       return <OliverTemplatesSection profile={state.profile} />;
     case "oliver_customer_portal": return <OliverPortalSection title="Customer portal" v={state.oliver.customer_portal} setV={(p) => setState((s) => ({ ...s, oliver: { ...s.oliver, customer_portal: p } }))} fallback={state.profile} />;
     case "oliver_employee_portal": return <OliverPortalSection title="Employee portal" v={state.oliver.employee_portal} setV={(p) => setState((s) => ({ ...s, oliver: { ...s.oliver, employee_portal: p } }))} fallback={state.profile} variant="employee" />;
     case "oliver_catalog":         return <OliverCatalogSection items={state.oliver.catalog} setItems={(it) => setState((s) => ({ ...s, oliver: { ...s.oliver, catalog: it } }))} />;
     case "consulting":             return <ConsultingSection v={state.consulting} setV={(v) => setState((s) => ({ ...s, consulting: v }))} />;
-    case "finish":                 return <FinishSection state={state} />;
+    case "finish":                 return <FinishSection state={state} ownSetup={ownSetup} />;
   }
 }
 
@@ -1306,10 +1318,14 @@ function LifecycleSection({ v, setV }: { v: OnboardingState["lifecycle"]; setV: 
   );
 }
 
-function OwnerSection({ owner, setOwner }: { owner: OwnerAccount; setOwner: (o: OwnerAccount) => void }) {
+function OwnerSection({ owner, setOwner, ownSetup = false }: { owner: OwnerAccount; setOwner: (o: OwnerAccount) => void; ownSetup?: boolean }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Goes to CIAM directory. The owner gets the welcome email at finish.</p>
+      <p className="text-xs text-slate-500">
+        {ownSetup
+          ? "You, the owner: your name, how you are reached, and where the bills go."
+          : "The owner's sign-in. They get the welcome email at finish."}
+      </p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="First name" value={owner.first_name} onChange={(v) => setOwner({ ...owner, first_name: v })} />
         <Field label="Last name" value={owner.last_name} onChange={(v) => setOwner({ ...owner, last_name: v })} />
@@ -2876,15 +2892,14 @@ function ArionIntegrationsSection({ v, setV, tenantId, arion, arionRunner }: {
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
           <div className="text-sm font-semibold text-amber-900">No ARION site detected yet</div>
           <div className="text-xs text-amber-800 mt-1">
-            The site provisioning may still be running, or this business hasn't been pushed through ARION setup yet.
-            Integrations connect after a site exists in our system.
+            Integrations connect once the website exists. It may still be building.
           </div>
           <div className="text-xs text-amber-800 mt-2">
             Two ways forward:
           </div>
           <ul className="text-xs text-amber-800 mt-1 ml-4 list-disc space-y-0.5">
-            <li>Go back to ARION setup and pick a domain — Save &amp; Continue auto-launches provisioning.</li>
-            <li>If you just finished setup, refresh this page — provisioning takes ~30s to land in our DB</li>
+            <li>Go back to ARION setup and pick a domain. Save &amp; Continue starts building the site.</li>
+            <li>If you just did, wait about 30 seconds and refresh this page.</li>
           </ul>
         </div>
       </div>
@@ -3564,7 +3579,29 @@ function OliverPaymentsSection(_props: {
   setV: (v: OnboardingState["oliver"]) => void;
   accent: string;
   api: { get: <T>(p: string) => Promise<T>; post: <T>(p: string, b?: unknown) => Promise<T> };
+  ownSetup?: boolean;
 }) {
+  // 9 Nov 2026: an owner's own setup is told how THEY connect payments, not what "the client" will see.
+  if (_props.ownSetup) {
+    return (
+      <div className="space-y-3">
+        <div className="rounded-lg border-2 border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="h-5 w-5 text-slate-500 mt-0.5 shrink-0" />
+            <div className="flex-1 text-sm text-slate-700">
+              <div className="font-semibold text-slate-900">You connect payments after you finish.</div>
+              <p className="mt-1 text-xs text-slate-600">
+                Your dashboard shows a &ldquo;Set up payments to start invoicing&rdquo; card. From there you link your Stripe account or make a new one, and enter your bank details directly with Stripe.
+              </p>
+              <p className="mt-2 text-[11px] text-slate-500">
+                Save &amp; Continue to move on. Nothing to fill in here.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       <div className="rounded-lg border-2 border-slate-200 bg-slate-50 p-4">
@@ -3699,13 +3736,15 @@ function ConsultingSection({ v, setV }: { v: OnboardingState["consulting"]; setV
 
 // ─── Section: Finish ─────────────────────────────────────────────────────
 
-function FinishSection({ state }: { state: OnboardingState }) {
+function FinishSection({ state, ownSetup = false }: { state: OnboardingState; ownSetup?: boolean }) {
   return (
     <div className="space-y-3">
       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm">
         <div className="font-bold text-emerald-900 flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Ready to finish</div>
         <div className="text-xs text-emerald-800 mt-1">
-          Save & Finish below will send the CIAM welcome email to <strong>{state.profile.primary_contact_email || "the primary contact"}</strong>. They'll receive a signup link, set their password, and land on a guided walkthrough on first login.
+          {ownSetup
+            ? <>Save &amp; Finish saves what you set up here and turns it on. Nothing is emailed.</>
+            : <>Save &amp; Finish below will send the welcome email to <strong>{state.profile.primary_contact_email || "the primary contact"}</strong>. They'll receive a sign-up link, set their password, and land on a guided walkthrough on first login.</>}
         </div>
       </div>
       <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-1 text-sm">
@@ -3719,7 +3758,9 @@ function FinishSection({ state }: { state: OnboardingState }) {
         {state.consulting.engagement_type && <SummaryRow label="Consulting" value={state.consulting.engagement_type} />}
       </div>
       <p className="text-[10px] text-slate-500">
-        Blank fields are fine. The client can fill them in from their own portal after signup. Save & Finish always works.
+        {ownSetup
+          ? "Blank fields are fine. You can fill them in later in Settings. Save & Finish always works."
+          : "Blank fields are fine. The client can fill them in from their own portal after sign-up. Save & Finish always works."}
       </p>
     </div>
   );
@@ -4025,7 +4066,7 @@ function HelpFooter() {
 //   oliver_*         → PATCH /settings for portal config; catalog separately overnight
 //   consulting       → JSON blob only
 //   finish           → no-op (the finish endpoint handles fan-out + CIAM)
-async function flushSectionToCanonical(
+export async function flushSectionToCanonical(
   sectionId: SectionId,
   state: OnboardingState,
   api: {
@@ -4051,15 +4092,23 @@ async function flushSectionToCanonical(
     // has every field as ""). The settings.js PATCH handler now also
     // guards against empty strings as a belt-and-suspenders fix, but this
     // is the source.
-    const address = [p.address_street, p.address_line2, [p.address_city, p.address_state, p.address_zip].filter(Boolean).join(" ")]
-      .filter(Boolean).join(", ");
     const present = (v: unknown) => typeof v === "string" && v.trim() !== "";
     const payload: Record<string, unknown> = {};
     if (present(p.business_name))         payload.tenantFullName = p.business_name;
     if (present(p.primary_contact_email)) payload.email = p.primary_contact_email;
     if (present(p.website))               payload.website = p.website;
     if (present(p.phone))                 payload.phone = p.phone;
-    if (present(address))                 payload.address = address;
+    // 9 Nov 2026 (Finish setup click on dev): the one-line address was refused
+    // ("structured_address_required", OLIVER settings.js since 1 Sep), so this step
+    // could never save. Send the parts. The suite is sent (even blank, to clear it)
+    // only with a street, i.e. only when the address block itself is filled in.
+    if (present(p.address_street)) {
+      payload.addressLine1 = p.address_street;
+      payload.addressLine2 = p.address_line2 || "";
+    }
+    if (present(p.address_city))          payload.city = p.address_city;
+    if (present(p.address_state))         payload.stateProvince = p.address_state;
+    if (present(p.address_zip))           payload.postalCode = p.address_zip;
     if (present(p.logo_url))              payload.logoUrl = p.logo_url;
     if (present(p.primary_color))         payload.brandColor = p.primary_color;
     if (present(p.secondary_color))       payload.brandColorSecondary = p.secondary_color;
