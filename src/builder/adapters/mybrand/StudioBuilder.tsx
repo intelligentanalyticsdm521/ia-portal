@@ -95,6 +95,8 @@ import "@fontsource/lora/400.css";
 import "@fontsource/lora/700.css";
 import "@fontsource/oswald/400.css";
 import "@fontsource/oswald/700.css";
+import { PhoneStop } from "../../../components/mobile/PhoneStop";
+import { useIsPhone } from "../../../hooks/useBreakpoint";
 
 /** What the Ask ARGUS box suggests you type. One sentence, in plain words. */
 const PROMPT_PLACEHOLDER =
@@ -136,7 +138,14 @@ interface Chooser {
   placeholder?: string;
 }
 
+/** On a phone, the stop (9 Nov 2026: hands-on design editing is for a tablet or computer; lib/phoneStop.ts). */
 export function StudioBuilder(p: StudioBuilderProps) {
+  const isPhone = useIsPhone();
+  if (p.open && isPhone) return <PhoneStop title="Template Studio" noun="design" onBack={p.onClose} />;
+  return <StudioBuilderEditor {...p} />;
+}
+
+function StudioBuilderEditor(p: StudioBuilderProps) {
   const { get, post, put, ready } = useLumenApi();
   const oliver = useOliverApi();
   const spark = useSparkApi();

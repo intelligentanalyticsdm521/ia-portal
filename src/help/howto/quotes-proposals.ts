@@ -25,7 +25,7 @@ export const TOPIC: HelpTopic = {
     "proposal template",
   ],
   minutes: 5,
-  updated: "2026-11-06",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What quotes and proposals are",
@@ -55,6 +55,7 @@ export const TOPIC: HelpTopic = {
         "With SPARK Pro, drag Property Maps from the Elements list on the left to where a measured property should go: measure it in the box that opens and click Add (the number of) lines to the proposal; the map picture and one priced line per shape land there. Without SPARK Pro the widget is greyed with a padlock.",
         "Click Send to customer to email it. Or open Save Options and click Save Draft to keep working on it later.",
         "To reuse it, open Save Options and click Save as Template. Next time it is waiting on Start your document.",
+        "Changing a proposal's layout, sections and signatures by hand is for a tablet or computer. On a phone the builder says Open this on a tablet or computer, with Email me the link and Or ask ARGUS to change it; the list of proposals and each proposal's details stay on the phone.",
       ],
     },
     {

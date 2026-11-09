@@ -105,6 +105,8 @@ import { SmartPriceHint, SmartPricePanel, useSmartPricing } from "../../componen
 // SPARK Sales Authority: manager approval before a proposal goes out.
 import { ProposalApprovalChip } from "../../components/spark/salesAuthority/ProposalApprovalChip";
 import { sendAnswerWords } from "../../lib/salesAuthority";
+import { PhoneStop } from "../../components/mobile/PhoneStop";
+import { useIsPhone } from "../../hooks/useBreakpoint";
 
 export interface ProposalApi {
   get: <T>(p: string) => Promise<T>;
@@ -233,7 +235,21 @@ const saveRow: React.CSSProperties = {
   color: "#0B1C24", cursor: "pointer",
 };
 
-export function ProposalBuilder({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalBuilderProps) {
+/**
+ * THE PHONE STOP (9 Nov 2026, SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): the
+ * block editor is for a tablet or computer. On a phone it shows "Open this on a
+ * tablet or computer" instead (lib/phoneStop.ts); the proposal list, its detail
+ * (reading it, its link, signatures) and sending it by asking ARGUS stay.
+ */
+export function ProposalBuilder(props: ProposalBuilderProps) {
+  const isPhone = useIsPhone();
+  if (isPhone) {
+    return <PhoneStop title="Proposal builder" subtitle={props.revision ? "A new version" : props.proposalId ? "Your draft" : "A new proposal"} noun="proposal" onBack={props.onClose} />;
+  }
+  return <ProposalBlockEditor {...props} />;
+}
+
+function ProposalBlockEditor({ api, proposalId = null, revision = null, projectId = null, deal = null, onCreated, arriving = null, onClose, onSaved }: ProposalBuilderProps) {
   const { kit } = useBrandKit();
   // §9/D-121 — the ONE custom-field mechanism. The property's own fields live
   // in lumen.custom_field, which already accepts entity_kind "property", so the

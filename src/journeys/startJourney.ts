@@ -152,7 +152,7 @@ const STEPS: JourneyStep[] = [
     keywords: ["ask argus", "chat bubble", "ask a question"],
     explain: {
       title: "Ask ARGUS: the bubble at the bottom right",
-      body: "Ask where something is or how it works, in your own words. Ask ARGUS says what it is and where it lives, then offers its Tour, Self Guided and How To, and a button to open the page. It is free: no AI usage.",
+      body: "Ask where something is or how it works, in your own words. Ask ARGUS says what it is and where it lives, then offers its Tour, Self Guided and How To, and a button to open the page. It is free: no AI usage. Each new question starts a chat you find again in Agents & Automations under AI Projects and Chat. On a phone, the editors you change by hand (Design Studio, the Workflow Builder, the proposal builder, FORGE's grid) say Open this on a tablet or computer, and Or ask ARGUS to change it opens this window.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
@@ -169,7 +169,7 @@ const STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 3000,
         title: "Ask it anything about where things are",
-        body: "Type a question, like how do I create an email campaign, and press Send. Close it with the X at the top. Press Finish when you're done.",
+        body: "Type a question, like how do I create an email campaign, and press Send. It starts a new chat; + New chat at the top starts another. Close it with the X at the top. Press Finish when you're done.",
         placement: "left",
       },
     ],

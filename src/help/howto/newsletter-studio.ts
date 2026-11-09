@@ -31,7 +31,7 @@ export const TOPIC: HelpTopic = {
     "where is the newsletter",
   ],
   minutes: 7,
-  updated: "2026-10-31",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What it is",
@@ -60,6 +60,7 @@ export const TOPIC: HelpTopic = {
         "Click + New issue.",
         "Pick how to start: Continue your draft, Start fresh, From a past issue, From a website post or From a saved template.",
         "Write the issue in the builder. View as shows it in the main inboxes and on a phone.",
+        "The builder is for a tablet or computer. On a phone it says Open this on a tablet or computer, with Email me the link and Or ask ARGUS to change it.",
         "Click Send me a test to get it in your own inbox, exactly as a subscriber would.",
         "Click Save draft to keep it as a draft, or Publish to approve it into the schedule's queue. Its Goes out column then shows the website time and the email time it will take.",
         "Save as template keeps this issue's design; next time, pick From a saved template.",

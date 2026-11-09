@@ -7,6 +7,8 @@ import type { HelpTopic } from "./types";
 // sign-in, Help; Business settings; Platform: Data & Privacy; All settings),
 // src/components/GuidedTourLauncher.tsx (Help, the ? at the top) and
 // src/components/argus/ArgusChatbot.tsx (Ask ARGUS, bottom right).
+// 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): On a phone, from src/lib/phoneStop.ts and
+// src/components/mobile/PhoneStop.tsx (the stop for the hands-on editors) and the approved mockup's lists.
 export const TOPIC: HelpTopic = {
   id: "find-your-way-around",
   group: "start",
@@ -46,9 +48,12 @@ export const TOPIC: HelpTopic = {
     "where is the account menu",
     "where is help",
     "how do I get around the portal",
+    "can I use this on my phone",
+    "what works on a phone",
+    "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-10-31",
+  updated: "2026-11-09",
   sections: [
     {
       heading: "What you see",
@@ -67,6 +72,15 @@ export const TOPIC: HelpTopic = {
         "Click Help (the ? at the top). Every topic is listed by product, each with Tour, Self Guided and How To.",
         "Click Ask ARGUS at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, How To and a button to open the page. It is free.",
         "To go back to where you started, click Home at the top of the rail.",
+      ],
+    },
+    {
+      heading: "On a phone, a tablet and a computer",
+      text: [
+        "On a phone you do everything by talking to ARGUS: Ask ARGUS and every chat (the chat list, then the chat), proposals ARGUS makes (read them, change them by asking, send them), anything that waits for your OK, and the daily screens: jobs, schedule, invoices, receipts, leads, calls and reviews. To change a website, an email or a workflow on a phone, ask ARGUS (for example \"change the headline to...\").",
+        "These are for a tablet or computer only: Design Studio editing (website pages, emails, newsletters and documents), the Workflow Builder canvas, the proposal builder's block editing (layout, sections and signatures), and the FORGE grid and its report tables.",
+        "Open one of those on a phone and it says Open this on a tablet or computer, with why (for example Editing a page by hand needs a bigger screen.). Email me the link emails you the link to that screen at your sign-in email, so you can open it on your computer. Or ask ARGUS to change it opens Ask ARGUS on a new chat, so you can ask for the change in your own words.",
+        "A tablet (768 pixels wide and up, including a phone held sideways when it is that wide) keeps every editor.",
       ],
     },
     {
