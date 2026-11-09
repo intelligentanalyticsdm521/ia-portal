@@ -73,9 +73,32 @@ function lastTakenLine(loading: boolean, d: TourDates): string {
   return d.take_count > 0 || d.last_taken_at ? "" : "Never taken";
 }
 
+/**
+ * How far left the panel must move so its right edge stays on screen (8px margin), never past the
+ * left margin. 0 when it fits. Help sits by the left rail on a wide screen (no shift), but further
+ * right at tablet / small-laptop widths, where the 34rem panel ran off the right edge (dev click
+ * 9 Nov 2026 at 800px: the Self Guided card was cut). PURE.
+ */
+export function helpPanelShift(left: number, right: number, viewport: number, margin = 8): number {
+  const over = right - (viewport - margin);
+  if (over <= 0) return 0;
+  return Math.max(0, Math.min(over, left - margin));
+}
+
+function keepOnScreen(el: HTMLDivElement | null): void {
+  if (!el || typeof window === "undefined") return;
+  el.style.left = "";
+  const r = el.getBoundingClientRect();
+  const shift = helpPanelShift(r.left, r.right, window.innerWidth);
+  if (shift) el.style.left = `${-shift}px`;
+}
+
 export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, loadingDates, done }: Props) {
   return (
     <div
+      // Keeps the panel on screen: measured unshifted on every draw, then moved left only as far as needed
+      // (helpPanelShift). A callback ref, not a hook: the panel is also drawn by plain calls in the tests.
+      ref={keepOnScreen}
       // Opens to the RIGHT of Help: Help sits by the left rail, so a right-anchored 34rem panel ran
       // about 146px off the left edge at every desktop width (dev click 6 Nov 2026: group names cut).
       className="absolute left-0 top-full z-[10000] mt-1 w-[34rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-iadm-blueMid bg-white shadow-xl"
