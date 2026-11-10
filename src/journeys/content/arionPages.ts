@@ -574,7 +574,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo, icons and banners are made, and where every picture is kept: uploads, generated images, logos and finished designs. + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Media Studio comes with ARION Standard and up; on Free the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
+      "Media Studio is where your logo, icons and banners are made, and where every picture and video is kept: uploads, generated images, logos, finished designs and the videos your reels post. Upload takes JPG, PNG, WEBP or SVG pictures (up to 10 MB) and MP4, MOV or WEBM videos (up to 250 MB on Standard, 500 MB on Pro and Business); every file counts toward your plan's storage (10 GB Standard, 50 GB Pro, 200 GB Business). + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Media Studio comes with ARION Standard and up; on Free the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
     onPage: [
       {
         title: "+ New Media",
@@ -592,6 +592,12 @@ export const ARION_PAGES: PageContentMap = {
         title: "Make or edit your logo",
         body: "Opens the logo saved on your account, or starts one in your brand. Every version (primary, horizontal, icon, on light, on dark) is drawn from one design, as SVG or PNG.",
         targetSelector: '[data-tour="design-hub-door"]',
+        placement: "bottom",
+      },
+      {
+        title: "Upload",
+        body: "Add your own pictures (JPG, PNG, WEBP or SVG, up to 10 MB) or videos for reels, TikTok and YouTube (MP4, MOV or WEBM, up to 250 MB on Standard and 500 MB on Pro and Business). A video shows a progress count while it uploads, and its first frame becomes its picture in the library. A file your storage has no room for is refused with how much you have used.",
+        targetSelector: '[data-tour="media-upload"]',
         placement: "bottom",
       },
     ],
