@@ -261,7 +261,6 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_billing_overview', displayName: 'Billing Overview', section: 'OLIVER', route: '/app/services/oliver_billing_overview', description: 'Stripe-style billing dashboard: gross volume, outstanding, MRR, and recent payments.' },
   { key: 'oliver_usage', displayName: 'Plan & Pricing', section: 'OLIVER', route: '/app/services/oliver_usage', description: 'OLIVER plans and your live plan total. OLIVER Payments is free; fees apply on payments received. See your seats and jobs usage and switch plans.' },
   { key: 'oliver_fees', displayName: 'Fees', section: 'OLIVER', route: '/app/services/oliver_fees', description: 'The full fee terms, plan by plan: our fee per payment and its cap, and Stripe\'s own processing, charged by Stripe.' },
-  { key: 'oliver_client_experience', displayName: 'Client Experience', section: 'OLIVER', route: '/app/services/oliver_client_experience', description: 'Client Experience add-on — Essentials / Growth / Authority. Automations and retention tools.' },
   // Process-flow phase 2 (2026-10-14): OLIVER -> Workflows, the flow list tagged "oliver".
   // 23 Oct 2026: no menu row; the one Workflow Builder filtered to OLIVER, linked from the
   // OLIVER Dashboard. The row names the lock card (ArgusWorkflowsPage PlanWall) and the

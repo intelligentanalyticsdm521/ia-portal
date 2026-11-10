@@ -439,7 +439,7 @@ describe("the Portal Designer, the Welcome HTML scaffold and custom CSS are gone
   });
 
   test("no route, catalog entry, nav match or link points at them", () => {
-    for (const rel of ["src/pages/ServiceRouter.tsx", "src/config/serviceCatalog.ts", "src/components/SubNav.tsx", "src/pages/oliver/OliverClientExperiencePage.tsx"]) {
+    for (const rel of ["src/pages/ServiceRouter.tsx", "src/config/serviceCatalog.ts", "src/components/SubNav.tsx"]) {
       const src = read(rel);
       assert.doesNotMatch(src, /oliver_portal_designer/, `${rel} still reaches the Portal Designer`);
       assert.doesNotMatch(src, /oliver_portal_customization|PortalCustomizationPage/, `${rel} still reaches the Welcome HTML scaffold`);

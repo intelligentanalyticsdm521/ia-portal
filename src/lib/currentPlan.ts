@@ -18,6 +18,6 @@ export function isPlatformOwner(tenantId: string | null | undefined): boolean {
 // Founder defaults, per product, when isPlatformOwner is true.
 export const OWNER_DEFAULTS = {
   arion:  { base: "business", addon: "authority" },   // base tier + SEO add-on
-  oliver: { base: "business", addon: "authority" },   // base tier + CX add-on
+  oliver: { base: "business" },                       // base tier (the Client Experience add-on was retired 10 Nov 2026)
   spark:  { base: "500k",     feature: "business", leads: "authority" },
 } as const;

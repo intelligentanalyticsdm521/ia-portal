@@ -315,7 +315,6 @@ const OliverDisputesPage = lazyNamed(() => import('./oliver/OliverDisputesPage')
 const OliverProposalsPage = lazyNamed(() => import('./oliver/OliverProposalsPage'), 'OliverProposalsPage');
 const OliverUsagePage = lazyNamed(() => import('./oliver/OliverUsagePage'), 'OliverUsagePage');
 const OliverFeesPage = lazyNamed(() => import('./oliver/OliverFeesPage'), 'OliverFeesPage');
-const OliverClientExperiencePage = lazyNamed(() => import('./oliver/OliverClientExperiencePage'), 'OliverClientExperiencePage');
 const OliverPortalDomainsPage = lazyNamed(() => import('./oliver/OliverPortalDomainsPage'), 'OliverPortalDomainsPage');
 // F-114 — unified portals hub
 const OliverPortalsHubPage = lazyNamed(() => import('./oliver/OliverPortalsHubPage'), 'OliverPortalsHubPage');
@@ -861,7 +860,6 @@ function ServiceRouterInner() {
       case 'oliver_proposals': oliverPage = <OliverProposalsPage />; break;
       case 'oliver_usage': oliverPage = <OliverUsagePage />; break;
       case 'oliver_fees': oliverPage = <OliverFeesPage />; break;
-      case 'oliver_client_experience': oliverPage = <OliverClientExperiencePage />; break;
       case 'oliver_portal_domains': oliverPage = <OliverPortalDomainsPage />; break;
       case 'oliver_portals_hub': oliverPage = <OliverPortalsHubPage />; break;
       // v1.0 additions

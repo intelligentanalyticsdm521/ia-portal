@@ -272,7 +272,6 @@ export function OliverUsagePage() {
   const [acting, setActing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [pricing, setPricing] = useState<Record<string, PlanPricingRow>>({});
-  const [cx, setCx] = useState<{ cxTier: string; pricing: Record<string, { price: number; label: string }> } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   // ─ Derived ─────────────────────────────────────────────────────────────
@@ -282,8 +281,10 @@ export function OliverUsagePage() {
   const feeLine = (k: TierKey) => pricing[k]?.processingFee || "";
   const monthlyPrice = billingCycle === "annual" ? annualPrice(baseMonthly(tier)) : baseMonthly(tier);
 
-  // Current subscription. Founder/platform-owner = always Business + CX
-  // Authority (full access, never charged). Everyone else = their real tier.
+  // Current subscription. Founder/platform-owner = always Business (full
+  // access, never charged). Everyone else = their real tier. The Client
+  // Experience add-on was retired 10 Nov 2026 (SCOPE_OLIVER_CATALOG_2026-11-10):
+  // its customer portal look, domain and colors are in the tiers.
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const owner = isPlatformOwner(activeTenantId);
@@ -292,16 +293,9 @@ export function OliverUsagePage() {
     : ((["lite", "standard", "pro", "business"] as TierKey[]).includes(
         String(usage?.tier || "").toLowerCase() as TierKey)
         ? (String(usage?.tier).toLowerCase() as TierKey) : "lite");
-  const currentCx = owner ? "authority" : (cx?.cxTier || "none");
-  const cxPx = (k: string) => {
-    const p = cx?.pricing?.[k]?.price ?? 0;
-    return billingCycle === "annual" ? annualPrice(p) : p;
-  };
   const curBasePrice = billingCycle === "annual" ? annualPrice(baseMonthly(currentTier)) : baseMonthly(currentTier);
-  const curCxPrice = currentCx && currentCx !== "none" ? cxPx(currentCx) : 0;
-  const curTotal = curBasePrice + curCxPrice;
-  const selCxPrice = currentCx && currentCx !== "none" ? cxPx(currentCx) : 0; // CX not changed on this page
-  const selTotal = monthlyPrice + selCxPrice;
+  const curTotal = curBasePrice;
+  const selTotal = monthlyPrice;
   const changed = tier !== currentTier;
   const hasCurrent = owner || !!(usage && usage.tier);
 
@@ -314,17 +308,15 @@ export function OliverUsagePage() {
       try {
         // The API sends { data: { tier, usage: {…} } }; useOliverApi returns the
         // INSIDE of that envelope, so these are already unwrapped.
-        const [raw, priceRes, cxRes] = await Promise.all([
+        const [raw, priceRes] = await Promise.all([
           get<UsageResponse>("/tier-limits/usage"),
           get<PlanPricingRow[]>("/tier-limits/plan-pricing").catch(() => [] as PlanPricingRow[]),
-          get<{ cxTier: string; pricing: Record<string, { price: number; label: string }> }>("/client-experience").catch(() => null),
         ]);
         if (!cancelled) {
           setUsage(raw || null);
           const pmap: Record<string, PlanPricingRow> = {};
           (Array.isArray(priceRes) ? priceRes : []).forEach((r) => { pmap[r.tier] = r; });
           setPricing(pmap);
-          if (cxRes) setCx({ cxTier: cxRes.cxTier, pricing: cxRes.pricing });
           const live = raw?.tier?.toLowerCase();
           if (isPlatformOwner(activeTenantId)) setTier("business");
           else if (live === "lite" || live === "standard" || live === "pro" || live === "business") setTier(live);
@@ -473,41 +465,14 @@ export function OliverUsagePage() {
             </div>
           </div>
 
-          {/* Client Experience add-on — real cards */}
-          <div className="card">
-            <div className="card-hdr">
-              <div>
-                <div className="card-ttl">Client Experience add-on</div>
-                <div className="card-sub">
-                  {cx && cx.cxTier !== "none"
-                    ? <>Active: <strong className="text-emerald-600">{(cx.pricing[cx.cxTier]?.label) || cx.cxTier}</strong></>
-                    : "Optional — white-label portal, automations & retention tools"}
-                </div>
-              </div>
-              <a href="/app/services/oliver_client_experience" className="text-xs text-[#1A7DB5] font-medium hover:underline">Manage →</a>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-4 pb-4">
-              {(["essentials", "growth", "authority"] as const).map((k) => {
-                const p = cx?.pricing?.[k];
-                const active = currentCx === k;
-                return (
-                  <div key={k} className={`rounded-lg border-2 p-3 ${active ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"}`}>
-                    {active && <div className="text-[9px] uppercase font-bold text-emerald-600 mb-1">✓ Current</div>}
-                    <div className="text-sm font-bold text-slate-800 capitalize">{k}</div>
-                    <div className="text-lg font-bold text-slate-900">
-                      ${p ? p.price.toFixed(2) : (k === "essentials" ? "19.99" : k === "growth" ? "49.99" : "99.99")}
-                      <span className="text-xs font-normal text-slate-400">/mo</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="px-4 pb-4">
-              <a href="/app/services/oliver_fees" className="flex items-center gap-2 text-xs text-[#1A7DB5] hover:underline">
-                <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-                <span>See the full fee breakdown (Stripe + platform, including caps) →</span>
-              </a>
-            </div>
+          {/* The Client Experience add-on card (Essentials / Growth / Authority)
+              was deleted 10 Nov 2026 with the add-on (SCOPE_OLIVER_CATALOG_2026-11-10).
+              Its fee link stays where it was. */}
+          <div className="px-4">
+            <a href="/app/services/oliver_fees" className="flex items-center gap-2 text-xs text-[#1A7DB5] hover:underline">
+              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
+              <span>See the full fee breakdown (Stripe + platform, including caps) →</span>
+            </a>
           </div>
         </div>
 
@@ -535,9 +500,6 @@ export function OliverUsagePage() {
             <div className="space-y-1.5 text-sm">
               <div className="text-[10px] uppercase tracking-wider text-white/50 mb-1">Current</div>
               <Line label={`OLIVER ${TIERS.find(t => t.key === currentTier)?.name || currentTier}`} value={curBasePrice} struck={changed} />
-              {currentCx !== "none" && cx?.pricing?.[currentCx] && (
-                <Line label={`Client Experience ${cx.pricing[currentCx].label?.replace(/^Client Experience /, "") || currentCx}`} value={curCxPrice} accent struck={changed} />
-              )}
               {feeLine(currentTier) && !changed && (
                 <div className="flex items-center justify-between text-[11px] pt-1 text-white/60">
                   <span>{feeLine(currentTier)}</span><a href={FEES_PATH} className="text-[#FEC82C] hover:underline">See fees</a>
@@ -556,9 +518,6 @@ export function OliverUsagePage() {
               <div className="space-y-1.5 text-sm mt-3">
                 <div className="text-[10px] uppercase tracking-wider text-[#FEC82C] mb-1">New plan</div>
                 <Line label={`OLIVER ${tierDef.name}`} value={monthlyPrice} />
-                {currentCx !== "none" && cx?.pricing?.[currentCx] && (
-                  <Line label={`Client Experience ${cx.pricing[currentCx].label?.replace(/^Client Experience /, "") || currentCx}`} value={selCxPrice} accent />
-                )}
                 {feeLine(tier) && (
                   <div className="flex items-center justify-between text-[11px] pt-1 text-white/60"><span>{feeLine(tier)}</span><a href={FEES_PATH} className="text-[#FEC82C] hover:underline">See fees</a></div>
                 )}

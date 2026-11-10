@@ -313,7 +313,6 @@ export const MERGED_INTO: Record<string, string> = {
   oliver_territories: "oliver_settings",
   oliver_sla_policies: "oliver_settings",
   oliver_portal_domains: "oliver_portals_hub",
-  oliver_client_experience: "oliver_portals_hub",
   // ARION navigation, 22 Oct 2026 (src/arion/arionNavMap.ts MOVED_ARION_KEYS).
   arion_seo_keywords: "arion_seo_rankings",
   arion_seo_competitors: "arion_seo_rankings",
@@ -356,7 +355,6 @@ Object.assign(PAGE_TERMS, {
   oliver_territories: T("The zones you serve.", ["service zones", "territories"], { via: "Territories" }),
   oliver_sla_policies: T("How fast you promise to respond.", ["response time promise", "sla"], { via: "SLA policies" }),
   oliver_portal_domains: T("Your customer portal's web address.", ["customer portal address", "portal domain"], { via: "Domain" }),
-  oliver_client_experience: T("How your customer portal looks and what it shows.", ["customize customer portal"], { via: "Customer portal look" }),
 });
 
 /** Catalog pages that are not a page a person is sent to (a placeholder, an old address, a page only the platform's own team uses). */
