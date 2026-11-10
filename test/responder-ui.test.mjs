@@ -119,7 +119,9 @@ test("the settings page is routed and reachable from the Settings hub", () => {
 test("the founder-only entitlement switch is behind is_founder", () => {
   assert.match(settings, /\{data\.is_founder && \(/);
   assert.match(settings, /entitlement_override/);
-  assert.match(settings, /Intelligent Analytics only/);
+  // RB1 (10 Nov 2026): the heading reads the platform brand (default
+  // "Intelligent Analytics", so it still says "Intelligent Analytics only").
+  assert.match(settings, /\{BRAND\.platformName\} only/);
 });
 
 test("neither surface offers to text the customer (D2)", () => {

@@ -19,6 +19,7 @@
 // The steps join the Digital Presence journey (arionJourney.ts), last, so the
 // Website Tour started from its first step plays only its own five stops.
 import type { JourneyStep } from "../types";
+import { BRAND as PLATFORM_BRAND } from "../../config/brand";
 
 const PAGES = "/app/services/arion_website_pages";
 const BRAND = "/app/services/arion_website_design";
@@ -60,7 +61,7 @@ export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
     keywords: ["which pages", "website pages built"],
     explain: {
       title: "D. Your pages",
-      body: "Ticked pages are built now: Home, Services plus one page for each service, About, and Contact with a form connected to your Intelligent Analytics CRM. Reviews, Service area and Blog are there to tick. Your main header and footer are made too, and show on every page. You can add more pages any time with + New page.",
+      body: "Ticked pages are built now: Home, Services plus one page for each service, About, and Contact with a form connected to your " + PLATFORM_BRAND.platformName + " CRM. Reviews, Service area and Blog are there to tick. Your main header and footer are made too, and show on every page. You can add more pages any time with + New page.",
       placement: "center",
     },
   },
@@ -69,7 +70,7 @@ export const WEBSITE_BUILD_STEPS: JourneyStep[] = [
     keywords: ["fast website", "wordpress website", "free address", "buy a domain", "bring my domain"],
     explain: {
       title: "E. Website type and address",
-      body: "Fast website (recommended) publishes your pages as fast, clean files; WordPress (PHP) is still a choice, and you still build in Website Studio. Then the address: a free address now (yourname.ia-dm.com), Buy a domain (registered to your business, with privacy protection; Standard, Pro and Business include a domain at the regular yearly price, otherwise you see one yearly total), or Bring a domain I own. Build my website starts it.",
+      body: "Fast website (recommended) publishes your pages as fast, clean files; WordPress (PHP) is still a choice, and you still build in Website Studio. Then the address: a free address now (yourname." + PLATFORM_BRAND.appDomain + "), Buy a domain (registered to your business, with privacy protection; Standard, Pro and Business include a domain at the regular yearly price, otherwise you see one yearly total), or Bring a domain I own. Build my website starts it.",
       placement: "center",
     },
   },

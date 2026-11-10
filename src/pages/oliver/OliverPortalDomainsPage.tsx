@@ -15,6 +15,7 @@ import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader, Button } from "../../components/oliver/ui";
 import { Users, HardHat, Calendar as CalendarIcon, ExternalLink, Copy, RefreshCw } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 type PortalKind = "customer" | "crew" | "booking";
 
@@ -53,10 +54,10 @@ interface BindResponse {
 // Each portal names its catalog row (2026-10-11: the one feature list); the
 // plan each one needs is the catalog's `needs`, never written here.
 const PORTAL_META: Record<PortalKind, { label: string; icon: typeof Users; defaultSuffix: string; available: boolean; featureKey: string; note?: string }> = {
-  customer: { label: "Customer Portal", icon: Users, defaultSuffix: "customer.ia-dm.com", available: true, featureKey: "oliver_customer_portal_access" },
-  crew:     { label: "Crew Portal",     icon: HardHat, defaultSuffix: "crew.ia-dm.com", available: true, featureKey: "oliver_crew_portal_access" },
+  customer: { label: "Customer Portal", icon: Users, defaultSuffix: BRAND.customerAppHost, available: true, featureKey: "oliver_customer_portal_access" },
+  crew:     { label: "Crew Portal",     icon: HardHat, defaultSuffix: BRAND.crewAppHost, available: true, featureKey: "oliver_crew_portal_access" },
   // 3 Nov 2026: the public booking address is the Pro-and-up link (oliver_booking_link), not the booking library.
-  booking:  { label: "Booking",         icon: CalendarIcon, defaultSuffix: "book.ia-dm.com", available: true, featureKey: "oliver_booking_link", note: "no custom domain" },
+  booking:  { label: "Booking",         icon: CalendarIcon, defaultSuffix: BRAND.bookingHost, available: true, featureKey: "oliver_booking_link", note: "no custom domain" },
 };
 
 // F-58 — simple text-column preference for per-tenant custom portal
@@ -278,7 +279,7 @@ export function OliverPortalDomainsPage() {
                 }}
               />
               <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
-                DNS: <code style={{ fontFamily: "monospace" }}>CNAME</code> {f58Draft.customer || "portal.yourbusiness.com"} → <code style={{ fontFamily: "monospace" }}>{tenantSlug || "&lt;your-slug&gt;"}.customer.ia-dm.com</code>
+                DNS: <code style={{ fontFamily: "monospace" }}>CNAME</code> {f58Draft.customer || "portal.yourbusiness.com"} → <code style={{ fontFamily: "monospace" }}>{tenantSlug || "&lt;your-slug&gt;"}.customer.{BRAND.appDomain}</code>
               </div>
             </label>
 
@@ -300,7 +301,7 @@ export function OliverPortalDomainsPage() {
                 }}
               />
               <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
-                DNS: <code style={{ fontFamily: "monospace" }}>CNAME</code> {f58Draft.crew || "crew.yourbusiness.com"} → <code style={{ fontFamily: "monospace" }}>{tenantSlug || "&lt;your-slug&gt;"}.crew.ia-dm.com</code>
+                DNS: <code style={{ fontFamily: "monospace" }}>CNAME</code> {f58Draft.crew || "crew.yourbusiness.com"} → <code style={{ fontFamily: "monospace" }}>{tenantSlug || "&lt;your-slug&gt;"}.crew.{BRAND.appDomain}</code>
               </div>
             </label>
           </div>

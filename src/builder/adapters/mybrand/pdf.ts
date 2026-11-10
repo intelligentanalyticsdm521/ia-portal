@@ -40,6 +40,7 @@
  * through the SAME download helper in StudioBuilder.
  */
 import { SIZE_PRESETS, PRINT_INCHES, type CanvasDoc } from "./scene";
+import { BRAND } from "../../../config/brand";
 
 /** One PDF point is 1/72 in; one CSS pixel is 1/96 in. The only two constants. */
 const PT_PER_INCH = 72;
@@ -199,7 +200,7 @@ export async function buildImagePdfPages(
 
   startObject(infoObj);
   put(`${infoObj} 0 obj\n<< /Title (${pdfText(opts.title || "Design")})`
-    + ` /Producer (Intelligent Analytics My Brand Design Studio)`
+    + ` /Producer (${BRAND.platformName} My Brand Design Studio)`
     + ` /CreationDate (${pdfDate(opts.createdAt || new Date())}) >>\nendobj\n`);
 
   const xrefAt = at;

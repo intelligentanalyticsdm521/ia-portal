@@ -40,6 +40,7 @@ import {
   Users, Wrench, ExternalLink, Globe, Settings, Brush, FileText,
   AlertTriangle, CheckCircle2, Clock, Palette,
 } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 type PortalKind = "customer" | "crew";
 type Tab = "look" | "signup" | "domain" | "workflow";
@@ -57,8 +58,8 @@ interface HubData {
   crew: PortalStatus;
 }
 
-const DEFAULT_CUSTOMER_HOST = "customer.ia-dm.com";
-const DEFAULT_CREW_HOST = "crew.ia-dm.com";
+const DEFAULT_CUSTOMER_HOST = BRAND.customerAppHost;
+const DEFAULT_CREW_HOST = BRAND.crewAppHost;
 
 /**
  * Q-APPS-PWA — the business is in the PATH now, not the host.
@@ -662,7 +663,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       setMsg("Enter a valid hostname like portal.acme.com");
       return;
     }
-    if (normalized.endsWith(".ia-dm.com")) {
+    if (normalized.endsWith(`.${BRAND.appDomain}`)) {
       setMsg("That's an IA hostname — use the default subdomain card above instead.");
       return;
     }
@@ -691,7 +692,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
       <div>
         <h3 className="text-sm font-semibold text-slate-900">Domain</h3>
         <p className="text-xs text-slate-600">
-          Your portal address is <code className="font-mono text-[11px] bg-slate-100 px-1 rounded">{portalKind}.ia-dm.com/your-business/</code>, or bring your own custom domain when your plan includes it.
+          Your portal address is <code className="font-mono text-[11px] bg-slate-100 px-1 rounded">{portalKind}.{BRAND.appDomain}/your-business/</code>, or bring your own custom domain when your plan includes it.
         </p>
       </div>
 
@@ -706,7 +707,7 @@ function DomainTabStub({ portalKind, status, accent, onSaved }: { portalKind: Po
             that shape were handed out and are 301'd, and it now says which it is. */}
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
           <div className="text-[10px] uppercase font-semibold text-slate-500 mb-1">Older address (still redirects)</div>
-          <div className="font-mono text-slate-500 text-sm line-through">{status.subdomain_slug || "(not set)"}<span className="text-slate-400">.{portalKind}.ia-dm.com</span></div>
+          <div className="font-mono text-slate-500 text-sm line-through">{status.subdomain_slug || "(not set)"}<span className="text-slate-400">.{portalKind}.{BRAND.appDomain}</span></div>
           <div className="text-[10px] text-slate-500 mt-1">
             Links already handed out in this shape keep working, they redirect to the address
             above. Don't print this one on anything new.

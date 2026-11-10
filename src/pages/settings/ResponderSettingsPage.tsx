@@ -36,6 +36,7 @@ import { sequenceChoices, storedSequence, type SequenceFlow } from '../../lib/re
 import { useTeamJob } from '../../hooks/useTeam';
 import { JobControls } from '../../components/argus/team/JobRow';
 import { agentRoute } from '../../lib/team';
+import { BRAND } from "../../config/brand";
 
 interface ResponderConfig {
   enabled: boolean;
@@ -410,7 +411,7 @@ export function ResponderSettingsPage() {
 
       {data.is_founder && (
         <section className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Intelligent Analytics only</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">{BRAND.platformName} only</h2>
           <Toggle
             label="Switch the Responder on for this business"
             hint="The stand-in until the Responder exists as a product in Stripe. Clients cannot see or set this."

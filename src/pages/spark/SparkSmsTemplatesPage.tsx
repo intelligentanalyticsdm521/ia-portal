@@ -11,6 +11,7 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { TextingOffNotice } from "../../components/spark/TextingOffNotice";
 import { Plus, Save, Send, Trash2, Copy as CopyIcon } from "lucide-react";
 import { PhoneInput } from "../../components/PhoneInput";
+import { BRAND } from "../../config/brand";
 
 type Category = "transactional" | "marketing" | "system";
 interface SmsTemplate {
@@ -107,7 +108,7 @@ export function SparkSmsTemplatesPage() {
           "contact.first_name": "Test", "tenant.name": "IADM",
           "job.title": "HVAC tune-up", "job.scheduled_time": "9:00 AM",
           "job.tech_name": "Sam", "job.eta": "15 min",
-          "review_url": "https://portal.intelligentanalyticsdm.com/review",
+          "review_url": `${BRAND.portalUrl}/review`,
         },
       });
       alert(`Sent: "${r.body}"`);
@@ -242,7 +243,7 @@ function interp(s: string): string {
     "contact.first_name": "Jane", "contact.last_name": "Doe", "contact.phone": "+15551234567",
     "tenant.name": "Your Business", "job.title": "HVAC tune-up", "job.scheduled_time": "9:00 AM",
     "job.scheduled_date": "tomorrow", "job.tech_name": "Sam", "job.eta": "15 min",
-    "review_url": "https://portal.intelligentanalyticsdm.com/review",
+    "review_url": `${BRAND.portalUrl}/review`,
   };
   return String(s).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, k) => (k in vars ? vars[k] : ""));
 }

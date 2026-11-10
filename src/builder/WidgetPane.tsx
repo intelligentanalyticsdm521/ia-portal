@@ -44,7 +44,7 @@ import * as Icons from "lucide-react";
    attribute (D-172, round 2) — the reference puts no tooltip on a tile. */
 import { type BuilderAdapter, type WidgetDef, widgetLabel } from "./registry";
 import type { WidgetLock } from "./tier";
-import { openGroups, panelGroups, type PanelGroup } from "./widgetGroups";
+import { groupLabel, openGroups, panelGroups, type PanelGroup } from "./widgetGroups";
 
 /** Resolve a lucide icon by NAME — registry.ts stays pure and importable. */
 function WidgetIcon({ name, className }: { name: string; className?: string }) {
@@ -285,7 +285,7 @@ export function WidgetPane({
                 type="button"
                 data-pane-group-toggle={g.group}
                 aria-expanded={isOpen}
-                title={isOpen ? `Hide the ${g.group} widgets` : `Show the ${g.group} widgets`}
+                title={isOpen ? `Hide the ${groupLabel(g.group)} widgets` : `Show the ${groupLabel(g.group)} widgets`}
                 onClick={() => toggle(g.group)}
                 /* TITLE CASE, not UPPERCASE (D-172). The reference's headings
                    are "Atomic Elements", "Layout", "Basic", "General" —
@@ -298,7 +298,7 @@ export function WidgetPane({
                 className="flex w-full items-center gap-1.5 px-[15px] py-2 text-left text-[13.3px] font-normal tracking-normal text-slate-700 hover:text-slate-900"
               >
                 {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                {g.group}
+                {groupLabel(g.group)}
                 {upgradeHref && groupLockedOnPlan(g, lockedKinds) && (
                   /* D-168 item 6 — ONE link, on the heading of a group whose
                      every tile this plan refuses. It is a real anchor and not a

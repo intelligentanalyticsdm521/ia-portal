@@ -5,6 +5,7 @@ import { PageHeader, Button } from "../../components/oliver/ui";
 import { LogoPicker } from "../../components/oliver/LogoPicker";
 import PhoneInput from "../../components/PhoneInput";
 import { QuickBooksCard } from "./QuickBooksCard";
+import { BRAND } from "../../config/brand";
 
 interface TenantSettings {
   tenantName?: string;
@@ -378,7 +379,7 @@ export function OliverSettingsPage() {
         <div className="card-hdr">
           <div>
             <div className="card-ttl">Payments — Stripe Connect</div>
-            <div className="card-sub">Money flows directly from your customers to your bank — never to Intelligent Analytics</div>
+            <div className="card-sub">Money flows directly from your customers to your bank — never to {BRAND.platformName}</div>
           </div>
         </div>
 

@@ -31,6 +31,7 @@ import { pageEntitled } from "../arion/arionNavMap";
 import { ROLE_NAV, navRowActive, plainRowShadowed } from "../lib/agentNav";
 import { waitingByJob } from "../lib/team";
 import { useNeedsYou } from "../hooks/useNeedsYou";
+import { BRAND } from "../config/brand";
 
 export interface SubNavItem extends VisibilityRules {
   key: string;
@@ -1487,7 +1488,7 @@ export function SubNav({ config }: SubNavProps) {
               route: "/app/services/forge_coming",
               externalHref:
                 (import.meta.env.VITE_FORGE_CATALOG_URL as string | undefined) ||
-                "https://intelligentanalyticsdm.com/forge",
+                `${BRAND.marketingSiteUrl}/forge`,
             },
           ],
         },

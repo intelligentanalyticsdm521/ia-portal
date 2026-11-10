@@ -15,10 +15,11 @@ import { useAppState } from '../../app/AppState';
 import { ForgePage } from './ForgePage';
 import { Card } from './ForgeLayout';
 import { ownedSoftware, softwareRoot } from './forgeSoftware';
+import { BRAND } from "../../config/brand";
 
 const CONSULT_URL =
   (import.meta.env.VITE_FORGE_CATALOG_URL as string | undefined) ||
-  'https://intelligentanalyticsdm.com/forge';
+  `${BRAND.marketingSiteUrl}/forge`;
 
 export function ForgeLinePage() {
   const { ownedProducts } = useAppState();

@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Copy, Check, X, RefreshCw, Plus, Star, Trash2, Mail } from "lucide-react";
 import { useLumenApi } from "../../hooks/useLumenApi";
+import { BRAND } from "../../config/brand";
 
 type Status = "pending" | "verified" | "failed";
 
@@ -196,7 +197,7 @@ export function SenderDomainPage() {
   }
 
   async function deactivate(id: number) {
-    if (!confirm("Deactivate this sender domain? Future emails will fall back to the platform default noreply@ia-dm.com.")) return;
+    if (!confirm(`Deactivate this sender domain? Future emails will fall back to the platform default ${BRAND.noReplyAddress}.`)) return;
     try {
       await del(`/api/v1/sender-domains/${id}`);
       if (selectedId === id) setSelectedId(null);
@@ -234,7 +235,7 @@ export function SenderDomainPage() {
           Send campaigns and transactional emails from your own domain so recipients see your brand
           in the From line. Publish 4 DNS records (SPF, DKIM ×2, DMARC), click Verify, and mark the
           domain as your default. Until then, emails go out from the platform default{" "}
-          <code className="rounded bg-gray-100 px-1 text-[12px]">noreply@ia-dm.com</code>.
+          <code className="rounded bg-gray-100 px-1 text-[12px]">{BRAND.noReplyAddress}</code>.
         </p>
       </section>
 
@@ -253,7 +254,7 @@ export function SenderDomainPage() {
             ) : (
               <>
                 <span className="text-gray-500">Sending from platform default</span>{" "}
-                <code className="rounded bg-gray-100 px-1">noreply@ia-dm.com</code>
+                <code className="rounded bg-gray-100 px-1">{BRAND.noReplyAddress}</code>
                 <span className="ml-2 text-xs text-amber-700">
                   Add + verify your own domain below to send branded.
                 </span>

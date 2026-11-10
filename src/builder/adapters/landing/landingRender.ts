@@ -80,6 +80,7 @@ import { money, type DocumentTotals } from "../../totals";
    imports it rather than keeping a second list that can drift. The website
    publishes the author's icon NAME to Elementor and never reads this. */
 import { iconGlyph } from "../email/emailRender";
+import { BRAND } from "../../../config/brand";
 
 export function esc(s: unknown): string {
   return String(s ?? "")
@@ -1126,7 +1127,7 @@ export function embedSnippet(publicUrl: string, opts: { height?: number; title?:
   const url = String(publicUrl || "").trim();
   const height = Math.max(200, Number(opts.height) || 900);
   const title = String(opts.title || "Landing page");
-  return `<!-- ${title} — hosted by your Intelligent Analytics account -->
+  return `<!-- ${title} — hosted by your ${BRAND.platformName} account -->
 <iframe
   src="${escAttr(url)}"
   title="${escAttr(title)}"

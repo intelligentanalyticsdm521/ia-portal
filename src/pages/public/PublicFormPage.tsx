@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { BRAND } from "../../config/brand";
 
 const OLIVER_API_BASE =
   (import.meta.env.VITE_OLIVER_API_BASE as string) ||
@@ -120,7 +121,7 @@ export function PublicFormPage() {
   return (
     <div style={wrap}>
       <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderTop: `4px solid ${ACCENT}`, borderRadius: 12, padding: 28 }}>
-        <div style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1, color: "#94a3b8", fontWeight: 700 }}>Intelligent Analytics</div>
+        <div style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 1, color: "#94a3b8", fontWeight: 700 }}>{BRAND.platformName}</div>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "6px 0 2px" }}>{form.template_name}</h1>
         {form.template_description && <p style={{ color: "#64748b", fontSize: 14, marginTop: 0 }}>{form.template_description}</p>}
 

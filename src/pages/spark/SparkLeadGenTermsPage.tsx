@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { BRAND } from "../../config/brand";
 
 // v1.1 adds §10 (aggregate learning — the L5 wording approved in
 // DECISIONS_QUEUE.md) and §11 (Intake sources). The canonical markdown is
@@ -57,7 +58,7 @@ export default function SparkLeadGenTermsPage() {
       <div className="p-6 max-w-3xl space-y-6">
         <p className="text-sm text-slate-600 leading-relaxed">
           These terms apply to every lead delivered by SPARK Lead Gen, whether found by a search you run, a saved search that
-          runs on a schedule, or a lead we surface for you. They sit alongside your Intelligent Analytics service agreement.
+          runs on a schedule, or a lead we surface for you. They sit alongside your {BRAND.legalEntityName} service agreement.
         </p>
 
         <Section title="1. What a lead is">
@@ -70,7 +71,7 @@ export default function SparkLeadGenTermsPage() {
 
         <Section title="2. Where leads come from">
           <p>
-            Lead discovery is powered by Intelligent Analytics&apos; internal model and draws on multiple web search engines,
+            Lead discovery is powered by {BRAND.platformName}&apos; internal model and draws on multiple web search engines,
             including <strong>Brave Search</strong>, together with licensed business-data providers. Search engines are used
             only to identify a business&apos;s website. We do not store, cache, or display anything a search engine returns:
             no titles, snippets, rankings, or links. Everything you see on a lead comes from our licensed data providers and
@@ -125,7 +126,7 @@ export default function SparkLeadGenTermsPage() {
         <Section title="6. Removal and suppression">
           <p>
             If a business asks not to be contacted, stop contacting it and add it to your Suppressed Domains. Businesses that ask
-            Intelligent Analytics directly are suppressed platform-wide. Suppressed domains are never delivered again. When a person
+            {BRAND.platformName} directly are suppressed platform-wide. Suppressed domains are never delivered again. When a person
             asks our data providers to remove their details, we remove that contact from your Lead Inbox and you must remove it
             from your own records.
           </p>

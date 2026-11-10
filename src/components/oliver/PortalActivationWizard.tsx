@@ -23,6 +23,7 @@ import {
 import { IadmModal, IadmButton } from "../IadmModal";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAppState } from "../../app/AppState";
+import { BRAND } from "../../config/brand";
 
 type WizStep = "name" | "design" | "signup" | "workflow" | "publish";
 
@@ -229,13 +230,13 @@ export function PortalActivationWizard({
               </h3>
               <p className="mt-2 text-xs text-slate-600">
                 {initialPublished
-                  ? `Your ${portalKind} portal is live at ${slug}.${portalKind}.ia-dm.com. Click Done to close.`
-                  : `One click publishes your portal at ${slug}.${portalKind}.ia-dm.com. Azure will issue the SSL cert (1-5 min), then your portal is live to the world.`}
+                  ? `Your ${portalKind} portal is live at ${slug}.${portalKind}.${BRAND.appDomain}. Click Done to close.`
+                  : `One click publishes your portal at ${slug}.${portalKind}.${BRAND.appDomain}. Azure will issue the SSL cert (1-5 min), then your portal is live to the world.`}
               </p>
               <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-left text-[11px]">
                 <div className="flex items-center gap-2">
                   <Globe className="h-3 w-3 text-slate-400" />
-                  <code className="font-mono">{`https://${slug || 'your-slug'}.${portalKind}.ia-dm.com`}</code>
+                  <code className="font-mono">{`https://${slug || 'your-slug'}.${portalKind}.${BRAND.appDomain}`}</code>
                 </div>
                 <p className="text-slate-500 mt-2">Bringing a custom domain later? Add it in the Domain tab when your plan includes it.</p>
               </div>
@@ -253,7 +254,7 @@ export function PortalActivationWizard({
 }
 
 function NameStep({ portalKind, slug, setSlug, accent }: { portalKind: "customer" | "crew"; slug: string; setSlug: (s: string) => void; accent: string }) {
-  const url = `${slug || 'your-slug'}.${portalKind}.ia-dm.com`;
+  const url = `${slug || 'your-slug'}.${portalKind}.${BRAND.appDomain}`;
   const isValid = /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(slug);
   return (
     <div className="max-w-md mx-auto">
@@ -274,7 +275,7 @@ function NameStep({ portalKind, slug, setSlug, accent }: { portalKind: "customer
             className="flex-1 text-sm px-3 py-2 rounded-l-md border border-slate-300 font-mono"
             maxLength={60}
           />
-          <span className="text-sm bg-slate-100 border border-slate-300 border-l-0 px-3 py-2 rounded-r-md text-slate-600">.{portalKind}.ia-dm.com</span>
+          <span className="text-sm bg-slate-100 border border-slate-300 border-l-0 px-3 py-2 rounded-r-md text-slate-600">.{portalKind}.{BRAND.appDomain}</span>
         </div>
         {!isValid && slug && (
           <p className="text-[11px] text-rose-700 mt-1">Use lowercase letters, numbers, and hyphens only. Must start and end with a letter/number.</p>

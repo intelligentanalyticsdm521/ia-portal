@@ -11,6 +11,7 @@ import { CheckoutResultFlash } from "../../components/CheckoutResultFlash";
 import {
   Mail, MessageSquare, Users, Target, Check, AlertCircle, ChevronDown, ChevronUp,
 } from "lucide-react";
+import { BRAND } from "../../config/brand";
 
 interface UsageResponse {
   data: {
@@ -222,7 +223,7 @@ const LEAD_GEN_TIERS: LeadGenTier[] = [
           "1 search profile (category + location)",
           "Google / Bing / Yellow Pages scraping",
           "Hunter.io contact enrichment",
-          "Intelligent Analytics custom scoring model",
+          `${BRAND.platformName} custom scoring model`,
           "Auto-injected to SPARK CRM with tags",
           "Lead inbox — accept / reject / assign",
           "Basic funnel tracking",

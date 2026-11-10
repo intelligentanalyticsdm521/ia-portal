@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { BRAND } from "../config/brand";
 
 export type FeatureState = "comingSoon" | "upsell" | "live";
 
@@ -74,10 +75,10 @@ export function FeatureGate({
               <p className="mt-3 text-xs text-gray-500">
                 Questions? Email{" "}
                 <a
-                  href="mailto:info@intelligentanalyticsdm.com"
+                  href={`mailto:${BRAND.contactEmail}`}
                   className="underline"
                 >
-                  info@intelligentanalyticsdm.com
+                  {BRAND.contactEmail}
                 </a>
                 .
               </p>

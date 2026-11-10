@@ -627,7 +627,9 @@ describe("the PDF export", () => {
     // §14.6 said a PDF needs a library. It does not: this file is the whole of
     // it. A future `import PDFDocument from "pdfkit"` in here is caught by this.
     const imports = [...pdfSrc.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual([...new Set(imports)], ["./scene"]);
+    // RB1 (10 Nov 2026): the platform brand (the PDF /Producer name) is
+    // configuration, not a library, so it is the one other import allowed.
+    assert.deepEqual([...new Set(imports)], ["./scene", "../../../config/brand"]);
     assert.doesNotMatch(pdfSrc, /\bfetch\(/, "a download must not need the network");
   });
 
