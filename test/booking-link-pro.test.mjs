@@ -42,11 +42,13 @@ test("the Portals hub drops the booking row and the domains page asks the link k
   assert.match(domains, /booking: +\{ label: "Booking",[^\n]*featureKey: "oliver_booking_link"/);
 });
 
-test("the tour and the how-to say Standard books from the portal and Pro adds the link", () => {
+// 10 Nov 2026 (SCOPE_OLIVER_CATALOG_2026-11-10): booking pages (the public link) are an add-on on
+// Payments and Standard and included from Pro.
+test("the tour and the how-to say Standard books from the portal, and Pro or the add-on adds the link", () => {
   const tour = read("src/journeys/content/oliverPages.ts");
-  assert.match(tour, /On Standard, customers book from your customer portal and you confirm each one\. Pro and up adds the public link/);
+  assert.match(tour, /On Standard, customers book from your customer portal and you confirm each one\. Pro and up, or the booking pages add-on on Payments and Standard, adds the public link/);
   const howto = read("src/help/howto/booking-customer-portal.ts");
-  assert.match(howto, /On Standard, customers book your page from the customer portal \(Book a visit\), and you confirm each booking\. The public link comes with Pro\./);
+  assert.match(howto, /Booking pages come with Pro and Business\. On Payments and Standard they are an add-on\. On Standard without the add-on, customers book your page from the customer portal \(Book a visit\), and you confirm each booking\./);
 });
 
 test("the new on-screen words have no em dash", () => {

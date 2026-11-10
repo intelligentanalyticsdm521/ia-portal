@@ -25,6 +25,13 @@
 // plan runs to the end of its period first). Marketing surfaces show no fee
 // numbers: "OLIVER Payments — free. Fees apply on payments received." with a
 // "See fees" link to the Fees page, the only place the numbers appear.
+//
+// 10 Nov 2026 (SCOPE_OLIVER_CATALOG_2026-11-10, approved): Standard $49.99 / Pro $99.99 /
+// Business $199.99; users 1 / 1 / 5 / 10 ($15 each extra from Standard); price book 25 / 100 /
+// 500 / unlimited; document designs 1 / 3 / 10 / unlimited; storage 1 / 10 / 50 / 200 GB;
+// e-signature on every plan; recurring invoices from
+// Standard; Booking pages an add-on on Payments and Standard, included from Pro. The numbers are
+// oliver-api lib/tierFeatures.js (read from the feature catalog); the fallbacks below mirror them.
 import { useEffect, useMemo, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useAccessToken } from "../../auth/useAccessToken";
@@ -88,62 +95,62 @@ const TIERS: TierDef[] = [
     caps: { seats: 1, active_jobs: 0, jobs_per_month: 0, active_recurring: 0, pricebook_items: 25, workflow_templates: 0 },
     bullets: [
       "Free: no monthly fee. Fees apply on payments received",
-      "Quotes + proposals",
-      "Invoices + Stripe payment links",
-      "Deposits + partial payments",
-      "Service catalog + price book",
-      "1 document template · 30-day reporting",
-      "SPARK contact sync",
+      "Quotes, proposals and e-signature",
+      "Invoices with card and bank payment links",
+      "Deposits, partial payments and automatic reminders",
+      "25 price book items · 1 document design",
+      "1 GB storage",
+      "Booking pages add-on available",
     ],
   },
   {
     key: "standard",
     name: "Standard",
-    monthly: 79.99,
+    monthly: 49.99,
     oneLiner: "Run the jobs",
-    caps: { seats: 5, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 25, pricebook_items: 100, workflow_templates: 25 },
+    caps: { seats: 1, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 25, pricebook_items: 100, workflow_templates: 25 },
     bullets: [
       "Everything in Payments",
-      "Jobs board + kanban + scheduling calendar",
-      "Customer portal (view, accept, pay, request work)",
-      "Team + manual assignment + job offer queue",
-      "Recurring jobs (approval queue)",
-      "Booking page (manual confirm) · reschedule requests",
-      "Signatures on quotes + invoices",
+      "1 user ($15 each extra user)",
+      "Unlimited jobs: board, kanban and calendar",
+      "Customer portal on your own domain (rescheduling by request)",
+      "Recurring invoices (fixed amount) · recurring jobs you approve",
+      "100 price book items · 3 document designs · 10 GB storage",
+      "Booking pages add-on available",
     ],
   },
   {
     key: "pro",
     name: "Pro",
-    monthly: 179.99,
+    monthly: 99.99,
     badge: "Most Popular",
     highlight: true,
-    oneLiner: "Automate + crew portal",
-    caps: { seats: 10, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 100, pricebook_items: 500, workflow_templates: 100 },
+    oneLiner: "Automate + crew app",
+    caps: { seats: 5, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 100, pricebook_items: 500, workflow_templates: 100 },
     bullets: [
       "Everything in Standard",
-      "Automations engine (auto-assign, auto-invoice, reminders)",
-      "Crew portal + time clock",
-      "Field completion verification (photos / rating / signature)",
-      "Auto-scheduled recurring · instant-confirm booking",
-      "Multi-option (good/better/best) quoting",
-      "Customer instant self-reschedule",
+      "5 users ($15 each extra user)",
+      "Automations engine and auto-invoice on completion",
+      "Crew app: schedule, job offers, photos, clock in and out",
+      "Service plans (recurring jobs and billing)",
+      "Booking pages included · Good/Better/Best options",
+      "500 price book items · 10 document designs · 50 GB storage",
     ],
   },
   {
     key: "business",
     name: "Business",
-    monthly: 349.99,
-    oneLiner: "Dispatch, costing + governance",
-    caps: { seats: 25, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 500, pricebook_items: 9999, workflow_templates: 9999 },
+    monthly: 199.99,
+    oneLiner: "Dispatch, costing + control",
+    caps: { seats: 10, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 500, pricebook_items: 9999, workflow_templates: 9999 },
     bullets: [
       "Everything in Pro",
-      "Dispatch board + territory / routing rules",
-      "SLA tracking + breach reporting",
-      "Job costing + profit reporting",
-      "Custom automation rules + FCFS broadcast",
-      "Stripe Connect payouts",
-      "Roles, permissions, approvals + audit logs",
+      "10 users ($15 each extra user)",
+      "Dispatch board, territories and routing, response-time targets",
+      "Job costing and profit reports · contractor payouts",
+      "Build your own automation rules",
+      "Roles, permissions, approvals, audit logs, multiple locations",
+      "OLIVER agent included · 200 GB storage",
     ],
   },
 ];
@@ -183,9 +190,12 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
       { label: "Invoices + Stripe payment links", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Deposits + partial payments", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Service catalog + price book", lite: true, std: true, pro: true, biz: true, status: "built" },
-      { label: "Document templates", desc: "Payments 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Document designs", desc: "Payments 1 · Standard 3 · Pro 10 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Price book items", desc: "Payments 25 · Standard 100 · Pro 500 · Business unlimited", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Recurring invoices (fixed amount)", lite: false, std: true, pro: true, biz: true, status: "built" },
+      { label: "Service plans (recurring jobs and billing)", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Coupons + discounts", lite: false, std: true, pro: true, biz: true, status: "built" },
-      { label: "Signatures on quotes + invoices", lite: false, std: true, pro: true, biz: true, status: "built" },
+      { label: "E-signature on quotes and invoices", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Multi-option (good/better/best) quotes", lite: false, std: false, pro: true, biz: true, status: "built" },
     ],
   },
@@ -196,7 +206,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
       { label: "Scheduling calendar + manual assignment", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Inquiry capture (portal + website form)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Recurring jobs", desc: "Standard: approval queue · Pro+: auto-scheduled", lite: false, std: true, pro: true, biz: true, status: "built" },
-      { label: "Booking page", desc: "Standard: manual confirm · Pro+: instant confirm", lite: false, std: true, pro: true, biz: true, status: "built" },
+      { label: "Booking pages (public booking link, live times, deposits)", desc: "Payments and Standard: add-on · Pro+: included", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Workflow template library", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Support tickets w/ convert-to-job", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Job offer queue (first to accept)", lite: false, std: true, pro: true, biz: true, status: "built" },
@@ -219,7 +229,8 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Team & automation",
     rows: [
-      { label: "User seats", desc: "Payments 1 · Standard 5 · Pro 10 · Business 25", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Users", desc: "Payments 1 · Standard 1 · Pro 5 · Business 10 · $15 each extra from Standard", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Storage", desc: "Payments 1 GB · Standard 10 GB · Pro 50 GB · Business 200 GB", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Team page (workers + availability)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Automations engine (auto-assign, auto-invoice, reminders)", lite: false, std: false, pro: true, biz: true, status: "built" },
       { label: "Custom automation rules + FCFS broadcast", lite: false, std: false, pro: false, biz: true, status: "built" },
